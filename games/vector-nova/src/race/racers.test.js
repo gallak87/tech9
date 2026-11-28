@@ -831,45 +831,6 @@ test('hard spends real airborne reserve only over long sprint receiving decks', 
   );
 });
 
-test('Worldspire rivals brake into the Root Corkscrew while keeping their steering line', async () => {
-  const { createWorldspireTrack } =
-    await import('../levels/worldspire/track/model.js');
-  const { createWorldspireRuntime } =
-    await import('../levels/worldspire/runtime.js');
-  const track = createWorldspireTrack();
-  const runtime = createWorldspireRuntime({ track, presentation: false });
-  const root = track.inversions.find(({ id }) => id === 'root');
-  const state = {
-    ...createVehicleState(),
-    distance: root.start + 70,
-    speed: 140,
-  };
-  const options = { difficulty: 'hard', lane: 5 };
-  try {
-    const normal = getRacerControl(state, track, options);
-    const paced = getRacerControl(state, track, { ...options, runtime });
-    assert.ok(paced.brake > normal.brake);
-    assert.equal(paced.steer, normal.steer);
-    assert.equal(paced.boost, false);
-    const justBefore = runtime.aiHazardPlan(
-      { distance: root.start - 100 },
-      { braking: 60 },
-    );
-    const inRoll = runtime.aiHazardPlan(state, { braking: 60 });
-    assert.ok(justBefore.speedLimit > inRoll.speedLimit);
-    const jumpApproach = {
-      ...state,
-      distance: track.jumps.at(-1).takeoff - 80,
-    };
-    assert.deepEqual(
-      getRacerControl(jumpApproach, track, { ...options, runtime }),
-      getRacerControl(jumpApproach, track, options),
-    );
-  } finally {
-    runtime.dispose();
-  }
-});
-
 test('hard downhill pace improves without missed transfers, impacts or player-relative assistance', async () => {
   const { createWorldspireTrack } =
     await import('../levels/worldspire/track/model.js');

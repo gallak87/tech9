@@ -419,6 +419,66 @@ test('turning in place cannot rotate a corner through a thin wall', async (t) =>
   assert.ok(hits > 0);
 });
 
+test('a blocked magnetic destination cannot turn support motion into a rail bounce', async (t) => {
+  const rail = box([0, 1, 0], [0.08, 4, 40], 'curb').map((face) => ({
+    ...face,
+    kind: 'rail',
+    roadBoundary: true,
+    start: 0,
+    end: 40,
+  }));
+  const world = await fixture(t, rail);
+  const actor = launch(world, [-2.55, 0.72, 0], [0, 0, 96]);
+  const support = pose([-1.8, 0.72, 0.8]);
+  actor.stage({ support: { ...support, destination: support.position } });
+  world.step(DT);
+  const result = actor.read();
+  assert.ok(result.contacts.some(({ shape }) => shape.id === 'curb'));
+  assert.ok(result.position.x < -2.25, 'the curb clips the proposed motion');
+  assert.ok(result.position.z > 0.6, 'the hull can slide along the curb');
+  assert.ok(Math.abs(result.velocity.x) < 0.1, 'adhesion adds no rebound');
+  assert.ok(Math.abs(result.velocity.z - 96) < 0.1);
+});
+
+test('a curb can stop a magnetic bank adjustment while the hull slides along it', async (t) => {
+  const rail = box([0, 1, 0], [0.08, 4, 40], 'curb').map((face) => ({
+    ...face,
+    kind: 'rail',
+    distance: 0,
+  }));
+  const world = await fixture(t, rail);
+  const actor = launch(world, [-2.3, 0.72, 0], [0, 0, 96]);
+  actor.stage({ support: pose([-2.3, 0.72, 0], 0, 0.2) });
+  world.step(DT);
+  const result = actor.read();
+  assert.ok(result.contacts.some(({ shape }) => shape.id === 'curb'));
+  assert.ok(result.contacts.length < 4, 'the blocked rotation does not retry');
+  assert.ok(result.position.z > 0.7, 'tangential travel continues');
+  const { halfWidth, hover } = VEHICLE_HULL;
+  const side = new T.Vector3(halfWidth, -hover, 0)
+    .applyQuaternion(result.quaternion)
+    .add(result.position);
+  assert.ok(side.x < -0.039, 'the blocked hull corner stays outside the curb');
+});
+
+test('a wall hit leaves another racer on its original magnetic trajectory', async (t) => {
+  const world = await fixture(t, box([0, 1, 0], [0.08, 4, 40], 'wall'));
+  const traveler = launch(world, [40, 0.72, 0], [0, 0, 96]);
+  traveler.stage({ support: pose([40, 0.79, 0.8], 0, 0.2) });
+  const striker = launch(world, [-2.6, 0.72, 0], [110, 0, 0]);
+  const start = world.snapshot();
+  world.step(DT);
+  assert.ok(striker.read().contacts.some(({ shape }) => shape.id === 'wall'));
+  const inTraffic = traveler.read();
+  world.restore(start);
+  striker.stage({ active: false });
+  world.step(DT);
+  const alone = traveler.read();
+  assert.ok(inTraffic.position.distanceTo(alone.position) < 1e-9);
+  assert.ok(inTraffic.quaternion.angleTo(alone.quaternion) < 1e-7);
+  assert.deepEqual(inTraffic.contacts, []);
+});
+
 test('ten racers compressing against a thin wall cannot push each other through it', async (t) => {
   const world = await fixture(t, box([0, 3, 0], [0.03, 12, 50], 'wall'));
   const actors = Array.from({ length: 10 }, (_, i) => {

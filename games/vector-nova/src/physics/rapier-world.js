@@ -5,7 +5,7 @@ import { createRoadSurface, roadTop } from './road-surface.js';
 import { VEHICLE_HULL } from './hull.js';
 
 export const RAPIER_RULES = Object.freeze({
-  version: 12,
+  version: 14,
   packageVersion: '0.21.0',
   controller: 'query-hover-v3',
   staticCellSize: 96,
@@ -14,6 +14,7 @@ export const RAPIER_RULES = Object.freeze({
   angularDamping: 1.2,
   contactBudget: 10,
   castIterations: 24,
+  seatedGuideClearance: 0.1,
   racerRestitution: 0.25,
   railRestitution: 0.08,
   crashRestitution: 0.16,
@@ -21,6 +22,7 @@ export const RAPIER_RULES = Object.freeze({
 let initialization;
 const UP = new T.Vector3(0, 1, 0);
 const FORWARD = new T.Vector3(0, 0, 1);
+const PROXIMITY_MARGIN = RAPIER_RULES.skin * 0.5;
 const vector = (v) => new T.Vector3(v.x, v.y, v.z);
 const rotation = (q) => new T.Quaternion(q.x, q.y, q.z, q.w);
 const zero = () => new T.Vector3();
@@ -338,6 +340,7 @@ export async function createRapierWorld({
       shapes.set(key, {
         shape,
         radius: Math.max(...points.map((p) => p.length())),
+        bounds,
         extent,
       });
     }
@@ -406,39 +409,46 @@ export async function createRapierWorld({
     }
     return result;
   }
-  function plan(a, dt) {
+  function plan(a, dt, step) {
     a.motion = a.velocity.clone().add(a.guide ?? zero());
     let baseRotation = a.quaternion;
+    let spin = a.angularVelocity;
     if (a.support) {
       const n = UP.clone().applyQuaternion(a.support.quaternion);
       // Magnetic adhesion absorbs pitch/roll spin immediately. Transport the
       // existing heading onto the road, then apply only the accepted yaw.
-      a.angularVelocity.copy(
-        n.clone().multiplyScalar(a.angularVelocity.dot(n)),
-      );
-      baseRotation = new T.Quaternion()
-        .setFromUnitVectors(UP.clone().applyQuaternion(a.quaternion), n)
-        .multiply(a.quaternion);
+      const yaw = a.angularVelocity.dot(n);
+      a.angularVelocity.copy(n.clone().multiplyScalar(yaw));
+      const currentUp = UP.clone().applyQuaternion(a.quaternion);
+      if (a.alignmentBlocked) spin = currentUp.multiplyScalar(yaw);
+      else
+        baseRotation = new T.Quaternion()
+          .setFromUnitVectors(currentUp, n)
+          .multiply(a.quaternion);
     }
-    const omega = a.angularVelocity.length();
+    const omega = spin.length();
     a.endRotation =
       omega > 1e-10
         ? new T.Quaternion()
-            .setFromAxisAngle(
-              a.angularVelocity.clone().divideScalar(omega),
-              omega * dt,
-            )
+            .setFromAxisAngle(spin.clone().divideScalar(omega), omega * dt)
             .multiply(baseRotation)
         : baseRotation.clone();
     if (a.support) {
       const n = UP.clone().applyQuaternion(a.support.quaternion);
       a.motion.addScaledVector(n, -a.motion.dot(n));
+      // Adhesion is a correction for the full physics step. Dividing by the
+      // final sliver of a contact retry turns a small height error into an
+      // arbitrarily fast movement proposal.
       a.motion.addScaledVector(
         n,
-        a.support.position.clone().sub(a.position).dot(n) / dt,
+        a.support.position.clone().sub(a.position).dot(n) / step,
       );
       a.velocity.addScaledVector(n, -a.velocity.dot(n));
       a.angularVelocity.copy(n.multiplyScalar(a.angularVelocity.dot(n)));
+    }
+    for (const { normal, surfaceSpeed } of a.guidePlanes) {
+      const closing = a.motion.dot(normal) - surfaceSpeed;
+      if (closing < 0) a.motion.addScaledVector(normal, -closing);
     }
     if (a.movementLimit) {
       const { normal, offset } = a.movementLimit;
@@ -463,14 +473,18 @@ export async function createRapierWorld({
     position: a.position.clone().addScaledVector(a.motion, t),
     quaternion: a.quaternion.clone().slerp(a.endRotation, dt > 0 ? t / dt : 0),
   });
-  function refine(a, b, entry, dt) {
+  function refine(a, b, entry, dt, initialPrediction = Infinity) {
     const rotational = (a.radius * a.angle + (b ? b.radius * b.angle : 0)) / dt;
     let time = 0,
       contact,
+      witness,
       safeHit = null;
     const relative = a.motion
       .clone()
       .sub(b?.motion ?? entry?.motionGroup?.velocity ?? zero());
+    const surface = entry?.motionGroup?.velocity;
+    const shipPoint = zero(),
+      solidPoint = zero();
     try {
       for (let i = 0; i < RAPIER_RULES.castIterations; i++) {
         const ap = at(a, time, dt),
@@ -483,9 +497,31 @@ export async function createRapierWorld({
           b.proxy.setTranslation(bp.position);
           b.proxy.setRotation(bp.quaternion);
         } else if (entry?.motionGroup) placeMovingEntry(entry, time);
-        contact = b
-          ? a.proxy.contactCollider(b.proxy, prediction)
-          : entry.collider.contactCollider(a.proxy, prediction);
+        if (b) {
+          contact = a.proxy.contactCollider(b.proxy, prediction);
+        } else {
+          let nearby = initialPrediction;
+          if (witness) {
+            // A previous pair of surface points bounds the new separation
+            // from above. Start close to the hull instead of searching every
+            // triangle in its full remaining travel range again.
+            shipPoint
+              .copy(witness.ship)
+              .applyQuaternion(ap.quaternion)
+              .add(ap.position);
+            solidPoint.copy(witness.solid);
+            if (surface)
+              solidPoint.addScaledVector(surface, time - witness.time);
+            nearby = shipPoint.distanceTo(solidPoint) + PROXIMITY_MARGIN;
+          }
+          contact = entry.collider.contactCollider(
+            a.proxy,
+            Math.min(prediction, nearby),
+          );
+          // The broad prediction still backs up the bound at float32 seams.
+          if (!contact && nearby < prediction)
+            contact = entry.collider.contactCollider(a.proxy, prediction);
+        }
         if (!contact) return null;
         const normal = vector(
             b ? contact.normal2 : contact.normal1,
@@ -538,6 +574,15 @@ export async function createRapierWorld({
           };
         }
         if (speed < 1e-8) return null;
+        if (!b) {
+          witness ??= { ship: zero(), solid: zero(), time: 0 };
+          witness.ship
+            .copy(contact.point2)
+            .sub(ap.position)
+            .applyQuaternion(ap.quaternion.clone().invert());
+          witness.solid.copy(contact.point1);
+          witness.time = time;
+        }
         time += Math.max(1e-8, gap / speed);
         if (time > dt) return null;
       }
@@ -548,18 +593,23 @@ export async function createRapierWorld({
       if (entry?.motionGroup) placeMovingEntry(entry);
     }
   }
-  function staticCandidates(a, delta) {
-    // A swept enclosing sphere includes the full rotating hull. The retained
-    // index rejects distant solids without rebuilding any native mesh. A motion
-    // margin also covers grouped solids moving beyond their indexed start pose.
-    const center = a.position.clone().addScaledVector(delta, 0.5);
-    const extent = new T.Vector3(
-      Math.abs(delta.x),
-      Math.abs(delta.y),
-      Math.abs(delta.z),
-    )
+  function staticCandidates(a, delta, angle = 0) {
+    // Sweep the oriented hull bounds. The angular margin encloses each
+    // intermediate orientation, and the motion margin covers moving solids.
+    const bounds = a.bounds
+      .clone()
+      .applyMatrix4(new T.Matrix4().makeRotationFromQuaternion(a.quaternion));
+    const center = bounds
+      .getCenter(zero())
+      .add(a.position)
+      .addScaledVector(delta, 0.5);
+    const extent = bounds
+      .getSize(zero())
+      .add(
+        new T.Vector3(Math.abs(delta.x), Math.abs(delta.y), Math.abs(delta.z)),
+      )
       .multiplyScalar(0.5)
-      .addScalar(a.radius + RAPIER_RULES.skin + motionMargin);
+      .addScalar(a.radius * angle + RAPIER_RULES.skin + motionMargin);
     const candidates = [];
     engine.collidersWithAabbIntersectingAabb(center, extent, (collider) => {
       const entry = statics.get(collider.handle);
@@ -573,27 +623,30 @@ export async function createRapierWorld({
     for (const entry of staticCandidates(
       a,
       a.motion.clone().multiplyScalar(dt),
+      a.angle,
     )) {
       // Collider casts reuse both cached native shapes. World.castShape would
       // reconstruct the convex mesh on every racer sweep and contact retry.
       a.proxy.setTranslation(a.position);
       a.proxy.setRotation(a.quaternion);
-      if (
-        a.motion
-          .clone()
-          .sub(entry.motionGroup?.velocity ?? zero())
-          .lengthSq() >= 1e-10 &&
-        !a.proxy.castCollider(
+      const surface = entry.motionGroup?.velocity ?? zero();
+      const relativeSpeed = a.motion.clone().sub(surface).length();
+      const padding = RAPIER_RULES.skin + a.radius * a.angle;
+      let prediction;
+      if (relativeSpeed >= 1e-5) {
+        const cast = a.proxy.castCollider(
           a.motion,
           entry.collider,
-          entry.motionGroup?.velocity ?? zero(),
-          RAPIER_RULES.skin + a.radius * a.angle,
+          surface,
+          padding,
           best?.time ?? dt,
           true,
-        )
-      )
-        continue;
-      const exact = refine(a, null, entry, dt);
+        );
+        if (!cast) continue;
+        prediction =
+          padding + cast.time_of_impact * relativeSpeed + PROXIMITY_MARGIN;
+      }
+      const exact = refine(a, null, entry, dt, prediction);
       if (exact && (!best || exact.time < best.time)) best = exact;
     }
     return best;
@@ -722,18 +775,68 @@ export async function createRapierWorld({
       b.motion.addScaledVector(lb, -impulse);
       b.angularVelocity.addScaledVector(wb, -impulse);
     }
+    const surfaceVelocity = hit.entry?.motionGroup?.velocity ?? zero();
+    const seated =
+      !b &&
+      a.support &&
+      Math.abs(
+        a.support.position
+          .clone()
+          .sub(a.position)
+          .dot(UP.clone().applyQuaternion(a.support.quaternion)),
+      ) < RAPIER_RULES.seatedGuideClearance;
+    let bankClearance = 0;
+    if (
+      seated &&
+      !a.alignmentBlocked &&
+      !hit.entry.motionGroup &&
+      a.castOmega.clone().sub(a.angularVelocity).cross(ra).dot(hit.normal) <
+        -1e-6
+    ) {
+      // A curb can obstruct the requested bank before it blocks translation.
+      // Keep the swept orientation for this tick and let yaw and travel slide.
+      a.alignmentBlocked = true;
+      if (!normalContact) {
+        // Allow room on the road plane for the blocked corner. This is a
+        // swept separation, so it cannot push the hull into a second solid.
+        const cornerTravel = ra
+          .clone()
+          .applyQuaternion(a.quaternion.clone().invert())
+          .applyQuaternion(a.endRotation)
+          .sub(ra);
+        bankClearance = Math.max(
+          0,
+          -cornerTravel.dot(hit.normal) / Math.max(0.2, normal.dot(hit.normal)),
+        );
+      }
+    }
     const linear = normal.dot(la.clone().add(lb)),
       closing = a.motion
         .clone()
-        .sub(b?.motion ?? hit.entry?.motionGroup?.velocity ?? zero())
+        .sub(b?.motion ?? surfaceVelocity)
         .dot(normal);
     if (closing < 0 && linear > 1e-8) {
       const j = -closing / linear;
-      a.velocity.addScaledVector(la, j);
+      const physicalClosing = a.velocity
+        .clone()
+        .sub(b?.velocity ?? surfaceVelocity)
+        .dot(normal);
+      // The guide can drive the proposal into a solid while the hull itself
+      // is sliding or separating. Clip the proposal without giving the guide
+      // its own mass or turning the correction into a rebound.
+      const physical = Math.min(j, Math.max(0, -physicalClosing) / linear);
+      a.velocity.addScaledVector(la, physical);
       a.motion.addScaledVector(la, j);
       if (b) {
-        b.velocity.addScaledVector(lb, -j);
+        b.velocity.addScaledVector(lb, -physical);
         b.motion.addScaledVector(lb, -j);
+      } else if (seated && closing < physicalClosing - 1e-7) {
+        // An already seated hull can slide along the confirmed wall for the
+        // rest of this tick. Keep landing and reseating as swept motion.
+        a.guidePlanes.push({
+          normal,
+          surfaceSpeed: surfaceVelocity.dot(normal),
+        });
       }
     }
     // Authored heavy machinery may bound the opponent's response. A nearly
@@ -759,7 +862,10 @@ export async function createRapierWorld({
       actor.velocity.clampLength(0, actor.selfContactSpeedLimit);
       actor.motion.copy(actor.velocity).add(guide);
     }
-    const push = Math.min(0.3, hit.depth + RAPIER_RULES.skin * 2);
+    const push = Math.min(
+      0.3,
+      hit.depth + RAPIER_RULES.skin * 2 + bankClearance,
+    );
     if (linear > 1e-8) {
       const da = la.clone().multiplyScalar(push / linear);
       if (a.selfContactSpeedLimit || b?.contactSpeedLimit)
@@ -798,48 +904,78 @@ export async function createRapierWorld({
       });
   }
   function move(active, dt) {
-    let remaining = dt;
+    let elapsed = 0;
+    const staticHits = new Array(active.length);
+    const pairHits = Array.from(active, () => new Array(active.length));
+    const atTickTime = (hit) => hit && { ...hit, time: elapsed + hit.time };
     for (const a of active) {
       a.blocked = false;
       a.hits = 0;
+      a.guidePlanes = [];
+      a.alignmentBlocked = false;
     }
-    for (
-      let iteration = 0;
-      iteration < active.length * RAPIER_RULES.contactBudget + 1 &&
-      remaining > 1e-9;
-      iteration++
-    ) {
-      for (const a of active) {
-        plan(a, remaining);
+    function updateHits(changedA, changedB) {
+      const remaining = dt - elapsed;
+      const changed = (a) => !changedA || a === changedA || a === changedB;
+      for (const [i, a] of active.entries()) {
+        if (!changed(a)) continue;
+        plan(a, remaining, dt);
         if (a.blocked) {
           a.motion.set(0, 0, 0);
           a.endRotation.copy(a.quaternion);
           a.angle = 0;
+          a.castOmega.set(0, 0, 0);
+        }
+        staticHits[i] = a.blocked ? null : atTickTime(staticHit(a, remaining));
+      }
+      for (const [i, a] of active.entries()) {
+        for (let j = i + 1; j < active.length; j++) {
+          const b = active[j];
+          if (!changed(a) && !changed(b)) continue;
+          pairHits[i][j] =
+            a.blocked && b.blocked
+              ? null
+              : atTickTime(pairHit(a, b, remaining));
         }
       }
+    }
+    if (dt > 1e-9) updateHits();
+    for (
+      let iteration = 0;
+      iteration < active.length * RAPIER_RULES.contactBudget + 1 &&
+      dt - elapsed > 1e-9;
+      iteration++
+    ) {
       let first = null;
       const offer = (h) => {
         if (h && (!first || h.time < first.time - 1e-9)) first = h;
       };
-      for (const a of active) if (!a.blocked) offer(staticHit(a, remaining));
+      for (const hit of staticHits) offer(hit);
       for (let i = 0; i < active.length; i++)
-        for (let j = i + 1; j < active.length; j++)
-          if (!active[i].blocked || !active[j].blocked)
-            offer(pairHit(active[i], active[j], remaining));
-      const time = first ? Math.max(0, first.time) : remaining;
-      for (const a of active) {
-        const pose = at(a, time, remaining);
-        a.position.copy(pose.position);
-        a.quaternion.copy(pose.quaternion);
+        for (let j = i + 1; j < active.length; j++) offer(pairHits[i][j]);
+      const next = first ? T.MathUtils.clamp(first.time, elapsed, dt) : dt;
+      const time = next - elapsed;
+      if (time > 0) {
+        const remaining = dt - elapsed;
+        for (const a of active) {
+          const pose = at(a, time, remaining);
+          a.position.copy(pose.position);
+          a.quaternion.copy(pose.quaternion);
+          a.angle *= (dt - next) / remaining;
+        }
+        advanceMotionGroups(time);
       }
-      advanceMotionGroups(time);
-      remaining -= time;
+      elapsed = next;
       if (!first) break;
       respond(first);
       for (const a of [first.a, first.b].filter(Boolean))
         if (++a.hits >= RAPIER_RULES.contactBudget) a.blocked = true;
+      // The other actors still follow their original segments, and the moving
+      // scenery still translates at the same velocity. Their hits (including
+      // clear paths) stay valid on the shared tick timeline.
+      if (dt - elapsed > 1e-9) updateHits(first.a, first.b);
     }
-    advanceMotionGroups(remaining);
+    advanceMotionGroups(dt - elapsed);
   }
   function clear(a) {
     Object.assign(a, {

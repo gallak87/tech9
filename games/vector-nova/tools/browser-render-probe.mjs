@@ -83,6 +83,8 @@ function observeRendering({ frameGapMs, webglCallMs }) {
     );
   }
 
+  const prototype = window.WebGL2RenderingContext?.prototype;
+  if (!prototype) return;
   const contextIds = new WeakMap();
   const methods = [
     'compileShader',
@@ -106,40 +108,37 @@ function observeRendering({ frameGapMs, webglCallMs }) {
     'drawElementsInstanced',
     'drawArraysInstanced',
   ];
-  for (const name of ['WebGLRenderingContext', 'WebGL2RenderingContext']) {
-    const prototype = window[name]?.prototype;
-    for (const method of methods) {
-      if (!prototype || !Object.hasOwn(prototype, method)) continue;
-      const original = prototype[method];
-      prototype[method] = function (...args) {
-        if (!contextIds.has(this)) {
-          const id = report.webgl.contexts.length;
-          const debug = this.getExtension('WEBGL_debug_renderer_info');
-          contextIds.set(this, id);
-          report.webgl.contexts.push({
-            id,
-            type: name,
-            renderer: this.getParameter(
-              debug?.UNMASKED_RENDERER_WEBGL ?? this.RENDERER,
-            ),
-          });
-        }
-        const atMs = performance.now();
-        const result = original.apply(this, args);
-        const durationMs = performance.now() - atMs;
-        const context = contextIds.get(this);
-        const calls = (report.webgl.calls[context] ??= {});
-        calls[method] = (calls[method] ?? 0) + 1;
-        if (durationMs >= webglCallMs)
-          record('webglSlowCalls', report.webgl.slowCalls, {
-            atMs,
-            durationMs,
-            context,
-            method,
-          });
-        return result;
-      };
-    }
+  for (const method of methods) {
+    if (!Object.hasOwn(prototype, method)) continue;
+    const original = prototype[method];
+    prototype[method] = function (...args) {
+      if (!contextIds.has(this)) {
+        const id = report.webgl.contexts.length;
+        const debug = this.getExtension('WEBGL_debug_renderer_info');
+        contextIds.set(this, id);
+        report.webgl.contexts.push({
+          id,
+          type: 'WebGL2RenderingContext',
+          renderer: this.getParameter(
+            debug?.UNMASKED_RENDERER_WEBGL ?? this.RENDERER,
+          ),
+        });
+      }
+      const atMs = performance.now();
+      const result = original.apply(this, args);
+      const durationMs = performance.now() - atMs;
+      const context = contextIds.get(this);
+      const calls = (report.webgl.calls[context] ??= {});
+      calls[method] = (calls[method] ?? 0) + 1;
+      if (durationMs >= webglCallMs)
+        record('webglSlowCalls', report.webgl.slowCalls, {
+          atMs,
+          durationMs,
+          context,
+          method,
+        });
+      return result;
+    };
   }
 }
 

@@ -2,11 +2,12 @@ import { chromium } from 'playwright';
 import { access, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { musicTracks } from '../../src/audio/tracks.js';
+import { captureSize } from './capture-size.mjs';
 
 const finite = (value) => Number.isFinite(value);
 const seconds = (frames, fps) => Number((frames / fps).toFixed(9));
 
-async function closingPlate(output, supplied) {
+async function closingPlate(output, supplied, { width, height }) {
   if (supplied) {
     await access(supplied);
     return supplied;
@@ -19,16 +20,16 @@ async function closingPlate(output, supplied) {
   });
   try {
     const page = await browser.newPage({
-      viewport: { width: 1920, height: 1080 },
+      viewport: { width, height },
       deviceScaleFactor: 1,
     });
     // Same markup and type treatment as the game's menu-wordmark, enlarged
     // without its surrounding interface. No new badge or title-card system.
     await page.setContent(`<!doctype html><html lang="en"><head><style>
-      *{box-sizing:border-box}html,body{width:1920px;height:1080px;margin:0}
+      *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}
       body{display:grid;place-items:center;background:#191919;color:#edf0e9;
         font-family:Arial,Helvetica,sans-serif;overflow:hidden}
-      .menu-wordmark{white-space:nowrap;font-size:174px;font-weight:900;
+      .menu-wordmark{white-space:nowrap;font-size:${174 * (width / 1920)}px;font-weight:900;
         font-style:italic;letter-spacing:-.055em;line-height:1;margin:0}
       .menu-wordmark span{color:#c41c1c}
       </style></head><body><p class="menu-wordmark">VECTOR<span>//</span>NOVA</p></body></html>`);
@@ -50,6 +51,8 @@ export async function assembleTrailer({
   copyVideoFrom = null,
 }) {
   const { fps, frames, closing, music } = config;
+  const size = captureSize(config.resolution);
+  const { width, height } = size;
   const crf = config.crf ?? 17;
   if (!Number.isInteger(crf) || crf < 0 || crf > 51)
     throw new Error('Expected an H.264 CRF between 0 and 51.');
@@ -168,7 +171,7 @@ export async function assembleTrailer({
 
   const plate = copyVideoFrom
     ? null
-    : await closingPlate(output, closing.image);
+    : await closingPlate(output, closing.image, size);
   const inputArgs = [];
   const filters = [];
   const decisions = [];
@@ -222,7 +225,7 @@ export async function assembleTrailer({
     );
     if (!copyVideoFrom)
       filters.push(
-        `[${index}:v]${videoStart}scale=1920:1080:flags=lanczos,fps=${fps},trim=end_frame=${cut.to - cut.from},setpts=N/(${fps}*TB),setsar=1[v${index}]`,
+        `[${index}:v]${videoStart}scale=${width}:${height}:flags=lanczos,fps=${fps},trim=end_frame=${cut.to - cut.from},setpts=N/(${fps}*TB),setsar=1[v${index}]`,
       );
     const fades = [
       ...(fadeIn > 0 ? [`afade=t=in:d=${fadeIn}`] : []),
@@ -417,8 +420,8 @@ export async function assembleTrailer({
   const audio = result.streams?.find((stream) => stream.codec_type === 'audio');
   if (
     video?.codec_name !== 'h264' ||
-    video.width !== 1920 ||
-    video.height !== 1080 ||
+    video.width !== width ||
+    video.height !== height ||
     video.pix_fmt !== 'yuv420p' ||
     video.sample_aspect_ratio !== '1:1' ||
     video.avg_frame_rate !== '60/1' ||
@@ -430,7 +433,7 @@ export async function assembleTrailer({
     Math.abs(Number(result.format.duration) - duration) > 0.05
   )
     throw new Error(
-      'Rendered trailer does not match requested duration/frames/1080p60/stereo AAC.',
+      `Rendered trailer does not match requested duration/frames/${width}x${height} at 60fps/stereo AAC.`,
     );
   return result;
 }

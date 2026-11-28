@@ -19,7 +19,7 @@ const { values } = parseArgs({
     record: { type: 'boolean', default: false },
     output: {
       type: 'string',
-      default: '.experiments/marketing/rc4/interceptor-scout',
+      default: '.experiments/marketing/interceptor-scout',
     },
     url: { type: 'string', default: process.env.VN_URL },
     quality: { type: 'string', default: 'high' },

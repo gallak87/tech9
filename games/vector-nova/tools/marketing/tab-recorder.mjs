@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { access, appendFile, mkdir, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { captureSize } from './capture-size.mjs';
 
 let recordingSerial = 0;
 
@@ -47,7 +48,7 @@ export async function startTabRecording(
     appendFile(outputFile, Buffer.from(chunk, 'base64')),
   );
   await page.evaluate(
-    ({ title, audioGain, allowSilent, binding }) => {
+    ({ title, audioGain, allowSilent, binding, size }) => {
       document.title = title;
       const button = document.createElement('button');
       button.id = 'record-marketing-tab';
@@ -64,8 +65,8 @@ export async function startTabRecording(
             surfaceSwitching: 'exclude',
             video: {
               displaySurface: 'browser',
-              width: { ideal: 1920, max: 1920 },
-              height: { ideal: 1080, max: 1080 },
+              width: { ideal: size.width, max: size.width },
+              height: { ideal: size.height, max: size.height },
               frameRate: { ideal: 60, max: 60 },
               cursor: 'never',
             },
@@ -160,7 +161,13 @@ export async function startTabRecording(
         }
       };
     },
-    { title, audioGain, allowSilent, binding },
+    {
+      title,
+      audioGain,
+      allowSilent,
+      binding,
+      size: captureSize(process.env.VN_CAPTURE_RESOLUTION),
+    },
   );
   await page.bringToFront();
   await page.locator('#record-marketing-tab').click();

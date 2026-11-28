@@ -1,10 +1,11 @@
 {
-  "id": "vector-nova-rc5-blue-hour-9f75a150d",
+  "id": "vector-nova-rc6-blue-hour",
   "kind": "trailer",
+  "resolution": "1600x900",
   "crf": 21,
   "fps": 60,
-  "frames": 5265,
-  "outputFile": "vector-nova-rc5-blue-hour.mp4",
+  "frames": 5181,
+  "outputFile": "vector-nova-rc6-blue-hour.mp4",
   "music": {
     "id": "blue-hour",
     "sourceOffset": 9.3,
@@ -21,8 +22,8 @@
         "gain": 0.79
       },
       {
-        "from": 49.800000000000004,
-        "to": 51.75,
+        "from": 47.75,
+        "to": 49.75,
         "gain": 0.82
       }
     ],
@@ -34,22 +35,22 @@
         "gain": 1
       },
       {
-        "at": 77.41875,
+        "at": 76.0125,
         "source": 90,
         "crossfade": 0.04,
         "gain": 1.1885022274370185
       },
       {
-        "at": 84.35,
-        "source": 116.14999999999999,
+        "at": 82.95,
+        "source": 116.15624999999999,
         "crossfade": 0.04,
         "gain": 1
       }
     ]
   },
   "closing": {
-    "from": 5061,
-    "to": 5265,
+    "from": 4977,
+    "to": 5181,
     "tail": 0.2
   },
   "cuts": [
@@ -70,7 +71,7 @@
     },
     {
       "shot": "asterion-pack",
-      "source": 0,
+      "source": 0.6,
       "from": 342,
       "to": 546,
       "gain": 0.76
@@ -121,82 +122,82 @@
     },
     {
       "shot": "eliminator",
-      "source": 0.3,
+      "source": 2.0501000000476854,
       "from": 2787,
-      "to": 3114,
+      "to": 3027,
       "gain": 0.78,
       "decodeFromStart": true
     },
     {
       "shot": "menu-trial",
       "source": 1.88,
-      "from": 3114,
-      "to": 3246,
+      "from": 3027,
+      "to": 3159,
       "audio": false,
       "decodeFromStart": true
     },
     {
       "shot": "trial-ghost",
       "source": 0,
-      "from": 3246,
-      "to": 3486,
+      "from": 3159,
+      "to": 3399,
       "gain": 0.69
     },
     {
       "shot": "workshop-ui-roll",
       "source": 0,
-      "from": 3486,
-      "to": 3594,
+      "from": 3399,
+      "to": 3510,
       "audio": false,
       "decodeFromStart": true
     },
     {
       "shot": "workshop-ui-apply",
       "source": 0,
-      "from": 3594,
-      "to": 3652,
+      "from": 3510,
+      "to": 3567,
       "audio": false,
       "decodeFromStart": true
     },
     {
       "shot": "workshop-ui-test",
       "source": 0,
-      "from": 3652,
-      "to": 3698,
+      "from": 3567,
+      "to": 3612,
       "audio": false,
       "decodeFromStart": true
     },
     {
       "shot": "workshop-drive",
       "source": 0,
-      "from": 3698,
-      "to": 4044,
+      "from": 3612,
+      "to": 3957,
       "gain": 0.75
     },
     {
       "shot": "menu-garage",
       "source": 0.83,
-      "from": 4044,
-      "to": 4585,
+      "from": 3957,
+      "to": 4501,
       "audio": false,
       "decodeFromStart": true
     },
     {
       "shot": "shatterline-finale-vista",
       "source": 0,
-      "from": 4585,
-      "to": 5061,
+      "from": 4501,
+      "to": 4977,
       "gain": 0.74
     }
   ],
   "captureShots": [
     {
       "id": "intro",
-      "seconds": 5.673700000047684,
+      "seconds": 5.6595,
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "intro"
       }
     },
@@ -206,17 +207,17 @@
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "editorial-black"
       }
     },
     {
       "id": "asterion-pack",
-      "seconds": 3.4,
+      "seconds": 8,
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "asterion-pack"
       }
     },
@@ -226,7 +227,7 @@
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "vesper-oak"
       }
     },
@@ -236,7 +237,7 @@
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "nacre-continuous"
       }
     },
@@ -246,27 +247,27 @@
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "umbra-first-lens"
       }
     },
     {
       "id": "menu-circuits",
-      "seconds": 5.906499999999999,
+      "seconds": 5.930099999904632,
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "menu-circuits"
       }
     },
     {
       "id": "menu-founders",
-      "seconds": 4.602299999952317,
+      "seconds": 4.592399999856949,
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "menu-founders"
       }
     },
@@ -276,27 +277,27 @@
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "freestyle-skywell"
       }
     },
     {
       "id": "eliminator",
-      "seconds": 6,
+      "seconds": 6.06,
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "eliminator"
       }
     },
     {
       "id": "menu-trial",
-      "seconds": 4.7105,
+      "seconds": 4.723299999952316,
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "menu-trial"
       }
     },
@@ -306,57 +307,57 @@
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "trial-ghost"
       }
     },
     {
       "id": "workshop-ui-roll",
-      "seconds": 5.024,
+      "seconds": 5.224,
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "workshop-ui-roll"
       }
     },
     {
       "id": "workshop-ui-apply",
-      "seconds": 2.193,
+      "seconds": 2.234,
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "workshop-ui-apply"
       }
     },
     {
       "id": "workshop-ui-test",
-      "seconds": 0.7839999999999998,
+      "seconds": 0.819,
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "workshop-ui-test"
       }
     },
     {
       "id": "workshop-drive",
-      "seconds": 6.0489999999999995,
+      "seconds": 6.061,
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "workshop-drive"
       }
     },
     {
       "id": "menu-garage",
-      "seconds": 11.645299999952316,
+      "seconds": 10.880599999904634,
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "menu-garage"
       }
     },
@@ -366,7 +367,7 @@
       "preroll": 0,
       "state": {},
       "importFrom": {
-        "directory": ".experiments/marketing/rc5-refresh/assembly-v1",
+        "directory": ".experiments/marketing/rc6/assembly-v1",
         "id": "shatterline-finale-vista"
       }
     }

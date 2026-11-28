@@ -29,7 +29,7 @@ const { values } = parseArgs({
     record: { type: 'boolean', default: false },
     output: {
       type: 'string',
-      default: '.experiments/marketing/rc5/eliminator-scout',
+      default: '.experiments/marketing/eliminator-scout',
     },
     url: { type: 'string', default: process.env.VN_URL },
     level: { type: 'string', default: 'eliminator-saffron' },

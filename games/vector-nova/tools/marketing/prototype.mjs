@@ -11,6 +11,7 @@ import {
 import { resolve, join } from 'node:path';
 import { createServer } from 'node:net';
 import { assembleTrailer } from './trailer.mjs';
+import { captureSize } from './capture-size.mjs';
 
 // Explicit capture of a dedicated game tab using an isolated developer profile.
 const root = resolve(import.meta.dirname, '../..');
@@ -57,6 +58,10 @@ const config = JSON.parse(
   ),
 );
 if (config.kind !== 'trailer') throw new Error('Expected a trailer edit plan.');
+const targetSize = captureSize(config.resolution);
+const tabSize = captureSize(
+  process.env.VN_CAPTURE_RESOLUTION ?? config.resolution,
+);
 const captureMimeType = config.captureMimeType ?? 'video/webm;codecs=vp9,opus';
 if (
   !['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus'].includes(
@@ -76,6 +81,7 @@ const reuseDirectory = option('--reuse-from');
 const reuseManifest = reuseDirectory
   ? JSON.parse(await readFile(join(reuseDirectory, 'manifest.json'), 'utf8'))
   : null;
+const reusedTabSize = reuseManifest?.tabCapture ?? captureSize();
 const assembleOnly = args.includes('--assemble-only');
 try {
   await access(movie);
@@ -133,12 +139,12 @@ const manifest = assembleOnly
       backend:
         'Chrome current-tab getDisplayMedia + direct Web Audio tap + MediaRecorder',
       target: {
-        width: 1920,
-        height: 1080,
+        ...targetSize,
         fps: config.fps,
         seconds: config.frames / config.fps,
       },
       renderingViewport: { width: 1600, height: 900, deviceScaleFactor },
+      tabCapture: tabSize,
       music: { ...config.music, provisional: true },
       editId: config.id,
       note: 'Browser prototype; real-time AI steering through the standard controller input. No native desktop capture. No shipping game changes.',
@@ -269,26 +275,30 @@ try {
         console.log(`IMPORT ${shot.id}`);
         continue;
       }
-      const prior = reuseManifest?.shots.find(
-        (saved) =>
-          saved.id === shot.id &&
-          saved.mode === shot.mode &&
-          saved.level === shot.level &&
-          saved.difficulty === shot.difficulty &&
-          (saved.ship ?? 'kestrel') === (shot.ship ?? 'kestrel') &&
-          saved.exotic === shot.exotic &&
-          saved.engineGain === shot.engineGain &&
-          saved.upgrades === shot.upgrades &&
-          saved.requireValidLap === shot.requireValidLap &&
-          JSON.stringify(saved.driver) === JSON.stringify(shot.driver) &&
-          JSON.stringify(saved.equipment) === JSON.stringify(shot.equipment) &&
-          saved.seconds === shot.seconds &&
-          saved.preroll === shot.preroll &&
-          Boolean(saved.aiSpeed) === Boolean(shot.aiSpeed) &&
-          Object.keys(shot.state).every(
-            (key) => saved.state[key] === shot.state[key],
-          ),
-      );
+      const prior =
+        reusedTabSize.width === tabSize.width &&
+        reusedTabSize.height === tabSize.height &&
+        reuseManifest?.shots.find(
+          (saved) =>
+            saved.id === shot.id &&
+            saved.mode === shot.mode &&
+            saved.level === shot.level &&
+            saved.difficulty === shot.difficulty &&
+            (saved.ship ?? 'kestrel') === (shot.ship ?? 'kestrel') &&
+            saved.exotic === shot.exotic &&
+            saved.engineGain === shot.engineGain &&
+            saved.upgrades === shot.upgrades &&
+            saved.requireValidLap === shot.requireValidLap &&
+            JSON.stringify(saved.driver) === JSON.stringify(shot.driver) &&
+            JSON.stringify(saved.equipment) ===
+              JSON.stringify(shot.equipment) &&
+            saved.seconds === shot.seconds &&
+            saved.preroll === shot.preroll &&
+            Boolean(saved.aiSpeed) === Boolean(shot.aiSpeed) &&
+            Object.keys(shot.state).every(
+              (key) => saved.state[key] === shot.state[key],
+            ),
+        );
       if (prior) {
         if (reuseDirectory !== output)
           await copyFile(
@@ -340,6 +350,7 @@ try {
           engineGain,
           driver,
           captureMimeType,
+          tabSize,
         }) => {
           document.title = 'VN Marketing Capture';
           const game = window.__VN;
@@ -685,8 +696,8 @@ try {
                 surfaceSwitching: 'exclude',
                 video: {
                   displaySurface: 'browser',
-                  width: { ideal: 1920, max: 1920 },
-                  height: { ideal: 1080, max: 1080 },
+                  width: { ideal: tabSize.width, max: tabSize.width },
+                  height: { ideal: tabSize.height, max: tabSize.height },
                   frameRate: { ideal: 60, max: 60 },
                   cursor: 'never',
                 },
@@ -788,6 +799,7 @@ try {
           engineGain: shot.engineGain ?? 1,
           driver: shot.driver ?? {},
           captureMimeType,
+          tabSize,
         },
       );
       await page.bringToFront();

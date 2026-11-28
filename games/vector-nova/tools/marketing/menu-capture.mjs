@@ -26,6 +26,7 @@ import { CUPS, createCupStore } from '../../src/race/cup.js';
 import { CUP_COLLECTION_KEY } from '../../src/progression/cup-collection.js';
 import { RACE_OPPONENTS } from '../../src/race/roster.js';
 import { readTrialRecords } from '../../src/race/time-trial.js';
+import { captureSize } from './capture-size.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -383,6 +384,9 @@ async function settledImages(page) {
     null,
     { timeout: 120000 },
   );
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+  });
   await page.waitForTimeout(120);
 }
 
@@ -439,7 +443,11 @@ async function createRecorder(page, context, raw, binding) {
   await page.exposeFunction(binding, (chunk) =>
     appendFile(raw, Buffer.from(chunk, 'base64')),
   );
-  await page.evaluate((binding) => {
+  const options = {
+    binding,
+    size: captureSize(process.env.VN_CAPTURE_RESOLUTION),
+  };
+  await page.evaluate(({ binding, size }) => {
     const button = document.createElement('button');
     button.id = 'marketing-record';
     button.textContent = 'Record menu take';
@@ -455,8 +463,8 @@ async function createRecorder(page, context, raw, binding) {
           surfaceSwitching: 'exclude',
           video: {
             displaySurface: 'browser',
-            width: { ideal: 1920, max: 1920 },
-            height: { ideal: 1080, max: 1080 },
+            width: { ideal: size.width, max: size.width },
+            height: { ideal: size.height, max: size.height },
             frameRate: { ideal: 60, max: 60 },
             cursor: 'always',
           },
@@ -538,7 +546,7 @@ async function createRecorder(page, context, raw, binding) {
         window.__VN_MENU_RECORD_ERROR = String(error);
       }
     };
-  }, binding);
+  }, options);
   await page.bringToFront();
   await page.locator('#marketing-record').click();
   await page.waitForFunction(
@@ -786,7 +794,6 @@ export async function captureMenus({
   const manifest = {
     createdAt: new Date().toISOString(),
     kind: 'intro-menu-sources',
-    candidate: 'RC5',
     flowOnly,
     sourceRevision: execFileSync('git', ['rev-parse', 'HEAD'], {
       cwd: root,
@@ -903,7 +910,10 @@ export async function captureMenus({
           window.__VN_TITLE_MODULE = await import('/src/frontend/entry.js');
           await import('/src/frontend/ship-preview.js');
           const { loadShipModel } = await import('/src/ships/model-cache.js');
-          await loadShipModel(ship);
+          await Promise.all([
+            loadShipModel(ship),
+            document.fonts.load('italic 800 27px "Barlow Condensed"'),
+          ]);
         }, titleShip);
       } else {
         if (id === 'menu-trial') url.searchParams.set('level', fixture.level);
@@ -930,7 +940,7 @@ export async function captureMenus({
             .count()) === 0
         )
           throw new Error(
-            'RC5 requires the merged production Editor navigation.',
+            'Trailer menu capture requires production Editor navigation.',
           );
         if (id === 'menu-founders') {
           await page.evaluate(async (state) => {

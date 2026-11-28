@@ -38,7 +38,7 @@ const option = (name, fallback) => {
 };
 const output = resolve(
   root,
-  option('--output', '.experiments/marketing/rc4/freestyle-rehearsal'),
+  option('--output', '.experiments/marketing/freestyle-rehearsal'),
 );
 const transfer = Number(option('--transfer', '3'));
 const rollSeconds = Number(

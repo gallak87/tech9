@@ -25,9 +25,9 @@ Edit a [current prompt](../../assets/levels/halcyon/audio/README.md), then match
 
 ```sh
 npm run audio:generate -- \
-  --prompt assets/levels/halcyon/audio/phase-shift.txt \
-  --output assets/levels/halcyon/audio/phase-shift.wav \
-  --bpm 132 --key "E minor"
+  --prompt assets/levels/halcyon/audio/ionwake.txt \
+  --output assets/levels/halcyon/audio/ionwake.wav \
+  --bpm 134 --key "D minor"
 ```
 
 Defaults regenerate Blue Hour at 128 BPM / F♯ minor. Length defaults to 120 seconds; use `--duration 30` for a short sketch (1–120 seconds supported). Existing songs use seed 70931, 4/4 and 8 diffusion steps. The planner preserves the supplied caption and metadata; instructions about arrangement are requests, not guarantees.

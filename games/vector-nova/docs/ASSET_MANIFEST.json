@@ -781,15 +781,13 @@
     {
       "id": "halcyon-music-ionwake",
       "source": "assets/levels/halcyon/audio/ionwake.wav",
+      "promptRecord": "assets/levels/halcyon/audio/ionwake.txt",
       "creator": "VECTOR//NOVA project contributors with Codex",
-      "provenance": "Original 64-bar, 134 BPM composition sequenced and synthesized offline without external samples. Stereo 48 kHz / 16-bit WAV master retained. The Tunes export uses FFmpeg/libmp3lame at 192 kbps, stereo 48 kHz.",
-      "rights": "Original project composition and synthesized audio.",
+      "provenance": "Generated locally with ACE-Step 1.5 Turbo and its 0.6B music planner through acestep.cpp (Q8 GGUF, Metal) from the project-authored prompt; no reference audio supplied. Current soundtrack draft played by Tunes on every circuit. Original stereo 48 kHz / 16-bit WAV master retained; web export encoded with FFmpeg/libmp3lame at 192 kbps, stereo 48 kHz via npm run audio:encode.",
+      "rights": "AI-generated output; ACE-Step source and model weights distributed under MIT. See provenanceRecord.",
       "runtimeDependencies": [],
       "runtimeAsset": "public/assets/levels/halcyon/audio/ionwake.mp3",
-      "provenanceRecords": [
-        "assets/levels/halcyon/audio/README.md",
-        "assets/levels/halcyon/audio/render-ionwake.mjs"
-      ]
+      "provenanceRecord": "assets/levels/halcyon/audio/README.md"
     },
     {
       "id": "halcyon-music-mirage",

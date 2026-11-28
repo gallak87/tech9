@@ -174,6 +174,18 @@ export function createShipPreview({
     { signal: life.signal },
   );
 
+  function compileShip(group) {
+    const previous = current?.group;
+    // Three collects the lights synchronously. Exclude the old hull's exhaust
+    // lights from the new program, then restore the hull while shaders compile.
+    if (previous) previous.visible = false;
+    try {
+      return renderer.compileAsync(group, camera, scene);
+    } finally {
+      if (previous) previous.visible = true;
+    }
+  }
+
   async function setShip(id) {
     if (
       disposed ||
@@ -186,20 +198,22 @@ export function createShipPreview({
     error = '';
     controls.enabled = false;
     element.dataset.state = 'loading';
-    if (current) current.group.visible = false;
-    canvas.style.visibility = 'hidden';
+    if (!current) canvas.style.visibility = 'hidden';
     status.textContent = `Loading ${getShip(id).name}…`;
+    let loaded;
     try {
-      const loaded = await createShip({ id });
-      if (disposed || token !== generation) {
-        loaded.dispose();
-        return;
-      }
+      loaded = await createShip({ id });
+      if (disposed || token !== generation) return;
+      loaded.update({ reducedMotion: true });
+      // The displayed hull keeps its shader programs alive until the new hull
+      // has claimed the shared variants and compiled any that it needs alone.
+      await compileShip(loaded.group);
+      if (disposed || token !== generation) return;
       current?.dispose();
       current = loaded;
+      loaded = null;
       selected = id;
       scene.add(current.group);
-      current.update({ reducedMotion: true });
       const bounds = current.group.userData.bounds;
       new THREE.Box3(
         new THREE.Vector3().fromArray(bounds.min),
@@ -234,6 +248,7 @@ export function createShipPreview({
       });
       status.append(retry);
     } finally {
+      loaded?.dispose();
       if (token === generation) loading = false;
     }
   }

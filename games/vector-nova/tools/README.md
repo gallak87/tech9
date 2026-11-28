@@ -56,6 +56,8 @@ Maintained browser verifiers share a muted Chromium launcher, hidden by default.
 
 Default foreground checks issue no GPU timer queries. `VN_GPU_TIMING=1` collects sparse queries and reads them after measurement; `VN_CPU_PROFILE=1` prints sampled V8 function costs. Both are diagnostics with profiling overhead, separate from unprofiled acceptance.
 
+`VN_URL=<page-url> node tools/browser-render-probe.mjs --headed --seconds 15` samples any page while you reproduce a hitch. Omit `--headed` for a muted headless load probe. The JSON report includes frame gaps, long animation frames and their scripts, input markers, and WebGL call counts and slow calls. Each timestamp is relative to the current top-level document, and a full navigation resets the sample. For scripted flows, import `installRenderProbe(context)` and `readRenderProbe(page)` from the same tool, install before navigating, and use `performance.mark()` in the page to label actions. WebGL call durations measure main-thread time. The probe writes no files and adds instrumentation overhead.
+
 Jump Drive checks live in `equipment-jump-physics.test.mjs` (tuning, sampled contacts, settling and replay), `equipment-jump-production-edges.test.mjs` (actual production skins and both road edges), `equipment-jump-landing.test.mjs` (tube surface coordinates and native landing continuity), and `equipment-jump-camera.test.mjs` (off-centre and deflected Halcyon/Orbital landing views).
 
 Run `npm run check:level -- <slug>` for the reusable CPU module/track/racing contract (all production levels must declare shared racing) and `VN_URL=<preview-url> npm run verify:level -- <slug>` for the generic short hidden runtime smoke check. See [level-checks](level-checks/README.md) for options, scope and limitations.

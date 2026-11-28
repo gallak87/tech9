@@ -1414,7 +1414,11 @@ export async function createFrontend(
     }
     const token = ++previewGeneration;
     void import('./ship-preview.js')
-      .then(({ createShipPreview }) => {
+      .then(async ({ createShipPreview }) => {
+        // Let the Garage controls paint before the new studio bakes its lights.
+        await new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        );
         if (
           token !== previewGeneration ||
           !showingShip() ||

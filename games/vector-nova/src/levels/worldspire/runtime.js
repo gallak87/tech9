@@ -10,8 +10,14 @@ export const WORLDSPIRE_RULES = Object.freeze({
   pitchTolerance: 1.05,
 });
 const model = createFlightModel(WORLDSPIRE_RULES);
+const rootCorkscrewPace = Object.freeze({
+  speed: 95,
+  approach: 300,
+  brakingFraction: 0.45,
+});
+
 export function createWorldspireRuntime(context) {
-  return model.createRuntime(context, {
+  const runtime = model.createRuntime(context, {
     id: 'worldspire-sprint-flight',
     version: 2,
     rulesId:
@@ -34,4 +40,23 @@ export function createWorldspireRuntime(context) {
       ]),
     ),
   });
+  const root = context.track.inversions.find(
+    (inversion) => inversion.id === 'root',
+  );
+  return {
+    ...runtime,
+    aiRulesId: `worldspire-root-pace-v1:${JSON.stringify(rootCorkscrewPace)}`,
+    aiHazardPlan({ distance }, { braking }) {
+      // Let rivals brake before the roll. A fast pack fighting the coping
+      // through this bend can force repeated whole-hull contact searches.
+      const { speed, approach, brakingFraction } = rootCorkscrewPace;
+      if (distance < root.start - approach || distance > root.end) return;
+      const remaining = Math.max(0, root.start - distance);
+      return {
+        speedLimit: Math.sqrt(
+          speed ** 2 + 2 * braking * brakingFraction * remaining,
+        ),
+      };
+    },
+  };
 }

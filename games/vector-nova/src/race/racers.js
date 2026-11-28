@@ -1,9 +1,5 @@
-import {
-  createVehicleState,
-  getVehiclePace,
-  STEERING_ASSIST,
-} from '../physics/index.js';
-import { getShip, vehicleHandling } from '../ships/catalog.js';
+import { createVehicleState } from '../physics/index.js';
+import { getShip } from '../ships/catalog.js';
 import {
   rivalBuildState,
   validateRivalFieldBuild,
@@ -15,13 +11,10 @@ import {
   captureRaceProgress,
   restoreRaceProgress,
 } from './checkpoint.js';
-import {
-  courseIdentity,
-  distanceAhead,
-  presentationDistance,
-  sprintRunoutControl,
-} from './course.js';
+import { courseIdentity, presentationDistance } from './course.js';
 import { createRelativeTiming } from './relative-timing.js';
+import { controlsFor, DRIVER_PROFILES, REORIENT } from './ai-driver.js';
+import { RACECRAFT_RULES, validRacecraftPlan } from './racecraft.js';
 import {
   RACE_GRID,
   RACE_OPPONENTS,
@@ -29,40 +22,10 @@ import {
   createRaceGrid,
 } from './roster.js';
 export { RACE_GRID, RACE_OPPONENTS } from './roster.js';
-import {
-  sweptVectorContacts,
-  VECTOR_PROPULSION,
-} from '../pickups/simulation.js';
+export { getRacerControl } from './ai-driver.js';
 
 export const RACE_LAPS = 2;
 export const RACE_DIFFICULTIES = Object.freeze(['easy', 'medium', 'hard']);
-const DRIVER_PROFILES = Object.freeze({
-  easy: {
-    cornerLoad: 48,
-    pace: 0.12,
-    boostCurvature: 0.0046,
-    boostReserve: 40,
-    boostFloor: 16,
-  },
-  medium: {
-    cornerLoad: 80,
-    pace: 0.16,
-    boostCurvature: 0.008,
-    boostReserve: 14,
-    boostFloor: 0,
-  },
-  hard: {
-    cornerLoad: 110,
-    pace: 0.2,
-    boostCurvature: 0.012,
-    boostReserve: 12,
-    boostFloor: 0,
-    brakingPreview: 1.2,
-    flightBoost: true,
-  },
-});
-const REORIENT = Object.freeze({ belowSpeed: 14, heading: Math.PI / 3 });
-
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const copy = (value) => JSON.parse(JSON.stringify(value));
 function finishFrom(race) {
@@ -75,343 +38,6 @@ function finishFrom(race) {
     totalTime: laps.reduce((total, lap) => total + lap.duration, 0),
     valid: laps.every((lap) => lap.valid),
   };
-}
-
-function equipmentControl(opponent, control, nearby) {
-  const equipment =
-    !opponent.finish &&
-    opponent.runtime?.rivalEquipmentInput?.(opponent.state, control, nearby);
-  return equipment ? { ...control, ...equipment } : control;
-}
-
-// A driver, not a route-position animation: inputs pass through the same
-// magnetic physics and independent automatic-device simulation as the player.
-function controlsFor(opponent, track, devices, nearby, difficulty = 'easy') {
-  const state = opponent.state;
-  const profile = DRIVER_PROFILES[difficulty];
-  if (track.closed === false && opponent.finish)
-    return sprintRunoutControl(track, state);
-  if (opponent.runtime?.pose(1)?.grounded === false) {
-    // Long downhill receivers have room to spend reserve in flight. Short
-    // technical transfers keep the authored ballistic arrival instead.
-    const jump = track.jumps?.find(
-      (entry) => Math.abs(entry.takeoff - state.distance) < 1,
-    );
-    let boost =
-      profile.flightBoost === true &&
-      track.closed === false &&
-      jump?.landingEnd - jump?.landingStart >= 600 &&
-      state.energy >
-        (state.boosting ? profile.boostFloor : profile.boostReserve);
-    const flightBoost = track.aiFlightBoost?.(state, jump, {
-      runtime: opponent.runtime,
-      defaultBoost: boost,
-      allowBoost: profile.flightBoost === true,
-    });
-    if (typeof flightBoost === 'boolean') boost = flightBoost;
-    return equipmentControl(
-      opponent,
-      { throttle: 1, brake: 0, steer: 0, boost, airbrake: false },
-      nearby,
-    );
-  }
-  const handling = vehicleHandling(state);
-  const coursePace = getVehiclePace(state.shipId, track.pace, handling);
-  const speedProfile = coursePace ?? handling;
-  const sampleSurface = (distance, lateral) =>
-    track.movingSurfaces === true && track.surfaceAtTime
-      ? track.surfaceAtTime(distance, lateral, state.time)
-      : track.sampleSurface?.(distance, lateral);
-  const surface = sampleSurface(state.distance, state.lateral);
-  const frame = surface ?? track.sample(state.distance);
-  const aheadDistance = state.distance + Math.max(45, state.speed * 0.65);
-  const lookahead =
-    sampleSurface(aheadDistance, state.lateral) ?? track.sample(aheadDistance);
-  const laneDelta = (from, to) =>
-    surface?.period > 0
-      ? ((((to - from + surface.period / 2) % surface.period) +
-          surface.period) %
-          surface.period) -
-        surface.period / 2
-      : to - from;
-  const curvature = Math.max(
-    Math.abs(frame.curvature),
-    Math.abs(lookahead.curvature),
-  );
-  const cornerLimit = (curve) =>
-    Math.sqrt(
-      Math.min(profile.cornerLoad, 110 * handling.turn) /
-        Math.max(Math.abs(curve), 0.000001),
-    );
-  // Hard plans how late it can safely brake, rather than treating the entire
-  // visible road as the next corner. The limit is lateral grip/steering load,
-  // not nominal boost speed: a descent can earn more momentum than that.
-  let cornerSpeed;
-  if (profile.brakingPreview) {
-    cornerSpeed = Math.max(63, cornerLimit(frame.curvature));
-    const preview = Math.max(65, state.speed * profile.brakingPreview);
-    for (const fraction of [1 / 3, 2 / 3, 1]) {
-      const distance = preview * fraction;
-      const future =
-        (track.aiSurfacePreview
-          ? sampleSurface(state.distance + distance, state.lateral)
-          : null) ?? track.sample(state.distance + distance);
-      const safeSpeed = Math.max(63, cornerLimit(future.curvature));
-      cornerSpeed = Math.min(
-        cornerSpeed,
-        Math.sqrt(safeSpeed ** 2 + 2 * handling.braking * 0.45 * distance),
-      );
-    }
-  } else {
-    cornerSpeed = clamp(
-      Math.sqrt(
-        Math.min(profile.cornerLoad, 80 * handling.turn) /
-          Math.max(curvature, 0.000001),
-      ),
-      63,
-      Math.max(speedProfile.boostSpeed, VECTOR_PROPULSION.cruiseSpeed),
-    );
-  }
-  // Plan boost from the road and the ship's own reserve. Hard must race at
-  // full intent even when the player never presses boost.
-  let wantsBoost =
-    curvature < profile.boostCurvature &&
-    state.speed > 35 &&
-    state.speed < cornerSpeed - 3 &&
-    state.energy > (state.boosting ? profile.boostFloor : profile.boostReserve);
-  const pace = opponent.specification.pace + profile.pace;
-  let targetSpeed = Math.min(
-    wantsBoost ? speedProfile.boostSpeed : speedProfile.cruiseSpeed * pace,
-    cornerSpeed,
-  );
-  // Braking is for a corner or traffic, not for throwing away earned strip
-  // momentum merely because it exceeds the driver's preferred cruise pace.
-  let brakeSpeed = cornerSpeed;
-  let targetLane = opponent.specification.lane;
-  // Readable lane changes toward the next shield; boosts already span broad
-  // driving lines. Only closed circuits wrap to the next lap.
-  const upcoming = devices.find((device) => {
-    const ahead = distanceAhead(track, state.distance, device.distance);
-    if (ahead < 0 || ahead >= 150) return false;
-    if (device.type === 'aegis') return true;
-    const gaps = nearby
-      .filter((other) => other !== state)
-      .map((other) => other.distance - state.distance);
-    if (device.type === 'repulsor')
-      return gaps.some((gap) => Math.abs(gap) < 50);
-    if (device.type === 'arc') return gaps.some((gap) => gap > 12 && gap < 320);
-    if (device.type === 'ion')
-      return gaps.some((gap) => gap < -8 && gap > -400);
-    return false;
-  });
-  if (upcoming) targetLane = upcoming.lateral;
-  const hazardLane = opponent.runtime?.avoidance?.();
-  if (Number.isFinite(hazardLane)) targetLane = hazardLane;
-  for (const other of nearby) {
-    if (other === state) continue;
-    const gap = other.distance - state.distance;
-    if (
-      gap > -12 &&
-      gap < 34 &&
-      Math.abs(laneDelta(targetLane, other.lateral)) < 4.8
-    ) {
-      const alternative = other.lateral > 0 ? -5.7 : 5.7;
-      targetLane = alternative;
-      if (
-        gap > 0 &&
-        gap < 20 &&
-        Math.abs(laneDelta(state.lateral, other.lateral)) < 4.8
-      ) {
-        brakeSpeed = Math.min(brakeSpeed, Math.max(40, other.speed - 6));
-        targetSpeed = Math.min(targetSpeed, brakeSpeed);
-      }
-    }
-  }
-  const jump = (track.jumps ?? []).find((entry) => {
-    const ahead = distanceAhead(track, state.distance, entry.takeoff);
-    return !entry.optional && ahead >= 0 && ahead < 260;
-  });
-  if (jump) {
-    // Earn takeoff speed with the selected ship's own boost/reserve. Optional
-    // branches remain ordinary route choices rather than forced AI transfers.
-    const launchSpeed = Math.min(
-      speedProfile.boostSpeed,
-      jump.targetSpeed ?? 112,
-    );
-    // Arrive at the authored launch speed; carrying extra strip momentum into
-    // a gap can overshoot the receiving deck even with a clean launch line.
-    const ahead = distanceAhead(track, state.distance, jump.takeoff);
-    const approachSpeed = profile.brakingPreview
-      ? Math.sqrt(
-          launchSpeed ** 2 +
-            2 * handling.braking * 0.45 * Math.max(0, ahead - 30),
-        )
-      : launchSpeed;
-    targetSpeed = approachSpeed;
-    brakeSpeed = approachSpeed;
-    targetLane = 0;
-    wantsBoost = state.energy > 3 && state.speed < launchSpeed - 1;
-  }
-  targetLane =
-    surface?.period > 0
-      ? laneDelta(0, targetLane)
-      : clamp(
-          targetLane,
-          (surface?.bounds?.min ?? -track.width / 2) + 4.5,
-          (surface?.bounds?.max ?? track.width / 2) - 4.5,
-        );
-  const laneSpeedLimit = Number.isFinite(track.aiLaneSpeedLimit)
-    ? clamp(track.aiLaneSpeedLimit, 4, 30)
-    : 9;
-  const hazardPlan = opponent.runtime?.aiHazardPlan?.(state, {
-    laneSpeedLimit,
-    braking: handling.braking,
-    turn: handling.turn,
-  });
-  if (Number.isFinite(hazardPlan?.lane)) {
-    targetLane = clamp(
-      hazardPlan.lane,
-      (surface?.bounds?.min ?? -track.width / 2) + 4.5,
-      (surface?.bounds?.max ?? track.width / 2) - 4.5,
-    );
-    // Keep the chosen safe machine lane, but brake for a racer already in it.
-    for (const other of nearby) {
-      if (other === state) continue;
-      const gap = other.distance - state.distance;
-      if (
-        gap > 0 &&
-        gap < 20 &&
-        Math.abs(laneDelta(targetLane, other.lateral)) < 4.8
-      ) {
-        brakeSpeed = Math.min(brakeSpeed, Math.max(40, other.speed - 6));
-        targetSpeed = Math.min(targetSpeed, brakeSpeed);
-      }
-    }
-    if (Number.isFinite(hazardPlan.speedLimit) && hazardPlan.speedLimit > 0) {
-      targetSpeed = Math.min(targetSpeed, hazardPlan.speedLimit);
-      brakeSpeed = Math.min(brakeSpeed, hazardPlan.speedLimit);
-      wantsBoost = wantsBoost && state.speed < hazardPlan.speedLimit - 3;
-    }
-  }
-  const speed = Math.max(18, state.speed);
-  const sidewaysLoad =
-    -frame.curvature * speed * speed * 0.75 - 9.81 * frame.right.y;
-  const targetSideways = clamp(
-    laneDelta(state.lateral, targetLane) * 1.5,
-    -laneSpeedLimit,
-    laneSpeedLimit,
-  );
-  let desiredHeading = clamp(
-    Math.asin(
-      clamp(
-        (targetSideways - sidewaysLoad / (7.2 * handling.grip)) / speed,
-        -0.4,
-        0.4,
-      ),
-    ),
-    -0.24,
-    0.24,
-  );
-  if (Number.isFinite(jump?.launchAlignment) && jump.launchAlignment > 0) {
-    // A long declared flight needs a settled launch vector more than one final
-    // lane correction. Ease out centering over the first third of the straight,
-    // then use grounded steering to cancel residual launch-side velocity.
-    const ahead = distanceAhead(track, state.distance, jump.takeoff);
-    const blend = clamp(
-      (jump.launchAlignment - ahead) / (jump.launchAlignment * 0.35),
-      0,
-      1,
-    );
-    const weight = blend * blend * (3 - 2 * blend);
-    const aligned = Math.asin(
-      clamp((-state.lateralSpeed * 0.15) / speed, -0.2, 0.2),
-    );
-    desiredHeading += (aligned - desiredHeading) * weight;
-  }
-  const launchTarget =
-    jump &&
-    track.aiLaunchTarget?.(state, jump, {
-      runtime: opponent.runtime,
-      allowBoost: profile.flightBoost === true,
-    });
-  if (
-    launchTarget &&
-    ['x', 'y', 'z'].every((axis) => Number.isFinite(launchTarget[axis]))
-  ) {
-    const x = launchTarget.x - frame.position.x,
-      y = launchTarget.y - frame.position.y,
-      z = launchTarget.z - frame.position.z;
-    const along =
-      x * frame.tangent.x + y * frame.tangent.y + z * frame.tangent.z;
-    const across = x * frame.right.x + y * frame.right.y + z * frame.right.z;
-    // A moving receiver may need a deliberate intercept heading at the lip.
-    // This is ordinary steering through the same driver and magnetic solver.
-    if (along > 1) desiredHeading = clamp(Math.atan2(across, along), -0.5, 0.5);
-  }
-  const authority = (1 - STEERING_ASSIST) * 1.5 * handling.turn;
-  const feedforward = (-frame.curvature * state.speed) / (1.5 * handling.turn);
-  const headingError = Math.atan2(
-    Math.sin(desiredHeading - state.heading),
-    Math.cos(desiredHeading - state.heading),
-  );
-  const steer = clamp(feedforward - (headingError * 4.4) / authority, -1, 1);
-  // Use the same swept hull/strip contact as device physics, including the
-  // next tick's leading-edge entry. Braking here would cancel the catapult.
-  const onVector =
-    sweptVectorContacts(
-      state,
-      { ...state, distance: state.distance + Math.max(2, state.speed / 120) },
-      devices.filter((device) => device.type === 'vector'),
-      track.length,
-      track.closed !== false,
-    ).length > 0;
-  // A physical spin can leave the nose pressing into a wall. Let the yaw
-  // thrusters turn the hull away before feeding forward thrust into contact.
-  const reorient =
-    Math.abs(state.speed) < REORIENT.belowSpeed &&
-    Math.abs(headingError) > REORIENT.heading;
-  return equipmentControl(
-    opponent,
-    {
-      throttle: reorient
-        ? 0
-        : onVector ||
-            state.speed <= targetSpeed + 3 ||
-            (state.speed > speedProfile.cruiseSpeed + 3 &&
-              state.speed <= brakeSpeed + 3)
-          ? 1
-          : 0.35,
-      brake:
-        onVector || reorient
-          ? 0
-          : clamp((state.speed - brakeSpeed - (jump ? 1 : 8)) / 28, 0, 0.65),
-      steer,
-      boost: wantsBoost && !onVector && !reorient,
-      airbrake: false,
-    },
-    nearby,
-  );
-}
-
-export function getRacerControl(
-  state,
-  track,
-  {
-    lane = 0,
-    pace = 1,
-    nearby = [],
-    difficulty = 'easy',
-    devices = [],
-    runtime = null,
-  } = {},
-) {
-  return controlsFor(
-    { state, specification: { lane, pace }, runtime },
-    track,
-    devices,
-    nearby,
-    difficulty,
-  );
 }
 
 export function createRacers({
@@ -507,6 +133,7 @@ export function createRacers({
     grid: initialGrid,
     drivers: DRIVER_PROFILES,
     reorient: REORIENT,
+    racecraft: RACECRAFT_RULES,
     opponents: opponents.map(({ specification, runtime }) => ({
       id: specification.id,
       ship: {
@@ -630,6 +257,7 @@ export function createRacers({
       });
       opponent.finish = null;
       opponent.boostSeconds = 0;
+      opponent.driverPlan = null;
       if (continuous) {
         opponent.eliminated = false;
         opponent.runtime.setEnabled?.(enabled);
@@ -668,6 +296,7 @@ export function createRacers({
         devices,
         nearby,
         difficulty,
+        elapsed,
       );
       if (!fieldControl) return defaultControl;
       const control = fieldControl({
@@ -974,6 +603,7 @@ export function createRacers({
         runtime: opponent.runtime.snapshot(),
         finish: copy(opponent.finish),
         boostSeconds: opponent.boostSeconds,
+        driverPlan: copy(opponent.driverPlan),
         ...(continuous ? { eliminated: opponent.eliminated } : {}),
       })),
     };
@@ -1038,7 +668,8 @@ export function createRacers({
           typeof saved.race.complete !== 'boolean' ||
           !REQUIRED_RACE_PROGRESS_FIELDS.every((key) => key in saved.race) ||
           !Number.isFinite(saved.boostSeconds) ||
-          saved.boostSeconds < 0
+          saved.boostSeconds < 0 ||
+          !validRacecraftPlan(saved.driverPlan)
         )
           throw new Error('Racer identity mismatch');
         const defaults = createVehicleState(opponent.specification.shipId);
@@ -1109,6 +740,7 @@ export function createRacers({
       for (const key of Object.keys(opponent.state)) delete opponent.state[key];
       Object.assign(opponent.state, restoredState);
       opponent.prev = copy(saved.prev);
+      opponent.driverPlan = copy(saved.driverPlan);
       restoreRaceProgress(opponent.race, saved.race);
       if (continuous) {
         opponent.eliminated = saved.eliminated;

@@ -3,9 +3,7 @@
 export const HELION_AI_RULES = Object.freeze({
   policy: 'forecast-flare:sheltered-strip:preserve-vault-choice',
   shelteredLane: -10.25,
-  flarePeriod: 14,
-  flareStart: 3,
-  flareEnd: 11,
+  timing: HELION_FLARE_TIMING,
   settleSeconds: 0.8,
   minimumSpeed: 30,
   tailClearance: 4.5,
@@ -14,12 +12,11 @@ export const HELION_AI_RULES = Object.freeze({
 const wrap = (value, length) => ((value % length) + length) % length;
 
 function flareDuring(zone, from, to) {
-  const rules = HELION_AI_RULES;
-  const first = Math.floor((from + zone.phase) / rules.flarePeriod);
-  const start = first * rules.flarePeriod + rules.flareStart - zone.phase;
+  const { period, start, end } = HELION_FLARE_TIMING;
+  const offset = zone.phase ?? 0;
+  const first = Math.floor((from + offset) / period) * period - offset;
   return (
-    (to >= start && from <= start + rules.flareEnd - rules.flareStart) ||
-    to >= start + rules.flarePeriod
+    (to >= first + start && from <= first + end) || to >= first + start + period
   );
 }
 
@@ -28,7 +25,7 @@ export function createHelionHazardPlanner(track) {
     .filter((zone) => zone.kind === 'flare')
     .sort((a, b) => a.start - b.start);
   const rules = HELION_AI_RULES;
-  return (state, { laneSpeedLimit = 9 } = {}) => {
+  return (state, { laneSpeedLimit = 9, hazardLead = 0 } = {}) => {
     const distance = wrap(state.distance, track.length);
     for (const jump of track.jumps ?? []) {
       if (
@@ -42,7 +39,8 @@ export function createHelionHazardPlanner(track) {
     const lead =
       (Math.max(Math.abs(rules.shelteredLane - state.lateral), 16.25) /
         laneSpeedLimit +
-        rules.settleSeconds) *
+        rules.settleSeconds +
+        hazardLead) *
       speed;
     for (const zone of zones) {
       if (distance > zone.end + rules.tailClearance) continue;
@@ -56,3 +54,4 @@ export function createHelionHazardPlanner(track) {
     return null;
   };
 }
+import { HELION_FLARE_TIMING } from './thermal.js';

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { HELION_AI_RULES, createHelionHazardPlanner } from './avoidance.js';
+import { sampleHelionThermal } from './thermal.js';
 
 const trackAt = () => ({
   length: 5000,
@@ -29,6 +30,28 @@ test('future active flare crossings select real shelter before the fire reaches 
   assert.equal(plan(stateAt({ time: 10 })), null);
   assert.deepEqual(plan(stateAt({ time: -13 })), plan(stateAt()));
   assert.deepEqual(plan(stateAt({ distance: 5800 })), plan(stateAt()));
+});
+
+test('learned lead anticipates an occluded sweep and uses its actual thermal phase', () => {
+  const track = trackAt();
+  const plan = createHelionHazardPlanner(track);
+  const distant = stateAt({ distance: 730 });
+  const arrival = distant.time + (1000 - distant.distance) / distant.speed;
+  const learned = { hazardLead: 0.9 };
+  assert.equal(plan(distant), null);
+  assert.deepEqual(plan(distant, learned), {
+    lane: HELION_AI_RULES.shelteredLane,
+  });
+  assert.ok(
+    sampleHelionThermal(track, 1000, distant.lateral, arrival).contactStrength >
+      0,
+  );
+  assert.equal(
+    sampleHelionThermal(track, 1000, HELION_AI_RULES.shelteredLane, arrival)
+      .contactStrength,
+    0,
+  );
+  assert.equal(plan({ ...distant, time: 9 }, learned), null);
 });
 
 test('full-width furnace strips have no invented escape lane or speed exception', () => {

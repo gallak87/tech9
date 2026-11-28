@@ -48,7 +48,10 @@ export function createCindercoilHazardPlanner(track) {
       });
     plannedZones.set(track, zones);
   }
-  return (state, { laneSpeedLimit = 9, braking = 83, turn = 1 } = {}) => {
+  return (
+    state,
+    { laneSpeedLimit = 9, braking = 83, turn = 1, hazardLead = 0 } = {},
+  ) => {
     const distance = wrap(state.distance, track.length);
     for (const jump of track.jumps ?? []) {
       if (
@@ -69,7 +72,8 @@ export function createCindercoilHazardPlanner(track) {
       const lead =
         (Math.max(Math.abs(lane - state.lateral), Math.abs(lane) + 6) /
           laneSpeedLimit +
-          rules.settleSeconds) *
+          rules.settleSeconds +
+          hazardLead) *
         speed;
       if (zone.start - distance > lead) continue;
       const from = state.time + Math.max(0, zone.start - distance) / speed;

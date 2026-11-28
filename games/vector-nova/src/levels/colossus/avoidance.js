@@ -144,7 +144,7 @@ export function createColossusHazardPlanner(track) {
     return { lane: currentLane, delay: strokeEnd - from + 0.2 };
   }
 
-  return (state, { laneSpeedLimit = 9, braking = 83 } = {}) => {
+  return (state, { laneSpeedLimit = 9, braking = 83, hazardLead = 0 } = {}) => {
     const distance = wrap(state.distance, track.length);
     const nextJump = track.jumps.find((jump) => jump.takeoff >= distance);
     const groundEnd = nextJump
@@ -186,7 +186,11 @@ export function createColossusHazardPlanner(track) {
         (Math.max(Math.abs(state.lateral), rules.racingLane) + farthestLane) /
           laneSpeedLimit +
         rules.laneSettleSeconds;
-      if (hazard.start - halfLength - distance > speed * maximumLead) continue;
+      if (
+        hazard.start - halfLength - distance >
+        speed * (maximumLead + hazardLead)
+      )
+        continue;
       const choice = laneAt(
         hazard,
         state,
@@ -203,7 +207,11 @@ export function createColossusHazardPlanner(track) {
         ) /
           laneSpeedLimit +
         rules.laneSettleSeconds;
-      if (hazard.start - halfLength - distance > speed * transition) continue;
+      if (
+        hazard.start - halfLength - distance >
+        speed * (transition + hazardLead)
+      )
+        continue;
       if (!first) {
         first = hazard;
         firstChoice = choice;

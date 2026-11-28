@@ -14,6 +14,11 @@ export const HELION_HEAT_RULES = Object.freeze({
   pulsePeriod: 1.2,
   pulseMinimum: 0.65,
 });
+export const HELION_FLARE_TIMING = Object.freeze({
+  period: 14,
+  start: 3,
+  end: 11,
+});
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smooth = (x) => {
   const t = clamp(x);
@@ -89,11 +94,13 @@ export function sampleHelionThermal(
       flareStrength: 0.8,
     };
   if (zone.kind === 'flare') {
-    const phase = cycle(time, 14, zone.phase ?? 0);
-    const active = phase >= 3 && phase <= 11;
-    const laneCenter = 7.5 * Math.sin(((phase - 3) / 8) * Math.PI * 2);
+    const { period, start, end } = HELION_FLARE_TIMING;
+    const phase = cycle(time, period, zone.phase ?? 0);
+    const active = phase >= start && phase <= end;
+    const laneCenter =
+      7.5 * Math.sin(((phase - start) / (end - start)) * Math.PI * 2);
     const strength = active
-      ? Math.min(smooth((phase - 3) / 1.2), smooth((11 - phase) / 1.2))
+      ? Math.min(smooth((phase - start) / 1.2), smooth((end - phase) / 1.2))
       : 0;
     const covered = lateral < -8.5;
     const contact =

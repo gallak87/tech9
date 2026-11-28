@@ -96,6 +96,19 @@ test('a raised press does not force a lane change merely because the craft is be
   const plan = createColossusHazardPlanner(course({ presses }));
   assert.equal(plan(vehicle({ distance: 1000, time: 0 })), null);
   assert.equal(plan(vehicle({ distance: 1000, time: 3 })).lane, -16);
+  const distant = vehicle({ distance: 600, speed: 120 });
+  const learned = { hazardLead: 0.9 };
+  assert.equal(plan(distant), null);
+  assert.equal(
+    plan(distant, learned)?.lane,
+    -16,
+    'choose the alternate line before the raised press starts falling',
+  );
+  assert.equal(
+    plan({ ...distant, time: 3 }, learned),
+    null,
+    'take the regular line when the press will clear before arrival',
+  );
 });
 
 test('a fast ejector stroke cannot pass between forecast samples unnoticed', () => {

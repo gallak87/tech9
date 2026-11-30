@@ -182,6 +182,12 @@ export class ExhaustHeatPass extends Pass {
         }
         void main() {
           vec4 field = texture2D(tField,screenUv);
+          // Uncovered pixels already resolve to the original beauty sample.
+          // Skip scene-depth fetches and hull tests outside the heat volumes.
+          if(field.a<.002) {
+            gl_FragColor = texture2D(tDiffuse,screenUv);
+            return;
+          }
           vec2 offset = field.rg*inverseSize*pixelRatio;
           vec2 shiftedUv = clamp(screenUv+offset,inverseSize*.5,vec2(1.)-inverseSize*.5);
           float frontDepth = field.b/max(field.a,.00001);
@@ -191,7 +197,7 @@ export class ExhaustHeatPass extends Pass {
           float shiftedDepth = -perspectiveDepthToViewZ(shiftedRaw,nearPlane,farPlane);
           // Repeat the depth guard at full resolution, including the sampled
           // destination. This rejects foreground bleed from filtered field edges.
-          float uncovered = step(.002,field.a)*step(frontDepth+.015,currentDepth);
+          float uncovered = step(frontDepth+.015,currentDepth);
           uncovered *= step(frontDepth+.015,shiftedDepth);
           uncovered *= smoothstep(0.,.15,shiftedDepth-currentDepth+.15);
           uncovered *= outsideHull(screenUv,currentRaw)*outsideHull(shiftedUv,shiftedRaw);

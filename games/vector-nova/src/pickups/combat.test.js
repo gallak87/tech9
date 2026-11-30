@@ -524,6 +524,25 @@ test('arc fires exactly three swept bolts and reaches a separated rival', () => 
   assert.ok(target.hits.length >= 1);
   assert.equal(h.combat.view().shots.length, 0);
 });
+test('Arc checks cover nearest first and stops querying once it has a lock', () => {
+  const examined = [];
+  const h = harness({
+    sweepHull(_start, end) {
+      const distance = end.position.z;
+      if (distance < 20) return null; // The bolt's own first movement sweep.
+      examined.push(distance);
+      return distance === 40 ? { fraction: 0.5 } : null;
+    },
+  });
+  h.add('player', 0);
+  h.add('far', 170);
+  h.add('visible', 90);
+  h.add('occluded', 40);
+  h.collect('player', 'arc');
+  h.step(18);
+  assert.deepEqual(examined, [40, 90]);
+  assert.equal(h.combat.view().shots[0].target, 'visible');
+});
 test('Arc fires at the slower speed over a 0.9-second window and homes across lanes', () => {
   for (const source of ['player', 'rival']) {
     const h = harness();

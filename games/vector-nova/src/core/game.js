@@ -91,6 +91,9 @@ import {
   restoreReplayInitial,
   validateReplayInputs,
 } from './session-runtime.js';
+
+const LIVE_SIMULATION_BUDGET_MS = 9;
+
 export async function createGame({
   host,
   parameters = new URLSearchParams(),
@@ -1916,19 +1919,25 @@ export async function createGame({
         !eliminator?.snapshot().result &&
         !interceptor?.snapshot().result
       ) {
-        accumulator += dt;
+        // Keep a bounded backlog when a contact-heavy tick outlasts the
+        // frame budget. Rendering and input get a turn before more catch-up.
+        accumulator = Math.min(0.1, accumulator + dt);
         const control =
           mode === 'results' || finishing
             ? { throttle: 0, brake: 1, steer: 0, boost: false, airbrake: false }
             : sampledInput;
+        const deadline = performance.now() + LIVE_SIMULATION_BUDGET_MS;
         while (accumulator >= 1 / 120) {
+          accumulator -= 1 / 120;
           advanceTick(control);
           input.consumeEquipment();
-          accumulator -= 1 / 120;
+          if (accumulator >= 1 / 120 && performance.now() >= deadline) break;
         }
       }
       const alpha =
-        mode === 'racing' || mode === 'results' ? accumulator * 120 : 1;
+        mode === 'racing' || mode === 'results'
+          ? Math.min(1, accumulator * 120)
+          : 1;
       const s =
         mode === 'racing' || mode === 'results'
           ? {

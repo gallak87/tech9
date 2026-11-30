@@ -195,23 +195,31 @@ export function createCombatSimulation({
     };
   }
   function acquireArcTarget(shot) {
-    let target = null;
-    let nearest = Infinity;
+    const candidates = [];
     for (const [id] of actors) {
       const aim = arcAim(shot, id);
       if (
         !aim ||
         Math.abs(aim.heading - shot.heading) > COMBAT_RULES.arcLockCone ||
-        aim.distance > COMBAT_RULES.arcLockRange ||
-        aim.distance > nearest ||
-        (aim.distance === nearest && id >= target) ||
-        blocked(vector(shot.position), aim.other.pose.position) < 0.99
+        aim.distance > COMBAT_RULES.arcLockRange
       )
         continue;
-      target = id;
-      nearest = aim.distance;
+      candidates.push({
+        id,
+        distance: aim.distance,
+        position: aim.other.pose.position,
+      });
     }
-    return target;
+    // Resolve the closest visible hull first. Farther contenders need no
+    // cover query once we have the lock, even if they registered earlier.
+    candidates.sort(
+      (a, b) =>
+        a.distance - b.distance || (a.id < b.id ? -1 : a.id === b.id ? 0 : 1),
+    );
+    const origin = vector(shot.position);
+    for (const { id, position } of candidates)
+      if (blocked(origin, position) >= 0.99) return id;
+    return null;
   }
   function steerArc(shot, dt) {
     if (shot.target === null) return;

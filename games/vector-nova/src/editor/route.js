@@ -332,7 +332,7 @@ export function createRouteSampler(doc) {
       .multiplyScalar(0.5)
       .dot(right);
     return {
-      position: positionAt(distance),
+      position: positionAt(s),
       tangent,
       right,
       up,

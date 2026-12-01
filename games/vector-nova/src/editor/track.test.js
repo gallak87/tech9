@@ -299,9 +299,10 @@ test('Downhill compiled routes clamp forward, support the rear grid and finish b
       .sample(track.length)
       .position.distanceTo(track.sample(track.length + 500).position) < 1e-8,
   );
-  assert.ok(
-    track.sample(0).position.distanceTo(track.sample(-12).position) - 12 < 1e-6,
-  );
+  const start = track.sample(0);
+  const rearOffset = track.sample(-12).position.sub(start.position);
+  assert.ok(Math.abs(rearOffset.length() - 12) < 1e-6);
+  assert.ok(rearOffset.dot(start.tangent) < -11.99);
   assert.equal(track.checkpoints.at(-1).distance, track.finishDistance);
 });
 

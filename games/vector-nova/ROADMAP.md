@@ -35,6 +35,14 @@ Current direction updated on **2026-11-13**. Remaining work covers release integ
 - [ ] Capture landmark-focused menu stills such as Nacre's leviathan and Cindercoil's lava. Save poses and event timing using the existing [preview workflow](ARCHITECTURE.md#circuit-preview-refresh); ordinary ship-free previews exist.
 - [ ] Plan actual 3D hull enhancements and mounted equipment with user art direction. Start from the [attachment concepts](assets/rewards/icons-v2/), define per-hull hardpoints, scale and clearance, and preserve fleet silhouettes; current icons/notches/effects are prototypes for this model work.
 
+### Asset storage and packaging
+
+- [ ] **Reduce the asset footprint.** The 2026-12-01 audit measured 1.26 GiB of tracked game files.
+  - Review archival storage for the eight soundtrack WAV masters (175.2 MiB) and the finished RC6 trailer (42.4 MiB). Keep the masters available to the encoder and retain the trailer's edit plan and provenance. [Soundtrack sources](assets/levels/halcyon/audio/README.md) · [RC6 trailer](marketing/rc6/README.md)
+  - Consolidate byte-identical texture copies in `assets/` and `public/`, which account for 44.4 MiB per checkout. Update export and runtime references to use a canonical copy. Git already shares one blob per identical file.
+  - Review archival storage for Blender projects (170.0 MiB), Halcyon's asphalt source PNGs (48.4 MiB), and reward-icon originals (40.6 MiB). Keep required export inputs and provenance available. [Asset manifest](docs/ASSET_MANIFEST.json)
+  - Profile shipped asset sizes, starting with Zephyr (88.9 MiB), Umbra (45.8 MiB), and Nightweir (43.1 MiB). Measure Web, Full, and Demo builds and verify visual quality and collision when optimizing models or textures. [Desktop packaging policy](tools/desktop/policy.mjs)
+
 ## Later
 
 See the [track editor roadmap](track-editor-roadmap.md) for mixed biomes, cross-biome props/hazards, selectable skies and the deferred optional trick-scoring setting.

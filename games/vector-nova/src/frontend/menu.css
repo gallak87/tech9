@@ -862,11 +862,6 @@
 .mode-label {
   min-width: 0;
 }
-.front-content .mode-picker button[data-locked='true'] {
-  color: #bfbec1;
-  border-color: #ffffff20;
-  background: #161618b8;
-}
 .mode-unlock-badge {
   display: inline-grid;
   place-items: center;

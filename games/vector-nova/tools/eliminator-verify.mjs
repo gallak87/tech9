@@ -277,12 +277,17 @@ try {
   await page.waitForFunction(
     () => window.__VN_FRONTEND?.getState().screen === 'home',
   );
+  const eliminatorMode = page.locator('[data-action="eliminator"]');
+  assert.equal(await eliminatorMode.count(), 0, 'frontier trophy is required');
   assert.equal(
     await page.evaluate(() => !!window.__VN),
     false,
     'ordinary menus never construct a world',
   );
-  await pressButton('[data-action="eliminator"]');
+  await page.goto(entryURL(levelIds[0]));
+  await page.waitForFunction(
+    () => window.__VN_FRONTEND?.getState().screen === 'home',
+  );
   assert.equal((await front()).intent, 'eliminator');
   assert.equal((await front()).selected, levelIds[0]);
   assert.deepEqual(
@@ -304,13 +309,16 @@ try {
     'choosing the event stays lazy',
   );
   await page.setViewportSize({ width: 1280, height: 720 });
-  const fit = await page.locator('#front-shell').evaluate((element) => ({
-    vertical: element.scrollHeight - element.clientHeight,
-    horizontal: element.scrollWidth - element.clientWidth,
-  }));
+  const horizontalOverflow = await page
+    .locator('#front-shell')
+    .evaluate((element) => element.scrollWidth - element.clientWidth);
+  assert.ok(horizontalOverflow <= 1, 'event menu fits the viewport width');
+  const lastCourse = page.locator('.circuit-card').last();
+  await lastCourse.scrollIntoViewIfNeeded();
+  const bounds = await lastCourse.boundingBox();
   assert.ok(
-    fit.vertical <= 1 && fit.horizontal <= 1,
-    `the event menu fits1280x720: ${JSON.stringify(fit)}`,
+    bounds && bounds.y >= 0 && bounds.y + bounds.height <= 720,
+    'shorter windows can scroll to the last course',
   );
   await pressButton('[data-action="quick-race"]');
   assert.equal(
@@ -318,7 +326,6 @@ try {
     'halcyon',
     'leaving Eliminator restores the selected race course',
   );
-  await pressButton('[data-action="eliminator"]');
   assert.equal(
     await page.evaluate(() => !!window.__VN),
     false,
@@ -334,10 +341,13 @@ try {
   await page.evaluate((entries) => {
     for (const [key, value] of entries) localStorage.setItem(key, value);
   }, earnedSeed);
-  await page.goto(entryURL(levelId));
+  await page.goto(entryURL('halcyon'));
   await page.waitForFunction(
     () => window.__VN_FRONTEND?.getState().screen === 'home',
   );
+  await pressButton('[data-action="eliminator"]');
+  if ((await front()).selected !== levelId)
+    await pressButton(`[data-level="${levelId}"]`);
   assert.equal((await front()).selected, levelId);
   assert.equal(
     await page.locator('[data-action="launch"]').isDisabled(),

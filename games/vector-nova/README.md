@@ -16,7 +16,7 @@ Start, choose or create a career, then configure a session. Browsing courses and
 
 Blue Hour is the startup track. Pausing music on the startup screens is remembered; starting a race respects that choice. Master, gameplay effects and Tunes have separate synchronized volume controls.
 
-Founders Cup opens the first Freestyle course, Frontier opens the first Eliminator course and Horizon opens the first Interceptor encounter. A valid full Freestyle finish opens its next course; Eliminator and Interceptor require wins. Locked courses remain selectable previews with Start disabled. See [mode rules](ARCHITECTURE.md#session-devices-and-replay) and the [roadmap](ROADMAP.md) for remaining navigation, performance and release work.
+Winning Founders Cup, Frontier Cup or Horizon Cup adds Freestyle, Eliminator or Interceptor to the Race menu and opens its first course. A valid full Freestyle finish opens its next course; Eliminator and Interceptor require wins. Locked courses remain selectable previews with Start disabled. See [mode rules](ARCHITECTURE.md#session-devices-and-replay) and the [roadmap](ROADMAP.md) for remaining navigation, performance and release work.
 
 Collecting all 37 unlocks opens the original Oriel, Ravel and Nomad Procession racing courses, their Encore Cup and a cinematic starring the last-used racer. Course unlocks are computed from cup wins and earlier course finishes; no extra equipment claims are stored. The mode variants have separate identities, so earning 37 does not require those bonus racing courses. Browser `?dev=1` or `?dev=2` also exposes them for development. Original 28-item requirements stay unchanged; Encore has its own trophy and is not required for completion.
 

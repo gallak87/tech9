@@ -1371,7 +1371,7 @@ try {
     );
   if (!flags.includes('--responsive')) {
     await check(
-      'cup mode and sequential course gates allow locked previews without constructing worlds',
+      'cup mode buttons appear after each win and locked courses stay previewable',
       async (page) => {
         const ready = () => page.waitForFunction(() => !!window.__VN_FRONTEND);
         const expectCourseBadge = async (mode, count) => {
@@ -1395,31 +1395,17 @@ try {
           }
         };
         const expectModes = async (wins) => {
-          for (const { mode, cupId, cupName, label } of MODE_UNLOCKS) {
-            const control = page.locator(`[data-action="${mode}"]`);
-            assert.equal(
-              await control.getAttribute('data-locked'),
-              String(!wins.includes(cupId)),
-            );
-            assert.equal(
-              await control.isEnabled(),
-              true,
-              'locked modes remain selectable previews',
-            );
+          const picker = page.locator('.mode-picker');
+          assert.equal(await picker.locator('button').count(), 4 + wins.length);
+          for (const { mode, cupId, label } of MODE_UNLOCKS) {
+            const control = picker.locator(`[data-action="${mode}"]`);
+            const earned = wins.includes(cupId);
+            assert.equal(await control.count(), Number(earned), label);
+            if (!earned) continue;
+            assert.equal(await control.isVisible(), true);
+            assert.equal(await control.isEnabled(), true);
             assert.equal(await control.getAttribute('aria-disabled'), null);
-            assert.doesNotMatch(await control.textContent(), /pilot/i);
-            if (!wins.includes(cupId)) {
-              await expectCourseBadge(mode, 0);
-              assert.match(
-                await control.getAttribute('aria-label'),
-                new RegExp(`Win ${cupName} to unlock`),
-              );
-              assert.doesNotMatch(
-                await control.textContent(),
-                new RegExp(`Win ${cupName}`),
-                'visible unlock requirement belongs below Start',
-              );
-            } else assert.match(await control.textContent(), new RegExp(label));
+            assert.match(await control.textContent(), new RegExp(label));
           }
         };
         const expectLockedPreview = async (id, mode, message) => {
@@ -1505,20 +1491,14 @@ try {
         };
         await page.goto(url('level=halcyon&music=0'));
         await ready();
-        assert.equal(await page.locator('.mode-picker button').count(), 7);
         await expectModes([]);
         await page.locator('[data-action="quick-race"]').focus();
         await page.keyboard.press('ArrowDown');
         await page.keyboard.press('ArrowDown');
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.action),
-          'freestyle',
-        );
-        await page.keyboard.press('Enter');
-        await expectLockedPreview(
-          'zephyr-skywell',
-          'freestyle',
-          /Win Founders Cup/,
+          'circuits',
+          'the keyboard moves from the base modes to track selection',
         );
         await page.evaluate(() => {
           window.__lockedModePad = {
@@ -1542,27 +1522,25 @@ try {
           });
         });
         await page.waitForFunction(() => window.__lockedModePadReads > 0);
-        await tapMenuPad(page, '__lockedModePad', 15);
+        await page.locator('[data-action="time-trial"]').focus();
+        await tapMenuPad(page, '__lockedModePad', 13);
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.action),
-          'eliminator',
-          'one D-pad press moves to the next locked mode',
-        );
-        await tapMenuPad(page, '__lockedModePad', 0);
-        assert.equal(
-          await page.evaluate(() => document.activeElement.dataset.action),
-          'eliminator',
-        );
-        await expectLockedPreview(
-          'eliminator-glasswake',
-          'eliminator',
-          /Win Frontier Cup/,
+          'circuits',
+          'the D-pad moves from the base modes to track selection',
         );
         for (const { mode, levelIds, cupName } of MODE_UNLOCKS) {
           for (const id of levelIds) {
             await page.goto(url(`level=${id}&music=0`));
             await ready();
             await expectLockedPreview(id, mode, new RegExp(`Win ${cupName}`));
+            await page.locator('[data-action="race-tab"]').focus();
+            await page.keyboard.press('ArrowDown');
+            assert.equal(
+              await page.evaluate(() => document.activeElement.dataset.action),
+              'quick-race',
+              'a direct preview falls back to the first available mode',
+            );
             await page.locator(`[data-level="${id}"]`).focus();
             await page.keyboard.press('Enter');
             assert.equal((await front(page)).selected, id);

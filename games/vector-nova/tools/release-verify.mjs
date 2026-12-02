@@ -1026,11 +1026,14 @@ try {
         await page.evaluate(() => window.__releaseRace.home());
         await page.locator('[data-action="race-tab"]').click();
         assert.equal((await state(page)).screen, 'home');
+        const interceptor = page.locator('[data-action="interceptor"]');
+        assert.equal(await interceptor.count(), 0);
         await page.locator('[data-action="time-trial"]').focus();
         await page.evaluate(() => window.__releaseRace.cupFinish(false));
         const earned = await state(page);
         horizonAward(earned);
         assert.equal(earned.screen, 'home');
+        assert.equal(await interceptor.isVisible(), true);
         assert.equal(earned.cup.state.results.length, 3);
         assert.equal(earned.cup.state.phase, 'results');
         assert.equal(earned.cupCelebration, false);

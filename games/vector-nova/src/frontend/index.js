@@ -662,7 +662,9 @@ export async function createFrontend(
     }
     if (!utilityPage()) {
       focusMenu(
-        '.mode-picker button[aria-pressed="true"], .picker-header button, .picker-tabs button',
+        shell.querySelector(
+          '.mode-picker button[aria-pressed="true"], .picker-header button, .picker-tabs button',
+        ) ?? shell.querySelector('.mode-picker button'),
       );
       return;
     }
@@ -762,7 +764,8 @@ export async function createFrontend(
       shell.querySelector(focus) ??
       (next === 'results' ? shell.querySelector('h1') : null);
     const focusTarget = focusedControl?.disabled
-      ? shell.querySelector('.mode-picker button[aria-pressed="true"]')
+      ? (shell.querySelector('.mode-picker button[aria-pressed="true"]') ??
+        shell.querySelector('.mode-picker button'))
       : focusedControl;
     if (savedPage?.focus && focusTarget) focusMenu(focusTarget);
     else focusTarget?.focus({ preventScroll: true });
@@ -926,6 +929,7 @@ export async function createFrontend(
       notice: garageNotice,
     });
   const modePicker = () => {
+    const access = contentAccess();
     const remaining = remainingModeUnlocks(profile());
     const saved = cupStore.snapshot().state;
     const activeCup =
@@ -936,20 +940,20 @@ export async function createFrontend(
       ['cup-hub', 'cup', 'Championships'],
       ['time-trial', 'time-trial', 'Time Trial'],
       ['practice', 'practice', 'Practice'],
-      ...MODE_UNLOCKS.filter(({ mode }) =>
-        catalog.some((entry) => eventTypeFor(entry.id) === mode),
+      ...MODE_UNLOCKS.filter(
+        ({ mode }) =>
+          modeAvailable(mode, access) &&
+          catalog.some((entry) => eventTypeFor(entry.id) === mode),
       ).map(({ mode, label }) => [mode, mode, label]),
     ]
       .map(([action, mode, label]) => {
-        const locked = !modeAvailable(mode, contentAccess());
         const requirement = modeUnlockRequirement(mode);
-        const hint = locked ? `Win ${requirement.cupName}` : '';
         const badgeText = remaining[mode]
           ? requirement
             ? `${remaining[mode]} course${remaining[mode] === 1 ? '' : 's'} left to unlock`
             : `${remaining[mode]} unlocks remaining`
           : '';
-        return `<button data-action="${action}" aria-pressed="${intent === mode}" data-locked="${locked}" aria-label="${label}${locked ? `, locked. ${hint} to unlock. Preview courses.` : badgeText ? `, ${badgeText}` : ''}"${mode === 'cup' && activeCup ? ` aria-describedby="active-cup-description" title="${cupStatus}"` : !locked && requirement && badgeText ? ` title="${badgeText}"` : ''}><span class="mode-label">${label}</span><span class="mode-status">${mode === 'cup' && activeCup ? `<img class="mode-cup-trophy" src="${cupArt(activeCup.id).trophy}" alt="" aria-hidden="true">` : ''}${!locked && remaining[mode] ? `<span class="mode-unlock-badge" aria-hidden="true">${remaining[mode]}</span>` : ''}</span></button>`;
+        return `<button data-action="${action}" aria-pressed="${intent === mode}" aria-label="${label}${badgeText ? `, ${badgeText}` : ''}"${mode === 'cup' && activeCup ? ` aria-describedby="active-cup-description" title="${cupStatus}"` : requirement && badgeText ? ` title="${badgeText}"` : ''}><span class="mode-label">${label}</span><span class="mode-status">${mode === 'cup' && activeCup ? `<img class="mode-cup-trophy" src="${cupArt(activeCup.id).trophy}" alt="" aria-hidden="true">` : ''}${remaining[mode] ? `<span class="mode-unlock-badge" aria-hidden="true">${remaining[mode]}</span>` : ''}</span></button>`;
       })
       .join(
         '',

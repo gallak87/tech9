@@ -16,7 +16,17 @@ const BRAKE = Object.freeze({
   steer: 0,
 });
 const clone = (value) => structuredClone(value);
-const yieldTask = () => new Promise((resolve) => setTimeout(resolve, 0));
+// Let cancellation messages run between batches without chained timer delays.
+const yieldTask = () =>
+  new Promise((resolve) => {
+    const { port1, port2 } = new MessageChannel();
+    port1.onmessage = () => {
+      port1.close();
+      port2.close();
+      resolve();
+    };
+    port2.postMessage(null);
+  });
 const noEvents = () => {};
 
 // The worker owns this selected circuit's CPU simulation. No renderer, road,

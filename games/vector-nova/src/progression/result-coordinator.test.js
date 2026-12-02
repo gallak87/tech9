@@ -442,11 +442,22 @@ test('cup settlement requires an active final cup callback and malformed classif
     profile: s.profileStore.snapshot(),
     cup: s.cupStore.snapshot(),
   };
-  settleRaceResult(s, result(2, { mode: 'cup', final: false }), cupContext);
-  settleRaceResult(s, result(2, { mode: 'cup' }), {
-    ...cupContext,
-    sessionCup: false,
-  });
+  const unchanged = {
+    rewards: [],
+    celebration: null,
+    completionEligible: false,
+  };
+  assert.deepEqual(
+    settleRaceResult(s, result(1, { mode: 'cup', final: false }), cupContext),
+    unchanged,
+  );
+  assert.deepEqual(
+    settleRaceResult(s, result(1, { mode: 'cup' }), {
+      ...cupContext,
+      sessionCup: false,
+    }),
+    unchanged,
+  );
   assert.deepEqual(s.profileStore.snapshot(), before.profile);
   assert.deepEqual(s.cupStore.snapshot(), before.cup);
   const malformed = { ...result(1, { mode: 'cup' }), standings: [] };

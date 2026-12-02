@@ -319,6 +319,7 @@ export async function createFrontend(
         );
   function beginRewardAttempt() {
     pendingCupCelebration = null;
+    if (lastResults?.mode === 'cup' && !lastResults.final) lastResults = null;
     sessionRewardId = crypto.randomUUID();
     earnedRewards = [];
     rewardStart = profile();
@@ -973,14 +974,21 @@ export async function createFrontend(
               : isSprint()
                 ? 'Start Sprint →'
                 : 'Start race →';
+  const cupFinishPending = () =>
+    sessionCup &&
+    lastResults?.mode === 'cup' &&
+    !lastResults.final &&
+    game?.hasSession();
   const raceActions = () => {
     if (intent === 'cup') {
       const state = cupStore.snapshot().state;
-      const next = cupLaunch(
-        state,
-        selectedCup,
-        sessionCup && game?.hasSession(),
-      );
+      const next = cupFinishPending()
+        ? {
+            action: 'cup-finish',
+            label: 'View race finish →',
+            detail: 'Finalizing standings',
+          }
+        : cupLaunch(state, selectedCup, sessionCup && game?.hasSession());
       return `<div class="race-actions"><button class="primary" data-action="${next.action}" ${cupConfirm ? 'disabled' : ''}><strong>${next.label}</strong><small>${next.detail}</small></button>${state ? '' : difficultyControls()}</div>`;
     }
     if (customSource && !hasCustomSelection()) return '';
@@ -1658,7 +1666,6 @@ export async function createFrontend(
       if (cupCelebration && shell.querySelector('.cup-victory')) return;
       const key = JSON.stringify([
         data.final,
-        data.remaining,
         data.standings.map((r) => [
           r.id,
           r.position,
@@ -1885,6 +1892,8 @@ export async function createFrontend(
         },
         onResults(data, { present = true } = {}) {
           if (disposed || signal.aborted || token !== generation) return;
+          lastResults = data;
+          if (!present && data.mode === 'cup' && !data.final) return;
           const outcome = custom
             ? { rewards: [] }
             : settleRaceResult(resultStores, data, {
@@ -1896,12 +1905,15 @@ export async function createFrontend(
               });
           earnedRewards.push(...outcome.rewards);
           if (outcome.celebration) pendingCupCelebration = outcome.celebration;
-          lastResults = data;
           if (!present) {
             // Classification may finish while the race is paused in a menu.
             // Save its rewards immediately without replacing the current view.
             if (screen === 'home' || screen === 'cup') {
-              const focused = focusSelector();
+              const focused = document.activeElement?.matches(
+                '[data-action="cup-finish"]',
+              )
+                ? '.race-actions > .primary'
+                : focusSelector();
               render();
               focusMenu(focused);
             }
@@ -2549,6 +2561,11 @@ export async function createFrontend(
       if (cupStore.snapshot().state || !cupAvailable(selectedCup)) return;
       cupStore.start(selectedCup, shipId, settings.difficulty);
       launchCup();
+    },
+    'cup-finish'() {
+      if (!cupFinishPending()) return;
+      setScreen('results');
+      game.showResults();
     },
     'cup-resume'() {
       if (sessionCup && game?.hasSession()) {

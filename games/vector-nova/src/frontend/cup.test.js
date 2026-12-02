@@ -231,7 +231,6 @@ test('waiting for cup classification offers the cup hub before a secondary retry
       playerValid,
       playerTotalTime: 120,
       courseFormat: 'circuit',
-      remaining: 9,
       standings: [
         {
           id: 'player',
@@ -244,8 +243,9 @@ test('waiting for cup classification offers the cup hub before a secondary retry
     });
     assert.match(
       html,
-      /<div class="front-actions"><button data-action="cup-hub" class="primary">/,
+      /<div class="front-actions"><button data-action="cup-hub" class="primary">Cup hub<\/button>/,
     );
+    assert.match(html, /role="status">Finalizing race standings…<\/p>/);
     assert.match(html, /data-action="cup-retry" class="">Retry this race/);
     assert.doesNotMatch(html, /data-action="cup-next"/);
   }
@@ -270,7 +270,6 @@ test('waiting classification keeps rival names as text', () => {
     playerValid: true,
     playerTotalTime: 120,
     courseFormat: 'circuit',
-    remaining: 9,
     standings: [
       {
         id: 'player',

@@ -101,7 +101,9 @@ export function settleRaceResult(
     );
   }
   const validWin =
-    (sessionIntent === 'race' || data.mode === 'cup') &&
+    (data.mode === 'cup'
+      ? sessionCup && data.final
+      : sessionIntent === 'race') &&
     !!data.playerValid &&
     !!player?.valid &&
     !!player?.finished &&
@@ -109,7 +111,10 @@ export function settleRaceResult(
   const trialWin =
     data.mode === 'time-trial' && data.playerValid && data.improved;
   const championshipWin =
-    data.mode === 'cup' && data.final && cupChampion(cupStore.snapshot().state);
+    data.mode === 'cup' &&
+    sessionCup &&
+    data.final &&
+    cupChampion(cupStore.snapshot().state);
   const completionEligible = !!(
     validWin ||
     trialWin ||

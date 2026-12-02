@@ -207,14 +207,12 @@ function waitingRows(data, shipId) {
     )
     .join('');
 }
-const waitingNote = (data) => `Waiting for the field · ${data.remaining}s`;
 export function cupWaitingView(data, shipId = data.shipId) {
-  return `<section class="result-panel cup-waiting"><div class="front-heading"><span class="kicker">CUP / ${data.courseFormat === 'sprint' ? 'SPRINT' : 'RACE'} FINISH</span><h1 tabindex="-1">${data.playerValid ? 'Race finished.' : 'Unranked finish.'}</h1></div><p>Your time: ${formatTime(data.playerTotalTime)}</p><ol class="results-list" aria-label="Live race classification">${waitingRows(data, shipId)}</ol><p class="results-note" role="status">${waitingNote(data)}</p><div class="front-actions">${button('cup-hub', 'Cup hub · pause waiting', true)}${button('cup-retry', 'Retry this race')}</div></section>`;
+  return `<section class="result-panel cup-waiting"><div class="front-heading"><span class="kicker">CUP / ${data.courseFormat === 'sprint' ? 'SPRINT' : 'RACE'} FINISH</span><h1 tabindex="-1">${data.playerValid ? 'Race finished.' : 'Unranked finish.'}</h1></div><p>Your time: ${formatTime(data.playerTotalTime)}</p><ol class="results-list" aria-label="Live race classification">${waitingRows(data, shipId)}</ol><p class="results-note" role="status">Finalizing race standings…</p><div class="front-actions">${button('cup-hub', 'Cup hub', true)}${button('cup-retry', 'Retry this race')}</div></section>`;
 }
 export function updateCupWaitingView(panel, data, shipId = data.shipId) {
   // Keep the animated panel and focused controls mounted as rivals finish.
   const list = panel.querySelector('.results-list');
   const rows = waitingRows(data, shipId);
   if (list.innerHTML !== rows) list.innerHTML = rows;
-  panel.querySelector('.results-note').textContent = waitingNote(data);
 }

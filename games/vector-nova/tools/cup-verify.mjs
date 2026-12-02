@@ -20,16 +20,12 @@ import { createProfileStore } from '../src/progression/profile.js';
 import { REWARDS } from '../src/progression/catalog.js';
 import { SHIPS } from '../src/ships/catalog.js';
 import { careerKey, seedVerificationCareer } from './verification-career.mjs';
-// VN_CUP_ID=horizon VN_CUP_FINAL_ONLY=1 VN_CUP_SHIP=bastion selects the
-// actual sprint finale with only its two earlier event scores seeded.
+// Final-only checks stage earlier scores, then drive the actual finale.
 const cup = cupDefinition(process.env.VN_CUP_ID ?? 'founders');
 assert.ok(cup, 'VN_CUP_ID must name an available cup');
 const finalOnly = process.env.VN_CUP_FINAL_ONLY === '1';
 const profileFinish = process.env.VN_CUP_PROFILE === '1';
-assert.ok(
-  !finalOnly || cup.id === 'horizon',
-  'Final-only mode uses Horizon Cup',
-);
+const holdClassification = process.env.VN_CUP_HOLD_CLASSIFICATION === '1';
 const shipId = process.env.VN_CUP_SHIP ?? 'shrike';
 assert.ok(
   SHIPS.some((ship) => ship.id === shipId),
@@ -96,7 +92,7 @@ try {
       }),
     ),
   );
-  if (profileFinish)
+  if (profileFinish || holdClassification)
     await context.route('**/src/core/cup-finish.js*', async (route) => {
       const response = await route.fetch();
       const source = await response.text();
@@ -115,19 +111,26 @@ export function createCupFinish(options) {
   const profile = window.__cupForecastProfile = {
     startedAt: performance.now(), rafStart: window.__cupForecastRafs ?? 0,
     batches: 0, batchMs: 0, maxBatchMs: 0,
-    resolveCount: 0, resolveMs: null,
+    resolveCount: 0, resolveMs: null, maxAdvance: 0,
   };
+  const held = ${holdClassification}
+    ? new Promise((release) => { window.__releaseCupClassification = release; })
+    : null;
   const resolver = createUnprofiledCupFinish({
     ...options,
     async resolve() {
       const start = performance.now();
       profile.resolveCount++;
-      try { return await options.resolve(); }
+      let result;
+      try { result = await options.resolve(); }
       finally { profile.resolveMs = performance.now() - start; }
+      if (held) await held;
+      return result;
     },
   });
   return { ...resolver, advance(dt) {
     const start = performance.now();
+    profile.maxAdvance = Math.max(profile.maxAdvance, dt);
     try { return resolver.advance(dt); }
     finally {
       const elapsed = performance.now() - start;
@@ -179,11 +182,15 @@ export function createCupFinish(options) {
       },`,
     {
       transform: (source) =>
-        profileFinish
+        profileFinish || holdClassification
           ? replaceOnce(
               source,
               '    function render(now) {',
               `    function render(now) {
+      if (${holdClassification} && cupFinish && mode === 'racing' && now - last < 200) {
+        raf = requestAnimationFrame(render);
+        return;
+      }
       window.__cupForecastRafs = (window.__cupForecastRafs ?? 0) + 1;`,
               'runtime render function',
             )
@@ -355,20 +362,27 @@ export function createCupFinish(options) {
   }
   async function finish() {
     await page.evaluate(() => {
-      window.cupWaitingSeen = false;
       window.__cupPlayerFinishStepAt = null;
+      window.__cupFirstResults = null;
       window.__cupResultsObservedAt = null;
-      window.cupWaitingObserver?.disconnect();
-      window.cupWaitingObserver = new MutationObserver(() => {
-        window.cupWaitingSeen ||= !!document.querySelector('.cup-waiting');
+      window.cupResultsObserver?.disconnect();
+      window.cupResultsObserver = new MutationObserver(() => {
         const frontend = window.__VN_FRONTEND?.getState();
-        if (
-          frontend?.cup.state?.phase === 'results' &&
-          frontend.screen === 'results'
-        )
+        if (frontend?.screen !== 'results') return;
+        const pending = !!document.querySelector('.cup-waiting');
+        if (!pending && !document.querySelector('.cup-standings, .cup-victory'))
+          return;
+        window.__cupFirstResults ??= {
+          at: performance.now(),
+          pending,
+          phase: frontend.cup.state?.phase,
+          scored: frontend.cup.state?.results.length,
+          maxAdvance: window.__cupForecastProfile?.maxAdvance,
+        };
+        if (!pending && frontend.cup.state?.phase === 'results')
           window.__cupResultsObservedAt ??= performance.now();
       });
-      window.cupWaitingObserver.observe(document.body, {
+      window.cupResultsObserver.observe(document.body, {
         childList: true,
         subtree: true,
       });
@@ -385,7 +399,7 @@ export function createCupFinish(options) {
         const finishMotion = await page.evaluate(() =>
           window.__VN.verifyCupMotion(),
         );
-        if (!checkedFinishPause) {
+        if (!checkedFinishPause && !holdClassification) {
           await page.keyboard.press('Escape');
           const paused = await page.evaluate(() => window.__VN.getSnapshot());
           assert.equal(paused.mode, 'paused');
@@ -398,17 +412,78 @@ export function createCupFinish(options) {
           await page.locator('#resume')[touch ? 'tap' : 'click']();
           checkedFinishPause = true;
         }
+        let first;
         try {
+          const firstResults = await page.waitForFunction(
+            () => window.__cupFirstResults,
+            null,
+            { timeout: 30000 },
+          );
+          first = await firstResults.jsonValue();
+          if (first.pending) {
+            assert.equal(first.phase, 'racing');
+            assert.equal(first.scored, current.cup.state.results.length);
+          } else assert.equal(first.phase, 'results');
+          if (holdClassification) {
+            assert.ok(
+              first.pending,
+              'held classification shows pending results',
+            );
+            assert.ok(
+              first.maxAdvance >= 0.15,
+              'the finish clock advances on slow frames',
+            );
+            const elapsed = first.at - finishMotion.forecast.profile.startedAt;
+            assert.ok(
+              elapsed >= 2300 && elapsed <= 2800 + 2000 * first.maxAdvance,
+              `the pending view follows the 2.4s finish beat (${Math.round(elapsed)}ms)`,
+            );
+            const pending = page.locator('.cup-waiting');
+            assert.match(
+              await pending.getByRole('status').textContent(),
+              /Finalizing race standings/,
+            );
+            assert.equal(await page.locator('.cup-standings').count(), 0);
+            assert.equal(
+              await page.locator('[data-action="cup-next"]').count(),
+              0,
+            );
+            assert.ok(
+              await pending.locator('[data-action="cup-retry"]').isEnabled(),
+            );
+            await fits();
+            const unsettled = await state();
+            assert.deepEqual(unsettled.cup.state, current.cup.state);
+            assert.deepEqual(unsettled.career.state, current.career.state);
+            assert.deepEqual(
+              unsettled.cupCollection.cups,
+              current.cupCollection.cups,
+            );
+            await click('cup-hub');
+            assert.equal((await state()).screen, touch ? 'home' : 'cup');
+            await click('cup-finish');
+            await pending.waitFor();
+            await page.waitForFunction(() =>
+              Number.isFinite(window.__cupForecastProfile.resolveMs),
+            );
+            assert.equal((await state()).cup.state.phase, 'racing');
+            assert.ok(await pending.isVisible());
+            await page.evaluate(() => window.__releaseCupClassification());
+            console.log(
+              `PASS pending standings at ${Math.round(elapsed)}ms with slow frames, no scoring until classification`,
+            );
+          }
           await page.waitForFunction(
             () => {
               const frontend = window.__VN_FRONTEND.getState();
               return (
                 frontend.cup.state?.phase === 'results' &&
-                frontend.screen === 'results'
+                frontend.screen === 'results' &&
+                Number.isFinite(window.__cupResultsObservedAt)
               );
             },
             null,
-            { timeout: profileFinish ? 30000 : 15000 },
+            { timeout: 30000 },
           );
         } catch (error) {
           try {
@@ -429,13 +504,18 @@ export function createCupFinish(options) {
         }
         if (profileFinish) await reportFinish();
         const elapsed = await page.evaluate(
-          () => window.__cupResultsObservedAt - window.__cupPlayerFinishStepAt,
+          (firstAt) => ({
+            first: firstAt - window.__cupPlayerFinishStepAt,
+            settled:
+              window.__cupResultsObservedAt - window.__cupPlayerFinishStepAt,
+          }),
+          first.at,
         );
-        assert.ok(Number.isFinite(elapsed));
+        assert.ok(elapsed.settled >= elapsed.first);
         const resolved = await page.evaluate(() =>
           window.__VN.verifyCupMotion(),
         );
-        realRate(finishMotion, resolved);
+        if (!holdClassification) realRate(finishMotion, resolved);
         await page.waitForTimeout(350);
         const continuing = await page.evaluate(() =>
           window.__VN.verifyCupMotion(),
@@ -452,14 +532,14 @@ export function createCupFinish(options) {
           'opponents keep driving behind the results at ordinary speed',
         );
         assert.ok(
-          elapsed >= 2000,
+          elapsed.first >= 2000,
           'the finish banner uses real presentation time',
         );
         const remaining = stepped.competition.standings.filter(
           (r) => !r.finished,
         ).length;
         console.log(
-          `PASS production cup classification: ${elapsed}ms to presented standings, ${remaining} rivals still racing at player finish; live field continues at real time`,
+          `PASS production cup classification: ${Math.round(elapsed.first)}ms to ${first.pending ? 'pending' : 'scored'} standings, ${Math.round(elapsed.settled)}ms to settlement, ${remaining} rivals still racing at player finish; live field continues at real time`,
         );
         break;
       }
@@ -470,11 +550,6 @@ export function createCupFinish(options) {
       await page.locator('.cup-victory').waitFor();
       await click('cup-standings');
     }
-    assert.equal(
-      await page.evaluate(() => window.cupWaitingSeen),
-      false,
-      'finish goes directly to scored standings',
-    );
     assert.equal(
       s.cup.state.phase,
       'results',
@@ -551,7 +626,7 @@ export function createCupFinish(options) {
       s.cup.state.eventIndex + 1,
       s.cup.state.results.at(-1).find((r) => r.id === 'player'),
     );
-    await page.evaluate(() => window.cupWaitingObserver.disconnect());
+    await page.evaluate(() => window.cupResultsObserver.disconnect());
   }
   await page.goto(base + '?intro=0&music=0');
   await click('cup-hub');
@@ -671,9 +746,10 @@ export function createCupFinish(options) {
   assert.equal(completed.cup.state.results.length, cup.tracks.length);
   if (finalOnly) {
     const champion = cupChampion(completed.cup.state);
-    assert.ok(champion, 'the actual final race earns the Horizon championship');
+    assert.ok(champion, 'the actual final race earns the championship');
     assert.ok(completed.career.state.cups.includes(cup.id));
-    assert.ok(completed.career.state.claims.includes('ship-kestrel'));
+    if (cup.id === 'horizon')
+      assert.ok(completed.career.state.claims.includes('ship-kestrel'));
     assert.equal(completed.cupCollection.cups[cup.id].points, champion.points);
   }
   const assertCompleted = async () => {
@@ -757,7 +833,7 @@ export function createCupFinish(options) {
   }
   assert.deepEqual(faults, []);
   console.log(
-    `PASS ${cup.name} ${width}x${height} ${shipId}: ${finalOnly ? 'native final race with two seeded prior scores' : 'full real-physics cup, ship lock, reload, unfinished retry/restart/abandon'}, final utility returns and automatic completed-cup exit`,
+    `PASS ${cup.name} ${width}x${height} ${shipId}: ${finalOnly ? 'native final race with seeded prior scores' : 'full real-physics cup, ship lock, reload, unfinished retry/restart/abandon'}, final utility returns and automatic completed-cup exit`,
   );
 } finally {
   await context.close();

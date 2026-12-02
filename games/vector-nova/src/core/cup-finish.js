@@ -16,7 +16,10 @@ export function createCupFinish({ resolve, onComplete, onError } = {}) {
   const reject = (failure) => {
     if (disposed || error) return;
     result = undefined;
-    if (failure?.name === 'AbortError') return;
+    if (failure?.name === 'AbortError') {
+      disposed = true;
+      return;
+    }
     error = failure instanceof Error ? failure : new Error(String(failure));
     try {
       onError?.(error);
@@ -44,7 +47,8 @@ export function createCupFinish({ resolve, onComplete, onError } = {}) {
       const complete = !disposed && result !== undefined;
       return {
         complete,
-        ready: complete && elapsed >= 2.4,
+        // The results panel can show live classification while the worker runs.
+        ready: !disposed && !error && elapsed >= 2.4,
         ...(complete ? { result } : {}),
         ...(!disposed && error ? { error } : {}),
       };

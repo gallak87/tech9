@@ -42,13 +42,15 @@ test('the worker result latches once while the normal finish beat elapses', asyn
   assert.equal(calls, 1);
 });
 
-test('a slow classifier never fabricates readiness or advances any simulation', async () => {
+test('a slow classifier allows the results view to open at the end of the finish beat', async () => {
   const task = deferred();
   const finish = createCupFinish({ resolve: () => task.promise });
-  assert.deepEqual(finish.advance(10), { complete: false, ready: false });
-  task.resolve({ standings: [] });
+  assert.deepEqual(finish.advance(2), { complete: false, ready: false });
+  assert.deepEqual(finish.advance(0.4), { complete: false, ready: true });
+  const result = { standings: [{ id: 'player', totalTime: 100 }] };
+  task.resolve(result);
   await flush();
-  assert.equal(finish.advance(0).ready, true);
+  assert.deepEqual(finish.advance(0), { complete: true, ready: true, result });
 });
 
 test('classification can arrive while the presentation clock is paused', async () => {

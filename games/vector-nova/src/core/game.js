@@ -665,11 +665,19 @@ export async function createGame({
       cupClassifier = null,
       cupFinish = null,
       cupProgress = null,
+      cupFinishFrameAt = null,
       cupFinalResult = null;
     lifetime.defer(() => {
       cupFinish?.dispose();
       cupClassifier?.dispose();
     });
+    document.addEventListener(
+      'visibilitychange',
+      () => {
+        cupFinishFrameAt = null;
+      },
+      { signal: listeners.signal },
+    );
     let timeTrial = false,
       trial = null,
       ghostSamples = null;
@@ -711,6 +719,7 @@ export async function createGame({
           : null;
         cupFinish = null;
         cupProgress = null;
+        cupFinishFrameAt = null;
         cupFinalResult = null;
         resultsDismissed = false;
         lastResults = null;
@@ -982,7 +991,6 @@ export async function createGame({
           ...structuredClone(result),
           mode: 'cup',
           final: true,
-          remaining: 0,
         };
         lastResults = cupFinalResult;
         cupClassifier?.dispose();
@@ -991,8 +999,13 @@ export async function createGame({
         onResults?.(cupFinalResult, { present: false });
       }
     }
-    function advanceCupFinish(dt) {
-      if (cupFinish) cupProgress = cupFinish.advance(dt);
+    function advanceCupFinish() {
+      if (!cupFinish) return;
+      const now = performance.now();
+      cupProgress = cupFinish.advance(
+        cupFinishFrameAt === null ? 0 : (now - cupFinishFrameAt) / 1000,
+      );
+      cupFinishFrameAt = now;
     }
     function resetRacers(enabled = competition, fieldBuild) {
       dynamics?.reset();
@@ -1244,6 +1257,7 @@ export async function createGame({
         countdown.pause();
       }
       mode = 'paused';
+      cupFinishFrameAt = null;
       ui.setFinish(null);
       accumulator = 0;
       input.clear();
@@ -1259,6 +1273,7 @@ export async function createGame({
       }
       mode = 'racing';
       accumulator = 0;
+      if (cupFinish) cupFinishFrameAt = performance.now();
       input.clear();
       ui.setMode(mode);
       if (finishAt !== null && !resultsDismissed) ui.setFinish(lastResults);
@@ -1865,11 +1880,9 @@ export async function createGame({
       if (!active) return;
       const dt = last ? Math.min((now - last) / 1000, 0.1) : 1 / 60;
       last = now;
-      // Classification can finish in a paused hub; only the visible race and
-      // its finish beat obey presentation suspension.
-      advanceCupFinish(
-        !suspended && ['racing', 'results'].includes(mode) ? dt : 0,
-      );
+      // The visible finish beat runs on presentation time, even on slow frames.
+      if (!suspended && !document.hidden && mode === 'racing')
+        advanceCupFinish();
       if (suspended) {
         raf = requestAnimationFrame(render);
         return;
@@ -2190,9 +2203,11 @@ export async function createGame({
         // The field already returns an isolated result snapshot. Carry the ship
         // into award settlement so the front end can reuse it at results reveal.
         const liveResults = { ...standings.results, shipId: state.shipId };
+        lastResults = cupRace
+          ? (cupFinalResult ?? { ...liveResults, mode: 'cup', final: false })
+          : liveResults;
         if (finishAt === null) {
           finishAt = state.time;
-          lastResults = liveResults;
           ui.setFinish(lastResults);
           if (cupRace) {
             accumulator = 0;
@@ -2202,21 +2217,13 @@ export async function createGame({
               onComplete: persistCupResult,
               onError: fail,
             });
-            advanceCupFinish(0);
+            advanceCupFinish();
+            onResults(lastResults, { present: false });
           }
         }
-        const progress = cupProgress;
-        if (cupRace) {
-          lastResults = cupFinalResult ?? {
-            ...liveResults,
-            mode: 'cup',
-            final: false,
-            remaining: racers.opponents.filter((racer) => !racer.finish).length,
-          };
-        } else lastResults = liveResults;
         if (
           mode === 'racing' &&
-          (cupRace ? progress?.ready : state.time - finishAt >= 2.4)
+          (cupRace ? cupProgress?.ready : state.time - finishAt >= 2.4)
         ) {
           mode = 'results';
           ui.setFinish(null);
@@ -2526,6 +2533,7 @@ export async function createGame({
           countdownReady = true;
         }
         suspended = value;
+        if (value) cupFinishFrameAt = null;
         ui.setSuspended(value);
         // Disabling input clears it. Reannouncing an active game at green must
         // preserve controls held through the countdown (Shift has no repeat).
@@ -2646,6 +2654,7 @@ export async function createGame({
                 cupClassifier,
                 cupFinish,
                 cupProgress,
+                cupFinishFrameAt,
                 cupFinalResult,
                 resultsDismissed,
                 cameraMode,
@@ -2680,6 +2689,7 @@ export async function createGame({
               cupClassifier = null;
               cupFinish = null;
               cupProgress = null;
+              cupFinishFrameAt = null;
               cupFinalResult = null;
               try {
                 raceDifficulty = replay.difficulty ?? 'easy';
@@ -2718,6 +2728,7 @@ export async function createGame({
                   cupClassifier,
                   cupFinish,
                   cupProgress,
+                  cupFinishFrameAt,
                   cupFinalResult,
                   resultsDismissed,
                   cameraMode,

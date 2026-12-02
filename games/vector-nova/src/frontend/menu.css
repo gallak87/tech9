@@ -1104,12 +1104,6 @@
 .menu-wide .menu-cup-picker:has(.cup-confirm) {
   height: auto;
 }
-.menu-cup-picker:has(.cup-scores[open]) .cup-hero,
-.menu-cup-picker:has(.cup-confirm) .cup-hero,
-.menu-narrow .cup-hero {
-  flex: none;
-  height: 220px;
-}
 .menu-layout .menu-selection:disabled,
 .menu-layout .picker-tabs button:disabled {
   opacity: 1;
@@ -1118,9 +1112,6 @@
 @media (max-width: 599px) {
   .cup-menu-panel .cup-picker {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .menu-narrow .cup-hero {
-    height: 180px;
   }
 }
 

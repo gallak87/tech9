@@ -970,6 +970,26 @@ try {
         0,
       );
       await action(page, 'cup-hub');
+      await page.evaluate(() => document.fonts.ready);
+      const cupPreviewLayout = () =>
+        page.locator('.cup-menu-panel').evaluate((panel) => {
+          const hero = panel.querySelector('.cup-hero');
+          const { x, y, width, height } = hero.getBoundingClientRect();
+          return {
+            width,
+            height,
+            anchors: Array.from(
+              panel.querySelectorAll(
+                '.cup-hero-trophy, .cup-hero .kicker, .cup-title, .cup-title + p, .cup-picker, .cup-route',
+              ),
+              (element) => {
+                const bounds = element.getBoundingClientRect();
+                return [bounds.x - x, bounds.y - y];
+              },
+            ),
+          };
+        });
+      const foundersLayout = await cupPreviewLayout();
       for (const [id, name, label, icon] of [
         ['frontier', 'Frontier Cup', /Cup: Ship \+ equipment/, 'ship-needle'],
         ['horizon', 'Horizon Cup', /Ship: New hull/, 'ship-kestrel'],
@@ -977,9 +997,10 @@ try {
       ]) {
         await page.locator(`[data-cup="${id}"]`).hover();
         assert.equal(
-          await page.locator('.cup-hero .cup-title').innerText(),
+          await page.locator('.cup-hero .cup-title').textContent(),
           name,
         );
+        assert.deepEqual(await cupPreviewLayout(), foundersLayout, name);
         assert.equal(
           await page
             .locator('.cup-hero .reward-chip')

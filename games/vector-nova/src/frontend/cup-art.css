@@ -61,6 +61,9 @@
   line-height: 1.4;
 }
 
+.cup-menu-panel {
+  container: cup-menu / inline-size;
+}
 .cup-menu-panel .cup-picker {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
@@ -123,11 +126,14 @@
 .cup-card-label strong {
   font-size: clamp(13px, 1.25vw, 18px);
   font-weight: 500;
+  line-height: 1.1;
 }
 .cup-card-label small {
+  min-height: calc(1lh + 16px);
   color: #c9c9c9;
   font-size: 11px;
   font-weight: 400;
+  line-height: 1.2;
 }
 .cup-card-unlock {
   display: block;
@@ -143,6 +149,7 @@
   max-width: 100%;
   aspect-ratio: 6 / 1;
   min-height: 94px;
+  padding-inline-end: 84px;
   border-color: #c79c6e55;
 }
 :is(.menu-layout .cup-picker, .cup-picker)
@@ -154,9 +161,14 @@
     var(--card-edge-reflection, none) border-box,
     var(--cup-card-edge);
 }
+.cup-bonus-badge,
+.cup-earned-mark {
+  position: absolute;
+  inset: 0 18px 0 auto;
+  height: max-content;
+  margin-block: auto;
+}
 .cup-bonus-badge {
-  margin-left: auto;
-  flex: none;
   border: 1px solid #d01818;
   padding: 5px 7px;
   color: #fff;
@@ -166,8 +178,6 @@
   letter-spacing: 1px;
 }
 .cup-earned-mark {
-  margin-left: auto;
-  padding-left: 5px;
   color: var(--cup-accent);
 }
 .menu-layout .cup-picker .cup-card[aria-pressed='true'] {
@@ -194,12 +204,11 @@
 .cup-menu-panel .cup-art-hero {
   position: relative;
   isolation: isolate;
-  display: flex;
-  align-items: center;
-  flex: 0 0 auto;
-  height: 178px;
-  min-height: 0;
-  overflow: hidden;
+  display: grid;
+  grid-template-columns: 28% minmax(0, 1fr);
+  align-items: start;
+  flex: none;
+  min-height: 196px;
   background:
     linear-gradient(#121216, #121216) padding-box,
     var(--card-edge-reflection, none) border-box,
@@ -207,6 +216,9 @@
   border-bottom: 1px solid transparent;
 }
 .cup-hero-trophy {
+  position: absolute;
+  inset: 0 auto 0 0;
+  margin-block: auto;
   width: 28%;
   height: 95%;
   object-fit: contain;
@@ -218,7 +230,14 @@
   opacity: 1;
 }
 .cup-hero-caption {
-  padding: 12px 20px 12px 0;
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  /* The unlock line keeps its space in cups without a mode reward. */
+  grid-template-rows: auto auto auto calc(1lh + 6px);
+  padding: 16px 20px 12px 0;
+  font-size: 12px;
+  line-height: 1.55;
 }
 .cup-hero-caption .kicker {
   color: var(--cup-accent);
@@ -229,11 +248,16 @@
   margin: 10px 0 8px;
   font-size: clamp(23px, 2.8vw, 38px);
   font-weight: 500;
+  line-height: 1.1;
 }
 .cup-hero-caption p {
   margin: 0;
   font-size: 12px;
   color: #bdbdbd;
+  line-height: inherit;
+}
+.cup-hero-caption .cup-mode-unlock {
+  grid-row: 4;
 }
 .cup-mode-unlock,
 .cup-hero-caption .cup-mode-unlock {
@@ -429,9 +453,6 @@
   }
 }
 @media (max-width: 599px) {
-  .cup-menu-panel .cup-art-hero {
-    height: 150px;
-  }
   .menu-layout .cup-picker .cup-card {
     min-height: 92px;
     aspect-ratio: auto;
@@ -449,9 +470,7 @@
     font-size: 10px;
   }
   .cup-earned-mark {
-    position: absolute;
-    top: 5px;
-    right: 6px;
+    inset: 5px 6px auto auto;
     font-size: 10px;
   }
   .cup-victory {
@@ -481,25 +500,31 @@
   }
 }
 
-/* Keep reward chips inside the artwork and let their focus details clear it. */
-.cup-menu-panel .cup-art-hero:has(.reward-badges) {
-  height: auto;
-  min-height: 178px;
-  overflow: visible;
+/* Reserve room for wrapped rewards based on the width of the picker. */
+@container cup-menu (max-width: 500px) {
+  .cup-menu-panel .cup-art-hero {
+    min-height: 230px;
+  }
 }
+@container cup-menu (max-width: 335px) {
+  .menu-layout .cup-picker .cup-card {
+    min-height: 104px;
+  }
+  .cup-card-label strong {
+    min-height: 2lh;
+  }
+  .cup-card-label small {
+    min-height: calc(1lh + 28px);
+  }
+}
+
 .cup-art-hero:has(.reward-chip[aria-expanded='true']) {
   z-index: 3;
 }
-.cup-art-hero:has(.reward-badges) .cup-hero-trophy {
-  height: 160px;
-  flex-shrink: 0;
-}
-.cup-hero-caption {
-  flex: 1;
-  min-width: 0;
-}
 .cup-art-hero .reward-badges {
+  grid-row: 5;
   position: relative;
   width: fit-content;
+  max-width: 100%;
   margin-top: 8px;
 }

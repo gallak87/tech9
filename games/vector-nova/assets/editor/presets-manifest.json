@@ -236,9 +236,9 @@
         "near": 0.5,
         "far": 200000
       },
-      "sha256": "6cd081cabeae20f8bf5e8c32c37f1218e2051de1d2fdac16e99eed1c961a4039",
+      "sha256": "877bb622e1a5b7663babc7d832c9be6b6727662f5df23e2776f43eafd0be57ca",
       "provenance": "Captured from the actual applied Vector Nova editor environment; no campaign image or generated illustration.",
-      "sourceRevision": "d6a26eabc5a38687f894925fd18705241492fa07",
+      "sourceRevision": "52e595bc1abd2fb981391ead58a84d1a0fb776d6",
       "sourceDirty": true
     },
     "vesper-forest/river-groves-v1": {
@@ -260,9 +260,9 @@
         "near": 0.5,
         "far": 200000
       },
-      "sha256": "fb7e3be73109f9ff0f1af835b9e0244367fb568ad5f9777cfc90e00b25c6bdc4",
+      "sha256": "64f76ef9efeb42efcd6db283480239ab51a6ad9e8bc5665a95870cd7e3920a7d",
       "provenance": "Captured from the actual applied Vector Nova editor environment; no campaign image or generated illustration.",
-      "sourceRevision": "d6a26eabc5a38687f894925fd18705241492fa07",
+      "sourceRevision": "52e595bc1abd2fb981391ead58a84d1a0fb776d6",
       "sourceDirty": true
     },
     "glasswake/glacier-v1": {

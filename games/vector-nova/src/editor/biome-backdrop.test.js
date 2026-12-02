@@ -77,8 +77,8 @@ test('all17 backdrops use existing registered assets, follow arbitrary cameras a
   );
 });
 
-test('late texture loads are disposed on abort, including the original Nightweir owner', async () => {
-  for (const biome of ['nightweir', 'cindercoil', 'helion']) {
+test('late panorama loads are disposed on abort', async () => {
+  for (const biome of ['nightweir', 'vesper-forest', 'cindercoil', 'helion']) {
     const abort = new AbortController();
     let resolveMap, started;
     const waiting = new Promise((resolveStart) => {

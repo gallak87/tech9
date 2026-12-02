@@ -1513,6 +1513,16 @@
       ]
     },
     {
+      "id": "vesper-forest-sky",
+      "source": "public/assets/levels/vesper-forest/vesper-night-sky-v1.png",
+      "creator": "Built-in imagegen and VECTOR//NOVA project contributors",
+      "provenance": "Original Vesper blue-hour cloud and distant forest panorama restored byte-for-byte from the first sky pass. Vesper Forest and its Track Workshop biome share the same sky and reflection radiance.",
+      "rights": "Project-generated artwork and integration; no third-party source image",
+      "runtimeDependencies": ["three"],
+      "provenanceRecord": "assets/levels/vesper-forest/sky-provenance.json",
+      "runtimeAsset": "public/assets/levels/vesper-forest/vesper-night-sky-v1.png"
+    },
+    {
       "id": "vesper-forest",
       "source": "src/levels/vesper-forest/",
       "creator": "VECTOR//NOVA project contributors",
@@ -1523,7 +1533,8 @@
         "@worldkit/environment",
         "worldkit-forest-art",
         "worldkit-sapling-forest",
-        "vesper-ancient-oak"
+        "vesper-ancient-oak",
+        "vesper-forest-sky"
       ],
       "provenanceRecords": [
         "../../worldkit/modules/living-forest/assets/provenance.json",

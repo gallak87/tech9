@@ -230,12 +230,6 @@ async function panorama(id, loadTexture, signal) {
   };
 }
 async function procedural(id, document, track, signal) {
-  if (id === 'vesper-forest') {
-    const { createVesperBackdrop } =
-      await import('../levels/vesper-forest/backdrop/index.js');
-    abort(signal);
-    return createVesperBackdrop();
-  }
   if (id === 'ravel') {
     const { createRavelBackdrop } = await import('../levels/ravel/backdrop.js');
     abort(signal);
@@ -301,6 +295,11 @@ export async function createEditorBackdrop(
       await import('../levels/nightweir/backdrop/index.js');
     abort(signal);
     source = await createNightweirBackdrop({ loadTexture: loadPanorama });
+  } else if (id === 'vesper-forest') {
+    const { createVesperBackdrop } =
+      await import('../levels/vesper-forest/backdrop/index.js');
+    abort(signal);
+    source = await createVesperBackdrop({ loadTexture: loadPanorama });
   } else if (id === 'nacre' && document.environment?.layoutVersion >= 4) {
     const { createNacreBackdrop } =
       await import('../levels/nacre/backdrop/index.js');

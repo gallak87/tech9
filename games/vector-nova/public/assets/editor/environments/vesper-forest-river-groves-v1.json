@@ -45,10 +45,10 @@
     "height": 400,
     "format": "webp",
     "quality": 0.86,
-    "sha256": "fb7e3be73109f9ff0f1af835b9e0244367fb568ad5f9777cfc90e00b25c6bdc4"
+    "sha256": "64f76ef9efeb42efcd6db283480239ab51a6ad9e8bc5665a95870cd7e3920a7d"
   },
   "source": {
-    "revision": "d6a26eabc5a38687f894925fd18705241492fa07",
+    "revision": "52e595bc1abd2fb981391ead58a84d1a0fb776d6",
     "dirty": true
   }
 }

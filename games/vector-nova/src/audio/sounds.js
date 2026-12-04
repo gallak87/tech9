@@ -1,7 +1,7 @@
 import { EQUIPMENT } from '../progression/catalog.js';
 
-// Audition entries use the same event sounds as gameplay. Shared cues
-// appear once; continuous engine/effect beds have short representative previews.
+// Shared gameplay cues appear once. Continuous effects have short previews,
+// and draft cues supply their own sample banks.
 const device = (id, label, type, payload = {}, seconds = 0.7) => ({
   id,
   label,
@@ -17,6 +17,11 @@ const race = (id, label, type, payload = {}, seconds = 0.8) => ({
   bus: 'race',
   event: { type, payload },
   seconds,
+});
+const rewardPreview = (id, label, seconds, sample) => ({
+  ...race(id, label, id, {}, seconds),
+  group: 'Career rewards',
+  samples: { [id]: sample.href },
 });
 
 export const soundEffects = [
@@ -275,6 +280,33 @@ export const soundEffects = [
   race('lap', 'Lap complete', 'lap', {}, 1.4),
   race('final-lap', 'Final lap', 'final-lap', {}, 1),
   race('cup-champion', 'Cup · champion', 'cup-champion', {}, 3.7),
+  rewardPreview(
+    'fleet-upgrade-preview',
+    'Tiers I & II · Uncommon and Rare',
+    1.6,
+    new URL(
+      '../../assets/audio/sfx/previews/fleet-upgrade.wav',
+      import.meta.url,
+    ),
+  ),
+  rewardPreview(
+    'fleet-upgrade-tier-3-preview',
+    'Tier III · Epic',
+    1.9,
+    new URL(
+      '../../assets/audio/sfx/previews/fleet-upgrade-tier-3.wav',
+      import.meta.url,
+    ),
+  ),
+  rewardPreview(
+    'fleet-upgrade-tier-4-preview',
+    'Tier IV · Exotic',
+    2.5,
+    new URL(
+      '../../assets/audio/sfx/previews/fleet-upgrade-tier-4.wav',
+      import.meta.url,
+    ),
+  ),
   race(
     'race-win',
     'Race complete · winner',

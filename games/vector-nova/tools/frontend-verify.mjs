@@ -3540,29 +3540,80 @@ try {
       },
       { width: 1280, height: 720 },
     );
-    await check('AI inspector tab requires dev=1 or dev=2', async (page) => {
-      for (const query of ['', '&dev=0', '&dev=true', '&dev=1', '&dev=2']) {
-        await page.goto(url(`inspect=1&ship=kestrel${query}`));
-        await inspectorReady(page);
-        const enabled = ['&dev=1', '&dev=2'].includes(query);
-        assert.equal(
-          await page.getByRole('tab', { name: 'AI racers' }).count(),
-          enabled ? 1 : 0,
-        );
-        await page.getByRole('tab', { name: 'Your ships' }).focus();
-        for (const key of ['End', 'Home', 'ArrowLeft', 'ArrowRight']) {
-          await page.keyboard.press(key);
-          const expected =
-            enabled && ['End', 'ArrowLeft'].includes(key) ? 'rivals' : 'fleet';
-          assert.equal((await snapshot(page)).inspection.tab, expected);
+    await check(
+      'AI and reward inspector tools require dev=1 or dev=2',
+      async (page) => {
+        for (const query of ['', '&dev=0', '&dev=true', '&dev=1', '&dev=2']) {
+          await page.goto(url(`inspect=1&ship=kestrel${query}`));
+          await inspectorReady(page);
+          const enabled = ['&dev=1', '&dev=2'].includes(query);
           assert.equal(
-            await page.locator('#inspection-rivals-picker').isVisible(),
-            expected === 'rivals',
+            await page.getByRole('tab', { name: 'AI racers' }).count(),
+            enabled ? 1 : 0,
           );
+          await page.getByRole('tab', { name: 'Your ships' }).focus();
+          for (const key of ['End', 'Home', 'ArrowLeft', 'ArrowRight']) {
+            await page.keyboard.press(key);
+            const expected =
+              enabled && ['End', 'ArrowLeft'].includes(key)
+                ? 'rivals'
+                : 'fleet';
+            assert.equal((await snapshot(page)).inspection.tab, expected);
+            assert.equal(
+              await page.locator('#inspection-rivals-picker').isVisible(),
+              expected === 'rivals',
+            );
+          }
+          const upgrade = page.getByLabel('Reward unlock', { exact: true });
+          assert.equal(await upgrade.count(), enabled ? 1 : 0);
+          if (enabled) {
+            assert.equal(await upgrade.inputValue(), 'boost-2');
+            await upgrade.focus();
+            await page.keyboard.press('Tab');
+            assert.equal(
+              await page
+                .getByRole('button', { name: 'Replay unlock' })
+                .evaluate((button) => button === document.activeElement),
+              true,
+            );
+            await page.keyboard.press('Enter');
+            const toast = page.locator(
+              '.fleet-upgrade-toast[data-reward-id="boost-2"]',
+            );
+            await toast.waitFor({ state: 'visible' });
+            assert.match(await toast.textContent(), /Boost duration II/i);
+            await upgrade.selectOption('exotic-slot');
+            await page
+              .getByRole('button', { name: 'Replay unlock' })
+              .press('Enter');
+            const exoticToast = page.locator(
+              '.fleet-upgrade-toast.rarity-4[data-reward-id="exotic-slot"]',
+            );
+            await exoticToast.waitFor({ state: 'visible' });
+            assert.match(
+              await exoticToast.textContent(),
+              /Exotic reward unlocked.*Quad Core.*Equip four items instead of two on one ship/i,
+            );
+            const dock = page.locator('#inspection-auditions');
+            const [powerups, fleetUpgrade, sounds, controls, back] =
+              await Promise.all([
+                dock.locator('.inspection-pickups').boundingBox(),
+                dock.locator('.inspection-fleet-upgrades').boundingBox(),
+                dock.locator('[data-sound-panel]').boundingBox(),
+                page.locator('#inspection-tools').boundingBox(),
+                page.locator('#inspect-back').boundingBox(),
+              ]);
+            assert.ok(powerups.y + powerups.height < fleetUpgrade.y);
+            assert.ok(fleetUpgrade.y + fleetUpgrade.height < sounds.y);
+            assert.equal(powerups.x, fleetUpgrade.x);
+            assert.equal(fleetUpgrade.x, sounds.x);
+            assert.ok(back.x + back.width < controls.x);
+            assert.ok(controls.x + controls.width < powerups.x);
+          }
+          assert.equal(await page.evaluate(() => !!window.__VN), false);
         }
-        assert.equal(await page.evaluate(() => !!window.__VN), false);
-      }
-    });
+      },
+    );
     await fleetCheck(
       'AI inspector preserves selection through failed and cancelled rival replacements',
       async (page) => {
@@ -3707,7 +3758,7 @@ try {
         page.on('request', (request) => {
           const path = new URL(request.url()).pathname;
           if (
-            /\/src\/ships\/(?:pickup-|engine-preview|inspection-framing)|\/src\/audio\/(?:sound-panel|sound-preview|sounds)\.|\/assets\/(?:pickup-inspector|sound-panel)-|\/audio\/sfx\/|\/(?:aegis-activate|arc-activate|arc-hit|repulsor-charge|repulsor-fire|repulsor-hit|shield-block|ship-impact)-[^/]+\.wav$/.test(
+            /\/src\/ships\/(?:pickup-|engine-preview|inspection-framing|fleet-upgrade-inspector)|\/src\/audio\/(?:sound-panel|sound-preview|sounds)\.|\/assets\/(?:pickup-inspector|sound-panel|fleet-upgrade)-|\/audio\/sfx\/|\/(?:aegis-activate|arc-activate|arc-hit|repulsor-charge|repulsor-fire|repulsor-hit|shield-block|ship-impact)-[^/]+\.wav$/.test(
               path,
             )
           )
@@ -3760,7 +3811,7 @@ try {
         assert.deepEqual(
           auditionRequests,
           [],
-          'normal inspection loads no pickup audition code, target tools or SFX',
+          'normal inspection loads no developer audition code or SFX',
         );
         assert.equal(
           await page.locator('.inspection-pickups, [data-sound-panel]').count(),
@@ -3888,6 +3939,34 @@ try {
         assert.equal((await snapshot(page)).tick, paused.tick);
         await page.locator('#resume').click();
         assert.equal((await snapshot(page)).mode, 'racing');
+      },
+    );
+    await check(
+      'developer inspector reload restores the Tunes transport',
+      async (page) => {
+        await page.addInitScript(() => {
+          localStorage.setItem('startUpMusicOn', 'false');
+        });
+        await page.goto(url('dev=2'));
+        await page.locator('[data-action="inspect"]').click();
+        await inspectorReady(page);
+        assert.equal(new URL(page.url()).searchParams.get('inspect'), '1');
+        const play = page.getByRole('button', { name: 'Play music' });
+        assert.ok(await play.isVisible());
+
+        await page.reload();
+        await inspectorReady(page);
+        assert.ok(await play.isVisible());
+        assert.equal(
+          await page
+            .locator('[data-music-player] audio')
+            .evaluate((audio) => audio.paused),
+          true,
+        );
+
+        await page.goto(url('inspect=1&dev=2&music=0'));
+        await inspectorReady(page);
+        assert.equal(await page.locator('[data-music-player]').count(), 0);
       },
     );
     await fleetCheck(

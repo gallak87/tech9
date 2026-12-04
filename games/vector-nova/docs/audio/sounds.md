@@ -6,6 +6,8 @@ Choices are sorted alphabetically by group and name. Shared recordings appear on
 
 For pickup sound and VFX together, open **Ship inspector → Powerups, equipment & contact** with `dev=1` or `dev=2`, or go directly to `?inspect=1&dev=1&ship=kestrel`. Choose a device and press **Trigger**. The Arc, Repulsor and Aegis sound sets match gameplay. Aegis has separate full-duration and absorb/break sequences. Check **Shield target** to preview a blocked first hit, and **Engine sound** to hear Driving/Boost alongside the device.
 
+In the same inspector, choose a **Reward unlock** and press **Replay unlock** to preview the upper-center notice and its expanding rarity glow. Uncommon and Rare Fleet upgrades share the 1.5-second sting. Epic Fleet upgrades have a 1.8-second layered synth sting generated from the 2.4-second Exotic Quad Core fanfare. All three drafts are available under **Career rewards** in Sounds. The replay uses Effects volume, and Reduced Motion keeps the notice and glow still.
+
 | Picker entry                       | When heard in game                                                          | Current character                                            |
 | ---------------------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------ |
 | Aegis · activate                   | Shield activates                                                            | Generated broad warp-start surge                             |

@@ -965,7 +965,8 @@
 }
 @media (min-width: 1100px) {
   #inspection-panel:has(.performance-grid) {
-    width: min(400px, 29vw);
+    --inspection-panel-width: min(400px, 29vw);
+    width: var(--inspection-panel-width);
   }
 }
 

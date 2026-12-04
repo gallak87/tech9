@@ -116,7 +116,7 @@ export function includePublic(path, edition) {
   );
 }
 export const forbiddenModules =
-  /\/(?:src\/(?:core\/(?:fly-camera|review-camera)\.js|ui\/dev-tools\.js|audio\/sound-panel\.js|ships\/pickup-inspector\.js|progression\/developer(?:-runtime)?\.js)|tools\/(?:completion-capture|capture-completion-runs)\.mjs)/;
+  /\/(?:src\/(?:core\/(?:fly-camera|review-camera)\.js|ui\/dev-tools\.js|audio\/sound-panel\.js|ships\/(?:pickup|fleet-upgrade)-inspector\.js|progression\/developer(?:-runtime)?\.js)|tools\/(?:completion-capture|capture-completion-runs)\.mjs)/;
 export const forbiddenRendererText = [
   '__VN',
   'devSetup',

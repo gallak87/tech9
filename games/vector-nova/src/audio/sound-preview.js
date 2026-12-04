@@ -72,6 +72,7 @@ export function createSoundPreview({
           ? createDeviceAudio()
           : createRaceAudio({
               engine: Boolean(sound.state),
+              samples: sound.samples,
               ...(sound.id === 'landing-catch' ? { samples: {} } : {}),
               ...(sound.freestyle
                 ? { samples: {}, environment: createGradedAudio }

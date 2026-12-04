@@ -451,7 +451,7 @@ export async function createFrontend(
         getSettings: () => settings,
       });
       if (inspector)
-        sounds.mount(inspectorHost.querySelector('#inspection-tools'));
+        sounds.mount(inspectorHost.querySelector('#inspection-auditions'));
     });
   const progressionMenu = createProgressionMenu({
     store: createSaveTransfer({
@@ -2211,7 +2211,7 @@ export async function createFrontend(
       inspectionBack = launchBack;
       inspectorHost.inert = false;
       setScreen('inspection');
-      sounds?.mount(inspectorHost.querySelector('#inspection-tools'));
+      sounds?.mount(inspectorHost.querySelector('#inspection-auditions'));
       inspectorHost
         .querySelector('#inspect-back')
         ?.focus({ preventScroll: true });

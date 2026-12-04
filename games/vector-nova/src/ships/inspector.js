@@ -19,7 +19,7 @@ const PAIRED_ELEVATION = 0.3;
 
 // A standalone studio: ships, lighting and preview controls only. Never import
 // the game factory, a level implementation, physics, or race audio here.
-// Dev pickup auditions are lazy-loaded and own their presentation/audio.
+// Dev auditions are lazy-loaded and own their presentation/audio.
 export async function createInspector({
   host,
   shipId,
@@ -35,7 +35,9 @@ export async function createInspector({
     frame = 0,
     fleet,
     rival,
+    auditionDock,
     pickupTools,
+    fleetUpgradeTools,
     ui,
     api;
   let tab = 'fleet',
@@ -316,19 +318,15 @@ export async function createInspector({
         );
         renderer.setSize(innerWidth, innerHeight);
         let viewport = ui.inspectionViewport();
-        if (!viewport && pairedPreview) {
-          const panel = root
-            .querySelector('#inspection-panel')
-            .getBoundingClientRect();
+        if (!viewport && auditionDock) {
           const tools = root
             .querySelector('#inspection-tools')
             .getBoundingClientRect();
-          const left = panel.right + 12;
           const top = Math.max(100, innerHeight * 0.12);
           viewport = {
-            left,
+            left: tools.left,
             top,
-            width: Math.max(120, innerWidth - left - innerWidth * 0.025),
+            width: Math.max(1, tools.width),
             height: Math.max(120, tools.top - top - 20),
           };
         }
@@ -410,10 +408,18 @@ export async function createInspector({
       !import.meta.env.VN_DESKTOP &&
       ['1', '2'].includes(new URLSearchParams(location.search).get('dev'))
     ) {
-      const { createPickupInspector } = await import('./pickup-inspector.js');
+      const [{ createPickupInspector }, { createFleetUpgradeInspector }] =
+        await Promise.all([
+          import('./pickup-inspector.js'),
+          import('./fleet-upgrade-inspector.js'),
+        ]);
       check();
+      auditionDock = document.createElement('section');
+      auditionDock.id = 'inspection-auditions';
+      auditionDock.setAttribute('aria-label', 'Inspector auditions');
+      root.querySelector('#inspection-tools').after(auditionDock);
       const tools = await createPickupInspector({
-        host: root.querySelector('#inspection-tools'),
+        host: auditionDock,
         ship: fleet.group,
         frame: inspectionFrame,
         camera,
@@ -433,6 +439,13 @@ export async function createInspector({
         check();
       }
       pickupTools = tools;
+      fleetUpgradeTools = lifetime.own(
+        createFleetUpgradeInspector({
+          host: auditionDock,
+          overlay: root,
+          getSettings: () => settings,
+        }),
+      );
       fit(fleet.group);
     }
     await progress('Warming studio');
@@ -445,7 +458,9 @@ export async function createInspector({
       (event) => {
         if (
           event.button !== 0 ||
-          event.target.closest('button,input,select,a,label')
+          event.target.closest(
+            'button,input,select,a,label,#inspection-auditions',
+          )
         )
           return;
         const viewport = ui.inspectionViewport();
@@ -540,6 +555,7 @@ export async function createInspector({
       configure(next) {
         settings = { ...next };
         pickupTools?.configure();
+        fleetUpgradeTools?.configure();
       },
       getSnapshot: () => ({
         mode: 'inspection',

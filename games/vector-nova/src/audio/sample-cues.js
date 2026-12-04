@@ -159,6 +159,10 @@ export function raceSample(event) {
         : { id: 'race-finisher', gain: 0.35 };
     case 'cup-champion':
       return { id: 'cup-champion', gain: 0.85 };
+    case 'fleet-upgrade-preview':
+    case 'fleet-upgrade-tier-3-preview':
+    case 'fleet-upgrade-tier-4-preview':
+      return { id: event.type, gain: 0.85 };
     case 'lap':
       return { id: 'lap-complete', gain: 1 };
     case 'final-lap':

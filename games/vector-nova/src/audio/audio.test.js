@@ -1709,7 +1709,7 @@ test('every Sounds entry reaches a live cue or bed, using the current sample whe
         );
         assert.equal(
           source.buffer.sampleUrl,
-          RACE_SAMPLES[sample.id],
+          (sound.samples ?? RACE_SAMPLES)[sample.id],
           sound.id,
         );
         assert.equal(

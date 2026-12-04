@@ -2430,7 +2430,8 @@ body {
 }
 @media (min-width: 761px) and (min-height: 571px) {
   :where(#app) #inspection-panel {
-    width: min(320px, 29vw);
+    --inspection-panel-width: min(320px, 29vw);
+    width: var(--inspection-panel-width);
     max-width: none;
   }
   :where(#app) #inspection-panel .inspect-title {
@@ -3038,7 +3039,7 @@ body {
 }
 @media (min-width: 761px) and (min-height: 571px) {
   :where(#app) #inspection-tools {
-    left: calc(6vw + min(320px, 29vw) + 24px);
+    left: calc(6vw + var(--inspection-panel-width) + 24px);
     right: 2.5vw;
     width: auto;
   }

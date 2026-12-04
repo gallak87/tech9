@@ -1,13 +1,53 @@
-.inspection-pickups {
-  flex-basis: 100%;
-  max-width: 480px;
+:where(#app) #inspection-panel:has(> #inspection-auditions) {
+  --audition-width: clamp(225px, 25vw, 368px);
+  --audition-inset: 2.5vw;
+  --audition-top: clamp(68px, 12vh, 140px);
+  --inspection-stage-gap: 16px;
+}
+#inspection-auditions {
+  position: fixed;
+  top: var(--audition-top);
+  right: var(--audition-inset);
+  width: var(--audition-width);
+  max-height: calc(100dvh - var(--audition-top) - 18px);
+  display: grid;
+  gap: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  pointer-events: auto;
+}
+@media (min-width: 761px) {
+  :where(#app)
+    #inspection-panel:has(> #inspection-auditions)
+    #inspection-tools {
+    left: calc(
+      6vw + var(--inspection-panel-width, min(430px, 46vw)) +
+        var(--inspection-stage-gap)
+    );
+    right: calc(
+      var(--audition-inset) + var(--audition-width) +
+        var(--inspection-stage-gap)
+    );
+    width: auto;
+  }
+}
+#inspection-auditions > * {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
   padding: 10px 12px 8px;
   border: 1px solid #444;
   border-radius: 7px;
   background: #171717eb;
   color: #f2f2f2;
 }
-.inspection-pickups label {
+#inspection-auditions > .sound-panel[data-docked] {
+  margin-top: 0;
+}
+#inspection-auditions
+  :is(.inspection-pickups, .inspection-fleet-upgrades)
+  label {
   display: block;
   margin-bottom: 7px;
   font-size: 10px;
@@ -29,16 +69,27 @@
   font: inherit;
   font-size: 12px;
 }
-#inspection-tools .inspection-pickups button {
+#inspection-auditions button {
   min-height: 34px;
   padding: 7px 10px;
+  border: 1px solid #ffffff39;
+  border-radius: 4px;
+  background: var(--menu-button-surface, #202020);
+  color: inherit;
+  font: italic 700 13px var(--hud-font, sans-serif);
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
 }
-#inspection-tools .inspection-pickups p {
-  margin-top: 7px;
-  text-align: left;
+#inspection-auditions button:not(:disabled):hover {
+  border-color: var(--menu-red, #ed2832);
+}
+#inspection-auditions .inspection-pickups p {
+  margin: 7px 0 0;
   min-height: 1.3em;
+  font-size: 10px;
+  color: #c4c4c4;
 }
-.inspection-pickups .inspection-engine {
+#inspection-auditions .inspection-pickups .inspection-engine {
   display: flex;
   align-items: center;
   gap: 7px;

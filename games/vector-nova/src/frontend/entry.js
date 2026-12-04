@@ -61,7 +61,8 @@ export async function startEntry(host) {
   const quiet =
     parameters.get('music') === '0' ||
     parameters.has('artPass') ||
-    parameters.get('inspect') === '1';
+    (parameters.get('inspect') === '1' &&
+      !['1', '2'].includes(parameters.get('dev')));
   let frontendModule,
     frontend = null,
     entryLife = null,

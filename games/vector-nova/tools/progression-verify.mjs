@@ -688,7 +688,9 @@ try {
         await key(page, 'Enter');
         const sounds = page.locator('[data-sound-panel]');
         assert.equal(
-          await page.locator('#inspection-tools [data-sound-panel]').count(),
+          await page
+            .locator('#inspection-auditions [data-sound-panel]')
+            .count(),
           1,
         );
         assert.equal(

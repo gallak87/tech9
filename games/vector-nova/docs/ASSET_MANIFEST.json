@@ -530,7 +530,7 @@
       "source": "assets/audio/sfx/previews/fleet-upgrade.wav",
       "promptRecord": "assets/audio/sfx/previews/fleet-upgrade.json",
       "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",
-      "provenance": "A 1.5-second developer audition based on the race-winner prompt style. Generated locally with the pinned MLX Small-SFX runtime in tools/sfx-models.json, without reference audio. Stereo 44.1 kHz / 16-bit PCM. Retained 0.09 to 1.50 seconds, applied +3.34 dB gain for -4 dBFS peak and 2 ms / 10 ms linear fades, then padded to 1.5 seconds. Plays at 0.85 cue gain. Source WAV SHA-256 8e842d713a9fe296fd62f14c000fd6f9908af8092c126378a88056c2d0853637. Master WAV SHA-256 6d100ae7a4cc5962b4e43b4fa27373f7042df1599a3fd8247fb288d23a47d833.",
+      "provenance": "1.5-second shared Uncommon and Rare reward audition generated locally using Small-SFX audio-to-audio. The pinned MLX runtime and SAME-S encoder used for the Epic sting rendered 1.8 seconds with fleet-upgrade-tier-3.wav as --init-audio and --init-noise-level 0.28. Mastered with FFmpeg atempo=1.20 to preserve pitches, bass=g=-2:f=160, padding/trimming to 1.5 seconds, +1.37 dB gain and 2 ms / 20 ms linear edge fades. Stereo 44.1 kHz / 16-bit PCM at -6 dBFS peak and 0.85 cue gain. Source WAV SHA-256 5ff3ff645218b4ac8b889a05ce21cafa15f33113796b69b41c1823bce0bff606. Master WAV SHA-256 666295b528e7f74a3b3036278302d2625f34942e80ca30642b28c5cae0399471.",
       "rights": "AI-generated output. Runtime code is MIT. Model weights use the Stability AI Community License and the T5Gemma encoder carries Gemma terms. See provenanceRecord for licence links.",
       "runtimeDependencies": [],
       "provenanceRecord": "docs/audio/sfx.md"

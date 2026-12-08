@@ -540,8 +540,8 @@
       "source": "assets/audio/sfx/previews/fleet-upgrade-tier-3.wav",
       "promptRecord": "assets/audio/sfx/previews/fleet-upgrade-tier-3.json",
       "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",
-      "provenance": "Three-hit Epic cue with a middle accent from the original Small-SFX take and a light kick under the landing chord.",
-      "rights": "Project edit of Small-SFX output. See the audio guide for model licence links.",
+      "provenance": "Direct 1.5-second Small-SFX render with a three-hit phrase and a lower landing chord.",
+      "rights": "Small-SFX output. See the audio guide for model licence links.",
       "runtimeDependencies": [],
       "provenanceRecord": "docs/audio/sfx.md"
     },

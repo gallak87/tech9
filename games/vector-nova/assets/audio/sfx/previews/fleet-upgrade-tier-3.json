@@ -1,7 +1,7 @@
 {
-  "prompt": "Compact futuristic racing victory sting. A tiny crisp upbeat, then one bright triumphant chord, with a little more body and a short, soft acoustic kick tucked under the chord's attack. Two beats, ta-da. Quick natural stereo release. One isolated reward cue.",
-  "seconds": 0.8,
-  "seed": 70941,
+  "prompt": "A short futuristic racing victory sting in exactly three clear beats: ta, ta, DAAM. Two separate quick rhythmic synth and percussion accents, roughly a quarter second apart. The third beat opens into a fuller, lower triumphant chord supported by a punchy kick. Clear attacks, warm low mids, and a confident held chord that ends in a short clean decay. One isolated 1.5-second game reward sound.",
+  "seconds": 1.5,
+  "seed": 74203,
   "steps": 8,
   "cfg": 1
 }

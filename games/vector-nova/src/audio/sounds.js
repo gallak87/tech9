@@ -283,7 +283,7 @@ export const soundEffects = [
   rewardPreview(
     'fleet-upgrade-preview',
     'Tiers I & II · Uncommon and Rare',
-    1.6,
+    0.72,
     new URL(
       '../../assets/audio/sfx/previews/fleet-upgrade.wav',
       import.meta.url,

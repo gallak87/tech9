@@ -530,8 +530,8 @@
       "source": "assets/audio/sfx/previews/fleet-upgrade.wav",
       "promptRecord": "assets/audio/sfx/previews/fleet-upgrade.json",
       "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",
-      "provenance": "1.5-second shared Uncommon and Rare reward audition generated locally using Small-SFX audio-to-audio. The pinned MLX runtime and SAME-S encoder rendered 1.8 seconds with fleet-upgrade-tier-3.wav from commit 80a9c86d1 as --init-audio and --init-noise-level 0.28. Mastered with FFmpeg atempo=1.20 to preserve pitches, bass=g=-2:f=160, padding/trimming to 1.5 seconds, +1.37 dB gain and 2 ms / 20 ms linear edge fades. Stereo 44.1 kHz / 16-bit PCM at -6 dBFS peak and 0.85 cue gain. Source WAV SHA-256 5ff3ff645218b4ac8b889a05ce21cafa15f33113796b69b41c1823bce0bff606. Master WAV SHA-256 666295b528e7f74a3b3036278302d2625f34942e80ca30642b28c5cae0399471.",
-      "rights": "AI-generated output. Runtime code is MIT. Model weights use the Stability AI Community License and the T5Gemma encoder carries Gemma terms. See provenanceRecord for licence links.",
+      "provenance": "Shared Uncommon and Rare audition with a short upbeat and chord, edited from the original Small-SFX take.",
+      "rights": "Project edit of Small-SFX output. See the audio guide for model licence links.",
       "runtimeDependencies": [],
       "provenanceRecord": "docs/audio/sfx.md"
     },

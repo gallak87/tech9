@@ -540,8 +540,8 @@
       "source": "assets/audio/sfx/previews/fleet-upgrade-tier-3.wav",
       "promptRecord": "assets/audio/sfx/previews/fleet-upgrade-tier-3.json",
       "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",
-      "provenance": "1.8-second Epic reward audition generated locally using Small-SFX audio-to-audio with fleet-upgrade.wav as --init-audio and --init-noise-level 0.35. The pinned MLX runtime and model revision are in tools/sfx-models.json. The SAME-S encoder (MLX/same_s_encoder_f32.npz) has SHA-256 a48f80d81c30d74c45e2a3047082c4891f715e24c44645adb9c1f4f07afdaf0c. Mastered with +2.5 dB for the first 80 ms tapering linearly in dB to 0 by 230 ms, a cosine release from 0.76 to 0.90 seconds, 2 ms / 25 ms linear edge fades and +0.54 dB gain. Stereo 44.1 kHz / 16-bit PCM at -4 dBFS peak and 0.85 cue gain. Source WAV SHA-256 1e58cc1b8f550daaf3c213c29c2af7de2b5bf6ce9a9d96872d6579832077bf0e. Master WAV SHA-256 8a7024c22579baf37b3b7771f5546a3de2020793cf0c668c1281d4d7fa7293fb.",
-      "rights": "AI-generated output. Runtime code is MIT. Model weights use the Stability AI Community License and the T5Gemma encoder carries Gemma terms. See provenanceRecord for licence links.",
+      "provenance": "Three-hit Epic cue with a middle accent from the original Small-SFX take and a light kick under the landing chord.",
+      "rights": "Project edit of Small-SFX output. See the audio guide for model licence links.",
       "runtimeDependencies": [],
       "provenanceRecord": "docs/audio/sfx.md"
     },

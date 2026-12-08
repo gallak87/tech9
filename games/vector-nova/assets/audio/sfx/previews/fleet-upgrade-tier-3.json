@@ -1,7 +1,7 @@
 {
-  "prompt": "Modern futuristic racing Epic upgrade reward. An immediate tight electronic drum hit and bright stereo synth chord strike together. A second, higher warm chord answers quickly, with three clear synth voices sounding together and a firm clipped finish. Crisp rhythmic attack, controlled upper harmonics, compact bass, a short dry release. Confident, punchy electronic production in a brief 1.8-second reward. No long buildup, brass, retro bleeps, voices or background music.",
-  "seconds": 1.8,
-  "seed": 70967,
-  "steps": 12,
+  "prompt": "Compact futuristic racing victory sting. A tiny crisp upbeat, then one bright triumphant chord, with a little more body and a short, soft acoustic kick tucked under the chord's attack. Two beats, ta-da. Quick natural stereo release. One isolated reward cue.",
+  "seconds": 0.8,
+  "seed": 70941,
+  "steps": 8,
   "cfg": 1
 }

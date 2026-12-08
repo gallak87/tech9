@@ -292,7 +292,7 @@ export const soundEffects = [
   rewardPreview(
     'fleet-upgrade-tier-3-preview',
     'Tier III · Epic',
-    1.9,
+    0.87,
     new URL(
       '../../assets/audio/sfx/previews/fleet-upgrade-tier-3.wav',
       import.meta.url,

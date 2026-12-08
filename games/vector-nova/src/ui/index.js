@@ -399,13 +399,16 @@ export function createUI(
   document.addEventListener(
     'keydown',
     (event) => {
+      if (event.key !== 'Tab' || suspended || root.closest('[inert]')) return;
       if (
-        oldMode !== 'paused' ||
-        suspended ||
-        pausePanel.closest('[inert]') ||
-        event.key !== 'Tab'
-      )
+        (oldMode === 'countdown' || oldMode === 'racing') &&
+        !root.querySelector('#sprint-finish-actions:not(.hidden)')
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
         return;
+      }
+      if (oldMode !== 'paused') return;
       const player = document.querySelector('[data-music-player]');
       if (player?.hasAttribute('data-menu-active')) return;
       const controls = [pausePanel, player]

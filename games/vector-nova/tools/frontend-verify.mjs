@@ -2890,6 +2890,29 @@ try {
     await fleetCheck(
       'menu race/practice launch, retained session and music transport',
       async (page) => {
+        const assertTabBlocked = async () => {
+          for (const key of ['Tab', 'Shift+Tab']) {
+            await page.evaluate(() => {
+              window.raceTab = { focus: document.activeElement };
+              const captureTab = (event) => {
+                if (event.key !== 'Tab') return;
+                window.raceTab.event = event;
+                window.removeEventListener('keydown', captureTab, true);
+              };
+              window.addEventListener('keydown', captureTab, true);
+            });
+            await page.keyboard.press(key);
+            assert.deepEqual(
+              await page.evaluate(() => [
+                window.raceTab.event?.key,
+                window.raceTab.event?.defaultPrevented,
+                document.activeElement === window.raceTab.focus,
+              ]),
+              ['Tab', true, true],
+              `${key} must leave race focus in place`,
+            );
+          }
+        };
         await page.goto(url('level=halcyon'));
         await fleetReady(page);
         await page.locator('.menu-top-tabs [data-action="garage-tab"]').click();
@@ -2912,8 +2935,19 @@ try {
           (await snapshot(page)).competition.standings.length,
           RACE_FIELD_SIZE,
         );
+        await assertTabBlocked();
         await page.keyboard.press('Escape');
         const paused = await snapshot(page);
+        await page.keyboard.press('Tab');
+        assert.equal(
+          await page.evaluate(() => document.activeElement.id),
+          'quality',
+        );
+        await page.keyboard.press('Shift+Tab');
+        assert.equal(
+          await page.evaluate(() => document.activeElement.id),
+          'resume',
+        );
         await page
           .locator('.choice-switcher:has(#quality) [data-choice-step="-1"]')
           .click();
@@ -2949,6 +2983,7 @@ try {
         await page.waitForFunction(
           () => window.__VN.getSnapshot().mode === 'countdown',
         );
+        await assertTabBlocked();
         assert.equal(
           await page.evaluate(() => window.__VN.getReplay().difficulty),
           'hard',

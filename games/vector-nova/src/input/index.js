@@ -28,7 +28,7 @@ export function createInput(
     'Space',
     ...(freestyle
       ? ['KeyQ', 'KeyE']
-      : EQUIPMENT_CONTROLS.map(({ key }) => key)),
+      : EQUIPMENT_CONTROLS.flatMap(({ keys }) => keys)),
   ];
   const equipmentPulses = EQUIPMENT_CONTROLS.map(() => false);
   const clear = () => {
@@ -44,10 +44,13 @@ export function createInput(
       if (e.target.closest('input,select,textarea,summary')) return;
       if (e.code === 'Space' && e.target.matches('button')) return;
       if (codes.includes(e.code)) {
+        const slot = freestyle
+          ? -1
+          : EQUIPMENT_CONTROLS.findIndex(({ keys }) => keys.includes(e.code));
+        if (slot >= 0 && (e.altKey || e.ctrlKey || e.metaKey)) return;
         e.preventDefault();
         keys.add(e.code);
-        const slot = EQUIPMENT_CONTROLS.findIndex(({ key }) => key === e.code);
-        if (!freestyle && slot >= 0 && !e.repeat) equipmentPulses[slot] = true;
+        if (slot >= 0 && !e.repeat) equipmentPulses[slot] = true;
       }
       if (!e.repeat) {
         const commands = {
@@ -132,9 +135,9 @@ export function createInput(
         boost: down('ShiftLeft', 'ShiftRight') || t.boost,
         airbrake: down('Space') || t.airbrake,
         ...Object.fromEntries(
-          EQUIPMENT_CONTROLS.map(({ key }, i) => [
+          EQUIPMENT_CONTROLS.map(({ keys }, i) => [
             `equipment${i + 1}`,
-            down(key) || equipmentPulses[i],
+            down(...keys) || equipmentPulses[i],
           ]),
         ),
       };

@@ -1,13 +1,19 @@
 export const EQUIPMENT_CONTROLS = Object.freeze(
   [
-    ['Q', 'X'],
-    ['E', 'Y'],
-    ['Z', 'D-pad ←'],
-    ['X', 'D-pad →'],
-  ].map(([keyboard, gamepad]) => ({
-    key: `Key${keyboard}`,
-    keyboard,
-    gamepad,
-    label: `${keyboard} / ${gamepad}`,
-  })),
+    [['KeyQ', 'KeyJ'], 'X'],
+    [['KeyE', 'KeyK'], 'Y'],
+    [['Digit1', 'KeyL'], 'D-pad ←'],
+    [['Digit4', 'Semicolon'], 'D-pad →'],
+  ].map(([keys, gamepad]) => {
+    const [keyboard, alternateKeyboard] = keys.map((key) =>
+      key === 'Semicolon' ? ';' : key.replace(/^(Key|Digit)/, ''),
+    );
+    return {
+      keys,
+      keyboard,
+      alternateKeyboard,
+      gamepad,
+      label: `${keyboard} / ${alternateKeyboard} / ${gamepad}`,
+    };
+  }),
 );

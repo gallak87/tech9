@@ -48,7 +48,7 @@ Ordinary racing controls:
 | -------------------------------------- | -------------------------------------------------- |
 | WASD / arrow keys                      | Accelerate, brake and steer                        |
 | Shift / Space                          | Manual boost / airbrake                            |
-| Q / E / Z / X                          | Equipped slots 1–4; slots 3–4 require Quad Core    |
+| Q / E / 1 / 4 or J / K / L / `;`       | Equipped slots 1–4. Slots 3–4 require Quad Core    |
 | C                                      | Alternate race camera                              |
 | R                                      | Manual recovery; invalidates the current timed run |
 | Escape                                 | Pause/back; resume through the pause menu          |

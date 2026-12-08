@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInput } from './index.js';
-import { EQUIPMENT_CONTROLS } from '../equipment/controls.js';
 import * as T from 'three';
 import { createFreestyleController } from '../freestyle/controller.js';
 
@@ -34,11 +33,16 @@ function harness(t, options = {}, settings = {}) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);
       else delete globalThis[key];
   });
-  function key(type, code, { repeat = false, editing = false } = {}) {
+  function key(
+    type,
+    code,
+    { repeat = false, editing = false, metaKey = false } = {},
+  ) {
     const event = new Event(type, { cancelable: true });
     Object.defineProperties(event, {
       code: { value: code },
       repeat: { value: repeat },
+      metaKey: { value: metaKey },
       target: { value: { closest: () => editing, matches: () => false } },
     });
     window.dispatchEvent(event);
@@ -55,20 +59,37 @@ function harness(t, options = {}, settings = {}) {
   };
 }
 
-test('brief keyboard equipment taps survive keyup and render sampling until a physics tick consumes them', (t) => {
+test('both keyboard layouts trigger the same equipment slots while driving, retaining taps until a physics tick', (t) => {
   const { input, key } = harness(t);
-  for (const [slot, { key: code }] of EQUIPMENT_CONTROLS.entries()) {
-    key('keydown', code);
-    key('keyup', code);
-    assert.equal(input.sample()[`equipment${slot + 1}`], true);
-    assert.equal(
-      input.sample()[`equipment${slot + 1}`],
-      true,
-      'render observation does not consume a tap',
-    );
-    input.consumeEquipment();
-    assert.equal(input.sample()[`equipment${slot + 1}`], false);
+  const slots = ['equipment1', 'equipment2', 'equipment3', 'equipment4'];
+  for (const code of ['KeyW', 'KeyD', 'ShiftLeft']) key('keydown', code);
+  for (const layout of [
+    ['KeyQ', 'KeyE', 'Digit1', 'Digit4'],
+    ['KeyJ', 'KeyK', 'KeyL', 'Semicolon'],
+  ]) {
+    for (const [index, code] of layout.entries()) {
+      key('keydown', code);
+      key('keyup', code);
+      const sample = input.sample();
+      assert.equal(sample.throttle, 1);
+      assert.equal(sample.steer, 1);
+      assert.equal(sample.boost, true);
+      assert.deepEqual(
+        slots.filter((slot) => sample[slot]),
+        [slots[index]],
+      );
+      assert.equal(
+        input.sample()[slots[index]],
+        true,
+        'sampling preserves a tap',
+      );
+      input.consumeEquipment();
+      assert.equal(input.sample()[slots[index]], false);
+    }
   }
+  key('keydown', 'Digit1', { metaKey: true });
+  key('keyup', 'Digit1');
+  assert.equal(input.sample().equipment3, false, 'Command+1 stays a shortcut');
 });
 
 test('equipment taps clear on suspension and blur, and typing never arms an item', (t) => {
@@ -170,7 +191,20 @@ test('Freestyle arrows never drive and opposing rotation keys cancel without a m
 
 test('Freestyle removes legacy rotation aliases and restores C camera without changing WASD', (t) => {
   const { input, key, commands } = harness(t, { freestyle: true });
-  for (const code of ['ControlLeft', 'KeyW', 'KeyA', 'KeyZ', 'KeyX', 'KeyV'])
+  for (const code of [
+    'ControlLeft',
+    'KeyW',
+    'KeyA',
+    'KeyZ',
+    'KeyX',
+    'KeyV',
+    'Digit1',
+    'Digit4',
+    'KeyJ',
+    'KeyK',
+    'KeyL',
+    'Semicolon',
+  ])
     key('keydown', code);
   const sample = input.sample();
   assert.equal(sample.throttle, 1);
@@ -178,6 +212,7 @@ test('Freestyle removes legacy rotation aliases and restores C camera without ch
   assert.equal(sample.aerialPitch, 0);
   assert.equal(sample.aerialRoll, 0);
   assert.equal(sample.aerialYaw, 0);
+  for (let i = 1; i <= 4; i++) assert.equal(sample[`equipment${i}`], false);
   key('keydown', 'KeyC');
   assert.deepEqual(commands, ['camera']);
   assert.equal(input.sample().aerialYaw, 0);

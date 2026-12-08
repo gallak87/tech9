@@ -1923,9 +1923,13 @@ try {
     },
   );
   await check(
-    'four equipped abilities activate through keyboard and standard controller in a race',
+    'four equipped abilities activate through both keyboard layouts and standard controller in a race',
     async (page) => {
-      for (const input of ['keyboard', 'controller']) {
+      for (const [input, keys] of [
+        ['primary keyboard', ['4', '1', 'e', 'q']],
+        ['alternate keyboard', [';', 'l', 'k', 'j']],
+        ['controller', null],
+      ]) {
         await open(
           page,
           'dev=2&ship=kestrel&equipment=jump,injector,deflector,lance',
@@ -1940,10 +1944,14 @@ try {
           }),
         );
         await page.waitForTimeout(150);
-        if (input === 'keyboard')
-          for (const code of ['x', 'z', 'e', 'q']) await key(page, code);
+        if (keys) for (const code of keys) await key(page, code);
         else for (const button of [15, 14, 3, 2]) await pad(page, button);
-        assert.equal(await page.locator('.equipment-hud-slot').count(), 4);
+        assert.deepEqual(
+          await page
+            .locator('.equipment-hud-slot kbd span:first-child')
+            .allTextContents(),
+          ['Q', 'E', '1', '4'],
+        );
         assert.ok(
           await page.evaluate(() =>
             window.__VN
@@ -1968,8 +1976,7 @@ try {
         );
         const equipment = page.locator('.equipment-hud');
         await equipment.waitFor({ state: 'visible' });
-        const togglePause = () =>
-          input === 'keyboard' ? key(page, 'Escape') : pad(page, 9);
+        const togglePause = () => (keys ? key(page, 'Escape') : pad(page, 9));
         await togglePause();
         await page.locator('#pause-panel').waitFor({ state: 'visible' });
         await equipment.waitFor({ state: 'hidden', timeout: 5000 });

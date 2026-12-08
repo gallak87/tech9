@@ -805,6 +805,13 @@ try {
     await page.locator('[data-action="settings"]').waitFor();
     await navigate('[data-action="settings"]');
     await tap(0);
+    const keyboardGuide = page.getByRole('region', {
+      name: 'Keyboard shortcuts',
+    });
+    for (const keys of ['Q / E / 1 / 4', 'J / K / L / ;'])
+      assert.ok(
+        await keyboardGuide.getByText(keys, { exact: true }).isVisible(),
+      );
     assert.equal(
       await page.locator('[data-action="resume-session"]').count(),
       0,

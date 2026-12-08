@@ -1,4 +1,5 @@
 import { CONTROLLER_DEFAULTS } from '../input/gamepad.js';
+import { EQUIPMENT_CONTROLS } from '../equipment/controls.js';
 import {
   bindChoiceSwitchers,
   choiceSwitcher,
@@ -50,7 +51,20 @@ export function settingsView(
             ]
           : [['WASD / Arrows', 'Throttle, brake and steer']]),
         ['Shift', 'Boost'],
-        ...(!freestyle ? [['Q / E / Z / X', 'Equipment 1 / 2 / 3 / 4']] : []),
+        ...(!freestyle
+          ? [
+              [
+                EQUIPMENT_CONTROLS.map(({ keyboard }) => keyboard).join(' / '),
+                'Equipment slots 1–4',
+              ],
+              [
+                EQUIPMENT_CONTROLS.map(
+                  ({ alternateKeyboard }) => alternateKeyboard,
+                ).join(' / '),
+                'Equipment slots 1–4 (alternate)',
+              ],
+            ]
+          : []),
         ['Space', freestyle ? 'Airbrake / rotation brake' : 'Airbrake'],
         ['Esc', 'Pause / resume'],
         ['R', 'Recover / retry'],

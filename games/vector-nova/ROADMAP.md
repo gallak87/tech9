@@ -21,6 +21,10 @@ Current direction updated on **2026-11-13**. Remaining work covers release integ
 
 ## Next
 
+### Controller ergonomics
+
+- [ ] Compare D-pad left/right with the bumpers for equipment slots 3–4. Reaching for the D-pad can take the left thumb off the steering stick mid-corner. The Standard Gamepad layout includes both bumpers, and the Shoulders preset already uses them for airbrake and boost. Test both layouts through Steam Input on representative controllers and check whether bumper use conflicts with braking or boosting before choosing a layout. [Standard Gamepad mapping](https://www.w3.org/TR/gamepad/#remapping)
+
 ### Worlds, effects and presentation
 
 - [ ] Broaden static collision coverage where driving reveals missing scenery contacts outside current deck/jump corridors. Add sparks for actual contacts and consider bounded scrape marks; the shared physical racer-contact system already exists.

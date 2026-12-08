@@ -14,7 +14,7 @@ Approximation: surface porosity is represented by real large openings, mineral s
 
 Module origins, exported bounds, polygon counts and source/runtime SHA-256 hashes are in `asset-manifest.json`. All authored files are project-owned; no third-party attribution or license dependency was introduced.
 
-The selected lavender panorama is exported unchanged to `public/assets/levels/saffron/saffron-sky-v2.png`; its prompt and sources remain in [sky provenance](SKY_PROVENANCE.md). Sky projection overlaps the longitude seam and blends the poles, with a single source moon and separately authored scene lighting.
+The selected lavender panorama is served directly from `public/assets/levels/saffron/saffron-sky-v2.png`; its prompt and sources remain in [sky provenance](SKY_PROVENANCE.md). Sky projection overlaps the longitude seam and blends the poles, with a single source moon and separately authored scene lighting.
 
 The original sand/grain shaders use the project weather module and forest adapter as architectural references for bounded world-space layers, shelter and coordinated exposure. No source code, textures or bootstrap from those references is copied. Road-relative skull cover replaces their static X/Z surface field.
 

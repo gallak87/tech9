@@ -1,6 +1,6 @@
 # Map 5 — Glasswake Comet sky panorama
 
-[Native source image](aurora-sky-v1.png); [exact generation prompt](sky-prompt.txt).
+[Native source image](../../../public/assets/levels/glasswake/aurora-sky-v1.png); [exact generation prompt](sky-prompt.txt).
 
 Original opaque 2:1 sky/space panorama generated with the built-in imagegen tool on 2026-09-30. No reference image or external artwork was supplied. Preserved unchanged from the existing Glasswake session's selected aurora image. No third-party assets or licences are involved.
 

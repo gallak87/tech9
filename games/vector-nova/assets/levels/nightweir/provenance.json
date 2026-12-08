@@ -65,7 +65,7 @@
     ]
   },
   "sky": {
-    "source": "sky-v1.png",
+    "source": "public/assets/levels/nightweir/sky-v1.png",
     "prompt": "sky-prompt-v1.txt",
     "generator": "Built-in image_gen.imagegen",
     "originalOutput": "/Users/g/.codex/generated_images/01a1385a-030f-7631-9e5d-cccf0f3b5c75/exec-53268b7e-996d-4252-8b01-72ffad49adfc.png",

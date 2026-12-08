@@ -10,7 +10,6 @@ public/assets/ships/decoder/
 # Reproducible Python exports; collision data is intentionally compact.
 assets/levels/shatterline/asset-manifest.json
 assets/levels/shatterline/collision-kit.json
-public/assets/levels/shatterline/collision-kit.json
 
 .desktop/
 release/
@@ -18,7 +17,6 @@ release/
 # Blender-exported geometry data keeps the exporter's numeric formatting.
 assets/levels/shatterline/asset-manifest.json
 assets/levels/shatterline/collision-kit.json
-public/assets/levels/shatterline/collision-kit.json
 assets/levels/saffron/baffles-meshes.json
 assets/levels/saffron/scarps-meshes.json
 src/levels/zephyr/environment/geometry/aqueduct-bay.js

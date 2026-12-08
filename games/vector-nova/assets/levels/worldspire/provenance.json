@@ -14,7 +14,7 @@
   "images": [
     {
       "id": "sky",
-      "sourceImage": "sky-v1.png",
+      "sourceImage": "public/assets/levels/worldspire/sky-v1.png",
       "originalOutput": "/Users/g/.codex/generated_images/01a1385a-030f-7631-9e5d-cccf0f3b5c75/exec-7f975351-699d-47c9-92a2-aafba5a0a2f9.png",
       "promptRecord": "sky-prompt-v1.txt",
       "imageSha256": "70e61e2f0007cea378f44aa927a18643925461a0b66ca15c1822e868580ab91e",
@@ -23,7 +23,7 @@
     },
     {
       "id": "mineral-v2",
-      "sourceImage": "mineral-v2.png",
+      "sourceImage": "public/assets/levels/worldspire/mineral-v2.png",
       "promptRecord": "mineral-prompt-v2.txt",
       "imageSha256": "ddb442f41f4fe4ba41563619a40b46fb8d11bc7e0ed2f7155a55a22e7b851d8d",
       "promptSha256": "27ab67153acc744524a6db76ae15cb514c3bdeb2e88d20ccbaeb2d169c4b6d8d",
@@ -31,7 +31,7 @@
     },
     {
       "id": "fractured-obsidian",
-      "sourceImage": "fractured-obsidian-v1.png",
+      "sourceImage": "public/assets/levels/worldspire/fractured-obsidian-v1.png",
       "promptRecord": "fractured-obsidian-prompt-v1.txt",
       "imageSha256": "7586ba5756cede4d52c5d6b6b685a2c4d41032c9dc7c9c52d9b789826d27acfe",
       "promptSha256": "561c4d136a3bc6d393521518bfe9bb6b63248ebe87fc0c3eec1966d03b76ce15",

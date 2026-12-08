@@ -10,8 +10,8 @@ The rebuild chain requires the original [generate-environment.py](generate-envir
 
 ## Image assets
 
-- [aurora-sky-v1.png](aurora-sky-v1.png): original 1774×887 panorama; [exact prompt](sky-prompt.txt) and [sky provenance](SKY_PROVENANCE.md). Its unchanged runtime copy supplies distant atmosphere and reflections. The owned equirectangular backdrop handles the longitude wrap and disposes the texture; reduced motion freezes drift.
-- [ice-surface-v1.png](ice-surface-v1.png): original 1254×1254 imagegen glacier tile without reference input; [exact prompt](ice-surface-prompt.txt). The unchanged runtime copy supplies triplanar colour, approximated roughness/relief, frost crust and a restrained transparent-deck veil. These are authored material approximations rather than scanned PBR measurements.
+- [aurora-sky-v1.png](../../../public/assets/levels/glasswake/aurora-sky-v1.png): original 1774×887 panorama; [exact prompt](sky-prompt.txt) and [sky provenance](SKY_PROVENANCE.md). The native PNG supplies distant atmosphere and reflections. The owned equirectangular backdrop handles the longitude wrap and disposes the texture; reduced motion freezes drift.
+- [ice-surface-v1.png](../../../public/assets/levels/glasswake/ice-surface-v1.png): original 1254×1254 imagegen glacier tile without reference input; [exact prompt](ice-surface-prompt.txt). The native PNG supplies triplanar colour, approximated roughness/relief, frost crust and a restrained transparent-deck veil. These are authored material approximations rather than scanned PBR measurements.
 
 ## Runtime construction and presentation
 

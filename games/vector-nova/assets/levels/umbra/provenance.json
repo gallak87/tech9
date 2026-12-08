@@ -47,7 +47,6 @@
     "lighting": "Cool route lighting supports the inverted road and layered crossings; restrained bloom preserves bright receiving decks. Three pooled road spotlights fade between actual housing fixtures, while four nearby service lights complement the member-local baked warm field. Source emitter anchors, geometry and all large silhouettes persist across high/low quality; decorative motion alone freezes under reduced motion."
   },
   "surfaces": {
-    "path": "umbra-surfaces-v1.png",
     "runtime": "public/assets/levels/umbra/umbra-surfaces-v1.png",
     "tool": "image_gen.imagegen",
     "source": "/Users/g/.codex/generated_images/01a105bc-f277-7a72-be38-6a07c2ab91ed/exec-1d4be3f9-a526-446c-a51c-1c90ba0707a1.png",

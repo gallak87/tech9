@@ -204,7 +204,7 @@
         "public/assets/levels/shatterline/receiving-tower.glb",
         "public/assets/levels/shatterline/service-gallery.glb",
         "public/assets/levels/shatterline/service-shelter.glb",
-        "public/assets/levels/shatterline/collision-kit.json",
+        "assets/levels/shatterline/collision-kit.json",
         "public/assets/levels/shatterline/shatterline-sky-v1.png",
         "public/assets/levels/shatterline/limestone-v1.png",
         "public/assets/levels/halcyon/asphalt/color.ktx2",
@@ -370,15 +370,14 @@
         "assets/levels/nomad/blender/salt-escarpments/build_salt_escarpments.py",
         "assets/levels/nomad/blender/salt-escarpments/salt-escarpments.blend",
         "assets/levels/nomad/blender/salt-escarpments/salt-ground-guides.json",
-        "assets/levels/nomad/blender/salt-escarpments/salt-escarpments-collision.json",
-        "assets/levels/nomad/sky/source-v1.png"
+        "assets/levels/nomad/blender/salt-escarpments/salt-escarpments-collision.json"
       ]
     },
     {
       "id": "ravel-solar-loom",
       "source": "src/levels/ravel/ and assets/levels/ravel/",
       "creator": "VECTOR//NOVA project contributors and built-in imagegen",
-      "provenance": "Original physically drivable asymmetric sail basins, braided paths, analytic traveling membrane waves, ballistic transfers, foil shaders, layered upper collector sails and deterministic star radiance. One Ascent collector uses a retained Blender-authored surface cage with an asymmetric S-fold and fixed perimeter, reconstructed by the native mesh generator. Original Blender anchor fleet and transverse tension galleries retain editable sources, reproducible builders, named sockets and scalar PBR materials. A separately retained Blender ventral service insert adds formed keel coamings, recessed bays, open ribs and seated nozzle cuffs on two prominent carriers, sharing their original materials and existing batches. Small seated underside rim fittings and outboard load arms connect the galleries to the sail edges. Native supports in src/levels/ravel/bearing.js seat one retained fleet spindle at the first roll; src/levels/ravel/track/reinforcement.js supplies original composite weave and formed bond shading without new image assets. An original generated foil height field supplies linear bump relief for irregular strain creases; the retained source and runtime PNGs are byte-identical, with no baked lighting or geometry displacement. Connected machinery borrows the public Worldkit industrial kit and canonical generated steel/enamel finish; reference imagegen concepts are retained separately and never rendered as scenery.",
+      "provenance": "Original physically drivable asymmetric sail basins, braided paths, analytic traveling membrane waves, ballistic transfers, foil shaders, layered upper collector sails and deterministic star radiance. One Ascent collector uses a retained Blender-authored surface cage with an asymmetric S-fold and fixed perimeter, reconstructed by the native mesh generator. Original Blender anchor fleet and transverse tension galleries retain editable sources, reproducible builders, named sockets and scalar PBR materials. A separately retained Blender ventral service insert adds formed keel coamings, recessed bays, open ribs and seated nozzle cuffs on two prominent carriers, sharing their original materials and existing batches. Small seated underside rim fittings and outboard load arms connect the galleries to the sail edges. Native supports in src/levels/ravel/bearing.js seat one retained fleet spindle at the first roll; src/levels/ravel/track/reinforcement.js supplies original composite weave and formed bond shading without new image assets. An original generated foil height field supplies linear bump relief for irregular strain creases; the game uses the original PNG, which contains no baked lighting and drives only the bump shader. Connected machinery borrows the public Worldkit industrial kit and canonical generated steel/enamel finish; reference imagegen concepts are retained separately and never rendered as scenery.",
       "rights": "Project-authored code, geometry, Blender meshes and procedural radiance; original generated foil height and Worldkit finish maps. No downloaded third-party models or artwork.",
       "runtimeDependencies": [
         "three",
@@ -404,7 +403,6 @@
         "public/assets/levels/ravel/ventral-service-insert.glb"
       ],
       "sourceAssets": [
-        "assets/levels/ravel/materials/foil-height-source-v1.png",
         "assets/levels/ravel/blender/ravel-anchor-fleet.blend",
         "assets/levels/ravel/blender/build_anchor_fleet.py",
         "assets/levels/ravel/blender/ravel-tension-gallery.blend",
@@ -662,7 +660,7 @@
     },
     {
       "id": "shatterline-limestone",
-      "source": "assets/levels/shatterline/limestone-v1.png",
+      "source": "public/assets/levels/shatterline/limestone-v1.png",
       "creator": "Built-in imagegen tool, prompted by VECTOR//NOVA project",
       "provenance": "Generated limestone material for world-space rock shading. Geology silhouettes and erosion are authored geometry; exact prompt and original output are retained.",
       "rights": "Generated for this project with built-in imagegen",
@@ -702,14 +700,14 @@
         "public/assets/levels/shatterline/receiver-process-hall.glb",
         "public/assets/levels/shatterline/receiving-tower.glb",
         "public/assets/levels/shatterline/service-gallery.glb",
-        "public/assets/levels/shatterline/service-shelter.glb",
-        "public/assets/levels/shatterline/collision-kit.json"
+        "public/assets/levels/shatterline/service-shelter.glb"
       ],
+      "sourceAssets": ["assets/levels/shatterline/collision-kit.json"],
       "provenanceRecord": "assets/levels/shatterline/model-provenance.json"
     },
     {
       "id": "shatterline-sky",
-      "source": "assets/levels/shatterline/sky/",
+      "source": "public/assets/levels/shatterline/shatterline-sky-v1.png",
       "creator": "Built-in imagegen tool, prompted by VECTOR//NOVA project",
       "provenance": "Generated distant sky and cloud panorama. Nearby terrain and structures are geometry. Original output and exact prompt retained.",
       "rights": "Generated for this project with built-in imagegen",

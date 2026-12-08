@@ -568,7 +568,6 @@ a.finish()
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE/'shatterline-environment.blend'))
 (SOURCE/'asset-manifest.json').write_text(json.dumps(MANIFEST,indent=2)+'\n')
-(PUBLIC/'collision-kit.json').write_text(json.dumps(COLLIDERS,separators=(',',':'))+'\n')
 (SOURCE/'collision-kit.json').write_text(json.dumps(COLLIDERS,separators=(',',':'))+'\n')
 (SOURCE/'model-provenance.json').write_text(json.dumps({'author':'Codex original procedural Blender modeling','source':'build_assets.py','editable':'shatterline-environment.blend','runtime':'public/assets/levels/shatterline/*.glb','licence':'Project-owned original geometry; no third-party model inputs','reference':'reference/shatterline-scene-v1.png','assets':list(MANIFEST)},indent=2)+'\n')
 print('SHATTERLINE COMPLETE',json.dumps(MANIFEST))

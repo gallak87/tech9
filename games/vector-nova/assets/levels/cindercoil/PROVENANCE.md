@@ -6,7 +6,7 @@ The current original Blender kit translates the drawing's fault layers, thick la
 
 The modeled forms approximate the selected concept rather than photogrammetry or fluid simulation. The track owns the driving surface, real flight gap and collision rules; scenery remains outside its tested road/camera envelope.
 
-[basalt-albedo-v1.png](basalt-albedo-v1.png) is an original diffuse surface tile generated with built-in imagegen on 2026-09-30 without references or external art. Its [exact prompt](basalt-prompt-v1.txt) and native pixels are preserved; the runtime copy is unchanged. World-space triplanar sampling and shader-derived relief cover authored terrain/rock. This surface detail does not replace nearby modeled scenery.
+[basalt-albedo-v1.png](../../../public/assets/levels/cindercoil/basalt-albedo-v1.png) is an original diffuse surface tile generated with built-in imagegen on 2026-09-30 without references or external art. The level serves the native PNG. The [exact prompt](basalt-prompt-v1.txt) is preserved. World-space triplanar sampling and shader-derived relief cover authored terrain/rock. This surface detail does not replace nearby modeled scenery.
 
 The continuous roadside spill is an authored volume following the transported road, with a rooted basalt feed apron and terrain receiving pool. Its directional surface advection follows simulation time; reduced motion freezes that decorative flow. Its broad glow and contact smoke remain readable alongside the two warned surges.
 

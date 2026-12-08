@@ -124,10 +124,9 @@
   },
   "runtime": "/assets/levels/saffron/leviathan-kit.glb",
   "sha256": {
-    "assets/levels/saffron/build_saffron.py": "10b8983aa505b9d67c29e47ea01788136757dad5c4ff6727eb5014d5d2a611c0",
+    "assets/levels/saffron/build_saffron.py": "ae2d769ee368f7c3d7505c910e0950655b393bd5bee1302f7d374c4d59840333",
     "assets/levels/saffron/leviathan-kit.blend": "9bd693539e67d73fb4d04e955f6c7ef59f08ff58473c289361339c8809ac8881",
     "assets/levels/saffron/scene-reference.png": "cd7a3799d7fe2ac8beaea380fcdae1d317209f86f806cd5d99fd43b421e5abdb",
-    "assets/levels/saffron/saffron-sky-v2.png": "1ecef87b93df2325b2528105a783807d3fd06b449f3f0a8c2087ddc7b24c07bf",
     "assets/levels/saffron/sky-prompt-v2.txt": "76e616e5f6d3d433762b75b7d324f6febb2e2618f0cd1f2fecdba7116795e544",
     "public/assets/levels/saffron/leviathan-kit.glb": "3ed6cbcb753df383837c446e9985e937ad4c2888b8bf2ea03c376d7734d38b7c",
     "public/assets/levels/saffron/saffron-sky-v2.png": "1ecef87b93df2325b2528105a783807d3fd06b449f3f0a8c2087ddc7b24c07bf",

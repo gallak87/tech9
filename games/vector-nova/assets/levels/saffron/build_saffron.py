@@ -1045,7 +1045,7 @@ for rt in modules:
 bounds['skull'].update({'origin':'mouth floor center','clearHalfWidth':50,'overheadMinimum':70})
 bounds['sandfall']['origin']='top fossil shelf'
 bounds['burrower'].update({'origin':'shoulder root; head leads +Z, tail follows -Z','forward':'+Z','shieldCount':9,'reference':'assets/levels/saffron/dune-grazer-approved-concept-v1.png'})
-files=[SRC/'dune-grazer-approved-concept-v1.png',SRC/'build_saffron.py',SRC/'vertebral_webs.py',SRC/'cranial_webs.py',SRC/'leviathan-kit.blend',SRC/'scene-reference.png',SRC/'saffron-sky-v2.png',SRC/'sky-prompt-v2.txt',OUT/'leviathan-kit.glb',OUT/'saffron-sky-v2.png']
+files=[SRC/'dune-grazer-approved-concept-v1.png',SRC/'build_saffron.py',SRC/'vertebral_webs.py',SRC/'cranial_webs.py',SRC/'leviathan-kit.blend',SRC/'scene-reference.png',SRC/'sky-prompt-v2.txt',OUT/'leviathan-kit.glb',OUT/'saffron-sky-v2.png']
 # Retain all provenance and future baker metadata when regenerating the kit.
 manifest_path=SRC/'asset-manifest.json'
 manifest=json.loads(manifest_path.read_text()) if manifest_path.exists() else {}

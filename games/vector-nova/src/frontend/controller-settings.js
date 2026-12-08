@@ -5,19 +5,19 @@ import {
   steeringAxis,
   stickAxis,
 } from '../input/gamepad.js';
+import { choiceSwitcher } from '../ui/choice-switcher.js';
 
 export function controllerSettingsView(settings, { freestyle = false } = {}) {
+  const layout = choiceSwitcher(
+    'Button layout',
+    Object.entries(CONTROLLER_PRESETS).map(([id, preset]) => [id, preset.name]),
+    settings.controllerPreset,
+    { setting: 'controllerPreset' },
+  );
   return `<section class="controller-settings" aria-labelledby="controller-heading">
     <h2 id="controller-heading">Controller</h2>
     <p class="controller-status" role="status">Connect a controller to test.</p>
-    <label><span>Button layout</span><select class="menu-select" data-setting="controllerPreset">${Object.entries(
-      CONTROLLER_PRESETS,
-    )
-      .map(
-        ([id, preset]) =>
-          `<option value="${id}" ${settings.controllerPreset === id ? 'selected' : ''}>${preset.name}</option>`,
-      )
-      .join('')}</select></label>
+    <div class="settings-choice-row"><span>Button layout</span>${layout}</div>
     <div class="controller-guide keyboard-guide"><dl>${[
       ['throttle', 'Throttle'],
       ['brake', 'Brake'],

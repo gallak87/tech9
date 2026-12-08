@@ -2,6 +2,12 @@ import { fullscreenSetting } from './desktop-controls.js';
 import { controllerLayout } from '../input/gamepad.js';
 import { createDevTools } from './dev-tools.js';
 import { createFinishFlag } from './finish-flag.js';
+import {
+  bindChoiceSwitchers,
+  choiceSwitcher,
+  graphicsChoices,
+  setChoiceValue,
+} from './choice-switcher.js';
 import './style.css';
 import './hud.css';
 import { formatTime, formatDelta } from '../race/timing.js';
@@ -73,6 +79,28 @@ export function createUI(
   root.dataset.freestyle = String(metadata.freestyle === true);
   root.classList.toggle('jump-playtest', Boolean(playtest));
   host.append(root);
+  const graphics = choiceSwitcher(
+    'Graphics',
+    graphicsChoices,
+    settings.quality,
+    { id: 'quality' },
+  );
+  const difficulty =
+    racing && !playtest
+      ? `<div id="pause-race-settings" class="hidden">
+        <div class="pause-setting-row"><span>Opponent difficulty</span>${choiceSwitcher(
+          'Opponent difficulty',
+          [
+            ['easy', 'Easy'],
+            ['medium', 'Medium'],
+            ['hard', 'Hard'],
+          ],
+          settings.difficulty,
+          { id: 'pause-difficulty', describedBy: 'pause-difficulty-hint' },
+        )}</div>
+        <p id="pause-difficulty-hint" class="small">Applies on restart.</p>
+      </div>`
+      : '';
   root.innerHTML = `<header class="masthead"><a class="wordmark" href="#" aria-label="Vector Nova home">VECTOR<span>//</span>NOVA</a><div class="edition"><i></i> <span></span></div></header>
  <section id="pause-panel" class="modal hud-card hidden">
   <header class="pause-header"><div class="pause-brand" aria-hidden="true">VECTOR<span>//</span>NOVA</div><h2>Paused</h2></header>
@@ -80,10 +108,11 @@ export function createUI(
   <button id="pause-results" class="hidden">Results</button>
   <section class="pause-quick-settings pause-quick-settings--main" aria-labelledby="pause-quick-heading">
    <h3 id="pause-quick-heading">Quick settings</h3>
-   <label>Graphics <span class="pause-choice"><select id="quality"><option value="high">High</option><option value="low">Low</option></select></span></label>
+   <div class="pause-setting-row"><span>Graphics</span>${graphics}</div>
    <label>Game SFX <input id="volume" type="range" min="0" max="1" step=".05" value="${settings.volume}"></label>
    <label>Reduced motion <input id="motion" type="checkbox" ${settings.reducedMotion ? 'checked' : ''}></label>
    ${import.meta.env?.VN_DESKTOP ? fullscreenSetting() : ''}
+   ${difficulty}
   </section>
   <div class="pause-restart"><button id="restart">Restart race</button></div>
   <nav class="pause-secondary" aria-label="Session options"><button id="home">Race setup</button><button id="pause-settings">Settings</button>${actions.openTunes ? '<button id="pause-tunes" aria-controls="music-panel">Tunes</button>' : ''}</nav>
@@ -406,20 +435,15 @@ export function createUI(
     },
     { capture: true, signal: listeners.signal },
   );
-  if (racing && !playtest) {
-    const pausedDifficulty = document.createElement('div');
-    pausedDifficulty.id = 'pause-race-settings';
-    pausedDifficulty.className = 'hidden';
-    pausedDifficulty.innerHTML = `<label class="difficulty-picker">Opponent difficulty <select id="pause-difficulty">${['easy', 'medium', 'hard'].map((value) => `<option value="${value}">${value[0].toUpperCase() + value.slice(1)}</option>`).join('')}</select></label><p id="pause-difficulty-hint" class="small">Applies on restart.</p>`;
-    $('restart').before(pausedDifficulty);
-    $('pause-difficulty').value = settings.difficulty;
-    $('pause-difficulty').setAttribute(
-      'aria-describedby',
-      'pause-difficulty-hint',
-    );
-    $('pause-difficulty').onchange = () =>
-      actions.difficulty($('pause-difficulty').value);
-  }
+  bindChoiceSwitchers(pausePanel, listeners.signal);
+  const difficultyControl = $('pause-difficulty');
+  difficultyControl?.addEventListener(
+    'change',
+    () => {
+      actions.difficulty(difficultyControl.dataset.value);
+    },
+    { signal: listeners.signal },
+  );
   const copy = metadata.ui;
   root.classList.toggle('has-racing', racing);
   root.classList.toggle('compact-landscape', Boolean(copy.compactLandscape));
@@ -493,11 +517,11 @@ export function createUI(
   volumeControl.addEventListener('input', paintPauseVolume, {
     signal: listeners.signal,
   });
-  $('quality').value = settings.quality;
+  const qualityControl = $('quality');
   for (const id of ['volume', 'quality', 'motion'])
     $(id).onchange = () => {
       settings.volume = volumeControl.valueAsNumber;
-      settings.quality = $('quality').value;
+      settings.quality = qualityControl.dataset.value;
       settings.reducedMotion = $('motion').checked;
       actions.settings();
     };
@@ -572,10 +596,9 @@ export function createUI(
     syncSettings(next) {
       volumeControl.value = next.volume;
       paintPauseVolume();
-      $('quality').value = next.quality;
+      setChoiceValue(qualityControl, next.quality);
       $('motion').checked = next.reducedMotion;
-      for (const control of root.querySelectorAll('.difficulty-picker select'))
-        control.value = next.difficulty;
+      if (difficultyControl) setChoiceValue(difficultyControl, next.difficulty);
       for (const control of root.querySelectorAll('[data-setting]')) {
         const value = next[control.dataset.setting];
         if (control.type === 'checkbox') control.checked = value;

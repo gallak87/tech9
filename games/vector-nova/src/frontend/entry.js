@@ -64,6 +64,8 @@ export async function startEntry(host) {
     (parameters.get('inspect') === '1' &&
       !['1', '2'].includes(parameters.get('dev')));
   let frontendModule,
+    frontendReady = false,
+    frontendWarmScheduled = false,
     frontend = null,
     entryLife = null,
     shell = null,
@@ -81,7 +83,17 @@ export async function startEntry(host) {
   const reducedMotion = () =>
     loadSettings().reducedMotion ||
     matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const loadFrontend = () => (frontendModule ??= import('./index.js'));
+  const loadFrontend = () =>
+    (frontendModule ??= import('./index.js').then(
+      (module) => {
+        frontendReady = true;
+        return module;
+      },
+      (error) => {
+        frontendModule = null;
+        throw error;
+      },
+    ));
 
   function stopPreview() {
     previewGeneration++;
@@ -255,6 +267,14 @@ export async function startEntry(host) {
         ? `[data-career-slot="${careers.active()?.id ?? 1}"]`
         : '[data-setting="quality"]';
     shell.querySelector(target)?.focus({ preventScroll: true });
+    if (next === 'profiles' && !frontendModule && !frontendWarmScheduled) {
+      frontendWarmScheduled = true;
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          if (!life.signal.aborted) void loadFrontend().catch(() => {});
+        }),
+      );
+    }
   }
   function wordmarkBounds(element) {
     // The title's block fills its row; measure the lettering itself.
@@ -400,11 +420,12 @@ export async function startEntry(host) {
           if (event.code === 'ArrowDown') {
             const controls = [
               ...shell.querySelectorAll(
-                'section button, section input, section select',
+                'section button, section input, section select, section [data-choice]',
               ),
             ].filter(
               (control) =>
                 !control.disabled &&
+                control.tabIndex >= 0 &&
                 control.getClientRects().length &&
                 !control.closest('[hidden], [inert]'),
             );
@@ -454,11 +475,6 @@ export async function startEntry(host) {
     shell?.setAttribute('aria-busy', 'true');
     try {
       const { createFrontend } = await loadFrontend();
-      shell?.classList.add('entry-leaving');
-      if (shell)
-        await new Promise((resolve) =>
-          setTimeout(resolve, reducedMotion() ? 0 : 220),
-        );
       if (life.signal.aborted) return;
       clearEntry();
       frontend = await createFrontend(uiHost, {
@@ -473,7 +489,6 @@ export async function startEntry(host) {
       });
       transitioning = false;
     } catch (error) {
-      frontendModule = null;
       transitioning = false;
       installEntry('profiles');
       message = error.message || 'The career could not be opened.';
@@ -490,15 +505,14 @@ export async function startEntry(host) {
     transitioning = true;
     shell?.setAttribute('aria-busy', 'true');
     const chosen = shell?.querySelector(`[data-career-slot="${id}"]`);
-    if (chosen) {
+    if (chosen && !frontendReady) {
       chosen.setAttribute('aria-busy', 'true');
       chosen.setAttribute('data-career-loading', '');
       chosen.insertAdjacentHTML(
         'beforeend',
         '<span class="entry-career-loading" role="progressbar" aria-label="Opening career"></span>',
       );
-      // Give the pressed slot a real paint before fetching/evaluating the menu.
-      // A warm import may resolve immediately; a cold Vite catalogue takes longer.
+      // Give the loading state a paint while a cold menu import is pending.
       await new Promise((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(resolve)),
       );

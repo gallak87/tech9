@@ -8,10 +8,6 @@
 .entry-shell > section {
   position: relative;
   z-index: 1;
-  transition: opacity 220ms ease;
-}
-.entry-shell.entry-leaving > section {
-  opacity: 0;
 }
 .entry-topbar .entry-wordmark {
   pointer-events: none;
@@ -309,19 +305,20 @@
 .entry-profile[data-career-loading] {
   cursor: progress;
 }
-.entry-career-loading {
+:is(.entry-career-loading, .garage-loading-line) {
   position: absolute;
   inset: auto 0 0;
   height: 3px;
   overflow: hidden;
   background: rgb(208 24 24 / 15%);
+  pointer-events: none;
 }
-.entry-career-loading::after {
+:is(.entry-career-loading, .garage-loading-line)::after {
   content: '';
   display: block;
   width: 35%;
   height: 100%;
-  background: var(--entry-accent);
+  background: var(--entry-accent, #d01818);
   will-change: transform;
   animation: entry-career-loading 1.1s ease-in-out infinite;
 }
@@ -333,12 +330,13 @@
     transform: translateX(290%);
   }
 }
-.entry-reduced-motion .entry-career-loading::after {
+:is(.entry-reduced-motion, .reduced-motion)
+  :is(.entry-career-loading, .garage-loading-line)::after {
   width: 100%;
   animation: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .entry-career-loading::after {
+  :is(.entry-career-loading, .garage-loading-line)::after {
     width: 100%;
     animation: none;
   }

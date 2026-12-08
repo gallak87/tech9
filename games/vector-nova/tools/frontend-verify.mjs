@@ -124,7 +124,10 @@ const booted = (page) =>
   );
 const fleetReady = (page) =>
   page.waitForFunction(
-    () => window.__VN_FRONTEND?.getState().preload.ready === 4,
+    () => {
+      const preload = window.__VN_FRONTEND?.getState().preload;
+      return preload && preload.ready === preload.total;
+    },
     null,
     { timeout: 60000 },
   );
@@ -2567,10 +2570,11 @@ try {
         await press('ArrowRight', '[data-action="settings"]');
         await press('Enter', '[data-action="settings-back"]');
         await press('Tab', '[data-setting="quality"]');
-        // Native select typeahead also works in headless macOS Chrome.
-        await press('h');
+        await press('ArrowLeft', '[data-setting="quality"]');
         assert.equal(
-          await page.locator('[data-setting="quality"]').inputValue(),
+          await page
+            .locator('[data-setting="quality"]')
+            .getAttribute('data-value'),
           'high',
         );
         await press('Tab', '[data-setting="masterVolume"]');
@@ -2608,7 +2612,8 @@ try {
         await press('Tab', '.music-previous');
         await press('Tab', '.music-play');
         await press('Shift+Tab', '.music-previous');
-        await press('Shift+Tab', '.music-expand');
+        await press('Shift+Tab', '[data-level="colossus"]');
+        await press('/', '.music-play');
         await press('Escape', '[data-level="colossus"]');
         await press('Escape', '.menu-selection[data-action="circuits"]');
         await press('ArrowDown', '.menu-selection[data-action="ship-step"]');
@@ -2909,13 +2914,15 @@ try {
         );
         await page.keyboard.press('Escape');
         const paused = await snapshot(page);
-        await page.locator('#quality').selectOption('high');
+        await page
+          .locator('.choice-switcher:has(#quality) [data-choice-step="-1"]')
+          .click();
         await page.locator('#volume').evaluate((el) => {
           el.value = '0.3';
           el.dispatchEvent(new Event('change', { bubbles: true }));
         });
         await page.locator('#motion').uncheck();
-        await page.locator('#pause-difficulty').selectOption('hard');
+        await page.locator('#pause-difficulty').press('End');
         const adjusted = await snapshot(page);
         assert.equal(adjusted.mode, 'paused');
         assert.equal(
@@ -2949,11 +2956,17 @@ try {
         await page.keyboard.press('Escape');
         await page.locator('#home').click();
         assert.equal((await front(page)).screen, 'home');
+        const nav = page.locator('#front-shell .menu-top-tabs');
+        const navHeight = (await nav.boundingBox()).height;
+        const resume = page.locator('[data-action="resume-session"]');
+        const resumeHeight = (await resume.boundingBox()).height;
         await page.locator('[data-action="settings"]').click();
+        assert.equal((await nav.boundingBox()).height, navHeight);
+        assert.equal((await resume.boundingBox()).height, resumeHeight);
         assert.equal(
           await page
             .locator('#front-shell [data-setting="quality"]')
-            .inputValue(),
+            .getAttribute('data-value'),
           'high',
         );
         assert.equal(
@@ -2970,7 +2983,7 @@ try {
         );
         await page
           .locator('#front-shell [data-setting="quality"]')
-          .selectOption('low');
+          .press('ArrowRight');
         await page
           .locator('#front-shell [data-setting="reducedMotion"]')
           .check();
@@ -2983,7 +2996,10 @@ try {
           await page.evaluate(() => window.retainedRuntime === window.__VN),
           true,
         );
-        assert.equal(await page.locator('#quality').inputValue(), 'low');
+        assert.equal(
+          await page.locator('#quality').getAttribute('data-value'),
+          'low',
+        );
         assert.equal(await page.locator('#motion').isChecked(), true);
         await page.locator('#home').click();
         await page.locator('[data-action="practice"]').click();
@@ -4484,7 +4500,10 @@ try {
         );
         await page.goto(url('level=halcyon&music=0'));
         await page.waitForFunction(
-          () => window.__VN_FRONTEND?.getState().preload.failed?.length === 4,
+          () => {
+            const preload = window.__VN_FRONTEND?.getState().preload;
+            return preload && preload.failed?.length === preload.total;
+          },
           null,
           { timeout: 60000 },
         );
@@ -4984,7 +5003,7 @@ try {
         await fits();
         await activate('settings');
         assert.equal((await front(page)).screen, 'settings');
-        await page.locator('[data-setting="quality"]').selectOption('low');
+        await page.locator('[data-setting="quality"]').press('End');
         await fits();
         await activate('race-tab');
         await activate('career');

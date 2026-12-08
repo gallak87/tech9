@@ -1,0 +1,63 @@
+.choice-switcher {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  flex: 0 0 auto;
+  width: clamp(120px, 14vw, 166px);
+  min-height: 40px;
+  border: 1px solid #ffffff36;
+  border-radius: 4px;
+  background: linear-gradient(100deg, #ffffff06, #ffffff12);
+  font: 600 16px/1.1 var(--menu-display, 'Arial Narrow', Arial, sans-serif);
+  letter-spacing: 0.055em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.choice-switcher:has([data-choice]:focus-visible) {
+  outline: 2px solid #ff7067;
+  outline-offset: 3px;
+}
+.choice-switcher [data-choice] {
+  outline: none;
+}
+.choice-switcher button[data-choice-step] {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #f46862;
+  transition:
+    color 130ms ease-out,
+    background-color 130ms ease-out;
+}
+.choice-switcher [data-choice-step]::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.choice-switcher [data-choice-step='-1']::before {
+  transform: rotate(-135deg);
+}
+.choice-switcher button[data-choice-step]:enabled:hover {
+  background-color: #f4686229;
+  color: #ffc6be;
+}
+.choice-switcher button[data-choice-step]:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.reduced-motion .choice-switcher button[data-choice-step] {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .choice-switcher button[data-choice-step] {
+    transition: none;
+  }
+}

@@ -109,6 +109,10 @@ export function bindMenuGamepad(
       controls[0]?.focus();
       return;
     }
+    if (x && target.matches('[data-choice]')) {
+      key(x < 0 ? 'ArrowLeft' : 'ArrowRight');
+      return;
+    }
     if (x && target.matches('input[type="range"], select')) {
       if (target.tagName === 'SELECT')
         target.selectedIndex = Math.max(

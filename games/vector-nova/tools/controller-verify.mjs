@@ -810,10 +810,18 @@ try {
       0,
       'no resume without a session',
     );
+    const quality = page.locator('[data-setting="quality"]');
+    await navigate('[data-setting="quality"]');
+    await tap(14);
+    assert.equal(await quality.getAttribute('data-value'), 'high');
+    await tap(15);
+    assert.equal(await quality.getAttribute('data-value'), 'low');
     await navigate('[data-setting="controllerPreset"]');
     await tap(15);
     assert.equal(
-      await page.locator('[data-setting="controllerPreset"]').inputValue(),
+      await page
+        .locator('[data-setting="controllerPreset"]')
+        .getAttribute('data-value'),
       'shoulders',
     );
     await navigate('[data-setting="steeringDeadZone"]');
@@ -834,7 +842,9 @@ try {
     await navigate('[data-action="controller-reset"]');
     await tap(0);
     assert.equal(
-      await page.locator('[data-setting="controllerPreset"]').inputValue(),
+      await page
+        .locator('[data-setting="controllerPreset"]')
+        .getAttribute('data-value'),
       'classic',
     );
     assert.equal(await page.locator('#dead-zone-value').textContent(), '15%');
@@ -918,7 +928,9 @@ try {
         await tap(14);
         for (let i = 0; i < index; i++) await tap(15);
         assert.equal(
-          await page.locator('[data-setting="controllerPreset"]').inputValue(),
+          await page
+            .locator('[data-setting="controllerPreset"]')
+            .getAttribute('data-value'),
           preset,
         );
         assert.equal(
@@ -1045,7 +1057,9 @@ try {
       await page.locator('[data-action="settings"]').waitFor();
       await page.keyboard.press('s');
       assert.equal(
-        await page.locator('[data-setting="controllerPreset"]').inputValue(),
+        await page
+          .locator('[data-setting="controllerPreset"]')
+          .getAttribute('data-value'),
         'arcade',
       );
       assert.equal(

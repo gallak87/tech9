@@ -416,6 +416,12 @@
 :where(#app) .menu-top-tabs button:is(:hover, :focus-visible) {
   color: #fff;
 }
+:where(#app) .menu-top-tabs [data-action='garage-tab'] {
+  position: relative;
+}
+:where(#app) .menu-top-tabs [data-action='garage-tab'][aria-busy='true'] {
+  border-bottom-color: transparent;
+}
 
 :where(#app)
   .menu-top-tabs

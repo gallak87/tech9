@@ -374,11 +374,15 @@ export async function createFrontend(
     completionGeneration = 0;
   let cacheModule,
     unsubscribeCache,
+    preloadController,
+    preloadedShipIds = [],
     unsubscribeSettings,
     disposeControllerSettings;
+  const unlockedShipIds = (progress = profile()) =>
+    SHIPS.filter(({ id }) => shipUnlocked(progress, id)).map(({ id }) => id);
   let preload = {
     ready: 0,
-    total: SHIPS.length,
+    total: unlockedShipIds().length,
     fraction: 0,
     label: 'Preparing fleet',
   };
@@ -396,6 +400,7 @@ export async function createFrontend(
     'Ready',
   ];
   let shipPreview = null,
+    previewStarting = false,
     previewGeneration = 0;
   const life = new AbortController();
   void import('../input/menu-gamepad.js').then(({ bindMenuGamepad }) => {
@@ -670,7 +675,11 @@ export async function createFrontend(
       return;
     }
     focusMenu(
-      [...shell.querySelectorAll('main button, main input, main select')].find(
+      [
+        ...shell.querySelectorAll(
+          'main button, main input, main select, main [data-choice]',
+        ),
+      ].find(
         (control) =>
           !control.disabled &&
           control.tabIndex >= 0 &&
@@ -719,6 +728,7 @@ export async function createFrontend(
     previewLevelId = selected;
     if (!showingShip()) {
       previewGeneration++;
+      previewStarting = false;
       shipPreview?.dispose();
       shipPreview = null;
     }
@@ -1091,7 +1101,7 @@ export async function createFrontend(
       career && onSwitchCareer
         ? '<button class="menu-switch-career" data-action="switch-career" aria-label="Switch career"><span>Switch<span class="menu-switch-career-suffix"> career</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 14-5-5 5-5M4 9h10a6 6 0 0 1 6 6v5"/></svg></button>'
         : '';
-    return `<header class="menu-topbar"><span class="menu-wordmark">VECTOR<span>//</span>NOVA</span>${sessionReturn()}<nav class="menu-top-tabs" aria-label="Main navigation">${tabs.map(([action, label]) => `<button data-action="${action}" ${action === 'tunes' ? 'aria-expanded="false" aria-controls="music-panel"' : `aria-pressed="${active === action}"`}>${label}</button>`).join('')}${switchCareer}</nav></header>`;
+    return `<header class="menu-topbar"><span class="menu-wordmark">VECTOR<span>//</span>NOVA</span>${sessionReturn()}<nav class="menu-top-tabs" aria-label="Main navigation">${tabs.map(([action, label]) => `<button data-action="${action}" ${action === 'tunes' ? 'aria-expanded="false" aria-controls="music-panel"' : `aria-pressed="${active === action}"`}>${label}${action === 'garage-tab' ? '<span class="garage-loading-line" aria-hidden="true" hidden></span>' : ''}</button>`).join('')}${switchCareer}</nav></header>`;
   };
   const headerObserver = new ResizeObserver(updateHeaderClearance);
   life.signal.addEventListener('abort', () => headerObserver.disconnect(), {
@@ -1415,6 +1425,15 @@ export async function createFrontend(
     updateStatus();
     desktopControls?.mount(shell);
   }
+  function updateGarageLoading() {
+    const line = shell.querySelector('.garage-loading-line');
+    if (!line) return;
+    const busy =
+      showingShip() && (previewStarting || shipPreview?.getState().loading);
+    line.hidden = !busy;
+    if (busy) line.parentElement.setAttribute('aria-busy', 'true');
+    else line.parentElement.removeAttribute('aria-busy');
+  }
   function mountShipPreview() {
     const slot = shell.querySelector('.ship-preview-slot');
     if (!slot) return;
@@ -1422,8 +1441,15 @@ export async function createFrontend(
       if (slot.firstElementChild !== shipPreview.element)
         slot.replaceChildren(shipPreview.element);
       void shipPreview.setShip(ship().id);
+      updateGarageLoading();
       return;
     }
+    if (previewStarting) {
+      updateGarageLoading();
+      return;
+    }
+    previewStarting = true;
+    updateGarageLoading();
     const token = ++previewGeneration;
     void import('./ship-preview.js')
       .then(async ({ createShipPreview }) => {
@@ -1439,7 +1465,9 @@ export async function createFrontend(
           return;
         shipPreview = createShipPreview({
           autoRotate: !settings.reducedMotion,
+          onLoadingChange: updateGarageLoading,
         });
+        previewStarting = false;
         shell
           .querySelector('.ship-preview-slot')
           .replaceChildren(shipPreview.element);
@@ -1447,7 +1475,10 @@ export async function createFrontend(
       })
       .catch(() => {
         if (token !== previewGeneration || !showingShip()) return;
-        slot.innerHTML = `<p role="status">Ship preview unavailable.</p>${button('retry-preview', 'Retry preview')}`;
+        previewStarting = false;
+        updateGarageLoading();
+        shell.querySelector('.ship-preview-slot').innerHTML =
+          `<p role="status">Ship preview unavailable.</p>${button('retry-preview', 'Retry preview')}`;
       });
   }
   function showShip(id) {
@@ -1649,6 +1680,23 @@ export async function createFrontend(
       loading || preload.loading || !preload.failed?.length;
     const retry = shell.querySelector('[data-action="retry"]');
     if (retry) retry.hidden = !error || !!invalidLevel;
+  }
+  function preloadUnlockedShips(ids, { retry = false } = {}) {
+    if (!cacheModule || (!retry && ids.join() === preloadedShipIds.join()))
+      return;
+    preloadController?.abort();
+    preloadController = new AbortController();
+    preloadedShipIds = ids;
+    unsubscribeCache?.();
+    unsubscribeCache = cacheModule.subscribeShipCache((state) => {
+      preload = state;
+      updateStatus();
+    }, ids);
+    const first = selectedShip().id;
+    const ordered = ids.includes(first)
+      ? [first, ...ids.filter((id) => id !== first)]
+      : ids;
+    void cacheModule.preloadShips(ordered, preloadController.signal);
   }
   function resultShipId(data) {
     return data.shipId ?? game?.getSnapshot().vehicle?.shipId ?? shipId;
@@ -3289,6 +3337,7 @@ export async function createFrontend(
     if (!sharedMusic) music?.dispose();
     sounds?.dispose();
     shipPreview?.dispose();
+    preloadController?.abort();
     unsubscribeCache?.();
     unsubscribeSettings?.();
     disposeControllerSettings?.();
@@ -3317,11 +3366,6 @@ export async function createFrontend(
     sounds?.configure();
     inspector?.configure(settings);
     document.body.classList.toggle('reduced-motion', settings.reducedMotion);
-    for (const control of shell.querySelectorAll('[data-setting]')) {
-      const value = settings[control.dataset.setting];
-      if (control.type === 'checkbox') control.checked = value;
-      else control.value = value;
-    }
     for (const control of shell.querySelectorAll('[data-difficulty]')) {
       const active = control.dataset.difficulty === settings.difficulty;
       control.setAttribute('aria-pressed', active);
@@ -3336,7 +3380,7 @@ export async function createFrontend(
   transfer.querySelector('.retry-fleet').addEventListener(
     'click',
     () => {
-      void cacheModule?.preloadShips();
+      preloadUnlockedShips(unlockedShipIds(), { retry: true });
     },
     { signal: life.signal },
   );
@@ -3388,23 +3432,26 @@ export async function createFrontend(
     else void showCompletion();
   }
   if (!special) {
-    // Let the lightweight circuit picker paint before parsing the first model.
+    const unsubscribe = profileStore.subscribe((progress) =>
+      preloadUnlockedShips(unlockedShipIds(progress)),
+    );
+    life.signal.addEventListener('abort', unsubscribe, { once: true });
+    // Let the menu paint before starting any background model work.
     requestAnimationFrame(() => {
-      void import('../ships/model-cache.js')
-        .then((module) => {
-          if (life.signal.aborted) return;
-          cacheModule = module;
-          unsubscribeCache = module.subscribeShipCache((state) => {
-            preload = state;
+      requestAnimationFrame(() => {
+        if (life.signal.aborted) return;
+        void import('../ships/model-cache.js')
+          .then((module) => {
+            if (life.signal.aborted) return;
+            cacheModule = module;
+            preloadUnlockedShips(unlockedShipIds());
+          })
+          .catch(() => {
+            if (disposed) return;
+            preload.label = 'Fleet preload unavailable';
             updateStatus();
           });
-          void module.preloadShips();
-        })
-        .catch(() => {
-          if (disposed) return;
-          preload.label = 'Fleet preload unavailable';
-          updateStatus();
-        });
+      });
     });
   }
   return {

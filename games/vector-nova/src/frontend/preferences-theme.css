@@ -35,7 +35,7 @@
   padding: 4px clamp(16px, 2.25vw, 28px);
 }
 
-#front-shell .settings-form label {
+#front-shell .settings-form :is(label, .settings-choice-row) {
   min-width: 0;
   gap: clamp(12px, 2vw, 25px);
   padding: 14px 0;
@@ -43,32 +43,37 @@
   font-size: 15px;
 }
 
-#front-shell .settings-preferences > label {
+#front-shell .settings-preferences > :is(label, .settings-choice-row) {
   min-height: 66px;
   box-sizing: border-box;
 }
 
-#front-shell .settings-preferences > label:last-child {
+#front-shell
+  .settings-preferences
+  > :is(label, .settings-choice-row):last-child {
   border-bottom: 0;
 }
 
-#front-shell .settings-form label > span:first-child {
+#front-shell
+  .settings-form
+  :is(label, .settings-choice-row)
+  > span:first-child {
   font: italic 700 18px/1.2
     var(--menu-display, 'Arial Narrow', Arial, sans-serif);
   letter-spacing: 0.065em;
   text-transform: uppercase;
 }
 
-#front-shell .settings-form label > span:first-child small {
+#front-shell
+  .settings-form
+  :is(label, .settings-choice-row)
+  > span:first-child
+  small {
   font:
     12px/1.4 Arial,
     sans-serif;
   letter-spacing: normal;
   text-transform: none;
-}
-
-#front-shell .settings-form select {
-  width: clamp(120px, 14vw, 166px);
 }
 
 #front-shell .settings-form input {
@@ -82,7 +87,7 @@
   margin-inline-end: 3px;
 }
 
-#front-shell .settings-form :is(select, input):focus-visible {
+#front-shell .settings-form input:focus-visible {
   outline: 2px solid #ff7067;
   outline-offset: 3px;
 }

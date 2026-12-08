@@ -155,7 +155,10 @@ try {
   );
   await page.locator('[data-action="settings-back"]').click();
   await page.waitForFunction(
-    () => window.__VN_FRONTEND.getState().preload.ready === 4,
+    () => {
+      const preload = window.__VN_FRONTEND.getState().preload;
+      return preload && preload.ready === preload.total;
+    },
     null,
     { timeout: 60000 },
   );

@@ -4,7 +4,11 @@ import {
   collectPageErrors,
 } from './verification-browser.mjs';
 import { Quaternion, Vector3 } from 'three';
-import { createProfileStore, PROFILE_KEY } from '../src/progression/profile.js';
+import {
+  createProfileStore,
+  PROFILE_KEY,
+  starterShip,
+} from '../src/progression/profile.js';
 import { createCupStore } from '../src/race/cup.js';
 import { CUP_COLLECTION_KEY } from '../src/progression/cup-collection.js';
 import {
@@ -412,7 +416,10 @@ async function home(page, id) {
     { timeout: 60000 },
   );
   await page.waitForFunction(
-    () => window.__VN_FRONTEND.getState().preload.ready === 4,
+    () => {
+      const preload = window.__VN_FRONTEND.getState().preload;
+      return preload && preload.ready === preload.total;
+    },
     null,
     { timeout: 60000 },
   );
@@ -551,7 +558,10 @@ async function careerLoading(page, activation, fail = false) {
   });
   try {
     await page.goto(url('intro=1&music=0'));
-    await page.getByRole('button', { name: 'Start', exact: true }).click();
+    await Promise.all([
+      page.waitForRequest('**/src/frontend/index.js*'),
+      page.getByRole('button', { name: 'Start', exact: true }).click(),
+    ]);
     await profiles(page, { empty: 2 });
     const selected = page.locator('[data-career-slot="1"]');
     if (activation === 'keyboard') {
@@ -1442,6 +1452,63 @@ try {
         { existingCareer: true, viewport, touch: true, reducedMotion: true },
       );
   if (!flags.includes('--responsive')) {
+    await check(
+      'career opens during ship warmup and Garage signals the pending preview',
+      async (page) => {
+        const ship = starterShip();
+        const shipPath = `/assets/ships/${ship}/${ship}.glb`;
+        const isStarter = (url) => url.pathname === shipPath;
+        const release = Promise.withResolvers();
+        const ships = [];
+        const inspector = [];
+        page.on('request', (request) => {
+          const path = new URL(request.url()).pathname;
+          if (/\/assets\/ships\/.*\.glb$/.test(path)) ships.push(path);
+          if (path.endsWith('/src/ships/inspector.js')) inspector.push(path);
+        });
+        await page.route(isStarter, async (route) => {
+          await release.promise;
+          await route.continue();
+        });
+        try {
+          await page.goto(url('intro=0&music=0'));
+          await Promise.all([
+            page.waitForRequest((request) => isStarter(new URL(request.url()))),
+            page.locator('[data-career-slot="1"]').click(),
+          ]);
+          const garage = page.locator('[data-action="garage-tab"]');
+          await garage.waitFor();
+          assert.equal((await front(page)).screen, 'home');
+          assert.equal((await front(page)).preload.total, 1);
+          assert.equal(await page.locator('.ship-preview').count(), 0);
+          assert.equal(await garage.getAttribute('aria-busy'), null);
+          await garage.click();
+          await garage.locator('.garage-loading-line').waitFor();
+          assert.equal(await garage.getAttribute('aria-busy'), 'true');
+          assert.equal(
+            (await front(page)).preload.ready,
+            0,
+            JSON.stringify(ships),
+          );
+          release.resolve();
+          await garage
+            .locator('.garage-loading-line')
+            .waitFor({ state: 'hidden' });
+          assert.equal(await garage.getAttribute('aria-busy'), null);
+          const { preload, preview } = await front(page);
+          assert.equal(
+            preview?.selected,
+            ship,
+            JSON.stringify({ preload, preview }),
+          );
+          assert.deepEqual(ships, [shipPath]);
+          assert.deepEqual(inspector, []);
+        } finally {
+          release.resolve();
+          await page.unrouteAll({ behavior: 'wait' });
+        }
+      },
+    );
     await check(
       'career cache reuses parsed ships and decoder across career switches',
       async (page) => {

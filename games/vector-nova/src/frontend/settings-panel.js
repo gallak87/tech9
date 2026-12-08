@@ -1,5 +1,11 @@
 import { CONTROLLER_DEFAULTS } from '../input/gamepad.js';
 import {
+  bindChoiceSwitchers,
+  choiceSwitcher,
+  graphicsChoices,
+  setChoiceValue,
+} from '../ui/choice-switcher.js';
+import {
   loadSettings,
   saveSettings,
   subscribeSettings,
@@ -25,7 +31,13 @@ export function settingsView(
         `<label><span>${label}</span><span class="audio-volume-control"><output for="setting-${key}" data-setting-output="${key}">${Math.round(settings[key] * 100)}%</output><input id="setting-${key}" aria-label="${label}" data-setting="${key}" type="range" min="0" max="1" step=".01" value="${settings[key]}"></span></label>`,
     )
     .join('');
-  return `<div class="settings-layout"><section class="settings-form"><div class="settings-preferences menu-card" role="group" aria-label="Preferences"><label><span>Graphics</span><select class="menu-select" data-setting="quality"><option value="high">High</option><option value="low">Low</option></select></label>${audio}<label><span>Reduced motion</span><input data-setting="reducedMotion" type="checkbox" ${settings.reducedMotion ? 'checked' : ''}></label></div>${controllerSettingsView(settings, { freestyle })}</section><section class="keyboard-guide" aria-label="Keyboard shortcuts"><h2>Keyboard</h2>${[
+  const graphics = choiceSwitcher(
+    'Graphics',
+    graphicsChoices,
+    settings.quality,
+    { setting: 'quality' },
+  );
+  return `<div class="settings-layout"><section class="settings-form"><div class="settings-preferences menu-card" role="group" aria-label="Preferences"><div class="settings-choice-row"><span>Graphics</span>${graphics}</div>${audio}<label><span>Reduced motion</span><input data-setting="reducedMotion" type="checkbox" ${settings.reducedMotion ? 'checked' : ''}></label></div>${controllerSettingsView(settings, { freestyle })}</section><section class="keyboard-guide" aria-label="Keyboard shortcuts"><h2>Keyboard</h2>${[
     [
       freestyle ? 'Freestyle' : 'Driving',
       [
@@ -93,13 +105,15 @@ export function bindSettingsPanel(
   { getSettings = loadSettings, signal } = {},
 ) {
   const life = new AbortController();
+  bindChoiceSwitchers(root, life.signal);
   let current = { ...getSettings() };
   const sync = (next) => {
     current = { ...next };
     document.body.classList.toggle('reduced-motion', current.reducedMotion);
     for (const control of root.querySelectorAll('[data-setting]')) {
       const value = current[control.dataset.setting];
-      if (control.type === 'checkbox') control.checked = value;
+      if (control.matches('[data-choice]')) setChoiceValue(control, value);
+      else if (control.type === 'checkbox') control.checked = value;
       else control.value = value;
     }
     for (const output of root.querySelectorAll('[data-setting-output]'))
@@ -119,7 +133,7 @@ export function bindSettingsPanel(
         ? control.checked
         : control.type === 'range'
           ? Number(control.value)
-          : control.value;
+          : (control.dataset.value ?? control.value);
     if (current[key] !== value) saveSettings({ [key]: value });
   }
   root.addEventListener(
@@ -132,19 +146,6 @@ export function bindSettingsPanel(
   root.addEventListener('change', (event) => save(event.target), {
     signal: life.signal,
   });
-  root.addEventListener(
-    'keydown',
-    (event) => {
-      // The open picker owns Escape before the surrounding Settings page.
-      if (
-        event.code === 'Escape' &&
-        CSS.supports('selector(select:open)') &&
-        event.target.closest('select:open')
-      )
-        event.stopPropagation();
-    },
-    { signal: life.signal },
-  );
   root.addEventListener(
     'click',
     (event) => {

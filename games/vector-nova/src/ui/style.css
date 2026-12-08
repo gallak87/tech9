@@ -583,7 +583,7 @@ body {
   background: var(--hud-accent, #d01818);
   transform: skewX(-24deg);
 }
-:where(#app) #pause-panel button {
+:where(#app) #pause-panel button:not([data-choice-step]) {
   min-height: 40px;
   padding: 7px 14px;
   border: 1px solid #ffffff35;
@@ -598,7 +598,12 @@ body {
 }
 :where(#app)
   #pause-panel
-  :is(button:not(:disabled):hover, button:focus, label:has(:focus)) {
+  :is(
+    button:not([data-choice-step], :disabled):hover,
+    button:not([data-choice-step]):focus,
+    label:has(:focus),
+    .pause-setting-row:has([data-choice]:focus-visible)
+  ) {
   border-color: #ff7773;
   background: linear-gradient(100deg, #7f1414a6, #371616b8 70%), #202020;
   box-shadow:
@@ -649,7 +654,10 @@ body {
   letter-spacing: 0.095em;
   text-transform: uppercase;
 }
-:where(#app) #pause-panel label {
+:where(#app) #pause-panel :is(label, .pause-setting-row) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   min-height: 40px;
   margin: 0;
   padding: 3px 12px;
@@ -663,12 +671,18 @@ body {
   text-transform: uppercase;
 }
 @supports (mask-composite: exclude) {
-  :where(#app) #pause-panel :is(button:not(.primary), label) {
+  :where(#app)
+    #pause-panel
+    :is(button:not(.primary, [data-choice-step]), label, .pause-setting-row) {
     position: relative;
   }
   :where(#app)
     #pause-panel
-    :is(button:not(.primary, :hover, :focus), label:not(:focus-within))::after {
+    :is(
+      button:not(.primary, [data-choice-step], :hover, :focus),
+      label:not(:focus-within),
+      .pause-setting-row:not(:focus-within)
+    )::after {
     content: '';
     position: absolute;
     inset: -1px;
@@ -681,53 +695,22 @@ body {
     pointer-events: none;
   }
 }
-:where(#app) #pause-panel select {
-  min-height: 30px;
-  max-width: 62%;
-  padding: 4px 6px;
-  font: inherit;
-  background: #282828;
-  border-color: #ffffff31;
-  border-radius: 3px;
-  text-transform: uppercase;
-}
-:where(#app) #pause-panel .pause-choice {
-  position: relative;
-  display: block;
+#pause-panel .choice-switcher {
   width: min(132px, 44%);
-  text-align: center;
-}
-:where(#app) #pause-panel .pause-choice select {
-  appearance: none;
-  width: 100%;
-  max-width: none;
-  background: transparent;
+  min-height: 0;
   border: 0;
-  text-align: center;
+  background: transparent;
+  font: inherit;
+  letter-spacing: inherit;
 }
-:where(#app) #pause-panel .pause-choice option {
-  background: #282828;
+#pause-panel .choice-switcher:has([data-choice]:focus-visible) {
+  outline: none;
 }
-:where(#app) #pause-panel .pause-choice::before,
-:where(#app) #pause-panel .pause-choice::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  width: 7px;
-  height: 7px;
-  border: solid #f46862;
-  border-width: 2px 2px 0 0;
-  pointer-events: none;
+#pause-panel .choice-switcher button[data-choice-step] {
+  width: 26px;
+  height: 30px;
 }
-:where(#app) #pause-panel .pause-choice::before {
-  left: 5px;
-  transform: translateY(-50%) rotate(-135deg);
-}
-:where(#app) #pause-panel .pause-choice::after {
-  right: 5px;
-  transform: translateY(-50%) rotate(45deg);
-}
-:where(#app) #pause-panel label :is(select, input):focus {
+:where(#app) #pause-panel label input:focus {
   outline: none;
 }
 :where(#app) #pause-panel #volume {
@@ -805,42 +788,9 @@ body {
 }
 :where(#app) #pause-panel .pause-restart {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 8px 12px;
-}
-:where(#app) #pause-panel #pause-race-settings {
-  display: contents;
-}
-:where(#app) #pause-panel .difficulty-picker {
-  grid-column: 1;
-  grid-row: 1;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 5px;
-  padding: 5px 8px;
-  font-size: 11px;
-}
-:where(#app) #pause-panel .difficulty-picker select {
-  width: 100%;
-  max-width: 100%;
-  min-height: 30px;
-}
-:where(#app) #pause-panel #restart {
-  grid-column: 2;
-  grid-row: 1;
-}
-:where(#app)
-  #pause-panel
-  .pause-restart:not(:has(#pause-race-settings:not(.hidden)))
-  #restart {
-  grid-column: 1 / -1;
 }
 :where(#app) #pause-panel #pause-difficulty-hint {
-  display: block;
-  grid-column: 1 / -1;
-  grid-row: 2;
-  margin: 0;
+  margin: 4px 0 0 12px;
   color: #aaa;
   font-size: 10px;
   line-height: 1.4;
@@ -856,10 +806,13 @@ body {
   color: #999;
 }
 @media (min-width: 761px) and (min-height: 571px) {
-  :where(#app) #pause-panel button:not(#resume) {
+  :where(#app) #pause-panel button:not(#resume, [data-choice-step]) {
     font-size: 18px;
   }
-  :where(#app) #pause-panel .pause-quick-settings--main label {
+  :where(#app)
+    #pause-panel
+    .pause-quick-settings--main
+    :is(label, .pause-setting-row) {
     font-size: 16px;
   }
 }
@@ -912,8 +865,8 @@ body {
   }
 }
 @media (max-height: 570px) {
-  :where(#app) #pause-panel button:not(#resume),
-  :where(#app) #pause-panel label {
+  :where(#app) #pause-panel button:not(#resume, [data-choice-step]),
+  :where(#app) #pause-panel :is(label, .pause-setting-row) {
     min-height: 34px;
   }
 }
@@ -2577,18 +2530,6 @@ body {
   font-size: 9px;
   line-height: 1.6;
   color: #d1d1d1;
-}
-:where(#app) .difficulty-picker {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 9px;
-  letter-spacing: 0.12em;
-  margin-top: 12px;
-}
-:where(#app) .difficulty-picker select {
-  width: 132px;
-  font-size: 10px;
 }
 :where(#app) #start-lights {
   --start-light-size: clamp(20px, 4.6vmin, 30px);

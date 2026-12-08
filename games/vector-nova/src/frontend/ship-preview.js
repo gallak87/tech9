@@ -10,6 +10,7 @@ import { getShip } from '../ships/catalog.js';
 export function createShipPreview({
   autoRotate = false,
   presentation = false,
+  onLoadingChange,
 } = {}) {
   const element = document.createElement('div');
   element.className = `ship-preview${presentation ? ' ship-preview-presentation' : ''}`;
@@ -195,6 +196,7 @@ export function createShipPreview({
     requested = id;
     const token = ++generation;
     loading = true;
+    onLoadingChange?.();
     error = '';
     controls.enabled = false;
     element.dataset.state = 'loading';
@@ -249,7 +251,10 @@ export function createShipPreview({
       status.append(retry);
     } finally {
       loaded?.dispose();
-      if (token === generation) loading = false;
+      if (token === generation) {
+        loading = false;
+        onLoadingChange?.();
+      }
     }
   }
   return {

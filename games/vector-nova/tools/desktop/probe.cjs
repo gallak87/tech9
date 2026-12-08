@@ -433,7 +433,9 @@ async function run() {
   assert.equal(await readCareer('vector-nova.ship'), 'kestrel');
   await click('[data-action="settings"]');
   assert.equal(
-    await evaluate(`document.querySelector('[data-setting="quality"]').value`),
+    await evaluate(
+      `document.querySelector('[data-setting="quality"]').dataset.value`,
+    ),
     'low',
   );
   assert.equal(
@@ -501,7 +503,7 @@ async function run() {
     await wait(`!!document.querySelector('[data-action="resume-session"]')`);
     assert.equal(
       await evaluate(
-        `document.querySelector('[data-setting="controllerPreset"]').value`,
+        `document.querySelector('[data-setting="controllerPreset"]').dataset.value`,
       ),
       'classic',
     );
@@ -665,7 +667,7 @@ async function run() {
   await evaluate('window.__testPad.buttons[0].pressed=true;');
   await wait(`!!document.querySelector('[data-action="settings-back"]')`);
   await evaluate(
-    `for (const [key, value] of [['controllerPreset', 'arcade'], ['steeringDeadZone', '0.22']]) { const control = document.querySelector('[data-setting="' + key + '"]'); control.value = value; control.dispatchEvent(new Event('change', { bubbles:true })); }`,
+    `document.querySelector('[data-setting="controllerPreset"]').dispatchEvent(new KeyboardEvent('keydown', { key:'End', bubbles:true })); const control = document.querySelector('[data-setting="steeringDeadZone"]'); control.value = '0.22'; control.dispatchEvent(new Event('change', { bubbles:true }));`,
   );
   await wait(
     `document.querySelector('[data-controller-action="boost"]').textContent === 'RT' && document.querySelector('#dead-zone-value').textContent === '22%'`,

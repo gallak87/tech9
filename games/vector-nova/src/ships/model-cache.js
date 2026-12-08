@@ -4,6 +4,7 @@ import { SHIPS, getShip } from './catalog.js';
 
 const entries = new Map();
 const listeners = new Set();
+const fleet = SHIPS.map((ship) => ship.id);
 let generation = 0;
 
 // Parsed sources live for the page session, never inside a world or renderer.
@@ -21,36 +22,37 @@ function release(model) {
   });
   resources.forEach((resource) => resource.dispose());
 }
-function state() {
-  const ready = [...entries.values()].filter((entry) => entry.model).length;
-  const loading = [...entries.entries()].find(([, entry]) => entry.loading);
-  const failed = [...entries.entries()]
-    .filter(([, entry]) => entry.failed)
-    .map(([id]) => id);
+function state(ids) {
+  const ready = ids.filter((id) => entries.get(id)?.model).length;
+  const loading = ids.find((id) => entries.get(id)?.loading);
+  const failed = ids.filter((id) => entries.get(id)?.failed);
+  const total = ids.length;
   return {
     ready,
     failed,
     loading: !!loading,
-    total: SHIPS.length,
-    fraction:
-      [...entries.values()].reduce((sum, entry) => sum + entry.fraction, 0) /
-      SHIPS.length,
+    total,
+    fraction: total
+      ? ids.reduce((sum, id) => sum + (entries.get(id)?.fraction ?? 0), 0) /
+        total
+      : 1,
     label: loading
-      ? `Loading ${getShip(loading[0]).name}`
-      : ready === SHIPS.length
+      ? `Loading ${getShip(loading).name}`
+      : ready === total
         ? 'Fleet ready'
         : failed.length
           ? `${failed.map((id) => getShip(id).name).join(', ')} unavailable · retry preload`
-          : `Ships ready · ${ready}/${SHIPS.length}`,
+          : `Ships ready · ${ready}/${total}`,
   };
 }
 function notify() {
-  for (const listener of listeners) listener(state());
+  for (const listener of listeners) listener();
 }
-export function subscribeShipCache(listener) {
-  listeners.add(listener);
-  listener(state());
-  return () => listeners.delete(listener);
+export function subscribeShipCache(listener, ids = fleet) {
+  const update = () => listener(state(ids));
+  listeners.add(update);
+  update();
+  return () => listeners.delete(update);
 }
 export function loadShipModel(id) {
   const specification = getShip(id);
@@ -95,12 +97,12 @@ export function loadShipModel(id) {
   notify();
   return entry.promise;
 }
-export async function preloadShips() {
+export async function preloadShips(ids, signal) {
   const token = generation;
-  // Kestrel first. Demand loads join the same promise if navigation is faster.
-  for (const ship of SHIPS) {
-    if (token !== generation) return;
-    await loadShipModel(ship.id).catch(() => {});
+  // Demand loads share in-flight work with the background queue.
+  for (const id of ids) {
+    if (signal.aborted || token !== generation) return;
+    await loadShipModel(id).catch(() => {});
     await new Promise((resolve) => setTimeout(resolve, 0));
   }
 }

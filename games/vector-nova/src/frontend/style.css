@@ -409,10 +409,10 @@ body {
   width: min(750px, 100%);
   margin: 0;
 }
-:where(#app) .settings-form label:first-child {
+:where(#app) .settings-form :is(label, .settings-choice-row):first-child {
   padding-top: 0;
 }
-:where(#app) .settings-form label {
+:where(#app) .settings-form :is(label, .settings-choice-row) {
   border-bottom: 1px solid #333;
   display: flex;
   align-items: center;
@@ -420,12 +420,6 @@ body {
   gap: 25px;
   padding: 26px 0;
   font-size: 17px;
-}
-:where(#app) .settings-form select {
-  background: #1a1a1a;
-  border: 1px solid #555;
-  padding: 12px;
-  min-width: 120px;
 }
 :where(#app) .settings-form input {
   accent-color: #b01818;
@@ -1285,10 +1279,6 @@ body[data-screen='results'] :where(#app) #interface {
   clip-path: inset(50%);
 }
 
-:where(#app) .settings-page .session-return {
-  width: min(750px, 100%);
-  margin-bottom: 32px;
-}
 :where(#app) .controller-settings {
   margin-top: 38px;
 }
@@ -1364,7 +1354,7 @@ body[data-screen='results'] :where(#app) #interface {
   padding: 12px 16px;
 }
 @media (max-width: 600px) {
-  :where(#app) .settings-form label {
+  :where(#app) .settings-form :is(label, .settings-choice-row) {
     flex-wrap: wrap;
     gap: 16px;
   }

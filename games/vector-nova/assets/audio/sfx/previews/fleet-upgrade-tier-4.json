@@ -1,7 +1,7 @@
 {
-  "prompt": "Modern futuristic racing Exotic reward fanfare. An immediate punchy electronic kick and wide bright stacked synth chord, then a second accented chord with richer harmony and a strong rhythmic snap. A separate low resolving chord with two clear descending upper synth notes closes the phrase and trails off in a short airy stereo decay. Tight bass, clear note voicing and smooth bright transients. One confident 2.4-second celebration. No long buildup, brass, retro bleeps, vocals or background music.",
+  "prompt": "A cinematic futuristic racing reward for a rare upgrade. Start with one deep resonant bass swell, soft and expectant. Then two close accents, a quick percussion pickup and a heavier triumphant chord landing together with a deep drum. Let that full, warm chord ring out into a smooth spacious decay. Low brass-like and warm analog tones in the low and middle registers with rounded treble. One compact bmm-ta-daam fanfare. Isolated game sound effect.",
   "seconds": 2.4,
-  "seed": 70989,
-  "steps": 12,
+  "seed": 74019,
+  "steps": 8,
   "cfg": 1
 }

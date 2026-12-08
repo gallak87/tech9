@@ -301,7 +301,7 @@ export const soundEffects = [
   rewardPreview(
     'fleet-upgrade-tier-4-preview',
     'Tier IV · Exotic',
-    2.5,
+    1.9,
     new URL(
       '../../assets/audio/sfx/previews/fleet-upgrade-tier-4.wav',
       import.meta.url,

@@ -550,8 +550,8 @@
       "source": "assets/audio/sfx/previews/fleet-upgrade-tier-4.wav",
       "promptRecord": "assets/audio/sfx/previews/fleet-upgrade-tier-4.json",
       "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",
-      "provenance": "2.4-second Exotic reward audition generated locally using the same pinned Small-SFX MLX runtime and SAME-S encoder as the Epic sting. The base render used fleet-upgrade.wav as --init-audio and --init-noise-level 0.52. A second pass used the base as --init-audio, the same prompt and steps, seed 70990, --init-noise-level 0.70 and --inpaint-range 0.74,2.4 to add a distinct closing phrase. Mastered with a 195 ms lead trim and matching end padding, +2.5 dB for the first 80 ms tapering linearly in dB to 0 by 230 ms, 2 ms / 25 ms linear edge fades and +0.85 dB gain. Stereo 44.1 kHz / 16-bit PCM at -4 dBFS peak and 0.85 cue gain. Base WAV SHA-256 7d07999762d9a95ee93c9a6edbbc80edcef29779a9cd2f2977808b9d8265af28. Inpainted WAV SHA-256 3da4d4e7d57a4fdc7086131762ba0587920dcbed4ae207c9387aa0256680f079. Master WAV SHA-256 187386948d199dbb35607ea8b30fef06d57722cf213dffaa88a34a1fde0813a7.",
-      "rights": "AI-generated output. Runtime code is MIT. Model weights use the Stability AI Community License and the T5Gemma encoder carries Gemma terms. See provenanceRecord for licence links.",
+      "provenance": "Local Small-SFX bass swell and sustained chord, layered with the Epic cue's pickup and chord attack. Stretched to 1.8 seconds at the original pitch.",
+      "rights": "Project edit of Small-SFX output. See the audio guide for model licence links.",
       "runtimeDependencies": [],
       "provenanceRecord": "docs/audio/sfx.md"
     },

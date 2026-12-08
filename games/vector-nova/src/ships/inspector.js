@@ -49,7 +49,7 @@ export async function createInspector({
     time = 0,
     drag = null;
   const preview = {
-    autoRotate: true,
+    autoRotate: false,
     boost: false,
     driving: true,
     elevation: START_ELEVATION,

@@ -3796,12 +3796,15 @@ try {
         assert.equal((await front(page)).selected, 'worldspire');
         assert.equal(await page.locator('#inspection-panel').isVisible(), true);
         assert.equal(await page.locator('#hud').isVisible(), false);
-        for (const name of ['driving', 'autoRotate'])
+        for (const [name, pressed] of [
+          ['driving', 'true'],
+          ['autoRotate', 'false'],
+        ])
           assert.equal(
             await page
               .locator(`[data-preview="${name}"]`)
               .getAttribute('aria-pressed'),
-            'true',
+            pressed,
           );
         await page.locator('[data-preview="boost"]').click();
         await page.locator('canvas#world').focus();

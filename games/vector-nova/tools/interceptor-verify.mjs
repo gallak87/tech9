@@ -883,6 +883,7 @@ async function verifyDifficultyRetries() {
       () => window.__VN.getSnapshot().mode === 'paused',
     );
     await pressButton('#restart');
+    await pressButton('#confirm-restart');
     const retried = await snapshot();
     assert.equal(retried.interceptor.health, health);
     assert.equal(retried.interceptor.elapsed, 0);

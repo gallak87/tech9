@@ -114,9 +114,14 @@ export function createUI(
    ${import.meta.env?.VN_DESKTOP ? fullscreenSetting() : ''}
    ${difficulty}
   </section>
-  <div class="pause-restart"><button id="restart">Restart race</button></div>
   <nav class="pause-secondary" aria-label="Session options"><button id="home">Race setup</button><button id="pause-settings">Settings</button>${actions.openTunes ? '<button id="pause-tunes" aria-controls="music-panel">Tunes</button>' : ''}</nav>
+  <div class="pause-restart"><button id="restart" aria-haspopup="dialog">Restart race</button></div>
  </section>
+ <dialog id="pause-restart-confirm" class="hud-card" aria-labelledby="pause-restart-title" aria-describedby="pause-restart-description">
+  <h2 id="pause-restart-title">Restart this run?</h2>
+  <p id="pause-restart-description">You’ll lose your progress in this run.</p>
+  <div class="pause-restart-actions"><button id="cancel-restart" autofocus>Cancel</button><button id="confirm-restart" class="primary">Restart</button></div>
+ </dialog>
  <section id="hud" class="hidden"><div class="top-telemetry hud-card hud-card--fade"><div class="position hidden"><span>POSITION</span><b id="position">1 / ${RACE_FIELD_SIZE}</b><small id="position-state"></small></div><div class="lap"><span>PRACTICE LAP</span><b id="lap">01</b><i class="lap-progress hidden" aria-hidden="true"><i></i><i></i></i></div><div class="timing"><span>LAP TIME</span><b id="time">00:00.000</b><small id="time-split" class="hidden"></small><small id="last">LAST —</small><small id="best"></small></div></div><div class="telemetry">${coreReserveMarkup}${speedGaugeMarkup}</div><canvas id="minimap" width="200" height="150" aria-label="Track map"></canvas></section>
  ${!import.meta.env?.VN_DESKTOP ? '<footer id="legend"><div class="legend-movement"><kbd>WASD</kbd><span class="legend-or" aria-hidden="true">/</span><kbd aria-label="Arrow keys">↑←↓→</kbd><span>MOVEMENT</span></div><div class="legend-direction"><kbd>W</kbd><kbd>↑</kbd><span>THROTTLE</span></div><div class="legend-direction"><kbd>A</kbd><kbd>D</kbd><span>STEER</span></div><div class="legend-direction"><kbd>S</kbd><span>BRAKE</span></div><div><kbd>SPACE</kbd><span>AIRBRAKE</span></div><div class="legend-boost"><kbd>SHIFT</kbd><span>BOOST</span></div><div><kbd>R</kbd><span>RECOVER / RETRY</span></div><div><kbd>ESC</kbd><span>PAUSE</span></div></footer>' : ''}
  <div id="touch" class="hidden" role="group" aria-label="Touch driving controls">
@@ -383,6 +388,20 @@ export function createUI(
     );
   }
   const pausePanel = $('pause-panel');
+  const restartConfirm = $('pause-restart-confirm');
+  const restartButton = $('restart');
+  function cancelRestart() {
+    restartConfirm.close();
+    restartButton.focus({ preventScroll: true });
+  }
+  // Keep race shortcuts out of the dialog. Native buttons still handle Enter and Space.
+  restartConfirm.addEventListener(
+    'keydown',
+    (event) => event.stopPropagation(),
+    {
+      signal: listeners.signal,
+    },
+  );
   pausePanel.setAttribute('role', 'dialog');
   pausePanel.setAttribute('aria-modal', 'true');
   pausePanel.setAttribute('aria-label', 'Session paused');
@@ -399,7 +418,15 @@ export function createUI(
   document.addEventListener(
     'keydown',
     (event) => {
-      if (event.key !== 'Tab' || suspended || root.closest('[inert]')) return;
+      if (event.key !== 'Tab' && event.key !== 'Escape') return;
+      if (suspended || root.closest('[inert]')) return;
+      if (restartConfirm.open && event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        cancelRestart();
+        return;
+      }
+      if (event.key !== 'Tab') return;
       if (
         (oldMode === 'countdown' || oldMode === 'racing') &&
         !root.querySelector('#sprint-finish-actions:not(.hidden)')
@@ -409,9 +436,13 @@ export function createUI(
         return;
       }
       if (oldMode !== 'paused') return;
-      const player = document.querySelector('[data-music-player]');
+      const player = restartConfirm.open
+        ? null
+        : document.querySelector('[data-music-player]');
       if (player?.hasAttribute('data-menu-active')) return;
-      const controls = [pausePanel, player]
+      const controls = (
+        restartConfirm.open ? [restartConfirm] : [pausePanel, player]
+      )
         .filter(Boolean)
         .flatMap((panel) =>
           [
@@ -504,7 +535,12 @@ export function createUI(
   if (actions.openTunes) bind('pause-tunes', actions.openTunes);
   bind('resume', actions.resume);
   bind('pause-results', actions.results);
-  bind('restart', actions.restart);
+  bind('restart', () => restartConfirm.showModal());
+  bind('cancel-restart', cancelRestart);
+  bind('confirm-restart', () => {
+    restartConfirm.close();
+    actions.restart();
+  });
   bind('home', actions.home);
   root.querySelector('.wordmark').onclick = (e) => {
     e.preventDefault();
@@ -594,6 +630,7 @@ export function createUI(
     updateDevTools,
     setSuspended(value) {
       suspended = !!value;
+      if (suspended && restartConfirm.open) restartConfirm.close();
       syncPauseOwnership();
     },
     syncSettings(next) {
@@ -643,6 +680,7 @@ export function createUI(
     },
     setMode(mode) {
       if (mode === oldMode) return;
+      if (mode !== 'paused' && restartConfirm.open) restartConfirm.close();
       oldMode = mode;
       syncPauseOwnership();
       updateRoster();

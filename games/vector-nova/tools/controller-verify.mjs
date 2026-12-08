@@ -901,6 +901,25 @@ try {
         if (index > 0) {
           await navigate('#restart');
           await tap(0);
+          await page.locator('#pause-restart-confirm[open]').waitFor();
+          assert.equal(
+            await page.evaluate(() => document.activeElement.id),
+            'cancel-restart',
+          );
+          if (index === 1) {
+            await tap(1);
+            await page
+              .locator('#pause-restart-confirm')
+              .waitFor({ state: 'hidden' });
+            assert.equal(
+              await page.evaluate(() => document.activeElement.id),
+              'restart',
+            );
+            assert.equal((await snapshot()).mode, 'paused');
+            await tap(0);
+          }
+          await navigate('#confirm-restart');
+          await tap(0);
           await waitMode('racing');
           await tap(9);
           await waitMode('paused');
@@ -1020,6 +1039,8 @@ try {
       }
       await tap(9);
       await navigate('#restart');
+      await tap(0);
+      await navigate('#confirm-restart');
       await tap(0);
       // Inspect only the lights until green: diagnostics must not do input polling
       // on behalf of the runtime while testing release/repress during countdown.

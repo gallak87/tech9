@@ -680,6 +680,7 @@ export function createCupFinish(options) {
       await page.locator('#pause-panel').waitFor();
       assert.equal(await page.locator('#pause-difficulty').isVisible(), false);
       await page.locator('#restart').tap();
+      await page.locator('#confirm-restart').tap();
       assert.equal(
         (await page.evaluate(() => window.__VN.getSnapshot())).vehicle.energy,
         100,

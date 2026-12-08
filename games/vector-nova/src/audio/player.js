@@ -433,7 +433,11 @@ export function createMusicPlayer(
     window,
     'keydown',
     (event) => {
-      if (suspended || document.querySelector('.completion-cinematic')) return;
+      if (
+        suspended ||
+        document.querySelector('.completion-cinematic, dialog:modal')
+      )
+        return;
       if (event.code === 'Escape') {
         if (songPickerOpen()) {
           event.stopPropagation();

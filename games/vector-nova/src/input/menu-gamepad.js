@@ -45,6 +45,8 @@ export function bindMenuGamepad(
   const menuRoot = () => {
     const completion = document.querySelector('.completion-cinematic');
     if (visible(completion)) return completion;
+    const restart = document.querySelector('#pause-restart-confirm[open]');
+    if (visible(restart)) return restart;
     const music = document.querySelector(
       '[data-music-player][data-menu-active]',
     );
@@ -203,7 +205,7 @@ export function bindMenuGamepad(
       if (
         intent.music &&
         !previous.music &&
-        !root?.matches('.completion-cinematic')
+        !root?.matches('.completion-cinematic, #pause-restart-confirm')
       )
         toggleMusic();
       if (intent.pause && !previous.pause) key('Escape');

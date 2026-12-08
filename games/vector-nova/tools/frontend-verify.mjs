@@ -2890,6 +2890,27 @@ try {
     await fleetCheck(
       'menu race/practice launch, retained session and music transport',
       async (page) => {
+        const assertArrow = async (choice) => {
+          const arrow = page
+            .locator(
+              `.choice-switcher:has(${choice}) [data-choice-step]:enabled`,
+            )
+            .first();
+          await arrow.hover();
+          assert.deepEqual(
+            await arrow.evaluate((button) => {
+              const glyph = getComputedStyle(button, '::before');
+              return [
+                glyph.borderTopWidth,
+                glyph.filter.includes('drop-shadow'),
+                glyph.transitionDuration,
+                getComputedStyle(button).transitionDuration,
+                getComputedStyle(button).backgroundColor,
+              ];
+            }),
+            ['3px', true, '0s', '0s', 'rgba(0, 0, 0, 0)'],
+          );
+        };
         const assertTabBlocked = async () => {
           for (const key of ['Tab', 'Shift+Tab']) {
             await page.evaluate(() => {
@@ -2938,6 +2959,20 @@ try {
         await assertTabBlocked();
         await page.keyboard.press('Escape');
         const paused = await snapshot(page);
+        await assertArrow('#quality');
+        await assertArrow('#pause-difficulty');
+        assert.equal(
+          await page
+            .locator('#pause-panel > :last-child button')
+            .getAttribute('id'),
+          'restart',
+        );
+        assert.equal(
+          await page
+            .locator('.pause-restart')
+            .evaluate((element) => getComputedStyle(element).borderTopWidth),
+          '1px',
+        );
         await page.keyboard.press('Tab');
         assert.equal(
           await page.evaluate(() => document.activeElement.id),
@@ -2979,7 +3014,39 @@ try {
           await page.evaluate(() => window.__VN.getReplay().difficulty),
           'easy',
         );
-        await page.locator('#restart').click();
+        const restart = page.locator('#restart');
+        const confirmation = page.getByRole('dialog', {
+          name: 'Restart this run?',
+        });
+        const beforeRestart = await snapshot(page);
+        await restart.click();
+        await confirmation.waitFor();
+        assert.equal(
+          await page.evaluate(() => document.activeElement.id),
+          'cancel-restart',
+        );
+        await page.keyboard.press('Shift+Tab');
+        assert.equal(
+          await page.evaluate(() => document.activeElement.id),
+          'confirm-restart',
+        );
+        await page.keyboard.press('Tab');
+        assert.equal(
+          await page.evaluate(() => document.activeElement.id),
+          'cancel-restart',
+        );
+        await page.keyboard.press('r');
+        await page.keyboard.press('Escape');
+        await confirmation.waitFor({ state: 'hidden' });
+        assert.equal(
+          await page.evaluate(() => document.activeElement.id),
+          'restart',
+        );
+        assert.equal((await snapshot(page)).tick, beforeRestart.tick);
+        await page.keyboard.press('Enter');
+        await confirmation.waitFor();
+        await page.keyboard.press('Tab');
+        await page.keyboard.press('Enter');
         await page.waitForFunction(
           () => window.__VN.getSnapshot().mode === 'countdown',
         );
@@ -2996,6 +3063,8 @@ try {
         const resume = page.locator('[data-action="resume-session"]');
         const resumeHeight = (await resume.boundingBox()).height;
         await page.locator('[data-action="settings"]').click();
+        await assertArrow('[data-setting="quality"]');
+        await assertArrow('[data-setting="controllerPreset"]');
         assert.equal((await nav.boundingBox()).height, navHeight);
         assert.equal((await resume.boundingBox()).height, resumeHeight);
         assert.equal(

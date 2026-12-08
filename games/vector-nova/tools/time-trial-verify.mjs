@@ -100,7 +100,10 @@ try {
   }
   async function retry() {
     if (sprint) await activate(page.locator('[data-action="retry-race"]'));
-    else await activate(page.locator('#restart'));
+    else {
+      await activate(page.locator('#restart'));
+      await activate(page.locator('#confirm-restart'));
+    }
     snap = await page.evaluate(() => {
       window.__VN.pause();
       return window.__VN.getSnapshot();
@@ -318,6 +321,7 @@ try {
     assert.equal(await pad.getAttribute('data-active'), 'false');
     await page.evaluate(() => window.__VN.pause());
     await activate(page.locator('#restart'));
+    await activate(page.locator('#confirm-restart'));
     snap = await page.evaluate(() => window.__VN.getSnapshot());
     assert.equal(snap.timeTrial.elapsed, 0);
     assert.equal(snap.vehicle.energy, 100);

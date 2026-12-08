@@ -167,11 +167,11 @@ body {
   min-width: 145px;
   padding: 15px 20px;
 }
-:where(#app) .front-content button:not(.primary) {
+:where(#app) .front-content button:not(.primary, [data-choice-step]) {
   background: #141414;
   border-color: #373737;
 }
-:where(#app) .front-content button:not(.primary):hover {
+:where(#app) .front-content button:not(.primary, [data-choice-step]):hover {
   background: #242424;
   border-color: #747474;
 }

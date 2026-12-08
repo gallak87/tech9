@@ -583,7 +583,9 @@ body {
   background: var(--hud-accent, #d01818);
   transform: skewX(-24deg);
 }
-:where(#app) #pause-panel button:not([data-choice-step]) {
+:where(#app)
+  :is(#pause-panel, #pause-restart-confirm)
+  button:not([data-choice-step]) {
   min-height: 40px;
   padding: 7px 14px;
   border: 1px solid #ffffff35;
@@ -597,7 +599,7 @@ body {
   text-transform: uppercase;
 }
 :where(#app)
-  #pause-panel
+  :is(#pause-panel, #pause-restart-confirm)
   :is(
     button:not([data-choice-step], :disabled):hover,
     button:not([data-choice-step]):focus,
@@ -639,10 +641,6 @@ body {
 :where(#app) #pause-panel .pause-quick-settings {
   display: grid;
   gap: 6px;
-}
-:where(#app) #pause-panel .pause-quick-settings--main {
-  padding-bottom: 12px;
-  border-bottom: 1px solid #ffffff2e;
 }
 :where(#app) #pause-quick-heading {
   display: flex;
@@ -788,6 +786,43 @@ body {
 }
 :where(#app) #pause-panel .pause-restart {
   display: grid;
+  padding-top: 12px;
+  border-top: 1px solid #ffffff2e;
+}
+:where(#app) #pause-restart-confirm {
+  box-sizing: border-box;
+  width: min(380px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border: 0;
+  background: none;
+  color: #f0efec;
+}
+:where(#app) #pause-restart-confirm::backdrop {
+  background: #090909ad;
+}
+:where(#app) #pause-restart-confirm h2 {
+  margin: 0;
+  font-size: clamp(25px, 6vw, 32px);
+  font-style: italic;
+  text-transform: uppercase;
+}
+:where(#app) #pause-restart-description {
+  margin: 8px 0 20px;
+  color: #d0cecb;
+  font-size: 14px;
+}
+:where(#app) .pause-restart-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+:where(#app) #pause-restart-confirm #confirm-restart {
+  border-color: var(--hud-action-accent);
+  background: linear-gradient(100deg, #a91f1d, #511917);
+}
+:where(#app) #pause-restart-confirm #confirm-restart:is(:hover, :focus) {
+  border-color: #ff7773;
 }
 :where(#app) #pause-panel #pause-difficulty-hint {
   margin: 4px 0 0 12px;
@@ -827,8 +862,8 @@ body {
     grid-template-areas:
       'title title'
       'settings resume'
-      'settings restart'
-      'settings actions';
+      'settings actions'
+      'settings restart';
     width: min(680px, calc(100vw - 32px));
     padding: 18px;
     gap: 10px 22px;
@@ -842,8 +877,6 @@ body {
   }
   :where(#app) #pause-panel .pause-quick-settings--main {
     grid-area: settings;
-    padding: 0;
-    border: 0;
   }
   :where(#app) #pause-panel #resume {
     grid-area: resume;

@@ -214,6 +214,7 @@ try {
     'full-run Restart remains available',
   );
   await page.locator('#restart').click();
+  await page.locator('#confirm-restart').click();
   await page.evaluate(() => window.__VN.stepFreestyle(1, {}));
   assert.equal((await read()).freestylePractice, null);
   assert.equal(motion(await read()).freestyle.invalid, false);

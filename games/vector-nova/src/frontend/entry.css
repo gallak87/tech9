@@ -63,11 +63,11 @@
   text-transform: none;
   text-align: left;
 }
-.entry-shell button:enabled:is(:hover, :focus-visible) {
+.entry-shell button:enabled:not([data-choice-step]):is(:hover, :focus-visible) {
   border-left-color: var(--entry-accent);
   background: rgb(255 255 255 / 3%);
 }
-#front-shell.entry-shell button:focus-visible {
+#front-shell.entry-shell button:not([data-choice-step]):focus-visible {
   outline: 0;
   border-left-color: var(--entry-accent);
   box-shadow: inset 2px 0 var(--entry-accent);

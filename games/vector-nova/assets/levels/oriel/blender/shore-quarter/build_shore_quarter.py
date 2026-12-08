@@ -16,9 +16,13 @@ import math
 from pathlib import Path
 from mathutils import Vector
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+from level_models import export_glb
+
 HERE = Path(__file__).resolve().parent
 APP = HERE.parents[4]
-EXPORT = APP / "public/assets/levels/oriel/oriel-shore-quarter.glb"
+EXPORT = APP / "public/assets/levels/oriel/oriel-shore-quarter.glb.gz"
 GUIDES = HERE / "road-guides.json"
 GROUND = HERE.parent / "ground/height-field.json"
 guides = json.loads(GUIDES.read_text())
@@ -618,7 +622,7 @@ EXPORT.parent.mkdir(parents=True, exist_ok=True)
 bpy.ops.object.select_all(action="DESELECT")
 for obj in merged:
     obj.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(EXPORT), export_format="GLB", use_selection=True,
+export_glb(filepath=str(EXPORT), export_format="GLB", use_selection=True,
                           export_yup=True, export_animations=False, export_cameras=False,
                           export_lights=False, export_extras=True,
                           export_vertex_color="ACTIVE")

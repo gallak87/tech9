@@ -1,6 +1,17 @@
 import * as T from 'three';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 
+// The collision identity uses decoded geometry and is stable across packaging changes.
+export function collisionKitContent(kit) {
+  return {
+    ...kit,
+    sources: kit.sources.map(({ file, sha256 }) => ({
+      file: file.replace(/\.glb\.gz$/, '.glb'),
+      sha256,
+    })),
+  };
+}
+
 export const SCENERY_COLLISION_ERROR = 0.025;
 export const LANDSCAPE_COLLISION_ERROR = 0.25;
 export const collisionTolerance = (worldExtent) =>

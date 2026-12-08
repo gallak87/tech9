@@ -4,7 +4,7 @@
 
 The [selected scene reference](scene-reference.png) and [exact prompt](scene-prompt.txt) were generated with built-in imagegen for this level without external artwork. The drawing establishes cobalt comet ravines, fractured pale ice, clear supported crystal spans, real fracture jumps, a luminous calving cavern and violet-green aurora. Reference pixels do not load as nearby scenery.
 
-The current [glasswake-environment-v5.blend](glasswake-environment-v5.blend) contains editable metre-scale prototype meshes. [finish-environment-v5.py](finish-environment-v5.py) exports `public/assets/levels/glasswake/glasswake-environment-v5.glb`: 65,092 source triangles and 2,953,172 bytes, with no embedded textures. [asset-manifest-v5.json](asset-manifest-v5.json) records the export. CPU geometry/export uses Blender 5.1.1; no GPU render or bake is required.
+The current [glasswake-environment-v5.blend](glasswake-environment-v5.blend) contains editable metre-scale prototype meshes. [finish-environment-v5.py](finish-environment-v5.py) exports `public/assets/levels/glasswake/glasswake-environment-v5.glb.gz`: 65,092 source triangles and 2,953,172 bytes, with no embedded textures. [asset-manifest-v5.json](asset-manifest-v5.json) records the export. CPU geometry/export uses Blender 5.1.1; no GPU render or bake is required.
 
 The rebuild chain requires the original [generate-environment.py](generate-environment.py) scene, [refine-environment.py](refine-environment.py), [author-environment-v3.py](author-environment-v3.py), [finish-environment-v4.py](finish-environment-v4.py), and their input Blender files. Retain these generator dependencies when pruning old runtime exports. No downloaded models or third-party licensing dependencies are involved.
 

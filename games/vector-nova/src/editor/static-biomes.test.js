@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readModelFile } from '../../tools/level-model-files.mjs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as T from 'three';
 import { staticBiomeDescriptor } from './static-biomes.js';
@@ -240,7 +240,7 @@ test('selected real GLB prototypes load inside trusted bounds with independent o
       sources.set(
         url,
         (async () => {
-          const bytes = await readFile(
+          const bytes = await readModelFile(
             new URL('../../public' + url, import.meta.url),
           );
           return new GLTFLoader().parseAsync(

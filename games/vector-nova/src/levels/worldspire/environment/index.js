@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../../assets/level-model.js';
 import { assetURL } from '../../../assets/url.js';
 import { batchStaticWorld } from '../../../renderer/static-batches.js';
 import { createAwakening } from './awakening.js';
@@ -8,7 +8,7 @@ import { createWorldspireClouds } from './clouds.js';
 import resonance from '../../../../assets/levels/worldspire/resonance-kit.json' with { type: 'json' };
 import { finishZephyrMaterial } from '../../zephyr/environment/materials.js';
 export const worldspireModel = assetURL(
-  'assets/levels/worldspire/worldspire-environment.glb',
+  'assets/levels/worldspire/worldspire-environment.glb.gz',
 );
 function release(group, borrowed = new Set()) {
   const gs = new Set(),
@@ -36,7 +36,7 @@ export async function createWorldspireEnvironment({
   shape = false,
   view,
   settings,
-  loadAsset = (u) => new GLTFLoader().loadAsync(u),
+  loadAsset = loadLevelModel,
   loadTexture = (u) => new T.TextureLoader().loadAsync(u),
 }) {
   const group = new T.Group();

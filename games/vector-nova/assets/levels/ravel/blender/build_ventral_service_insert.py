@@ -13,9 +13,12 @@ import bpy
 import bmesh
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from level_models import export_glb, import_glb
+
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parents[3]
-OUT = GAME / 'public/assets/levels/ravel/ventral-service-insert.glb'
+OUT = GAME / 'public/assets/levels/ravel/ventral-service-insert.glb.gz'
 BLEND = HERE / 'ravel-ventral-service-insert.blend'
 TEMP = GAME / '.experiments/ravel-ventral-service-insert'
 NAME = 'loom_carrier_ventral_service_insert'
@@ -290,12 +293,12 @@ root.select_set(True)
 for obj in root.children_recursive:
     obj.select_set(True)
 OUT.parent.mkdir(parents=True,exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(OUT),export_format='GLB',use_selection=True,export_apply=True,export_extras=True,export_cameras=False,export_lights=False,export_animations=False,export_materials='EXPORT',export_yup=True)
+export_glb(filepath=str(OUT),export_format='GLB',use_selection=True,export_apply=True,export_extras=True,export_cameras=False,export_lights=False,export_animations=False,export_materials='EXPORT',export_yup=True)
 
 if args.render:
     for obj in source.children_recursive:
         obj.hide_render=True
-    bpy.ops.import_scene.gltf(filepath=str(GAME/'public/assets/levels/ravel/anchor-fleet.glb'))
+    import_glb(filepath=str(GAME/'public/assets/levels/ravel/anchor-fleet.glb.gz'))
     # Keep only the original carrier as a seating reference in this review.
     for name in ['anchor_cutter','tension_spindle']:
         other=bpy.data.objects.get(name)
@@ -331,7 +334,7 @@ provenance={
     'source':Path(__file__).name,'blend':BLEND.name,'runtimeAsset':'public/assets/levels/ravel/'+OUT.name,
     'attachmentPrototype':'loom_carrier','attachmentMatrix':[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1],
     'design':'Unequal recessed ventral service bays, open load ribs, formed skid shoes, stepped central keel vaults and open nozzle mounting cuffs, seated over original undersides.',
-    'originalAsset':{'file':'public/assets/levels/ravel/anchor-fleet.glb','sha256':sha(GAME/'public/assets/levels/ravel/anchor-fleet.glb')},
+    'originalAsset':{'file':'public/assets/levels/ravel/anchor-fleet.glb.gz','sha256':sha(GAME/'public/assets/levels/ravel/anchor-fleet.glb.gz')},
     'originalBuilder':{'file':'assets/levels/ravel/blender/build_anchor_fleet.py','sha256':sha(HERE/'build_anchor_fleet.py')},
     'racingReferences':[
         {'view':'Sundiver approach','description':'Production chase camera during the grounded approach; the launch carrier ventral sponsons and keel occupy the left middle distance.'},

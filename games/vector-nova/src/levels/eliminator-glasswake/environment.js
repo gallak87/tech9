@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../assets/level-model.js';
 import { assetURL } from '../../assets/url.js';
 import { createLifetime } from '../../core/lifecycle.js';
 import { sweepGeometry, boxProfile } from '../../track/geometry.js';
@@ -40,17 +40,17 @@ export async function createGlasswakeEliminatorEnvironment({
   }
   try {
     const loaded = await Promise.allSettled([
-      new GLTFLoader().loadAsync(
-        assetURL('assets/levels/glasswake/glasswake-environment-v5.glb'),
+      loadLevelModel(
+        assetURL('assets/levels/glasswake/glasswake-environment-v5.glb.gz'),
       ),
       new T.TextureLoader().loadAsync(
         assetURL('assets/levels/glasswake/ice-surface-v1.png'),
       ),
-      new GLTFLoader().loadAsync(
-        assetURL('assets/levels/eliminator-glasswake/fault-massif.glb'),
+      loadLevelModel(
+        assetURL('assets/levels/eliminator-glasswake/fault-massif.glb.gz'),
       ),
-      new GLTFLoader().loadAsync(
-        assetURL('assets/levels/eliminator-glasswake/glacier-sector.glb'),
+      loadLevelModel(
+        assetURL('assets/levels/eliminator-glasswake/glacier-sector.glb.gz'),
       ),
     ]);
     for (const index of [0, 2, 3])
@@ -249,9 +249,9 @@ export async function createGlasswakeEliminatorEnvironment({
     group.add(sills);
     group.userData.fracture = {
       assets: [
-        'assets/levels/glasswake/glasswake-environment-v5.glb',
-        'assets/levels/eliminator-glasswake/fault-massif.glb',
-        'assets/levels/eliminator-glasswake/glacier-sector.glb',
+        'assets/levels/glasswake/glasswake-environment-v5.glb.gz',
+        'assets/levels/eliminator-glasswake/fault-massif.glb.gz',
+        'assets/levels/eliminator-glasswake/glacier-sector.glb.gz',
       ],
       placements: plan.placements.map(
         ({ prototype, matrix, kind, distance }) => ({

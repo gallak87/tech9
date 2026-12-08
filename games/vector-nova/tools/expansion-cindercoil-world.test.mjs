@@ -1,5 +1,5 @@
+import { readModelFile } from './level-model-files.mjs';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -10,9 +10,9 @@ import { createCindercoilBackdrop } from '../src/levels/cindercoil/backdrop/inde
 
 const track = createCindercoilTrack();
 async function loadAsset() {
-  const bytes = await readFile(
+  const bytes = await readModelFile(
     new URL(
-      '../public/assets/levels/cindercoil/cindercoil-hero-kit-v7.glb',
+      '../public/assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz',
       import.meta.url,
     ),
   );

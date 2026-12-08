@@ -15,11 +15,15 @@ import bmesh
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from level_models import export_glb
+
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parents[3]
 GUIDES = HERE / 'route-support-guides.json'
 HULL = HERE / 'carrier-collision.json'
-OUT = GAME / 'public/assets/levels/nomad/route-supports.glb'
+OUT = GAME / 'public/assets/levels/nomad/route-supports.glb.gz'
 BLEND = HERE / 'route-supports.blend'
 CONTACTS = HERE / 'route-supports-collision.json'
 
@@ -359,7 +363,7 @@ for obj in exports:
     for child in obj.children_recursive:
         child.select_set(True)
 OUT.parent.mkdir(parents=True, exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(OUT), export_format='GLB', use_selection=True,
+export_glb(filepath=str(OUT), export_format='GLB', use_selection=True,
                           export_apply=True, export_extras=True, export_cameras=False,
                           export_lights=False, export_animations=False, export_yup=True)
 record = {

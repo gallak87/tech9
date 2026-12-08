@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../assets/level-model.js';
 import { assetURL } from '../../assets/url.js';
 
 export function foundedSunvaultFootY(position, heading) {
@@ -53,8 +53,8 @@ export function addSunvaultInstances({
 
 /** Course-local founded assemblies, exported from the editable Blender kit. */
 export async function createSunvaultWorks(lifetime, maps) {
-  const { scene } = await new GLTFLoader().loadAsync(
-    assetURL('assets/levels/freestyle-oriel/sunvault-civic-works.glb'),
+  const { scene } = await loadLevelModel(
+    assetURL('assets/levels/freestyle-oriel/sunvault-civic-works.glb.gz'),
   );
   scene.updateMatrixWorld(true);
   const prototypes = {},

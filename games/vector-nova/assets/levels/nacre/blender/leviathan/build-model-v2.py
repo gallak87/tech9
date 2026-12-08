@@ -1,6 +1,11 @@
 import bpy, math, json, os, random
 from mathutils import Vector
 
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+from level_models import export_glb
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../../..'))
 ART = ROOT + '/assets/levels/nacre/blender/leviathan'
 OUT = ROOT + '/public/assets/levels/nacre/leviathan'
@@ -299,8 +304,8 @@ for o in objects:
 bpy.ops.object.select_all(action='DESELECT')
 for o in objects: o.select_set(True)
 bpy.context.view_layer.objects.active=objects[0]
-export_path=OUT+'/nacre-leviathan-v2.glb'
-bpy.ops.export_scene.gltf(filepath=export_path,export_format='GLB',use_selection=True,export_skins=False,export_animations=False,export_apply=True,export_yup=True,export_vertex_color='MATERIAL',export_all_vertex_colors=False)
+export_path=OUT+'/nacre-leviathan-v2.glb.gz'
+export_glb(filepath=export_path,export_format='GLB',use_selection=True,export_skins=False,export_animations=False,export_apply=True,export_yup=True,export_vertex_color='MATERIAL',export_all_vertex_colors=False)
 triangles=sum(sum(len(p.vertices)-2 for p in o.data.polygons) for o in objects)
 report={'lengthMetres':280,'conservativeRadius':24,'artRevision':12,'vertexColorMeshes':3,'materialVariation':'GLTF COLOR_0 organic growth edges, broad head mottling, muted belly gradient; exported scalar PBR roughness','materials':len(objects),'triangles':triangles,'textureCount':0,'vertexCount':sum(len(o.data.vertices) for o in objects),'blenderVersion':bpy.app.version_string,'runtimeAxis':'GLTF +X head-to-tail, +Y dorsal, +Z starboard','glbBytes':os.path.getsize(export_path)}
 with open(ART+'/model-manifest-v2.json','w') as f: json.dump(report,f,indent=2)

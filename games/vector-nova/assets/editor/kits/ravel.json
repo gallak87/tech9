@@ -1,26 +1,26 @@
 {
   "cutter": {
-    "file": "anchor-fleet.glb",
+    "file": "anchor-fleet.glb.gz",
     "node": "anchor_cutter",
     "proxy": "exact"
   },
   "carrier": {
-    "file": "anchor-fleet.glb",
+    "file": "anchor-fleet.glb.gz",
     "node": "loom_carrier",
     "proxy": "none"
   },
   "spindle": {
-    "file": "anchor-fleet.glb",
+    "file": "anchor-fleet.glb.gz",
     "node": "tension_spindle",
     "proxy": "none"
   },
   "gallery": {
-    "file": "tension-gallery.glb",
+    "file": "tension-gallery.glb.gz",
     "node": "tension_gallery_segment",
     "proxy": "exact"
   },
   "crown": {
-    "file": "tension-gallery.glb",
+    "file": "tension-gallery.glb.gz",
     "node": "sail_load_crown",
     "proxy": "exact"
   }

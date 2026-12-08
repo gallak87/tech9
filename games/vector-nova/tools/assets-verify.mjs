@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { resolve, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 import { readPreviewManifest } from './menu-catalog.mjs';
 import { musicTracks } from '../src/audio/tracks.js';
 
@@ -80,9 +81,10 @@ for (const file of runtime) {
     `canonical ownership: ${path}`,
   );
   assert.ok(listed.has(path), `unindexed or obsolete runtime export: ${path}`);
-  const data = await readFile(file);
-  bytes += data.byteLength;
-  if (path.endsWith('.glb')) {
+  const packed = await readFile(file);
+  bytes += packed.byteLength;
+  if (path.endsWith('.glb') || path.endsWith('.glb.gz')) {
+    const data = path.endsWith('.gz') ? gunzipSync(packed) : packed;
     assert.equal(data.readUInt32LE(0), 0x46546c67, `${path}: GLB header`);
     assert.equal(data.readUInt32LE(8), data.length, `${path}: complete GLB`);
     const json = JSON.parse(

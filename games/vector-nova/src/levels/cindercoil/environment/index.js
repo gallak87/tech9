@@ -1,6 +1,6 @@
 import { assetURL } from '../../../assets/url.js';
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../../assets/level-model.js';
 import {
   createRouteClearance,
   groundFrame,
@@ -20,7 +20,9 @@ import {
   seededRandom,
 } from './geometry.js';
 
-const ASSET = assetURL('assets/levels/cindercoil/cindercoil-hero-kit-v7.glb');
+const ASSET = assetURL(
+  'assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz',
+);
 const UP = new T.Vector3(0, 1, 0);
 
 function instantiateModule(template, placements, name) {
@@ -605,9 +607,7 @@ export function createCindercoilEnvironment({
     (typeof document !== 'undefined' && typeof location !== 'undefined')
   ) {
     ready = Promise.resolve()
-      .then(() =>
-        (loadAsset ?? ((url) => new GLTFLoader().loadAsync(url)))(ASSET),
-      )
+      .then(() => (loadAsset ?? loadLevelModel)(ASSET))
       .then(async (gltf) => {
         accept(gltf);
         if (

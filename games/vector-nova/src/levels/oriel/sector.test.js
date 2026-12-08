@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { Matrix3, MeshStandardMaterial, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -9,7 +10,8 @@ import { createOrielTrack } from './track/model.js';
 import { createGardenSector } from './environment/garden-sector.js';
 import manifest from '../../../assets/levels/oriel/blender/garden-sector/manifest.json' with { type: 'json' };
 const source = (path) => new URL(`../../../${path}`, import.meta.url);
-const bytes = await readFile(source(manifest.export.path));
+const packed = await readFile(source(manifest.export.path));
+const bytes = gunzipSync(packed);
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const parse = () =>
   new GLTFLoader().parseAsync(
@@ -32,7 +34,7 @@ function watch(scene) {
 }
 test('Oriel contour gardens match route, legacy terrain and actual export provenance', async () => {
   assert.equal(manifest.geometryVersion, createOrielTrack().geometryVersion);
-  assert.equal(hash(bytes), manifest.export.sha256);
+  assert.equal(hash(packed), manifest.export.sha256);
   assert.equal(
     hash(
       await readFile(

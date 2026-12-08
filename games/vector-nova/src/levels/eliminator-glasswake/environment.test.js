@@ -1,6 +1,6 @@
+import { readModelFile } from '../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createGlasswakeEliminatorTrack } from './track/model.js';
@@ -13,10 +13,10 @@ import {
 test('Fracture geology is founded and clears the complete supported racing/camera corridor', async () => {
   const scenes = await Promise.all(
     [
-      'glasswake/glasswake-environment-v5.glb',
-      'eliminator-glasswake/fault-massif.glb',
+      'glasswake/glasswake-environment-v5.glb.gz',
+      'eliminator-glasswake/fault-massif.glb.gz',
     ].map(async (file) => {
-      const data = await fs.readFile(
+      const data = await readModelFile(
         new URL(`../../../public/assets/levels/${file}`, import.meta.url),
       );
       return (

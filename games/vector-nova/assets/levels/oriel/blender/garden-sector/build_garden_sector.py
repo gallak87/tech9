@@ -15,11 +15,15 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import numpy as np
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+from level_models import export_glb
+
 HERE = Path(__file__).resolve().parent
 APP = HERE.parents[4]
 GROUND = HERE.parent / 'ground/height-field.json'
 GUIDES = HERE / 'route-guides.json'
-EXPORT = APP / 'public/assets/levels/oriel/oriel-garden-sector.glb'
+EXPORT = APP / 'public/assets/levels/oriel/oriel-garden-sector.glb.gz'
 field = json.loads(GROUND.read_text())
 guides = json.loads(GUIDES.read_text())
 route = np.array([g['position'] for g in guides['points']])
@@ -439,7 +443,7 @@ for mi, mat in enumerate(materials):
 bpy.ops.object.select_all(action='DESELECT')
 for obj in merged:
     obj.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(EXPORT), export_format='GLB', use_selection=True,
+export_glb(filepath=str(EXPORT), export_format='GLB', use_selection=True,
     export_yup=True, export_animations=False, export_cameras=False, export_lights=False)
 triangles = sum(len(p.vertices) - 2 for obj in merged for p in obj.data.polygons)
 manifest = {

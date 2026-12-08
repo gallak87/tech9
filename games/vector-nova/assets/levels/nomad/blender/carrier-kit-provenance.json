@@ -3,7 +3,7 @@
   "generator": "Original Blender mesh authoring, with editable component source retained before runtime consolidation.",
   "source": "build_nomad_carrier.py",
   "blend": "nomad-carrier-kit.blend",
-  "runtimeAsset": "public/assets/levels/nomad/carrier-kit.glb",
+  "runtimeAsset": "public/assets/levels/nomad/carrier-kit.glb.gz",
   "coordinates": "Metres; glTF +Y up, +Z bow, wheel axle +X; carrier root at nominal ground centre.",
   "rights": "Project-authored original meshes and scalar PBR materials. No third-party models, maps or baked lighting.",
   "reference": "Original Nomad Procession generated scene supplied in the task; source reference and exact prompt registered separately by the level owner.",
@@ -517,9 +517,9 @@
     ]
   },
   "hashes": {
-    "build_nomad_carrier.py": "46f0271a56815636ee589d22fc4a0876896fa35dc30e75b03b2a2a5f51e71788",
+    "build_nomad_carrier.py": "b0d30f9389d6075fc008001b64d6992f6f5d3974b5ec4a48bf2383b05cb29264",
     "nomad-carrier-kit.blend": "b5af6f69e5da4427e7119941fb0f5a57d3db47a35bccf45e61c8895afce5a8c5",
-    "carrier-kit.glb": "1f17fd62f7421808dd7c3daa19633d268d8f555644e167e1c5ac55df47c85182",
+    "carrier-kit.glb.gz": "95c70443d50834ea53dd41022236825f0662a5158314a0439a5ecf5996a76ded",
     "carrier-collision.json": "550021843249dcda8199c0727a058c80a59dbefe68d79cd77315484dc4281204"
   }
 }

@@ -28,7 +28,7 @@
         "z": [-22, 22]
       },
       "placement": "Align local +Z with route tangent; local +Y with route up.",
-      "file": "/assets/levels/zephyr/cathedral-facade.glb",
+      "file": "/assets/levels/zephyr/cathedral-facade.glb.gz",
       "root": "cathedral-facade",
       "bounds": {
         "min": [-117.0, -68.0, -22.406],
@@ -36,7 +36,7 @@
       },
       "triangles": 151572,
       "meshCount": 8,
-      "bytes": 14241960
+      "bytes": 2777391
     },
     {
       "purpose": "Reusable rib-vaulted nave bay with clerestories and dark real roof",
@@ -47,7 +47,7 @@
         "z": [-36, 36]
       },
       "placement": "Use overlapping bays in gentle curves; road wall ride remains inside broad clear envelope.",
-      "file": "/assets/levels/zephyr/nave-bay.glb",
+      "file": "/assets/levels/zephyr/nave-bay.glb.gz",
       "root": "nave-bay",
       "bounds": {
         "min": [-62.053, -17.36, -44.519],
@@ -55,7 +55,7 @@
       },
       "triangles": 160880,
       "meshCount": 9,
-      "bytes": 15431964
+      "bytes": 3134590
     },
     {
       "purpose": "Open floating chapel with two true portals, nave and transepts",
@@ -65,7 +65,7 @@
         "y": [-18, 45],
         "z": [-75, 75]
       },
-      "file": "/assets/levels/zephyr/chapel.glb",
+      "file": "/assets/levels/zephyr/chapel.glb.gz",
       "root": "chapel",
       "bounds": {
         "min": [-91.0, -28.0, -78.502],
@@ -73,13 +73,13 @@
       },
       "triangles": 201416,
       "meshCount": 9,
-      "bytes": 19031168
+      "bytes": 3534874
     },
     {
       "purpose": "Stratified floating island with eroded undersides, terraces and suspension roots",
       "anchor": "terrace center [0,0,0]; choose road-relative vertical offset explicitly",
       "placement": "Keep terrace safely below road; nonuniform scaling acceptable within 0.7..1.5.",
-      "file": "/assets/levels/zephyr/island-grand.glb",
+      "file": "/assets/levels/zephyr/island-grand.glb.gz",
       "root": "island-grand",
       "bounds": {
         "min": [-168.666, -226.294, -138.187],
@@ -87,13 +87,13 @@
       },
       "triangles": 58758,
       "meshCount": 7,
-      "bytes": 2388108
+      "bytes": 1292098
     },
     {
       "purpose": "Stratified floating island with eroded undersides, terraces and suspension roots",
       "anchor": "terrace center [0,0,0]; choose road-relative vertical offset explicitly",
       "placement": "Keep terrace safely below road; nonuniform scaling acceptable within 0.7..1.5.",
-      "file": "/assets/levels/zephyr/island-terrace.glb",
+      "file": "/assets/levels/zephyr/island-terrace.glb.gz",
       "root": "island-terrace",
       "bounds": {
         "min": [-120.346, -107.682, -79.017],
@@ -101,13 +101,13 @@
       },
       "triangles": 33416,
       "meshCount": 7,
-      "bytes": 1473772
+      "bytes": 703250
     },
     {
       "purpose": "Stratified floating island with eroded undersides, terraces and suspension roots",
       "anchor": "terrace center [0,0,0]; choose road-relative vertical offset explicitly",
       "placement": "Keep terrace safely below road; nonuniform scaling acceptable within 0.7..1.5.",
-      "file": "/assets/levels/zephyr/island-shard.glb",
+      "file": "/assets/levels/zephyr/island-shard.glb.gz",
       "root": "island-shard",
       "bounds": {
         "min": [-60.073, -142.129, -43.328],
@@ -115,13 +115,13 @@
       },
       "triangles": 36808,
       "meshCount": 7,
-      "bytes": 1395372
+      "bytes": 814113
     },
     {
       "purpose": "Massive falling belfry, open bell chamber, weathered copper spire",
       "anchor": "base pivot [0,0,0] for whole-object tilt/fall",
       "placement": "Animate group around origin; attach a separate flowing-water asset to source ledge.",
-      "file": "/assets/levels/zephyr/falling-tower.glb",
+      "file": "/assets/levels/zephyr/falling-tower.glb.gz",
       "root": "falling-tower",
       "bounds": {
         "min": [-28.5, 0.0, -28.5],
@@ -129,7 +129,7 @@
       },
       "triangles": 35648,
       "meshCount": 5,
-      "bytes": 3148936
+      "bytes": 622231
     },
     {
       "purpose": "Carved reservoir, spill lip and full-height piers attached to a receiving island",
@@ -139,7 +139,7 @@
         "y": [-90, -27],
         "z": [-30, 12]
       },
-      "file": "/assets/levels/zephyr/aqueduct-source.glb",
+      "file": "/assets/levels/zephyr/aqueduct-source.glb.gz",
       "root": "aqueduct-source",
       "bounds": {
         "min": [-62.5, -148.0, -28.0],
@@ -147,14 +147,14 @@
       },
       "triangles": 22368,
       "meshCount": 7,
-      "bytes": 1906936
+      "bytes": 356776
     },
     {
       "purpose": "Hero modeled waterfall with closed layered volume, grooves and irregular long strands",
       "anchor": "source lip centered [0,0,0], flow down -Y; wide face in XY",
       "deformation": "Optional level shader may bend by normalized -Y/370; preserve source lip and phase by simulation time.",
       "materials": "water, water_silver, water_shadow, water_foam are separate merged mesh roles",
-      "file": "/assets/levels/zephyr/waterfall.glb",
+      "file": "/assets/levels/zephyr/waterfall.glb.gz",
       "root": "waterfall",
       "bounds": {
         "min": [-52.721, -360.694, -16.223],
@@ -162,13 +162,13 @@
       },
       "triangles": 36252,
       "meshCount": 4,
-      "bytes": 660228
+      "bytes": 468045
     },
     {
       "purpose": "Readable traversable water curtain, layered thin central veil with deep outer lobes and long foam ropes",
       "anchor": "source at y=0; place source 45\u201360 m above road; road crossing local z=0",
       "collision": "Visual only; actual wet-zone response belongs to level runtime/presentation.",
-      "file": "/assets/levels/zephyr/waterfall-curtain.glb",
+      "file": "/assets/levels/zephyr/waterfall-curtain.glb.gz",
       "root": "waterfall-curtain",
       "bounds": {
         "min": [-53.231, -253.0, -9.451],
@@ -176,12 +176,12 @@
       },
       "triangles": 36484,
       "meshCount": 4,
-      "bytes": 662748
+      "bytes": 473384
     },
     {
       "purpose": "Slender eroded Cloudspire needle with separated buttress fins and bronze suspension collars",
       "anchor": "spire base at origin; vertical along +Y",
-      "file": "/assets/levels/zephyr/cloudspire-needle.glb",
+      "file": "/assets/levels/zephyr/cloudspire-needle.glb.gz",
       "root": "cloudspire-needle",
       "bounds": {
         "min": [-51.829, -4.5, -57.209],
@@ -189,7 +189,7 @@
       },
       "triangles": 147750,
       "meshCount": 8,
-      "bytes": 14453432
+      "bytes": 3048468
     },
     {
       "purpose": "Monumental broken stone halo in XY plane with five fractured runs, carved lips and bronze tethers",
@@ -198,7 +198,7 @@
         "circleRadius": 103
       },
       "placement": "Rotate full group to frame a road vista or off-axis world composition.",
-      "file": "/assets/levels/zephyr/broken-halo.glb",
+      "file": "/assets/levels/zephyr/broken-halo.glb.gz",
       "root": "broken-halo",
       "bounds": {
         "min": [-132.534, -133.0, -13.1],
@@ -206,12 +206,12 @@
       },
       "triangles": 30808,
       "meshCount": 4,
-      "bytes": 2589256
+      "bytes": 605013
     },
     {
       "purpose": "Deep asymmetric abbey district with roofed wings, occupied galleries, courtyard arcade and rooted buttresses",
       "anchor": "terrace at y=0; whole district remains outside racing envelope",
-      "file": "/assets/levels/zephyr/abbey-quarter.glb",
+      "file": "/assets/levels/zephyr/abbey-quarter.glb.gz",
       "root": "abbey-quarter",
       "bounds": {
         "min": [-74.377, -21.0, -82.5],
@@ -219,7 +219,7 @@
       },
       "triangles": 93234,
       "meshCount": 6,
-      "bytes": 8459172
+      "bytes": 1452344
     }
   ],
   "totalExportBytes": 85843052,

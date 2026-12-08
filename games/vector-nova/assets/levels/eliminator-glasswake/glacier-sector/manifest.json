@@ -4,16 +4,16 @@
   "stage": "Retained crown-only layered glacier sector with broad fault planes and an embedded cleaved mineral",
   "source": {
     "file": "assets/levels/eliminator-glasswake/glacier-sector/build_glacier_sector.py",
-    "sha256": "9825f8fbec0b118aa5ef19080ebd73106f542055ecc42d8f383a0ee23316de04"
+    "sha256": "d6eed26fc4dd9fd15b2f0a589c2bcfa193dc1ce4fd1ae76b5a99f378645c43b8"
   },
   "blend": {
     "file": "assets/levels/eliminator-glasswake/glacier-sector/glacier-sector.blend",
     "sha256": "c6a7333fe14b89f86fe93b4cd4ef84a9ca31846a3e39a313a351225ee02326f8"
   },
   "runtimeAsset": {
-    "file": "public/assets/levels/eliminator-glasswake/glacier-sector.glb",
-    "sha256": "e26218220bbfa33c872ed7902b99ed2e64b9d6ea6979ad63413db9cb7427f130",
-    "bytes": 726888
+    "file": "public/assets/levels/eliminator-glasswake/glacier-sector.glb.gz",
+    "sha256": "7b73febc59213baa44117f213a732d366ccef248d90e43f02e542b8e5121602d",
+    "bytes": 312143
   },
   "guide": {
     "rebuildHelper": "assets/levels/eliminator-glasswake/export-sector-guides.mjs",
@@ -41,12 +41,12 @@
         "sha256": "56cd338ec8a1e8970274a5a13179e9ebbed229f28dc35f8cfe0c9d86ce54a0de"
       },
       {
-        "file": "public/assets/levels/glasswake/glasswake-environment-v5.glb",
-        "sha256": "6a11c2ddc97ccd0560ab28aba3003884e5c8cfb9450bdee6411c97cd0be91cf6"
+        "file": "public/assets/levels/glasswake/glasswake-environment-v5.glb.gz",
+        "sha256": "ff50021b700c76ef62d65ee65f519197b11d562c387d1d20387ffeedf18e6256"
       },
       {
-        "file": "public/assets/levels/eliminator-glasswake/fault-massif.glb",
-        "sha256": "30822eb68c4e3f63dcf690eb92ebf97667291ceb3a1f67eb87207e9728513013"
+        "file": "public/assets/levels/eliminator-glasswake/fault-massif.glb.gz",
+        "sha256": "8678021bb50fbdbac2b4d1e3bc8336be081541f510fdf34501ff778a4ba64735"
       },
       {
         "file": "assets/levels/eliminator-glasswake/authoring-views.json",
@@ -114,8 +114,8 @@
     "editorMeshesExported": 0
   },
   "derivation": {
-    "canonicalAsset": "public/assets/levels/glasswake/glasswake-environment-v5.glb",
-    "canonicalAssetSha256": "6a11c2ddc97ccd0560ab28aba3003884e5c8cfb9450bdee6411c97cd0be91cf6",
+    "canonicalAsset": "public/assets/levels/glasswake/glasswake-environment-v5.glb.gz",
+    "canonicalAssetSha256": "ff50021b700c76ef62d65ee65f519197b11d562c387d1d20387ffeedf18e6256",
     "root": "dark_inclusion",
     "selectedMaterial": "Trapped meteoric inclusion",
     "selectedPrimitiveIndices": [0],

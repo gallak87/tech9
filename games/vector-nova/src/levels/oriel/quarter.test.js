@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { Raycaster, Texture, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -51,7 +52,8 @@ for (const [name, manifest, createQuarter, folder, getReservation] of [
     getShoreQuarterReservation,
   ],
 ]) {
-  const bytes = await readFile(source(manifest.export.path));
+  const packed = await readFile(source(manifest.export.path));
+  const bytes = gunzipSync(packed);
   const parse = () =>
     new GLTFLoader().parseAsync(
       bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
@@ -59,7 +61,7 @@ for (const [name, manifest, createQuarter, folder, getReservation] of [
     );
   test(`Oriel ${name} quarter matches its editable route, terrain and exported asset`, async () => {
     assert.equal(manifest.geometryVersion, createOrielTrack().geometryVersion);
-    assert.equal(hash(bytes), manifest.export.sha256);
+    assert.equal(hash(packed), manifest.export.sha256);
     const guides = await readFile(
       source(`assets/levels/oriel/blender/${folder}/road-guides.json`),
     );

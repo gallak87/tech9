@@ -32,37 +32,37 @@
   },
   "assets": [
     {
-      "file": "arrival-beacon.glb",
+      "file": "arrival-beacon.glb.gz",
       "boundsMetres": {
         "min": [-5.0, -14.0, -5.800000190734863],
         "max": [5.0, 70.0, 5.800000190734863]
       },
       "triangles": 7264,
       "materialDraws": 4,
-      "bytes": 642840,
-      "sha256": "63feca6bf00871b7a31660d2d84320fa48f2376e72eb5243b63c9ad0336d540c"
+      "bytes": 111113,
+      "sha256": "bf382f8510501b019893ce0c0182eb132f49ccbb6f77bd90d316056b1dc2b691"
     },
     {
-      "file": "terrace-saddle.glb",
+      "file": "terrace-saddle.glb.gz",
       "boundsMetres": {
         "min": [-30.971538543701172, -27.696252822875977, -6.0],
         "max": [30.971538543701172, -2.0, 6.0]
       },
       "triangles": 3880,
       "materialDraws": 3,
-      "bytes": 350084,
-      "sha256": "b7972cd6f73d398cb2a195b9fb29fc399a4b2f3042598512b07ada702d6e4424"
+      "bytes": 58347,
+      "sha256": "15593495979b6c54b1848134ebde34706c133277b8276daa0b1e848cbc143e3f"
     },
     {
-      "file": "veil-spill-lip.glb",
+      "file": "veil-spill-lip.glb.gz",
       "boundsMetres": {
         "min": [-56.0, 0.0, -28.0],
         "max": [56.0, 10.0, 1.0]
       },
       "triangles": 2872,
       "materialDraws": 3,
-      "bytes": 223356,
-      "sha256": "5f1cc3fe0f6e0d872a293560ba296d525fea8e24bce56460c5afaeb49566621a"
+      "bytes": 31977,
+      "sha256": "8708f7ce725e4f4a196ab584f8eaf1a32d329b416f3c0781f734fea88a89294b"
     }
   ]
 }

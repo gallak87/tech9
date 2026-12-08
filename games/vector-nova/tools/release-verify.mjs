@@ -276,7 +276,7 @@ async function check(
         '/src/frontend/completion-run.js',
         '/src/renderer/index.js',
         '/assets/levels/shatterline/shatterline-sky-v1.png',
-        '/assets/levels/shatterline/receiver-command.glb',
+        '/assets/levels/shatterline/receiver-command.glb.gz',
       ])
         assert.ok(
           [...requests].some((path) => path.endsWith(source)),

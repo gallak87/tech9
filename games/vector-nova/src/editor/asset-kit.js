@@ -1,24 +1,7 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel as loadEditorStaticAsset } from '../assets/level-model.js';
 
-export async function loadEditorStaticAsset(url) {
-  // Sniff compressed exports rather than relying on the host's MIME/encoding
-  // headers; several project-owned city kits intentionally ship as .glb.gz.
-  if (!url.endsWith('.gz')) return new GLTFLoader().loadAsync(url);
-  const response = await fetch(url);
-  if (!response.ok) throw new Error('Editor asset could not load: ' + url);
-  let bytes = new Uint8Array(await response.arrayBuffer());
-  if (bytes[0] === 0x1f && bytes[1] === 0x8b) {
-    const stream = new Blob([bytes])
-      .stream()
-      .pipeThrough(new DecompressionStream('gzip'));
-    bytes = new Uint8Array(await new Response(stream).arrayBuffer());
-  }
-  return new GLTFLoader().parseAsync(
-    bytes.buffer,
-    url.slice(0, url.lastIndexOf('/') + 1),
-  );
-}
+export { loadEditorStaticAsset };
 const defaultLoadAsset = loadEditorStaticAsset;
 const defaultLoadTexture = (url) => new T.TextureLoader().loadAsync(url);
 const canceled = () =>

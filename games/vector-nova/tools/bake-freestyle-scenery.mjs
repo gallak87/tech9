@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFile, writeFile, rename, rm } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
+import { gunzipSync } from 'node:zlib';
+import { collisionKitContent } from './freestyle-scenery-geometry.mjs';
 import {
   launchVerificationBrowser,
   collectPageErrors,
@@ -63,7 +65,8 @@ try {
       const sourcePaths = new Set();
       page.on('response', (response) => {
         const path = new URL(response.url()).pathname;
-        if (/^\/assets\/levels\/.*\.glb$/.test(path)) sourcePaths.add(path);
+        if (/^\/assets\/levels\/.*\.glb(?:\.gz)?$/.test(path))
+          sourcePaths.add(path);
       });
       console.log(`${id}: loading current environment`);
       await page.goto(
@@ -157,13 +160,15 @@ try {
       const sources = [];
       const assets = [...sourcePaths].sort();
       assert.ok(assets.length, `${id}: source GLBs are recorded`);
-      for (const path of assets)
+      for (const path of assets) {
+        const bytes = await readFile(resolve(root, `public${path}`));
         sources.push({
           file: `public${path}`,
           sha256: createHash('sha256')
-            .update(await readFile(resolve(root, `public${path}`)))
+            .update(path.endsWith('.gz') ? gunzipSync(bytes) : bytes)
             .digest('hex'),
         });
+      }
       const kit = {
         version: 1,
         course: id,
@@ -180,7 +185,7 @@ try {
         instances,
       };
       kit.fingerprint = createHash('sha256')
-        .update(JSON.stringify(kit))
+        .update(JSON.stringify(collisionKitContent(kit)))
         .digest('hex');
       const output = resolve(root, `src/levels/${id}/landing-solids.json`);
       const temporary = `${output}.tmp`;

@@ -3,7 +3,7 @@
   "generator": "Original connected Blender assembly, retained as editable formed components and evaluated once for both GLB and native collision.",
   "source": "build_receiver_crown.py",
   "blend": "receiver-crown.blend",
-  "runtimeAsset": "public/assets/levels/nomad/receiver-crown.glb",
+  "runtimeAsset": "public/assets/levels/nomad/receiver-crown.glb.gz",
   "collision": "receiver-crown-collision.json",
   "coordinates": "+Y up, +Z bow, metres; attach root unchanged to nomad-passing-deck with its existing scale, static pitch and translation.",
   "rights": "Project-authored geometry and exact existing Nomad material aliases; no external models, textures or baked lighting.",
@@ -107,9 +107,9 @@
     "Nomad / oxide freight enamel"
   ],
   "hashes": {
-    "build_receiver_crown.py": "a9bb291c39913e0d84553ed1e2bb7a0dc98301a22c11872c4189babb08c61383",
+    "build_receiver_crown.py": "575c638f970ae9f240f45416e960a363b3a199a8afcc07528da021ed250a75ef",
     "receiver-crown.blend": "92b04fa739b2cde52cfacfb5f256911aa08d07a1ca1c2972699746097be9c7cd",
-    "receiver-crown.glb": "a06cfcf0744a1365e5e8ee42fc63b55d57560d630c1dfae7a9b3f23c033228aa",
+    "receiver-crown.glb.gz": "3ace8d0aea0c44f1f52a7235670566522b3f86db7542dbc73bf6087894ad9e1f",
     "receiver-crown-collision.json": "9720ce2ad77457cafc419ea31bc1bccb88e262d01b9c71013f1ecc99b8d635ed",
     "carrier-collision.json": "550021843249dcda8199c0727a058c80a59dbefe68d79cd77315484dc4281204",
     "route-support-guides.json": "4a258ab9a3ad6092d5a5b2b0cbc9df33fef412254ca5e9fb6e9077683a09d353"

@@ -3,7 +3,7 @@ import {
   replaceShaderAll,
 } from '../../renderer/shader-patch.js';
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../assets/level-model.js';
 import { beamTransform } from '../../track/geometry.js';
 import { collectRoadSurfaces } from '../../pickups/device-mount.js';
 import { assetURL } from '../../assets/url.js';
@@ -28,7 +28,7 @@ export function createNomadEnvironment({
   road = null,
   prototypeOnly = false,
   settings = {},
-  loadAsset = (url) => new GLTFLoader().loadAsync(url),
+  loadAsset = loadLevelModel,
 }) {
   const group = new T.Group();
   group.name = 'Nomad / the salt procession';
@@ -149,13 +149,13 @@ export function createNomadEnvironment({
   const modelsReady = shape
     ? Promise.resolve()
     : Promise.all([
-        ownedLoad('assets/levels/nomad/carrier-kit.glb'),
-        ownedLoad('assets/levels/nomad/route-supports.glb'),
-        ownedLoad('assets/levels/nomad/receiver-crown.glb'),
-        ownedLoad('assets/levels/nomad/interior-freight.glb'),
-        ownedLoad('assets/levels/nomad/companion-armour.glb'),
-        ownedLoad('assets/levels/nomad/saltwind-gallery.glb'),
-        ownedLoad('assets/levels/nomad/wallride-service.glb'),
+        ownedLoad('assets/levels/nomad/carrier-kit.glb.gz'),
+        ownedLoad('assets/levels/nomad/route-supports.glb.gz'),
+        ownedLoad('assets/levels/nomad/receiver-crown.glb.gz'),
+        ownedLoad('assets/levels/nomad/interior-freight.glb.gz'),
+        ownedLoad('assets/levels/nomad/companion-armour.glb.gz'),
+        ownedLoad('assets/levels/nomad/saltwind-gallery.glb.gz'),
+        ownedLoad('assets/levels/nomad/wallride-service.glb.gz'),
       ])
         .then(
           ([

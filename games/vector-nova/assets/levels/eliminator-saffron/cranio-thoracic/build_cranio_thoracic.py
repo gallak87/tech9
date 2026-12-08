@@ -9,13 +9,16 @@ import bpy, bmesh
 from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from level_models import export_glb
+
 HERE=Path(__file__).resolve().parent
 GAME=HERE.parents[3]
 parser=argparse.ArgumentParser(description='Rebuild the original retained world-frame Ossuary anatomy from an explicit temporary guide.')
 parser.add_argument('--guide',type=Path,required=True,help='Absolute or relative path produced by export-authoring-guides.mjs; never shipped.')
 args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--'in sys.argv else [])
 GUIDE=args.guide.expanduser().resolve()
-OUT=GAME/'public/assets/levels/eliminator-saffron/cranio-thoracic.glb'
+OUT=GAME/'public/assets/levels/eliminator-saffron/cranio-thoracic.glb.gz'
 BLEND=HERE/'cranio-thoracic.blend'
 G=json.loads(GUIDE.read_text())
 F=G['track']['frames']; DIST=[f['s']for f in F]
@@ -412,7 +415,7 @@ bpy.ops.wm.save_as_mainfile(filepath=str(BLEND))
 bpy.ops.object.select_all(action='DESELECT');root.select_set(True)
 for o in export_objects:o.select_set(True)
 bpy.context.view_layer.objects.active=geometry[0]
-bpy.ops.export_scene.gltf(filepath=str(OUT),export_format='GLB',use_selection=True,export_yup=True,export_apply=True,export_extras=True,export_vertex_color='ACTIVE',export_animations=False,export_cameras=False,export_lights=False)
+export_glb(filepath=str(OUT),export_format='GLB',use_selection=True,export_yup=True,export_apply=True,export_extras=True,export_vertex_color='ACTIVE',export_animations=False,export_cameras=False,export_lights=False)
 sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
 # Reproducible final-export proof: retain actual accessor indices rather than
 # confusing a guide query point with new geometry attachment/ground contact.

@@ -1,13 +1,13 @@
+import { readModelFile } from '../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createGlasswakeEliminatorTrack } from './track/model.js';
 import { createGlasswakePlacementPlan, COMET_FLOOR } from './scenery.js';
 
 async function load(file) {
-  const data = await fs.readFile(
+  const data = await readModelFile(
     new URL(`../../../public/assets/levels/${file}`, import.meta.url),
   );
   return (
@@ -37,9 +37,9 @@ function inside(group, point) {
 
 test('the replacement crown sector preserves native placement, exact route clearance and founded exported feet', async () => {
   const scenes = await Promise.all([
-    load('glasswake/glasswake-environment-v5.glb'),
-    load('eliminator-glasswake/fault-massif.glb'),
-    load('eliminator-glasswake/glacier-sector.glb'),
+    load('glasswake/glasswake-environment-v5.glb.gz'),
+    load('eliminator-glasswake/fault-massif.glb.gz'),
+    load('eliminator-glasswake/glacier-sector.glb.gz'),
   ]);
   const geometries = new Set(),
     materials = new Set();

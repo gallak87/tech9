@@ -17,11 +17,15 @@ import bmesh
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+from level_models import export_glb
+
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parents[4]
 HULL = HERE.parent / 'carrier-collision.json'
 BLEND = HERE / 'wallride-service.blend'
-OUT = GAME / 'public/assets/levels/nomad/wallride-service.glb'
+OUT = GAME / 'public/assets/levels/nomad/wallride-service.glb.gz'
 CONTACTS = HERE / 'wallride-service-collision.json'
 NAME = 'nomad_wallride_service'
 
@@ -323,7 +327,7 @@ export.select_set(True)
 for obj in export.children_recursive:
     obj.select_set(True)
 OUT.parent.mkdir(parents=True, exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(OUT), export_format='GLB', use_selection=True,
+export_glb(filepath=str(OUT), export_format='GLB', use_selection=True,
     export_apply=True, export_extras=True, export_yup=True, export_cameras=False,
     export_lights=False, export_animations=False)
 raw = OUT.read_bytes()

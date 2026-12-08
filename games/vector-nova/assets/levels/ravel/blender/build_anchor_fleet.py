@@ -14,9 +14,12 @@ import bpy
 import bmesh
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from level_models import export_glb
+
 ASSET = Path(__file__).resolve().parent
 GAME = ASSET.parents[3]
-OUT = GAME / 'public/assets/levels/ravel/anchor-fleet.glb'
+OUT = GAME / 'public/assets/levels/ravel/anchor-fleet.glb.gz'
 BLEND = ASSET / 'ravel-anchor-fleet.blend'
 TEMP = GAME / '.experiments/ravel-anchor-fleet'
 args = argparse.ArgumentParser()
@@ -452,7 +455,7 @@ for obj in export_roots:
     obj.select_set(True)
     for child in obj.children_recursive: child.select_set(True)
 OUT.parent.mkdir(parents=True,exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(OUT),export_format='GLB',use_selection=True,export_apply=True,export_extras=True,export_cameras=False,export_lights=False,export_animations=False,export_materials='EXPORT',export_yup=True)
+export_glb(filepath=str(OUT),export_format='GLB',use_selection=True,export_apply=True,export_extras=True,export_cameras=False,export_lights=False,export_animations=False,export_materials='EXPORT',export_yup=True)
 
 # Optional cheap review still. Final acceptance uses the actual exported GLB in game.
 if args.render:
@@ -484,7 +487,7 @@ records={
     'stage':args.stage,'coordinates':'Metres, +Z forward, +Y up, +X starboard in glTF',
     'rights':'Project-authored meshes and scalar PBR materials; project-owned generated concepts used only as visual references. No external artwork or models.',
     'source':'build_anchor_fleet.py','blend':'ravel-anchor-fleet.blend',
-    'runtimeAsset':'public/assets/levels/ravel/anchor-fleet.glb',
+    'runtimeAsset':'public/assets/levels/ravel/anchor-fleet.glb.gz',
     'referenceImages':[{'file':str((reference/name).relative_to(GAME)), 'sha256':hashlib.sha256((reference/name).read_bytes()).hexdigest()} for name in ['ravel-anchor-narrows-concept.png','ravel-crown-fold-concept.png','sail-basin-selected-crop.png']],
     'prototypes':stats,'totalTriangles':sum(record['triangles'] for record in stats),
     'materials':[m.name for m in M.values()],

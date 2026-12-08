@@ -1,3 +1,4 @@
+import { readModelFile } from './level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -25,9 +26,9 @@ const track = createLevel3Track();
 const path = createLeviathanPath(track);
 const returnPath = createLeviathanReturnPath(track);
 async function loadModel() {
-  const bytes = await fs.readFile(
+  const bytes = await readModelFile(
     new URL(
-      '../public/assets/levels/nacre/leviathan/nacre-leviathan-v2.glb',
+      '../public/assets/levels/nacre/leviathan/nacre-leviathan-v2.glb.gz',
       import.meta.url,
     ),
   );

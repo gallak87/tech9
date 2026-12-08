@@ -1,6 +1,7 @@
 """Extract two CC0 MeadowGrass prototypes and resample maps with Pillow."""
 
 from io import BytesIO
+import gzip
 import json
 import struct
 import sys
@@ -11,7 +12,7 @@ from PIL import Image
 
 game = Path(__file__).resolve().parents[3]
 source = game.parent.parent / 'worldkit/modules/landscape/assets/runtime/forest-kit.glb'
-output = game / 'public/assets/levels/oriel/workshop-meadow-grass.glb'
+output = game / 'public/assets/levels/oriel/workshop-meadow-grass.glb.gz'
 data = source.read_bytes()
 magic, version, _, json_size, json_kind = struct.unpack_from('<IIIII', data)
 assert (magic, version, json_kind) == (0x46546C67, 2, 0x4E4F534A)
@@ -125,7 +126,7 @@ glb = (struct.pack('<III', 0x46546C67, 2, 28 + len(encoded) + len(binary))
        + struct.pack('<II', len(binary), 0x004E4942) + binary)
 
 if '--check' in sys.argv:
-    assert output.read_bytes() == glb, 'Oriel ground cover GLB needs regeneration'
+    assert gzip.decompress(output.read_bytes()) == glb, 'Oriel ground cover GLB needs regeneration'
 else:
-    output.write_bytes(glb)
+    output.write_bytes(gzip.compress(glb, compresslevel=6, mtime=0))
 print(f'{output.name}: {len(glb)} bytes')

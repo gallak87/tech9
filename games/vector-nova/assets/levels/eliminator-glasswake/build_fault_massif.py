@@ -18,12 +18,16 @@ import bpy
 from mathutils import Vector
 from mathutils.geometry import tessellate_polygon
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from level_models import export_glb, read_glb
+
 ASSET = Path(__file__).resolve().parent
 GAME = ASSET.parents[2]
-OUT = GAME / 'public/assets/levels/eliminator-glasswake/fault-massif.glb'
+OUT = GAME / 'public/assets/levels/eliminator-glasswake/fault-massif.glb.gz'
 BLEND = ASSET / 'fault-massif.blend'
 MANIFEST = ASSET / 'fault-massif-manifest.json'
-CANONICAL = GAME / 'public/assets/levels/glasswake/glasswake-environment-v5.glb'
+CANONICAL = GAME / 'public/assets/levels/glasswake/glasswake-environment-v5.glb.gz'
 ROLE_NAMES = [
     'Pale fractured wind-polished ice',
     'Blue compact ice planes',
@@ -102,7 +106,7 @@ source['prototype'] = 'fracture_massif'
 
 # Reuse exact owned canonical scalar colours/material names without importing
 # or mutating any closed source mesh, material object, texture or runtime.
-raw = CANONICAL.read_bytes()
+raw = read_glb(CANONICAL)
 length = struct.unpack_from('<I', raw, 12)[0]
 canonical = json.loads(raw[20:20 + length])
 recipes = {item['name']: item.get('pbrMetallicRoughness', {}) for item in canonical['materials']}
@@ -319,7 +323,7 @@ bpy.ops.object.select_all(action='DESELECT')
 export.select_set(True)
 copy.select_set(True)
 bpy.context.view_layer.objects.active = copy
-bpy.ops.export_scene.gltf(
+export_glb(
     filepath=str(OUT), export_format='GLB', use_selection=True,
     export_apply=True, export_extras=True, export_yup=True,
     export_animations=False, export_cameras=False, export_lights=False,
@@ -329,7 +333,7 @@ bpy.ops.export_scene.gltf(
 
 def exported_opening_reference(path):
     """Measure the actual new cobalt/exterior rim after glTF material splits."""
-    data = path.read_bytes()
+    data = read_glb(path)
     length = struct.unpack_from('<I', data, 12)[0]
     document = json.loads(data[20:20 + length])
     binary = memoryview(data)[20 + length + 8:]

@@ -1,14 +1,14 @@
+import { readModelFile } from './level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { consolidateIceParts } from '../src/levels/glasswake/environment/consolidate.js';
 
 test('batching the authored ice preserves every triangle, bounds, colour and differentiated response; special parts stay separate', async () => {
-  const bytes = await readFile(
+  const bytes = await readModelFile(
     new URL(
-      '../public/assets/levels/glasswake/glasswake-environment-v5.glb',
+      '../public/assets/levels/glasswake/glasswake-environment-v5.glb.gz',
       import.meta.url,
     ),
   );

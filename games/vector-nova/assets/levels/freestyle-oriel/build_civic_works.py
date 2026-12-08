@@ -15,9 +15,13 @@ import math
 from pathlib import Path
 from mathutils import Vector
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from level_models import export_glb
+
 HERE = Path(__file__).resolve().parent
 APP = HERE.parents[2]
-EXPORT = APP / 'public/assets/levels/freestyle-oriel/sunvault-civic-works.glb'
+EXPORT = APP / 'public/assets/levels/freestyle-oriel/sunvault-civic-works.glb.gz'
 BLEND = HERE / 'sunvault-civic-works.blend'
 HERE.mkdir(parents=True, exist_ok=True)
 EXPORT.parent.mkdir(parents=True, exist_ok=True)
@@ -337,7 +341,7 @@ for root in runtime_roots:
     for child in root.children_recursive: child.select_set(True)
 bpy.context.view_layer.objects.active=runtime_roots[0]
 bpy.ops.wm.save_as_mainfile(filepath=str(BLEND))
-bpy.ops.export_scene.gltf(filepath=str(EXPORT),export_format='GLB',use_selection=True,
+export_glb(filepath=str(EXPORT),export_format='GLB',use_selection=True,
                           export_yup=True,export_apply=True,export_materials='EXPORT',
                           export_normals=True,export_texcoords=True,export_cameras=False,
                           export_lights=False,export_animations=False)
@@ -382,7 +386,7 @@ manifest={
     'title':'Sunvault / original founded civic construction kit',
     'coordinates':'glTF metres; +Y up, +X lateral, +Z forward; identity prototype roots',
     'source':'build_civic_works.py','blend':BLEND.name,
-    'runtimeAsset':'public/assets/levels/freestyle-oriel/sunvault-civic-works.glb',
+    'runtimeAsset':'public/assets/levels/freestyle-oriel/sunvault-civic-works.glb.gz',
     'rights':'Original project-authored Blender geometry and scalar PBR materials; no third-party assets or baked lighting.',
     'reference':'../oriel/reference/oriel-original.png',
     'referencePrompt':'../oriel/reference/original-prompt.txt',

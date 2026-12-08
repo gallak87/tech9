@@ -63,7 +63,7 @@ test('Zephyr failed stone load releases every fulfilled mesh; failed mesh releas
     const texture = new T.Texture();
     texture.addEventListener('dispose', () => releasedTexture++);
     const loadAsset = async (url) => {
-      if (failure === 'mesh' && url.endsWith('chapel.glb'))
+      if (failure === 'mesh' && url.endsWith('chapel.glb.gz'))
         throw new Error('missing mesh');
       const geometry = new T.BoxGeometry(),
         material = new T.MeshStandardMaterial();

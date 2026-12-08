@@ -1,18 +1,16 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../../assets/level-model.js';
 import { assetURL } from '../../../assets/url.js';
 import manifest from '../../../../assets/levels/oriel/blender/civic-kit-manifest.json' with { type: 'json' };
 
 export const ORIEL_CIVIC_KIT_URL = assetURL(
-  'assets/levels/oriel/oriel-civic-kit.glb',
+  'assets/levels/oriel/oriel-civic-kit.glb.gz',
 );
 
 /** The source kit owns all geometry and materials. Instances may borrow these
  * parts until dispose; each geometry has its full prototype transform baked in.
  */
-export async function createCivicKit({
-  loadAsset = (url) => new GLTFLoader().loadAsync(url),
-} = {}) {
+export async function createCivicKit({ loadAsset = loadLevelModel } = {}) {
   const { scene } = await loadAsset(ORIEL_CIVIC_KIT_URL);
   scene.updateMatrixWorld(true);
   const prototypes = {};

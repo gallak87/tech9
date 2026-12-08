@@ -3,7 +3,7 @@
   "generator": "Original fitted Blender assembly with three unequal returned armor fields, true shallow service wells, cooling shutters and one recessed transmission-access door.",
   "source": "build_wallride_service.py",
   "blend": "wallride-service.blend",
-  "runtimeAsset": "public/assets/levels/nomad/wallride-service.glb",
+  "runtimeAsset": "public/assets/levels/nomad/wallride-service.glb.gz",
   "coordinates": "Metres; +Y up, +Z bow. Attach nomad_wallride_service unchanged as an identity child of carrier index 3, nomad-portside-dive.",
   "rights": "Project-authored geometry and exact existing Nomad scalar PBR aliases; no external models, images or baked lighting.",
   "reference": "../../reference/nomad-procession-original.png",
@@ -531,9 +531,9 @@
     }
   ],
   "hashes": {
-    "build_wallride_service.py": "bf9d15001d8bf94443b1d29261e54b45ad3c1518449af9aec1ddf822488c879e",
+    "build_wallride_service.py": "5cf3202fd64d3da9f97b5e90484f22b6d080859bc59989c63d1a4b02da4fd772",
     "wallride-service.blend": "603b2a258f334a9ebf23334d32462e5f96e70d9bca963f34e4f2a56d11379f66",
-    "wallride-service.glb": "6a4af2ffdc5acda657bb92640f3ddc84f3e702d73cb8f60b5c854c203c0a25d4",
+    "wallride-service.glb.gz": "da1d17c8effe618c08bc0004c124cede263e66d1856a5c461db862bfa0e45c3e",
     "wallride-service-collision.json": "006035238a439df9c2bf6938c9ea99e6938773c3b3d7c5a81d7ae9d0ac81ece8",
     "carrier-collision.json": "550021843249dcda8199c0727a058c80a59dbefe68d79cd77315484dc4281204"
   }

@@ -16,11 +16,15 @@ import struct
 import bmesh
 import bpy
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from level_models import read_glb
+
 SOURCE = Path(__file__).resolve().parent
 GAME = SOURCE.parents[2]
 BLEND = SOURCE / 'glacier-kit.blend'
 OUTPUT = GAME / 'public/assets/editor/glasswake/glacier-kit.glb'
-CANONICAL = GAME / 'public/assets/levels/glasswake/glasswake-environment-v5.glb'
+CANONICAL = GAME / 'public/assets/levels/glasswake/glasswake-environment-v5.glb.gz'
 
 PALE, BLUE, DEEP, FROST, FRESH = (
     'Pale fractured wind-polished ice',
@@ -227,7 +231,7 @@ def main():
     collection = bpy.data.collections.new('Glasswake editor / cliff modules')
     bpy.context.scene.collection.children.link(collection)
 
-    canonical = CANONICAL.read_bytes()
+    canonical = read_glb(CANONICAL)
     length = struct.unpack_from('<I', canonical, 12)[0]
     recipes = {material['name']: material.get('pbrMetallicRoughness', {})
                for material in json.loads(canonical[20:20 + length])['materials']}

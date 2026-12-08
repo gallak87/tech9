@@ -1,6 +1,6 @@
 {
   "pavilion": {
-    "url": "assets/levels/oriel/oriel-civic-kit.glb",
+    "url": "assets/levels/oriel/oriel-civic-kit.glb.gz",
     "bounds": [
       [-22.5, 0, -12.5],
       [22.5, 20.150002, 12.5]
@@ -19,10 +19,10 @@
     },
     "visualTriangles": 2236,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "8d8aab200e8a62a4c88a182f62cb37c74c8aface84cd535f38ed8df5a2afc760"
+    "sourceHash": "b00960931c0f7158cd3d75cbe1fd7d9c75f37d87c2fa4865d01fd160b625da7b"
   },
   "tower": {
-    "url": "assets/levels/oriel/oriel-civic-kit.glb",
+    "url": "assets/levels/oriel/oriel-civic-kit.glb.gz",
     "bounds": [
       [-9, 0, -9],
       [9, 75, 9]
@@ -41,10 +41,10 @@
     },
     "visualTriangles": 728,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "8d8aab200e8a62a4c88a182f62cb37c74c8aface84cd535f38ed8df5a2afc760"
+    "sourceHash": "b00960931c0f7158cd3d75cbe1fd7d9c75f37d87c2fa4865d01fd160b625da7b"
   },
   "gardencourtfar": {
-    "url": "assets/levels/oriel/oriel-civic-kit.glb",
+    "url": "assets/levels/oriel/oriel-civic-kit.glb.gz",
     "bounds": [
       [-50.5, 0, -40.400002],
       [50.5, 40, 40]
@@ -63,10 +63,10 @@
     },
     "visualTriangles": 1286,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "8d8aab200e8a62a4c88a182f62cb37c74c8aface84cd535f38ed8df5a2afc760"
+    "sourceHash": "b00960931c0f7158cd3d75cbe1fd7d9c75f37d87c2fa4865d01fd160b625da7b"
   },
   "waterfrontfar": {
-    "url": "assets/levels/oriel/oriel-civic-kit.glb",
+    "url": "assets/levels/oriel/oriel-civic-kit.glb.gz",
     "bounds": [
       [-75, 0, -35],
       [75, 75, 35]
@@ -85,10 +85,10 @@
     },
     "visualTriangles": 2034,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "8d8aab200e8a62a4c88a182f62cb37c74c8aface84cd535f38ed8df5a2afc760"
+    "sourceHash": "b00960931c0f7158cd3d75cbe1fd7d9c75f37d87c2fa4865d01fd160b625da7b"
   },
   "sunbracket": {
-    "url": "assets/levels/oriel/oriel-civic-kit.glb",
+    "url": "assets/levels/oriel/oriel-civic-kit.glb.gz",
     "bounds": [
       [-24, 0, -7],
       [24, 75.5, 7]
@@ -107,6 +107,6 @@
     },
     "visualTriangles": 248,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "8d8aab200e8a62a4c88a182f62cb37c74c8aface84cd535f38ed8df5a2afc760"
+    "sourceHash": "b00960931c0f7158cd3d75cbe1fd7d9c75f37d87c2fa4865d01fd160b625da7b"
   }
 }

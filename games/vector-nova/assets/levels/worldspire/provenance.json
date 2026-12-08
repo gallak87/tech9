@@ -45,8 +45,8 @@
     "routeExport": "export-route.mjs",
     "routeSource": "route-source.json",
     "collisionSource": "collision-kit.json",
-    "runtime": "public/assets/levels/worldspire/worldspire-environment.glb",
-    "runtimeSha256": "611c3d3fa59d3147b1d1e75d7371a02c44533450b7fa54e6ea4acfa7b09562ad",
+    "runtime": "public/assets/levels/worldspire/worldspire-environment.glb.gz",
+    "runtimeSha256": "bb4e4e8a226d68eddbb0316425c45dae19645bcb7b10be2375673fc97292261b",
     "routeRevision": "worldspire-sprint-v5",
     "routeSha256": "047fa195124a66ae143bcdffefa61803bdb6801e8348f7a16d96e759227aedc6",
     "collisionSha256": "44c8f256890f01dbf92d68ee75a55a65838e4a0fd458b872eceefb760f187aff",
@@ -64,7 +64,7 @@
     "geometryDigest": "5a5d97014713d291"
   },
   "runtimeAssets": [
-    "public/assets/levels/worldspire/worldspire-environment.glb",
+    "public/assets/levels/worldspire/worldspire-environment.glb.gz",
     "public/assets/levels/worldspire/mineral-v2.png",
     "public/assets/levels/worldspire/fractured-obsidian-v1.png",
     "public/assets/levels/worldspire/sky-v1.png"

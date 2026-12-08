@@ -17,11 +17,15 @@ import bpy
 import bmesh
 from mathutils import Vector
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+from level_models import export_glb
+
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parents[4]
 GUIDES = HERE / 'salt-ground-guides.json'
 BLEND = HERE / 'salt-escarpments.blend'
-OUT = GAME / 'public/assets/levels/nomad/salt-escarpments.glb'
+OUT = GAME / 'public/assets/levels/nomad/salt-escarpments.glb.gz'
 CONTACTS = HERE / 'salt-escarpments-collision.json'
 
 bpy.context.preferences.filepaths.save_version = 0
@@ -326,7 +330,7 @@ for parent in export_roots:
     for obj in parent.children_recursive:
         obj.select_set(True)
 OUT.parent.mkdir(parents=True, exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(OUT), export_format='GLB', use_selection=True,
+export_glb(filepath=str(OUT), export_format='GLB', use_selection=True,
     export_apply=True, export_extras=True, export_yup=True, export_cameras=False,
     export_lights=False, export_animations=False)
 raw = OUT.read_bytes()

@@ -15,6 +15,9 @@ from collections import defaultdict
 from pathlib import Path
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from level_models import export_glb
+
 ROOT = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 SOURCE = ROOT / "assets/levels/launchworks"
 PUBLIC = ROOT / "public/assets/levels/launchworks"
@@ -158,14 +161,14 @@ class Assembly:
         bpy.ops.object.select_all(action="DESELECT")
         for obj in self.objects:
             obj.select_set(True)
-        path = PUBLIC / f"{self.name}.glb"
-        bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True,
+        path = PUBLIC / f"{self.name}.glb.gz"
+        export_glb(filepath=str(path), export_format="GLB", use_selection=True,
                                   export_yup=True, export_materials="EXPORT", export_cameras=False,
                                   export_lights=False, export_animations=False, export_vertex_color="ACTIVE")
         game_points = [(v.co.x, v.co.z, -v.co.y) for obj in self.objects for v in obj.data.vertices]
         bounds = {"min": [min(p[i] for p in game_points) for i in range(3)],
                   "max": [max(p[i] for p in game_points) for i in range(3)]}
-        return {"file": f"{self.name}.glb", "boundsMetres": bounds,
+        return {"file": f"{self.name}.glb.gz", "boundsMetres": bounds,
                 "triangles": sum(len(obj.data.polygons) for obj in self.objects),
                 "materialDraws": len(self.objects), "bytes": path.stat().st_size,
                 "sha256": hashlib.sha256(path.read_bytes()).hexdigest()}

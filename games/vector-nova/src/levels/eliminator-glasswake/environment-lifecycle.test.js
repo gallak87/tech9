@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mockLevelModelFetch } from '../../../tools/level-model-files.mjs';
 import { createGlasswakeEliminatorTrack } from './track/model.js';
 import { createGlasswakeEliminatorEnvironment } from './environment.js';
 
@@ -24,27 +24,23 @@ test('a failed massif observes all settled acquisitions and releases every succe
         setTimeout(() => resolve(owned(new T.Texture())), 8);
       }),
   );
-  t.mock.method(
-    GLTFLoader.prototype,
-    'loadAsync',
-    (url) =>
-      new Promise((resolve, reject) => {
-        if (String(url).includes('fault-massif'))
-          setTimeout(() => reject(new Error('Massif fixture failure')), 0);
-        else
-          setTimeout(() => {
-            const scene = new T.Group();
-            scene.add(
-              new T.Mesh(
-                owned(new T.BoxGeometry()),
-                owned(new T.MeshStandardMaterial()),
-              ),
-            );
-            scenes.push(scene);
-            resolve({ scene });
-          }, 20);
-      }),
-  );
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    if (String(url).includes('fault-massif'))
+      throw new Error('Massif fixture failure');
+    return new Response('fixture');
+  });
+  t.mock.method(GLTFLoader.prototype, 'parseAsync', async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const scene = new T.Group();
+    scene.add(
+      new T.Mesh(
+        owned(new T.BoxGeometry()),
+        owned(new T.MeshStandardMaterial()),
+      ),
+    );
+    scenes.push(scene);
+    return { scene };
+  });
   await assert.rejects(
     createGlasswakeEliminatorEnvironment({}),
     /Massif fixture failure/,
@@ -68,15 +64,10 @@ test('private ice owners dispose once and restore the borrowed road finish and b
   t.mock.method(T.TextureLoader.prototype, 'loadAsync', async () =>
     owned(new T.Texture()),
   );
-  t.mock.method(GLTFLoader.prototype, 'loadAsync', async (url) => {
-    const relative = String(url).split('assets/levels/')[1];
-    const bytes = await fs.readFile(
-      new URL(`../../../public/assets/levels/${relative}`, import.meta.url),
-    );
-    const result = await new GLTFLoader().parseAsync(
-      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-      '',
-    );
+  mockLevelModelFetch(t);
+  const parse = GLTFLoader.prototype.parseAsync;
+  t.mock.method(GLTFLoader.prototype, 'parseAsync', async function (...args) {
+    const result = await parse.apply(this, args);
     result.scene.traverse((object) => {
       if (!object.isMesh) return;
       owned(object.geometry);

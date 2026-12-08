@@ -1,6 +1,6 @@
+import { readModelFile } from './level-model-files.mjs';
 import assert from 'node:assert/strict';
 import { before, after, test } from 'node:test';
-import { readFile } from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import createLevel from '../src/levels/nomad/index.js';
@@ -36,7 +36,7 @@ let bounds,
 const ray = new T.Raycaster();
 const settings = { quality: 'high', reducedMotion: true };
 async function model(path) {
-  const bytes = await readFile(
+  const bytes = await readModelFile(
     new URL(`../public/assets/${path}`, import.meta.url),
   );
   return loader.parseAsync(

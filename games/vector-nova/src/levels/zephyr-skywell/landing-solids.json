@@ -11,71 +11,71 @@
   "triangleCount": 267820,
   "sources": [
     {
-      "file": "public/assets/levels/launchworks/arrival-beacon.glb",
+      "file": "public/assets/levels/launchworks/arrival-beacon.glb.gz",
       "sha256": "63feca6bf00871b7a31660d2d84320fa48f2376e72eb5243b63c9ad0336d540c"
     },
     {
-      "file": "public/assets/levels/launchworks/garden-terrace-grand.glb",
+      "file": "public/assets/levels/launchworks/garden-terrace-grand.glb.gz",
       "sha256": "a89c9a23981f645d1b0b2e1a0592fa6712df04ce72c0bc66526fdefbf8ebb41b"
     },
     {
-      "file": "public/assets/levels/launchworks/terrace-saddle.glb",
+      "file": "public/assets/levels/launchworks/terrace-saddle.glb.gz",
       "sha256": "b7972cd6f73d398cb2a195b9fb29fc399a4b2f3042598512b07ada702d6e4424"
     },
     {
-      "file": "public/assets/levels/launchworks/veil-spill-lip.glb",
+      "file": "public/assets/levels/launchworks/veil-spill-lip.glb.gz",
       "sha256": "5f1cc3fe0f6e0d872a293560ba296d525fea8e24bce56460c5afaeb49566621a"
     },
     {
-      "file": "public/assets/levels/zephyr/abbey-quarter.glb",
+      "file": "public/assets/levels/zephyr/abbey-quarter.glb.gz",
       "sha256": "9491b1151fa30559bf25611b7dcc361a85bc440f2f661882a557b3d714e3b72a"
     },
     {
-      "file": "public/assets/levels/zephyr/aqueduct-source.glb",
+      "file": "public/assets/levels/zephyr/aqueduct-source.glb.gz",
       "sha256": "5dbc02058036051d8952600c3f16f39f507ec66e97ce3e9e91be51410fa7605a"
     },
     {
-      "file": "public/assets/levels/zephyr/broken-halo.glb",
+      "file": "public/assets/levels/zephyr/broken-halo.glb.gz",
       "sha256": "c4997420d8f02e7cbd8a5802bb88963314d74efaabd85770978c3c6d2171417f"
     },
     {
-      "file": "public/assets/levels/zephyr/cathedral-facade.glb",
+      "file": "public/assets/levels/zephyr/cathedral-facade.glb.gz",
       "sha256": "ce0c751def68aedb33899aac650c4b33e85bd5228562bd71c815996dd78c87be"
     },
     {
-      "file": "public/assets/levels/zephyr/chapel.glb",
+      "file": "public/assets/levels/zephyr/chapel.glb.gz",
       "sha256": "d58304fdfa8f96613b842011e50c69eeb144b52a6df92d6791c9e699ab05a9ce"
     },
     {
-      "file": "public/assets/levels/zephyr/cloudspire-needle.glb",
+      "file": "public/assets/levels/zephyr/cloudspire-needle.glb.gz",
       "sha256": "475d396231d5e1b3953a60390134190a70a50f62cab56ac65c19b1d83d6fca51"
     },
     {
-      "file": "public/assets/levels/zephyr/falling-tower.glb",
+      "file": "public/assets/levels/zephyr/falling-tower.glb.gz",
       "sha256": "53cbf60e69c158859d2d75a0d91854697c9f37d38b75092cdc83c3c51f5f96a4"
     },
     {
-      "file": "public/assets/levels/zephyr/island-grand.glb",
+      "file": "public/assets/levels/zephyr/island-grand.glb.gz",
       "sha256": "ef372c08fbf4173f96d2e337372eaf6bd6736614ed3b6cbb05a438ae8df382ec"
     },
     {
-      "file": "public/assets/levels/zephyr/island-shard.glb",
+      "file": "public/assets/levels/zephyr/island-shard.glb.gz",
       "sha256": "c09960611b63a86008aeef1dc61b22916eafa7152582d43fc471cedd7cbce1bd"
     },
     {
-      "file": "public/assets/levels/zephyr/island-terrace.glb",
+      "file": "public/assets/levels/zephyr/island-terrace.glb.gz",
       "sha256": "2b9a4777e7dcf9c484f15c952a37182a95a423ffdcdb3355c7955bdac999928a"
     },
     {
-      "file": "public/assets/levels/zephyr/nave-bay.glb",
+      "file": "public/assets/levels/zephyr/nave-bay.glb.gz",
       "sha256": "fd9669a3295be86eeac23f0fb6975749c46c08269eafe8bfd969b0be0f034d80"
     },
     {
-      "file": "public/assets/levels/zephyr/waterfall-curtain.glb",
+      "file": "public/assets/levels/zephyr/waterfall-curtain.glb.gz",
       "sha256": "4d3c5d2bc7c105f54bfcda8670f8d66f66edba6b4629176b98fe40bbe8860d8e"
     },
     {
-      "file": "public/assets/levels/zephyr/waterfall.glb",
+      "file": "public/assets/levels/zephyr/waterfall.glb.gz",
       "sha256": "e0961330b8a572bd0f60a0235d066af8ebdb01c655fdf09e6539ae33754c3b17"
     }
   ],

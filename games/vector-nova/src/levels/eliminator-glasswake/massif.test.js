@@ -1,3 +1,4 @@
+import { readModelFile } from '../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -8,7 +9,7 @@ import { createGlasswakePlacementPlan } from './scenery.js';
 import { createFractureMassifPlan } from './massif.js';
 
 async function load(path) {
-  const bytes = await fs.readFile(new URL(path, import.meta.url));
+  const bytes = await readModelFile(new URL(path, import.meta.url));
   return (
     await new GLTFLoader().parseAsync(
       bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
@@ -68,9 +69,11 @@ function footContacts(template, matrix, terrain) {
 test('three unequal fault sectors have real founded feet, joined geology and exact whole-course clearance', async () => {
   const scenes = await Promise.all([
     load(
-      '../../../public/assets/levels/glasswake/glasswake-environment-v5.glb',
+      '../../../public/assets/levels/glasswake/glasswake-environment-v5.glb.gz',
     ),
-    load('../../../public/assets/levels/eliminator-glasswake/fault-massif.glb'),
+    load(
+      '../../../public/assets/levels/eliminator-glasswake/fault-massif.glb.gz',
+    ),
   ]);
   const geometries = new Set(),
     materials = new Set();

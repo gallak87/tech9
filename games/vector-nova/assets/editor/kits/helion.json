@@ -1,21 +1,21 @@
 {
   "sunshield": {
-    "file": "thermal-observatory.glb",
+    "file": "thermal-observatory.glb.gz",
     "node": "Sunshield",
     "proxy": "exact"
   },
   "radiatorfan": {
-    "file": "thermal-observatory.glb",
+    "file": "thermal-observatory.glb.gz",
     "node": "RadiatorFan",
     "proxy": "exact"
   },
   "instrumenttower": {
-    "file": "thermal-observatory.glb",
+    "file": "thermal-observatory.glb.gz",
     "node": "InstrumentTower",
     "proxy": "exact"
   },
   "servicegantry": {
-    "file": "thermal-observatory.glb",
+    "file": "thermal-observatory.glb.gz",
     "node": "ServiceGantry",
     "proxy": "exact"
   }

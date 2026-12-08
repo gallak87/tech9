@@ -7,6 +7,9 @@ import bpy, bmesh, math, random, json, sys
 from pathlib import Path
 from collections import defaultdict
 from mathutils import Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from level_models import export_glb
 ROOT=Path(sys.argv[sys.argv.index('--')+1]).resolve()
 SOURCE=ROOT/'assets/levels/shatterline'; PUBLIC=ROOT/'public/assets/levels/shatterline'
 PUBLIC.mkdir(parents=True,exist_ok=True)
@@ -96,7 +99,7 @@ class Kit:
             mesh.color_attributes.active_color=attr
             obj.select_set(True);bounds.extend(vs);triangles+=len(mesh.polygons)
         self.root.select_set(True)
-        bpy.ops.export_scene.gltf(filepath=str(PUBLIC/(self.name+'.glb')),export_format='GLB',use_selection=True,export_yup=True,export_materials='EXPORT',export_cameras=False,export_lights=False,export_animations=False,export_vertex_color='ACTIVE')
+        export_glb(filepath=str(PUBLIC/(self.name+'.glb.gz')),export_format='GLB',use_selection=True,export_yup=True,export_materials='EXPORT',export_cameras=False,export_lights=False,export_animations=False,export_vertex_color='ACTIVE')
         MANIFEST[self.name]={'triangles':triangles,'bounds':{'min':[min(v[k] for v in bounds) for k in range(3)],'max':[max(v[k] for v in bounds) for k in range(3)]},'materials':list(self.data)}
         COLLIDERS[self.name]=self.colliders
 
@@ -569,5 +572,5 @@ bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE/'shatterline-environment.blend'))
 (SOURCE/'asset-manifest.json').write_text(json.dumps(MANIFEST,indent=2)+'\n')
 (SOURCE/'collision-kit.json').write_text(json.dumps(COLLIDERS,separators=(',',':'))+'\n')
-(SOURCE/'model-provenance.json').write_text(json.dumps({'author':'Codex original procedural Blender modeling','source':'build_assets.py','editable':'shatterline-environment.blend','runtime':'public/assets/levels/shatterline/*.glb','licence':'Project-owned original geometry; no third-party model inputs','reference':'reference/shatterline-scene-v1.png','assets':list(MANIFEST)},indent=2)+'\n')
+(SOURCE/'model-provenance.json').write_text(json.dumps({'author':'Codex original procedural Blender modeling','source':'build_assets.py','editable':'shatterline-environment.blend','runtime':'public/assets/levels/shatterline/*.glb.gz','licence':'Project-owned original geometry; no third-party model inputs','reference':'reference/shatterline-scene-v1.png','assets':list(MANIFEST)},indent=2)+'\n')
 print('SHATTERLINE COMPLETE',json.dumps(MANIFEST))

@@ -1,5 +1,5 @@
+import { readModelFile } from '../../../../tools/level-model-files.mjs';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -8,9 +8,9 @@ import { createHelionEnvironment } from './index.js';
 import { createHelionBackdrop } from '../backdrop/index.js';
 
 async function asset() {
-  const bytes = await readFile(
+  const bytes = await readModelFile(
     new URL(
-      '../../../../public/assets/levels/helion/thermal-observatory.glb',
+      '../../../../public/assets/levels/helion/thermal-observatory.glb.gz',
       import.meta.url,
     ),
   );

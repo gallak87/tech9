@@ -2,7 +2,7 @@
 
 The selected [scene drawing](reference/cindercoil-scene-v1.png) was generated with built-in `image_gen.imagegen` on 2026-09-29. Its [exact prompt](reference/prompt.txt) is preserved. The [selected ash sky](SKY_PROVENANCE.md) uses that original drawing as its reference. No external source artwork, textures or meshes were supplied for that initial scene.
 
-The current original Blender kit translates the drawing's fault layers, thick lava channels, cooling crust, hollow tower, roadside spill crater and ceramic launch supports into seeded CPU-authored geometry. [build_cindercoil_v7.py](build_cindercoil_v7.py) produces [cindercoil-hero-kit-v7.blend](cindercoil-hero-kit-v7.blend), [asset-manifest-v7.json](asset-manifest-v7.json) and `public/assets/levels/cindercoil/cindercoil-hero-kit-v7.glb` using Blender 5.1.1 background geometry/export. It uses no external mesh or texture inputs.
+The current original Blender kit translates the drawing's fault layers, thick lava channels, cooling crust, hollow tower, roadside spill crater and ceramic launch supports into seeded CPU-authored geometry. [build_cindercoil_v7.py](build_cindercoil_v7.py) produces [cindercoil-hero-kit-v7.blend](cindercoil-hero-kit-v7.blend), [asset-manifest-v7.json](asset-manifest-v7.json) and `public/assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz` using Blender 5.1.1 background geometry/export. It uses no external mesh or texture inputs.
 
 The modeled forms approximate the selected concept rather than photogrammetry or fluid simulation. The track owns the driving surface, real flight gap and collision rules; scenery remains outside its tested road/camera envelope.
 

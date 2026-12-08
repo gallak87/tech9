@@ -13,9 +13,12 @@ import bpy
 import bmesh
 from mathutils import Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from level_models import export_glb
+
 ASSET = Path(__file__).resolve().parent
 GAME = ASSET.parents[3]
-OUT = GAME / 'public/assets/levels/ravel/tension-gallery.glb'
+OUT = GAME / 'public/assets/levels/ravel/tension-gallery.glb.gz'
 BLEND = ASSET / 'ravel-tension-gallery.blend'
 TEMP = GAME / '.experiments/ravel-tension-gallery'
 parser = argparse.ArgumentParser()
@@ -345,7 +348,7 @@ for r in export_roots:
     for child in r.children_recursive:
         child.select_set(True)
 OUT.parent.mkdir(parents=True, exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(OUT), export_format='GLB', use_selection=True, export_apply=True, export_extras=True, export_cameras=False, export_lights=False, export_animations=False, export_materials='EXPORT', export_yup=True)
+export_glb(filepath=str(OUT), export_format='GLB', use_selection=True, export_apply=True, export_extras=True, export_cameras=False, export_lights=False, export_animations=False, export_materials='EXPORT', export_yup=True)
 
 if args.render:
     for source in SOURCES.values():
@@ -395,7 +398,7 @@ provenance = {
     'coordinates': 'Metres, +Y up, +Z forward; gallery segment longitudinal axis +X',
     'rights': 'Project-authored editable Blender meshes and scalar PBR materials; project-owned generated concepts used only as references. No external assets or textures.',
     'source': 'build_tension_gallery.py', 'blend': BLEND.name,
-    'runtimeAsset': 'public/assets/levels/ravel/tension-gallery.glb',
+    'runtimeAsset': 'public/assets/levels/ravel/tension-gallery.glb.gz',
     'referenceImages': [{'file': 'assets/levels/ravel/reference/' + name, 'sha256': sha(ASSET.parent / 'reference' / name)} for name in refs],
     'prototypes': stats,
     'totalTriangles': sum(s['triangles'] for s in stats),

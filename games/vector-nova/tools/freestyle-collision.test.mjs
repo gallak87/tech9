@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import skywell from '../src/levels/zephyr-skywell/index.js';
 import oriel from '../src/levels/freestyle-oriel/index.js';
@@ -9,6 +10,7 @@ import ravel from '../src/levels/freestyle-ravel/index.js';
 import { createVehicleState } from '../src/physics/index.js';
 import { withMagneticBoundaries } from '../src/physics/magnetic-boundaries.js';
 import { createTransferPilot } from './freestyle-pilot.mjs';
+import { collisionKitContent } from './freestyle-scenery-geometry.mjs';
 
 const DT = 1 / 120;
 const clone = (value) => JSON.parse(JSON.stringify(value));
@@ -82,17 +84,23 @@ for (const [id, factory] of [
       'receiver scenery stays within the bounded static collision budget',
     );
     assert.equal(
-      createHash('sha256').update(JSON.stringify(content)).digest('hex'),
+      createHash('sha256')
+        .update(JSON.stringify(collisionKitContent(content)))
+        .digest('hex'),
       fingerprint,
     );
-    for (const source of kit.sources)
+    for (const source of kit.sources) {
+      const bytes = await readFile(
+        new URL(`../${source.file}`, import.meta.url),
+      );
       assert.equal(
         createHash('sha256')
-          .update(await readFile(new URL(`../${source.file}`, import.meta.url)))
+          .update(source.file.endsWith('.gz') ? gunzipSync(bytes) : bytes)
           .digest('hex'),
         source.sha256,
         `current source: ${source.file}`,
       );
+    }
     const world = await level.createCollisionWorld({ track });
     const dynamics = await level.createDynamics({
       track,

@@ -24,7 +24,7 @@ test('demo contains two worlds and one player ship; shared materials do not ship
   for (const path of [
     'assets/ships/needle/needle.glb',
     'assets/menu/ships/needle.jpg',
-    'assets/levels/helion/thermal-observatory.glb',
+    'assets/levels/helion/thermal-observatory.glb.gz',
     'assets/levels/nightweir/nightweir-city.glb.gz',
     'assets/menu/orbital.webp',
     'assets/menu/previews.json',
@@ -102,19 +102,19 @@ test('the full policy includes all nine sequential mode courses and their runtim
 });
 test('mode courses retain their borrowed canonical biome exports without pulling the worlds into the demo', () => {
   for (const path of [
-    'assets/levels/launchworks/arrival-beacon.glb',
-    'assets/levels/launchworks/veil-spill-lip.glb',
-    'assets/levels/zephyr/cathedral-facade.glb',
+    'assets/levels/launchworks/arrival-beacon.glb.gz',
+    'assets/levels/launchworks/veil-spill-lip.glb.gz',
+    'assets/levels/zephyr/cathedral-facade.glb.gz',
     'assets/levels/zephyr/zephyr-limestone-v1.png',
-    'assets/levels/oriel/oriel-civic-kit.glb',
-    'assets/levels/ravel/anchor-fleet.glb',
-    'assets/levels/glasswake/glasswake-environment-v5.glb',
-    'assets/levels/saffron/leviathan-kit.glb',
-    'assets/levels/nomad/carrier-kit.glb',
+    'assets/levels/oriel/oriel-civic-kit.glb.gz',
+    'assets/levels/ravel/anchor-fleet.glb.gz',
+    'assets/levels/glasswake/glasswake-environment-v5.glb.gz',
+    'assets/levels/saffron/leviathan-kit.glb.gz',
+    'assets/levels/nomad/carrier-kit.glb.gz',
     'assets/levels/colossus/colossus-sky-v1.png',
     'assets/levels/nightweir/nightweir-city.glb.gz',
     'assets/levels/shatterline/limestone-v1.png',
-    'assets/levels/helion/thermal-observatory.glb',
+    'assets/levels/helion/thermal-observatory.glb.gz',
   ]) {
     assert.equal(includePublic(path, 'full'), true, path);
     assert.equal(includePublic(path, 'demo'), false, path);

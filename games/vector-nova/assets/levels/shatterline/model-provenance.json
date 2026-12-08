@@ -2,7 +2,7 @@
   "author": "Codex original procedural Blender modeling",
   "source": "build_assets.py",
   "editable": "shatterline-environment.blend",
-  "runtime": "public/assets/levels/shatterline/*.glb",
+  "runtime": "public/assets/levels/shatterline/*.glb.gz",
   "licence": "Project-owned original geometry; no third-party model inputs",
   "reference": "reference/shatterline-scene-v1.png",
   "assets": [

@@ -1572,8 +1572,8 @@
     }
   ],
   "export": {
-    "path": "public/assets/levels/oriel/oriel-garden-sector.glb",
-    "bytes": 886176,
-    "sha256": "2fefed73a46aa7e679a6e77d3e2f2310301e60bbcc15716523e84bb3d6d69aaf"
+    "path": "public/assets/levels/oriel/oriel-garden-sector.glb.gz",
+    "bytes": 250164,
+    "sha256": "7d3ea0c3745ec5b39bc55e921a597105f84904921642fc462bbc09f22a0348a3"
   }
 }

@@ -1,26 +1,26 @@
 {
   "pavilion": {
-    "file": "oriel-civic-kit.glb",
+    "file": "oriel-civic-kit.glb.gz",
     "node": "pavilion",
     "proxy": "exact"
   },
   "tower": {
-    "file": "oriel-civic-kit.glb",
+    "file": "oriel-civic-kit.glb.gz",
     "node": "tower",
     "proxy": "exact"
   },
   "gardencourtfar": {
-    "file": "oriel-civic-kit.glb",
+    "file": "oriel-civic-kit.glb.gz",
     "node": "gardenCourtFar",
     "proxy": "exact"
   },
   "waterfrontfar": {
-    "file": "oriel-civic-kit.glb",
+    "file": "oriel-civic-kit.glb.gz",
     "node": "waterfrontFar",
     "proxy": "exact"
   },
   "sunbracket": {
-    "file": "oriel-civic-kit.glb",
+    "file": "oriel-civic-kit.glb.gz",
     "node": "sunBracket",
     "proxy": "exact"
   }

@@ -1,17 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { seatSkywellStrata } from './strata.js';
 
 async function canonicalIsland(name) {
-  const data = await readFile(
+  const packed = await readFile(
     new URL(
-      `../../../public/assets/levels/zephyr/${name}.glb`,
+      `../../../public/assets/levels/zephyr/${name}.glb.gz`,
       import.meta.url,
     ),
   );
+  const data = gunzipSync(packed);
   return (
     await new GLTFLoader().parseAsync(
       data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),

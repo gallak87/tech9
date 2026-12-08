@@ -3,7 +3,7 @@
   "generator": "Original editable Blender profile extrusion with actual connected shelf risers, narrow geological interbeds and separately ground-seated sculpted brows with unequal drainage openings.",
   "source": "build_salt_escarpments.py",
   "blend": "salt-escarpments.blend",
-  "runtimeAsset": "public/assets/levels/nomad/salt-escarpments.glb",
+  "runtimeAsset": "public/assets/levels/nomad/salt-escarpments.glb.gz",
   "collision": "salt-escarpments-collision.json",
   "groundGuides": "salt-ground-guides.json",
   "geometryVersion": "nomad-convoy-salt-terraces-v6-eased-launch-approaches",
@@ -179,9 +179,9 @@
   },
   "totalTriangles": 118030,
   "hashes": {
-    "build_salt_escarpments.py": "50c56746867519703e699a7aef8b42919fbb09a0e4a8cb7a9f9987c9af41f7a2",
+    "build_salt_escarpments.py": "0eaed2b562edc303f49c79901a5b8a2e9f6d2c0ec4fb395ad2f414f24672208f",
     "salt-escarpments.blend": "cf66284b53415ec2b8cecef1b3a03c41cbd10a97dbd637d3a99199cdcce869bb",
-    "salt-escarpments.glb": "c92cf75b78bd8f80cdd157a63060aa6df4b907889e80bbb06f0e4deed673f413",
+    "salt-escarpments.glb.gz": "1a95630e5b17e528251cfd4533b82ea5e3259988dc59e2f903942e7eb8085bde",
     "salt-escarpments-collision.json": "78f8ec7e1c2c1a1669516b5218e3ceb2c427be04ed1b6efa7135801d0fa1d697",
     "salt-ground-guides.json": "c231c7e7ab6b368239748bd6416c3900c9575c3a083f96a55e2f50c7b914ab23"
   }

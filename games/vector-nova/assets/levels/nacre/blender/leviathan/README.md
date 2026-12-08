@@ -1,6 +1,6 @@
 # Nacre leviathan
 
-The game loads one original 280 m creature from `public/assets/levels/nacre/leviathan/nacre-leviathan-v2.glb`. [nacre-leviathan-v2.blend](nacre-leviathan-v2.blend) retains five editable mesh groups and a weighted 31-station armature; [build-model-v2.py](build-model-v2.py) rebuilds it in an isolated background Blender process. [concept-v1.json](concept-v1.json) records the original generated concept and exact prompt. No external model, texture or decoder is required.
+The game loads one original 280 m creature from `public/assets/levels/nacre/leviathan/nacre-leviathan-v2.glb.gz`. [nacre-leviathan-v2.blend](nacre-leviathan-v2.blend) retains five editable mesh groups and a weighted 31-station armature; [build-model-v2.py](build-model-v2.py) rebuilds it in an isolated background Blender process. [concept-v1.json](concept-v1.json) records the original generated concept and exact prompt. No external model, texture or decoder is required.
 
 Metres; GLTF +X points nose-to-tail, +Y dorsal and +Z starboard. Full bounds are approximately 281.596 × 27.597 × 29.832 m, including muzzle/fin tips. Maximum radial extent is 16.901 m; use 24 m as the conservative art envelope. Runtime uses native coordinates without additional length/thickness scaling. The low wedge head, closed seated crown and flowing closed fins share that envelope.
 

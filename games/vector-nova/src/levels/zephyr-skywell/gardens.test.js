@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Buffer } from 'node:buffer';
 import { readFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createSkywellGardens } from './gardens.js';
@@ -217,12 +218,13 @@ test('a failed canonical image load releases successful arrivals', async () => {
 });
 
 test('canonical Zephyr island geometry exposes real planting terraces', async () => {
-  const data = await readFile(
+  const packed = await readFile(
     new URL(
-      '../../../public/assets/levels/zephyr/island-grand.glb',
+      '../../../public/assets/levels/zephyr/island-grand.glb.gz',
       import.meta.url,
     ),
   );
+  const data = gunzipSync(packed);
   const gltf = await new GLTFLoader().parseAsync(
     data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),
     '',

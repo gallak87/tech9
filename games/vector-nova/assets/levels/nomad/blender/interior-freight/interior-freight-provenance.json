@@ -3,7 +3,7 @@
   "generator": "Original connected Blender component assembly; paired roof runways, formed crane bridges, bronze hoists, taut lifting stays and three reinforced oxide freight shells.",
   "source": "build_interior_freight.py",
   "blend": "interior-freight.blend",
-  "runtimeAsset": "public/assets/levels/nomad/interior-freight.glb",
+  "runtimeAsset": "public/assets/levels/nomad/interior-freight.glb.gz",
   "collision": "interior-freight-collision.json",
   "coordinates": "+Y up, +Z bow, metres; attach root unchanged to nomad-freight-cathedral with its existing scale, static pitch and translation.",
   "rights": "Project-authored geometry and exact existing Nomad material aliases; no external models, textures or baked lighting.",
@@ -144,9 +144,9 @@
     "Nomad / oxide freight enamel"
   ],
   "hashes": {
-    "build_interior_freight.py": "4219f54dfe22d159d5be372f5e323f657429315b4ac46d9cc77b091beb92c916",
+    "build_interior_freight.py": "7092b1ad8614a09e6ccb9fcebb1cf3d0a20880b87c68f390794ddbaa178b0b9a",
     "interior-freight.blend": "716a848178fc264ccfc9210265da933f8cbad8188ab1e8a01df7819324183145",
-    "interior-freight.glb": "07b511b06905a4ea924bdeddcaaf67f1d20215363fedaea19305e455fd526cad",
+    "interior-freight.glb.gz": "daad2889131eb116d04b0cce0ca67a07866edbc64eebbb1c12c6bae241d333db",
     "interior-freight-collision.json": "d34189433cea47897909d6f3b06209242f63f0eec6608f0e224bfc56c40b3888",
     "carrier-collision.json": "550021843249dcda8199c0727a058c80a59dbefe68d79cd77315484dc4281204"
   }

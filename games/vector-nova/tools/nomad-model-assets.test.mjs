@@ -1,3 +1,4 @@
+import { readModelFile } from './level-model-files.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -346,7 +347,7 @@ for (const [name, manifest] of assets)
     const { record, collision } = await verifiedRecord(
       resolve(blender, manifest),
     );
-    const bytes = await readFile(resolve(game, record.runtimeAsset));
+    const bytes = await readModelFile(resolve(game, record.runtimeAsset));
     const { scene } = await new GLTFLoader().parseAsync(
       bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
       '',

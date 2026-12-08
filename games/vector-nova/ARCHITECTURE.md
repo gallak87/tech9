@@ -458,6 +458,8 @@ The browser Vite config and Pages deploy retain their existing development entry
 
 `desktop/main.cjs` serves only packaged `dist` through the secure `vn-game://app` protocol, with CSP, sandbox, denied external access and a two-command isolated preload. Edition-specific application-data directories hold unchanged local game storage plus window preferences. `src/input/menu-gamepad.js` supplies shared browser/desktop controller navigation; driving input remains in `src/input/index.js` with pure presets, normalization and release guards in `src/input/gamepad.js`. The release has no test runtime switch; `tools/desktop/probe.cjs` is an external verifier excluded from every package. See [desktop handoff](docs/steam/desktop.md).
 
+Public level GLBs ship as lossless `.glb.gz` files. Blender exporters use `assets/level_models.py`, and `src/assets/level-model.js` provides the same decode path for Electron, the browser and Track Workshop. Courses with declared preload models prepare them through the race preloader's three download slots. Editor placement metadata records shipped asset hashes, while Freestyle collision fingerprints use decoded source hashes so storage changes preserve collision identity.
+
 ## Colossus machinery and surface devices
 
 Colossus owns a compact 9.46 km closed working-channel surface. Its steel triangles, sampled transverse profile, real rim and deliberate ejector openings agree. Lane curvature uses the local surface tangent derivative, including near the reversing wall-roll shoulders. Worldkit's industrial assemblies supply reusable factory bays, roller banks, drives, press frames, ejector housings and channel cassettes; the level owns placement and movement.

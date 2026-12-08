@@ -1,3 +1,4 @@
+import { readModelFile } from './level-model-files.mjs';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -26,7 +27,7 @@ const saltwind = JSON.parse(
 const anchors = record.prototypes
   .find((part) => part.name === 'nomad_carrier')
   .anchors.filter((anchor) => anchor.kind === 'wheel');
-const bytes = await readFile(
+const bytes = await readModelFile(
   new URL('../' + record.runtimeAsset, import.meta.url),
 );
 const loaded = await new GLTFLoader().parseAsync(

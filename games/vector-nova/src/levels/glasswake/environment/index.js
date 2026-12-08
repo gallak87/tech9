@@ -1,6 +1,6 @@
 import { assetURL } from '../../../assets/url.js';
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../../assets/level-model.js';
 import { CALVING_RULES, sampleCalvingState, sampleCaveBlend } from './event.js';
 import { finishIceMaterial } from './materials.js';
 import { consolidateIceParts } from './consolidate.js';
@@ -11,7 +11,7 @@ import { FIRST_SHELF_RULES, sampleFirstShelf } from './first-shelf.js';
 import { createOpeningAvalanche } from './opening-avalanche.js';
 
 const ASSET_URL = assetURL(
-  'assets/levels/glasswake/glasswake-environment-v5.glb',
+  'assets/levels/glasswake/glasswake-environment-v5.glb.gz',
 );
 const UP = new T.Vector3(0, 1, 0);
 const fract = (n) => n - Math.floor(n);
@@ -671,9 +671,7 @@ export function createGlasswakeEnvironment({
           iceTexture.anisotropy = 4;
           metrics.textures = 1;
         }
-        return (loadAsset ?? ((url) => new GLTFLoader().loadAsync(url)))(
-          ASSET_URL,
-        );
+        return (loadAsset ?? loadLevelModel)(ASSET_URL);
       })
       .then((gltf) => (gltf ? accept(gltf) : false))
       .catch((reason) => {

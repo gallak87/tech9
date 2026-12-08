@@ -19,9 +19,12 @@ import bpy
 import bmesh
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from level_models import export_glb
+
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parents[3]
-OUTPUT = GAME / 'public/assets/levels/nomad/carrier-kit.glb'
+OUTPUT = GAME / 'public/assets/levels/nomad/carrier-kit.glb.gz'
 BLEND = HERE / 'nomad-carrier-kit.blend'
 parser = argparse.ArgumentParser()
 parser.add_argument('--render', action='store_true')
@@ -31,7 +34,7 @@ RECORD_DIR = Path(args.candidate_dir).resolve() if args.candidate_dir else HERE
 if args.candidate_dir:
     assert RECORD_DIR.is_relative_to(GAME / '.experiments')
     RECORD_DIR.mkdir(parents=True, exist_ok=True)
-    OUTPUT = RECORD_DIR / 'carrier-kit.glb'
+    OUTPUT = RECORD_DIR / 'carrier-kit.glb.gz'
     BLEND = RECORD_DIR / 'nomad-carrier-kit.blend'
 COLLISION = RECORD_DIR / 'carrier-collision.json'
 WHEEL_RADIUS = 30
@@ -644,7 +647,7 @@ for prototype, source in ROOTS.items():
             indices.extend([offset + vertex for vertex in triangle.vertices])
         parts.append({'name': obj.name.split(' / ', 1)[-1], 'indexStart': first, 'indexCount': len(indices) - first})
     collision_prototypes.append({'name': prototype, 'positions': positions, 'indices': indices, 'parts': parts, 'triangles': len(indices) // 3})
-COLLISION.write_text(json.dumps({'version': 1, 'coordinates': '+Y up, +Z bow, metres, same local frames as carrier-kit.glb', 'source': 'Evaluated real substantial Blender members, identical to the corresponding GLB source geometry; small cosmetic fittings excluded.', 'prototypes': collision_prototypes}, separators=(',', ':')) + '\n')
+COLLISION.write_text(json.dumps({'version': 1, 'coordinates': '+Y up, +Z bow, metres, same local frames as carrier-kit.glb.gz', 'source': 'Evaluated real substantial Blender members, identical to the corresponding GLB source geometry; small cosmetic fittings excluded.', 'prototypes': collision_prototypes}, separators=(',', ':')) + '\n')
 
 # The .blend retains all manufacturing components and modifiers. Only the GLB
 # consolidation is joined, so Three can instance each material group efficiently.
@@ -700,7 +703,7 @@ for obj in exports:
     for child in obj.children_recursive:
         child.select_set(True)
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(OUTPUT), export_format='GLB', use_selection=True, export_apply=True, export_extras=True, export_cameras=False, export_lights=False, export_animations=False, export_yup=True)
+export_glb(filepath=str(OUTPUT), export_format='GLB', use_selection=True, export_apply=True, export_extras=True, export_cameras=False, export_lights=False, export_animations=False, export_yup=True)
 
 # glTF discards degenerate faces left by aggressive distance-only collapse.
 # Record the actual runtime index counts, retaining evaluated source counts

@@ -1,6 +1,6 @@
+import { readModelFile } from '../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createSaffronEliminatorTrack } from './track/model.js';
@@ -14,9 +14,9 @@ import {
 test('Ossuary dunes stay below both banked road edges and prop foundations are actually seated', async () => {
   const track = createSaffronEliminatorTrack(),
     dunes = createOssuaryDunes(track);
-  const bytes = await fs.readFile(
+  const bytes = await readModelFile(
     new URL(
-      '../../../public/assets/levels/saffron/leviathan-kit.glb',
+      '../../../public/assets/levels/saffron/leviathan-kit.glb.gz',
       import.meta.url,
     ),
   );
@@ -93,8 +93,8 @@ test('Ossuary dunes stay below both banked road edges and prop foundations are a
 
 test('Actual fitted fossil passage triangles preserve the complete racing/camera envelope', async () => {
   const scenes = await Promise.all(
-    ['saffron/leviathan-kit.glb'].map(async (file) => {
-      const data = await fs.readFile(
+    ['saffron/leviathan-kit.glb.gz'].map(async (file) => {
+      const data = await readModelFile(
         new URL(`../../../public/assets/levels/${file}`, import.meta.url),
       );
       return (

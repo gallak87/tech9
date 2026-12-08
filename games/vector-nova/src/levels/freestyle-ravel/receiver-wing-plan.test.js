@@ -1,6 +1,6 @@
+import { readModelFile } from '../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createRavelFreestyleTrack } from './track/model.js';
@@ -18,7 +18,7 @@ const PREFERENCES = [
 ];
 
 async function loadAsset(namespace, filename) {
-  const bytes = await fs.readFile(
+  const bytes = await readModelFile(
     new URL(
       `../../../public/assets/levels/${namespace}/${filename}`,
       import.meta.url,
@@ -185,9 +185,9 @@ function checkConnections(anchor, wing, roots) {
 
 test('all five receiver installations fit as complete, socketed positive graphs using the actual source GLBs', async (t) => {
   const scenes = await Promise.all([
-    loadAsset('freestyle-ravel', 'receiver-wing.glb'),
-    loadAsset('ravel', 'anchor-fleet.glb'),
-    loadAsset('ravel', 'tension-gallery.glb'),
+    loadAsset('freestyle-ravel', 'receiver-wing.glb.gz'),
+    loadAsset('ravel', 'anchor-fleet.glb.gz'),
+    loadAsset('ravel', 'tension-gallery.glb.gz'),
   ]);
   const roots = {
     wing: scenes[0].getObjectByName('receiver_foil_wing'),

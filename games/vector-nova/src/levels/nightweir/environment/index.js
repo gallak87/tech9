@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../../assets/level-model.js';
 import { assetURL } from '../../../assets/url.js';
 import { batchStaticWorld } from '../../../renderer/static-batches.js';
 import { createHelionCeramicMaps } from '../../helion/track/ceramic-maps.js';
@@ -18,27 +18,11 @@ import {
   finishNightweirSkyVisibility,
 } from './materials.js';
 import kit from '../../../../assets/levels/nightweir/water-kit.json' with { type: 'json' };
-async function loadCity(url) {
-  const response = await fetch(url);
-  if (!response.ok)
-    throw new Error('Nightweir city failed to load: ' + response.status);
-  // Servers may send Content-Encoding: gzip, which fetch already decodes.
-  // Sniff the payload so bare static-file hosting and HTTP decoding both work.
-  let bytes = await response.arrayBuffer();
-  const signature = new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength));
-  if (signature[0] === 0x1f && signature[1] === 0x8b) {
-    const stream = new Response(bytes).body.pipeThrough(
-      new DecompressionStream('gzip'),
-    );
-    bytes = await new Response(stream).arrayBuffer();
-  }
-  return new GLTFLoader().parseAsync(bytes, '');
-}
 export async function createNightweirEnvironment({
   track,
   view,
   shape = false,
-  loadAsset = loadCity,
+  loadAsset = loadLevelModel,
   loadTexture = (url) => new T.TextureLoader().loadAsync(url),
 }) {
   const group = new T.Group();

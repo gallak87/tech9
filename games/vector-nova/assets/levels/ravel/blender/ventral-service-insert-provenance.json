@@ -3,17 +3,17 @@
   "coordinates": "Metres,+Yup,+Zbow; identity relative to retained loom_carrier",
   "source": "build_ventral_service_insert.py",
   "blend": "ravel-ventral-service-insert.blend",
-  "runtimeAsset": "public/assets/levels/ravel/ventral-service-insert.glb",
+  "runtimeAsset": "public/assets/levels/ravel/ventral-service-insert.glb.gz",
   "attachmentPrototype": "loom_carrier",
   "attachmentMatrix": [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1],
   "design": "Unequal recessed ventral service bays, open load ribs, formed skid shoes, stepped central keel vaults and open nozzle mounting cuffs, seated over original undersides.",
   "originalAsset": {
-    "file": "public/assets/levels/ravel/anchor-fleet.glb",
-    "sha256": "6d7834a611cac29d1d87eb030521541e713b595077f802ebc467a87c2c644562"
+    "file": "public/assets/levels/ravel/anchor-fleet.glb.gz",
+    "sha256": "804fea066bc2c7b9dbff07ec710d035dd831482b2381dfe47fbacdab87f573dd"
   },
   "originalBuilder": {
     "file": "assets/levels/ravel/blender/build_anchor_fleet.py",
-    "sha256": "77fb5fae598292aa25cffa12a0d4685eb95796b7acd5231da2873dd0e081868b"
+    "sha256": "a6dd881a286ffe78d56a1018645ae9b2a25948a010b675ec1fb5a183d90cc366"
   },
   "racingReferences": [
     {
@@ -95,9 +95,9 @@
     "Interior / deep graphite"
   ],
   "hashes": {
-    "build_ventral_service_insert.py": "9c2327c1963e7edfdca0956ba3f03142939ec3344d2a9253b8d057bb624d8b27",
+    "build_ventral_service_insert.py": "9231bd62557dbba60096ade33c124c8a18861f1d900b384954b3b9f27471dc9e",
     "ravel-ventral-service-insert.blend": "378ed40fb0a27ab5f75b74df28daa1c6e8b483455128dcc63788db4f5c38e1b6",
-    "ventral-service-insert.glb": "504c4a0815556a0c94a81c31351a9a9540075c57e3ce0d7729d99fbf65c97dfa"
+    "ventral-service-insert.glb.gz": "b7886957a40169b08c0368dde62046d62752786be77c0abe764aad5f1c6643f3"
   },
   "referenceImages": [
     {

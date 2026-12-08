@@ -1,6 +1,6 @@
 {
   "meadow": {
-    "url": "assets/levels/oriel/workshop-meadow-grass.glb",
+    "url": "assets/levels/oriel/workshop-meadow-grass.glb.gz",
     "bounds": [
       [-0.228839, 0.003013, -0.244946],
       [0.18309, 0.248246, 0.213096]
@@ -13,11 +13,11 @@
     "node": "grass_short_lod",
     "visualTriangles": 194,
     "proxy": "none",
-    "sourceHash": "cba6b845dcd02837872c30b44970ad02de5df6fbdd39bdac9feae05393f40dce",
+    "sourceHash": "bae668ab3f36ce2e2fc953036e5ca722c755c02a4a9a651fb6edc7e138087c7d",
     "castShadow": false
   },
   "shore": {
-    "url": "assets/levels/oriel/workshop-meadow-grass.glb",
+    "url": "assets/levels/oriel/workshop-meadow-grass.glb.gz",
     "bounds": [
       [-0.00508, 0, -0.001653],
       [0.034998, 0.205972, 0.070857]
@@ -30,7 +30,7 @@
     "node": "grass_tiny",
     "visualTriangles": 40,
     "proxy": "none",
-    "sourceHash": "cba6b845dcd02837872c30b44970ad02de5df6fbdd39bdac9feae05393f40dce",
+    "sourceHash": "bae668ab3f36ce2e2fc953036e5ca722c755c02a4a9a651fb6edc7e138087c7d",
     "castShadow": false
   }
 }

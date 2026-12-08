@@ -4,7 +4,7 @@ export { skullPlacement, sandfallAnchors } from './placements.js';
 import { GRAZER_GROUND_SAMPLES } from './grazer-path.js';
 import { assetURL } from '../../../assets/url.js';
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../../assets/level-model.js';
 import {
   applyFossilWeathering,
   applyGeologicalWeathering,
@@ -13,7 +13,7 @@ import {
 import { instanced } from './geometry.js';
 
 export const SAFFRON_KIT_URL = assetURL(
-  'assets/levels/saffron/leviathan-kit.glb',
+  'assets/levels/saffron/leviathan-kit.glb.gz',
 );
 
 /** The GLB owns material/geometry families; all repetitions share those buffers. */
@@ -280,11 +280,7 @@ export function createFossils(
       (typeof document !== 'undefined' && typeof location !== 'undefined'));
   const ready = canLoad
     ? Promise.resolve()
-        .then(() =>
-          (loadAsset ?? ((url) => new GLTFLoader().loadAsync(url)))(
-            SAFFRON_KIT_URL,
-          ),
-        )
+        .then(() => (loadAsset ?? loadLevelModel)(SAFFRON_KIT_URL))
         .then(accept)
         .catch((reason) => {
           error = reason instanceof Error ? reason.message : String(reason);

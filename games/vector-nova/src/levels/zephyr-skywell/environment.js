@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../assets/level-model.js';
 import { assetURL } from '../../assets/url.js';
 import { finishZephyrMaterial } from '../zephyr/environment/materials.js';
 import { finishZephyrLighting } from '../zephyr/environment/lighting.js';
@@ -32,7 +32,7 @@ const FILES = [
   'waterfall-curtain',
 ];
 export const skywellModels = FILES.map((name) =>
-  assetURL(`assets/levels/zephyr/${name}.glb`),
+  assetURL(`assets/levels/zephyr/${name}.glb.gz`),
 );
 const UP = new T.Vector3(0, 1, 0);
 
@@ -44,7 +44,7 @@ export async function createSkywellEnvironment({
   view,
   road,
   shape = false,
-  loadAsset = (url) => new GLTFLoader().loadAsync(url),
+  loadAsset = loadLevelModel,
   loadTexture = (url) => new T.TextureLoader().loadAsync(url),
   onGroveLayout,
 }) {

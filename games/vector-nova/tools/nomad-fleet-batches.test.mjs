@@ -1,5 +1,5 @@
+import { readModelFile } from './level-model-files.mjs';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -22,20 +22,20 @@ const anchors = kit.prototypes
   .anchors.filter((anchor) => anchor.kind === 'wheel');
 const details = ['', '_mid', '_far'];
 const environmentPaths = [
-  'carrier-kit.glb',
-  'route-supports.glb',
-  'receiver-crown.glb',
-  'interior-freight.glb',
-  'companion-armour.glb',
-  'saltwind-gallery.glb',
-  'wallride-service.glb',
-  'salt-escarpments.glb',
+  'carrier-kit.glb.gz',
+  'route-supports.glb.gz',
+  'receiver-crown.glb.gz',
+  'interior-freight.glb.gz',
+  'companion-armour.glb.gz',
+  'saltwind-gallery.glb.gz',
+  'wallride-service.glb.gz',
+  'salt-escarpments.glb.gz',
 ];
 const industrialPartSample =
   'texture2D(industrialDetail,vec2(industrialLocal.y,length(industrialLocal.xz))/3.).rgb';
 const industrialShellNoise = 'industrialPoint.xz*.015';
-async function model(path = 'carrier-kit.glb') {
-  const bytes = await readFile(
+async function model(path = 'carrier-kit.glb.gz') {
+  const bytes = await readModelFile(
     new URL(`../public/assets/levels/nomad/${path}`, import.meta.url),
   );
   return (
@@ -806,7 +806,7 @@ test('environment integration retains carrier attachments, absent-finish shaders
   const track = createLevel().createTrack();
   const { scenes, loadAsset } = await environmentAssets();
   const attachedScenes = scenes.filter(
-    (_, index) => environmentPaths[index] !== 'salt-escarpments.glb',
+    (_, index) => environmentPaths[index] !== 'salt-escarpments.glb.gz',
   );
   const originalPrograms = new Map(
     [...materialsIn(attachedScenes)].map((material) => [

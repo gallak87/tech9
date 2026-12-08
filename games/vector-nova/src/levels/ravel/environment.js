@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../assets/level-model.js';
 import { createIndustrialFinish } from '@worldkit/environment/industrial';
 import { assetURL } from '../../assets/url.js';
 import { createRavelCanopies } from './canopies.js';
@@ -251,7 +251,7 @@ export function createRavelEnvironment({ track, view, road = null }) {
     });
   };
   const loadFleetAsset = (path, retain) =>
-    new GLTFLoader().loadAsync(assetURL(path)).then(({ scene }) => {
+    loadLevelModel(assetURL(path)).then(({ scene }) => {
       if (!disposed) retain(scene);
       scene.traverse((object) => {
         if (!object.isMesh) return;
@@ -268,11 +268,11 @@ export function createRavelEnvironment({ track, view, road = null }) {
       if (disposed) scene.clear();
     });
   const fleetReady = Promise.all([
-    loadFleetAsset('assets/levels/ravel/anchor-fleet.glb', (scene) => {
+    loadFleetAsset('assets/levels/ravel/anchor-fleet.glb.gz', (scene) => {
       fleet = scene;
     }),
     loadFleetAsset(
-      'assets/levels/ravel/ventral-service-insert.glb',
+      'assets/levels/ravel/ventral-service-insert.glb.gz',
       (scene) => {
         ventral = scene;
       },

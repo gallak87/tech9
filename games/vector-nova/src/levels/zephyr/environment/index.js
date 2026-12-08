@@ -8,7 +8,7 @@ import { createZephyrWater } from './water.js';
 import { createFallSpray, createImpactFoam } from './fall-spray.js';
 import { createZephyrDetails } from './details.js';
 import { finishZephyrMaterial, zephyrNoiseGLSL } from './materials.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../../assets/level-model.js';
 import {
   groundFrame,
   createRouteClearance,
@@ -31,7 +31,7 @@ const FILES = [
   'abbey-quarter',
 ];
 export const zephyrModels = FILES.map((name) =>
-  assetURL(`assets/levels/zephyr/${name}.glb`),
+  assetURL(`assets/levels/zephyr/${name}.glb.gz`),
 );
 function release(group) {
   const geometries = new Set(),
@@ -62,7 +62,7 @@ export async function createZephyrEnvironment({
   view,
   shape = false,
   loadTexture = (url) => new T.TextureLoader().loadAsync(url),
-  loadAsset = (url) => new GLTFLoader().loadAsync(url),
+  loadAsset = loadLevelModel,
 }) {
   const group = new T.Group();
   group.name = 'Zephyr / suspended sacred archipelago';

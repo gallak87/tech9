@@ -1,6 +1,6 @@
 {
   "geology-bedded-ridge": {
-    "url": "assets/levels/shatterline/geology-bedded-ridge.glb",
+    "url": "assets/levels/shatterline/geology-bedded-ridge.glb.gz",
     "bounds": [
       [-406.901897, -766.361003, -800.02],
       [1421.746807, 592.667949, 800.02]
@@ -472,10 +472,10 @@
       ]
     ],
     "proxy": "conservative-solid-geology-26planes",
-    "sourceHash": "29e9a2279d2fc3d0629c84419952090d34d9605b4a9d229a318c82526d160e1a"
+    "sourceHash": "51dc28d28303734f7392ae941e45f78d2f36c8ce856918008d526c0bb920a347"
   },
   "geology-eroded-bluff": {
-    "url": "assets/levels/shatterline/geology-eroded-bluff.glb",
+    "url": "assets/levels/shatterline/geology-eroded-bluff.glb.gz",
     "bounds": [
       [-416.127269, -668.424175, -630.02],
       [1172.757183, 545.767559, 630.02]
@@ -947,10 +947,10 @@
       ]
     ],
     "proxy": "conservative-solid-geology-26planes",
-    "sourceHash": "26e6e609e0b853c3904ff6df4eac524bfe2b07869e93f1047271621d9ccfdfe8"
+    "sourceHash": "aa90a8f4b56d1d8bc1ed740c374a9fb2df65bc4c0c29a848509e4cf513e0ea0d"
   },
   "geology-distant-range": {
-    "url": "assets/levels/shatterline/geology-distant-range.glb",
+    "url": "assets/levels/shatterline/geology-distant-range.glb.gz",
     "bounds": [
       [-527.02, -1190.02, -2300.02],
       [2573.02, 1722.121563, 2300.02]
@@ -1422,11 +1422,11 @@
       ]
     ],
     "proxy": "conservative-solid-geology-26planes",
-    "sourceHash": "4db9de4c59cbd71ed2f6f766285e214ac9d95de1ba3c9c6c7a5ebdee71441779",
+    "sourceHash": "d65d5d2ca69a7acb71124a98b195bfb3eb5fb6d890d73a7c721932718e948ef7",
     "castShadow": false
   },
   "crown-broken": {
-    "url": "assets/levels/shatterline/crown-broken.glb",
+    "url": "assets/levels/shatterline/crown-broken.glb.gz",
     "bounds": [
       [-146.995514, -92.34, -32],
       [146.966263, 205.530243, 32]
@@ -4418,10 +4418,10 @@
       ]
     ],
     "proxy": "authored-collision-kit",
-    "sourceHash": "8c9fbf21c9628611ddbb667aefa1471a6ac04c72fab0d93230d7dd0ceb4e889a"
+    "sourceHash": "a0719f17dc4dc623eab1b3b9718bbf2b216d805ae2b91daab9a5471fa0b34638"
   },
   "crown-severed": {
-    "url": "assets/levels/shatterline/crown-severed.glb",
+    "url": "assets/levels/shatterline/crown-severed.glb.gz",
     "bounds": [
       [-179.996765, -87.996758, -32],
       [179.998688, 271.98819, 32]
@@ -8613,10 +8613,10 @@
       ]
     ],
     "proxy": "authored-collision-kit",
-    "sourceHash": "1e5000111e3dc95a97d9ff495a7b88b3b6d075b4976fca892cadefd3f9943c4d"
+    "sourceHash": "d2aa12524c9e993a9bedee4ecd97d4af8bde2296fe5bff94677f8d51dc1317e6"
   },
   "service-gallery": {
-    "url": "assets/levels/shatterline/service-gallery.glb",
+    "url": "assets/levels/shatterline/service-gallery.glb.gz",
     "bounds": [
       [-15.5, -38, -36],
       [15.5, 8.25, 50.150002]
@@ -9108,10 +9108,10 @@
       ]
     ],
     "proxy": "authored-collision-kit",
-    "sourceHash": "e737fc328e6b569575534889681276bd94378247eed5cf3da885f6bf248bcb1e"
+    "sourceHash": "d357592885eb5b551f2c0f5f39d46ab4a8c0a7458db6401872b3f302e9201bd5"
   },
   "service-shelter": {
-    "url": "assets/levels/shatterline/service-shelter.glb",
+    "url": "assets/levels/shatterline/service-shelter.glb.gz",
     "bounds": [
       [-62.5, -15.5, -49],
       [62.5, 54.5, 43.5]
@@ -9303,10 +9303,10 @@
       ]
     ],
     "proxy": "authored-collision-kit",
-    "sourceHash": "2ff060e0f5321dddd3669ca20b0447276a0b53da73e5fee69135305d835887eb"
+    "sourceHash": "d1b52eb2bfd787def12e88548d0d3f96cda87a2f5a6f81fa155c3becf26619f4"
   },
   "load-foundation": {
-    "url": "assets/levels/shatterline/load-foundation.glb",
+    "url": "assets/levels/shatterline/load-foundation.glb.gz",
     "bounds": [
       [-36, -170.5, -44],
       [36, 3.25, 44]
@@ -9558,10 +9558,10 @@
       ]
     ],
     "proxy": "authored-collision-kit",
-    "sourceHash": "b45091930010352364530b50982102e0a5c40b91eb605b3ab71f35dc8a6b6577"
+    "sourceHash": "acc7a1c28829e368f61f0dfa0e7bdf692b232304b709719889faaceb64dafd69"
   },
   "fractured-cassette": {
-    "url": "assets/levels/shatterline/fractured-cassette.glb",
+    "url": "assets/levels/shatterline/fractured-cassette.glb.gz",
     "bounds": [
       [-14, -6.5, -23.408012],
       [14.622273, 12.52726, 18.5]
@@ -9633,10 +9633,10 @@
       ]
     ],
     "proxy": "authored-collision-kit",
-    "sourceHash": "083c869de11b1024874b06e6ca68d8bbb23ba828342f7ad4b79d22309c10549e"
+    "sourceHash": "f8f41faaf8b948bc8a5583b5beb004b9cf5235244efc289645ac365c5c6cde3d"
   },
   "receiving-tower": {
-    "url": "assets/levels/shatterline/receiving-tower.glb",
+    "url": "assets/levels/shatterline/receiving-tower.glb.gz",
     "bounds": [
       [-36, -15, -40],
       [36, 140.5, 40]
@@ -9768,6 +9768,6 @@
       ]
     ],
     "proxy": "authored-collision-kit",
-    "sourceHash": "19caa3f9a5d9956176c6021b42df6d5a65f9f1300b40b280d2c1fc2be9702068"
+    "sourceHash": "54edec96c8d0c813b05155002542460f9bf642da564b02f6b0ac936da1c2d9e7"
   }
 }

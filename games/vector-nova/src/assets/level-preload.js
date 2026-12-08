@@ -1,19 +1,14 @@
 import { LoaderUtils, LoadingManager } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { fetchModelBytes, loadLevelModel } from './level-model.js';
 
 const downloadSlots = 3;
-
-async function fetchBytes(url, signal) {
-  const response = await fetch(url, { signal });
-  if (!response.ok) throw new Error(`Could not prefetch ${url}`);
-  return response.arrayBuffer();
-}
 
 // Fetch selected scenery while the simulation is preparing. Parsing and scene
 // ownership still belong to the level factory that consumes each model.
 export function preloadLevelModels(
   urls,
-  { signal, download = fetchBytes } = {},
+  { signal, download = fetchModelBytes } = {},
 ) {
   const controller = new AbortController();
   const manager = new LoadingManager();
@@ -60,7 +55,7 @@ export function preloadLevelModels(
       const loader = new GLTFLoader(manager);
       return data
         ? loader.parseAsync(data, LoaderUtils.extractUrlBase(url))
-        : loader.loadAsync(url);
+        : loadLevelModel(url, loader, controller.signal);
     },
     dispose,
   };

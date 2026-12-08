@@ -5,6 +5,11 @@ All authored dimensions are metres in the game's Y-up coordinates.
 """
 import bpy, math, random, json, pathlib
 from mathutils import Vector
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from level_models import export_glb
 R = random.Random(61129)
 ROOT = pathlib.Path(__file__).resolve().parent
 OUT = ROOT.parents[2] / 'public/assets/levels/cindercoil'
@@ -261,7 +266,7 @@ for ob in bpy.data.objects:
     if ob.type=='MESH':
         ob.data.calc_loop_triangles();triangles+=len(ob.data.loop_triangles)
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'cindercoil-hero-kit-v7.blend'))
-bpy.ops.export_scene.gltf(filepath=str(OUT/'cindercoil-hero-kit-v7.glb'),export_format='GLB',export_yup=True,export_apply=True,export_animations=False,export_cameras=False,export_lights=False)
-manifest={'generator':'build_cindercoil_v7.py','seed':61129,'modules':list(modules),'triangles':triangles,'meshCount':sum(ob.type=='MESH' for ob in bpy.data.objects),'runtimeAsset':'/assets/levels/cindercoil/cindercoil-hero-kit-v7.glb','runtimeBytes':(OUT/'cindercoil-hero-kit-v7.glb').stat().st_size,'textures':0,'sourceReference':'reference/cindercoil-scene-v1.png'}
+export_glb(filepath=str(OUT/'cindercoil-hero-kit-v7.glb.gz'),export_format='GLB',export_yup=True,export_apply=True,export_animations=False,export_cameras=False,export_lights=False)
+manifest={'generator':'build_cindercoil_v7.py','seed':61129,'modules':list(modules),'triangles':triangles,'meshCount':sum(ob.type=='MESH' for ob in bpy.data.objects),'runtimeAsset':'/assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz','runtimeBytes':(OUT/'cindercoil-hero-kit-v7.glb.gz').stat().st_size,'textures':0,'sourceReference':'reference/cindercoil-scene-v1.png'}
 (ROOT/'asset-manifest-v7.json').write_text(json.dumps(manifest,indent=2)+'\n')
 print('CINDERCOIL_MANIFEST '+json.dumps(manifest))

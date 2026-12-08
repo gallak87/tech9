@@ -1,36 +1,36 @@
 {
   "terrace": {
-    "file": "umbra-observatory.glb",
+    "file": "umbra-observatory.glb.gz",
     "node": "terrace",
     "proxy": "exact"
   },
   "pier": {
-    "file": "umbra-observatory.glb",
+    "file": "umbra-observatory.glb.gz",
     "node": "pier",
     "proxy": "exact"
   },
   "wall-breach": {
-    "file": "umbra-observatory.glb",
+    "file": "umbra-observatory.glb.gz",
     "node": "wall_breach",
     "proxy": "exact"
   },
   "vault": {
-    "file": "umbra-observatory.glb",
+    "file": "umbra-observatory.glb.gz",
     "node": "vault",
     "proxy": "exact"
   },
   "rib": {
-    "file": "umbra-observatory.glb",
+    "file": "umbra-observatory.glb.gz",
     "node": "rib",
     "proxy": "exact"
   },
   "lens": {
-    "file": "umbra-observatory.glb",
+    "file": "umbra-observatory.glb.gz",
     "node": "lens",
     "proxy": "none"
   },
   "instrument": {
-    "file": "umbra-observatory.glb",
+    "file": "umbra-observatory.glb.gz",
     "node": "instrument",
     "proxy": "none"
   }

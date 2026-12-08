@@ -188,22 +188,22 @@
       "provenance": "Original directed replay of a genuine three-racer production Shatterline run through Horizon Transfer and the actual course finish, followed by an explicitly choreographed post-finish drift. A reusable offline capture tool executes ordinary driver inputs through unchanged level-owned native dynamics, road devices and combat callbacks, retaining exact native poses, hits, launch, landing and checker crossing. Half a second after crossing, a local cinematic trajectory turns the hero side-on while braking to a stop in a clear outer lane; other racers retain their native recordings. Export validates transformed hull separation and road clearance. Four final gzip JSON records cover the player chassis; their versioned manifest retains hashes, source provenance and the distinct native-race/choreographed-finish origins. The browser loads only the selected final record and interpolates its poses. The existing level factory supplies all road, industrial receiving-campus geometry, mountains and sky; the shared checker remains at track.finishDistance. Camera cuts, production rendering and event presentation retain the racing world. The drift reuses the regular coded boost engine sound and exhaust until the recorded stop, with quiet procedural magnetic skid hiss and no audio model or generated audio asset. The stopped hero holds one second before the credits dialog fades in. Existing course, model and sound asset records remain authoritative; no new world imagery, geometry or video assets.",
       "rights": "Original replay/director code; existing project-authored Shatterline and chassis models, generated sky/limestone imagery and authored sounds; registered CC0-1.0 Asphalt 03 scan.",
       "borrowedAssets": [
-        "public/assets/levels/shatterline/crown-broken.glb",
-        "public/assets/levels/shatterline/crown-hero.glb",
-        "public/assets/levels/shatterline/crown-severed.glb",
-        "public/assets/levels/shatterline/crown-terminal.glb",
-        "public/assets/levels/shatterline/fractured-cassette.glb",
-        "public/assets/levels/shatterline/geology-bedded-ridge.glb",
-        "public/assets/levels/shatterline/geology-distant-range.glb",
-        "public/assets/levels/shatterline/geology-eroded-bluff.glb",
-        "public/assets/levels/shatterline/load-foundation.glb",
-        "public/assets/levels/shatterline/receiver-command.glb",
-        "public/assets/levels/shatterline/receiver-condenser.glb",
-        "public/assets/levels/shatterline/receiver-primary.glb",
-        "public/assets/levels/shatterline/receiver-process-hall.glb",
-        "public/assets/levels/shatterline/receiving-tower.glb",
-        "public/assets/levels/shatterline/service-gallery.glb",
-        "public/assets/levels/shatterline/service-shelter.glb",
+        "public/assets/levels/shatterline/crown-broken.glb.gz",
+        "public/assets/levels/shatterline/crown-hero.glb.gz",
+        "public/assets/levels/shatterline/crown-severed.glb.gz",
+        "public/assets/levels/shatterline/crown-terminal.glb.gz",
+        "public/assets/levels/shatterline/fractured-cassette.glb.gz",
+        "public/assets/levels/shatterline/geology-bedded-ridge.glb.gz",
+        "public/assets/levels/shatterline/geology-distant-range.glb.gz",
+        "public/assets/levels/shatterline/geology-eroded-bluff.glb.gz",
+        "public/assets/levels/shatterline/load-foundation.glb.gz",
+        "public/assets/levels/shatterline/receiver-command.glb.gz",
+        "public/assets/levels/shatterline/receiver-condenser.glb.gz",
+        "public/assets/levels/shatterline/receiver-primary.glb.gz",
+        "public/assets/levels/shatterline/receiver-process-hall.glb.gz",
+        "public/assets/levels/shatterline/receiving-tower.glb.gz",
+        "public/assets/levels/shatterline/service-gallery.glb.gz",
+        "public/assets/levels/shatterline/service-shelter.glb.gz",
         "assets/levels/shatterline/collision-kit.json",
         "public/assets/levels/shatterline/shatterline-sky-v1.png",
         "public/assets/levels/shatterline/limestone-v1.png",
@@ -270,11 +270,11 @@
       ],
       "promptRecords": ["assets/levels/oriel/reference/original-prompt.txt"],
       "runtimeAssets": [
-        "public/assets/levels/oriel/oriel-civic-kit.glb",
-        "public/assets/levels/oriel/oriel-ground.glb",
-        "public/assets/levels/oriel/oriel-garden-quarter.glb",
-        "public/assets/levels/oriel/oriel-shore-quarter.glb",
-        "public/assets/levels/oriel/oriel-garden-sector.glb",
+        "public/assets/levels/oriel/oriel-civic-kit.glb.gz",
+        "public/assets/levels/oriel/oriel-ground.glb.gz",
+        "public/assets/levels/oriel/oriel-garden-quarter.glb.gz",
+        "public/assets/levels/oriel/oriel-shore-quarter.glb.gz",
+        "public/assets/levels/oriel/oriel-garden-sector.glb.gz",
         "public/assets/levels/helion/ceramic/color.ktx2",
         "public/assets/levels/helion/ceramic/normal.ktx2",
         "public/assets/levels/helion/ceramic/arm.ktx2",
@@ -332,14 +332,14 @@
         "assets/levels/nomad/sky/prompt-v1.txt"
       ],
       "runtimeAssets": [
-        "public/assets/levels/nomad/carrier-kit.glb",
-        "public/assets/levels/nomad/route-supports.glb",
-        "public/assets/levels/nomad/receiver-crown.glb",
-        "public/assets/levels/nomad/interior-freight.glb",
-        "public/assets/levels/nomad/companion-armour.glb",
-        "public/assets/levels/nomad/wallride-service.glb",
-        "public/assets/levels/nomad/saltwind-gallery.glb",
-        "public/assets/levels/nomad/salt-escarpments.glb",
+        "public/assets/levels/nomad/carrier-kit.glb.gz",
+        "public/assets/levels/nomad/route-supports.glb.gz",
+        "public/assets/levels/nomad/receiver-crown.glb.gz",
+        "public/assets/levels/nomad/interior-freight.glb.gz",
+        "public/assets/levels/nomad/companion-armour.glb.gz",
+        "public/assets/levels/nomad/wallride-service.glb.gz",
+        "public/assets/levels/nomad/saltwind-gallery.glb.gz",
+        "public/assets/levels/nomad/salt-escarpments.glb.gz",
         "public/assets/levels/nomad/nomad-sky-v1.png",
         "../../worldkit/modules/industrial/assets/rolled-steel-v1.png",
         "../../worldkit/modules/industrial/assets/worn-enamel-v1.png"
@@ -395,12 +395,12 @@
         "assets/levels/ravel/blender/collector-fold-provenance.json"
       ],
       "runtimeAssets": [
-        "public/assets/levels/ravel/anchor-fleet.glb",
-        "public/assets/levels/ravel/tension-gallery.glb",
+        "public/assets/levels/ravel/anchor-fleet.glb.gz",
+        "public/assets/levels/ravel/tension-gallery.glb.gz",
         "public/assets/levels/ravel/sail-foil-height-v1.png",
         "../../worldkit/modules/industrial/assets/rolled-steel-v1.png",
         "../../worldkit/modules/industrial/assets/worn-enamel-v1.png",
-        "public/assets/levels/ravel/ventral-service-insert.glb"
+        "public/assets/levels/ravel/ventral-service-insert.glb.gz"
       ],
       "sourceAssets": [
         "assets/levels/ravel/blender/ravel-anchor-fleet.blend",
@@ -620,7 +620,7 @@
       "rights": "Project-authored geometry and shaders; imagery generated for this project; borrowed CC0 concrete separately registered.",
       "runtimeDependencies": ["three", "helion-heat-ceramic"],
       "runtimeAssets": [
-        "public/assets/levels/worldspire/worldspire-environment.glb",
+        "public/assets/levels/worldspire/worldspire-environment.glb.gz",
         "public/assets/levels/worldspire/mineral-v2.png",
         "public/assets/levels/worldspire/fractured-obsidian-v1.png",
         "public/assets/levels/worldspire/sky-v1.png"
@@ -685,22 +685,22 @@
       "rights": "Project-authored; no third-party model inputs",
       "runtimeDependencies": ["three"],
       "runtimeAssets": [
-        "public/assets/levels/shatterline/crown-broken.glb",
-        "public/assets/levels/shatterline/crown-hero.glb",
-        "public/assets/levels/shatterline/crown-severed.glb",
-        "public/assets/levels/shatterline/crown-terminal.glb",
-        "public/assets/levels/shatterline/fractured-cassette.glb",
-        "public/assets/levels/shatterline/geology-bedded-ridge.glb",
-        "public/assets/levels/shatterline/geology-distant-range.glb",
-        "public/assets/levels/shatterline/geology-eroded-bluff.glb",
-        "public/assets/levels/shatterline/load-foundation.glb",
-        "public/assets/levels/shatterline/receiver-command.glb",
-        "public/assets/levels/shatterline/receiver-condenser.glb",
-        "public/assets/levels/shatterline/receiver-primary.glb",
-        "public/assets/levels/shatterline/receiver-process-hall.glb",
-        "public/assets/levels/shatterline/receiving-tower.glb",
-        "public/assets/levels/shatterline/service-gallery.glb",
-        "public/assets/levels/shatterline/service-shelter.glb"
+        "public/assets/levels/shatterline/crown-broken.glb.gz",
+        "public/assets/levels/shatterline/crown-hero.glb.gz",
+        "public/assets/levels/shatterline/crown-severed.glb.gz",
+        "public/assets/levels/shatterline/crown-terminal.glb.gz",
+        "public/assets/levels/shatterline/fractured-cassette.glb.gz",
+        "public/assets/levels/shatterline/geology-bedded-ridge.glb.gz",
+        "public/assets/levels/shatterline/geology-distant-range.glb.gz",
+        "public/assets/levels/shatterline/geology-eroded-bluff.glb.gz",
+        "public/assets/levels/shatterline/load-foundation.glb.gz",
+        "public/assets/levels/shatterline/receiver-command.glb.gz",
+        "public/assets/levels/shatterline/receiver-condenser.glb.gz",
+        "public/assets/levels/shatterline/receiver-primary.glb.gz",
+        "public/assets/levels/shatterline/receiver-process-hall.glb.gz",
+        "public/assets/levels/shatterline/receiving-tower.glb.gz",
+        "public/assets/levels/shatterline/service-gallery.glb.gz",
+        "public/assets/levels/shatterline/service-shelter.glb.gz"
       ],
       "sourceAssets": ["assets/levels/shatterline/collision-kit.json"],
       "provenanceRecord": "assets/levels/shatterline/model-provenance.json"
@@ -1108,7 +1108,7 @@
         "assets/levels/freestyle-oriel/sunvault-civic-works.blend"
       ],
       "runtimeAssets": [
-        "public/assets/levels/freestyle-oriel/sunvault-civic-works.glb"
+        "public/assets/levels/freestyle-oriel/sunvault-civic-works.glb.gz"
       ]
     },
     {
@@ -1123,8 +1123,8 @@
         "@worldkit/environment/industrial"
       ],
       "borrowedAssets": [
-        "public/assets/levels/ravel/anchor-fleet.glb",
-        "public/assets/levels/ravel/tension-gallery.glb",
+        "public/assets/levels/ravel/anchor-fleet.glb.gz",
+        "public/assets/levels/ravel/tension-gallery.glb.gz",
         "public/assets/levels/ravel/sail-foil-height-v1.png"
       ],
       "provenanceRecords": [
@@ -1157,7 +1157,7 @@
         "assets/levels/freestyle-ravel/receiver-wing.blend"
       ],
       "runtimeAssets": [
-        "public/assets/levels/freestyle-ravel/receiver-wing.glb"
+        "public/assets/levels/freestyle-ravel/receiver-wing.glb.gz"
       ]
     },
     {
@@ -1172,7 +1172,9 @@
         "assets/levels/freestyle-ravel/build_receiver_jaw.py",
         "assets/levels/freestyle-ravel/receiver-jaw.blend"
       ],
-      "runtimeAssets": ["public/assets/levels/freestyle-ravel/receiver-jaw.glb"]
+      "runtimeAssets": [
+        "public/assets/levels/freestyle-ravel/receiver-jaw.glb.gz"
+      ]
     },
     {
       "id": "sailbreak-receiver-service-bay",
@@ -1186,7 +1188,9 @@
         "assets/levels/freestyle-ravel/build_receiver_bay.py",
         "assets/levels/freestyle-ravel/receiver-bay.blend"
       ],
-      "runtimeAssets": ["public/assets/levels/freestyle-ravel/receiver-bay.glb"]
+      "runtimeAssets": [
+        "public/assets/levels/freestyle-ravel/receiver-bay.glb.gz"
+      ]
     },
     {
       "id": "glasswake-fracture-course",
@@ -1196,7 +1200,7 @@
       "rights": "Project-authored route and composition; borrowed project-authored/generated Glasswake assets retain their original registered provenance.",
       "runtimeDependencies": ["three", "@dimforge/rapier3d-compat"],
       "borrowedAssets": [
-        "public/assets/levels/glasswake/glasswake-environment-v5.glb",
+        "public/assets/levels/glasswake/glasswake-environment-v5.glb.gz",
         "public/assets/levels/glasswake/ice-surface-v1.png",
         "public/assets/levels/glasswake/aurora-sky-v1.png"
       ],
@@ -1223,7 +1227,7 @@
         "assets/levels/eliminator-glasswake/fault-massif.blend"
       ],
       "runtimeAssets": [
-        "public/assets/levels/eliminator-glasswake/fault-massif.glb"
+        "public/assets/levels/eliminator-glasswake/fault-massif.glb.gz"
       ]
     },
     {
@@ -1245,7 +1249,7 @@
         "assets/levels/eliminator-glasswake/authoring-views.json"
       ],
       "runtimeAssets": [
-        "public/assets/levels/eliminator-glasswake/glacier-sector.glb"
+        "public/assets/levels/eliminator-glasswake/glacier-sector.glb.gz"
       ]
     },
     {
@@ -1256,7 +1260,7 @@
       "rights": "Project-authored route, terrain and placement; registered project-authored/generated Saffron and Shatterline sources retain their original rights.",
       "runtimeDependencies": ["three", "@dimforge/rapier3d-compat"],
       "borrowedAssets": [
-        "public/assets/levels/saffron/leviathan-kit.glb",
+        "public/assets/levels/saffron/leviathan-kit.glb.gz",
         "public/assets/levels/saffron/saffron-sky-v2.png",
         "public/assets/levels/saffron/weathering-noise-v1.r8",
         "public/assets/levels/shatterline/limestone-v1.png"
@@ -1286,7 +1290,7 @@
         "assets/levels/eliminator-saffron/authoring-views.json"
       ],
       "runtimeAssets": [
-        "public/assets/levels/eliminator-saffron/cranio-thoracic.glb"
+        "public/assets/levels/eliminator-saffron/cranio-thoracic.glb.gz"
       ]
     },
     {
@@ -1301,15 +1305,15 @@
         "@worldkit/environment/industrial"
       ],
       "borrowedAssets": [
-        "public/assets/levels/nomad/carrier-kit.glb",
-        "public/assets/levels/nomad/companion-armour.glb",
-        "public/assets/levels/nomad/interior-freight.glb",
+        "public/assets/levels/nomad/carrier-kit.glb.gz",
+        "public/assets/levels/nomad/companion-armour.glb.gz",
+        "public/assets/levels/nomad/interior-freight.glb.gz",
         "public/assets/levels/nomad/nomad-sky-v1.png",
-        "public/assets/levels/nomad/receiver-crown.glb",
-        "public/assets/levels/nomad/route-supports.glb",
-        "public/assets/levels/nomad/salt-escarpments.glb",
-        "public/assets/levels/nomad/saltwind-gallery.glb",
-        "public/assets/levels/nomad/wallride-service.glb"
+        "public/assets/levels/nomad/receiver-crown.glb.gz",
+        "public/assets/levels/nomad/route-supports.glb.gz",
+        "public/assets/levels/nomad/salt-escarpments.glb.gz",
+        "public/assets/levels/nomad/saltwind-gallery.glb.gz",
+        "public/assets/levels/nomad/wallride-service.glb.gz"
       ],
       "provenanceRecords": [
         "../../worldkit/modules/industrial/assets/enamel-provenance.json",
@@ -1342,9 +1346,9 @@
         "assets/levels/zephyr/zephyr-scene-reference.png"
       ],
       "runtimeAssets": [
-        "public/assets/levels/launchworks/arrival-beacon.glb",
-        "public/assets/levels/launchworks/terrace-saddle.glb",
-        "public/assets/levels/launchworks/veil-spill-lip.glb"
+        "public/assets/levels/launchworks/arrival-beacon.glb.gz",
+        "public/assets/levels/launchworks/terrace-saddle.glb.gz",
+        "public/assets/levels/launchworks/veil-spill-lip.glb.gz"
       ]
     },
     {
@@ -1362,9 +1366,9 @@
         "assets/levels/zephyr/asset-manifest.json",
         "assets/levels/zephyr/zephyr-scene-reference.png"
       ],
-      "borrowedAssets": ["public/assets/levels/zephyr/island-grand.glb"],
+      "borrowedAssets": ["public/assets/levels/zephyr/island-grand.glb.gz"],
       "runtimeAssets": [
-        "public/assets/levels/launchworks/garden-terrace-grand.glb"
+        "public/assets/levels/launchworks/garden-terrace-grand.glb.gz"
       ]
     },
     {
@@ -1439,7 +1443,7 @@
       "runtimeDependencies": ["three", "@worldkit/environment/forest"],
       "runtimeAssets": [
         "public/assets/levels/nacre/nacre-storm-sky-v1.png",
-        "public/assets/levels/nacre/leviathan/nacre-leviathan-v2.glb",
+        "public/assets/levels/nacre/leviathan/nacre-leviathan-v2.glb.gz",
         "../../worldkit/modules/landscape/assets/art/textures/forest-granite-diff.jpg",
         "../../worldkit/modules/landscape/assets/art/textures/rock_boulder_cracked_nor_gl_1k.jpg"
       ],
@@ -1577,7 +1581,7 @@
       "rights": "Project-authored/generated; no third-party artwork or meshes",
       "runtimeDependencies": ["three"],
       "runtimeAssets": [
-        "public/assets/levels/cindercoil/cindercoil-hero-kit-v7.glb",
+        "public/assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz",
         "public/assets/levels/cindercoil/cindercoil-sky-v2.png",
         "public/assets/levels/cindercoil/basalt-albedo-v1.png"
       ],
@@ -1591,7 +1595,7 @@
       "rights": "Project-authored/generated; no third-party reference artwork or meshes",
       "runtimeDependencies": ["three"],
       "runtimeAssets": [
-        "public/assets/levels/glasswake/glasswake-environment-v5.glb",
+        "public/assets/levels/glasswake/glasswake-environment-v5.glb.gz",
         "public/assets/levels/glasswake/aurora-sky-v1.png",
         "public/assets/levels/glasswake/ice-surface-v1.png"
       ],
@@ -1654,7 +1658,7 @@
       "runtimeDependencies": ["three", "shatterline-limestone"],
       "provenanceRecord": "assets/levels/saffron/PROVENANCE.md",
       "runtimeAssets": [
-        "public/assets/levels/saffron/leviathan-kit.glb",
+        "public/assets/levels/saffron/leviathan-kit.glb.gz",
         "public/assets/levels/saffron/saffron-sky-v2.png",
         "public/assets/levels/saffron/weathering-noise-v1.r8",
         "assets/levels/saffron/baffles-meshes.json",
@@ -1673,7 +1677,7 @@
       "rights": "Project-authored/generated; no third-party artwork or meshes",
       "runtimeDependencies": ["three"],
       "runtimeAssets": [
-        "public/assets/levels/umbra/umbra-observatory.glb",
+        "public/assets/levels/umbra/umbra-observatory.glb.gz",
         "public/assets/levels/umbra/umbra-sky-v2.png",
         "public/assets/levels/umbra/umbra-surfaces-v1.png"
       ],
@@ -1688,7 +1692,7 @@
       "rights": "Project-authored/generated kit and sky; third-party road finish rights are recorded separately",
       "runtimeDependencies": ["three"],
       "runtimeAssets": [
-        "public/assets/levels/helion/thermal-observatory.glb",
+        "public/assets/levels/helion/thermal-observatory.glb.gz",
         "public/assets/levels/helion/helion-sky-v2.png"
       ],
       "provenanceRecord": "assets/levels/helion/provenance.json",
@@ -1704,19 +1708,19 @@
       "provenanceRecord": "assets/levels/zephyr/asset-manifest.json",
       "skyProvenance": "assets/levels/zephyr/SKY_PROVENANCE.md",
       "runtimeAssets": [
-        "public/assets/levels/zephyr/abbey-quarter.glb",
-        "public/assets/levels/zephyr/aqueduct-source.glb",
-        "public/assets/levels/zephyr/broken-halo.glb",
-        "public/assets/levels/zephyr/cathedral-facade.glb",
-        "public/assets/levels/zephyr/chapel.glb",
-        "public/assets/levels/zephyr/cloudspire-needle.glb",
-        "public/assets/levels/zephyr/falling-tower.glb",
-        "public/assets/levels/zephyr/island-grand.glb",
-        "public/assets/levels/zephyr/island-shard.glb",
-        "public/assets/levels/zephyr/island-terrace.glb",
-        "public/assets/levels/zephyr/nave-bay.glb",
-        "public/assets/levels/zephyr/waterfall-curtain.glb",
-        "public/assets/levels/zephyr/waterfall.glb",
+        "public/assets/levels/zephyr/abbey-quarter.glb.gz",
+        "public/assets/levels/zephyr/aqueduct-source.glb.gz",
+        "public/assets/levels/zephyr/broken-halo.glb.gz",
+        "public/assets/levels/zephyr/cathedral-facade.glb.gz",
+        "public/assets/levels/zephyr/chapel.glb.gz",
+        "public/assets/levels/zephyr/cloudspire-needle.glb.gz",
+        "public/assets/levels/zephyr/falling-tower.glb.gz",
+        "public/assets/levels/zephyr/island-grand.glb.gz",
+        "public/assets/levels/zephyr/island-shard.glb.gz",
+        "public/assets/levels/zephyr/island-terrace.glb.gz",
+        "public/assets/levels/zephyr/nave-bay.glb.gz",
+        "public/assets/levels/zephyr/waterfall-curtain.glb.gz",
+        "public/assets/levels/zephyr/waterfall.glb.gz",
         "public/assets/levels/zephyr/zephyr-sky-v2.png",
         "public/assets/levels/zephyr/zephyr-limestone-v1.png"
       ],
@@ -1934,7 +1938,9 @@
         "assets/editor/oriel/meadow-grass.json",
         "src/editor/kits/oriel-meadow-assets.json"
       ],
-      "runtimeAssets": ["public/assets/levels/oriel/workshop-meadow-grass.glb"],
+      "runtimeAssets": [
+        "public/assets/levels/oriel/workshop-meadow-grass.glb.gz"
+      ],
       "provenanceRecords": [
         "../../worldkit/modules/landscape/assets/runtime/ASSETS.md",
         "../../worldkit/modules/landscape/assets/art/sources/manifest.json"
@@ -1952,8 +1958,8 @@
         "src/editor/kits/zephyr-assets.json"
       ],
       "runtimeAssets": [
-        "public/assets/levels/zephyr/editor-island-terrace.glb",
-        "public/assets/levels/zephyr/editor-island-shard.glb"
+        "public/assets/levels/zephyr/editor-island-terrace.glb.gz",
+        "public/assets/levels/zephyr/editor-island-shard.glb.gz"
       ],
       "borrowedAssets": ["zephyr-basilica"],
       "provenanceRecord": "assets/editor/zephyr/manifest.json"

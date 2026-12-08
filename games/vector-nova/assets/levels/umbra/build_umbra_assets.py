@@ -3,12 +3,15 @@ Run: Blender --background --python build_umbra_assets.py
 CPU modeling/export only. World coordinates are Y-up at export.
 """
 import bpy, math, random
+import sys
 from pathlib import Path
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from level_models import export_glb
 random.seed(1029)
 ROOT = Path(__file__).resolve().parents[3]
-OUT = ROOT / 'public/assets/levels/umbra/umbra-observatory.glb'
+OUT = ROOT / 'public/assets/levels/umbra/umbra-observatory.glb.gz'
 SOURCE = Path(__file__).with_name('umbra-observatory.blend')
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
 
@@ -597,5 +600,5 @@ bpy.context.scene['provenance']='Authored from selected built-in imagegen scene 
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE))
 OUT.parent.mkdir(parents=True,exist_ok=True)
-bpy.ops.export_scene.gltf(filepath=str(OUT),export_format='GLB',export_yup=True,export_apply=True,export_animations=False,export_vertex_color='ACTIVE',export_attributes=True)
+export_glb(filepath=OUT,export_format='GLB',export_yup=True,export_apply=True,export_animations=False,export_vertex_color='ACTIVE',export_attributes=True)
 print('UMBRA_EXPORT',OUT,OUT.stat().st_size)

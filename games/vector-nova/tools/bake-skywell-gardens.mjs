@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import { Texture } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createSkywellEnvironment } from '../src/levels/zephyr-skywell/environment.js';
@@ -17,7 +18,8 @@ const encode = (matrices) => Buffer.from(matrices.buffer).toString('base64');
 const environment = await createSkywellEnvironment({
   track,
   async loadAsset(url) {
-    const bytes = await readFile(new URL(`../public${url}`, import.meta.url));
+    const packed = await readFile(new URL(`../public${url}`, import.meta.url));
+    const bytes = url.endsWith('.gz') ? gunzipSync(packed) : packed;
     return new GLTFLoader().parseAsync(
       bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
       '',

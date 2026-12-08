@@ -1,3 +1,4 @@
+import { readModelFile } from './level-model-files.mjs';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -30,7 +31,7 @@ const game = new URL('..', import.meta.url).pathname;
 const folder = resolve(game, 'assets/levels/nomad/blender/salt-escarpments');
 const runtimePath = resolve(game, manifest.runtimeAsset);
 async function loadAsset() {
-  const bytes = await readFile(runtimePath);
+  const bytes = await readModelFile(runtimePath);
   return new GLTFLoader().parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
     '',
@@ -98,7 +99,7 @@ test('retained salt guides describe the actual frozen shelf profile and current 
 
 test('both retained terrain layers preserve exact render/native faces and verified editable-source dependencies', async () => {
   for (const [name, expected] of Object.entries(manifest.hashes)) {
-    const path = name.endsWith('.glb') ? runtimePath : resolve(folder, name);
+    const path = name.endsWith('.glb.gz') ? runtimePath : resolve(folder, name);
     assert.equal(
       createHash('sha256')
         .update(await readFile(path))

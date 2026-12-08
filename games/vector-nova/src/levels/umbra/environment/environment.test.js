@@ -2,6 +2,7 @@ import test from 'node:test';
 import * as T from 'three';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createUmbraTrack } from '../track/model.js';
 import { createUmbraSceneryLayout } from './index.js';
@@ -42,12 +43,13 @@ test('Umbra giant event has coherent intact/stretch/fracture/infall/reset phases
 });
 
 test('Blender export has all authored stages and absolute-time replayable deformation', async () => {
-  const file = await readFile(
+  const packed = await readFile(
     new URL(
-      '../../../../public/assets/levels/umbra/umbra-observatory.glb',
+      '../../../../public/assets/levels/umbra/umbra-observatory.glb.gz',
       import.meta.url,
     ),
   );
+  const file = gunzipSync(packed);
   const gltf = await new Promise((resolve, reject) =>
     new GLTFLoader().parse(
       file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength),

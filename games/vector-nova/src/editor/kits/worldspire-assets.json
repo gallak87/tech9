@@ -1,6 +1,6 @@
 {
   "monolith": {
-    "url": "assets/levels/worldspire/worldspire-environment.glb",
+    "url": "assets/levels/worldspire/worldspire-environment.glb.gz",
     "bounds": [
       [-1543.801758, -610, -1430.356812],
       [1915.829834, 8042.21582, 2407.765625]
@@ -12,7 +12,7 @@
     "triangles": [],
     "visualTriangles": 219533,
     "proxy": "none",
-    "sourceHash": "611c3d3fa59d3147b1d1e75d7371a02c44533450b7fa54e6ea4acfa7b09562ad",
+    "sourceHash": "bb4e4e8a226d68eddbb0316425c45dae19645bcb7b10be2375673fc97292261b",
     "castShadow": false
   }
 }

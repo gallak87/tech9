@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createSkywellSceneryLods } from './scenery-lod.js';
@@ -95,12 +96,13 @@ test('small meshes and specialised water attributes keep their original geometry
 });
 
 test('the real cathedral facade reduces while its drive-through aperture remains open', async () => {
-  const bytes = await readFile(
+  const packed = await readFile(
     new URL(
-      '../../../public/assets/levels/zephyr/cathedral-facade.glb',
+      '../../../public/assets/levels/zephyr/cathedral-facade.glb.gz',
       import.meta.url,
     ),
   );
+  const bytes = gunzipSync(packed);
   const gltf = await new GLTFLoader().parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
     '',
@@ -150,12 +152,13 @@ test('the real cathedral facade reduces while its drive-through aperture remains
 });
 
 test('real fissured island surfaces simplify without losing the terrace top', async () => {
-  const bytes = await readFile(
+  const packed = await readFile(
     new URL(
-      '../../../public/assets/levels/zephyr/island-grand.glb',
+      '../../../public/assets/levels/zephyr/island-grand.glb.gz',
       import.meta.url,
     ),
   );
+  const bytes = gunzipSync(packed);
   const gltf = await new GLTFLoader().parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
     '',

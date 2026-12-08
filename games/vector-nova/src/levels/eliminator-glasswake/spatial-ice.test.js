@@ -1,6 +1,6 @@
+import { readModelFile } from '../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { consolidateIceParts } from '../glasswake/environment/consolidate.js';
@@ -14,10 +14,10 @@ import { createFractureSpatialIce } from './spatial-ice.js';
 test('spatial ice retains actual source geometry, fitted arch data and every matrix with independent ownership', async () => {
   const scenes = await Promise.all(
     [
-      'glasswake/glasswake-environment-v5.glb',
-      'eliminator-glasswake/fault-massif.glb',
+      'glasswake/glasswake-environment-v5.glb.gz',
+      'eliminator-glasswake/fault-massif.glb.gz',
     ].map(async (file) => {
-      const bytes = await fs.readFile(
+      const bytes = await readModelFile(
         new URL(`../../../public/assets/levels/${file}`, import.meta.url),
       );
       return (

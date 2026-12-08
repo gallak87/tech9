@@ -1,6 +1,6 @@
+import { readModelFile } from './level-model-files.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { readFile } from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createNomadTrack } from '../src/levels/nomad/track/model.js';
@@ -45,8 +45,11 @@ test('24m and 30m wheel families use their own radius for shutter exposure and n
 });
 
 test('the actual packed wheel primitives retain wheel-centred shader coordinates at every LOD', async () => {
-  const bytes = await readFile(
-    new URL('../public/assets/levels/nomad/carrier-kit.glb', import.meta.url),
+  const bytes = await readModelFile(
+    new URL(
+      '../public/assets/levels/nomad/carrier-kit.glb.gz',
+      import.meta.url,
+    ),
   );
   const { scene } = await new GLTFLoader().parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),

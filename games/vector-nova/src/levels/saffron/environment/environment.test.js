@@ -1,6 +1,6 @@
+import { readModelFile } from '../../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createSaffronTrack } from '../track/model.js';
@@ -18,11 +18,11 @@ import { grazerTrigger } from '../grazer.js';
 
 // Tests live under src/levels/saffron/environment, four levels below app root.
 const assetPath = new URL(
-  '../../../../public/assets/levels/saffron/leviathan-kit.glb',
+  '../../../../public/assets/levels/saffron/leviathan-kit.glb.gz',
   import.meta.url,
 );
 async function loadKit() {
-  const bytes = await fs.readFile(assetPath);
+  const bytes = await readModelFile(assetPath);
   return new Promise((resolve, reject) =>
     new GLTFLoader().parse(
       bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),

@@ -117,7 +117,7 @@
         "assets/levels/nacre/blender/leviathan/nacre-leviathan-v2.blend",
         "assets/levels/nacre/blender/leviathan/build-model-v2.py",
         "src/levels/nacre/environment/leviathan/",
-        "public/assets/levels/nacre/leviathan/nacre-leviathan-v2.glb"
+        "public/assets/levels/nacre/leviathan/nacre-leviathan-v2.glb.gz"
       ],
       "method": "Original 280m Blender sea worm with a low wedge head, closed seated nacre crown, graded shields, closed flowing fins, photophores and vertex color variation. One loaded body supplies a curved first-jump breach and a submerged diagonal crossing with fixed world-space heading and speed-scaled timing. The existing two foam planes use advected irregular froth, while the unchanged spray pool uses quieter granular particles and velocity-projected tapered drain streaks, all borrowing scene fog. Pause/reset, reduced motion, loading failure and owned disposal are supported.",
       "concept": "assets/levels/nacre/blender/leviathan/concept-v1.png",
@@ -129,7 +129,7 @@
       "runtimeMaps": 0,
       "additionalRenderPasses": 0,
       "assetBytes": 920024,
-      "assetSha256": "cadd606de49855f5e00371260712a6249fdfabb5e8a5b8911e557bad8c5136df",
+      "assetSha256": "6962eda6e6937367535dda1a87423c8e860ac3255a2c01d6ac5957b941889709",
       "sourceCountNote": "Included in environment totals; source counts are distinct from rendered performance.",
       "lengthMetres": 280,
       "vertexColorMeshes": 3,

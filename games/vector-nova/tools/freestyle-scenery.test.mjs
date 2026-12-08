@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import createLevel from '../src/levels/zephyr-skywell/index.js';
@@ -372,9 +373,10 @@ test('completed Skywell scenery clears real native transfers and owns its resour
   const environment = await createSkywellEnvironment({
     track,
     async loadAsset(url) {
-      const data = await readFile(
+      const bytes = await readFile(
         new URL(`public/${url.replace(/^\/+/, '')}`, root),
       );
+      const data = url.endsWith('.gz') ? gunzipSync(bytes) : bytes;
       const gltf = await new GLTFLoader().parseAsync(
         data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),
         '',
@@ -441,14 +443,15 @@ test('Skywell composition rejection releases loaded source art and limestone exa
     createSkywellEnvironment({
       track,
       async loadAsset(url) {
-        const data = await readFile(
+        const bytes = await readFile(
           new URL(`public/${url.replace(/^\/+/, '')}`, root),
         );
+        const data = url.endsWith('.gz') ? gunzipSync(bytes) : bytes;
         const gltf = await new GLTFLoader().parseAsync(
           data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),
           '',
         );
-        const nave = url.endsWith('/nave-bay.glb');
+        const nave = url.endsWith('/nave-bay.glb.gz');
         gltf.scene.traverse((mesh) => {
           // Valid loaded geometry that cannot fit any real precinct site forces
           // composition to fail after the private source library is acquired.

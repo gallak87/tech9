@@ -1,6 +1,6 @@
 import { assetURL } from '../../../../assets/url.js';
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../../../assets/level-model.js';
 import {
   NACRE_LEVIATHAN,
   createLeviathanClock,
@@ -11,7 +11,7 @@ import {
 import { createLeviathanSpray, LEVIATHAN_SPRAY_COUNT } from './spray.js';
 
 const ASSET_URL = assetURL(
-  'assets/levels/nacre/leviathan/nacre-leviathan-v2.glb',
+  'assets/levels/nacre/leviathan/nacre-leviathan-v2.glb.gz',
 );
 const POINT_COUNT = LEVIATHAN_SPRAY_COUNT;
 const BODY_STATIONS = Math.ceil(NACRE_LEVIATHAN.length) + 6;
@@ -287,7 +287,7 @@ export function createNacreLeviathan(track, { loadAsset } = {}) {
     (typeof document !== 'undefined' && typeof location !== 'undefined')
   ) {
     loading = true;
-    const loader = loadAsset ?? (() => new GLTFLoader().loadAsync(ASSET_URL));
+    const loader = loadAsset ?? (() => loadLevelModel(ASSET_URL));
     ready = Promise.resolve()
       .then(() => loader(ASSET_URL))
       .then((gltf) => {

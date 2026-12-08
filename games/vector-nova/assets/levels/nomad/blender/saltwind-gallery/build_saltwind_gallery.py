@@ -18,10 +18,13 @@ import bmesh
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+from level_models import export_glb
+
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parent
 GAME = HERE.parents[4]
-OUT = GAME / 'public/assets/levels/nomad/saltwind-gallery.glb'
+OUT = GAME / 'public/assets/levels/nomad/saltwind-gallery.glb.gz'
 BLEND = HERE / 'saltwind-gallery.blend'
 CONTACTS = HERE / 'saltwind-gallery-collision.json'
 HULL = SOURCE / 'carrier-collision.json'
@@ -494,7 +497,7 @@ bpy.ops.object.select_all(action='DESELECT')
 for obj in exports:
     obj.select_set(True)
     for child in obj.children_recursive:child.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(OUT),export_format='GLB',use_selection=True,export_apply=True,
+export_glb(filepath=str(OUT),export_format='GLB',use_selection=True,export_apply=True,
     export_extras=True,export_yup=True,export_cameras=False,export_lights=False,export_animations=False)
 raw=OUT.read_bytes();length=struct.unpack_from('<I',raw,12)[0];gltf=json.loads(raw[20:20+length])
 for record in prototypes:

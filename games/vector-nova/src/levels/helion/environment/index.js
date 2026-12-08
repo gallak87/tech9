@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { assetURL } from '../../../assets/url.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../../assets/level-model.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   createRouteClearance,
@@ -12,7 +12,7 @@ import { createThermalSurfaces } from './thermal-surfaces.js';
 import { createPlasmaVolume } from './plasma-volume.js';
 
 export const helionModel = assetURL(
-  'assets/levels/helion/thermal-observatory.glb',
+  'assets/levels/helion/thermal-observatory.glb.gz',
 );
 
 function release(...groups) {
@@ -66,7 +66,7 @@ export async function createHelionEnvironment(
   group.name = 'Helion / working thermal observatory';
   const asset = await (loadAsset
     ? loadAsset(helionModel)
-    : new GLTFLoader().loadAsync(helionModel));
+    : loadLevelModel(helionModel));
   const templates = Object.fromEntries(
     asset.scene.children.map((part) => [part.name, part]),
   );

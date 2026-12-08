@@ -234,9 +234,9 @@ export function createSunvaultQuarterPlan({ track, sourceGroup, pierParts }) {
     provenance: {
       source:
         'Public canonical Oriel garden quarter, source-frame560→Sunvault6100, world-upright flattened heading, camera-high physical side, −35 m civic-right, unit rigid scale',
-      sourceAsset: 'public/assets/levels/oriel/oriel-garden-quarter.glb',
+      sourceAsset: 'public/assets/levels/oriel/oriel-garden-quarter.glb.gz',
       foundationAsset:
-        'public/assets/levels/freestyle-oriel/sunvault-civic-works.glb#anchor_pier',
+        'public/assets/levels/freestyle-oriel/sunvault-civic-works.glb.gz#anchor_pier',
       sourceFrame: 560,
       targetFrame: TARGET_DISTANCE,
       worldVerticalOffset: QUARTER_HEIGHT_OFFSET,

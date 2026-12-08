@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mockLevelModelFetch } from '../../../tools/level-model-files.mjs';
 import { createSaffronEliminatorTrack } from './track/model.js';
 import { createSaffronEliminatorEnvironment } from './environment.js';
 
@@ -19,7 +19,7 @@ test('an unavailable fossil kit releases the material owners acquired before loa
     textures++;
     disposeTexture.call(this);
   });
-  t.mock.method(GLTFLoader.prototype, 'loadAsync', async () => {
+  t.mock.method(globalThis, 'fetch', async () => {
     throw new Error('Fossil fixture unavailable');
   });
   await assert.rejects(
@@ -39,15 +39,10 @@ test('Ossuary teardown releases source/instance owners once and restores the bor
       releases.set(resource, releases.get(resource) + 1),
     );
   };
-  t.mock.method(GLTFLoader.prototype, 'loadAsync', async (url) => {
-    const file = String(url).split('assets/levels/')[1];
-    const bytes = await fs.readFile(
-      new URL(`../../../public/assets/levels/${file}`, import.meta.url),
-    );
-    const result = await new GLTFLoader().parseAsync(
-      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-      '',
-    );
+  mockLevelModelFetch(t);
+  const parse = GLTFLoader.prototype.parseAsync;
+  t.mock.method(GLTFLoader.prototype, 'parseAsync', async function (...args) {
+    const result = await parse.apply(this, args);
     result.scene.traverse((object) => {
       if (!object.isMesh) return;
       observe(object.geometry);

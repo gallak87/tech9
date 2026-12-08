@@ -5,7 +5,7 @@
   "reference": {
     "file": "../zephyr/zephyr-scene-reference.png",
     "promptSource": "../zephyr/asset-manifest.json#concept",
-    "measuredCanonicalSource": "public/assets/levels/zephyr/island-grand.glb"
+    "measuredCanonicalSource": "public/assets/levels/zephyr/island-grand.glb.gz"
   },
   "provenance": "Original Blender geometry/materials/vertex finish. Canonical island imported read-only as dimensional reference; no canonical geometry is exported. No downloaded media, textures, lights or driving surfaces.",
   "construction": {
@@ -25,15 +25,15 @@
   },
   "assets": [
     {
-      "file": "garden-terrace-grand.glb",
+      "file": "garden-terrace-grand.glb.gz",
       "boundsMetres": {
         "min": [-142.59490966796875, -43.900001525878906, -102.87969207763672],
         "max": [143.27792358398438, 10.600000381469727, 117.50567626953125]
       },
       "triangles": 15152,
       "materialDraws": 4,
-      "bytes": 1020376,
-      "sha256": "a89c9a23981f645d1b0b2e1a0592fa6712df04ce72c0bc66526fdefbf8ebb41b"
+      "bytes": 205603,
+      "sha256": "b6d8a6c22477e85765a96949fe000a58be6c2d15d2e264e15e24247b25785b4f"
     }
   ]
 }

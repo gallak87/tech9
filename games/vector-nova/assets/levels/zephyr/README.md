@@ -11,7 +11,7 @@ From the game directory:
 python3 assets/levels/zephyr/validate_assets.py "$PWD"
 ```
 
-The generator writes conventional Python JSON; the repository pre-commit hook formats the manifest. No rendering, GPU baking, browser or server is needed for those commands.
+The generator writes lossless `.glb.gz` runtime exports and conventional Python JSON. The validator reads the decoded GLBs, and the repository pre-commit hook formats the manifest. No rendering, GPU baking, browser or server is needed for those commands.
 
 Runtime mesh vertices are baked into **metres, X lateral, Y up, forward +Z**. GLB nodes have identity transforms. The Python modeling API uses those game coordinates and converts them to Blender native Z-up as `(X, -Z, Y)` before export. Align architecture to route yaw and choose its road-relative height explicitly. Place island terrace origins sufficiently below the road: perimeter pinnacles reach approximately 30 m above an island's local origin.
 

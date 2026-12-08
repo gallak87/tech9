@@ -1,7 +1,7 @@
+import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import * as T from 'three';
-import { readFile } from 'node:fs/promises';
 import createLevel from '../src/levels/ravel/index.js';
 import { createRavelEnvironment } from '../src/levels/ravel/environment.js';
 import { createVehicleState, getVehiclePace } from '../src/physics/index.js';
@@ -170,9 +170,9 @@ before(async () => {
   const assets = new Map(
     await Promise.all(
       [
-        'anchor-fleet.glb',
-        'tension-gallery.glb',
-        'ventral-service-insert.glb',
+        'anchor-fleet.glb.gz',
+        'tension-gallery.glb.gz',
+        'ventral-service-insert.glb.gz',
       ].map(async (name) => [
         `/assets/levels/ravel/${name}`,
         await readFile(
@@ -183,24 +183,13 @@ before(async () => {
   );
   const requested = new Set();
   const fetchBefore = globalThis.fetch;
-  T.DefaultLoadingManager.setURLModifier(
-    (url) => new URL(url, 'http://ravel-local.invalid/').href,
-  );
   globalThis.fetch = async (request) => {
     const url = typeof request === 'string' ? request : request.url;
     const path = [...assets.keys()].find((asset) => url.endsWith(asset));
     assert.ok(path, `unexpected environment resource ${url}`);
     const bytes = assets.get(path);
     requested.add(path);
-    return {
-      status: 200,
-      body: undefined,
-      arrayBuffer: async () =>
-        bytes.buffer.slice(
-          bytes.byteOffset,
-          bytes.byteOffset + bytes.byteLength,
-        ),
-    };
+    return new Response(bytes);
   };
   try {
     environment = createRavelEnvironment({ track });
@@ -212,7 +201,6 @@ before(async () => {
     );
   } finally {
     globalThis.fetch = fetchBefore;
-    T.DefaultLoadingManager.setURLModifier((url) => url);
   }
   rigging = {
     group: environment.group.getObjectByName('Ravel / connected sail rigging'),

@@ -1,6 +1,6 @@
+import { readModelFile } from './level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createGlasswakeTrack } from '../src/levels/glasswake/track/model.js';
@@ -10,9 +10,9 @@ import { createGlasswakeEnvironment } from '../src/levels/glasswake/environment/
 test('every production shoe straddles an actual static geological triangle, including inverted/ascent/Return anchors', async () => {
   const track = createGlasswakeTrack(),
     road = buildGlasswakeRoad(track);
-  const bytes = await readFile(
+  const bytes = await readModelFile(
     new URL(
-      '../public/assets/levels/glasswake/glasswake-environment-v5.glb',
+      '../public/assets/levels/glasswake/glasswake-environment-v5.glb.gz',
       import.meta.url,
     ),
   );

@@ -1,13 +1,13 @@
+import { readModelFile } from '../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createOpenJawGeometry } from './jaw-housings.js';
 
 test('private jaw openings remove only source housings and preserve the shared spindle', async () => {
-  const bytes = await fs.readFile(
+  const bytes = await readModelFile(
     new URL(
-      '../../../public/assets/levels/ravel/anchor-fleet.glb',
+      '../../../public/assets/levels/ravel/anchor-fleet.glb.gz',
       import.meta.url,
     ),
   );

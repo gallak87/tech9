@@ -11,15 +11,18 @@ from mathutils import Vector, Matrix, Quaternion
 from mathutils.geometry import tessellate_polygon
 from mathutils.bvhtree import BVHTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from level_models import export_glb, read_glb
+
 HERE=Path(__file__).resolve().parent
 GAME=HERE.parents[3]
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--guide',type=Path,required=True)
 args=parser.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 GUIDE=args.guide.expanduser().resolve();G=json.loads(GUIDE.read_text())
-OUT=GAME/'public/assets/levels/eliminator-glasswake/glacier-sector.glb'
+OUT=GAME/'public/assets/levels/eliminator-glasswake/glacier-sector.glb.gz'
 BLEND=HERE/'glacier-sector.blend'
-CANONICAL=GAME/'public/assets/levels/glasswake/glasswake-environment-v5.glb'
+CANONICAL=GAME/'public/assets/levels/glasswake/glasswake-environment-v5.glb.gz'
 ROLES=['Pale fractured wind-polished ice','Blue compact ice planes','Cobalt buried blue-black core','Opaque frost crust','Fresh fracture blue edges']
 def C(p):return Vector((p[0],-p[2],p[1]))
 def W(p):return [p.x,p.z,-p.y]
@@ -37,7 +40,7 @@ guidecol=bpy.data.collections.new('GUIDE / exact world road geology cameras');sc
 runtimecol=bpy.data.collections.new('RUNTIME / native identity prototype only');scene.collection.children.link(runtimecol)
 editor=bpy.data.objects.new('EDITOR / retained production crown parent',None);editcol.objects.link(editor);editor.matrix_world=EDITOR_MATRIX
 editor['coordinateContract']='Source children are native host coordinates; editor parent is exact retained production matrix'
-raw=CANONICAL.read_bytes();jl=struct.unpack_from('<I',raw,12)[0];doc=json.loads(raw[20:20+jl]);binary=memoryview(raw)[20+jl+8:]
+raw=read_glb(CANONICAL);jl=struct.unpack_from('<I',raw,12)[0];doc=json.loads(raw[20:20+jl]);binary=memoryview(raw)[20+jl+8:]
 recipes={m['name']:m.get('pbrMetallicRoughness',{})for m in doc['materials']}
 materials=[]
 for name in ROLES:
@@ -221,13 +224,13 @@ OUT.parent.mkdir(parents=True,exist_ok=True)
 bpy.ops.object.select_all(action='DESELECT')
 for obj in[root,body,mineral]:obj.select_set(True)
 bpy.context.view_layer.objects.active=body
-bpy.ops.export_scene.gltf(filepath=str(OUT),export_format='GLB',use_selection=True,export_yup=True,export_apply=True,export_extras=True,export_animations=False,export_cameras=False,export_lights=False)
+export_glb(filepath=str(OUT),export_format='GLB',use_selection=True,export_yup=True,export_apply=True,export_extras=True,export_animations=False,export_cameras=False,export_lights=False)
 # Keep the native export in a hidden editor collection; world-positioned live
 # source and reference cameras remain the useful initial .blend view.
 runtimecol.hide_viewport=True;runtimecol.hide_render=True
 guidecol.hide_render=True
 bpy.ops.wm.save_as_mainfile(filepath=str(BLEND))
-export_bytes=OUT.read_bytes();export_json_length=struct.unpack_from('<I',export_bytes,12)[0];export_document=json.loads(export_bytes[20:20+export_json_length])
+export_bytes=read_glb(OUT);export_json_length=struct.unpack_from('<I',export_bytes,12)[0];export_document=json.loads(export_bytes[20:20+export_json_length])
 points=[W(v.co)for data in[evaluated,core.data]for v in data.vertices]
 manifest={'id':'glasswake-glacier-sector-v1','root':'fracture_glacier_sector','stage':'Retained crown-only layered glacier sector with broad fault planes and an embedded cleaved mineral','source':{'file':str(Path(__file__).relative_to(GAME)),'sha256':sha(Path(__file__))},'blend':{'file':str(BLEND.relative_to(GAME)),'sha256':sha(BLEND)},'runtimeAsset':{'file':str(OUT.relative_to(GAME)),'sha256':sha(OUT),'bytes':OUT.stat().st_size},'guide':{'rebuildHelper':G['rebuildHelper'],'semanticGeometrySha256':G['semanticGeometrySha256'],'semanticViewsSha256':G['semanticViewsSha256'],'inputHashSnapshot':G['inputs'],'runtimeDependency':False},'geometry':{'triangles':triangles,'bodyTriangles':len(evaluated.loop_triangles),'mineralTriangles':len(core.data.loop_triangles),'bounds':{'min':[min(p[k]for p in points)for k in range(3)],'max':[max(p[k]for p in points)for k in range(3)]},'closedVolumes':closed,'foundedY0Vertices':len(foot_points),'nativeFootY':0,'formedFaults':'Broad asymmetric piecewise shear facets and tapered ends above nativeY240; exact founded foot unchanged','productionFootY':-145,'basalFloorY':-130,'footBurialMetres':15,'allRouteFrames':len(G['geometry']['frames']),'protectedVolume':G['protectedVolume'],'actualTriangleSATChecks':checks,'blockers':0,'mineralContainedVertices':contained,'mineralVertices':len(core.data.vertices),'mineralContainedFraction':contained/len(core.data.vertices),'materialRoles':[m['name']for m in export_document['materials']],'editorMeshesExported':0},'derivation':{'canonicalAsset':str(CANONICAL.relative_to(GAME)),'canonicalAssetSha256':sha(CANONICAL),'root':'dark_inclusion','selectedMaterial':'Trapped meteoric inclusion','selectedPrimitiveIndices':[i for i,p in core_primitives],'privateCleavage':'Two broad exposed front facets, followed by the same coherent geological shear as the containing body','ornamentalPaleToriSelected':False,'purpose':'Project-owned broad mineral core deeply encased in original new geological body'},'reference':{'file':'assets/levels/glasswake/scene-reference.png','sha256':sha(GAME/'assets/levels/glasswake/scene-reference.png'),'prompt':'assets/levels/glasswake/scene-prompt.txt','promptSha256':sha(GAME/'assets/levels/glasswake/scene-prompt.txt')},'rights':'Original project-authored editable shear masses and galleries; intentional registered derivation of the project-owned canonical mineral core. No third-party art, textures, light or motion assets.'}
 (HERE/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')

@@ -20,8 +20,8 @@
   ],
   "triangles": 85013,
   "meshCount": 50,
-  "runtimeAsset": "/assets/levels/cindercoil/cindercoil-hero-kit-v7.glb",
-  "runtimeBytes": 3332036,
+  "runtimeAsset": "/assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz",
+  "runtimeBytes": 1447244,
   "textures": 0,
   "sourceReference": "reference/cindercoil-scene-v1.png"
 }

@@ -1,18 +1,11 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createVehicleState } from '../src/physics/index.js';
 import { createZephyrRuntime } from '../src/levels/zephyr/runtime.js';
 import createLevel from '../src/levels/zephyr/index.js';
 import { createZephyrEnvironment } from '../src/levels/zephyr/environment/index.js';
-// Read the actual GLBs on CPU. No browser, renderer or substitute scene is used.
-GLTFLoader.prototype.loadAsync = async function (url) {
-  const b = await readFile(`public${url}`);
-  return this.parseAsync(
-    b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength),
-    '',
-  );
-};
 const track = createLevel().createTrack(),
   scene = new T.Scene();
 scene.environmentIntensity = 0.75;
@@ -20,6 +13,13 @@ scene.add(new T.HemisphereLight());
 const env = await createZephyrEnvironment({
   track,
   view: { scene },
+  async loadAsset(url) {
+    const b = gunzipSync(await readFile(`public${url}`));
+    return new GLTFLoader().parseAsync(
+      b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength),
+      '',
+    );
+  },
   loadTexture: async () => new T.Texture(),
 });
 env.group.updateMatrixWorld(true);

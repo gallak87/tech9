@@ -1,32 +1,32 @@
 {
   "carrier": {
-    "file": "carrier-kit.glb",
+    "file": "carrier-kit.glb.gz",
     "node": "nomad_carrier_mid",
     "proxy": "none"
   },
   "freight": {
-    "file": "carrier-kit.glb",
+    "file": "carrier-kit.glb.gz",
     "node": "nomad_freight",
     "proxy": "exact"
   },
   "receiver": {
-    "file": "receiver-crown.glb",
+    "file": "receiver-crown.glb.gz",
     "proxy": "exact"
   },
   "interior": {
-    "file": "interior-freight.glb",
+    "file": "interior-freight.glb.gz",
     "proxy": "exact"
   },
   "armour": {
-    "file": "companion-armour.glb",
+    "file": "companion-armour.glb.gz",
     "proxy": "exact"
   },
   "service": {
-    "file": "wallride-service.glb",
+    "file": "wallride-service.glb.gz",
     "proxy": "exact"
   },
   "wheel": {
-    "file": "carrier-kit.glb",
+    "file": "carrier-kit.glb.gz",
     "node": "nomad_wheel_mid",
     "proxy": "none"
   }

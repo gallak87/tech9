@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readModelFile } from './level-model-files.mjs';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createShatterlineTrack } from '../src/levels/shatterline/track/model.js';
@@ -16,8 +16,11 @@ for (const name of [
   'geology-eroded-bluff',
   'geology-distant-range',
 ]) {
-  const bytes = await readFile(
-    new URL(`../public/assets/levels/shatterline/${name}.glb`, import.meta.url),
+  const bytes = await readModelFile(
+    new URL(
+      `../public/assets/levels/shatterline/${name}.glb.gz`,
+      import.meta.url,
+    ),
   );
   const { scene } = await new GLTFLoader().parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),

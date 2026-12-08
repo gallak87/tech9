@@ -2,7 +2,7 @@
   "generator": "finish-environment-v5.py",
   "base": "glasswake-environment-v4.blend",
   "reference": "scene-reference.png",
-  "runtime": "/assets/levels/glasswake/glasswake-environment-v5.glb",
+  "runtime": "/assets/levels/glasswake/glasswake-environment-v5.glb.gz",
   "meshes": [
     {
       "name": "rubble_shelf",
@@ -256,5 +256,5 @@
     }
   ],
   "triangles": 65092,
-  "bytes": 2953172
+  "bytes": 1318769
 }

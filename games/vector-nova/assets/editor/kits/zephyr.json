@@ -1,26 +1,26 @@
 {
   "terrace": {
-    "file": "island-terrace.glb",
+    "file": "island-terrace.glb.gz",
     "proxy": "exact"
   },
   "abbey": {
-    "file": "abbey-quarter.glb",
+    "file": "abbey-quarter.glb.gz",
     "proxy": "none"
   },
   "needle": {
-    "file": "cloudspire-needle.glb",
+    "file": "cloudspire-needle.glb.gz",
     "proxy": "none"
   },
   "halo": {
-    "file": "broken-halo.glb",
+    "file": "broken-halo.glb.gz",
     "proxy": "exact"
   },
   "terrace-light": {
-    "file": "editor-island-terrace.glb",
+    "file": "editor-island-terrace.glb.gz",
     "proxy": "exact"
   },
   "shard-light": {
-    "file": "editor-island-shard.glb",
+    "file": "editor-island-shard.glb.gz",
     "proxy": "exact"
   }
 }

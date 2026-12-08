@@ -12,9 +12,13 @@ import math
 from pathlib import Path
 import numpy as np
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
+from level_models import export_glb
+
 HERE = Path(__file__).resolve().parent
 APP = HERE.parents[4]
-EXPORT = APP / "public/assets/levels/oriel/oriel-ground.glb"
+EXPORT = APP / "public/assets/levels/oriel/oriel-ground.glb.gz"
 GUIDES = HERE / "route-guides.json"
 VERSION = "oriel-terraced-inner-shell-v1"
 TAU = math.tau
@@ -247,7 +251,7 @@ bpy.ops.wm.save_as_mainfile(filepath=str(HERE / "oriel-ground.blend"), compress=
 bpy.ops.object.select_all(action="DESELECT")
 for obj in collection.all_objects:
     obj.select_set(True)
-bpy.ops.export_scene.gltf(filepath=str(EXPORT), export_format="GLB", use_selection=True, use_active_scene=True,
+export_glb(filepath=str(EXPORT), export_format="GLB", use_selection=True, use_active_scene=True,
                           export_yup=True, export_animations=False,
                           export_cameras=False, export_lights=False, export_extras=True)
 provenance = {

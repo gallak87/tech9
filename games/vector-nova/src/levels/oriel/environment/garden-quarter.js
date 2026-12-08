@@ -3,7 +3,7 @@ import { createQuarter, createQuarterReservation } from './quarter.js';
 import manifest from '../../../../assets/levels/oriel/blender/garden-quarter/manifest.json' with { type: 'json' };
 
 export const ORIEL_GARDEN_QUARTER_URL = assetURL(
-  'assets/levels/oriel/oriel-garden-quarter.glb',
+  'assets/levels/oriel/oriel-garden-quarter.glb.gz',
 );
 
 const configuration = {

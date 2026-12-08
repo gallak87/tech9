@@ -40,7 +40,7 @@ Current direction updated on **2026-11-13**. Remaining work covers release integ
 - [ ] **Reduce the asset footprint.** The 2026-12-01 audit measured 1.26 GiB of tracked game files.
   - Review archival storage for the finished RC6 trailer (42.4 MiB). Retain its edit plan and provenance. [RC6 trailer](marketing/rc6/README.md)
   - Review archival storage for Blender projects (170.0 MiB), Halcyon's asphalt source PNGs (48.4 MiB), and reward-icon originals (40.6 MiB). Keep required export inputs and provenance available. [Asset manifest](docs/ASSET_MANIFEST.json)
-  - Profile shipped asset sizes, starting with Zephyr (88.9 MiB), Umbra (45.8 MiB), and Nightweir (43.1 MiB). Measure Web, Full, and Demo builds and verify visual quality and collision when optimizing models or textures. [Desktop packaging policy](tools/desktop/policy.mjs)
+  - Profile remaining shipped assets, including Nightweir's textures. Compare package size, cold course load and collision when optimizing models or textures. [Desktop packaging policy](tools/desktop/policy.mjs)
 
 ## Later
 

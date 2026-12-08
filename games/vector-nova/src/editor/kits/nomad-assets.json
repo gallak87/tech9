@@ -1,6 +1,6 @@
 {
   "carrier": {
-    "url": "assets/levels/nomad/carrier-kit.glb",
+    "url": "assets/levels/nomad/carrier-kit.glb.gz",
     "bounds": [
       [-157.980789, 18.404335, -376.720062],
       [157.907013, 179.06813, 367.890747]
@@ -13,10 +13,10 @@
     "node": "nomad_carrier_mid",
     "visualTriangles": 18690,
     "proxy": "none",
-    "sourceHash": "1f17fd62f7421808dd7c3daa19633d268d8f555644e167e1c5ac55df47c85182"
+    "sourceHash": "95c70443d50834ea53dd41022236825f0662a5158314a0439a5ecf5996a76ded"
   },
   "freight": {
-    "url": "assets/levels/nomad/carrier-kit.glb",
+    "url": "assets/levels/nomad/carrier-kit.glb.gz",
     "bounds": [
       [-14.175, -10.650001, -20.879999],
       [14.175, 10.65, 20.65]
@@ -35,10 +35,10 @@
     },
     "visualTriangles": 464,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "1f17fd62f7421808dd7c3daa19633d268d8f555644e167e1c5ac55df47c85182"
+    "sourceHash": "95c70443d50834ea53dd41022236825f0662a5158314a0439a5ecf5996a76ded"
   },
   "receiver": {
-    "url": "assets/levels/nomad/receiver-crown.glb",
+    "url": "assets/levels/nomad/receiver-crown.glb.gz",
     "bounds": [
       [-141.991364, 120.825165, -368.689484],
       [141.991364, 366, -142.016769]
@@ -56,10 +56,10 @@
     },
     "visualTriangles": 13076,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "a06cfcf0744a1365e5e8ee42fc63b55d57560d630c1dfae7a9b3f23c033228aa"
+    "sourceHash": "3ace8d0aea0c44f1f52a7235670566522b3f86db7542dbc73bf6087894ad9e1f"
   },
   "interior": {
-    "url": "assets/levels/nomad/interior-freight.glb",
+    "url": "assets/levels/nomad/interior-freight.glb.gz",
     "bounds": [
       [-44.75, 96.050003, 71.5],
       [44.75, 127.050003, 259.5]
@@ -77,10 +77,10 @@
     },
     "visualTriangles": 10760,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "07b511b06905a4ea924bdeddcaaf67f1d20215363fedaea19305e455fd526cad"
+    "sourceHash": "daad2889131eb116d04b0cce0ca67a07866edbc64eebbb1c12c6bae241d333db"
   },
   "armour": {
-    "url": "assets/levels/nomad/companion-armour.glb",
+    "url": "assets/levels/nomad/companion-armour.glb.gz",
     "bounds": [
       [-104.893082, 74.688858, -150],
       [-77.271881, 129.908081, 151]
@@ -98,10 +98,10 @@
     },
     "visualTriangles": 7596,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "1e9d41ca21b68d0b3f7f0387e279ec1dfd39ee95505c3826c909f0d958f9b5a4"
+    "sourceHash": "b45e4647b1b379b258b8d2b477037ad54a922a8d92c42f7b1c65a434fcf01ad5"
   },
   "service": {
-    "url": "assets/levels/nomad/wallride-service.glb",
+    "url": "assets/levels/nomad/wallride-service.glb.gz",
     "bounds": [
       [-93.711693, 77.800003, -154],
       [-79.02182, 121.275383, 154]
@@ -119,10 +119,10 @@
     },
     "visualTriangles": 4724,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "6a4af2ffdc5acda657bb92640f3ddc84f3e702d73cb8f60b5c854c203c0a25d4"
+    "sourceHash": "da1d17c8effe618c08bc0004c124cede263e66d1856a5c461db862bfa0e45c3e"
   },
   "wheel": {
-    "url": "assets/levels/nomad/carrier-kit.glb",
+    "url": "assets/levels/nomad/carrier-kit.glb.gz",
     "bounds": [
       [-11.9, -29.999998, -30.006271],
       [11.9, 29.999998, 30.006271]
@@ -135,6 +135,6 @@
     "node": "nomad_wheel_mid",
     "visualTriangles": 1517,
     "proxy": "none",
-    "sourceHash": "1f17fd62f7421808dd7c3daa19633d268d8f555644e167e1c5ac55df47c85182"
+    "sourceHash": "95c70443d50834ea53dd41022236825f0662a5158314a0439a5ecf5996a76ded"
   }
 }

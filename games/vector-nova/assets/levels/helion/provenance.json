@@ -13,9 +13,9 @@
     "editableSource": "blender/thermal-observatory.blend",
     "blender": "5.1.1",
     "execution": "CPU background CLI; no GPU renders or baked images",
-    "runtimeExport": "public/assets/levels/helion/thermal-observatory.glb",
-    "sha256": "17874bcbbbf7a565e0b25005ded2490ed983f2dd6c967d69d789817e93cbb222",
-    "bytes": 7530252,
+    "runtimeExport": "public/assets/levels/helion/thermal-observatory.glb.gz",
+    "sha256": "4613e9d7283818c3df7a18cc0b515c81782007c257c1b35be13ee14c730d270b",
+    "bytes": 1542291,
     "assetRoots": [
       "Sunshield",
       "RadiatorFan",

@@ -702,8 +702,8 @@
     ]
   },
   "export": {
-    "path": "public/assets/levels/oriel/oriel-shore-quarter.glb",
-    "bytes": 999848,
-    "sha256": "a017f4b7c1873041a62d2a5fe406d959cb03043fc072c88a1bfc5e98bb982e3f"
+    "path": "public/assets/levels/oriel/oriel-shore-quarter.glb.gz",
+    "bytes": 329907,
+    "sha256": "8882d7db39bbe7a0363639a6c17872ab9428c0cbef66178bbb0f2ce931de624c"
   }
 }

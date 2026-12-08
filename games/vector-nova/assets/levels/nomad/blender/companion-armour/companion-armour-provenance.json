@@ -3,7 +3,7 @@
   "generator": "Original fitted Blender component assembly; broad returned armor plates, deep cooling wells, machined coating transitions and one inset service hatch.",
   "source": "build_companion_armour.py",
   "blend": "companion-armour.blend",
-  "runtimeAsset": "public/assets/levels/nomad/companion-armour.glb",
+  "runtimeAsset": "public/assets/levels/nomad/companion-armour.glb.gz",
   "coordinates": "+Y up, +Z bow, metres; attach unchanged to one visual companion root. Port flank (-X) only; no race or collision surfaces.",
   "rights": "Project-authored geometry and exact existing Nomad material aliases; no external models, textures or baked lighting.",
   "reference": "../../reference/nomad-procession-original.png",
@@ -739,9 +739,9 @@
     }
   ],
   "hashes": {
-    "build_companion_armour.py": "c9f9a3f1bd095c4c2617adca9d6ecfb1b891a71bae790933e8040266cdbdcb29",
+    "build_companion_armour.py": "81a0ae2ce1bacf1b877b10e4b1eedae48d0839525a608b3698461bd5477cec20",
     "companion-armour.blend": "bd0d21ac6bf8ea89cababac6ac41a09746953d225ec9d97e68115b3abf7dbeba",
-    "companion-armour.glb": "1e9d41ca21b68d0b3f7f0387e279ec1dfd39ee95505c3826c909f0d958f9b5a4",
+    "companion-armour.glb.gz": "b45e4647b1b379b258b8d2b477037ad54a922a8d92c42f7b1c65a434fcf01ad5",
     "carrier-collision.json": "550021843249dcda8199c0727a058c80a59dbefe68d79cd77315484dc4281204"
   }
 }

@@ -1,6 +1,6 @@
 {
   "dune": {
-    "url": "assets/levels/saffron/leviathan-kit.glb",
+    "url": "assets/levels/saffron/leviathan-kit.glb.gz",
     "bounds": [
       [-150, 0, -110],
       [150, 58.713055, 110]
@@ -19,10 +19,10 @@
     },
     "visualTriangles": 3456,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "3ed6cbcb753df383837c446e9985e937ad4c2888b8bf2ea03c376d7734d38b7c"
+    "sourceHash": "cb4e169039e13ec6e49a7e442e223f4d337e97d77120878768fbe01e7d6b92cb"
   },
   "dune-1": {
-    "url": "assets/levels/saffron/leviathan-kit.glb",
+    "url": "assets/levels/saffron/leviathan-kit.glb.gz",
     "bounds": [
       [-183, 0, -137.5],
       [183, 33.466442, 137.5]
@@ -41,10 +41,10 @@
     },
     "visualTriangles": 3456,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "3ed6cbcb753df383837c446e9985e937ad4c2888b8bf2ea03c376d7734d38b7c"
+    "sourceHash": "cb4e169039e13ec6e49a7e442e223f4d337e97d77120878768fbe01e7d6b92cb"
   },
   "outcrop": {
-    "url": "assets/levels/saffron/leviathan-kit.glb",
+    "url": "assets/levels/saffron/leviathan-kit.glb.gz",
     "bounds": [
       [-46.761532, 0, -32.796608],
       [50.280792, 90, 28.228693]
@@ -63,10 +63,10 @@
     },
     "visualTriangles": 2336,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "3ed6cbcb753df383837c446e9985e937ad4c2888b8bf2ea03c376d7734d38b7c"
+    "sourceHash": "cb4e169039e13ec6e49a7e442e223f4d337e97d77120878768fbe01e7d6b92cb"
   },
   "outcrop-1": {
-    "url": "assets/levels/saffron/leviathan-kit.glb",
+    "url": "assets/levels/saffron/leviathan-kit.glb.gz",
     "bounds": [
       [-95.861137, -4.99901, -42.63559],
       [103.075623, 37.091057, 36.6973]
@@ -85,10 +85,10 @@
     },
     "visualTriangles": 2336,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "3ed6cbcb753df383837c446e9985e937ad4c2888b8bf2ea03c376d7734d38b7c"
+    "sourceHash": "cb4e169039e13ec6e49a7e442e223f4d337e97d77120878768fbe01e7d6b92cb"
   },
   "rib": {
-    "url": "assets/levels/saffron/leviathan-kit.glb",
+    "url": "assets/levels/saffron/leviathan-kit.glb.gz",
     "bounds": [
       [-118.715408, -44.700001, -27.999464],
       [101.880692, 127.132797, 58.920326]
@@ -107,10 +107,10 @@
     },
     "visualTriangles": 7928,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "3ed6cbcb753df383837c446e9985e937ad4c2888b8bf2ea03c376d7734d38b7c"
+    "sourceHash": "cb4e169039e13ec6e49a7e442e223f4d337e97d77120878768fbe01e7d6b92cb"
   },
   "vertebra-1": {
-    "url": "assets/levels/saffron/leviathan-kit.glb",
+    "url": "assets/levels/saffron/leviathan-kit.glb.gz",
     "bounds": [
       [-96.365112, -39.046871, -38.917774],
       [98.205429, 63.29261, 35.706814]
@@ -129,10 +129,10 @@
     },
     "visualTriangles": 6662,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "3ed6cbcb753df383837c446e9985e937ad4c2888b8bf2ea03c376d7734d38b7c"
+    "sourceHash": "cb4e169039e13ec6e49a7e442e223f4d337e97d77120878768fbe01e7d6b92cb"
   },
   "skull": {
-    "url": "assets/levels/saffron/leviathan-kit.glb",
+    "url": "assets/levels/saffron/leviathan-kit.glb.gz",
     "bounds": [
       [-176.993469, -74.060005, -32.581814],
       [181.639374, 165.419205, 313.661987]
@@ -145,10 +145,10 @@
     "node": "skull",
     "visualTriangles": 83366,
     "proxy": "none",
-    "sourceHash": "3ed6cbcb753df383837c446e9985e937ad4c2888b8bf2ea03c376d7734d38b7c"
+    "sourceHash": "cb4e169039e13ec6e49a7e442e223f4d337e97d77120878768fbe01e7d6b92cb"
   },
   "scapula": {
-    "url": "assets/levels/saffron/leviathan-kit.glb",
+    "url": "assets/levels/saffron/leviathan-kit.glb.gz",
     "bounds": [
       [-95.406334, -18.875, -23],
       [103.13633, 175.621857, 25.320797]
@@ -161,6 +161,6 @@
     "node": "scapula",
     "visualTriangles": 10116,
     "proxy": "none",
-    "sourceHash": "3ed6cbcb753df383837c446e9985e937ad4c2888b8bf2ea03c376d7734d38b7c"
+    "sourceHash": "cb4e169039e13ec6e49a7e442e223f4d337e97d77120878768fbe01e7d6b92cb"
   }
 }

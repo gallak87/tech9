@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../assets/level-model.js';
 import { assetURL } from '../../assets/url.js';
 import { indexedTriangles } from '../../physics/collision-world.js';
 import { NOMAD_MOTION_RULES } from './motion.js';
@@ -76,7 +76,7 @@ export function createNomadTerrain({
   track,
   shape = false,
   floorMaterial = null,
-  loadAsset = (url) => new GLTFLoader().loadAsync(url),
+  loadAsset = loadLevelModel,
 }) {
   const group = new T.Group();
   group.name = 'Nomad / descending salt terraces';
@@ -111,7 +111,9 @@ export function createNomadTerrain({
       }
     });
   const ready = Promise.resolve()
-    .then(() => loadAsset(assetURL('assets/levels/nomad/salt-escarpments.glb')))
+    .then(() =>
+      loadAsset(assetURL('assets/levels/nomad/salt-escarpments.glb.gz')),
+    )
     .then(({ scene }) => {
       collect(scene);
       if (disposed) {

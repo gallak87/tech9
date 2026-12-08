@@ -1,6 +1,6 @@
+import { readModelFile } from '../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createSaffronEliminatorTrack } from './track/model.js';
@@ -14,9 +14,9 @@ import {
 } from './gallery.js';
 
 test('Representative cortical gallery has real source depth, buried feet and a clear full-route race/camera envelope', async () => {
-  const data = await fs.readFile(
+  const data = await readModelFile(
     new URL(
-      '../../../public/assets/levels/saffron/leviathan-kit.glb',
+      '../../../public/assets/levels/saffron/leviathan-kit.glb.gz',
       import.meta.url,
     ),
   );
@@ -271,9 +271,9 @@ test('Representative cortical gallery has real source depth, buried feet and a c
 });
 
 test('Two offset buried fossil beds retain real anatomy, shared sediment and full-route clearance', async () => {
-  const data = await fs.readFile(
+  const data = await readModelFile(
     new URL(
-      '../../../public/assets/levels/saffron/leviathan-kit.glb',
+      '../../../public/assets/levels/saffron/leviathan-kit.glb.gz',
       import.meta.url,
     ),
   );

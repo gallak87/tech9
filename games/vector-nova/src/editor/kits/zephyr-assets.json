@@ -1,6 +1,6 @@
 {
   "terrace": {
-    "url": "assets/levels/zephyr/island-terrace.glb",
+    "url": "assets/levels/zephyr/island-terrace.glb.gz",
     "bounds": [
       [-120.346405, -107.681557, -79.017395],
       [113.983215, 29.241272, 79.581268]
@@ -18,10 +18,10 @@
     },
     "visualTriangles": 33416,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "2b9a4777e7dcf9c484f15c952a37182a95a423ffdcdb3355c7955bdac999928a"
+    "sourceHash": "9aefa31861b059e48ba965ba0e6e54ed1855bf43ba027d74aed3bd958cdd9f73"
   },
   "abbey": {
-    "url": "assets/levels/zephyr/abbey-quarter.glb",
+    "url": "assets/levels/zephyr/abbey-quarter.glb.gz",
     "bounds": [
       [-74.377426, -21, -82.5],
       [73.833595, 172, 84.11277]
@@ -33,10 +33,10 @@
     "triangles": [],
     "visualTriangles": 93234,
     "proxy": "none",
-    "sourceHash": "9491b1151fa30559bf25611b7dcc361a85bc440f2f661882a557b3d714e3b72a"
+    "sourceHash": "ca69d048ba933a205f6333596b918c335af5057dbbbda7cfd2e2ab9a8fe15f3f"
   },
   "needle": {
-    "url": "assets/levels/zephyr/cloudspire-needle.glb",
+    "url": "assets/levels/zephyr/cloudspire-needle.glb.gz",
     "bounds": [
       [-51.82869, -4.5, -57.209026],
       [53.186825, 342, 52.159882]
@@ -48,10 +48,10 @@
     "triangles": [],
     "visualTriangles": 147750,
     "proxy": "none",
-    "sourceHash": "475d396231d5e1b3953a60390134190a70a50f62cab56ac65c19b1d83d6fca51"
+    "sourceHash": "bf8b533fc0cb8801f9aafd1dbc358bd9655cd8bfc20f7e331b503db5eb9ba99b"
   },
   "halo": {
-    "url": "assets/levels/zephyr/broken-halo.glb",
+    "url": "assets/levels/zephyr/broken-halo.glb.gz",
     "bounds": [
       [-132.533844, -133.000198, -13.1],
       [130.370392, 132.799088, 11.7]
@@ -69,10 +69,10 @@
     },
     "visualTriangles": 30808,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "c4997420d8f02e7cbd8a5802bb88963314d74efaabd85770978c3c6d2171417f"
+    "sourceHash": "327ffdb09f29dfd147dc3a16fa545cdea592c0d50645b8a8a78e3c905653644a"
   },
   "terrace-light": {
-    "url": "assets/levels/zephyr/editor-island-terrace.glb",
+    "url": "assets/levels/zephyr/editor-island-terrace.glb.gz",
     "bounds": [
       [-120.346306, -107.616264, -79.017059],
       [113.982933, 29.241272, 79.581161]
@@ -90,10 +90,10 @@
     },
     "visualTriangles": 12311,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "7144d9e64cc43c790d69a4c4b3d7fd55e038f0d3ae503fc9578fda8ba03038cb"
+    "sourceHash": "4b3f0b67e4c587db79713c4378f4996a50607ebed2b1469e863ce735c7d1c96e"
   },
   "shard-light": {
-    "url": "assets/levels/zephyr/editor-island-shard.glb",
+    "url": "assets/levels/zephyr/editor-island-shard.glb.gz",
     "bounds": [
       [-60.072884, -142.101593, -43.32711],
       [64.96524, 28.456541, 48.074394]
@@ -111,6 +111,6 @@
     },
     "visualTriangles": 12311,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "d8965af9408fe63660062468ca5a93db403f8cf29d98644d987d67b9a37f42c8"
+    "sourceHash": "72c385a3b2eae0362120587800c5fc01437861ce78eb7130ca006aa9f9c3c2f3"
   }
 }

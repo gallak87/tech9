@@ -1,3 +1,5 @@
+import { readModelFile } from '../../../tools/level-model-files.mjs';
+import { gunzipSync } from 'node:zlib';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -57,17 +59,18 @@ test('Cranio-thoracic original anatomy preserves its world frame and complete ro
       ),
     ),
   );
-  const data = await fs.readFile(
+  const packed = await fs.readFile(
     new URL(
-      '../../../public/assets/levels/eliminator-saffron/cranio-thoracic.glb',
+      '../../../public/assets/levels/eliminator-saffron/cranio-thoracic.glb.gz',
       import.meta.url,
     ),
   );
   assert.equal(
-    createHash('sha256').update(data).digest('hex'),
+    createHash('sha256').update(packed).digest('hex'),
     manifest.runtimeAsset.sha256,
   );
-  assert.equal(data.byteLength, manifest.runtimeAsset.bytes);
+  assert.equal(packed.byteLength, manifest.runtimeAsset.bytes);
+  const data = gunzipSync(packed);
   const { scene } = await new GLTFLoader().parseAsync(
     data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),
     '',
@@ -305,9 +308,9 @@ test('Cranio-thoracic attachment rejects editor cameras and lights', () => {
 });
 
 test('Static anatomy material batches retain every original shaded triangle and own merged buffers', async () => {
-  const bytes = await fs.readFile(
+  const bytes = await readModelFile(
     new URL(
-      '../../../public/assets/levels/eliminator-saffron/cranio-thoracic.glb',
+      '../../../public/assets/levels/eliminator-saffron/cranio-thoracic.glb.gz',
       import.meta.url,
     ),
   );
@@ -394,7 +397,7 @@ test('Static anatomy material batches retain every original shaded triangle and 
 
 test('New far-cheek fans physically join the actual fitted skull rather than empty sockets', async () => {
   const load = async (path) => {
-    const bytes = await fs.readFile(new URL(path, import.meta.url));
+    const bytes = await readModelFile(new URL(path, import.meta.url));
     return (
       await new GLTFLoader().parseAsync(
         bytes.buffer.slice(
@@ -407,9 +410,9 @@ test('New far-cheek fans physically join the actual fitted skull rather than emp
   };
   const [anatomy, canonical] = await Promise.all([
     load(
-      '../../../public/assets/levels/eliminator-saffron/cranio-thoracic.glb',
+      '../../../public/assets/levels/eliminator-saffron/cranio-thoracic.glb.gz',
     ),
-    load('../../../public/assets/levels/saffron/leviathan-kit.glb'),
+    load('../../../public/assets/levels/saffron/leviathan-kit.glb.gz'),
   ]);
   const owned = new Set(),
     track = createSaffronEliminatorTrack(),

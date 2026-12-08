@@ -11,27 +11,27 @@
   "triangleCount": 19545,
   "sources": [
     {
-      "file": "public/assets/levels/freestyle-oriel/sunvault-civic-works.glb",
+      "file": "public/assets/levels/freestyle-oriel/sunvault-civic-works.glb.gz",
       "sha256": "ce6ef868782f48333866223d02f3538a58724872736c4d1c44b01d0980a5a347"
     },
     {
-      "file": "public/assets/levels/oriel/oriel-civic-kit.glb",
+      "file": "public/assets/levels/oriel/oriel-civic-kit.glb.gz",
       "sha256": "8d8aab200e8a62a4c88a182f62cb37c74c8aface84cd535f38ed8df5a2afc760"
     },
     {
-      "file": "public/assets/levels/oriel/oriel-garden-quarter.glb",
+      "file": "public/assets/levels/oriel/oriel-garden-quarter.glb.gz",
       "sha256": "929f2334e82c7a4d6d10c2b1a2927214202735f1cccf670164f48e876922dffd"
     },
     {
-      "file": "public/assets/levels/oriel/oriel-garden-sector.glb",
+      "file": "public/assets/levels/oriel/oriel-garden-sector.glb.gz",
       "sha256": "2fefed73a46aa7e679a6e77d3e2f2310301e60bbcc15716523e84bb3d6d69aaf"
     },
     {
-      "file": "public/assets/levels/oriel/oriel-ground.glb",
+      "file": "public/assets/levels/oriel/oriel-ground.glb.gz",
       "sha256": "d40efed90e230c9948e2f1686367ee8b7a2c67cb7c8c798f2b85e8cda2951698"
     },
     {
-      "file": "public/assets/levels/oriel/oriel-shore-quarter.glb",
+      "file": "public/assets/levels/oriel/oriel-shore-quarter.glb.gz",
       "sha256": "a017f4b7c1873041a62d2a5fe406d959cb03043fc072c88a1bfc5e98bb982e3f"
     }
   ],

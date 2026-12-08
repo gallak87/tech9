@@ -6,16 +6,16 @@
   "root": "fracture_massif",
   "source": {
     "file": "assets/levels/eliminator-glasswake/build_fault_massif.py",
-    "sha256": "373dbdc8b486f8f4f3c8eac0788f558565d2c4128785898a8393beecddf2ee33"
+    "sha256": "2f102e081404ea2a63d50106d64e0306287a1b04286fdafd395e84d485fcfa8c"
   },
   "blend": {
     "file": "assets/levels/eliminator-glasswake/fault-massif.blend",
     "sha256": "af1709e8d010ee2a6c3947aadb2e8a1e3c4415075aa772b9c742976fc519107e"
   },
   "runtimeAsset": {
-    "file": "public/assets/levels/eliminator-glasswake/fault-massif.glb",
-    "sha256": "30822eb68c4e3f63dcf690eb92ebf97667291ceb3a1f67eb87207e9728513013",
-    "bytes": 160692
+    "file": "public/assets/levels/eliminator-glasswake/fault-massif.glb.gz",
+    "sha256": "8678021bb50fbdbac2b4d1e3bc8336be081541f510fdf34501ff778a4ba64735",
+    "bytes": 111254
   },
   "reference": {
     "file": "assets/levels/glasswake/scene-reference.png",
@@ -24,8 +24,8 @@
     "promptSha256": "1b9b40b11ae85cbbe1d8bc4014cd13e46f920d4585166d9fe95da5137172d2a9"
   },
   "canonicalMaterialSource": {
-    "file": "public/assets/levels/glasswake/glasswake-environment-v5.glb",
-    "sha256": "6a11c2ddc97ccd0560ab28aba3003884e5c8cfb9450bdee6411c97cd0be91cf6"
+    "file": "public/assets/levels/glasswake/glasswake-environment-v5.glb.gz",
+    "sha256": "ff50021b700c76ef62d65ee65f519197b11d562c387d1d20387ffeedf18e6256"
   },
   "geometry": {
     "triangles": 6708,

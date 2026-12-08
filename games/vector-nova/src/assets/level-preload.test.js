@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { gzipSync } from 'node:zlib';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { preloadLevelModels } from './level-preload.js';
 
@@ -95,6 +96,27 @@ test('level preload abort releases queued consumers and cancels active downloads
     preload.loadAsset(models[0]),
     (failure) => failure === error,
   );
+});
+
+test('level preload decodes a gzip model and consumes it without another fetch', async (t) => {
+  const url = `${root}chapel.glb.gz`;
+  const packed = gzipSync(
+    JSON.stringify({
+      asset: { version: '2.0' },
+      scene: 0,
+      scenes: [{ name: 'Compressed scenery' }],
+    }),
+  );
+  const fetch = t.mock.method(
+    globalThis,
+    'fetch',
+    async () => new Response(packed),
+  );
+  const preload = preloadLevelModels([url]);
+  t.after(() => preload.dispose());
+  assert.equal((await preload.loadAsset(url)).scene.name, 'Compressed_scenery');
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal(fetch.mock.calls[0].arguments[0], url);
 });
 
 test('level preload falls back to the ordinary loader after an unsuccessful download', async (t) => {

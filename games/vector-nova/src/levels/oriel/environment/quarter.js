@@ -1,6 +1,6 @@
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../../assets/level-model.js';
 import { createLifetime } from '../../../core/lifecycle.js';
 import { finishHabitatMaterial } from './habitat.js';
 
@@ -97,12 +97,7 @@ export function createQuarterReservation(track, { reservationId, manifest }) {
  */
 export async function createQuarter(
   configuration,
-  {
-    track,
-    lifetime,
-    stoneMaps,
-    loadAsset = (url) => new GLTFLoader().loadAsync(url),
-  } = {},
+  { track, lifetime, stoneMaps, loadAsset = loadLevelModel } = {},
 ) {
   const { url, manifest, name, marker } = configuration;
   const resources = createLifetime();

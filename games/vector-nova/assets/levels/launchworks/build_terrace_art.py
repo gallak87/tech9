@@ -17,6 +17,9 @@ from pathlib import Path
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from level_models import export_glb, import_glb
+
 ROOT = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 SOURCE = ROOT / "assets/levels/launchworks"
 PUBLIC = ROOT / "public/assets/levels/launchworks"
@@ -30,7 +33,7 @@ for collection in list(bpy.data.collections):
 
 # The reference is the actual exported mineral surface, including its erosion
 # and bevels. Retain it in the editable blend but never export it in this kit.
-bpy.ops.import_scene.gltf(filepath=str(PUBLIC.parent / "zephyr/island-grand.glb"))
+import_glb(filepath=str(PUBLIC.parent / "zephyr/island-grand.glb.gz"))
 reference = bpy.data.collections.new("REFERENCE / canonical island-grand (unmodified)")
 bpy.context.scene.collection.children.link(reference)
 reference_objects = list(bpy.context.selected_objects)
@@ -189,8 +192,8 @@ class Assembly:
         bpy.ops.object.select_all(action="DESELECT")
         for obj in self.objects:
             obj.select_set(True)
-        path = PUBLIC / f"{NAME}.glb"
-        bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True,
+        path = PUBLIC / f"{NAME}.glb.gz"
+        export_glb(filepath=str(path), export_format="GLB", use_selection=True,
                                   export_yup=True, export_materials="EXPORT", export_cameras=False,
                                   export_lights=False, export_animations=False, export_vertex_color="ACTIVE")
         points = [(v.co.x, v.co.z, -v.co.y) for obj in self.objects for v in obj.data.vertices]
@@ -296,7 +299,7 @@ manifest = {
     "source": "build_terrace_art.py; skywell-garden-terrace.blend",
     "coordinateConvention": "Metres; canonical island-grand local X/Z, Y0 cultivated top; identity glTF node transforms",
     "reference": {"file": "../zephyr/zephyr-scene-reference.png", "promptSource": "../zephyr/asset-manifest.json#concept",
-                  "measuredCanonicalSource": "public/assets/levels/zephyr/island-grand.glb"},
+                  "measuredCanonicalSource": "public/assets/levels/zephyr/island-grand.glb.gz"},
     "provenance": "Original Blender geometry/materials/vertex finish. Canonical island imported read-only as dimensional reference; no canonical geometry is exported. No downloaded media, textures, lights or driving surfaces.",
     "construction": {"rx": RX, "rz": RZ, "bayCount": bay_count,
                      "arcDegrees": arcs, "formedRockAnchorsDegrees": anchors,

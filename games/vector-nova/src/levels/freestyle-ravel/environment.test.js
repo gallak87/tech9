@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import fs from 'node:fs/promises';
+import { mockLevelModelFetch } from '../../../tools/level-model-files.mjs';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createRavelFreestyleTrack } from './track/model.js';
@@ -38,9 +38,10 @@ test('an early foil failure is observed while fleet assets settle and every acqu
     });
   for (const Loader of new Set([T.TextureLoader, worldkitThree.TextureLoader]))
     t.mock.method(Loader.prototype, 'loadAsync', textureLoad);
+  t.mock.method(globalThis, 'fetch', async () => new Response('fixture'));
   t.mock.method(
     GLTFLoader.prototype,
-    'loadAsync',
+    'parseAsync',
     () =>
       new Promise((resolve) => {
         setTimeout(() => {
@@ -80,22 +81,7 @@ test('an early foil failure is observed while fleet assets settle and every acqu
 test('connected anchors pack mixed source geometry and restore borrowed road slots on disposal', async (t) => {
   for (const Loader of new Set([T.TextureLoader, worldkitThree.TextureLoader]))
     t.mock.method(Loader.prototype, 'loadAsync', async () => new T.Texture());
-  t.mock.method(GLTFLoader.prototype, 'loadAsync', async (url) => {
-    const file = String(url).split('/').at(-1);
-    const namespace = file.startsWith('receiver-')
-      ? 'freestyle-ravel'
-      : 'ravel';
-    const bytes = await fs.readFile(
-      new URL(
-        `../../../public/assets/levels/${namespace}/${file}`,
-        import.meta.url,
-      ),
-    );
-    return new GLTFLoader().parseAsync(
-      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-      '',
-    );
-  });
+  mockLevelModelFetch(t);
   const group = new T.Group(),
     geometry = new T.PlaneGeometry();
   geometry.setAttribute(

@@ -1,6 +1,6 @@
 {
   "basalt-cluster": {
-    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb",
+    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz",
     "bounds": [
       [-23.063974, -5.445596, -23.725557],
       [23.939842, 36.987144, 20.816677]
@@ -19,10 +19,10 @@
     },
     "visualTriangles": 1906,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "df5b60455dbe8762dd34e5dabd05009619a3b241c3964575582de22cea58ac73"
+    "sourceHash": "53cd7e7424a9b6145b9f5dd42224a8d358ef77c115dbeed2f5c4e152023fb663"
   },
   "talus-apron": {
-    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb",
+    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz",
     "bounds": [
       [-27.328915, -6.291354, -29.490704],
       [25.132851, 4.854155, 31.795544]
@@ -41,10 +41,10 @@
     },
     "visualTriangles": 3972,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "df5b60455dbe8762dd34e5dabd05009619a3b241c3964575582de22cea58ac73"
+    "sourceHash": "53cd7e7424a9b6145b9f5dd42224a8d358ef77c115dbeed2f5c4e152023fb663"
   },
   "fractured-ridge": {
-    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb",
+    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz",
     "bounds": [
       [-44.708496, -7.3221, -37.599289],
       [47.490086, 60.116814, 33.877777]
@@ -63,10 +63,10 @@
     },
     "visualTriangles": 2106,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "df5b60455dbe8762dd34e5dabd05009619a3b241c3964575582de22cea58ac73"
+    "sourceHash": "53cd7e7424a9b6145b9f5dd42224a8d358ef77c115dbeed2f5c4e152023fb663"
   },
   "hollow-tower": {
-    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb",
+    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz",
     "bounds": [
       [-63.096764, -29.358419, -64.916519],
       [69.464401, 221.052902, 66.327652]
@@ -85,10 +85,10 @@
     },
     "visualTriangles": 5098,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "df5b60455dbe8762dd34e5dabd05009619a3b241c3964575582de22cea58ac73"
+    "sourceHash": "53cd7e7424a9b6145b9f5dd42224a8d358ef77c115dbeed2f5c4e152023fb663"
   },
   "broken-lava-tube": {
-    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb",
+    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz",
     "bounds": [
       [-47.123375, -5.401919, -29.131506],
       [28.074623, 28.350069, 29.311541]
@@ -107,10 +107,10 @@
     },
     "visualTriangles": 2956,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "df5b60455dbe8762dd34e5dabd05009619a3b241c3964575582de22cea58ac73"
+    "sourceHash": "53cd7e7424a9b6145b9f5dd42224a8d358ef77c115dbeed2f5c4e152023fb663"
   },
   "ash-pocket": {
-    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb",
+    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz",
     "bounds": [
       [-28.92572, -4.311546, -29.751284],
       [24.646769, 3.897508, 32.715321]
@@ -129,10 +129,10 @@
     },
     "visualTriangles": 1000,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "df5b60455dbe8762dd34e5dabd05009619a3b241c3964575582de22cea58ac73"
+    "sourceHash": "53cd7e7424a9b6145b9f5dd42224a8d358ef77c115dbeed2f5c4e152023fb663"
   },
   "rupture-wall": {
-    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb",
+    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz",
     "bounds": [
       [-239.379517, -35.446182, -79.07782],
       [246.054535, 283.037262, 56.126263]
@@ -145,10 +145,10 @@
     "node": "rupture_wall",
     "visualTriangles": 20768,
     "proxy": "none",
-    "sourceHash": "df5b60455dbe8762dd34e5dabd05009619a3b241c3964575582de22cea58ac73"
+    "sourceHash": "53cd7e7424a9b6145b9f5dd42224a8d358ef77c115dbeed2f5c4e152023fb663"
   },
   "cascade-0": {
-    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb",
+    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz",
     "bounds": [
       [-157.300446, -4.63433, -36.357582],
       [-63.726818, 269.816559, 135.917984]
@@ -161,10 +161,10 @@
     "node": "cascade_0",
     "visualTriangles": 12334,
     "proxy": "none",
-    "sourceHash": "df5b60455dbe8762dd34e5dabd05009619a3b241c3964575582de22cea58ac73"
+    "sourceHash": "53cd7e7424a9b6145b9f5dd42224a8d358ef77c115dbeed2f5c4e152023fb663"
   },
   "cascade-1": {
-    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb",
+    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz",
     "bounds": [
       [-50.02631, -4.376631, -36.357582],
       [42.594517, 289.816559, 128.742188]
@@ -177,10 +177,10 @@
     "node": "cascade_1",
     "visualTriangles": 12284,
     "proxy": "none",
-    "sourceHash": "df5b60455dbe8762dd34e5dabd05009619a3b241c3964575582de22cea58ac73"
+    "sourceHash": "53cd7e7424a9b6145b9f5dd42224a8d358ef77c115dbeed2f5c4e152023fb663"
   },
   "cascade-2": {
-    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb",
+    "url": "assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz",
     "bounds": [
       [57.640774, -4.481229, -36.357582],
       [154.172913, 248.816559, 135.74675]
@@ -193,6 +193,6 @@
     "node": "cascade_2",
     "visualTriangles": 12276,
     "proxy": "none",
-    "sourceHash": "df5b60455dbe8762dd34e5dabd05009619a3b241c3964575582de22cea58ac73"
+    "sourceHash": "53cd7e7424a9b6145b9f5dd42224a8d358ef77c115dbeed2f5c4e152023fb663"
   }
 }

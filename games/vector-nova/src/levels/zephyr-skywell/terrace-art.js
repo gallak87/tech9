@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../assets/level-model.js';
 import { assetURL } from '../../assets/url.js';
 import { finishZephyrMaterial } from '../zephyr/environment/materials.js';
 
@@ -10,7 +10,7 @@ const DECORATION = /__(?:bronze|copper|limestone|moss|pale)(?:$|[._\s])/i;
 export async function createSkywellTerraceArt({
   islands = [],
   stoneTexture,
-  loadAsset = (url) => new GLTFLoader().loadAsync(url),
+  loadAsset = loadLevelModel,
 } = {}) {
   const group = new T.Group();
   group.name = 'Skywell / fitted limestone garden boundaries';
@@ -67,7 +67,7 @@ export async function createSkywellTerraceArt({
 
   try {
     const gltf = await loadAsset(
-      assetURL('assets/levels/launchworks/garden-terrace-grand.glb'),
+      assetURL('assets/levels/launchworks/garden-terrace-grand.glb.gz'),
     );
     source = gltf.scene;
     if (!source?.isObject3D)

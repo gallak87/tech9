@@ -1,6 +1,6 @@
+import { readModelFile } from './level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createGlasswakeTrack } from '../src/levels/glasswake/track/model.js';
@@ -134,9 +134,9 @@ test('opening collapse snapshots resume exactly; scenario seeks and pause never 
 test('the actual opening vault falls clear of the entire rolled route/camera corridor, with bounded powder and identical preset poses', async (context) => {
   const track = createGlasswakeTrack(),
     runtime = createGlasswakeRuntime({ track });
-  const bytes = await readFile(
+  const bytes = await readModelFile(
     new URL(
-      '../public/assets/levels/glasswake/glasswake-environment-v5.glb',
+      '../public/assets/levels/glasswake/glasswake-environment-v5.glb.gz',
       import.meta.url,
     ),
   );
@@ -407,9 +407,9 @@ test('second shelf cue and ledger restore identically immediately before its for
 test('opening avalanche releases the small exposed tip first and accelerates larger sections outward/down without more draw meshes', async () => {
   const track = createGlasswakeTrack(),
     runtime = createGlasswakeRuntime({ track });
-  const bytes = await readFile(
+  const bytes = await readModelFile(
     new URL(
-      '../public/assets/levels/glasswake/glasswake-environment-v5.glb',
+      '../public/assets/levels/glasswake/glasswake-environment-v5.glb.gz',
       import.meta.url,
     ),
   );

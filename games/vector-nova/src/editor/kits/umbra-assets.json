@@ -1,6 +1,6 @@
 {
   "terrace": {
-    "url": "assets/levels/umbra/umbra-observatory.glb",
+    "url": "assets/levels/umbra/umbra-observatory.glb.gz",
     "bounds": [
       [-72.464622, -68.000252, -45.031452],
       [71, 69.138641, 43.299999]
@@ -19,10 +19,10 @@
     },
     "visualTriangles": 30004,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "d593148da9d8e1ac2f8444609bfab30be0adb72a0f700c8ec7be434bb8c3cd2d"
+    "sourceHash": "fbbd93066ab6526bcc13cf1fa739033aecf0403d514dd68bd0f57b62768eab00"
   },
   "pier": {
-    "url": "assets/levels/umbra/umbra-observatory.glb",
+    "url": "assets/levels/umbra/umbra-observatory.glb.gz",
     "bounds": [
       [-29, -42.099998, -25],
       [29, 37.249973, 18]
@@ -41,10 +41,10 @@
     },
     "visualTriangles": 10994,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "d593148da9d8e1ac2f8444609bfab30be0adb72a0f700c8ec7be434bb8c3cd2d"
+    "sourceHash": "fbbd93066ab6526bcc13cf1fa739033aecf0403d514dd68bd0f57b62768eab00"
   },
   "wall-breach": {
-    "url": "assets/levels/umbra/umbra-observatory.glb",
+    "url": "assets/levels/umbra/umbra-observatory.glb.gz",
     "bounds": [
       [-74.280113, -65.541779, -21.799999],
       [73.5, 60.164642, 24.35]
@@ -63,10 +63,10 @@
     },
     "visualTriangles": 24334,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "d593148da9d8e1ac2f8444609bfab30be0adb72a0f700c8ec7be434bb8c3cd2d"
+    "sourceHash": "fbbd93066ab6526bcc13cf1fa739033aecf0403d514dd68bd0f57b62768eab00"
   },
   "vault": {
-    "url": "assets/levels/umbra/umbra-observatory.glb",
+    "url": "assets/levels/umbra/umbra-observatory.glb.gz",
     "bounds": [
       [-87.780136, -24.002073, -52.000008],
       [87.791275, 86.343964, 52.075001]
@@ -85,10 +85,10 @@
     },
     "visualTriangles": 20806,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "d593148da9d8e1ac2f8444609bfab30be0adb72a0f700c8ec7be434bb8c3cd2d"
+    "sourceHash": "fbbd93066ab6526bcc13cf1fa739033aecf0403d514dd68bd0f57b62768eab00"
   },
   "rib": {
-    "url": "assets/levels/umbra/umbra-observatory.glb",
+    "url": "assets/levels/umbra/umbra-observatory.glb.gz",
     "bounds": [
       [-39.265652, -18.001558, -10.699174],
       [50.010933, 48.701096, 10.8451]
@@ -107,10 +107,10 @@
     },
     "visualTriangles": 2078,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "d593148da9d8e1ac2f8444609bfab30be0adb72a0f700c8ec7be434bb8c3cd2d"
+    "sourceHash": "fbbd93066ab6526bcc13cf1fa739033aecf0403d514dd68bd0f57b62768eab00"
   },
   "lens": {
-    "url": "assets/levels/umbra/umbra-observatory.glb",
+    "url": "assets/levels/umbra/umbra-observatory.glb.gz",
     "bounds": [
       [-89.488116, -118, -27.519451],
       [86.025271, 88.937239, 24]
@@ -123,10 +123,10 @@
     "node": "lens",
     "visualTriangles": 33450,
     "proxy": "none",
-    "sourceHash": "d593148da9d8e1ac2f8444609bfab30be0adb72a0f700c8ec7be434bb8c3cd2d"
+    "sourceHash": "fbbd93066ab6526bcc13cf1fa739033aecf0403d514dd68bd0f57b62768eab00"
   },
   "instrument": {
-    "url": "assets/levels/umbra/umbra-observatory.glb",
+    "url": "assets/levels/umbra/umbra-observatory.glb.gz",
     "bounds": [
       [-45.496934, -0.001221, -45.496936],
       [45.496939, 185.895523, 45.496938]
@@ -139,6 +139,6 @@
     "node": "instrument",
     "visualTriangles": 48362,
     "proxy": "none",
-    "sourceHash": "d593148da9d8e1ac2f8444609bfab30be0adb72a0f700c8ec7be434bb8c3cd2d"
+    "sourceHash": "fbbd93066ab6526bcc13cf1fa739033aecf0403d514dd68bd0f57b62768eab00"
   }
 }

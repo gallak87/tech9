@@ -19,6 +19,9 @@ from pathlib import Path
 from mathutils import Vector, noise
 from mathutils.bvhtree import BVHTree
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from level_models import export_glb
+
 
 REFERENCE = {
     "file": "zephyr-scene-reference.png",
@@ -283,11 +286,11 @@ class Meshes:
                         ao=cache[key]
                         colors.data[li].color=(ao,ao,ao,1)
         self.root.select_set(True)
-        path=PUBLIC/(self.name+".glb")
-        bpy.ops.export_scene.gltf(filepath=str(path),export_format="GLB",use_selection=True,
-                                  export_yup=True,export_materials="EXPORT",export_cameras=False,
-                                  export_lights=False,export_animations=False,export_vertex_color='ACTIVE')
-        info.update({"file":"/assets/levels/zephyr/"+self.name+".glb", "root":self.name,
+        path=PUBLIC/(self.name+".glb.gz")
+        export_glb(filepath=path,export_format="GLB",use_selection=True,
+                   export_yup=True,export_materials="EXPORT",export_cameras=False,
+                   export_lights=False,export_animations=False,export_vertex_color='ACTIVE')
+        info.update({"file":"/assets/levels/zephyr/"+path.name, "root":self.name,
                      "bounds":{"min":[round(min(p[i] for p in all_vertices),3) for i in range(3)],
                                "max":[round(max(p[i] for p in all_vertices),3) for i in range(3)]},
                      "triangles":triangles,"meshCount":len(self.objects),"bytes":path.stat().st_size})

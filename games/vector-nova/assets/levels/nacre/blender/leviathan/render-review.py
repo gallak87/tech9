@@ -1,4 +1,5 @@
-import bpy, json, math, os, sys, hashlib, shutil
+import bpy, gzip, json, math, os, sys, hashlib
+from pathlib import Path
 from mathutils import Vector, Quaternion
 
 ROOT=os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../../..'))
@@ -7,8 +8,10 @@ FOLDER=ROOT+'/.experiments/gate4-1/leviathan-review/candidate-'+candidate
 context_bytes=open(FOLDER+'/context.json','rb').read()
 context=json.loads(context_bytes)
 context_hash=hashlib.sha256(context_bytes).hexdigest()
-asset_hash=hashlib.sha256(open(ROOT+'/'+context['modelAsset'],'rb').read()).hexdigest()
-shutil.copy2(ROOT+'/'+context['modelAsset'],FOLDER+'/model-reviewed.glb')
+asset=Path(ROOT)/context['modelAsset']
+payload=asset.read_bytes()
+asset_hash=hashlib.sha256(payload).hexdigest()
+Path(FOLDER,'model-reviewed.glb').write_bytes(gzip.decompress(payload))
 track_data=json.load(open(FOLDER+'/track-geometry.json'))
 scene=bpy.context.scene
 scene.render.engine='CYCLES'; scene.cycles.samples=24; scene.cycles.use_denoising=True

@@ -7,6 +7,9 @@ from mathutils import noise
 from pathlib import Path
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from level_models import export_glb
 sys.dont_write_bytecode=True
 ROOT=Path(__file__).resolve().parents[3]
 OUT=ROOT/'public/assets/levels/saffron'
@@ -1036,7 +1039,7 @@ scene['vertebral_webs']='Original vertebral_webs.py subtractive anatomy: unequal
 scene['cranial_structural_web']='Original cranial_webs.py anatomy: continuous lower temporal/palatal panel replaced by an unequal tapering/fanned load plates, finer radiating forks, flush cortical attachments and a closed full-thickness sleeve; one connected watertight framework with predominantly open negative space. Modeled from scene-reference.png; primary orbits and mouth outline retained.'
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(SRC/'leviathan-kit.blend'))
-bpy.ops.export_scene.gltf(filepath=str(OUT/'leviathan-kit.glb'),export_format='GLB',use_selection=False,export_yup=True,export_apply=True,export_vertex_color='ACTIVE')
+export_glb(filepath=str(OUT/'leviathan-kit.glb.gz'),export_format='GLB',use_selection=False,export_yup=True,export_apply=True,export_vertex_color='ACTIVE')
 counts={rt.name:sum(len(o.data.polygons) for o in rt.children if o.type=='MESH') for rt in modules}
 bounds={}
 for rt in modules:
@@ -1045,13 +1048,13 @@ for rt in modules:
 bounds['skull'].update({'origin':'mouth floor center','clearHalfWidth':50,'overheadMinimum':70})
 bounds['sandfall']['origin']='top fossil shelf'
 bounds['burrower'].update({'origin':'shoulder root; head leads +Z, tail follows -Z','forward':'+Z','shieldCount':9,'reference':'assets/levels/saffron/dune-grazer-approved-concept-v1.png'})
-files=[SRC/'dune-grazer-approved-concept-v1.png',SRC/'build_saffron.py',SRC/'vertebral_webs.py',SRC/'cranial_webs.py',SRC/'leviathan-kit.blend',SRC/'scene-reference.png',SRC/'sky-prompt-v2.txt',OUT/'leviathan-kit.glb',OUT/'saffron-sky-v2.png']
+files=[SRC/'dune-grazer-approved-concept-v1.png',SRC/'build_saffron.py',SRC/'vertebral_webs.py',SRC/'cranial_webs.py',SRC/'leviathan-kit.blend',SRC/'scene-reference.png',SRC/'sky-prompt-v2.txt',OUT/'leviathan-kit.glb.gz',OUT/'saffron-sky-v2.png']
 # Retain all provenance and future baker metadata when regenerating the kit.
 manifest_path=SRC/'asset-manifest.json'
 manifest=json.loads(manifest_path.read_text()) if manifest_path.exists() else {}
 files+= [ROOT/p for p in manifest.get('sha256',{})]
 hashes=dict(manifest.get('sha256',{}))
 hashes.update({str(p.relative_to(ROOT)):hashlib.sha256(p.read_bytes()).hexdigest() for p in files if p.exists()})
-manifest.update({'format':2,'gameAxes':'+X lateral, +Y up, +Z forward','modules':bounds,'polygonCounts':counts,'runtime':'/assets/levels/saffron/leviathan-kit.glb','sha256':hashes})
+manifest.update({'format':2,'gameAxes':'+X lateral, +Y up, +Z forward','modules':bounds,'polygonCounts':counts,'runtime':'/assets/levels/saffron/leviathan-kit.glb.gz','sha256':hashes})
 manifest_path.write_text(json.dumps(manifest,indent=2)+'\n')
 print('SAFFRON ASSET COMPLETE',counts)

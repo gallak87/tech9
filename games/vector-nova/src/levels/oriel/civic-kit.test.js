@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { gunzipSync } from 'node:zlib';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createCivicKit } from './environment/civic-kit.js';
 import manifest from '../../../assets/levels/oriel/blender/civic-kit-manifest.json' with { type: 'json' };
@@ -16,12 +17,13 @@ const live = [
   'waterfront',
   'waterfrontFar',
 ].sort();
-const bytes = await readFile(
+const packed = await readFile(
   new URL(
-    '../../../public/assets/levels/oriel/oriel-civic-kit.glb',
+    '../../../public/assets/levels/oriel/oriel-civic-kit.glb.gz',
     import.meta.url,
   ),
 );
+const bytes = gunzipSync(packed);
 const parse = () =>
   new GLTFLoader().parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
@@ -54,7 +56,7 @@ function observe(asset) {
 test('Oriel civic export contains only the final live prototypes and matching provenance', async () => {
   assert.deepEqual(manifest.prototypes.map((p) => p.name).sort(), live);
   assert.equal(
-    createHash('sha256').update(bytes).digest('hex'),
+    createHash('sha256').update(packed).digest('hex'),
     manifest.export.sha256,
   );
   const asset = await parse(),

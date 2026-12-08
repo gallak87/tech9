@@ -1,6 +1,6 @@
+import { readModelFile } from './level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -458,9 +458,9 @@ test('Saffron shares one headless collision world and exact rendered terrain; fo
     survey.meshData.positions,
   );
   resources.dispose();
-  const bytes = await readFile(
+  const bytes = await readModelFile(
     new URL(
-      '../public/assets/levels/saffron/leviathan-kit.glb',
+      '../public/assets/levels/saffron/leviathan-kit.glb.gz',
       import.meta.url,
     ),
   );

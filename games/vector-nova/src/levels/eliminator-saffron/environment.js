@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../assets/level-model.js';
 import { assetURL } from '../../assets/url.js';
 import { sweepGeometry, boxProfile } from '../../track/geometry.js';
 import { createResources, instanced } from '../saffron/environment/geometry.js';
@@ -43,12 +43,10 @@ export async function createSaffronEliminatorEnvironment({ track, road }) {
   try {
     const finish = createSaffronMaterials(resources);
     const results = await Promise.allSettled([
-      new GLTFLoader().loadAsync(
-        assetURL('assets/levels/saffron/leviathan-kit.glb'),
-      ),
+      loadLevelModel(assetURL('assets/levels/saffron/leviathan-kit.glb.gz')),
       finish.ready,
-      new GLTFLoader().loadAsync(
-        assetURL('assets/levels/eliminator-saffron/cranio-thoracic.glb'),
+      loadLevelModel(
+        assetURL('assets/levels/eliminator-saffron/cranio-thoracic.glb.gz'),
       ),
     ]);
     for (const index of [0, 2])
@@ -332,9 +330,9 @@ export async function createSaffronEliminatorEnvironment({ track, road }) {
     ])
       instances.push(instanced(group, name, geometry, material, matrices));
     group.userData.ossuary = {
-      asset: 'assets/levels/saffron/leviathan-kit.glb',
+      asset: 'assets/levels/saffron/leviathan-kit.glb.gz',
       staticWorld: true,
-      cranioThoracic: 'assets/levels/eliminator-saffron/cranio-thoracic.glb',
+      cranioThoracic: 'assets/levels/eliminator-saffron/cranio-thoracic.glb.gz',
       passages: OSSUARY_PASSAGES,
       sceneryCount: plan.placements.length,
       supports: forks.length / 3,

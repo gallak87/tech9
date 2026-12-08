@@ -6,8 +6,13 @@ import bpy, bmesh, math, os, json
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from collections import defaultdict
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
+from level_models import export_glb
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../..'))
-EXPORT = os.path.join(ROOT, 'public/assets/levels/helion/thermal-observatory.glb')
+EXPORT = os.path.join(ROOT, 'public/assets/levels/helion/thermal-observatory.glb.gz')
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=False)
 for block in bpy.data.materials: bpy.data.materials.remove(block)
 
@@ -391,7 +396,7 @@ for assembly in assets:
 # Blender file retains the selected scene as a modeling reference image empty.
 os.makedirs(os.path.dirname(EXPORT),exist_ok=True)
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=EXPORT,export_format='GLB',export_yup=True,export_apply=True,export_animations=False,export_extras=True)
+export_glb(filepath=EXPORT,export_format='GLB',export_yup=True,export_apply=True,export_animations=False,export_extras=True)
 for i,o in enumerate(assets):o.location.x=(i%3)*430;o.location.y=(i//3)*900
 refpath=os.path.join(ROOT,'assets/levels/helion/reference/thermal-observatory-scene.png')
 if os.path.exists(refpath):

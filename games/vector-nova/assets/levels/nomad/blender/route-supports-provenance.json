@@ -3,7 +3,7 @@
   "generator": "Original Blender source geometry authored from exact route samples and raycast onto retained actual hull triangles.",
   "source": "build_route_supports.py",
   "blend": "route-supports.blend",
-  "runtimeAsset": "public/assets/levels/nomad/route-supports.glb",
+  "runtimeAsset": "public/assets/levels/nomad/route-supports.glb.gz",
   "collision": "route-supports-collision.json",
   "roadGuides": "route-support-guides.json",
   "sourceHull": "carrier-collision.json",
@@ -2623,9 +2623,9 @@
   "totalTriangles": 29288,
   "materials": ["Nomad / navy structural steel", "Nomad / rubbed warm alloy"],
   "hashes": {
-    "build_route_supports.py": "4a306cae9cb24983c62a9e111d69f032573fa5344ea897aa3a5adc4394926737",
+    "build_route_supports.py": "800bf3c24a1a9a343ba76c2a03e234c7df0f749e7ea03fa333a5bba14d5c946b",
     "route-supports.blend": "0c46653e9756411f8b8998ee6bc3fea3853b7833f0f8fb966d80ee024a494821",
-    "route-supports.glb": "8ce87c14deff39c303be5d8e32452e7047eb62b8a7e3d7c6be3d058a5ff81752",
+    "route-supports.glb.gz": "25a971d80032bbe5e3f39c5c2c599bf1e85f6278dbfe8a1bc52e3f8b9da18cce",
     "route-supports-collision.json": "39dc8520dbb01d1c9c5068d5b438daf42bcb50d6c470ba206b0890fb0a4c41f5",
     "route-support-guides.json": "4a258ab9a3ad6092d5a5b2b0cbc9df33fef412254ca5e9fb6e9077683a09d353",
     "carrier-collision.json": "550021843249dcda8199c0727a058c80a59dbefe68d79cd77315484dc4281204"

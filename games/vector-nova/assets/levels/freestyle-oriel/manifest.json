@@ -3,7 +3,7 @@
   "coordinates": "glTF metres; +Y up, +X lateral, +Z forward; identity prototype roots",
   "source": "build_civic_works.py",
   "blend": "sunvault-civic-works.blend",
-  "runtimeAsset": "public/assets/levels/freestyle-oriel/sunvault-civic-works.glb",
+  "runtimeAsset": "public/assets/levels/freestyle-oriel/sunvault-civic-works.glb.gz",
   "rights": "Original project-authored Blender geometry and scalar PBR materials; no third-party assets or baked lighting.",
   "reference": "../oriel/reference/oriel-original.png",
   "referencePrompt": "../oriel/reference/original-prompt.txt",
@@ -61,8 +61,8 @@
     }
   ],
   "hashes": {
-    "build_civic_works.py": "ce4ac9e8c3832ea946ba455821ae49bfe277d758a351946d139a83f82c9b31fb",
+    "build_civic_works.py": "3c259d792c2a8cafb1c3c87e439a5850fbdeac624e52365c7b553b8ab06bf8fc",
     "sunvault-civic-works.blend": "7f3bed029bb973d6ba6b02e781a66e447f1b8f6372e9b951c10c5b1889bba7db",
-    "sunvault-civic-works.glb": "ce6ef868782f48333866223d02f3538a58724872736c4d1c44b01d0980a5a347"
+    "sunvault-civic-works.glb.gz": "536fbc4a7ff9a39865754a5a1a950030e50b54814df6a428e8afe31fd2799976"
   }
 }

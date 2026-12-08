@@ -1,4 +1,5 @@
-import { readFile, writeFile } from 'node:fs/promises';
+import { readModelFile } from '../../../tools/level-model-files.mjs';
+import { writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import { URL } from 'node:url';
@@ -8,10 +9,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // Lossless positions/indices from the same exported source used in production.
 // No graphics/DOM dependency is required when loading the baked CPU kit.
 const source = new URL(
-  '../../../public/assets/levels/saffron/leviathan-kit.glb',
+  '../../../public/assets/levels/saffron/leviathan-kit.glb.gz',
   import.meta.url,
 );
-const bytes = await readFile(source);
+const bytes = await readModelFile(source);
 const gltf = await new GLTFLoader().parseAsync(
   bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
   '',

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../assets/level-model.js';
 import { assetURL } from '../../assets/url.js';
 import { batchSkywellScenery } from './scenery-batches.js';
 import { finishZephyrMaterial } from '../zephyr/environment/materials.js';
@@ -11,7 +11,7 @@ export async function createSkywellArrivalArt({
   includeSaddles = false,
   veilSource = null,
   stoneTexture,
-  loadAsset = (url) => new GLTFLoader().loadAsync(url),
+  loadAsset = loadLevelModel,
 }) {
   const group = new T.Group();
   group.name = 'Skywell / fitted Gothic arrival furniture';
@@ -53,7 +53,7 @@ export async function createSkywellArrivalArt({
   }
   const loaded = await Promise.allSettled(
     names.map((name) =>
-      loadAsset(assetURL(`assets/levels/launchworks/${name}.glb`)),
+      loadAsset(assetURL(`assets/levels/launchworks/${name}.glb.gz`)),
     ),
   );
   for (const result of loaded)

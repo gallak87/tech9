@@ -6,16 +6,16 @@
   "root": "receiver_service_bay",
   "source": {
     "file": "assets/levels/freestyle-ravel/build_receiver_bay.py",
-    "sha256": "a30d28685e003380f50892aeaeca77da78313e0b07db3c53d46e764f7c01ca38"
+    "sha256": "c332bdc1b5b73661b457727803fd45a7816cb1198ab61805e167f2c0e71b4309"
   },
   "blend": {
     "file": "assets/levels/freestyle-ravel/receiver-bay.blend",
     "sha256": "fab6817aaa3c0705d7fff4d15c22ea155654b0a5b52d10cd8d80c3bcfe0ffa49"
   },
   "runtimeAsset": {
-    "file": "public/assets/levels/freestyle-ravel/receiver-bay.glb",
-    "sha256": "8f8095d583414dace6ce5c8bdb729440cb75da6e60a44413b8d68abbb457a9ca",
-    "bytes": 125792
+    "file": "public/assets/levels/freestyle-ravel/receiver-bay.glb.gz",
+    "sha256": "b59f2eefa7d97733013d3e1d89b3f128c2856014a9cbd0d0f445900d4f10bb28",
+    "bytes": 42782
   },
   "referenceImages": [
     {

@@ -8,11 +8,14 @@ import hashlib
 import json
 from pathlib import Path
 import struct
+import sys
 from tempfile import TemporaryDirectory
 
 import bmesh
 import bpy
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from level_models import export_glb, read_glb
 
 SOURCE = Path(__file__).resolve().parent
 GAME = SOURCE.parents[2]
@@ -27,8 +30,7 @@ def polygon_triangles(mesh):
     return sum(len(face.vertices) - 2 for face in mesh.polygons)
 
 
-def triangle_counts(path):
-    data = path.read_bytes()
+def triangle_counts(data):
     length = struct.unpack_from("<I", data, 12)[0]
     gltf = json.loads(data[20:20 + length])
     counts = {}
@@ -69,9 +71,9 @@ def export_island(name, staging):
     # Keep the deck, exposed ledges, plants, and architectural dressing intact.
     for obj in collection.objects:
         obj.select_set(True)
-    runtime = PUBLIC / f"editor-{name}.glb"
+    runtime = PUBLIC / f"editor-{name}.glb.gz"
     output = staging / runtime.name
-    bpy.ops.export_scene.gltf(
+    export_glb(
         filepath=str(output),
         export_format="GLB",
         use_selection=True,
@@ -82,9 +84,9 @@ def export_island(name, staging):
         export_vertex_color="ACTIVE",
     )
 
-    source = PUBLIC / f"{name}.glb"
-    original = triangle_counts(source)
-    exported = triangle_counts(output)
+    source = PUBLIC / f"{name}.glb.gz"
+    original = triangle_counts(read_glb(source))
+    exported = triangle_counts(read_glb(output))
     for material in original.keys() - {rock_material}:
         assert exported[material] == original[material], material
     assert 10000 <= sum(exported.values()) <= 14000, exported

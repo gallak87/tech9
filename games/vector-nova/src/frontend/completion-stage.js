@@ -1,5 +1,6 @@
 import { Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { fetchModelBytes } from '../assets/level-model.js';
 import { createShip } from '../ships/index.js';
 import { getShip } from '../ships/catalog.js';
 import { createRivalPreview } from '../ships/rivals.js';
@@ -280,10 +281,8 @@ export function createCompletionStage({
       );
       const loader = new GLTFLoader();
       const loadAsset = async (url) => {
-        const response = await fetch(url, { signal: loading.signal });
-        if (!response.ok) throw new Error('Completion craft could not load.');
         return loader.parseAsync(
-          await response.arrayBuffer(),
+          await fetchModelBytes(url, loading.signal),
           new URL('.', new URL(url, document.baseURI)).href,
         );
       };

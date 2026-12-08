@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { finishUmbraAssets } from './materials.js';
 import { loadUmbraSurface } from './surfaces.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../../assets/level-model.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { UMBRA_ASSET_URL } from './constants.js';
 
@@ -110,7 +110,7 @@ export function collectUmbraAssets(scene, surfaceTexture = null) {
 }
 
 export async function loadUmbraAssets() {
-  const asset = await new GLTFLoader().loadAsync(UMBRA_ASSET_URL);
+  const asset = await loadLevelModel(UMBRA_ASSET_URL);
   // Collect first so a failed texture request can release the loaded kit.
   const assets = collectUmbraAssets(asset.scene);
   try {

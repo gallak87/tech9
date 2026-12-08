@@ -1,6 +1,6 @@
 {
   "monolith": {
-    "file": "worldspire-environment.glb",
+    "file": "worldspire-environment.glb.gz",
     "proxy": "none",
     "castShadow": false
   }

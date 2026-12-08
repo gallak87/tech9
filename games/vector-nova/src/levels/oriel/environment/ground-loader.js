@@ -1,17 +1,15 @@
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../../assets/level-model.js';
 import { assetURL } from '../../../assets/url.js';
 
 export const ORIEL_GROUND_VERSION = 'oriel-terraced-inner-shell-v1';
 export const ORIEL_GROUND_URL = assetURL(
-  'assets/levels/oriel/oriel-ground.glb',
+  'assets/levels/oriel/oriel-ground.glb.gz',
 );
 
 /** Load twelve owned, world-baked inner-shell sectors. The consumer owns their
  * shared finish; all source materials are released before this factory returns.
  */
-export async function loadOrielGround({
-  loadAsset = (url) => new GLTFLoader().loadAsync(url),
-} = {}) {
+export async function loadOrielGround({ loadAsset = loadLevelModel } = {}) {
   const { scene } = await loadAsset(ORIEL_GROUND_URL);
   scene.updateMatrixWorld(true);
   const geometries = [];

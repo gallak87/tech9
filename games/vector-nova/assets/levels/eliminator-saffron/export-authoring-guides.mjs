@@ -1,4 +1,5 @@
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
+import { readModelFile } from '../../../tools/level-model-files.mjs';
 import { resolve, dirname, relative } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import process from 'node:process';
@@ -34,7 +35,7 @@ const sources = [
   'src/events/eliminator-road.js',
   'src/levels/eliminator-saffron/scenery.js',
   'src/levels/eliminator-saffron/gallery.js',
-  'public/assets/levels/saffron/leviathan-kit.glb',
+  'public/assets/levels/saffron/leviathan-kit.glb.gz',
   'assets/levels/eliminator-saffron/authoring-views.json',
   'assets/levels/saffron/scene-reference.png',
   'assets/levels/saffron/PROVENANCE.md',
@@ -72,9 +73,9 @@ function meshData(name, geometry, material = '') {
 try {
   const fossils = [];
   for (const [file, name] of [
-    ['public/assets/levels/saffron/leviathan-kit.glb', 'skull'],
+    ['public/assets/levels/saffron/leviathan-kit.glb.gz', 'skull'],
   ]) {
-    const bytes = await readFile(resolve(root, file));
+    const bytes = await readModelFile(resolve(root, file));
     const { scene } = await new GLTFLoader().parseAsync(
       bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
       '',

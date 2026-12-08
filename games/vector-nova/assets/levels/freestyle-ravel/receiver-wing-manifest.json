@@ -7,16 +7,16 @@
   "shape": "Broad tensioned curling wall/canopy with asymmetric interior strain folds, exact fixed inner hem and continuous reinforced rolled border",
   "source": {
     "file": "assets/levels/freestyle-ravel/build_receiver_wing.py",
-    "sha256": "fe8da70dc567b57ba20c3bb55a755a1681b72733c88cf50f608c9f5faa8bcb14"
+    "sha256": "d9491cf1993b9243f1c8517a7e3aafe388a7f5ec996c4d87a1aee77c21bc432e"
   },
   "blend": {
     "file": "assets/levels/freestyle-ravel/receiver-wing.blend",
     "sha256": "2062839879691badd8600741c9f0eb6e74a0a1b4a70b41df199fec9cd7a402f4"
   },
   "runtimeAsset": {
-    "file": "public/assets/levels/freestyle-ravel/receiver-wing.glb",
-    "sha256": "450bd58fb080854d0ab646b5fdd9ea9ead8905c4810090d05cbd8afa00c03322",
-    "bytes": 200356
+    "file": "public/assets/levels/freestyle-ravel/receiver-wing.glb.gz",
+    "sha256": "e77ab83f7e3f31b440b0ea7e8616f9ba5b518ac39a0cf290e5f8f34c22ebcfce",
+    "bytes": 137858
   },
   "referenceImages": [
     {

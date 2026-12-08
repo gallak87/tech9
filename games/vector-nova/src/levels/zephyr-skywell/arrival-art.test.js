@@ -1,6 +1,6 @@
+import { readModelFile } from '../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createSkywellArrivalArt } from './arrival-art.js';
@@ -16,7 +16,7 @@ test('one 70 m beacon design retains its wide fit at every banked receiver', asy
     jumpIds: track.jumps.map((jump) => jump.id),
     loadAsset: async (url) => {
       loadedURLs.push(url);
-      const data = await readFile(
+      const data = await readModelFile(
         new URL(`../../../public${url}`, import.meta.url),
       );
       const asset = await new GLTFLoader().parseAsync(
@@ -44,7 +44,7 @@ test('one 70 m beacon design retains its wide fit at every banked receiver', asy
   });
   t.after(() => art.dispose());
   assert.deepEqual(loadedURLs, [
-    '/assets/levels/launchworks/arrival-beacon.glb',
+    '/assets/levels/launchworks/arrival-beacon.glb.gz',
   ]);
   assert.equal(
     sources.size,

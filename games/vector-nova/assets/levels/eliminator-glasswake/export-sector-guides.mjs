@@ -1,4 +1,5 @@
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
+import { readModelFile } from '../../../tools/level-model-files.mjs';
 import { resolve, dirname, relative } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 import process from 'node:process';
@@ -27,8 +28,8 @@ const sourceFiles = [
   'src/events/eliminator-road.js',
   'src/levels/eliminator-glasswake/scenery.js',
   'src/levels/eliminator-glasswake/massif.js',
-  'public/assets/levels/glasswake/glasswake-environment-v5.glb',
-  'public/assets/levels/eliminator-glasswake/fault-massif.glb',
+  'public/assets/levels/glasswake/glasswake-environment-v5.glb.gz',
+  'public/assets/levels/eliminator-glasswake/fault-massif.glb.gz',
   'assets/levels/eliminator-glasswake/authoring-views.json',
   'assets/levels/glasswake/scene-reference.png',
   'assets/levels/glasswake/scene-prompt.txt',
@@ -58,7 +59,7 @@ const data = (name, geometry, material = '') => ({
 });
 try {
   for (const file of sourceFiles.slice(5, 7)) {
-    const bytes = await readFile(resolve(root, file));
+    const bytes = await readModelFile(resolve(root, file));
     const { scene } = await new GLTFLoader().parseAsync(
       bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
       '',

@@ -1,6 +1,6 @@
+import { readModelFile } from '../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import * as T from 'three';
@@ -13,7 +13,9 @@ import {
 } from './quarter-plan.js';
 
 async function load(path) {
-  const bytes = await readFile(new URL(`../../../${path}`, import.meta.url));
+  const bytes = await readModelFile(
+    new URL(`../../../${path}`, import.meta.url),
+  );
   const { scene } = await new GLTFLoader().parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
     '',
@@ -81,10 +83,10 @@ function intersections(parts, matrix, point, direction) {
 
 test('One complete Oriel quarter has actual foundation bearings, closed formed load paths and protected transfer clearance', async () => {
   const quarter = await load(
-    'public/assets/levels/oriel/oriel-garden-quarter.glb',
+    'public/assets/levels/oriel/oriel-garden-quarter.glb.gz',
   );
   const kit = await load(
-    'public/assets/levels/freestyle-oriel/sunvault-civic-works.glb',
+    'public/assets/levels/freestyle-oriel/sunvault-civic-works.glb.gz',
   );
   const parts = [],
     owned = [];

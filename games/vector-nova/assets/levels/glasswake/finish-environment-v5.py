@@ -4,6 +4,11 @@ CPU geometry/export only; selected scene-reference.png remains art direction.
 """
 import bpy, math, os, json
 from mathutils import Vector
+
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from level_models import export_glb
 ROOT=os.path.dirname(os.path.abspath(__file__))
 OUT=os.path.abspath(os.path.join(ROOT,'../../../public/assets/levels/glasswake'))
 bpy.ops.wm.open_mainfile(filepath=os.path.join(ROOT,'glasswake-environment-v4.blend'))
@@ -66,13 +71,13 @@ for o in bpy.context.scene.objects:
 bpy.context.preferences.filepaths.save_version=0
 bpy.context.scene['asset_notes']='Coherent carved ice runnels and chipped seams; eroded inclusion. Earlier scenes retained.'
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT,'glasswake-environment-v5.blend'))
-bpy.ops.export_scene.gltf(filepath=os.path.join(OUT,'glasswake-environment-v5.glb'),export_format='GLB',export_yup=True,export_apply=True,export_animations=False,export_cameras=False,export_lights=False)
-manifest={'generator':'finish-environment-v5.py','base':'glasswake-environment-v4.blend','reference':'scene-reference.png','runtime':'/assets/levels/glasswake/glasswake-environment-v5.glb','meshes':[]}
+export_glb(filepath=os.path.join(OUT,'glasswake-environment-v5.glb.gz'),export_format='GLB',export_yup=True,export_apply=True,export_animations=False,export_cameras=False,export_lights=False)
+manifest={'generator':'finish-environment-v5.py','base':'glasswake-environment-v4.blend','reference':'scene-reference.png','runtime':'/assets/levels/glasswake/glasswake-environment-v5.glb.gz','meshes':[]}
 m=bpy.data.materials['Blue compact ice planes']
 m.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=(.30,.53,.66,1)
 for o in bpy.context.scene.objects:
     if o.type=='MESH':
         o.data.calc_loop_triangles();manifest['meshes'].append({'name':o.name,'vertices':len(o.data.vertices),'triangles':len(o.data.loop_triangles)})
-manifest['triangles']=sum(m['triangles'] for m in manifest['meshes']);manifest['bytes']=os.path.getsize(os.path.join(OUT,'glasswake-environment-v5.glb'))
+manifest['triangles']=sum(m['triangles'] for m in manifest['meshes']);manifest['bytes']=os.path.getsize(os.path.join(OUT,'glasswake-environment-v5.glb.gz'))
 with open(os.path.join(ROOT,'asset-manifest-v5.json'),'w') as f:json.dump(manifest,f,indent=2)
 print('GLASSWAKE_V5',manifest['triangles'],manifest['bytes'])

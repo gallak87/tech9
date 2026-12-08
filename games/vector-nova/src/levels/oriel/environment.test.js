@@ -1,6 +1,6 @@
+import { readModelFile } from '../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createOrielTrack } from './track/model.js';
 import {
@@ -16,9 +16,9 @@ test('Oriel authored ground and CPU seating share the current route and exported
     track.geometryVersion,
     'regenerate the authored ground after changing its protected route',
   );
-  const bytes = await readFile(
+  const bytes = await readModelFile(
     new URL(
-      '../../../public/assets/levels/oriel/oriel-ground.glb',
+      '../../../public/assets/levels/oriel/oriel-ground.glb.gz',
       import.meta.url,
     ),
   );

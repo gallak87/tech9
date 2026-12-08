@@ -14,9 +14,13 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from level_models import export_glb
+
 ASSET = Path(__file__).resolve().parent
 GAME = ASSET.parents[2]
-OUT = GAME / 'public/assets/levels/freestyle-ravel/receiver-jaw.glb'
+OUT = GAME / 'public/assets/levels/freestyle-ravel/receiver-jaw.glb.gz'
 BLEND = ASSET / 'receiver-jaw.blend'
 MANIFEST = ASSET / 'receiver-jaw-manifest.json'
 
@@ -222,7 +226,7 @@ bpy.ops.object.select_all(action='DESELECT')
 export.select_set(True)
 for obj in export.children_recursive:
     obj.select_set(True)
-bpy.ops.export_scene.gltf(
+export_glb(
     filepath=str(OUT), export_format='GLB', use_selection=True,
     export_apply=True, export_extras=True, export_yup=True,
     export_animations=False, export_cameras=False, export_lights=False,

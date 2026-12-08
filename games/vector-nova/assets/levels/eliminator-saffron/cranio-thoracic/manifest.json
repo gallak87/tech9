@@ -5,16 +5,16 @@
   "coordinates": "Identity actual game-world metres,+Y up,+Z forward",
   "source": {
     "file": "assets/levels/eliminator-saffron/cranio-thoracic/build_cranio_thoracic.py",
-    "sha256": "bf2ba82aae69a4180af7c3df3539146377e244d30ab9f5660604585910fb9957"
+    "sha256": "e90f467223ec115a6879fab9b3a879bdfae2d7b90b0d17921a2d5227f6ab0f78"
   },
   "blend": {
     "file": "assets/levels/eliminator-saffron/cranio-thoracic/cranio-thoracic.blend",
     "sha256": "4e63ad842e0dca68d403cc669099247c9465b25af127d9252aea7acd67b05077"
   },
   "runtimeAsset": {
-    "file": "public/assets/levels/eliminator-saffron/cranio-thoracic.glb",
-    "sha256": "cde8b62e19a654456949e58c22ff91e30747920c753b069f3acfd1220bdbc574",
-    "bytes": 1246320
+    "file": "public/assets/levels/eliminator-saffron/cranio-thoracic.glb.gz",
+    "sha256": "67a75b2cb455d039b691f54fd4c7b34b6aa9b879c3f76f5c5b993057652ac4c3",
+    "bytes": 851109
   },
   "guide": {
     "coordinateContract": "Explicit editor-only guide input; regenerated at any temporary path, never a runtime dependency",
@@ -42,8 +42,8 @@
         "sha256": "6f8415d76e13e567815a116b9263af057f5a97e408deb49e6f13dd7276165100"
       },
       {
-        "file": "public/assets/levels/saffron/leviathan-kit.glb",
-        "sha256": "3ed6cbcb753df383837c446e9985e937ad4c2888b8bf2ea03c376d7734d38b7c"
+        "file": "public/assets/levels/saffron/leviathan-kit.glb.gz",
+        "sha256": "cb4e169039e13ec6e49a7e442e223f4d337e97d77120878768fbe01e7d6b92cb"
       },
       {
         "file": "assets/levels/eliminator-saffron/authoring-views.json",
@@ -161,7 +161,7 @@
       }
     ],
     "actualExportContactAndGrounding": {
-      "assetSha256": "cde8b62e19a654456949e58c22ff91e30747920c753b069f3acfd1220bdbc574",
+      "assetSha256": "67a75b2cb455d039b691f54fd4c7b34b6aa9b879c3f76f5c5b993057652ac4c3",
       "method": "Actual exported POSITION accessor indices, three-direction canonical skull volume parity, exact rendered dune triangle interpolation; no bounds-centre contact approximation.",
       "contactRegions": [
         {

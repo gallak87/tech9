@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../../assets/level-model.js';
 import { assetURL } from '../../../assets/url.js';
 import { createShatterlineCradleGeometry } from './cradles.js';
 import { shatterlinePlacements } from './placements.js';
@@ -28,13 +28,13 @@ const FILES = [
   'receiver-condenser',
 ];
 export const shatterlineModels = FILES.map((name) =>
-  assetURL(`assets/levels/shatterline/${name}.glb`),
+  assetURL(`assets/levels/shatterline/${name}.glb.gz`),
 );
 export async function createShatterlineEnvironment({
   track,
   shape = false,
   settings = {},
-  loadAsset = (url) => new GLTFLoader().loadAsync(url),
+  loadAsset = loadLevelModel,
   loadTexture = (url) => new T.TextureLoader().loadAsync(url),
 } = {}) {
   const group = new T.Group();

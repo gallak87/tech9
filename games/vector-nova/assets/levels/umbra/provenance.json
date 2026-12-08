@@ -32,7 +32,7 @@
     "gpuUsed": false
   },
   "runtime": {
-    "export": "public/assets/levels/umbra/umbra-observatory.glb",
+    "export": "public/assets/levels/umbra/umbra-observatory.glb.gz",
     "conceptServed": false,
     "geometry": "Material-batched fractured terraces, interrupted galleries, attached unequal piers, slit buttresses, breached loggias, jointed lens rings and instrument cassettes. Large masonry alternates intact, sheared and fitted-repair masses with unequal bonded courses, recessed service bays, reduced crowns and retained structural cores. Broad ledge fractures expose fresh cuts and fitted steel cradles; coping, channels, rolled I sections and attachment shoes connect shelves to the road support network. Open road housings surround independently mounted cassettes. Continuous deck normals and explicit unit cassette tangents retain surface detail through banking within the original road draw and triangle budgets.",
     "animation": "Runtime deforms the intact instrument's 12 structural groups, separates them and pulls them into the ring. Exported stretched/fragmented forms are editable reference poses. Six distant streams pass from intact instruments to elongated forms to broken structural ribs.",

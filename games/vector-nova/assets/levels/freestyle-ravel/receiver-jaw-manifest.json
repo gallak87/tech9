@@ -6,16 +6,16 @@
   "root": "receiver_jaw",
   "source": {
     "file": "assets/levels/freestyle-ravel/build_receiver_jaw.py",
-    "sha256": "67821d3fcfac4fb150dcbbe8190723d838bbe14d75b902bcfb9e18dd686759c0"
+    "sha256": "d7ba115ef186097b97a0f7a585b2e0c55ee60c99d4b7b020a45e01c5e4b70e78"
   },
   "blend": {
     "file": "assets/levels/freestyle-ravel/receiver-jaw.blend",
     "sha256": "acb1cf4b966898be0592aa23c5a34c81639f1cfabc3ba40acacb4a441f1aad3f"
   },
   "runtimeAsset": {
-    "file": "public/assets/levels/freestyle-ravel/receiver-jaw.glb",
-    "sha256": "4a66303f4c5043a8fea4ab8940a368ba5806f1dc8372de42e724f39f1a536109",
-    "bytes": 114644
+    "file": "public/assets/levels/freestyle-ravel/receiver-jaw.glb.gz",
+    "sha256": "ed046b984c3d89035f2d5dbed1c03115e4eaf41da3ab0c9119f0a03b8b7ffc27",
+    "bytes": 32323
   },
   "referenceImages": [
     {

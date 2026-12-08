@@ -1,8 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mockLevelModelFetch } from '../../../tools/level-model-files.mjs';
 import { createLifetime } from '../../core/lifecycle.js';
 import { createOrielEnvironment } from '../oriel/environment/index.js';
 import { createOrielTrack } from '../oriel/track/model.js';
@@ -16,26 +15,10 @@ test(
   { timeout: 30000 },
   async (t) => {
     const lifetime = createLifetime();
-    const originalGLTF = GLTFLoader.prototype.loadAsync;
     const originalTexture = T.TextureLoader.prototype.loadAsync;
     // Source geometry, transforms, seeded placement and borrower LOD stay real.
     // Only appearance-only forest pixels are stubbed in this CPU clearance pass.
-    GLTFLoader.prototype.loadAsync = async function (url) {
-      const path = new URL(url, 'https://assets.invalid/').pathname.replace(
-        /^\//,
-        '',
-      );
-      const bytes = await readFile(
-        new URL(`../../../public/${path}`, import.meta.url),
-      );
-      return this.parseAsync(
-        bytes.buffer.slice(
-          bytes.byteOffset,
-          bytes.byteOffset + bytes.byteLength,
-        ),
-        '',
-      );
-    };
+    mockLevelModelFetch(t);
     T.TextureLoader.prototype.loadAsync = async () =>
       new T.DataTexture(new Uint8Array(16), 2, 2);
     try {
@@ -164,7 +147,6 @@ test(
       );
       assert.equal(frames, Math.floor(track.length / 16) + 5);
     } finally {
-      GLTFLoader.prototype.loadAsync = originalGLTF;
       T.TextureLoader.prototype.loadAsync = originalTexture;
       lifetime.dispose();
     }

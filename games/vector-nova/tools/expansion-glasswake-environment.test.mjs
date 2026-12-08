@@ -1,6 +1,6 @@
+import { readModelFile } from './level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createGlasswakeTrack } from '../src/levels/glasswake/track/model.js';
@@ -15,11 +15,11 @@ import {
 } from '../src/levels/glasswake/environment/event.js';
 const track = createGlasswakeTrack();
 const assetPath = new URL(
-  '../public/assets/levels/glasswake/glasswake-environment-v5.glb',
+  '../public/assets/levels/glasswake/glasswake-environment-v5.glb.gz',
   import.meta.url,
 );
 async function loadAsset() {
-  const bytes = await readFile(assetPath);
+  const bytes = await readModelFile(assetPath);
   return new GLTFLoader().parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
     '',

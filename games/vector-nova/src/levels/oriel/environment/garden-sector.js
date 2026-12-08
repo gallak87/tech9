@@ -1,12 +1,12 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../../assets/level-model.js';
 import { assetURL } from '../../../assets/url.js';
 import { createLifetime } from '../../../core/lifecycle.js';
 import { finishHabitatMaterial } from './habitat.js';
 import manifest from '../../../../assets/levels/oriel/blender/garden-sector/manifest.json' with { type: 'json' };
 
 export const ORIEL_GARDEN_SECTOR_URL = assetURL(
-  'assets/levels/oriel/oriel-garden-sector.glb',
+  'assets/levels/oriel/oriel-garden-sector.glb.gz',
 );
 
 /** Reserve only the authored shell patch, including enough height for mature
@@ -56,7 +56,7 @@ export async function createGardenSector({
   lifetime,
   stoneMaps,
   terrainMaterial,
-  loadAsset = (url) => new GLTFLoader().loadAsync(url),
+  loadAsset = loadLevelModel,
 } = {}) {
   const resources = createLifetime();
   lifetime?.defer(() => resources.dispose());

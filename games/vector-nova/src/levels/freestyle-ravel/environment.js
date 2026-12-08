@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadLevelModel } from '../../assets/level-model.js';
 import { createIndustrialFinish } from '@worldkit/environment/industrial';
 import { assetURL } from '../../assets/url.js';
 import { createLifetime } from '../../core/lifecycle.js';
@@ -53,13 +53,13 @@ export async function createRavelFreestyleEnvironment(context) {
     group.userData.sailbreak = report;
     const loaded = await Promise.allSettled([
       ...[
-        'ravel/anchor-fleet.glb',
-        'ravel/tension-gallery.glb',
-        'freestyle-ravel/receiver-wing.glb',
-        'freestyle-ravel/receiver-jaw.glb',
-        'freestyle-ravel/receiver-bay.glb',
+        'ravel/anchor-fleet.glb.gz',
+        'ravel/tension-gallery.glb.gz',
+        'freestyle-ravel/receiver-wing.glb.gz',
+        'freestyle-ravel/receiver-jaw.glb.gz',
+        'freestyle-ravel/receiver-bay.glb.gz',
       ].map(async (file) => {
-        const { scene } = await new GLTFLoader().loadAsync(
+        const { scene } = await loadLevelModel(
           assetURL(`assets/levels/${file}`),
         );
         scene.updateWorldMatrix(true, true);

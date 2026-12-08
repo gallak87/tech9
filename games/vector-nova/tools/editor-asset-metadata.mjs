@@ -242,7 +242,7 @@ function enclosingGeology(points) {
 const result = {};
 for (const name of names) {
   const entry = spec?.[name] ?? {};
-  const file = entry.file ?? `${name}.glb`;
+  const file = entry.file ?? `${name}.glb.gz`;
   const url = file.startsWith('assets/')
     ? file
     : `assets/levels/${biome}/${file}`;

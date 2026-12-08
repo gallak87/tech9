@@ -1,5 +1,6 @@
 """CPU validation of the exported Zephyr GLBs, without Blender or a renderer."""
 
+import gzip
 import json
 import math
 import struct
@@ -41,7 +42,7 @@ def overlap_triangle_box(tri, lo, hi):
 
 
 def read_glb(path):
-    blob=path.read_bytes()
+    blob=gzip.decompress(path.read_bytes())
     magic,version,length=struct.unpack_from("<III",blob,0)
     assert magic==0x46546c67 and version==2 and length==len(blob),path
     size,kind=struct.unpack_from("<II",blob,12)
@@ -67,7 +68,7 @@ def accessor(g,blob,index):
 
 results=[]
 for asset in manifest["assets"]:
-    path=PUBLIC/(asset["root"]+".glb")
+    path=PUBLIC/Path(asset["file"]).name
     g,binary=read_glb(path)
     assert not g.get("images") and not g.get("textures"),"Unexpected texture dependency"
     assert len(g["meshes"])==asset["meshCount"]

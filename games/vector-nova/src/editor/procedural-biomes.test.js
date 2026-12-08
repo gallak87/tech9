@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import * as T from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { generateDocument } from './document.js';
 import { createEditorTrack } from './track.js';
 import {
@@ -235,19 +234,16 @@ test('Cindercoil parses actual named geology with owned production finish and sy
     }),
     track = createEditorTrack(doc);
   let loads = 0;
-  t.mock.method(GLTFLoader.prototype, 'loadAsync', async (url) => {
+  t.mock.method(globalThis, 'fetch', async (url) => {
     loads++;
     assert.match(
       url,
-      /^\/assets\/levels\/cindercoil\/cindercoil-hero-kit-v7\.glb$/,
+      /^\/assets\/levels\/cindercoil\/cindercoil-hero-kit-v7\.glb\.gz$/,
     );
     const bytes = await readFile(
       new URL('../../public' + url, import.meta.url),
     );
-    return new GLTFLoader().parseAsync(
-      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-      '',
-    );
+    return new Response(bytes);
   });
   t.mock.method(
     T.TextureLoader.prototype,

@@ -11,7 +11,6 @@ import {
 } from '../src/pickups/geometry.js';
 import { createPickupAudio } from '../src/pickups/audio.js';
 import { createCameraRig } from '../src/camera/index.js';
-import { createHalcyonDevices } from '../src/levels/halcyon/devices.js';
 
 test('pickup panels conform to real road triangle planes through banking, inversion, plunge and seam', () => {
   const track = createTrack();
@@ -569,14 +568,23 @@ test('later unprotected contact replaces protection feedback immediately; pause 
   }
 });
 
-test('all Aegis arches clear the whole chase corridor through pickup, braking and stop without fading the road', () => {
+test('Aegis arches clear the whole chase corridor on flat, banked and inverted approaches', () => {
   const track = createTrack();
   const projector = createRoadProjector(track);
-  const aegis = createHalcyonDevices(track).filter(
-    (device) => device.type === 'aegis',
-  );
-  // Also exercise a fully inverted frame without adding a production device.
-  aegis.push({ ...aegis[0], id: 'inverted-check', distance: 2210 });
+  const aegis = [
+    [125, 6, 5],
+    [360, 3, 8],
+    [1710, -3, 8],
+    [2210, 6, 5],
+    [2820, 6, 5],
+  ].map(([distance, lateral, width]) => ({
+    id: `shield-${distance}`,
+    type: 'aegis',
+    distance,
+    lateral,
+    width,
+    length: 8,
+  }));
   for (const device of aegis) {
     const visual = createDeviceGeometry(track, device, projector);
     const roadMeshes = visual.group.children.filter(

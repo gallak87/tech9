@@ -1,8 +1,5 @@
-import { createHalcyonDevices } from './devices.js';
-import {
-  HALCYON_DEVICE_IDENTITY,
-  HALCYON_DEVICE_SCENARIOS,
-} from './device-runtime.js';
+import { createHalcyonDevices, HALCYON_DEVICE_SCENARIOS } from './devices.js';
+import { HALCYON_DEVICE_IDENTITY } from './device-runtime.js';
 import { createTrack, buildTrackVisual } from './track/index.js';
 import { createEnvironment } from './environment/index.js';
 import { createSky } from './backdrop/index.js';

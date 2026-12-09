@@ -32,6 +32,23 @@ const createHalcyonRacers = ({ track }) =>
     devices: createHalcyonDevices(track),
     createRuntime: () => createHalcyonSimulationRuntime({ track }),
   });
+const createAegisRacers = () => {
+  const devices = [
+    {
+      id: 'shield',
+      type: 'aegis',
+      distance: 360,
+      lateral: 3,
+      width: 8,
+      length: 8,
+    },
+  ];
+  return createRacers({
+    track,
+    devices,
+    createRuntime: () => createDeviceRuntime({ track, devices }),
+  });
+};
 const step = (racers, seconds, context) => {
   const events = [];
   for (let tick = 0; tick < Math.round(seconds / dt); tick++)
@@ -241,7 +258,7 @@ for (const sprint of [false, true])
   });
 
 test('each opponent owns device eligibility, shield timers and reserve independently', () => {
-  const racers = createHalcyonRacers({ track });
+  const racers = createAegisRacers();
   racers.reset({ enabled: true });
   const [rook, ...others] = racers.opponents;
   Object.assign(rook.state, { distance: 359.7, lateral: 3, speed: 80 });
@@ -252,16 +269,16 @@ test('each opponent owns device eligibility, shield timers and reserve independe
     assert.equal(runtime.snapshot().aegisRemaining, 0),
   );
   const borrowed = rook.runtime.snapshot();
-  borrowed.used['aegis-crown'] = 999;
-  assert.equal(rook.runtime.snapshot().used['aegis-crown'], 0);
+  borrowed.used.shield = 999;
+  assert.equal(rook.runtime.snapshot().used.shield, 0);
   others.forEach(({ runtime }) =>
-    assert.ok(runtime.snapshot().used['aegis-crown'] < 0),
+    assert.ok(runtime.snapshot().used.shield < 0),
   );
   racers.dispose();
 });
 
 test('rival Aegis acquisition is visible in both tiers and follows expiry, pause, restore and reset', async () => {
-  const racers = createHalcyonRacers({ track });
+  const racers = createAegisRacers();
   const scene = new Scene();
   const groups = [];
   const presentation = await createRacerPresentation({

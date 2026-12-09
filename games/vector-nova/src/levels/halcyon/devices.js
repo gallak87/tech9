@@ -2,6 +2,29 @@ import { createDeviceLayout } from '../../pickups/layout.js';
 
 export const HALCYON_TRACK_ID = 'halcyon-viaduct-4-compact';
 
+const DESCENT_AEGIS = {
+  id: 'aegis-descent',
+  type: 'aegis',
+  distance: 880,
+  lateral: 6,
+  width: 5,
+  length: 8,
+  label: 'Descent aegis',
+  rationale: 'Shield on the opposite line 20 m before the first Arc gate.',
+};
+
+export const HALCYON_DEVICE_SCENARIOS = {
+  'aegis-impact': {
+    label: 'AEGIS · collect, then steer left into rail',
+    state: {
+      distance: DESCENT_AEGIS.distance - 20,
+      lateral: DESCENT_AEGIS.lateral,
+      speed: 0,
+      heading: 0,
+    },
+  },
+};
+
 // Authored metres on the existing 5 km route. Lateral follows track.sample's
 // geometric right axis, which appears on the driver's left. No route mutation.
 const PLAN = [
@@ -15,15 +38,16 @@ const PLAN = [
     label: 'Launch vector',
     rationale: 'Wide early introduction while launch speed is still building.',
   },
+  DESCENT_AEGIS,
   {
-    id: 'aegis-crown',
-    type: 'aegis',
-    distance: 360,
-    lateral: 3,
-    width: 8,
-    length: 8,
-    label: 'Crown aegis',
-    rationale: 'A selectable line before the banked crown and early descent.',
+    id: 'arc-descent',
+    type: 'arc',
+    distance: 900,
+    lateral: -6,
+    width: 5,
+    length: 10,
+    label: 'Descent arc shot',
+    rationale: 'First weapon at 18% of the lap, clear of the starting grid.',
   },
   {
     id: 'vector-transit',
@@ -36,14 +60,44 @@ const PLAN = [
     rationale: 'Gentle ascending transit alignment after the early descent.',
   },
   {
-    id: 'aegis-corkscrew',
+    id: 'aegis-gallery-exit',
     type: 'aegis',
-    distance: 1710,
-    lateral: -3,
-    width: 8,
+    distance: 1550,
+    lateral: -6,
+    width: 5,
     length: 8,
-    label: 'Corkscrew aegis',
-    rationale: 'Approach choice before the roll and its inverted bend.',
+    label: 'Gallery exit aegis',
+    rationale: 'Shield 150 m ahead of the skyline Repulsor.',
+  },
+  {
+    id: 'repulsor-skyline',
+    type: 'repulsor',
+    distance: 1700,
+    lateral: 6,
+    width: 5,
+    length: 10,
+    label: 'Skyline repulsor',
+    rationale: 'Optional weapon line on the skyline ascent at 34%.',
+  },
+  {
+    id: 'aegis-meridian',
+    type: 'aegis',
+    distance: 2350,
+    lateral: 6,
+    width: 5,
+    length: 8,
+    label: 'Meridian aegis',
+    rationale: 'Shield 150 m ahead of the corkscrew Arc gate.',
+  },
+  {
+    id: 'arc-meridian',
+    type: 'arc',
+    distance: 2500,
+    lateral: -6,
+    width: 5,
+    length: 10,
+    label: 'Meridian arc shot',
+    rationale: 'Optional weapon line through the corkscrew at midlap.',
   },
   {
     id: 'vector-sky-exit',
@@ -55,6 +109,46 @@ const PLAN = [
     label: 'Sky exit vector',
     rationale:
       'Readable low-curvature exit after the roll has returned upright.',
+  },
+  {
+    id: 'aegis-plunge',
+    type: 'aegis',
+    distance: 3430,
+    lateral: 6,
+    width: 5,
+    length: 8,
+    label: 'Plunge aegis',
+    rationale: 'Shield on the opposite line 20 m before the Ion Wake.',
+  },
+  {
+    id: 'ion-plunge',
+    type: 'ion',
+    distance: 3450,
+    lateral: -6,
+    width: 5,
+    length: 10,
+    label: 'Plunge ion wake',
+    rationale: 'Leaves a wake down the steepest part of the Cascade plunge.',
+  },
+  {
+    id: 'aegis-canal-entry',
+    type: 'aegis',
+    distance: 4230,
+    lateral: -6,
+    width: 5,
+    length: 8,
+    label: 'Canal entry aegis',
+    rationale: 'Shield on the opposite line 20 m before the canal Repulsor.',
+  },
+  {
+    id: 'repulsor-canal',
+    type: 'repulsor',
+    distance: 4250,
+    lateral: 6,
+    width: 5,
+    length: 10,
+    label: 'Canal repulsor',
+    rationale: 'Final weapon at 85%, entering the canal recovery.',
   },
   {
     id: 'vector-canal',
@@ -70,78 +164,5 @@ const PLAN = [
 
 export function createHalcyonDevices(track) {
   if (track?.id !== HALCYON_TRACK_ID) return [];
-  return createDeviceLayout(
-    track,
-    [...PLAN, ...COMBAT_PLAN].sort((a, b) => a.distance - b.distance),
-  );
+  return createDeviceLayout(track, PLAN);
 }
-
-// A short-range opening, a pursuit wake, then separated forward bursts.
-// Optional side lanes and fresh protection keep the warm-up circuit forgiving.
-const COMBAT_PLAN = [
-  {
-    id: 'aegis-launch',
-    type: 'aegis',
-    distance: 125,
-    lateral: 6,
-    width: 5,
-    length: 8,
-    label: 'Opening protection',
-    rationale: 'Driver-left defensive line before the first repulsor.',
-  },
-  {
-    id: 'repulsor-crown',
-    type: 'repulsor',
-    distance: 195,
-    lateral: -6,
-    width: 5,
-    length: 10,
-    label: 'Crown repulsor',
-    rationale:
-      'Opening pack after launch, with room to recover before the crown.',
-  },
-  {
-    id: 'ion-cascade',
-    type: 'ion',
-    distance: 640,
-    lateral: -6,
-    width: 5,
-    length: 10,
-    label: 'Cascade ion wake',
-    rationale:
-      'A lasting trail into the descent catches followers several seconds back.',
-  },
-  {
-    id: 'arc-transit',
-    type: 'arc',
-    distance: 1450,
-    lateral: 6,
-    width: 5,
-    length: 10,
-    label: 'Gallery arc burst',
-    rationale:
-      'Beyond the transit strip, leaving enough distance for the earlier Ion to finish.',
-  },
-  {
-    id: 'aegis-sky-exit',
-    type: 'aegis',
-    distance: 2820,
-    lateral: 6,
-    width: 5,
-    length: 8,
-    label: 'Sky exit protection',
-    rationale:
-      'Fresh protection after the roll, before the sky-exit boost and second Arc.',
-  },
-  {
-    id: 'arc-sky-sweep',
-    type: 'arc',
-    distance: 3010,
-    lateral: -6,
-    width: 5,
-    length: 10,
-    label: 'Sky sweep arc burst',
-    rationale:
-      'A second chance to reach a separated rival after the sky-exit catapult.',
-  },
-];

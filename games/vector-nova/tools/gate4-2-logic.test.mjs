@@ -49,18 +49,53 @@ const acquireShield = () => {
   return sim;
 };
 
-test('Halcyon retains four 54m strips and adds opening protection plus combat gates', () => {
+test('Halcyon keeps four boost strips and pairs each optional weapon gate with an earlier shield', () => {
   const track = createTrack(),
     devices = createHalcyonDevices(track);
   assert.equal(track.id, HALCYON_TRACK_ID);
-  assert.equal(devices.filter((entry) => entry.type === 'vector').length, 4);
   assert.deepEqual(
-    devices.filter((entry) => entry.type === 'aegis').map(({ id }) => id),
-    ['aegis-launch', 'aegis-crown', 'aegis-corkscrew', 'aegis-sky-exit'],
+    devices
+      .filter(({ type }) => type === 'vector')
+      .map(({ distance, lateral, width, length }) => [
+        distance,
+        lateral,
+        width,
+        length,
+      ]),
+    [
+      [70, 0, 14, 54],
+      [1240, -2, 10, 54],
+      [2960, 2, 10, 54],
+      [4500, -2, 10, 54],
+    ],
   );
+  const weapons = devices.filter(
+    ({ type }) => type !== 'vector' && type !== 'aegis',
+  );
+  const shields = devices.filter(({ type }) => type === 'aegis');
+  assert.deepEqual(
+    weapons.map(({ type, distance }) => [type, distance]),
+    [
+      ['arc', 900],
+      ['repulsor', 1700],
+      ['arc', 2500],
+      ['ion', 3450],
+      ['repulsor', 4250],
+    ],
+  );
+  assert.equal(shields.length, weapons.length);
+  assert.deepEqual(
+    weapons.map(({ distance }, index) => distance - shields[index].distance),
+    [20, 150, 150, 20, 20],
+  );
+  for (const [index, weapon] of weapons.entries()) {
+    const shield = shields[index];
+    assert.ok(Math.abs(weapon.lateral) > weapon.width / 2);
+    assert.ok(Math.abs(shield.lateral) > shield.width / 2);
+    assert.equal(shield.lateral, -weapon.lateral);
+  }
   for (const entry of devices) {
     assert.ok(Math.abs(entry.lateral) + entry.width / 2 < track.width / 2 - 1);
-    if (entry.type === 'vector') assert.equal(entry.length, 54);
   }
   assert.deepEqual(createHalcyonDevices({ ...track, id: 'orbital' }), []);
   assert.deepEqual(createHalcyonDevices(), []);

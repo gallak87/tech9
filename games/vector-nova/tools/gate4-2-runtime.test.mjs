@@ -27,7 +27,7 @@ const track = {
   }),
 };
 const dt = 1 / 120;
-function session(distance = 30, lateral = 0) {
+function session(distance = 30, lateral = 0, devices = null) {
   const state = {
     ...createVehicleState(),
     distance,
@@ -35,7 +35,9 @@ function session(distance = 30, lateral = 0) {
     speed: 100,
     energy: 60,
   };
-  const runtime = createHalcyonSimulationRuntime({ track });
+  const runtime = devices
+    ? createDeviceRuntime({ track, devices })
+    : createHalcyonSimulationRuntime({ track });
   runtime.reset({ reason: 'scenario', state });
   const race = createRace(track, { rulesId: runtime.rulesId });
   const events = [];
@@ -156,7 +158,16 @@ test('actual feature live/replay uses one core advance and preserves all state a
 });
 
 test('drive-over shield protects one real impact and a follow-up collision loses reserve', () => {
-  const run = session(340, 3);
+  const run = session(340, 3, [
+    {
+      id: 'shield',
+      type: 'aegis',
+      distance: 360,
+      lateral: 3,
+      width: 8,
+      length: 8,
+    },
+  ]);
   for (let i = 0; i < 26; i++) tick(run, { throttle: 1 });
   assert.ok(run.runtime.snapshot().aegisRemaining > 5);
   for (let i = 0; i < 220; i++) tick(run, { throttle: 1, steer: -1 });

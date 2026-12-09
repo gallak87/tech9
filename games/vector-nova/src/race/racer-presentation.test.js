@@ -14,7 +14,6 @@ import { RACE_OPPONENTS } from './roster.js';
 import { createDeviceRuntime } from '../pickups/runtime.js';
 import { createVehicleState } from '../physics/index.js';
 import { createTrack } from '../levels/halcyon/track/model.js';
-import { createHalcyonDevices } from '../levels/halcyon/devices.js';
 
 function deferredRoster(signal) {
   const opponents = RACE_OPPONENTS.slice(0, 7).map((specification) => ({
@@ -497,7 +496,16 @@ test('rival shield consumes real combat hits, cracks once, freezes on pause and 
   };
   const runtime = createDeviceRuntime({
     track,
-    devices: createHalcyonDevices(track),
+    devices: [
+      {
+        id: 'shield',
+        type: 'aegis',
+        distance: 360,
+        lateral: 3,
+        width: 8,
+        length: 8,
+      },
+    ],
     combat,
     combatId: 'rook',
   });

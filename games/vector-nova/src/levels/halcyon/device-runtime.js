@@ -6,10 +6,10 @@ import {
 } from './devices.js';
 
 export const HALCYON_RULES_ID =
-  'halcyon-strips-v3-entry65-600kph-1800-aegis6-combat-layout3';
+  'halcyon-strips-v3-entry65-600kph-1800-aegis6-combat-layout4';
 export const HALCYON_DEVICE_IDENTITY = Object.freeze({
   id: 'halcyon-pickups',
-  version: 6,
+  version: 7,
   rulesId: HALCYON_RULES_ID,
 });
 export function createHalcyonSimulationRuntime({ track, presentation = null }) {

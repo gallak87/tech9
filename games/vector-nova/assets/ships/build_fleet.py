@@ -276,16 +276,16 @@ def shrike():
         beam('Wing trailing brace',(sign*.50,.22,-1.30),(sign*1.78,.31,-.86),.08,.08)
         engine('L' if sign<0 else 'R',sign*1.15,.56,-2.94,.36)
         fin(sign,1.21,-1.65,.83,.73)
-        loft('Ceramic nacelle saddle', [(-.62,.22,.73,.78,.63),(-1.11,.34,.90,.96,.64),(-2.12,.30,.91,.95,.68)],'pearl2',sign*1.15)
-        for side in (-1,1):
-            line('Nacelle ceramic-seat gasket',[(sign*1.15+side*w,y-.024,z) for z,w,y in
-                [(-.64,.22,.73),(-1.11,.34,.90),(-2.10,.30,.91)]],.009,'edge')
-        oct_annulus('Nacelle front intake',sign*1.15,.73,-.64,(.22,.15),(.194,.126),'darkmetal',.004,-.12)
-        duct('Nacelle intake shadow',sign*1.15,.73,[(-.68,.190,.123),(-.84,.167,.109)],'vent',False,True,.002)
-        for j in range(5):
-            y=.66+j*.036
-            beam('Front intake protective grille',(sign*1.15-.135,y,-.725),(sign*1.15+.135,y,-.725),.012,.01,'darkmetal',.002)
-        beam('Wing cyan marker',(sign*1.15,.75,-.67),(sign*1.15,.75,-.66),.21,.014,'dimcyan',.002)
+        # Start at wing height and widen into the existing graphite housing.
+        # The intake sits in the rising crown instead of projecting forward.
+        loft('Seated ceramic engine fairing', [
+            (.14,.195,.58,.627,.545),
+            (-.37,.36,.656,.754,.55),
+            (-.86,.435,.702,.834,.54),
+            (-1.40,.435,.735,.893,.49),
+            (-2.26,.38,.725,.89,.45),
+        ],'pearl',sign*1.15,.016)
+        vent('Engine cooling intake',sign*1.15,.767,-.61,.29,.63)
     mirrored_panel('Teal swept wing stripe',[(1.50,.483,.76),(1.61,.468,.87),(1.98,.405,-.07),
         (2.01,.40,-.31),(1.84,.456,-.57),(1.71,.491,-.24)],.009,'accent',.003)
     cockpit(2.65,.34,.38,.55)
@@ -405,11 +405,13 @@ def export_ship(id):
             bpy.context.view_layer.objects.active=target;bpy.ops.object.modifier_apply(modifier=modifier.name)
             bpy.data.objects.remove(cutter,do_unlink=True)
     if id=='shrike':
-        saddles=[o for o in ship.objects if o.name.startswith('Ceramic nacelle saddle')]
-        for target in saddles:
+        fairings=[o for o in ship.objects if o.name.startswith('Seated ceramic engine fairing')]
+        for target in fairings:
             center=sum(v.co.x for v in target.data.vertices)/len(target.data.vertices)
-            cutter=duct('Intake pocket cutter',center,.73,[(-.51,.190,.123),(-.91,.190,.123)],'vent',True,True,0)
-            modifier=target.modifiers.new('Open nacelle intake pocket','BOOLEAN')
+            bpy.ops.mesh.primitive_cube_add(size=1,location=C((center,.86,-.925)))
+            cutter=bpy.context.object;cutter.dimensions=(.277,.62,.24)
+            bpy.ops.object.transform_apply(location=False,rotation=False,scale=True)
+            modifier=target.modifiers.new('Inset engine cooling intake','BOOLEAN')
             modifier.operation='DIFFERENCE';modifier.object=cutter
             bpy.context.view_layer.objects.active=target;bpy.ops.object.modifier_apply(modifier=modifier.name)
             bpy.data.objects.remove(cutter,do_unlink=True)

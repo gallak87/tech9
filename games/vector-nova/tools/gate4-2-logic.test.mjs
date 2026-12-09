@@ -79,15 +79,17 @@ test('Halcyon keeps four boost strips and pairs each optional weapon gate with a
       ['arc', 900],
       ['repulsor', 1700],
       ['arc', 2500],
-      ['ion', 3450],
+      ['ion', 3389],
       ['repulsor', 4250],
     ],
   );
   assert.equal(shields.length, weapons.length);
   assert.deepEqual(
     weapons.map(({ distance }, index) => distance - shields[index].distance),
-    [20, 150, 150, 20, 20],
+    [20, 150, 150, 10, 20],
   );
+  const ion = weapons.find(({ type }) => type === 'ion');
+  assert.equal(Math.round(track.signature.plungeStart - ion.distance), 11);
   for (const [index, weapon] of weapons.entries()) {
     const shield = shields[index];
     assert.ok(Math.abs(weapon.lateral) > weapon.width / 2);

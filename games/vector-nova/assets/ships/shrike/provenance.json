@@ -42,6 +42,11 @@
       "presentation": "Shared original procedural studio reflection environment, filtered at 256px PMREM resolution, in setup and inspection. Track lighting remains level-owned.",
       "authorship": "Original authored Blender geometry and procedural material graphs; no generated texture or external model added. Generated images remain design references only. Visual assessment uses actual Three.js exports.",
       "measurements": "Final bounds, triangle/material counts, anchors, encoder settings and runtime hashes are recorded in asset-manifest.json."
+    },
+    "engineFairingPass": {
+      "date": "2026-12-08",
+      "construction": "Low ceramic engine fairings blend into the crescent wings, with folded cooling louvres inset into each crown.",
+      "preserved": "Hull envelope, teal livery, twin nozzles, stabilisers and both exhaust attachment points."
     }
   },
   "finishTarget": {

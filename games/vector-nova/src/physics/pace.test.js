@@ -69,10 +69,10 @@ function baselineSequence(pace) {
 
 test('omitted and neutral pace reproduce the committed fleet controls exactly', () => {
   const baseline = baselineSequence();
-  // Captured from committed 7c115c94 before adding the optional contract.
+  // Captured from 7c115c94 before the optional pace contract, then updated for Shrike v2 handling.
   assert.equal(
     createHash('sha256').update(JSON.stringify(baseline)).digest('hex'),
-    'cb46f2f66e659eacf89244fb0c2189a4bbc3d97bd8f8b4a3d4ae3a8af030c222',
+    'a35d2d91da5d6fa5c98873c053ea65d9beda5fbd9a7d51aa2886619e26f2888a',
   );
   assert.deepEqual(baselineSequence({}), baseline);
   assert.deepEqual(

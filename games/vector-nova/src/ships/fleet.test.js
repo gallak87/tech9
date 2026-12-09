@@ -34,18 +34,29 @@ test('the fleet has meaningful speed, acceleration, turning, braking and enduran
     SHIPS.map(({ id }) => [id, drive(id, 80, { throttle: 1 }).speed]),
   );
   assert.ok(cruise.needle > cruise.kestrel + 12);
-  assert.ok(cruise.kestrel > cruise.shrike + 10);
-  assert.ok(
-    drive('shrike', 2, { throttle: 1 }).speed >
-      drive('kestrel', 2, { throttle: 1 }).speed,
-  );
+  assert.ok(cruise.kestrel > cruise.shrike);
+  assert.ok(cruise.shrike > cruise.bastion);
+  const launch = drive('shrike', 2, { throttle: 1 }).speed;
+  const cornerExit = (id) => drive(id, 1, { throttle: 1 }, { speed: 60 }).speed;
+  const shrikeCornerExit = cornerExit('shrike');
+  for (const { id } of SHIPS.filter((ship) => ship.id !== 'shrike')) {
+    assert.ok(
+      launch > drive(id, 2, { throttle: 1 }).speed,
+      `Shrike launches ahead of ${id}`,
+    );
+    assert.ok(
+      shrikeCornerExit > cornerExit(id),
+      `Shrike regains speed faster than ${id}`,
+    );
+  }
   assert.ok(
     drive('bastion', 2, { throttle: 1 }).speed <
       drive('kestrel', 2, { throttle: 1 }).speed,
   );
   const turn = (id) =>
     Math.abs(drive(id, 0.4, { steer: 1, throttle: 1 }, { speed: 70 }).heading);
-  assert.ok(turn('shrike') > turn('kestrel') * 1.15);
+  assert.ok(turn('shrike') > turn('kestrel'));
+  assert.ok(turn('shrike') < turn('kestrel') * 1.15);
   assert.ok(turn('bastion') < turn('kestrel') * 0.9);
   assert.ok(
     drive('needle', 0.5, { brake: 1 }, { speed: 100 }).speed >
@@ -53,6 +64,7 @@ test('the fleet has meaningful speed, acceleration, turning, braking and enduran
   );
   const boost = (id) =>
     drive(id, 3, { throttle: 1, boost: true }, { speed: 90 });
+  assert.equal(boost('shrike').energy, boost('kestrel').energy);
   assert.ok(boost('bastion').energy > boost('kestrel').energy + 15);
   assert.ok(boost('needle').energy < boost('kestrel').energy - 10);
 });

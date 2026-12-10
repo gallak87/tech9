@@ -1,4 +1,4 @@
-import { cupChampion } from '../race/cup.js';
+import { cupChampion, cupRewardRaceId } from '../race/cup.js';
 import { raceProgressPoints } from './profile.js';
 import { levelUnlockRequirement } from '../levels/access.js';
 
@@ -73,7 +73,7 @@ export function settleRaceResult(
     const saved = cupStore.snapshot().state;
     rewards.push(
       ...profileStore.recordRace({
-        id: `${saved.runId}:${saved.eventIndex}`,
+        id: cupRewardRaceId(saved),
         position: player?.position,
         valid: !!player?.valid,
         finished: !!player?.finished,

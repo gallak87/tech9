@@ -2,7 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStorage } from './careers.js';
 import { createProfileStore } from './profile.js';
-import { createCupStore, cupChampion, cupDefinition } from '../race/cup.js';
+import {
+  CUP_STORAGE_KEY,
+  classifyCupRace,
+  createCupStore,
+  cupChampion,
+  cupDefinition,
+  cupRewardRaceId,
+} from '../race/cup.js';
 import { RACE_OPPONENTS } from '../race/roster.js';
 import { createCupCollection } from './cup-collection.js';
 import { settleRaceResult, settleTrialRecord } from './result-coordinator.js';
@@ -72,7 +79,7 @@ function prepareFinal(s, cupId = 'horizon') {
   for (let event = 0; event < cupDefinition(cupId).tracks.length - 1; event++) {
     const state = s.cupStore.snapshot().state;
     s.cupStore.finish(result(1, { mode: 'cup' }));
-    s.profileStore.recordRace({ id: `${state.runId}:${event}`, position: 1 });
+    s.profileStore.recordRace({ id: cupRewardRaceId(state), position: 1 });
     s.cupStore.next();
   }
   return s.cupStore.snapshot().state;
@@ -116,6 +123,32 @@ test('valid race finishes award progression once per attempt and best-score impr
   settleRaceResult(s, result(1), raceContext('another-attempt'));
   assert.equal(s.profileStore.snapshot().state.points, 10);
   assert.equal(s.profileStore.snapshot().state.finishes, 2);
+});
+
+test('resuming a legacy Founders Cup keeps career credit separate for each course', () => {
+  const original = stores();
+  const { runId } = original.cupStore.start('founders', 'shrike', 'easy');
+  original.profileStore.recordRace({ id: `${runId}:0`, position: 1 });
+  original.storage.setItem(
+    CUP_STORAGE_KEY,
+    JSON.stringify({
+      ...original.cupStore.snapshot().state,
+      version: 1,
+      eventIndex: 1,
+      results: [classifyCupRace(result(1))],
+    }),
+  );
+  const resumed = stores(original.storage);
+  const orbital = result(4, { mode: 'cup' });
+  settleRaceResult(resumed, orbital, cupContext);
+  assert.equal(resumed.profileStore.snapshot().state.points, 7);
+  assert.equal(resumed.cupStore.retry(), true);
+  settleRaceResult(resumed, orbital, cupContext);
+  assert.equal(resumed.profileStore.snapshot().state.points, 7);
+  assert.equal(resumed.cupStore.next(), true);
+  settleRaceResult(resumed, result(1, { mode: 'cup' }), cupContext);
+  assert.equal(resumed.profileStore.snapshot().state.points, 12);
+  assert.equal(resumed.profileStore.snapshot().state.finishes, 3);
 });
 
 for (const [medal, points] of [

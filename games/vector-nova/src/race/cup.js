@@ -8,7 +8,7 @@ export const ALL_CUPS = Object.freeze(
     {
       id: 'founders',
       name: 'Founders Cup',
-      tracks: ['halcyon', 'orbital', 'nacre'],
+      tracks: ['orbital', 'nacre'],
     },
     {
       id: 'frontier',
@@ -42,6 +42,8 @@ export const CUP_POINTS = Object.freeze([25, 18, 15, 12, 10, 8, 6, 4, 2, 1]);
 export const CUP_FINISH_GRACE = 30;
 export const CUP_STORAGE_KEY = 'vector-nova.cup.v1';
 const VERSION = 1;
+const FOUNDERS_VERSION = 2;
+const cupVersion = (id) => (id === 'founders' ? FOUNDERS_VERSION : VERSION);
 const field = ['player', ...RACE_OPPONENTS.map(({ id }) => id)];
 const names = Object.fromEntries([
   ['player', 'YOU'],
@@ -52,6 +54,10 @@ const validTime = (value) => Number.isSafeInteger(value) && value > 0;
 export const cupDefinition = (id) => CUPS.find((cup) => cup.id === id);
 export const cupComplete = (state) =>
   !!state && state.results.length === cupDefinition(state.cupId).tracks.length;
+export function cupRewardRaceId({ runId, cupId, eventIndex }) {
+  // Keep the original Asterion and Nacre IDs for retries of migrated runs.
+  return `${runId}:${eventIndex + Number(cupId === 'founders')}`;
+}
 
 // Grid promotion is earned across completed events, independently of championship
 // points. Later cups advance more slowly and punish poor finishes more strongly.
@@ -178,9 +184,11 @@ export function validateCup(value, { crossEdition = false } = {}) {
   const cup = (crossEdition ? ALL_CUPS : CUPS).find(
     (entry) => entry.id === value?.cupId,
   );
+  const version = cupVersion(cup?.id);
+  const legacyFounders = cup?.id === 'founders' && value.version === VERSION;
   if (
     !cup ||
-    value.version !== VERSION ||
+    (value.version !== version && !legacyFounders) ||
     typeof value.runId !== 'string' ||
     value.runId.length === 0 ||
     value.runId.length > 100 ||
@@ -191,7 +199,7 @@ export function validateCup(value, { crossEdition = false } = {}) {
     !['racing', 'results'].includes(value.phase) ||
     !Number.isInteger(value.eventIndex) ||
     value.eventIndex < 0 ||
-    value.eventIndex >= cup.tracks.length ||
+    value.eventIndex >= cup.tracks.length + Number(legacyFounders) ||
     !Array.isArray(value.results) ||
     value.results.length !==
       value.eventIndex + Number(value.phase === 'results')
@@ -217,15 +225,19 @@ export function validateCup(value, { crossEdition = false } = {}) {
         a.id.localeCompare(b.id),
     );
   }
+  // Version 1 Founders began on Halcyon. Keep Asterion and Nacre scores
+  // attached to their original events. An old Halcyon slot opens on Asterion.
   return {
-    version: VERSION,
+    version,
     runId: value.runId,
     cupId: cup.id,
     shipId: value.shipId,
     difficulty: value.difficulty,
-    eventIndex: value.eventIndex,
-    phase: value.phase,
-    results: copy(value.results),
+    eventIndex: legacyFounders
+      ? Math.max(0, value.eventIndex - 1)
+      : value.eventIndex,
+    phase: legacyFounders && value.eventIndex === 0 ? 'racing' : value.phase,
+    results: copy(legacyFounders ? value.results.slice(1) : value.results),
   };
 }
 
@@ -278,7 +290,7 @@ export function createCupStore(storage = () => localStorage) {
     },
     start(cupId, shipId, difficulty) {
       const next = validateCup({
-        version: VERSION,
+        version: cupVersion(cupId),
         runId: crypto.randomUUID(),
         cupId,
         shipId,

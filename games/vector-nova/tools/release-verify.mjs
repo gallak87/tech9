@@ -10,7 +10,7 @@ import {
 } from '../src/progression/careers.js';
 import { createProfileStore } from '../src/progression/profile.js';
 import { getShip, saveShipSelection } from '../src/ships/catalog.js';
-import { createCupStore } from '../src/race/cup.js';
+import { createCupStore, cupRewardRaceId } from '../src/race/cup.js';
 import { RACE_ORDER } from '../src/race/roster.js';
 import { COURSE_IDS, MODE_UNLOCKS } from '../src/levels/access.js';
 import { careerUnlockProgress } from '../src/progression/completion.js';
@@ -77,7 +77,7 @@ function fixture({
     for (let event = 0; event < 2; event++) {
       const state = cup.snapshot().state;
       cup.finish(cupFinish);
-      store.recordRace({ id: `${state.runId}:${event}`, position: 1 });
+      store.recordRace({ id: cupRewardRaceId(state), position: 1 });
       cup.next();
     }
   }

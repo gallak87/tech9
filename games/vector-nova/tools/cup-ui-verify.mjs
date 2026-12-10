@@ -463,6 +463,10 @@ await (async () => {
       await page.locator('[data-cup="founders"]').getAttribute('aria-pressed'),
       'true',
     );
+    assert.deepEqual(
+      await page.locator('.cup-route strong').allTextContents(),
+      ['Asterion Orbital', 'Nacre Tempest'],
+    );
     await page.locator(`[data-cup="${cup.id}"]`).click();
     assert.match(
       await page.locator('.cup-grid-progress').textContent(),

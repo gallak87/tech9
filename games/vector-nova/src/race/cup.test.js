@@ -16,11 +16,17 @@ import {
 } from './cup.js';
 import { RACE_OPPONENTS } from './roster.js';
 const ids = ['player', ...RACE_OPPONENTS.map((r) => r.id)];
-test('Encore is an additional gated championship; original schedules and IDs stay intact', () => {
+test('Founders uses two circuits and Encore remains an additional gated championship', () => {
   assert.deepEqual(
     availableCups().map(({ id }) => id),
     ['founders', 'frontier', 'horizon', 'apex'],
   );
+  assert.deepEqual(cupDefinition('founders').tracks, ['orbital', 'nacre']);
+  assert.deepEqual(cupDefinition('frontier').tracks, [
+    'vesper-forest',
+    'glasswake',
+    'cindercoil',
+  ]);
   assert.deepEqual(cupDefinition('encore').tracks, ['oriel', 'ravel', 'nomad']);
   assert.equal(availableCups({ complete: true }).at(-1).id, 'encore');
   assert.equal(availableCups({ developer: true }).at(-1).id, 'encore');
@@ -51,6 +57,51 @@ test('current cup saves require their own run identity', () => {
   assert.equal(validateCup(valid).runId, valid.runId);
   for (const runId of [undefined, '', 'x'.repeat(101)])
     assert.equal(validateCup({ ...valid, runId }), null);
+});
+test('legacy Founders resumes at the matching two-race boundary', () => {
+  const storage = memory();
+  const current = createCupStore(() => storage).start(
+    'founders',
+    'shrike',
+    'easy',
+  );
+  const previousScores = [
+    classifyCupRace(result(ids, 100)),
+    classifyCupRace(result(ids, 110)),
+    classifyCupRace(result(ids, 120)),
+  ];
+  for (const eventIndex of [0, 1, 2])
+    for (const phase of ['racing', 'results']) {
+      const legacy = {
+        ...current,
+        version: 1,
+        eventIndex,
+        phase,
+        results: previousScores.slice(
+          0,
+          eventIndex + Number(phase === 'results'),
+        ),
+      };
+      const expected = {
+        ...current,
+        eventIndex: Math.max(0, eventIndex - 1),
+        phase: eventIndex ? phase : 'racing',
+        results: legacy.results.slice(1),
+      };
+      storage.setItem(CUP_STORAGE_KEY, JSON.stringify(legacy));
+      const resumed = createCupStore(() => storage);
+      assert.deepEqual(resumed.snapshot().state, expected);
+      assert.deepEqual(resumed.exportState(), expected);
+      assert.deepEqual(validateCup(legacy, { crossEdition: true }), expected);
+    }
+  assert.equal(
+    cupComplete(createCupStore(() => storage).snapshot().state),
+    true,
+  );
+  assert.equal(
+    createCupStore(() => storage).start('frontier', 'shrike', 'easy').version,
+    1,
+  );
 });
 for (const cup of CUPS)
   test(`${cup.name}: events persist at every boundary; retry replaces only current scores`, () => {
@@ -158,7 +209,7 @@ test('earned cup grids survive retries/reloads and retain rival classification o
 });
 
 for (const [cupId, positions] of [
-  ['founders', [10, 3, 1]],
+  ['founders', [10, 3]],
   ['frontier', [10, 5, 1]],
   ['horizon', [10, 7, 3]],
   ['apex', [10, 8, 5, 3, 1]],
@@ -191,7 +242,7 @@ function resultInPlace(position) {
   return result(order);
 }
 
-test('Founders rewards a podium after a win; Apex requires sustained winning results', () => {
+test('Frontier rewards a podium after a win; Apex requires sustained winning results', () => {
   const run = (cupId, places) => {
     const storage = memory();
     const store = createCupStore(() => storage);
@@ -202,7 +253,7 @@ test('Founders rewards a podium after a win; Apex requires sustained winning res
     }
     return cupGridOrder(store.snapshot().state).indexOf('player') + 1;
   };
-  assert.equal(run('founders', [1, 3]), 1);
+  assert.equal(run('frontier', [1, 3]), 4);
   assert.equal(run('apex', [1, 1, 3]), 5);
   assert.equal(run('apex', [1, 1, 1]), 3);
   assert.equal(run('apex', [1, 1, 1, 3]), 2);
@@ -211,7 +262,7 @@ test('Founders rewards a podium after a win; Apex requires sustained winning res
 test('midfield holds grid progress; invalid finishes and DNFs lose earned places', () => {
   for (const status of ['finished', 'invalid', 'dnf']) {
     for (const [cupId, expected] of [
-      ['founders', status === 'finished' ? 3 : 5],
+      ['frontier', status === 'finished' ? 5 : 8],
       ['apex', status === 'finished' ? 8 : 10],
     ]) {
       const storage = memory();
@@ -234,8 +285,7 @@ test('midfield holds grid progress; invalid finishes and DNFs lose earned places
   }
 });
 test('wins break tied points before total time; exact ties share rank', () => {
-  // A win plus third ties two seconds: 25+15 versus 18+18 does not tie;
-  // three races: 25+12+6 = 18+15+10 = 43.
+  // Three races: 25+12+6 = 18+15+10 = 43.
   const orders = [
     ids,
     [

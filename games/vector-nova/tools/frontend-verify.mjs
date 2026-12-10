@@ -4297,7 +4297,7 @@ try {
           'Settings retains its scroll position through another top-level tab',
         );
         const retained = async (wrapped) => {
-          await assertHeaderResume(page, /^Resume Cup Race.*Halcyon Speedway/, {
+          await assertHeaderResume(page, /^Resume Cup Race.*Asterion Orbital/, {
             wrapped,
             tunes: true,
           });

@@ -7,6 +7,7 @@ import { routeRuntimeProbe, replaceOnce } from './runtime-probe.mjs';
 import {
   cupDefinition,
   cupRaceRows,
+  cupRewardRaceId,
   cupStandings,
   cupGridOrder,
   cupChampion,
@@ -63,7 +64,7 @@ try {
           totalTime: 100 + index,
         })),
       });
-      profile.recordRace({ id: `${state.runId}:${event}`, position: 1 });
+      profile.recordRace({ id: cupRewardRaceId(state), position: 1 });
       store.next();
     }
   }

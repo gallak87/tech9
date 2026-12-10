@@ -4,7 +4,12 @@ import {
   collectPageErrors,
 } from './verification-browser.mjs';
 import { routeRuntimeProbe } from './runtime-probe.mjs';
-import { createCupStore, CUP_STORAGE_KEY } from '../src/race/cup.js';
+import {
+  createCupStore,
+  CUP_POINTS,
+  CUP_STORAGE_KEY,
+  cupDefinition,
+} from '../src/race/cup.js';
 import { RACE_OPPONENTS } from '../src/race/roster.js';
 import { CUP_COLLECTION_KEY } from '../src/progression/cup-collection.js';
 import { careerKey, seedVerificationCareer } from './verification-career.mjs';
@@ -14,6 +19,8 @@ if (!base) throw Error('Set VN_URL to this checkout’s dev server');
 const [width, height] = (process.env.VN_CUP_VIEWPORT ?? '1440x900')
   .split('x')
   .map(Number);
+const founders = cupDefinition('founders');
+const perfectScore = founders.tracks.length * CUP_POINTS[0];
 const result = (position = 1) => {
   const ids = RACE_OPPONENTS.map((row) => row.id);
   ids.splice(position - 1, 0, 'player');
@@ -43,11 +50,11 @@ function savedFinal(position = 1, complete = false) {
     getItem: (k) => values.get(k),
     setItem: (k, v) => values.set(k, v),
   }));
-  store.start('founders', 'shrike', 'easy');
-  store.finish(result(position));
-  store.next();
-  store.finish(result(position));
-  store.next();
+  store.start(founders.id, 'shrike', 'easy');
+  for (let event = 1; event < founders.tracks.length; event++) {
+    store.finish(result(position));
+    store.next();
+  }
   if (complete) store.finish(result(position));
   return store.snapshot().state;
 }
@@ -251,7 +258,10 @@ try {
   await page.locator('.cup-waiting').waitFor();
   await page.evaluate((data) => window.__VN.verifyCupResults(data), result());
   await page.locator('.cup-victory').waitFor();
-  assert.equal((await state()).cupCollection.cups.founders.points, 75);
+  assert.equal(
+    (await state()).cupCollection.cups.founders.points,
+    perfectScore,
+  );
   assert.equal(
     await page.evaluate(() => document.activeElement.dataset.action),
     'cup-standings',
@@ -310,7 +320,10 @@ try {
   );
   assert.equal(await page.locator('.cup-confirm').count(), 0);
   assert.deepEqual((await state()).career.state, earnedCareer);
-  assert.equal((await state()).cupCollection.cups.founders.points, 75);
+  assert.equal(
+    (await state()).cupCollection.cups.founders.points,
+    perfectScore,
+  );
   // A new completed run can defend the trophy without retrying a finished cup.
   await page.evaluate(
     ({ key, saved }) => localStorage.setItem(key, JSON.stringify(saved)),
@@ -381,7 +394,10 @@ try {
   );
   await page.reload();
   await page.locator('.cup-cabinet').waitFor();
-  assert.equal((await state()).cupCollection.cups.founders.points, 75);
+  assert.equal(
+    (await state()).cupCollection.cups.founders.points,
+    perfectScore,
+  );
   assert.equal((await state()).cupCelebration, false);
   // A completed P2 championship clears without earning a trophy.
   await page.evaluate(

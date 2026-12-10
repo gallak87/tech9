@@ -1,13 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createInterceptorDevices } from './devices.js';
-import { createCrucibleDevices } from '../crucible/devices.js';
 import { interceptorBoss } from '../../events/interceptor-bosses.js';
 
 test('pursuit gates retain shields and attacks without track boost strips', () => {
   const track = { length: 4300, width: 44, closed: true };
   const expected = [
-    ...createCrucibleDevices(track).filter((device) => device.type === 'aegis'),
     ...Array.from({ length: 16 }, (_, index) => ({
       id: `dispatch-attack-${index + 1}`,
       type: index % 4 === 3 ? 'repulsor' : 'arc',
@@ -20,10 +18,30 @@ test('pursuit gates retain shields and attacks without track boost strips', () =
   ];
   const devices = createInterceptorDevices(track);
   assert.deepEqual(
-    devices.filter((device) => !device.id.startsWith('dispatch-core-slam-')),
+    devices.filter(
+      (device) =>
+        device.id.startsWith('dispatch-attack-') && device.type !== 'aegis',
+    ),
     expected,
   );
   assert.ok(devices.every((device) => device.type !== 'vector'));
+  const shields = devices.filter((device) => device.type === 'aegis');
+  const attacks = devices.filter((device) => device.type !== 'aegis');
+  assert.equal(shields.length, attacks.length);
+  const relocated = {
+    'dispatch-attack-3': 'crown-shield',
+    'dispatch-attack-12': 'cooling-shield',
+    'dispatch-core-slam-3': 'dispatch-shield',
+  };
+  for (const attack of attacks) {
+    const shieldId = relocated[attack.id] ?? `${attack.id}-aegis`;
+    const shield = shields.find(({ id }) => id === shieldId);
+    assert.ok(shield, `${attack.id} has an approach shield`);
+    assert.ok(attack.distance - shield.distance >= 20);
+    assert.ok(attack.distance - shield.distance <= 150);
+    assert.ok(Math.abs(shield.lateral) - shield.width / 2 >= 6);
+    if (attack.lateral !== 0) assert.ok(shield.lateral * attack.lateral < 0);
+  }
 });
 
 test('only Dispatch adds a narrow recentering pulse during every earned overload window', () => {
@@ -32,8 +50,9 @@ test('only Dispatch adds a narrow recentering pulse during every earned overload
     attack = boss.attack;
   const speed = boss.cruiseKph / 3.6;
   const opens = attack.telegraph + attack.turn * 2 + attack.hold;
-  const gates = createInterceptorDevices(track).filter((device) =>
-    device.id.startsWith('dispatch-core-slam-'),
+  const gates = createInterceptorDevices(track).filter(
+    (device) =>
+      device.type === 'repulsor' && device.id.startsWith('dispatch-core-slam-'),
   );
   assert.equal(gates.length, 3);
   for (const [index, gate] of gates.entries()) {

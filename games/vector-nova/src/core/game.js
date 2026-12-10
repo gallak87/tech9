@@ -54,9 +54,12 @@ import { createFinishMarker } from '../race/finish-marker.js';
 import { createInput } from '../input/index.js';
 import { createCameraRig } from '../camera/index.js';
 import { createAudio } from '../audio/index.js';
+import { fleetUpgradeCue } from '../audio/sample-cues.js';
 import { createEffects } from '../effects/index.js';
 import { createRaceFeedback } from '../effects/race-feedback.js';
 import { createUI } from '../ui/index.js';
+import { createRewardToasts } from '../progression/reward-toasts.js';
+import '../progression/reward-toasts.css';
 import {
   loadSettings,
   saveSettings,
@@ -660,6 +663,13 @@ export async function createGame({
     let sessionActive = false,
       finishAt = null,
       resultsDismissed = false;
+    const rewardToasts = lifetime.own(
+      createRewardToasts({
+        overlay: host.parentElement ?? host,
+        getSettings: () => settings,
+        play: (rarity) => audio.event({ type: fleetUpgradeCue(rarity) }),
+      }),
+    );
     const ghost = lifetime.own(createPersonalGhost(scene));
     let cupRace = null,
       cupClassifier = null,
@@ -711,6 +721,7 @@ export async function createGame({
         lastEliminationWarning = null;
       }
       if (reason !== 'manual-recover') {
+        rewardToasts.reset();
         finishAt = null;
         cupFinish?.dispose();
         cupClassifier?.dispose();
@@ -785,6 +796,17 @@ export async function createGame({
           ),
       };
     }
+    function finishEvent() {
+      // Commit rewards at the event finish, while the circuit is still visible.
+      ui.setResultsAvailable(true);
+      onResults?.(lastResults, { present: false });
+      if (!rewardToasts.pending) {
+        showResults();
+        return;
+      }
+      finishAt = state.time;
+      input.clear();
+    }
     function advanceTick(control) {
       if (
         (freestyle && runtime.snapshot().freestyle?.result) ||
@@ -828,15 +850,11 @@ export async function createGame({
           `${track.id}:${VERSION}:${runtime.rulesId}:${ship.selected.id}:${ship.selected.version}`,
           trialStorage,
         );
-        input.clear();
-        mode = 'results';
-        ui.setResultsAvailable(true);
-        ui.setMode(mode);
         audio.event({
           type: 'player-race-complete',
           payload: { valid: lastResults.playerValid, position: 1 },
         });
-        onResults?.(lastResults);
+        finishEvent();
         return;
       }
       if (interceptor && competition) {
@@ -867,10 +885,6 @@ export async function createGame({
             difficulty: raceDifficulty,
             shipId: state.shipId,
           };
-          input.clear();
-          mode = 'results';
-          ui.setResultsAvailable(true);
-          ui.setMode(mode);
           if (
             lastResults.won &&
             ['goliath', 'wraith', 'bulwark'].includes(missionBoss.id)
@@ -891,7 +905,7 @@ export async function createGame({
                 position: lastResults.won ? 1 : 10,
               },
             });
-          onResults?.(lastResults);
+          finishEvent();
           return;
         }
       }
@@ -944,10 +958,6 @@ export async function createGame({
         lastEliminationWarning = warning;
         if (status.result) {
           lastResults = { ...status.result, difficulty: raceDifficulty };
-          input.clear();
-          mode = 'results';
-          ui.setResultsAvailable(true);
-          ui.setMode(mode);
           audio.event({
             type: 'player-race-complete',
             payload: {
@@ -955,7 +965,7 @@ export async function createGame({
               position: lastResults.playerPosition,
             },
           });
-          onResults?.(lastResults);
+          finishEvent();
           return;
         }
       }
@@ -967,11 +977,7 @@ export async function createGame({
       }
       if (trialResult) {
         lastResults = trial.result;
-        input.clear();
-        mode = 'results';
-        ui.setResultsAvailable(true);
-        ui.setMode(mode);
-        onResults?.(lastResults);
+        finishEvent();
       }
     }
     // Capture once after feedback is drained. Classification owns a separate
@@ -992,7 +998,6 @@ export async function createGame({
           mode: 'cup',
           final: true,
         };
-        lastResults = cupFinalResult;
         cupClassifier?.dispose();
         cupClassifier = null;
         // Saving scores and rewards cannot depend on remaining on this screen.
@@ -1455,6 +1460,7 @@ export async function createGame({
     function home() {
       if (mode === 'fly') leaveFly();
       if (sessionActive) {
+        rewardToasts.dismiss();
         pause();
         input.clear();
         onHome?.();
@@ -1714,20 +1720,18 @@ export async function createGame({
     const input = lifetime.own(
       createInput(
         (command) => {
+          if (suspended || mode === 'results' || mode === 'fly') return;
+          if (finishAt !== null && !resultsDismissed && command !== 'pause')
+            return;
           if (
-            !suspended &&
             (timeTrial || freestyle || eliminator || interceptor) &&
-            command === 'restart' &&
-            !['fly', 'results'].includes(mode)
+            command === 'restart'
           ) {
             if (freestylePractice)
               practiceFreestyleTransfer(freestylePractice.id);
             else restart(!!eliminator || !!interceptor, true, timeTrial);
             return;
           }
-          if (suspended || mode === 'results' || mode === 'fly') return;
-          if (finishAt !== null && !resultsDismissed && command !== 'pause')
-            return;
           if (command === 'pause') {
             if (mode === 'paused') resume();
             else if (mode === 'racing' || mode === 'countdown') pause();
@@ -1884,6 +1888,7 @@ export async function createGame({
       if (!suspended && !document.hidden && mode === 'racing')
         advanceCupFinish();
       if (suspended) {
+        rewardToasts.update(0, false);
         raf = requestAnimationFrame(render);
         return;
       }
@@ -1901,6 +1906,10 @@ export async function createGame({
           practiceComplete:
             mode === 'paused' && freestylePractice?.notified === true,
         },
+      );
+      rewardToasts.update(
+        dt,
+        !document.hidden && ['racing', 'results'].includes(mode),
       );
       if (mode === 'countdown') {
         const step = countdown.advance();
@@ -2190,6 +2199,14 @@ export async function createGame({
         freestylePractice,
       });
       if (
+        mode === 'racing' &&
+        finishAt !== null &&
+        !resultsDismissed &&
+        (freestyle || eliminator || interceptor || timeTrial) &&
+        !rewardToasts.pending
+      )
+        showResults();
+      if (
         onResults &&
         !freestyle &&
         !eliminator &&
@@ -2204,7 +2221,9 @@ export async function createGame({
         // into award settlement so the front end can reuse it at results reveal.
         const liveResults = { ...standings.results, shipId: state.shipId };
         lastResults = cupRace
-          ? (cupFinalResult ?? { ...liveResults, mode: 'cup', final: false })
+          ? cupFinalResult && !rewardToasts.pending
+            ? cupFinalResult
+            : { ...liveResults, mode: 'cup', final: false }
           : liveResults;
         if (finishAt === null) {
           finishAt = state.time;
@@ -2218,12 +2237,16 @@ export async function createGame({
               onError: fail,
             });
             advanceCupFinish();
-            onResults(lastResults, { present: false });
           }
+          onResults(lastResults, { present: false });
         }
+        const finalCupRace = cupRace?.eventIndex === cupRace?.eventCount - 1;
         if (
           mode === 'racing' &&
-          (cupRace ? cupProgress?.ready : state.time - finishAt >= 2.4)
+          !rewardToasts.pending &&
+          (cupRace
+            ? cupProgress?.ready && (!finalCupRace || cupFinalResult)
+            : state.time - finishAt >= 2.4)
         ) {
           mode = 'results';
           ui.setFinish(null);
@@ -2482,6 +2505,9 @@ export async function createGame({
         restart(true, true, false);
         audio.unlock().catch(() => {});
       },
+      announceRewards(rewards, options) {
+        return rewardToasts.show(rewards, options);
+      },
       celebrateCup() {
         if (!cupRace || mode !== 'results') return 0.6;
         return audio.event({ type: 'cup-champion' }) ?? 0.6;
@@ -2522,6 +2548,7 @@ export async function createGame({
       showResults,
       continueDriving() {
         resultsDismissed = true;
+        rewardToasts.dismiss();
         ui.setFinish(null);
         mode = 'racing';
         input.clear();

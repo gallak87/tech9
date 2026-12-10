@@ -1,19 +1,49 @@
 import { createDeviceLayout } from '../../pickups/layout.js';
 
-// Cooling shelves feed fast furnace crossings; shields precede braking turns.
+function thermalZone(track, id) {
+  return track.thermalZones.find((entry) => entry.id === id);
+}
+
+function zoneMidpoint(track, id) {
+  const { start, end } = thermalZone(track, id);
+  return (start + end) / 2;
+}
+
+function aegis(id, distance, lateral) {
+  return {
+    id: `${id}-aegis`,
+    type: 'aegis',
+    distance,
+    lateral,
+    width: 8,
+    length: 8,
+    label: `${id} Aegis`,
+  };
+}
+
+export function createHelionSupportShields(track) {
+  return [
+    aegis('shield-wall', thermalZone(track, 'wall-shade').start - 20, -4),
+    aegis('exchange', zoneMidpoint(track, 'cooling-umbrae'), 4),
+    aegis('coronal', thermalZone(track, 'prominence-sweep').start - 40, 4),
+    aegis('afterglow', thermalZone(track, 'afterglow-sweep').end + 45, -4),
+  ];
+}
+
+// Cooling shelves feed fast furnace crossings, with shields for heat and combat.
 export function createDevices(track) {
-  const zone = (id) => track.thermalZones.find((entry) => entry.id === id);
-  const midpoint = (id) => (zone(id).start + zone(id).end) / 2;
   const vectors = [
     ['dock', 100],
-    ['wall-exit', midpoint('cooling-wall-exit')],
-    ['return', midpoint('cooling-return')],
+    ['wall-exit', zoneMidpoint(track, 'cooling-wall-exit')],
+    ['return', zoneMidpoint(track, 'cooling-return')],
   ];
+  const supportShields = createHelionSupportShields(track);
+  supportShields.find(({ id }) => id === 'afterglow-aegis').lateral = -7;
   const shields = [
-    ['shield-wall', zone('wall-shade').start - 20, -4],
-    ['exchange', midpoint('cooling-umbrae'), 4],
-    ['coronal', zone('prominence-sweep').start - 40, 4],
-    ['afterglow', zone('afterglow-sweep').end + 45, -4],
+    ...supportShields,
+    aegis('dock', 144, 7),
+    aegis('umbrae', 2200, -7),
+    aegis('coronal-chase', thermalZone(track, 'prominence-sweep').end + 9, 7),
   ];
   // Keep both vaults and the changing wall-ride bank free of attack gates.
   // Ion starts after the Prominence sweep on the long Coronal chase, with
@@ -42,15 +72,7 @@ export function createDevices(track) {
       length: 48,
       label: `${id} Vector`,
     })),
-    ...shields.map(([id, distance, lateral]) => ({
-      id: `${id}-aegis`,
-      type: 'aegis',
-      distance,
-      lateral,
-      width: 8,
-      length: 8,
-      label: `${id} Aegis`,
-    })),
+    ...shields,
     ...combat,
   ];
   return createDeviceLayout(

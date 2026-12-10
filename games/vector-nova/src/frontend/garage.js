@@ -78,7 +78,7 @@ export function garageView({
   const hint = stock
     ? 'Stock Time Trial · Equipment and fleet upgrades are inactive.'
     : cupLocked
-      ? 'Ship locked for this championship. Return to your championship ship to change equipment.'
+      ? 'Select your championship ship to change its equipment.'
       : '';
   const detail = (item) =>
     `${item.name} · ${item.detail} · ${item.cooldown}s cooldown`;
@@ -90,7 +90,13 @@ export function garageView({
         `<button data-ship="${ship.id}" aria-pressed="${ship.id === selectedShip}" data-preview="${ship.id === craft.id}" aria-label="Select ${ship.name}"><img src="${assetURL(`assets/menu/ships/${ship.id}.jpg`)}" alt=""><strong>${ship.name}${ship.id === selectedShip ? ' ✓' : ''}</strong></button>`,
     )
     .join('')}</nav>
-    <div class="garage-main"><div class="garage-studio"><section class="ship-details"><h1>${craft.name}</h1><p class="garage-role">${craft.role}</p><div class="ship-preview-slot"><p role="status">Loading ship preview…</p></div><span class="garage-ship-status">${!unlocked ? shipLockText(profile, craft.id) : cupLocked ? 'Locked for this championship' : ''}</span><div class="transfer-slot ship-transfer"></div></section><section class="garage-performance menu-card" aria-labelledby="garage-performance-title"><h2 id="garage-performance-title" class="kicker">Performance</h2>${fleetUpgradesView(profile, stock)}${performanceView(craft, profile, { stock })}<div class="garage-legend"><span>Stock</span><span>Fleet upgrades</span></div>${coreControl}</section></div>
+    ${
+      lockedShip
+        ? `<div class="garage-cup-lock"><strong>Locked for this championship</strong><button type="button" data-action="garage-cup-abandon" aria-haspopup="dialog" aria-label="Abandon championship">Abandon</button></div>
+    <dialog id="garage-cup-confirm" aria-labelledby="garage-cup-title" aria-describedby="garage-cup-description"><div class="menu-card garage-cup-confirm-card"><h2 id="garage-cup-title">Abandon this championship?</h2><p id="garage-cup-description">This ends your current run and clears its saved scores. You keep the trophies and rewards you earned.</p><form method="dialog" class="front-actions"><button autofocus>Cancel</button><button type="button" class="primary" data-action="garage-cup-confirm">Abandon championship</button></form></div></dialog>`
+        : ''
+    }
+    <div class="garage-main"><div class="garage-studio"><section class="ship-details"><h1>${craft.name}</h1><p class="garage-role">${craft.role}</p><div class="ship-preview-slot"><p role="status">Loading ship preview…</p></div><span class="garage-ship-status">${!unlocked ? shipLockText(profile, craft.id) : ''}</span><div class="transfer-slot ship-transfer"></div></section><section class="garage-performance menu-card" aria-labelledby="garage-performance-title"><h2 id="garage-performance-title" class="kicker">Performance</h2>${fleetUpgradesView(profile, stock)}${performanceView(craft, profile, { stock })}<div class="garage-legend"><span>Stock</span><span>Fleet upgrades</span></div>${coreControl}</section></div>
     <section class="garage-equipment" aria-label="Choose equipment"><div class="garage-equipment-heading"><h2>Equipment</h2><span class="garage-equipment-count">${stock ? 'Stock rules' : `<b>${count} / ${capacity}</b> equipped${capacity === 4 ? ' · Quad Core' : ''}`}</span></div><div class="garage-equipment-grid">${equipment
       .map((item) => {
         const index = loadout.indexOf(item.id),
@@ -169,9 +175,16 @@ export function navigateGarage(event, root) {
       event.code === 'ArrowUp'
         ? (root.querySelector('[data-action="resume-session"]') ??
           root.querySelector('[data-action="garage-tab"]'))
-        : (root.querySelector('.garage-upgrade') ??
+        : (root.querySelector('[data-action="garage-cup-abandon"]') ??
+          root.querySelector('.garage-upgrade') ??
           root.querySelector('.garage-equipment-card:not(:disabled)') ??
           root.querySelector('.ship-preview canvas'));
+  if (button.dataset.action === 'garage-cup-abandon' && vertical)
+    next = root.querySelector(
+      event.code === 'ArrowUp'
+        ? '.garage-fleet [aria-pressed="true"]'
+        : '.garage-upgrade',
+    );
   if (group?.classList.contains('garage-upgrade-list') && vertical)
     next =
       event.code === 'ArrowUp'

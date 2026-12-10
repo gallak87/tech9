@@ -1,16 +1,8 @@
+import { createHelionSupportShields } from '../helion/devices.js';
 import { createInterceptorDevices } from '../interceptor/devices.js';
-import { createDeviceLayout } from '../../pickups/layout.js';
 
-const attack = (device) => ['arc', 'repulsor'].includes(device.type);
-
-export function createHelionBreachDevices(track, supportDevices) {
-  // The generic pursuit pattern knows no optional split deck. Generate the
-  // candidates first, then validate the retained hardware on the actual route.
-  const candidates = createInterceptorDevices(
-    { ...track, jumps: [] },
-    { prefix: 'helion-breach', supportDevices },
-  );
-  const exclusions = [
+export function createHelionBreachDevices(track) {
+  const attackExclusions = [
     ...track.jumps.map((jump) => ({
       start: jump.takeoff - 60,
       end: jump.recovery + 30,
@@ -20,16 +12,9 @@ export function createHelionBreachDevices(track, supportDevices) {
       end: track.wallRide.end + 45,
     },
   ];
-  return createDeviceLayout(
-    track,
-    candidates.filter(
-      (device) =>
-        !attack(device) ||
-        exclusions.every(
-          ({ start, end }) =>
-            device.distance + device.length / 2 < start ||
-            device.distance - device.length / 2 > end,
-        ),
-    ),
-  );
+  return createInterceptorDevices(track, {
+    prefix: 'helion-breach',
+    supportDevices: createHelionSupportShields(track),
+    attackExclusions,
+  });
 }

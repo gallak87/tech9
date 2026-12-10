@@ -527,6 +527,12 @@ try {
     [],
   );
   auditDamage(current);
+  await page
+    .locator('.fleet-upgrade-toast[data-reward-id="speed-1"]:visible')
+    .waitFor();
+  assert.equal((await front()).screen, 'race');
+  for (let batch = 0; batch < 3 && (await front()).screen === 'race'; batch++)
+    await present(30);
   await page.waitForFunction(
     () => window.__VN_FRONTEND.getState().screen === 'results',
   );
@@ -540,7 +546,7 @@ try {
     ),
     'the actual Bulwark disable finish cue is queued',
   );
-  assert.equal(current.cameraView?.enabled, true);
+  assert.equal((await read()).cameraView?.enabled, true);
   const rundown = await present(5);
   assert.equal(
     rundown.boss.fans.length,

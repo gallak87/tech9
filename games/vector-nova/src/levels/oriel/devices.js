@@ -11,9 +11,12 @@ export function createDevices(track) {
     ['terrace-launch', 'vector', track.jumps[0].takeoff - 100, 0, 46, 15],
     ['sunline-launch', 'vector', track.jumps[1].takeoff - 110, 0, 48, 15],
     ['waterside', 'vector', at('waterside', 0.3), 0, 42, 15],
-    ['gardens', 'aegis', at('wall-gardens', 0.5), -7, 10, 8],
-    ['borough', 'aegis', at('ceiling', 0.4), 7, 10, 8],
-    ['orchard', 'aegis', at('orchards', 0.65), -7, 10, 8],
+    // The promenade and orchard shields sit before their garden islands
+    // narrow the road and funnel drivers toward the Arc pickup.
+    ['promenade', 'aegis', at('lakeside', 0.6) - 138, 8, 10, 8],
+    ['gardens', 'aegis', at('wall-gardens', 0.75) - 95, -8, 10, 8],
+    ['borough', 'aegis', at('ceiling', 0.7) - 95, 8, 10, 8],
+    ['orchard', 'aegis', at('orchards', 0.8) - 95, 8, 10, 8],
     ['promenade', 'arc', at('lakeside', 0.6), 8, 10, 5],
     ['gardens', 'ion', at('wall-gardens', 0.75), 8, 10, 5],
     ['borough', 'repulsor', at('ceiling', 0.7), -8, 10, 5],

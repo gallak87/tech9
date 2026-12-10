@@ -17,8 +17,8 @@ const PLAN = [
     id: 'grove-aegis',
     type: 'aegis',
     distance: 530,
-    lateral: -3,
-    width: 8,
+    lateral: 6,
+    width: 7,
     length: 8,
     label: 'Grove aegis',
   },
@@ -44,13 +44,12 @@ const PLAN = [
   {
     id: 'crown-aegis',
     type: 'aegis',
-    distance: 1470,
-    lateral: 3,
-    width: 8,
+    lateral: -6,
+    width: 7,
     length: 8,
     label: 'Crown aegis',
   },
-  // The receiving corridor is over 180 m behind; finish the burst before Canopy Plunge.
+  // Both gates are beyond the Crown Leap recovery, before Canopy Plunge.
   {
     id: 'crown-arc',
     type: 'arc',
@@ -70,25 +69,6 @@ const PLAN = [
     label: 'Bloomspan vector',
   },
   {
-    id: 'rootfall-aegis',
-    type: 'aegis',
-    distance: 3500,
-    lateral: -3,
-    width: 8,
-    length: 8,
-    label: 'Rootfall aegis',
-  },
-  // Refresh protection after Rootfall, before the final close-pack exchange.
-  {
-    id: 'vault-aegis',
-    type: 'aegis',
-    distance: 4050,
-    lateral: -3,
-    width: 8,
-    length: 8,
-    label: 'Vault aegis',
-  },
-  {
     id: 'vault-vector',
     type: 'vector',
     distance: 4100,
@@ -96,6 +76,14 @@ const PLAN = [
     width: 14,
     length: 54,
     label: 'Vault vector',
+  },
+  {
+    id: 'vault-aegis',
+    type: 'aegis',
+    lateral: 6,
+    width: 7,
+    length: 8,
+    label: 'Vault aegis',
   },
   // A nearly level vault release gives a brief close-range pulse before Dawnscar turns.
   {
@@ -106,6 +94,14 @@ const PLAN = [
     width: 5,
     length: 10,
     label: 'Vault repulsor',
+  },
+  {
+    id: 'rootfall-aegis',
+    type: 'aegis',
+    lateral: -6,
+    width: 7,
+    length: 8,
+    label: 'Dawnscar aegis',
   },
   // The last bend has released: the burst follows the open run across the start line.
   {
@@ -120,14 +116,14 @@ const PLAN = [
 ];
 
 export const createDevices = (track) => {
-  const section = (id) => track.sections.find((entry) => entry.id === id);
   const distances = {
+    'crown-aegis': track.jumps[0].recovery + 28,
     'crown-arc': track.jumps[0].recovery + 80,
     'bloomspan-vector': track.inversions[0].start - 45,
-    'rootfall-aegis': section('rootfall').start - 65,
-    'vault-aegis': section('vault').start + 40,
     'vault-vector': track.jumps[1].takeoff - 95,
+    'vault-aegis': track.jumps[1].recovery + 25,
     'vault-repulsor': track.jumps[1].recovery + 50,
+    'rootfall-aegis': track.length - 155,
     'dawnscar-arc': track.length - 75,
   };
   return createDeviceLayout(

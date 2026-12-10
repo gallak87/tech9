@@ -39,8 +39,10 @@ export function createDevices(track) {
     ['reservoir', section('reservoir').start + 180, 9],
     ['aqueduct', jump('upper-lock').recovery + 165, -9],
     ['terraces', jump('terrace-cut').recovery + 165, 9],
+    ['terraces-exit', section('terraces').end - 225, -9],
     ['turbine', jump('market-cut').recovery + 165, 9],
-    ['canals', jump('canal-shear').recovery + 200, 9],
+    ['canals', jump('canal-shear').recovery + 200, -9],
+    ['lower-weirs', section('low-weir').start + 50, 9],
   ].map(([id, distance, lateral]) => ({
     id: `${id}-aegis`,
     type: 'aegis',

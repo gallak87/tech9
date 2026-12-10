@@ -105,9 +105,9 @@ await page.route('**/src/core/game.js*', async (route) => {
     stepEvent(n,control={}) {
       if(eliminator?.snapshot().result)return this.getSnapshot();
       cancelCountdown();mode='racing';ui.setMode(mode);
-      for(let i=0;i<Math.min(n,1200)&&mode==='racing';i++)
+      for(let i=0;i<Math.min(n,1200)&&mode==='racing'&&!eliminator.snapshot().result;i++)
         advanceTick(typeof control==='function'?control({state:{...state},motion:runtime.snapshot(),track,racers,devices:simulationActors.prepareRacing().devices,avoidance:runtime.avoidance?.()}):control);
-      if(mode==='racing')pause();return this.getSnapshot();
+      if(mode==='racing'&&!eliminator.snapshot().result)pause();return this.getSnapshot();
     },
     eventDiagnostics() {
       const physical=dynamics?.snapshot();
@@ -438,10 +438,19 @@ try {
       game.stepEvent(1200, control);
     return game.getSnapshot();
   }, still);
-  assert.equal(loss.mode, 'results');
+  assert.equal(loss.mode, 'racing');
   assert.equal(loss.eliminator.result.playerPosition, 10);
   assert.equal(loss.eliminator.result.reason, 'eliminated');
   assert.equal(loss.eliminator.result.elapsed, 22);
+  if ((await snap()).mode === 'paused') await pressButton('#resume');
+  await page
+    .locator('.fleet-upgrade-toast[data-reward-id="speed-1"]:visible')
+    .waitFor();
+  assert.equal(
+    (await front()).screen,
+    'race',
+    'the first finish award appears before results',
+  );
   await page.waitForFunction(
     () => window.__VN_FRONTEND.getState().screen === 'results',
   );

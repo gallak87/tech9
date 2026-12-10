@@ -22,10 +22,11 @@ export function createDevices(track) {
       signalScale: id === 'chapel-approach' ? 0.23 : 0.6,
     })),
     ...[
-      ['sailcourt', 320, -3],
+      ['sailcourt', section('sailcourt').start + 75, 7],
       ['nave', track.landmarks.roseWindow.s - 42, 0],
-      ['halo', 2870, 3],
-      ['descent', 3750, -3],
+      ['halo', 2870, -7],
+      ['halo-exit', section('halo').end - 225, 7],
+      ['descent', track.landmarks.return.s + 35, -7],
     ].map(([id, distance, lateral]) => ({
       id: `${id}-aegis`,
       type: 'aegis',

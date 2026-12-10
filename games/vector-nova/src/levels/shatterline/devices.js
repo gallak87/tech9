@@ -45,10 +45,14 @@ export function createDevices(track) {
     label: `${id} ${type}`,
   }));
   const counterplay = [
-    ['summit', section('summit-chute').start + 250, 10],
+    ['summit', section('summit-chute').start + 430, 10],
     ['service', section('service-corkscrew').start + 170, -10],
+    ['service-descent', section('service-corkscrew').start + 935, 10],
+    ['avalanche-entry', section('avalanche-sweep').start + 72, -10],
     ['avalanche', jump('offset-one').recovery + 165, 10],
-    ['scissor', jump('fracture-leap').recovery + 165, 10],
+    ['scissor-entry', section('scissor-dive').start + 227, -10],
+    ['scissor', jump('fracture-leap').recovery + 190, 10],
+    ['horizon-approach', jump('last-relay').recovery + 120, -10],
   ].map(([id, distance, lateral]) => ({
     id: `${id}-aegis`,
     type: 'aegis',

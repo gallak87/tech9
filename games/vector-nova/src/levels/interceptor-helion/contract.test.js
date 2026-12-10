@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import createHelionLevel from '../helion/index.js';
 import { createHelionRuntime } from '../helion/runtime.js';
 import { createHelionCollisionWorld } from '../helion/collision.js';
+import { createHelionSupportShields } from '../helion/devices.js';
 import { createVehicleState } from '../../physics/index.js';
 import { createPickupSimulation } from '../../pickups/simulation.js';
 import {
@@ -74,9 +75,11 @@ test('pursuit gates retain shields without boost strips and clear both vaults an
   const level = createLevel(),
     track = level.createTrack();
   const devices = level.racing.createDevices(track);
-  const support = (layout) =>
-    layout.filter((device) => device.type === 'aegis');
-  assert.deepEqual(support(devices), support(base.racing.createDevices(track)));
+  for (const support of createHelionSupportShields(track))
+    assert.deepEqual(
+      devices.find((device) => device.id === support.id),
+      support,
+    );
   assert.ok(devices.every((device) => device.type !== 'vector'));
   assert.equal(
     new Set(devices.map((device) => device.id)).size,
@@ -106,6 +109,16 @@ test('pursuit gates retain shields without boost strips and clear both vaults an
       );
   }
   for (const device of attacks) {
+    assert.ok(
+      devices.some(
+        (shield) =>
+          shield.type === 'aegis' &&
+          shield.lateral * device.lateral < 0 &&
+          device.distance - shield.distance >= 20 &&
+          device.distance - shield.distance <= 150,
+      ),
+      `${device.id} has an approach shield`,
+    );
     for (const jump of track.jumps)
       assert.ok(
         device.distance + device.length / 2 < jump.takeoff - 60 ||

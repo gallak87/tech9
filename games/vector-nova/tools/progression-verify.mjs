@@ -1210,6 +1210,14 @@ try {
     await open(page, 'dev=1&finish=1');
     await launch(page);
     await page.keyboard.down('ArrowUp');
+    await page
+      .locator('.fleet-upgrade-toast[data-reward-id="speed-1"]:visible')
+      .waitFor();
+    assert.equal(
+      (await state(page)).screen,
+      'race',
+      'the unlock appears before standings',
+    );
     await page.waitForFunction(
       () => window.__VN_FRONTEND.getState().screen === 'results',
       null,
@@ -1265,11 +1273,26 @@ try {
       await open(page, 'dev=1&cup=founders&event=final&finish=1');
       await action(page, 'cup-hub');
       await page.locator('.race-actions .primary').click();
-      await page.waitForFunction(
-        () => window.__VN_FRONTEND.getState().screen === 'results',
-        null,
-        { timeout: 90000 },
+      const trophy = page.locator(
+        '.fleet-upgrade-toast[data-reward-id="trophy-founders"]:visible',
       );
+      await trophy.waitFor({ timeout: 90000 });
+      assert.match(await trophy.innerText(), /Founders Cup/i);
+      assert.equal(
+        (await state(page)).screen,
+        'race',
+        'the cup trophy appears before standings',
+      );
+      await key(page, 'Escape');
+      await page.locator('#pause-results').click();
+      await page.locator('.cup-waiting').waitFor();
+      await trophy.waitFor();
+      assert.equal(
+        await page.locator('.cup-victory, .cup-result-actions').count(),
+        0,
+        'opening results during the toast keeps the provisional view',
+      );
+      await page.locator('.cup-victory').waitFor({ timeout: 90000 });
       const saved = (await state(page)).career.state;
       assert.ok(saved.claims.includes('ship-bastion'));
       assert.ok(saved.claims.includes('equipment-deflector'));
@@ -1298,7 +1321,10 @@ try {
             const r = card.getBoundingClientRect();
             return r.top >= 0 && r.bottom <= innerHeight;
           }),
-          explanation: node.querySelector('.race-reward-progress > p') !== null,
+          explanation:
+            node.querySelector(
+              '.race-reward-progress:not(.course-result-progress) > p',
+            ) !== null,
         };
       });
       assert.equal(
@@ -1349,6 +1375,14 @@ try {
         undefined,
       );
       assert.equal(await page.locator('.equipment-hud:visible').count(), 0);
+      await page
+        .locator('.fleet-upgrade-toast[data-reward-id="boost-2"]:visible')
+        .waitFor();
+      assert.equal(
+        (await state(page)).screen,
+        'race',
+        'the unlock appears on the qualifying lap',
+      );
       await page.waitForFunction(
         () =>
           window.__VN_FRONTEND.getState().career.state.trialTracks.length === 1,
@@ -1377,9 +1411,17 @@ try {
   await check(
     'finished sprint Time Trials leave setup without Resume and fresh trials remain resumable',
     async (page) => {
-      await open(page, 'dev=1&level=nightweir&finish=1');
+      await open(page, 'dev=1&level=nightweir&upgrades=1&finish=1');
       await action(page, 'time-trial');
       await launch(page);
+      await page
+        .locator('.fleet-upgrade-toast[data-reward-id="boost-2"]:visible')
+        .waitFor();
+      assert.equal(
+        (await state(page)).screen,
+        'race',
+        'the sprint award is visible before results',
+      );
       await page.waitForFunction(
         () => window.__VN_FRONTEND.getState().screen === 'results',
         null,

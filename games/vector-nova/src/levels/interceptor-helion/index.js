@@ -173,8 +173,7 @@ export default function createLevel() {
     },
     racing: {
       ...base.racing,
-      createDevices: (track) =>
-        createHelionBreachDevices(track, base.racing.createDevices(track)),
+      createDevices: createHelionBreachDevices,
       loadRival: (id, { settings = {} } = {}) =>
         id === 'wraith'
           ? createBossTarget(id, settings)

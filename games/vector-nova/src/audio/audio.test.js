@@ -1370,6 +1370,38 @@ test('cup reward waits for the actual finish tail, survives results and cancels 
   await audio.dispose();
 });
 
+test('gameplay plays the authored fleet cue over the finishing race and respects mute', async () => {
+  const cue = 'fleet-upgrade-tier-3-preview';
+  const context = sampleContext({
+    [RACE_SAMPLES['race-winner']]: 3,
+    [RACE_SAMPLES[cue]]: 1.6,
+  });
+  const audio = createAudio({
+    createContext: () => context,
+    engine: false,
+    fetchAudio,
+  });
+  await audio.unlock();
+  audio.update(state, 0.35, true);
+  audio.event({
+    type: 'player-race-complete',
+    payload: { valid: true, position: 1 },
+  });
+  audio.update(state, 0.35, false, { results: true });
+  audio.event({ type: cue });
+  const [finish, reward] = context.nodes.filter(
+    (node) => node.kind === 'buffer',
+  );
+  assert.equal(reward.buffer.sampleUrl, RACE_SAMPLES[cue]);
+  assert.equal(finish.disconnected, false);
+  audio.update(state, 0.35, false, { results: true });
+  assert.equal(reward.disconnected, false);
+  audio.update(state, 0, false, { results: true });
+  assert.equal(reward.disconnected, true);
+  assert.equal(audio.event({ type: cue }), undefined);
+  await audio.dispose();
+});
+
 test('sample-backed device events have no alternate synthesized cue', () => {
   for (const kind of ['arc', 'repulsor', 'aegis', 'ion', 'vector'])
     for (const type of [

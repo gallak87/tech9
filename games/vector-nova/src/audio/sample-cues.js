@@ -1,4 +1,26 @@
+export const FLEET_UPGRADE_SAMPLES = {
+  'fleet-upgrade-preview': new URL(
+    '../../assets/audio/sfx/previews/fleet-upgrade.wav',
+    import.meta.url,
+  ).href,
+  'fleet-upgrade-tier-3-preview': new URL(
+    '../../assets/audio/sfx/previews/fleet-upgrade-tier-3.wav',
+    import.meta.url,
+  ).href,
+  'fleet-upgrade-tier-4-preview': new URL(
+    '../../assets/audio/sfx/previews/fleet-upgrade-tier-4.wav',
+    import.meta.url,
+  ).href,
+};
+
+export function fleetUpgradeCue(rarity) {
+  if (rarity === 4) return 'fleet-upgrade-tier-4-preview';
+  if (rarity === 3) return 'fleet-upgrade-tier-3-preview';
+  return 'fleet-upgrade-preview';
+}
+
 export const RACE_SAMPLES = {
+  ...FLEET_UPGRADE_SAMPLES,
   'bulwark-charge': new URL(
     '../../assets/audio/sfx/bosses/bulwark-charge.wav',
     import.meta.url,

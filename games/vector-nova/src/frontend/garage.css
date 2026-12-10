@@ -54,6 +54,55 @@
   text-transform: uppercase;
   margin-top: 4px;
 }
+.garage-cup-lock {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+  margin: 0 auto 16px;
+  color: var(--menu-focus);
+  font: 700 18px/1.2 var(--menu-display);
+  letter-spacing: 0.03em;
+}
+#front-shell .garage-cup-lock button {
+  padding: 6px 12px;
+  border-color: var(--menu-red);
+  font: inherit;
+}
+#garage-cup-confirm {
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--menu-text);
+}
+#garage-cup-confirm::backdrop {
+  background: #090909ad;
+}
+.garage-cup-confirm-card {
+  padding: 24px;
+}
+.garage-cup-confirm-card h2 {
+  margin: 0;
+  font: italic 800 28px/1.05 var(--menu-display);
+  text-transform: uppercase;
+}
+.garage-cup-confirm-card p {
+  margin: 8px 0 20px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.garage-cup-confirm-card .front-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding-top: 0;
+}
+.garage-cup-confirm-card .front-actions button {
+  min-width: 0;
+  padding: 10px;
+}
 .garage-main {
   min-width: 0;
 }

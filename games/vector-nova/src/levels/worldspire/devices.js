@@ -35,9 +35,12 @@ export function createDevices(track) {
   const counterplay = [
     ['crown', section('crown').start + 150, 10],
     ['sunward', jump('crown-break').recovery + 165, -10],
+    ['buttress-approach', section('buttress').start - 110, 10],
+    ['heart-approach', jump('buttress-cut').recovery + 95, -10],
     ['mantle', jump('heart-chasm').recovery + 165, 10],
+    ['copper', section('copper').start - 45, -10],
     ['shards', jump('mantle-shear').recovery + 165, 10],
-    ['root', jump('echo-chasm').recovery + 165, -10],
+    ['root', jump('echo-chasm').recovery + 175, -10],
   ].map(([id, distance, lateral]) => ({
     id: `${id}-aegis`,
     type: 'aegis',

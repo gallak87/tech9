@@ -346,8 +346,8 @@ await (async () => {
       );
       await page.keyboard.press('Escape');
 
-      // A winning final uses the same result callback; B reveals standings before
-      // the primary action clears the run. Rewards and trophies have separate owners.
+      // B reveals the standings after a win. Returning to Race Setup should show
+      // the track picker immediately and keep the earned rewards and trophy.
       await page.evaluate(
         ({ key, state }) => localStorage.setItem(key, JSON.stringify(state)),
         { key: careerKey(CUP_STORAGE_KEY), state: savedFinal(winning) },
@@ -373,8 +373,23 @@ await (async () => {
       const awarded = await state();
       assert.ok(awarded.career.state.cups.includes(cup.id));
       assert.ok(awarded.cupCollection.cups[cup.id]);
-      await page.locator('[data-action="cup-hub"]').focus();
+      await page.locator('.cup-result-actions [data-action="home"]').focus();
       await pad(0);
+      assert.equal((await state()).screen, 'home');
+      assert.equal((await state()).intent, 'race');
+      assert.equal(await page.locator('.menu-cup-picker').count(), 0);
+      if (width >= 900)
+        assert.equal(await page.locator('.menu-track-picker').count(), 1);
+      assert.equal(
+        await page
+          .locator('.mode-picker [data-action="quick-race"]')
+          .getAttribute('aria-pressed'),
+        'true',
+      );
+      assert.equal(
+        await page.evaluate(() => document.activeElement.dataset.action),
+        'quick-race',
+      );
       await assertCleared();
       assert.deepEqual(
         (await state()).career.state,
@@ -422,9 +437,87 @@ await (async () => {
         awarded.cupCollection,
         'startup cleanup preserves the trophy',
       );
+
+      await page.evaluate(
+        ({ key, state }) => localStorage.setItem(key, JSON.stringify(state)),
+        { key: careerKey(CUP_STORAGE_KEY), state: savedFinal(result) },
+      );
+      await page.reload();
+      await resumeFinal();
+      await page.locator('#home').click();
+      await page.locator('[data-action="garage-tab"]').click();
+      const lock = page.locator('.garage-cup-lock');
+      const abandon = lock.getByRole('button', {
+        name: 'Abandon championship',
+      });
+      const dialog = page.getByRole('dialog', {
+        name: 'Abandon this championship?',
+      });
+      const fleet = page.locator('.garage-fleet');
+      const alternate = fleet
+        .locator('[data-ship]:not([data-ship="shrike"])')
+        .first();
+      assert.equal(
+        await lock.locator('strong').textContent(),
+        'Locked for this championship',
+      );
+      if (await alternate.count()) {
+        await alternate.click();
+        assert.equal((await state()).shipId, 'shrike');
+      }
+      await page.mouse.move(0, 0);
+      const active = await state();
+      await fleet.locator('[data-ship="shrike"]').focus();
+      await page.keyboard.press('ArrowDown');
+      assert.ok(await abandon.evaluate((el) => el === document.activeElement));
+      await page.keyboard.press('Enter');
+      assert.ok(
+        await dialog
+          .getByRole('button', { name: 'Cancel' })
+          .evaluate((el) => el === document.activeElement),
+      );
+      await page.keyboard.press('Escape');
+      assert.ok(await abandon.evaluate((el) => el === document.activeElement));
+      await pad(0);
+      await dialog.waitFor();
+      await pad(1);
+      assert.ok(await abandon.evaluate((el) => el === document.activeElement));
+      assert.deepEqual((await state()).cup.state, active.cup.state);
+      assert.equal(
+        await page.locator('[data-action="resume-session"]').count(),
+        1,
+      );
+      await pad(0);
+      await pad(15);
+      assert.ok(
+        await dialog
+          .getByRole('button', { name: 'Abandon championship' })
+          .evaluate((el) => el === document.activeElement),
+      );
+      await pad(0);
+      assert.equal((await state()).screen, 'setup');
+      assert.equal((await state()).cup.state, null);
+      assert.equal(await storedCup(), null);
+      assert.equal(await lock.count(), 0);
+      assert.equal(
+        await page.locator('[data-action="resume-session"]').count(),
+        0,
+      );
+      assert.equal(await page.evaluate(() => window.__VN.hasSession()), false);
+      assert.equal(
+        await page.evaluate(() => document.activeElement.dataset.ship),
+        'shrike',
+      );
+      assert.deepEqual((await state()).career.state, active.career.state);
+      assert.deepEqual((await state()).cupCollection, active.cupCollection);
+      if (await alternate.count()) {
+        const id = await alternate.getAttribute('data-ship');
+        await alternate.click();
+        assert.equal((await state()).shipId, id);
+      }
       assert.deepEqual(faults, []);
       console.log(
-        `PASS cup completion lifecycle ${width}x${height}: Settings/Career retention, keyboard/controller exit, rewards, startup cleanup and noncup Resume`,
+        `PASS cup session lifecycle ${width}x${height}: completion, Settings/Career retention, keyboard/controller exit, Garage abandonment and noncup Resume`,
       );
       return;
     }

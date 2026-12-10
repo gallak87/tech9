@@ -38,6 +38,7 @@ export const FAST_TESTS = Object.freeze([
   'src/progression/goals.test.js',
   'src/progression/profile.test.js',
   'src/progression/result-coordinator.test.js',
+  'src/progression/reward-toasts.test.js',
   'src/race/cup.test.js',
   'src/race/relative-timing.test.js',
   'src/race/sprint.test.js',

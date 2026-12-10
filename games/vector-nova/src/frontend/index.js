@@ -58,7 +58,13 @@ import {
   cupComplete,
 } from '../race/cup.js';
 import { createCupCollection } from '../progression/cup-collection.js';
-import { cupArt, cupCabinet, cupHero, cupVictoryView } from './cup-art.js';
+import {
+  cupArt,
+  cupCabinet,
+  cupHero,
+  cupModeUnlock,
+  cupVictoryView,
+} from './cup-art.js';
 import {
   cupView,
   cupWaitingView,
@@ -81,6 +87,7 @@ import { discoverLevels } from '../levels/catalog.js';
 import { canonicalLevelId } from '../levels/aliases.js';
 import {
   MODE_UNLOCKS,
+  courseCollection,
   filterAvailableLevels,
   levelAvailable,
   modeAvailable,
@@ -1847,7 +1854,18 @@ export async function createFrontend(
           earnedRewards.push(...outcome.rewards);
           // Circuit trials continue into the next lap and never enter results.
           // Their clean personal best is the completion event in its own right.
-          if (outcome.completionEligible) void showCompletion();
+          const afterReward = outcome.completionEligible
+            ? () => {
+                if (screen === 'race' || screen === 'results')
+                  void showCompletion();
+              }
+            : undefined;
+          if (
+            !game?.announceRewards?.(outcome.rewards, {
+              onDismiss: afterReward,
+            })
+          )
+            afterReward?.();
         },
         signal,
         onProgress(stage) {
@@ -1946,8 +1964,19 @@ export async function createFrontend(
         },
         onResults(data, { present = true } = {}) {
           if (disposed || signal.aborted || token !== generation) return;
-          lastResults = data;
+          if (present || data.mode !== 'cup' || !data.final) lastResults = data;
           if (!present && data.mode === 'cup' && !data.final) return;
+          const settlingCup =
+            data.mode === 'cup' &&
+            data.final &&
+            sessionCup &&
+            !cupComplete(cupStore.snapshot().state);
+          const courseEvent = [
+            'freestyle',
+            'eliminator',
+            'interceptor',
+          ].includes(sessionIntent);
+          const previous = courseEvent && !custom ? profile() : null;
           const outcome = custom
             ? { rewards: [] }
             : settleRaceResult(resultStores, data, {
@@ -1958,6 +1987,55 @@ export async function createFrontend(
                 getShipId: () => game?.getSnapshot().vehicle?.shipId ?? shipId,
               });
           earnedRewards.push(...outcome.rewards);
+          const notices = [...outcome.rewards];
+          const championship = settlingCup && cupStore.snapshot().state;
+          if (cupComplete(championship)) {
+            const cup = cupDefinition(championship.cupId);
+            const fresh = outcome.celebration?.fresh;
+            const won = Boolean(outcome.celebration);
+            notices.unshift({
+              id: `${won ? 'trophy' : 'championship'}-${cup.id}`,
+              kind: 'trophy',
+              label: fresh
+                ? 'Trophy earned'
+                : won
+                  ? 'Championship won'
+                  : 'Championship complete',
+              rarity: won ? 3 : 1,
+              name: cup.name,
+              description: fresh
+                ? cupModeUnlock(cup.id, true) || 'Added to your trophy cabinet.'
+                : 'Final standings are ready.',
+              iconURL: won ? cupArt(cup.id).trophy : undefined,
+            });
+          }
+          if (previous && !previous.finishedCourses.includes(id)) {
+            const current = profile();
+            if (current.finishedCourses.includes(id)) {
+              const courses = courseCollection(current).courses;
+              const completed = courses.find((course) => course.id === id);
+              const next = courses.find((course) => course.previousId === id);
+              const unlocked =
+                next?.available &&
+                !courseCollection(previous).courses.find(
+                  (course) => course.id === next.id,
+                )?.available;
+              notices.push({
+                id: `course-${unlocked ? next.id : id}`,
+                kind: 'course',
+                label: unlocked ? 'Course unlocked' : 'Course complete',
+                rarity: 2,
+                name:
+                  catalog.find(
+                    (entry) => entry.id === (unlocked ? next.id : id),
+                  )?.name ?? id,
+                description: unlocked
+                  ? `Now available in ${next.label}.`
+                  : `${completed.label} course completed.`,
+              });
+            }
+          }
+          if (notices.length) game?.announceRewards?.(notices);
           if (outcome.celebration) pendingCupCelebration = outcome.celebration;
           if (!present) {
             // Classification may finish while the race is paused in a menu.
@@ -1975,6 +2053,7 @@ export async function createFrontend(
           }
           if (
             pendingCupCelebration &&
+            data.final &&
             sessionCup &&
             cupStore.snapshot().state?.runId === pendingCupCelebration.runId
           ) {
@@ -2393,6 +2472,10 @@ export async function createFrontend(
       cancel('home');
       return;
     }
+    if (intent === 'cup' && cupComplete(cupStore.snapshot().state)) {
+      chooseMode('race');
+      return;
+    }
     if (game) game.returnToSetup();
     else leaveReview();
     setScreen('home');
@@ -2425,12 +2508,15 @@ export async function createFrontend(
       game?.prepareSession();
     }
   }
+  function abandonCup(state) {
+    clearCupSession();
+    selectedCup = state.cupId;
+    cupStore.abandon();
+  }
   function clearCompletedCup() {
     const state = cupStore.snapshot().state;
     if (!cupComplete(state)) return;
-    selectedCup = state.cupId;
-    cupStore.abandon();
-    clearCupSession();
+    abandonCup(state);
     lastResults = null;
     cupConfirm = null;
   }
@@ -2536,6 +2622,19 @@ export async function createFrontend(
     'garage-tab'() {
       openGarage();
       focusMenu('[data-action="garage-tab"]');
+    },
+    'garage-cup-abandon'() {
+      focusMenu('[data-action="garage-cup-abandon"]');
+      shell.querySelector('#garage-cup-confirm')?.showModal();
+    },
+    'garage-cup-confirm'() {
+      const state = lockedCup();
+      if (!showingShip() || !state) return;
+      const previewed = ship().id;
+      abandonCup(state);
+      garageNotice = 'Championship abandoned.';
+      render();
+      focusMenu(`.garage-fleet [data-ship="${previewed}"]`);
     },
     'toggle-exotic'() {
       if (lockedCup() && lockedCup().shipId !== ship().id) return;
@@ -2662,13 +2761,12 @@ export async function createFrontend(
       if (!state || !cupConfirm) return;
       const action = cupConfirm;
       cupConfirm = null;
-      clearCupSession();
       if (action === 'restart') {
+        clearCupSession();
         cupStore.start(state.cupId, state.shipId, state.difficulty);
         launchCup();
       } else {
-        selectedCup = state.cupId;
-        cupStore.abandon();
+        abandonCup(state);
         setScreen('cup');
       }
     },
@@ -2896,7 +2994,14 @@ export async function createFrontend(
   shell.addEventListener(
     'keydown',
     (e) => {
-      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (
+        e.defaultPrevented ||
+        e.target.closest('#garage-cup-confirm') ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey
+      )
+        return;
       const recordFilter = e.target.closest('select[data-record-filter]');
       if (
         recordFilter &&

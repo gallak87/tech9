@@ -41,20 +41,11 @@ const PLAN = [
   {
     id: 'ember-aegis',
     type: 'aegis',
-    distance: 250,
-    lateral: 3,
-    width: 8,
+    distance: 140,
+    lateral: 6,
+    width: 7,
     length: 8,
     label: 'Ember aegis',
-  },
-  {
-    id: 'coil-aegis',
-    type: 'aegis',
-    distance: 2150,
-    lateral: -3,
-    width: 8,
-    length: 8,
-    label: 'Coil aegis',
   },
   // The first burst resolves on the broad descent before the Ember surge.
   {
@@ -71,8 +62,8 @@ const PLAN = [
     id: 'curtain-aegis',
     type: 'aegis',
     distance: 1170,
-    lateral: 3,
-    width: 8,
+    lateral: -6,
+    width: 7,
     length: 8,
     label: 'Curtain Aegis',
   },
@@ -85,8 +76,17 @@ const PLAN = [
     length: 10,
     label: 'Curtain Ion',
   },
-  // The roll, launch and entire catch remain clear. Resume combat on the
-  // settled Crown climb, then a short pack pulse after the Return surge.
+  // Keep the roll and jump approaches clear. Pair the next gates on the
+  // settled Crown climb and after the Return surge.
+  {
+    id: 'coil-aegis',
+    type: 'aegis',
+    distance: 3500,
+    lateral: 6,
+    width: 7,
+    length: 8,
+    label: 'Crown Aegis',
+  },
   {
     id: 'crown-arc',
     type: 'arc',
@@ -95,6 +95,15 @@ const PLAN = [
     width: 5,
     length: 10,
     label: 'Crown Arc',
+  },
+  {
+    id: 'return-aegis',
+    type: 'aegis',
+    distance: 4025,
+    lateral: -6,
+    width: 7,
+    length: 8,
+    label: 'Return Aegis',
   },
   {
     id: 'return-repulsor',

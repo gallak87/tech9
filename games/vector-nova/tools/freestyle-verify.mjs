@@ -581,6 +581,15 @@ try {
   ];
   assert.equal(careerAfterRun.points, careerBeforeRun.points + earnedProgress);
   assert.equal(careerAfterRun.finishes, careerBeforeRun.finishes + 1);
+  await page
+    .locator(
+      '.fleet-upgrade-toast[data-reward-id="course-freestyle-oriel"]:visible',
+    )
+    .waitFor();
+  assert.equal(
+    await page.evaluate(() => window.__VN_FRONTEND.getState().screen),
+    'race',
+  );
   assert.equal(
     await page
       .locator('.race-reward-progress:not(.course-result-progress) > h3')

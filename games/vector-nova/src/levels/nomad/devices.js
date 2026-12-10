@@ -5,35 +5,57 @@ import { createDeviceLayout } from '../../pickups/layout.js';
 // between the receiving zone and the next approach.
 const plan = {
   'nomad-tailforge': [
-    ['aegis', 150, -8],
     ['vector', 360, 0],
+    ['aegis', 425, -12],
     ['arc', 510, 12],
   ],
   'nomad-shoulder-ascent': [
+    ['aegis', 520, 9],
     ['repulsor', 600, -8],
     ['vector', 760, 0],
   ],
-  'nomad-high-balcony': [['arc', 944, 8]],
+  'nomad-high-balcony': [
+    ['aegis', 920, -9],
+    ['arc', 944, 8],
+  ],
   // Portside has a long enough supported deck for the full Ion emission.
   'nomad-portside-dive': [
     ['aegis', 1050, 8],
     ['ion', 1110, -9],
+    ['aegis', 1855, -9, 'exit-aegis'],
     ['repulsor', 1930, 9],
   ],
-  'nomad-freight-cathedral': [['arc', 620, -8]],
-  'nomad-overtaking-wall': [['repulsor', 517, 8]],
-  'nomad-passing-deck': [['arc', 1672, -9]],
+  'nomad-freight-cathedral': [
+    ['aegis', 535, 9],
+    ['arc', 620, -8],
+  ],
+  'nomad-overtaking-wall': [
+    // This weapon sits just past the receiver. Keep the shield on the exit.
+    ['aegis', 498, -9],
+    ['repulsor', 517, 8],
+  ],
+  'nomad-passing-deck': [
+    ['aegis', 1620, 9],
+    ['arc', 1672, -9],
+  ],
   'nomad-lower-hold': [
+    ['aegis', 520, -9],
     ['repulsor', 600, 8],
     ['vector', 760, 0],
   ],
-  'nomad-crane-alley': [['arc', 620, -8]],
+  'nomad-crane-alley': [
+    ['aegis', 540, 9],
+    ['arc', 620, -8],
+  ],
   'nomad-saltwind': [
-    ['aegis', 520, -8],
     ['vector', 760, 0],
+    ['aegis', 809, -9],
     ['repulsor', 865, 9],
   ],
-  'nomad-terminus': [['arc', 885, -8]],
+  'nomad-terminus': [
+    ['aegis', 855, 9],
+    ['arc', 885, -8],
+  ],
 };
 
 const dimensions = {
@@ -47,8 +69,9 @@ const dimensions = {
 export function createDevices(track) {
   const devices = [];
   for (const carrier of track.carriers) {
-    for (const [type, offset, lateral] of plan[carrier.id] ?? []) {
-      const id = `${carrier.id}-${type}`;
+    const placements = plan[carrier.id] ?? [];
+    for (const [type, offset, lateral, suffix = type] of placements) {
+      const id = `${carrier.id}-${suffix}`;
       const distance = carrier.start + offset;
       const { length, width } = dimensions[type];
       const start = distance - length / 2;

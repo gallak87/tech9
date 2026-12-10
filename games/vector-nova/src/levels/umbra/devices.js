@@ -1,7 +1,7 @@
 import { createDeviceLayout } from '../../pickups/layout.js';
 
 // Catapults occupy recovery/ordinary shelves, clear of the deliberately slower
-// curved launch envelopes. Aegis precedes the tide instruments and hard turns.
+// curved launch envelopes. Aegis precedes the tide instruments and attacks.
 export function createDevices(track) {
   const vectors = [
     ['meridian', 70],
@@ -9,10 +9,12 @@ export function createDevices(track) {
     ['quiet', 4745],
   ];
   const shields = [
-    ['lensward', 875, 3],
+    ['lensward', 780, 7],
+    ['lens-recovery', 1755, -7],
     ['knot', 3035, -3],
-    ['fold', 4290, -3],
+    ['fold', 4355, 7],
     ['return', 4860, 3],
+    ['meridian', 5171, -7],
   ];
   // The Stacks pulse starts before the tide warning. Arc uses the settled
   // Lensward recovery and lower Fold shelf, never a curved launch or inversion.

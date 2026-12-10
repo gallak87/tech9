@@ -3,7 +3,11 @@ import { createNacreThunder } from './nacre-thunder.js';
 import { createImmersionMix } from './immersion.js';
 import { createLandingAudio } from './landing.js';
 import { createSampleBank } from './sample-bank.js';
-import { RACE_SAMPLES, raceSample } from './sample-cues.js';
+import {
+  FLEET_UPGRADE_SAMPLES,
+  RACE_SAMPLES,
+  raceSample,
+} from './sample-cues.js';
 
 const close = (context) => {
   if (context.state === 'closed') return Promise.resolve();
@@ -267,6 +271,7 @@ export function createAudio({
       }
       const champion = event?.type === 'cup-champion';
       const sample = raceSample(event);
+      const reward = Object.hasOwn(FLEET_UPGRADE_SAMPLES, event?.type);
       const bossDisabled =
         event?.type === 'interceptor-cue' &&
         event.payload?.cue === 'disable' &&
@@ -276,7 +281,7 @@ export function createAudio({
         disposed ||
         !audible ||
         practiceFeedbackActive ||
-        (resultsActive && !champion && !bossDisabled)
+        (resultsActive && !champion && !bossDisabled && !reward)
       )
         return;
       const { context, bus, cueBus, shots } = resources;
@@ -362,7 +367,7 @@ export function createAudio({
       source.stop(time + end + 0.01);
       let ended = false;
       const shot = {
-        finish,
+        finish: finish || reward,
         champion,
         bossDisabled,
         sampleId: sample?.id,

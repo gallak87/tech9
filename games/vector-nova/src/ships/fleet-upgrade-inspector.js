@@ -1,16 +1,16 @@
 import { createSoundPreview } from '../audio/sound-preview.js';
-import { ENHANCEMENTS, REWARDS } from '../progression/catalog.js';
-import { escapeHTML, rewardIcon } from '../progression/view.js';
+import { REWARDS } from '../progression/catalog.js';
+import {
+  REWARD_TOAST_SECONDS,
+  rewardToastMarkup,
+} from '../progression/reward-toasts.js';
+import { fleetUpgradeCue } from '../audio/sample-cues.js';
+import '../progression/reward-toasts.css';
 import './fleet-upgrade-inspector.css';
 
-const duration = 3500;
 const previewRewards = REWARDS.filter(
   ({ kind, id }) => kind === 'enhancement' || id === 'exotic-slot',
 );
-const previewByRarity = {
-  3: 'fleet-upgrade-tier-3-preview',
-  4: 'fleet-upgrade-tier-4-preview',
-};
 
 export function createFleetUpgradeInspector({ host, overlay, getSettings }) {
   const controls = document.createElement('section');
@@ -41,21 +41,12 @@ export function createFleetUpgradeInspector({ host, overlay, getSettings }) {
       const reward = previewRewards.find(({ id }) => id === select.value);
       if (!reward) return;
       stop();
-      const stat = ENHANCEMENTS.find(({ id }) => id === reward.stat);
-      const label = stat ? 'Fleet upgrade unlocked' : 'Exotic reward unlocked';
-      const detail = stat
-        ? `+${Math.round(stat.gains[reward.rank] * 100)}% total`
-        : reward.description;
-      const toast = document.createElement('aside');
-      toast.className = `fleet-upgrade-toast hud-card rarity-${reward.rarity}`;
-      toast.dataset.rewardId = reward.id;
-      toast.toggleAttribute('data-reduced-motion', getSettings().reducedMotion);
-      toast.innerHTML = `<span class="fleet-upgrade-glow" aria-hidden="true"></span>${rewardIcon(reward.id)}<div class="fleet-upgrade-copy"><span class="fleet-upgrade-label">${label}</span><strong class="fleet-upgrade-name">${escapeHTML(reward.name)}</strong><span class="fleet-upgrade-benefit">${escapeHTML(detail)}</span></div>`;
-      announcement.append(toast);
-      void sound.play(
-        previewByRarity[reward.rarity] ?? 'fleet-upgrade-preview',
+      announcement.innerHTML = rewardToastMarkup(
+        reward,
+        getSettings().reducedMotion,
       );
-      dismiss = setTimeout(stop, duration);
+      void sound.play(fleetUpgradeCue(reward.rarity));
+      dismiss = setTimeout(stop, REWARD_TOAST_SECONDS * 1000);
     },
     { signal: lifetime.signal },
   );

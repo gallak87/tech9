@@ -132,7 +132,7 @@ test('the production road leaves both transfers open and all devices outside fli
           );
       }
     }
-    assert.equal(createDevices(track).length, 11);
+    assert.equal(createDevices(track).length, 12);
     for (const jump of track.jumps)
       assert.equal(
         track.checkpoints.filter((c) => c.distance === jump.landingStart)

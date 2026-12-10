@@ -12,22 +12,13 @@ const PLAN = [
     length: 54,
     label: 'Berth vector',
   },
-  {
-    id: 'mouth-aegis',
-    type: 'aegis',
-    distance: 630,
-    lateral: 3,
-    width: 8,
-    length: 8,
-    label: 'Mouth aegis',
-  },
-  // Protect the gallery attack lane and the approaching fracture jumps.
+  // Offer protection before the first frost band on the gallery approach.
   {
     id: 'gallery-aegis',
     type: 'aegis',
-    distance: 920,
-    lateral: 3,
-    width: 8,
+    distance: 1010,
+    lateral: -6,
+    width: 7,
     length: 8,
     label: 'Gallery aegis',
   },
@@ -50,6 +41,15 @@ const PLAN = [
     length: 10,
     label: 'Gallery arc',
   },
+  {
+    id: 'mouth-aegis',
+    type: 'aegis',
+    distance: 2220,
+    lateral: -6,
+    width: 7,
+    length: 8,
+    label: 'Auroral rim aegis',
+  },
   // The second catch is over 220 m behind; the wake ends before the chasm dive.
   {
     id: 'rim-ion',
@@ -70,15 +70,6 @@ const PLAN = [
     label: 'Rim vector',
   },
   {
-    id: 'chasm-aegis',
-    type: 'aegis',
-    distance: 3460,
-    lateral: -3,
-    width: 8,
-    length: 8,
-    label: 'Chasm aegis',
-  },
-  {
     id: 'return-vector',
     type: 'vector',
     distance: 4430,
@@ -86,6 +77,15 @@ const PLAN = [
     width: 14,
     length: 54,
     label: 'Return vector',
+  },
+  {
+    id: 'chasm-aegis',
+    type: 'aegis',
+    distance: 4475,
+    lateral: 6,
+    width: 7,
+    length: 8,
+    label: 'Thawlight aegis',
   },
   // Wait until the rising exit levels out for a compact pack pulse.
   {
@@ -96,6 +96,15 @@ const PLAN = [
     width: 5,
     length: 10,
     label: 'Thawlight repulsor',
+  },
+  {
+    id: 'berth-aegis',
+    type: 'aegis',
+    distance: 4700,
+    lateral: -6,
+    width: 7,
+    length: 8,
+    label: 'Berth return aegis',
   },
   // The docking bend releases into a clear run across the lap line.
   {

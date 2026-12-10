@@ -124,7 +124,7 @@ await page.route('**/src/core/game.js*', async (route) => {
       if(interceptor?.snapshot().result)return this.getSnapshot();
       const { devices } = simulationActors.prepareRacing();
       cancelCountdown();mode='racing';ui.setMode(mode);
-      for(let i=0;i<Math.min(n,1200)&&mode==='racing';i++) {
+      for(let i=0;i<Math.min(n,1200)&&mode==='racing'&&!interceptor.snapshot().result;i++) {
         advanceTick(typeof control==='function'?control({state:{...state},motion:runtime.snapshot(),track,racers,devices,avoidance:runtime.avoidance?.()}):control);
         input.consumeEquipment();
         const attack = interceptor.snapshot().counterattack;
@@ -158,7 +158,7 @@ await page.route('**/src/core/game.js*', async (route) => {
           });
         }
       }
-      if(mode==='racing')pause();return this.getSnapshot();
+      if(mode==='racing'&&!interceptor.snapshot().result)pause();return this.getSnapshot();
     },
     missionDiagnostics() {
       let boss=null;scene.traverse(object=>{if(object.userData.rivalId==='goliath')boss=object;});
@@ -751,12 +751,18 @@ async function probeMission() {
   const immediate = await front();
   assert.equal(
     immediate.screen,
-    'results',
-    'the real terminal tick opens results immediately',
+    'race',
+    'the real terminal tick leaves the track visible for the reward',
   );
   assert.equal(immediate.career.state.finishes, before.finishes + 1);
   assert.equal(immediate.career.state.points, before.points + 1);
   assert.equal(immediate.career.state.wins, before.wins);
+  await page
+    .locator('.fleet-upgrade-toast[data-reward-id="speed-1"]:visible')
+    .waitFor();
+  await page.waitForFunction(
+    () => window.__VN_FRONTEND.getState().screen === 'results',
+  );
   await page.evaluate(
     () =>
       new Promise((resolve) =>

@@ -2,13 +2,13 @@
 import './point-workspace.css';
 
 const adjuster = (axis, label, unit, min, max) =>
-  `<div class="workshop-point-adjust"><label class="workshop-scrub-grip" title="Drag horizontally to change ${label.toLowerCase()} · Alt for fine control">${label} ↔<input type="range" data-scrub="${axis}" aria-label="Scrub selected ${label.toLowerCase()}" min="${min}" max="${max}" step="1"></label><input type="number" data-point-axis="${axis}" aria-label="Selected ${label.toLowerCase()}" min="${min}" max="${max}" step="any"><small>${unit}</small></div>`;
+  `<div class="workshop-point-adjust"><label class="workshop-scrub-grip" title="Drag horizontally to change ${label.toLowerCase()} · Alt for fine control">${label} ↔<input type="range" data-scrub="${axis}" aria-label="Scrub selected ${label.toLowerCase()}" min="${min}" max="${max}" step="1"></label><input type="number" data-point-axis="${axis}" aria-label="Selected ${label.toLowerCase()}" min="${min}" max="${max}" step="0.1"><small>${unit}</small></div>`;
 
 export const pointWorkspaceMarkup = `<fieldset class="workshop-point-workspace" data-point-workspace aria-label="Road point controls" hidden>
   <div class="workshop-point-ruler">
     <button type="button" data-editor-action="context-prev" aria-label="Previous route point">‹</button>
     <label class="workshop-point-address">Point <input type="number" min="1" step="1" data-point-address aria-label="Go to point"><small data-point-total></small></label>
-    <div class="workshop-point-track"><svg viewBox="0 0 1000 32" preserveAspectRatio="none" aria-hidden="true"><path class="workshop-point-terrain"/><g data-point-ticks></g></svg><i class="workshop-point-cursor" aria-hidden="true" hidden></i><input type="range" aria-label="Route point navigator" title="Drag or scroll through points · Shift to extend the selection" data-point-ruler></div>
+    <div class="workshop-point-track"><svg viewBox="0 0 1000 32" preserveAspectRatio="none" aria-hidden="true"><path class="workshop-point-terrain"/><g data-point-ticks></g></svg><i class="workshop-point-cursor" aria-hidden="true" hidden></i><input type="range" aria-label="Route point navigator" title="Drag or scroll through points · Shift to extend the selection" data-point-ruler data-controller-keyboard="ArrowLeft ArrowRight"></div>
     <button type="button" data-editor-action="context-next" aria-label="Next route point">›</button>
   </div>
   <div class="workshop-point-transforms">
@@ -195,7 +195,6 @@ export function bindPointWorkspace(
       ['Home', 'End'].includes(event.key) ? 0 : Math.sign(target - index),
     );
   });
-  // Native range events also support the shared menu controller's D-pad adjustment.
   on('input', (event) => {
     if (event.target === ruler) go(Number(ruler.value) - 1);
   });

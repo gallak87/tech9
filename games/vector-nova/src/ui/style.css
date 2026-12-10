@@ -214,6 +214,10 @@ body {
   outline: 2px solid #fff;
   outline-offset: 5px;
 }
+:where(#app) [data-controller-focus]:focus:not(:focus-visible) {
+  outline: 2px solid var(--menu-focus, #ff7771);
+  outline-offset: 2px;
+}
 :where(#app) button.primary {
   background: var(--hud-action-accent);
   color: #202020;

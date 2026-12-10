@@ -65,7 +65,7 @@ const openTunes = (page) =>
   tapOrClick(
     page
       .locator('[data-music-player]')
-      .getByRole('button', { name: /^Expand (music player|Tunes)$/ })
+      .getByRole('button', { name: /^(Show playback controls|Expand Tunes)$/ })
       .first(),
   );
 const choose = async (page, key) =>
@@ -451,6 +451,27 @@ async function mapCameraChecks(page) {
       (el) => el === document.activeElement,
     ),
   );
+  if (!responsive) {
+    await pad(page, 0);
+    assert(await profile.isVisible());
+    await pad(page, 13);
+    assert(
+      await profilePoint.evaluate(
+        (el) =>
+          el === document.activeElement &&
+          getComputedStyle(el).outlineStyle !== 'none',
+      ),
+    );
+    await pad(page, 15);
+    assert.equal((await state(page)).selectedPoint, 2);
+    await pad(page, 1);
+    assert(await profile.isHidden());
+    assert(
+      await action(page, 'view-profile').evaluate(
+        (el) => el === document.activeElement,
+      ),
+    );
+  }
   console.log(
     'PASS Profile samples the route, shares point selection and restores focus',
   );
@@ -505,7 +526,7 @@ async function mapCameraChecks(page) {
   await openTunes(page);
   assert.equal((await state(page)).mapOpen, false, 'opening Tunes closes Map');
   await player
-    .getByRole('button', { name: /^Collapse (music player|Tunes)$/ })
+    .getByRole('button', { name: /^(Hide playback controls|Collapse Tunes)$/ })
     .first()
     .click();
   console.log(
@@ -599,13 +620,16 @@ try {
   await ready(page);
   await choose(page, 'draw-mode');
 
-  for (const [width, height] of responsive
-    ? [[390, 844]]
-    : [
-        [1440, 900],
-        [1280, 800],
-        [1100, 720],
-      ]) {
+  const layoutSizes = cameraOnly
+    ? []
+    : responsive
+      ? [[390, 844]]
+      : [
+          [1440, 900],
+          [1280, 800],
+          [1100, 720],
+        ];
+  for (const [width, height] of layoutSizes) {
     await page.setViewportSize({ width, height });
     await ready(page);
     await closeGroups(page);
@@ -672,9 +696,10 @@ try {
       );
     await closeGroups(page);
   }
-  console.log(
-    'PASS palette, viewport toolbar and single-group Inspector at all tested sizes',
-  );
+  if (layoutSizes.length)
+    console.log(
+      'PASS palette, viewport toolbar and single-group Inspector at all tested sizes',
+    );
 
   if (!cameraOnly) {
     if (!responsive) {
@@ -843,14 +868,16 @@ try {
       await uncovered(action(page, key), `Tunes leaves ${key} available`);
     await tapOrClick(
       player
-        .getByRole('button', { name: /^Collapse (music player|Tunes)$/ })
+        .getByRole('button', {
+          name: /^(Hide playback controls|Collapse Tunes)$/,
+        })
         .first(),
     );
     assert(
       await player.evaluate((el) => el.classList.contains('is-collapsed')),
     );
     const expand = player
-      .getByRole('button', { name: /^Expand (music player|Tunes)$/ })
+      .getByRole('button', { name: /^(Show playback controls|Expand Tunes)$/ })
       .first();
     await expand.focus();
     await page.keyboard.press('Enter');

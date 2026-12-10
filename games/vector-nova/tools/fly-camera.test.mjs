@@ -4,7 +4,7 @@ import { setMaxListeners } from 'node:events';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { createFlyCamera } from '../src/core/fly-camera.js';
 setMaxListeners(0);
-function fixture() {
+function fixture({ readPad } = {}) {
   globalThis.window = new EventTarget();
   globalThis.document = new EventTarget();
   const canvas = new EventTarget(),
@@ -23,6 +23,7 @@ function fixture() {
     toggle: () => toggles++,
     exit: () => exits++,
     settings: () => settings++,
+    readPad,
   });
   const fire = (target, type, fields = {}) => {
     const event = new Event(type, { cancelable: true });
@@ -120,6 +121,65 @@ test('dev-panel focus does not capture movement keys', () => {
     f.press('ArrowRight');
     f.fly.update(0.1);
     assert.ok(f.camera.position.x > before.x);
+  } finally {
+    f.dispose();
+  }
+});
+test('focused native controls keep arrows and keyboard look works without a pointer', () => {
+  const f = fixture();
+  try {
+    f.fly.enter();
+    window.matches = (selector) => selector.includes('select');
+    const before = f.camera.clone();
+    f.press('ArrowDown');
+    f.fly.update(0.1);
+    assert.deepEqual(f.camera.position, before.position);
+    f.press('KeyL');
+    f.fly.update(0.1);
+    assert.ok(f.camera.quaternion.angleTo(before.quaternion) > 0.1);
+    assert.deepEqual(f.camera.position, before.position);
+  } finally {
+    f.dispose();
+  }
+});
+test('fly camera accepts controller sticks only after neutral in the active view', () => {
+  const pad = {
+    id: 'test-pad',
+    index: 0,
+    axes: [0, -1, 0, 0],
+    buttons: Array.from({ length: 17 }, () => ({ pressed: false })),
+  };
+  let menu = false;
+  const f = fixture({ readPad: () => pad });
+  try {
+    f.fly.bindControls({
+      querySelector: () => ({ matches: () => menu }),
+      querySelectorAll: () => [],
+    });
+    f.fly.enter();
+    const before = f.camera.clone();
+    f.fly.update(0.1);
+    assert.deepEqual(f.camera.position, before.position);
+    pad.axes[1] = 0;
+    f.fly.update(0.1);
+    pad.axes[1] = -1;
+    pad.axes[2] = 1;
+    f.fly.update(0.1);
+    assert.ok(f.camera.position.distanceTo(before.position) > 19);
+    assert.ok(f.camera.quaternion.angleTo(before.quaternion) > 0.1);
+
+    menu = true;
+    const still = f.camera.clone();
+    f.fly.update(0.1);
+    menu = false;
+    f.fly.update(0.1);
+    assert.deepEqual(f.camera.position, still.position);
+    assert.deepEqual(f.camera.quaternion.toArray(), still.quaternion.toArray());
+    pad.axes[1] = pad.axes[2] = 0;
+    f.fly.update(0.1);
+    pad.buttons[5].pressed = true;
+    f.fly.update(0.1);
+    assert.equal(f.camera.position.y, still.position.y + 20);
   } finally {
     f.dispose();
   }

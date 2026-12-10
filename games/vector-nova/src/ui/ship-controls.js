@@ -54,6 +54,7 @@ export function createShipControls(
       stats.append(row);
     }
     const choices = section.querySelector('.ship-picker');
+    choices.dataset.controllerKeyboard = 'ArrowLeft ArrowRight';
     for (const craft of availableShips) {
       const button = document.createElement('button');
       button.type = 'button';
@@ -104,7 +105,6 @@ export function createShipControls(
     inspectionTools.append(button);
   }
   const previewHint = document.createElement('p');
-  previewHint.textContent = 'Drag to rotate · Preview: driving at 400 km/h';
   inspectionTools.append(previewHint);
   inspection.insertBefore(inspectionTools, inspection.querySelector('dl'));
   function setInspectionPreview(preview) {
@@ -113,7 +113,7 @@ export function createShipControls(
       button.setAttribute('aria-pressed', String(preview[key]));
       button.disabled = inspectionTab === 'rivals' && key !== 'autoRotate';
     }
-    previewHint.textContent = `Drag to rotate · Preview: ${preview.driving ? 'driving at 400 km/h' : 'stationary'}`;
+    previewHint.textContent = `Drag or focus the view to rotate with arrows/right stick · Preview: ${preview.driving ? 'driving at 400 km/h' : 'stationary'}`;
   }
 
   const tabs = document.createElement('div');
@@ -167,6 +167,7 @@ export function createShipControls(
   rivalPicker.setAttribute('aria-labelledby', 'inspection-rivals-tab');
   rivalPicker.innerHTML = `<div class="ship-picker-label" id="rival-ship-label">AI RACERS <span>${String(RIVAL_SHIPS.length).padStart(2, '0')} CHASSIS</span></div><div class="ship-picker" role="radiogroup" aria-labelledby="rival-ship-label"></div><p class="ship-summary">AI RACING FLEET · INSPECTION ONLY</p>`;
   const rivalChoices = rivalPicker.querySelector('.ship-picker');
+  rivalChoices.dataset.controllerKeyboard = 'ArrowLeft ArrowRight';
   RIVAL_SHIPS.forEach((craft, index) => {
     const button = document.createElement('button');
     button.type = 'button';

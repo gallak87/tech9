@@ -19,7 +19,7 @@ export function createShipPreview({
     '<div class="ship-preview-status" role="status"></div>' +
     (presentation
       ? ''
-      : '<span class="ship-preview-hint">DRAG TO ROTATE <i>/</i> ARROW KEYS · HOME TO RESET</span>');
+      : '<span class="ship-preview-hint">DRAG OR ARROWS TO ROTATE <i>/</i> HOME OR PAD A TO RESET</span>');
   const status = element.querySelector('.ship-preview-status');
   const life = new AbortController();
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -32,9 +32,10 @@ export function createShipPreview({
   if (presentation) canvas.style.pointerEvents = 'none';
   else {
     canvas.setAttribute('role', 'img');
+    canvas.dataset.controllerKeyboard = 'ArrowLeft ArrowRight Enter';
     canvas.setAttribute(
       'aria-label',
-      'Ship preview. Drag or use arrow keys to rotate; Home resets the view.',
+      'Ship preview. Drag, use arrow keys, or press D-pad left or right to rotate. Home or controller A resets the view.',
     );
   }
   element.prepend(canvas);
@@ -136,12 +137,17 @@ export function createShipPreview({
     (event) => {
       if (presentation || !current || loading) return;
       if (
-        ['Home', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(
-          event.code,
-        )
+        [
+          'Home',
+          'Enter',
+          'ArrowLeft',
+          'ArrowRight',
+          'ArrowUp',
+          'ArrowDown',
+        ].includes(event.code)
       )
         controls.autoRotate = false;
-      if (event.code === 'Home') fit(true);
+      if (event.code === 'Home' || event.code === 'Enter') fit(true);
       else if (
         ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.code)
       ) {

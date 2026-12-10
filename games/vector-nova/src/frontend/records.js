@@ -34,7 +34,7 @@ export function recordsView({
       a.identity.ship.id.localeCompare(b.identity.ship.id) ||
       a.duration - b.duration,
   );
-  return `<section class="records-panel" aria-label="Time Trial personal bests">${heading ? '<h2 class="records-heading">Time Trial records</h2>' : ''}<div class="records-toolbar"><label>Track<select data-record-filter="track">${options(catalog, trackId)}</select></label><label>Ship<select data-record-filter="ship">${options(SHIPS, shipId)}</select></label></div><p class="records-count" role="status">${rows.length} ${rows.length === 1 ? 'record' : 'records'}${known.some((r) => !r.saved) ? ' · Includes times kept for this page session only' : ' · Saved on this device'}</p>${
+  return `<section class="records-panel" aria-label="Time Trial personal bests">${heading ? '<h2 class="records-heading">Time Trial records</h2>' : ''}<div class="records-toolbar"><label>Track<select data-record-filter="track" data-controller-keyboard="ArrowLeft ArrowRight">${options(catalog, trackId)}</select></label><label>Ship<select data-record-filter="ship" data-controller-keyboard="ArrowLeft ArrowRight">${options(SHIPS, shipId)}</select></label></div><p class="records-count" role="status">${rows.length} ${rows.length === 1 ? 'record' : 'records'}${known.some((r) => !r.saved) ? ' · Includes times kept for this page session only' : ' · Saved on this device'}</p>${
     rows.length
       ? `<ol class="records-list">${rows
           .map((r) => {

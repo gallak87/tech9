@@ -1,6 +1,7 @@
 import { shipUnlocked } from '../progression/profile.js';
 import * as T from 'three';
 import { createLifetime } from '../core/lifecycle.js';
+import { readGamepad, steeringAxis } from '../input/gamepad.js';
 import { createShipControls, inspectionPanel } from '../ui/ship-controls.js';
 import { createFleetShip } from './fleet.js';
 import { getShip, saveShipSelection } from './catalog.js';
@@ -100,9 +101,10 @@ export async function createInspector({
     const canvas = renderer.domElement;
     canvas.id = 'world';
     canvas.tabIndex = 0;
+    canvas.dataset.controllerKeyboard = 'ArrowLeft ArrowRight Enter';
     canvas.setAttribute(
       'aria-label',
-      'Ship inspector. Drag or use arrow keys to rotate; Home resets the view.',
+      'Ship view. Drag, use arrow keys, or use the right stick to rotate. Home or A resets the view.',
     );
     host.append(canvas);
     const stage = lifetime.own(createInspectionStage(renderer));
@@ -274,8 +276,24 @@ export async function createInspector({
       if (tab === 'fleet') fit(fleet.group);
       else void inspectRival(rivalId);
     }
+    function orbit(yaw, elevation) {
+      preview.autoRotate = false;
+      rotation += yaw;
+      preview.elevation = T.MathUtils.clamp(
+        preview.elevation + elevation,
+        0.12,
+        1.2,
+      );
+      ui.setInspectionPreview(preview);
+    }
     function draw(dt) {
       time += dt;
+      if (document.activeElement === canvas && !document.hidden) {
+        const pad = readGamepad();
+        const x = steeringAxis(pad?.axes[2], 0.2);
+        const y = steeringAxis(pad?.axes[3], 0.2);
+        if (x || y) orbit(x * dt * 1.7, -y * dt * 1.3);
+      }
       if (preview.autoRotate && !settings.reducedMotion) rotation += dt * 0.12;
       const subject = tab === 'fleet' ? fleet?.group : rival?.group;
       inspectionFrame.position.set(0, 0.15, 0);
@@ -524,27 +542,27 @@ export async function createInspector({
       'keydown',
       (event) => {
         if (
-          !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home'].includes(
-            event.code,
-          )
+          ![
+            'ArrowLeft',
+            'ArrowRight',
+            'ArrowUp',
+            'ArrowDown',
+            'Home',
+            'Enter',
+          ].includes(event.code)
         )
           return;
         event.preventDefault();
-        preview.autoRotate = false;
-        if (event.code === 'Home') {
+        if (event.code === 'Home' || event.code === 'Enter') {
+          preview.autoRotate = false;
           rotation = START_ROTATION;
           preview.elevation = pairedPreview
             ? PAIRED_ELEVATION
             : START_ELEVATION;
-        } else if (event.code === 'ArrowLeft') rotation -= 0.15;
-        else if (event.code === 'ArrowRight') rotation += 0.15;
-        else
-          preview.elevation = T.MathUtils.clamp(
-            preview.elevation + (event.code === 'ArrowUp' ? 0.1 : -0.1),
-            0.12,
-            1.2,
-          );
-        ui.setInspectionPreview(preview);
+          ui.setInspectionPreview(preview);
+        } else if (event.code === 'ArrowLeft') orbit(-0.15, 0);
+        else if (event.code === 'ArrowRight') orbit(0.15, 0);
+        else orbit(0, event.code === 'ArrowUp' ? 0.1 : -0.1);
       },
       { signal: listeners.signal },
     );

@@ -1,0 +1,435 @@
+import assert from 'node:assert/strict';
+import {
+  collectPageErrors,
+  launchVerificationBrowser,
+} from './verification-browser.mjs';
+
+const base = process.env.VN_URL;
+if (!base) throw new Error('Set VN_URL to the selected dev server.');
+const browser = await launchVerificationBrowser();
+const frame = (page) =>
+  page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+const focused = (page, selector) =>
+  page.waitForFunction(
+    (selector) => document.activeElement.matches(selector),
+    selector,
+  );
+const opening = (page, query) =>
+  page.goto(new URL(`/?${query}&music=0`, base).href);
+const mode = (page, value) =>
+  page.waitForFunction(
+    (value) => window.__VN?.getSnapshot().mode === value,
+    value,
+    {
+      timeout: 60000,
+    },
+  );
+const pressPad = (page, index) =>
+  page.evaluate(async (index) => {
+    const pad = window.__devToolPad;
+    const frame = () =>
+      new Promise((resolve) => requestAnimationFrame(resolve));
+    pad.buttons[index] = { pressed: true, value: 1 };
+    await frame();
+    await frame();
+    pad.buttons[index] = { pressed: false, value: 0 };
+    await frame();
+  }, index);
+const setStick = (page, index, value) =>
+  page.evaluate(
+    ({ index, value }) => {
+      window.__devToolPad.axes[index] = value;
+    },
+    { index, value },
+  );
+const screen = (page, value) =>
+  page.waitForFunction(
+    (value) => window.__VN_FRONTEND?.getState().screen === value,
+    value,
+  );
+const button = {
+  accept: 0,
+  back: 1,
+  start: 9,
+  up: 12,
+  down: 13,
+  left: 14,
+  right: 15,
+};
+
+async function check(name, checkPage) {
+  if (process.env.VN_CHECK && !new RegExp(process.env.VN_CHECK).test(name))
+    return;
+  const context = await browser.newContext({
+    viewport: { width: 1280, height: 800 },
+    deviceScaleFactor: 1,
+  });
+  try {
+    await context.routeWebSocket('**/*', () => {});
+    await context.addInitScript(() => {
+      localStorage.setItem(
+        'vector-nova.settings',
+        JSON.stringify({
+          quality: 'low',
+          volume: 0,
+          reducedMotion: true,
+        }),
+      );
+      window.__devToolPad = {
+        id: 'Synthetic dev tool controller',
+        index: 0,
+        connected: true,
+        mapping: 'standard',
+        axes: [0, 0, 0, 0],
+        buttons: Array.from({ length: 17 }, () => ({
+          pressed: false,
+          value: 0,
+        })),
+      };
+      Object.defineProperty(navigator, 'getGamepads', {
+        configurable: true,
+        value: () => [window.__devToolPad],
+      });
+    });
+    const page = await context.newPage();
+    const errors = collectPageErrors(page);
+    await checkPage(page);
+    assert.deepEqual(errors, [], 'uncaught browser errors');
+    console.log(`PASS ${name}`);
+  } finally {
+    await context.close();
+  }
+}
+
+try {
+  await check(
+    'Ship Inspector, fleet, rivals, viewport and auditions',
+    async (page) => {
+      await opening(page, 'inspect=1&dev=2&ship=kestrel');
+      await page.waitForFunction(
+        () =>
+          window.__VN_INSPECTOR?.ready &&
+          document.body.dataset.screen === 'inspection',
+        null,
+        { timeout: 60000 },
+      );
+      await focused(page, '#inspect-back');
+      await pressPad(page, button.down);
+      await focused(page, '#inspector-host #world');
+      // Controller right stick has vertical orbit, while A resets the viewport.
+      const elevation = () =>
+        window.__VN_INSPECTOR.getSnapshot().inspection.preview.elevation;
+      const initial = await page.evaluate(elevation);
+      await setStick(page, 3, -0.8);
+      await page.waitForFunction(
+        (initial) =>
+          window.__VN_INSPECTOR.getSnapshot().inspection.preview.elevation >
+          initial + 0.05,
+        initial,
+      );
+      await setStick(page, 3, 0);
+      await pressPad(page, button.accept);
+      assert.equal(await page.evaluate(elevation), initial);
+      await pressPad(page, button.down);
+      await focused(page, '#inspector-host .wordmark');
+      await page.keyboard.press('Tab');
+      await focused(page, '#inspection-fleet-tab');
+      await pressPad(page, button.down);
+      await focused(page, '#inspection-fleet-picker [role="radio"]');
+      await pressPad(page, button.down);
+      await focused(page, '[data-preview="autoRotate"]');
+
+      await page.locator('#inspection-fleet-tab').focus();
+      await page.keyboard.press('ArrowRight');
+      await page.waitForFunction(
+        () =>
+          window.__VN_INSPECTOR.getSnapshot().inspection.tab === 'rivals' &&
+          !window.__VN_INSPECTOR.getSnapshot().inspection.rivalLoading,
+      );
+      await page.locator('[data-rival][aria-checked="true"]').focus();
+      const rival = await page.evaluate(
+        () => document.activeElement.dataset.rival,
+      );
+      await pressPad(page, button.right);
+      await page.waitForFunction((rival) => {
+        const inspection = window.__VN_INSPECTOR.getSnapshot().inspection;
+        return inspection.rivalId !== rival && !inspection.rivalLoading;
+      }, rival);
+      await pressPad(page, button.down);
+      await focused(page, '#inspect-back');
+      await page.locator('#inspection-rivals-tab').focus();
+      await pressPad(page, button.left);
+      await focused(page, '#inspection-fleet-tab');
+
+      await page.locator('[data-preview="autoRotate"]').focus();
+      await page.keyboard.press('Space');
+      assert.equal(
+        await page
+          .locator('[data-preview="autoRotate"]')
+          .getAttribute('aria-pressed'),
+        'true',
+      );
+      await pressPad(page, button.down);
+      await focused(page, '[data-preview="boost"]');
+      await pressPad(page, button.accept);
+      assert.equal(
+        await page
+          .locator('[data-preview="boost"]')
+          .getAttribute('aria-pressed'),
+        'true',
+      );
+      await page.keyboard.press('Tab');
+      await focused(page, '[data-preview="driving"]');
+
+      await pressPad(page, button.down);
+      await focused(page, '#inspection-pickup');
+      const device = await page.locator('#inspection-pickup').inputValue();
+      await pressPad(page, button.right);
+      assert.notEqual(
+        await page.locator('#inspection-pickup').inputValue(),
+        device,
+      );
+      await pressPad(page, button.down);
+      await focused(page, '.inspection-pickups [data-trigger]');
+      await pressPad(page, button.accept);
+      await page.waitForFunction(
+        () =>
+          window.__VN_INSPECTOR.getSnapshot().inspection.demonstration.kind !==
+          null,
+      );
+      await pressPad(page, button.down);
+      await focused(page, '.inspection-pickups [data-stop]');
+      await page.keyboard.press('Enter');
+      assert.equal(
+        await page.evaluate(
+          () =>
+            window.__VN_INSPECTOR.getSnapshot().inspection.demonstration.kind,
+        ),
+        null,
+      );
+
+      const engine = page.locator('input[data-engine]');
+      await engine.focus();
+      const engineWasEnabled = await engine.isChecked();
+      await pressPad(page, button.accept);
+      assert.equal(await engine.isChecked(), !engineWasEnabled);
+      await page.locator('#inspection-pickup').selectOption('arc');
+      const shield = page.locator('[data-shield]:visible');
+      await shield.focus();
+      const enabled = await shield.isChecked();
+      await page.keyboard.press('Space');
+      assert.equal(await shield.isChecked(), !enabled);
+
+      await page.locator('#inspection-fleet-upgrade').focus();
+      const upgrade = await page
+        .locator('#inspection-fleet-upgrade')
+        .inputValue();
+      await pressPad(page, button.right);
+      assert.notEqual(
+        await page.locator('#inspection-fleet-upgrade').inputValue(),
+        upgrade,
+      );
+      await page.keyboard.press('Tab');
+      await focused(page, '[data-replay-fleet-upgrade]');
+      await pressPad(page, button.accept);
+      await page.locator('.fleet-upgrade-toast').waitFor({ state: 'visible' });
+
+      const sounds = page.locator('#sound-picker');
+      await sounds.focus();
+      const sound = await sounds.inputValue();
+      await pressPad(page, button.right);
+      assert.notEqual(await sounds.inputValue(), sound);
+      await page.keyboard.press('Tab');
+      await focused(page, '[data-sound-panel] button');
+      await pressPad(page, button.accept);
+      await page.waitForFunction(
+        () =>
+          document.querySelector('[data-sound-panel] [role="status"]')
+            ?.textContent !== 'Ready',
+      );
+      await pressPad(page, button.back);
+      await screen(page, 'home');
+    },
+  );
+
+  await check(
+    'Art Pass, Dev Tools fields and controller camera',
+    async (page) => {
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'clipboard', {
+          configurable: true,
+          value: {
+            async writeText() {
+              throw new Error('Clipboard unavailable');
+            },
+          },
+        });
+      });
+      await opening(page, 'artPass=1&level=halcyon');
+      await mode(page, 'fly');
+      await focused(page, '#fly-settings-close');
+      await page.keyboard.press('Shift+Tab');
+      await focused(page, '[data-graphics-reset="halcyon"]');
+      await page.keyboard.press('Tab');
+      await focused(page, '#fly-settings-close');
+      await pressPad(page, button.down);
+      await focused(page, '#copy-art-view');
+      await page.keyboard.press('Enter');
+      await focused(page, '#art-view-url');
+      assert.match(
+        await page.locator('#art-view-url').inputValue(),
+        /artPass=1/,
+      );
+      await pressPad(page, button.down);
+      await focused(page, '#fly-settings select[data-setting="quality"]');
+      // Native typeahead avoids a platform select popup in headless Chrome.
+      await page.keyboard.press('h');
+      assert.equal(
+        await page.locator('#fly-settings select').inputValue(),
+        'high',
+      );
+      await pressPad(page, button.right);
+      assert.equal(
+        await page.locator('#fly-settings select').inputValue(),
+        'low',
+      );
+      await pressPad(page, button.down);
+      await focused(page, '#fly-settings [data-setting="reducedMotion"]');
+      const reduced = page.locator(
+        '#fly-settings [data-setting="reducedMotion"]',
+      );
+      await pressPad(page, button.accept);
+      assert.equal(await reduced.isChecked(), false);
+      await pressPad(page, button.down);
+      await focused(page, '[data-setting="halcyonRoadSheen"]');
+      const sheen = page.locator('[data-setting="halcyonRoadSheen"]');
+      const initial = Number(await sheen.inputValue());
+      await page.keyboard.press('ArrowLeft');
+      assert.ok(Number(await sheen.inputValue()) < initial);
+      await pressPad(page, button.right);
+      assert.equal(Number(await sheen.inputValue()), initial);
+      await pressPad(page, button.down);
+      const reflections = page.locator(
+        '[data-setting="halcyonRoadReflections"]',
+      );
+      await focused(page, '[data-setting="halcyonRoadReflections"]');
+      const active = await reflections.isChecked();
+      await pressPad(page, button.accept);
+      assert.equal(await reflections.isChecked(), !active);
+      await pressPad(page, button.down);
+      await focused(page, '[data-graphics-reset="halcyon"]');
+      await page.keyboard.press('Enter');
+      assert.equal(await reflections.isChecked(), active);
+
+      const view = () => page.evaluate(() => window.__VN.getArtPassURL());
+      const camera = await view();
+      await setStick(page, 1, -1);
+      await frame(page);
+      await frame(page);
+      assert.equal(await view(), camera);
+      await pressPad(page, button.back);
+      await focused(page, '#fly-settings-toggle');
+      await frame(page);
+      assert.equal(
+        await view(),
+        camera,
+        'held stick remains blocked when closing Dev Tools',
+      );
+      await setStick(page, 1, 0);
+      await frame(page);
+      await setStick(page, 1, -1);
+      await page.waitForFunction(
+        (camera) => window.__VN.getArtPassURL() !== camera,
+        camera,
+      );
+      await setStick(page, 1, 0);
+      await pressPad(page, button.accept);
+      await focused(page, '#fly-settings-close');
+      await page.keyboard.press('Escape');
+      await focused(page, '#fly-settings-toggle');
+      await pressPad(page, button.back);
+      await screen(page, 'review');
+      await focused(page, '#game-host .masthead .wordmark');
+      await pressPad(page, button.accept);
+      await screen(page, 'home');
+    },
+  );
+
+  await check('standalone route study', async (page) => {
+    await opening(page, 'tool=shape&level=orbital');
+    const route = page.locator('[data-action="tool-view"]');
+    await route.focus();
+    await page.keyboard.press('Enter');
+    await mode(page, 'overview');
+    await screen(page, 'review');
+    await focused(page, '#game-host .masthead .wordmark');
+    await pressPad(page, button.back);
+    await screen(page, 'home');
+    await route.focus();
+    await pressPad(page, button.accept);
+    await mode(page, 'overview');
+    await page.keyboard.press('Escape');
+    await screen(page, 'home');
+  });
+
+  await check(
+    'standalone contact test and paused case selector',
+    async (page) => {
+      await opening(page, 'tool=jump&level=saffron&case=approach');
+      await page.locator('[data-action="launch"]').focus();
+      await pressPad(page, button.accept);
+      await mode(page, 'racing');
+      await pressPad(page, button.start);
+      await mode(page, 'paused');
+      await focused(page, '#resume');
+      await pressPad(page, button.up);
+      await focused(page, '#playtest-case');
+      const picker = page.locator('#playtest-case');
+      assert.equal(await picker.inputValue(), 'approach');
+      await pressPad(page, button.right);
+      await focused(page, '#playtest-case');
+      assert.equal(await picker.inputValue(), 'short-fall');
+      await page.keyboard.press('f');
+      await focused(page, '#playtest-case');
+      assert.equal(await picker.inputValue(), 'clean-first');
+      assert.equal(
+        await page.evaluate(() => window.__VN.test.getState().case),
+        'clean-first',
+      );
+      await page.keyboard.press('Escape');
+      await mode(page, 'racing');
+      await pressPad(page, button.start);
+      await mode(page, 'paused');
+      await page.locator('#home').focus();
+      await pressPad(page, button.accept);
+      await screen(page, 'home');
+    },
+  );
+  await check('floating sound auditions during pause', async (page) => {
+    await opening(page, 'dev=1&level=halcyon');
+    await page.locator('[data-action="launch"]').focus();
+    await page.keyboard.press('Enter');
+    await mode(page, 'racing');
+    await page.keyboard.press('Escape');
+    await mode(page, 'paused');
+    const picker = page.locator('#sound-picker');
+    await page.locator('#restart').focus();
+    await page.keyboard.press('Tab');
+    await focused(page, '#sound-picker');
+    const prior = await picker.inputValue();
+    await pressPad(page, button.right);
+    assert.notEqual(await picker.inputValue(), prior);
+    await pressPad(page, button.down);
+    await focused(page, '[data-sound-panel] button');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(
+      () =>
+        document.querySelector('[data-sound-panel] [role="status"]')
+          ?.textContent !== 'Ready',
+    );
+    await pressPad(page, button.back);
+    await mode(page, 'racing');
+  });
+} finally {
+  await browser.close();
+}

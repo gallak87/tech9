@@ -608,6 +608,7 @@ export async function createFrontend(
       return `[data-record-filter="${element.dataset.recordFilter}"]`;
     if (element.dataset.recordKey)
       return `[data-record-key="${element.dataset.recordKey}"]`;
+    if (element.matches('.results-list')) return '.results-list';
     for (const key of [
       'rewardInfo',
       'level',
@@ -1372,6 +1373,11 @@ export async function createFrontend(
       screen === 'results'
         ? content.querySelector('.result-panel, .cup-results-panel')
         : null;
+    const classification = resultPanel?.querySelector('.results-list');
+    if (classification) {
+      classification.tabIndex = 0;
+      classification.dataset.controllerKeyboard = 'ArrowUp ArrowDown';
+    }
     const actions = resultPanel?.querySelector(
       '.results-actions, .cup-result-actions',
     );
@@ -2891,6 +2897,39 @@ export async function createFrontend(
     'keydown',
     (e) => {
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      const recordFilter = e.target.closest('select[data-record-filter]');
+      if (
+        recordFilter &&
+        ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.code)
+      ) {
+        e.preventDefault();
+        const last = recordFilter.options.length - 1;
+        const direction = e.code === 'ArrowLeft' ? -1 : 1;
+        const next =
+          e.code === 'Home'
+            ? 0
+            : e.code === 'End'
+              ? last
+              : Math.max(
+                  0,
+                  Math.min(last, recordFilter.selectedIndex + direction),
+                );
+        if (next !== recordFilter.selectedIndex) {
+          recordFilter.selectedIndex = next;
+          recordFilter.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        return;
+      }
+      if (
+        e.target.matches('.results-list') &&
+        (e.code === 'ArrowUp' || e.code === 'ArrowDown')
+      ) {
+        const list = e.target;
+        const previous = list.scrollTop;
+        list.scrollTop += e.code === 'ArrowUp' ? -40 : 40;
+        if (list.scrollTop !== previous) e.preventDefault();
+        return;
+      }
       if (
         e.target.closest('.menu-top-tabs') &&
         [
@@ -3254,6 +3293,7 @@ export async function createFrontend(
         completion ||
         completionPending ||
         e.defaultPrevented ||
+        e.target.closest('dialog:modal') ||
         e.target.closest('[data-music-player]') ||
         e.target.closest('[data-sound-panel]') ||
         e.ctrlKey ||

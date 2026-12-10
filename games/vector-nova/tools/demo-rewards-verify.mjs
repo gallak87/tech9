@@ -389,10 +389,17 @@ try {
       }).export(),
     ),
   });
-  await page.locator('[data-confirm-import]').click();
+  const cancel = page.locator('.progression-confirm[open] [data-cancel]');
+  await cancel.waitFor();
+  assert.equal(
+    await cancel.evaluate((el) => el === document.activeElement),
+    true,
+  );
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
   assert.match(
     await page.locator('.career-summary strong').innerText(),
-    /4 \/ 4 unlocks/,
+    /4 \/ 4 unlocks/i,
   );
   await page.keyboard.press('Escape');
   await collection(page, 4);

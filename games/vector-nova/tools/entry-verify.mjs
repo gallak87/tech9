@@ -1904,6 +1904,67 @@ try {
     );
 
     await check(
+      'career import confines keyboard and controller focus and restores its opener',
+      async (page) => {
+        await page.goto(url('intro=0&music=0'));
+        await profiles(page);
+        await choose(page, 1);
+        await page
+          .locator('.menu-top-tabs [data-action="career"]')
+          .press('Enter');
+        const file = {
+          name: 'career.json',
+          mimeType: 'application/json',
+          buffer: Buffer.from(saved.text),
+        };
+        const openImport = async () => {
+          await page.locator('[data-import]').focus();
+          await page.locator('[data-save-file]').setInputFiles(file);
+          await page.locator('dialog:modal [data-cancel]:focus').waitFor();
+        };
+        const tap = async (index) => {
+          await pulse(page, index, true);
+          await pulse(page, index, false);
+        };
+
+        await page.locator('[data-import]').focus();
+        await page.locator('[data-import]:focus').waitFor();
+        const [chooser] = await Promise.all([
+          page.waitForEvent('filechooser'),
+          page.keyboard.press('Enter'),
+        ]);
+        await chooser.setFiles(file);
+        await page.locator('dialog:modal [data-cancel]:focus').waitFor();
+        await page.keyboard.press('Shift+Tab');
+        await page
+          .locator('dialog:modal [data-confirm-import]:focus')
+          .waitFor();
+        await page.keyboard.press('Tab');
+        await page.locator('dialog:modal [data-cancel]:focus').waitFor();
+        await page.keyboard.press('KeyS');
+        assert.equal((await front(page)).screen, 'career');
+        await page.keyboard.press('Escape');
+        await page.locator('[data-import]:focus').waitFor();
+
+        await openImport();
+        await tap(15);
+        await page
+          .locator('dialog:modal [data-confirm-import]:focus')
+          .waitFor();
+        await tap(15);
+        await page.locator('dialog:modal [data-cancel]:focus').waitFor();
+        await tap(1);
+        await page.locator('[data-import]:focus').waitFor();
+        assert.equal((await front(page)).career.state.claims.length, 0);
+
+        await openImport();
+        await tap(15);
+        await tap(0);
+        await page.locator('[data-import]:focus').waitFor();
+        assert.deepEqual((await front(page)).career.state, saved.profile);
+      },
+    );
+    await check(
       'three real careers isolate progress, cups, ghosts, backups and selections',
       async (page) => {
         await page.goto(url('intro=0&music=0'));

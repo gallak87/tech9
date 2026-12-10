@@ -91,6 +91,24 @@ const url = (query = '') => {
   return target.href;
 };
 const front = (page) => page.evaluate(() => window.__VN_FRONTEND.getState());
+const seedMenuPad = (page, name) =>
+  page.addInitScript((name) => {
+    window[name] = {
+      id: 'Synthetic standard controller',
+      index: 0,
+      connected: true,
+      mapping: 'standard',
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({
+        pressed: false,
+        value: 0,
+      })),
+    };
+    Object.defineProperty(navigator, 'getGamepads', {
+      configurable: true,
+      value: () => [window[name]],
+    });
+  }, name);
 const tapMenuPad = (page, name, index) =>
   page.evaluate(
     async ({ name, index }) => {
@@ -468,23 +486,7 @@ try {
             ),
           });
         });
-        await page.addInitScript(() => {
-          window.__finishMenuPad = {
-            id: 'Synthetic standard controller',
-            index: 0,
-            connected: true,
-            mapping: 'standard',
-            axes: [0, 0, 0, 0],
-            buttons: Array.from({ length: 17 }, () => ({
-              pressed: false,
-              value: 0,
-            })),
-          };
-          Object.defineProperty(navigator, 'getGamepads', {
-            configurable: true,
-            value: () => [window.__finishMenuPad],
-          });
-        });
+        await seedMenuPad(page, '__finishMenuPad');
         await page.goto(url('level=halcyon&music=0'));
         await page.waitForFunction(
           () => !!window.__VN_FRONTEND?.presentResultFixture,
@@ -510,10 +512,10 @@ try {
           for (const input of ['Enter', 'controller A']) {
             await page.setViewportSize({
               width: 1440,
-              height: input === 'Enter' ? 900 : 600,
+              height: input === 'Enter' ? (mode === 'race' ? 760 : 900) : 600,
             });
             await page.evaluate(
-              ({ mode, id, won }) =>
+              ({ mode, id, won, rivals }) =>
                 window.__VN_FRONTEND.presentResultFixture(mode, id, {
                   won,
                   playerValid: true,
@@ -540,6 +542,14 @@ try {
                       valid: true,
                       totalTime: won ? 66 : 64,
                     },
+                    ...rivals.map(({ id, name }, index) => ({
+                      id,
+                      name,
+                      position: index + 3,
+                      finished: true,
+                      valid: true,
+                      totalTime: 67 + index,
+                    })),
                   ],
                   score: 12500,
                   medal: 'Bronze',
@@ -563,7 +573,12 @@ try {
                   alliedDamage: 107,
                   hits: 100,
                 }),
-              { mode, id, won },
+              {
+                mode,
+                id,
+                won,
+                rivals: mode === 'race' ? RACE_OPPONENTS.slice(1) : [],
+              },
             );
             const label = `${mode} ${id} ${won ? 'win' : 'loss'} via ${input}`;
             const panel = page.locator('.result-panel');
@@ -586,7 +601,11 @@ try {
                 .evaluateAll((rows) =>
                   rows.map((row) => getComputedStyle(row).backgroundColor),
                 );
-              assert.equal(new Set(colors).size, 2, label);
+              assert.equal(
+                new Set(colors).size,
+                mode === 'race' ? RACE_FIELD_SIZE : 2,
+                label,
+              );
               for (const color of colors) assert.match(color, /\/ 0\.12\)$/u);
             }
             const primary = page.locator('.front-content .primary');
@@ -637,6 +656,30 @@ try {
               label,
             );
             assert.doesNotMatch(await retry.textContent(), /→/, label);
+            if (mode === 'race') {
+              const list = panel.locator('.results-list');
+              await list.focus();
+              if (input === 'Enter') await page.keyboard.press('ArrowDown');
+              else await tapMenuPad(page, '__finishMenuPad', 13);
+              assert.ok(
+                await list.evaluate(
+                  (el) => el === document.activeElement && el.scrollTop > 0,
+                ),
+                `${label}: arrow scrolls the standings while retaining focus`,
+              );
+              if (input === 'Enter') await page.keyboard.press('ArrowUp');
+              else {
+                await tapMenuPad(page, '__finishMenuPad', 12);
+                await tapMenuPad(page, '__finishMenuPad', 12);
+                assert.ok(
+                  await page.evaluate(() =>
+                    document.activeElement.matches('#front-shell button'),
+                  ),
+                  `${label}: controller can leave the top of the standings`,
+                );
+              }
+              await primary.focus();
+            }
             if (input === 'Enter') await page.keyboard.press('Enter');
             else await tapMenuPad(page, '__finishMenuPad', 0);
             const state = await front(page);
@@ -1203,7 +1246,40 @@ try {
             (await front(page)).screen,
             action === 'ship-step' ? 'setup' : 'circuits',
           );
-          if (action === 'ship-step') await garage();
+          if (action === 'ship-step') {
+            await garage();
+            if (viewport.width === 1440) {
+              await tap(13);
+              await page.locator('.garage-upgrade:focus').waitFor();
+              await tap(14);
+              const preview = page.locator('.ship-preview canvas');
+              await page.locator('.ship-preview canvas:focus').waitFor();
+              await preview.evaluate((canvas) => {
+                canvas.dataset.handledKeys = '';
+                canvas.addEventListener('keydown', (event) => {
+                  if (event.defaultPrevented)
+                    canvas.dataset.handledKeys += `${event.code} `;
+                });
+              });
+              await tap(14);
+              await tap(0);
+              assert.equal(
+                await preview.getAttribute('data-handled-keys'),
+                'ArrowLeft Enter ',
+                'controller rotates and resets the focused preview',
+              );
+              await tap(13);
+              await page.locator('.garage-upgrade:focus').waitFor();
+              await tap(1);
+              assert.equal(
+                await page
+                  .locator('.garage-upgrade:focus')
+                  .getAttribute('aria-expanded'),
+                'false',
+                'controller Back closes Garage upgrade details before leaving',
+              );
+            }
+          }
           await tap(1);
           assert.equal((await front(page)).screen, 'home');
           assert.equal(
@@ -1743,6 +1819,7 @@ try {
     await check(
       'completion credits celebrate bonus courses independently of cup mode unlocks',
       async (page) => {
+        await seedMenuPad(page, '__creditsPad');
         await page.goto(url('level=halcyon&music=0'));
         await page.waitForFunction(() => !!window.__VN_FRONTEND);
         await page.evaluate((entries) => {
@@ -1773,7 +1850,8 @@ try {
               .getAttribute('aria-disabled'),
             null,
           );
-        await page.locator('[data-completion-skip]').click();
+        await page.locator('[data-completion-skip]:focus').waitFor();
+        await tapMenuPad(page, '__creditsPad', 0);
         await page.locator('.completion-credits').waitFor();
         assert.equal((await front(page)).completion.phase, 'credits');
         assert.equal(
@@ -1788,7 +1866,10 @@ try {
           await page.locator('.completion-credits').textContent(),
           /Freestyle|Eliminator|Interceptor|Pilot/,
         );
-        await page.locator('[data-completion-close]').click();
+        await page.locator('[data-completion-close]:focus').waitFor();
+        await page.keyboard.press('Tab');
+        await page.locator('[data-completion-close]:focus').waitFor();
+        await page.keyboard.press('Enter');
         await page
           .locator('.completion-cinematic')
           .waitFor({ state: 'detached' });
@@ -4637,6 +4718,8 @@ try {
     await check(
       `record rows filter and set up trials without loading worlds ${viewport.width}×${viewport.height}`,
       async (page) => {
+        const desktop = viewport.width >= 900;
+        if (desktop) await seedMenuPad(page, '__recordsPad');
         await page.goto(url('level=halcyon&music=0'));
         // Valid saved-record fixtures exercise a long list without running twelve races.
         await page.evaluate(
@@ -4691,21 +4774,34 @@ try {
           ),
           false,
         );
-        await page
-          .locator('[data-record-filter="ship"]')
-          .selectOption('needle');
+        const shipFilter = page.locator('[data-record-filter="ship"]');
+        const trackFilter = page.locator('[data-record-filter="track"]');
+        if (desktop) await shipFilter.press('End');
+        else await shipFilter.selectOption('needle');
+        assert.equal(await shipFilter.inputValue(), 'needle');
         assert.equal(await page.locator('.records-list li').count(), 6);
-        await page
-          .locator('[data-record-filter="track"]')
-          .selectOption('orbital');
+        if (desktop) {
+          await trackFilter.focus();
+          await tapMenuPad(page, '__recordsPad', 15);
+          assert.equal(await trackFilter.inputValue(), 'halcyon');
+          await tapMenuPad(page, '__recordsPad', 15);
+          assert.equal(await trackFilter.inputValue(), 'orbital');
+        } else await trackFilter.selectOption('orbital');
         assert.match(
           await page.locator('.records-empty').textContent(),
           /No records match/,
         );
-        await page
-          .locator('[data-record-filter="track"]')
-          .selectOption('halcyon');
-        await page.locator('[data-record-key]').last().click();
+        if (desktop) {
+          await tapMenuPad(page, '__recordsPad', 14);
+          await tapMenuPad(page, '__recordsPad', 13);
+          await page.locator('[data-record-filter="ship"]:focus').waitFor();
+          await tapMenuPad(page, '__recordsPad', 13);
+          await page.locator('[data-record-key]:focus').waitFor();
+          await tapMenuPad(page, '__recordsPad', 0);
+        } else {
+          await trackFilter.selectOption('halcyon');
+          await page.locator('[data-record-key]').last().click();
+        }
         assert.equal((await front(page)).intent, 'time-trial');
         assert.equal((await front(page)).selected, 'halcyon');
         assert.equal(

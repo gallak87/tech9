@@ -1,5 +1,14 @@
 import { readGamepad } from './gamepad.js';
 
+const controlSelector =
+  'button, a[href], select, textarea, input, summary, [tabindex]';
+const linearRoots = new Set([
+  'pause-panel',
+  'sprint-finish-actions',
+  'fly-settings',
+  'fly-controls',
+]);
+
 // Controller navigation uses the same menu actions as keyboard/mouse.
 // Racing remains owned by createInput; no synthetic throttle/steering here.
 export function menuIntent(pad, { stickNavigation = true } = {}) {
@@ -37,16 +46,33 @@ export function bindMenuGamepad(
     connected = false,
     padIdentity = null,
     editorFlyBlocked = false,
+    controllerFocus = null,
     frame;
-  const visible = (element) =>
-    element &&
-    element.getClientRects().length &&
-    !element.closest('[hidden], .hidden, [inert]');
+  function visible(element) {
+    if (
+      !element?.getClientRects().length ||
+      element.closest('[hidden], .hidden, [inert]') ||
+      element.checkVisibility?.({ visibilityProperty: true }) === false
+    )
+      return false;
+    // Collapsed details can still give their non-summary children layout boxes.
+    let details = element.closest('details:not([open])');
+    while (details) {
+      if (!details.querySelector(':scope > summary')?.contains(element))
+        return false;
+      details = details.parentElement?.closest('details:not([open])');
+    }
+    return true;
+  }
+  const modalRoot = () =>
+    [...document.querySelectorAll('dialog:modal, [data-menu-modal]')]
+      .reverse()
+      .find(visible);
   const menuRoot = () => {
+    const modal = modalRoot();
+    if (modal) return modal;
     const completion = document.querySelector('.completion-cinematic');
     if (visible(completion)) return completion;
-    const restart = document.querySelector('#pause-restart-confirm[open]');
-    if (visible(restart)) return restart;
     const music = document.querySelector(
       '[data-music-player][data-menu-active]',
     );
@@ -57,8 +83,17 @@ export function bindMenuGamepad(
     if (visible(editor)) return editor;
     const inspector = document.querySelector('#inspector-host');
     if (visible(inspector)) return inspector;
-    const pause = document.querySelector('#pause-panel');
-    return visible(pause) ? pause : null;
+    for (const selector of [
+      '#pause-panel',
+      '#sprint-finish-actions',
+      '#fly-settings',
+      '#fly-controls',
+      'body[data-screen="review"] #game-host #interface',
+    ]) {
+      const panel = document.querySelector(selector);
+      if (visible(panel)) return panel;
+    }
+    return null;
   };
   const externalPanelsFor = (root) =>
     [
@@ -72,83 +107,122 @@ export function bindMenuGamepad(
           document.querySelector('[data-music-player]'),
         ].filter((panel) => visible(panel) && !root.contains(panel))
       : [];
-  function key(value, code = value) {
-    const root = menuRoot();
-    const focused = document.activeElement;
-    // Let nested editors and confirmation panels consume Back before the page.
-    // Keep focus outside the active navigation root from receiving its actions.
-    const target =
-      value === 'Escape'
-        ? root?.contains(focused)
-          ? focused
-          : (root ?? document.body)
-        : (focused ?? document.body);
+  function key(value, target) {
     return !target.dispatchEvent(
       new KeyboardEvent('keydown', {
         key: value,
-        code,
+        code: value,
         bubbles: true,
         cancelable: true,
       }),
     );
   }
+  function back(root) {
+    const focused = document.activeElement;
+    // Covered controls cannot handle Back. Retain the editor's inner event root
+    // if focus was lost while the editor was open.
+    const target = root?.contains(focused)
+      ? focused
+      : ((root?.id === 'track-editor-host' ? root.firstElementChild : root) ??
+        document.body);
+    if (key('Escape', target) || !root?.matches?.('dialog:modal')) return;
+    if (typeof root.requestClose === 'function') root.requestClose();
+    else if (root.dispatchEvent(new Event('cancel', { cancelable: true })))
+      root.close();
+  }
+  function controlKey(binding, value, target) {
+    if (!binding) return false;
+    const keys = binding.getAttribute('data-controller-keyboard');
+    return (!keys || keys.split(/\s+/).includes(value)) && key(value, target);
+  }
+  const eligible = (el) =>
+    !el.disabled &&
+    !el.matches(':disabled') &&
+    el.tabIndex >= 0 &&
+    !el.hasAttribute('data-controller-skip') &&
+    visible(el) &&
+    el.type !== 'hidden';
+  function clearControllerFocus() {
+    controllerFocus?.removeAttribute?.('data-controller-focus');
+    controllerFocus = null;
+  }
+  function showControllerFocus() {
+    const target = document.activeElement;
+    if (target === controllerFocus) return;
+    clearControllerFocus();
+    if (!target?.matches(controlSelector) || !eligible(target)) return;
+    controllerFocus = target;
+    target.setAttribute('data-controller-focus', '');
+  }
+  function activate(root) {
+    const target = document.activeElement;
+    if (
+      target &&
+      eligible(target) &&
+      (root.contains(target) ||
+        externalPanelsFor(root).some((panel) => panel.contains(target)))
+    ) {
+      if (
+        !controlKey(
+          target.closest('[data-controller-keyboard]'),
+          'Enter',
+          target,
+        )
+      )
+        target.click?.();
+    } else navigate(root, 0, 1);
+  }
   function navigate(root, x, y) {
-    const controls = [
-      ...root.querySelectorAll('button, select, input, [tabindex]'),
-      ...externalPanelsFor(root).flatMap((panel) => [
-        ...panel.querySelectorAll('button, select, input'),
-      ]),
-    ].filter(
-      (el) =>
-        !el.disabled &&
-        el.tabIndex >= 0 &&
-        !el.hasAttribute('data-controller-skip') &&
-        visible(el) &&
-        el.type !== 'hidden',
+    const controls = [root, ...externalPanelsFor(root)].flatMap((panel) =>
+      [...panel.querySelectorAll(controlSelector)].filter(eligible),
     );
-    let target = document.activeElement;
+    const target = document.activeElement;
     if (!controls.includes(target)) {
       controls[0]?.focus();
       return;
     }
+    const arrow = x
+      ? x < 0
+        ? 'ArrowLeft'
+        : 'ArrowRight'
+      : y < 0
+        ? 'ArrowUp'
+        : 'ArrowDown';
+    const binding = target.closest('[data-controller-keyboard]');
+    if (controlKey(binding, arrow, target)) return;
     if (x && target.matches('[data-choice]')) {
-      key(x < 0 ? 'ArrowLeft' : 'ArrowRight');
+      key(arrow, target);
       return;
     }
-    if (x && target.matches('input[type="range"], select')) {
-      if (target.tagName === 'SELECT')
-        target.selectedIndex = Math.max(
-          0,
-          Math.min(target.options.length - 1, target.selectedIndex + x),
-        );
-      else
-        target.value = String(
-          Math.max(
-            Number(target.min),
-            Math.min(
-              Number(target.max),
-              target.valueAsNumber + x * Number(target.step || 1),
-            ),
-          ),
-        );
-      if (target.matches('input[type="range"]'))
-        target.dispatchEvent(new Event('input', { bubbles: true }));
-      target.dispatchEvent(new Event('change', { bubbles: true }));
+    if (
+      x &&
+      target.matches('input[type="range"], input[type="number"], select')
+    ) {
+      const before = target.value;
+      if (target.tagName === 'SELECT') {
+        for (
+          let index = target.selectedIndex + x;
+          index >= 0 && index < target.options.length;
+          index += x
+        ) {
+          if (target.options[index].matches(':disabled')) continue;
+          target.selectedIndex = index;
+          break;
+        }
+      } else if (target.step !== 'any') target.stepUp(x);
+      if (target.value !== before) {
+        if (target.tagName !== 'SELECT')
+          target.dispatchEvent(new Event('input', { bubbles: true }));
+        target.dispatchEvent(new Event('change', { bubbles: true }));
+      }
       return;
     }
     // Existing grid/list handlers retain their own spatial navigation.
     if (
+      !binding &&
       target.matches('button') &&
-      root.id !== 'pause-panel' &&
-      key(
-        x
-          ? x < 0
-            ? 'ArrowLeft'
-            : 'ArrowRight'
-          : y < 0
-            ? 'ArrowUp'
-            : 'ArrowDown',
-      ) &&
+      !linearRoots.has(root.id) &&
+      key(arrow, target) &&
       document.activeElement !== target
     )
       return;
@@ -161,12 +235,14 @@ export function bindMenuGamepad(
     if (signal.aborted) return;
     const pad = readGamepad();
     const root = menuRoot();
-    if (connected && !pad && !root) key('Escape');
+    if (connected && !pad && !root) back(null);
     connected = !!pad;
     // Calibration must not edit its own value while the player tests full lock.
     // D-pad navigation remains available throughout the controller section.
     const intent = menuIntent(pad, {
-      stickNavigation: !document.activeElement?.closest('.controller-settings'),
+      stickNavigation:
+        root?.id !== 'fly-controls' &&
+        !document.activeElement?.closest('.controller-settings'),
     });
     const identity = pad ? `${pad.index}:${pad.id}` : null;
     if (identity !== padIdentity) {
@@ -205,37 +281,42 @@ export function bindMenuGamepad(
       if (
         intent.music &&
         !previous.music &&
-        !root?.matches('.completion-cinematic, #pause-restart-confirm')
+        !root?.matches?.(
+          '.completion-cinematic, dialog:modal, [data-menu-modal]',
+        )
       )
         toggleMusic();
-      if (intent.pause && !previous.pause) key('Escape');
+      if (intent.pause && !previous.pause) back(root);
       else if (root) {
-        if (intent.back && !previous.back) key('Escape');
-        if (intent.secondary && !previous.secondary) onSecondaryAction(root);
-        if (intent.accept && !previous.accept) {
-          const target = document.activeElement;
+        if (intent.back && !previous.back) back(root);
+        else {
+          if (intent.secondary && !previous.secondary) onSecondaryAction(root);
+          if (intent.accept && !previous.accept) activate(root);
+          const current = `${intent.x},${intent.y}`;
           if (
-            (root.contains(target) ||
-              externalPanelsFor(root).some((panel) =>
-                panel.contains(target),
-              )) &&
-            visible(target)
-          )
-            target.click();
-          else navigate(root, 0, 1);
+            (intent.x || intent.y) &&
+            (current !== direction || now >= nextRepeat)
+          ) {
+            // Activation may have opened a modal. Subsequent input belongs there.
+            const active = menuRoot();
+            if (active) navigate(active, intent.x, intent.y);
+            nextRepeat = now + (current !== direction ? 350 : 140);
+          }
+          direction = current;
         }
-        const current = `${intent.x},${intent.y}`;
-        if (
-          (intent.x || intent.y) &&
-          (current !== direction || now >= nextRepeat)
-        ) {
-          navigate(root, intent.x, intent.y);
-          nextRepeat = now + (current !== direction ? 350 : 140);
-        }
-        direction = current;
       } else if (intent.camera && !previous.camera)
         // Camera is a semantic action rather than a synthetic keyboard event.
         window.dispatchEvent(new Event('vn-camera-toggle'));
+      if (
+        intent.pause ||
+        (root &&
+          (intent.x ||
+            intent.y ||
+            intent.accept ||
+            intent.back ||
+            intent.secondary))
+      )
+        showControllerFocus();
     }
     if (
       visible(
@@ -249,7 +330,16 @@ export function bindMenuGamepad(
     frame = requestAnimationFrame(poll);
   }
   frame = requestAnimationFrame(poll);
-  signal.addEventListener('abort', () => cancelAnimationFrame(frame), {
-    once: true,
+  window.addEventListener('pointerdown', clearControllerFocus, {
+    capture: true,
+    signal,
   });
+  signal.addEventListener(
+    'abort',
+    () => {
+      cancelAnimationFrame(frame);
+      clearControllerFocus();
+    },
+    { once: true },
+  );
 }

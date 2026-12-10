@@ -1,13 +1,15 @@
 import * as T from 'three';
+import { readGamepad, steeringAxis } from '../input/gamepad.js';
 import { validateArtView } from './art-pass.js';
 
 const FLY_SPEED = 200;
+const LOOK_SPEED = 1.6;
 
 /** Shared inspection controls. Simulation ownership stays in core/main. */
 export function createFlyCamera(
   camera,
   canvas,
-  { toggle, exit, settings } = {},
+  { toggle, exit, settings, readPad = readGamepad } = {},
 ) {
   const abort = new AbortController();
   const keys = new Set();
@@ -21,6 +23,8 @@ export function createFlyCamera(
   canvas.tabIndex = -1;
   let active = false,
     saved,
+    settingsPanel,
+    releasedPad = null,
     pointer = null,
     pointerX = 0,
     pointerY = 0;
@@ -31,6 +35,10 @@ export function createFlyCamera(
     'KeyD',
     'KeyQ',
     'KeyE',
+    'KeyI',
+    'KeyJ',
+    'KeyK',
+    'KeyL',
     'ArrowUp',
     'ArrowDown',
     'ArrowLeft',
@@ -49,7 +57,17 @@ export function createFlyCamera(
   function clear() {
     keys.clear();
     touches.clear();
+    releasedPad = null;
     releaseLook();
+  }
+  function look(yaw, pitch) {
+    orientation.y -= yaw;
+    orientation.x = T.MathUtils.clamp(
+      orientation.x - pitch,
+      -Math.PI / 2 + 0.01,
+      Math.PI / 2 - 0.01,
+    );
+    camera.quaternion.setFromEuler(orientation);
   }
   listen(
     window,
@@ -70,10 +88,12 @@ export function createFlyCamera(
         if (!event.repeat) settings?.();
         return;
       }
-      // Sliders keep native arrow-key adjustment; WASD still moves the camera.
+      // Native fields keep their arrow keys while the letter shortcuts still fly.
       if (
         active &&
-        event.target.type === 'range' &&
+        event.target.matches?.(
+          'select, input:not([type="checkbox"]), textarea',
+        ) &&
         event.code.startsWith('Arrow')
       )
         return;
@@ -99,7 +119,7 @@ export function createFlyCamera(
       } else if (
         ['KeyR', 'KeyC'].includes(event.code) ||
         (['Enter', 'Space'].includes(event.code) &&
-          !event.target.closest?.('button, input'))
+          !event.target.closest?.('a, button, input, select, textarea'))
       ) {
         // Driving shortcuts cannot alter the frozen session during inspection.
         event.preventDefault();
@@ -127,13 +147,10 @@ export function createFlyCamera(
   });
   listen(canvas, 'pointermove', (event) => {
     if (!active || event.pointerId !== pointer) return;
-    orientation.y -= (event.clientX - pointerX) * 0.003;
-    orientation.x = T.MathUtils.clamp(
-      orientation.x - (event.clientY - pointerY) * 0.003,
-      -Math.PI / 2 + 0.01,
-      Math.PI / 2 - 0.01,
+    look(
+      (event.clientX - pointerX) * 0.003,
+      (event.clientY - pointerY) * 0.003,
     );
-    camera.quaternion.setFromEuler(orientation);
     pointerX = event.clientX;
     pointerY = event.clientY;
   });
@@ -145,6 +162,27 @@ export function createFlyCamera(
     codes.some(
       (code) => keys.has(code) || [...touches.values()].includes(code),
     );
+  function cameraPad() {
+    const pad =
+      document.hidden || settingsPanel?.matches(':not(.hidden)')
+        ? null
+        : readPad();
+    if (!pad) {
+      releasedPad = null;
+      return null;
+    }
+    const axes = [0, 1, 2, 3].map((index) =>
+      steeringAxis(pad.axes[index], 0.2),
+    );
+    const up = Number(!!pad.buttons[5]?.pressed);
+    const down = Number(!!pad.buttons[4]?.pressed);
+    const id = `${pad.index}:${pad.id}`;
+    if (releasedPad !== id) {
+      if (up || down || axes.some(Boolean)) return null;
+      releasedPad = id;
+    }
+    return [...axes, up - down];
+  }
   return {
     get active() {
       return active;
@@ -206,28 +244,41 @@ export function createFlyCamera(
     },
     update(dt) {
       if (!active) return;
+      const seconds = Math.min(Math.max(dt, 0), 0.1);
+      const [strafe, advance, yaw, pitch, rise] = cameraPad() ?? [
+        0, 0, 0, 0, 0,
+      ];
+      const turn = yaw + Number(down('KeyL')) - Number(down('KeyJ'));
+      const tilt = pitch + Number(down('KeyK')) - Number(down('KeyI'));
+      if (turn || tilt)
+        look(turn * seconds * LOOK_SPEED, tilt * seconds * LOOK_SPEED);
       camera.getWorldDirection(forward);
       right.set(1, 0, 0).applyQuaternion(camera.quaternion);
       movement
         .copy(forward)
         .multiplyScalar(
-          Number(down('KeyW', 'ArrowUp')) - Number(down('KeyS', 'ArrowDown')),
+          Number(down('KeyW', 'ArrowUp')) -
+            Number(down('KeyS', 'ArrowDown')) -
+            advance,
         );
       movement.addScaledVector(
         right,
-        Number(down('KeyD', 'ArrowRight')) - Number(down('KeyA', 'ArrowLeft')),
+        Number(down('KeyD', 'ArrowRight')) -
+          Number(down('KeyA', 'ArrowLeft')) +
+          strafe,
       );
       movement.addScaledVector(
         worldUp,
-        Number(down('KeyE')) - Number(down('KeyQ')),
+        Number(down('KeyE')) - Number(down('KeyQ')) + rise,
       );
       if (movement.lengthSq() > 0)
         camera.position.addScaledVector(
           movement.normalize(),
-          Math.min(Math.max(dt, 0), 0.1) * FLY_SPEED,
+          seconds * FLY_SPEED,
         );
     },
     bindControls(root) {
+      settingsPanel = root.querySelector('[data-fly-settings]');
       root.querySelectorAll('[data-fly]').forEach((button) => {
         listen(button, 'pointerdown', (event) => {
           if (!active) return;
@@ -237,6 +288,14 @@ export function createFlyCamera(
         });
         for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
           listen(button, type, (event) => touches.delete(event.pointerId));
+        listen(button, 'click', (event) => {
+          if (!active || event.detail !== 0) return;
+          const code = button.dataset.fly;
+          const held = keys.has(code);
+          keys.add(code);
+          this.update(0.1);
+          if (!held) keys.delete(code);
+        });
       });
     },
     dispose() {

@@ -301,7 +301,6 @@
 }
 
 :where(#app) .career-page .progression-confirm {
-  position: relative;
   background: var(--menu-grain), var(--menu-surface);
   border-left-color: var(--menu-red);
 }
@@ -314,10 +313,6 @@
   background: var(--card-edge-reflection);
   opacity: 0.55;
   pointer-events: none;
-}
-
-:where(#app) .career-page .progression-body[inert] {
-  opacity: 0.42;
 }
 
 :where(#app) .progression-confirm h3 {

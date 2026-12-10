@@ -212,6 +212,30 @@ function pointScreen(svg, index) {
   assert(match);
   return { x: Number(match[1]), y: Number(match[2]) };
 }
+
+test('map keys place points at the visible cursor and navigate the authoring selection', () => {
+  const h = harness('draw');
+  assert(h.svg.emit('keydown', { key: 'ArrowRight' }).prevented);
+  assert.match(h.svg.innerHTML, /data-map-cursor/);
+  assert(h.svg.emit('keydown', { key: 'Enter' }).prevented);
+  assert.equal(h.calls.add.length, 1);
+  assert(h.calls.add[0].x > 200);
+  assert.equal(h.calls.add[0].z, 200);
+  h.svg.emit('keydown', { key: 'Enter', repeat: true });
+  assert.equal(h.calls.add.length, 1, 'a held accept never places more points');
+  h.svg.emit('blur');
+  assert.doesNotMatch(h.svg.innerHTML, /data-map-cursor/);
+  h.setTool('move');
+  assert(h.svg.emit('keydown', { key: 'ArrowRight' }).prevented);
+  assert.equal(h.calls.select.at(-1).index, 0);
+  h.svg.emit('keydown', { key: 'ArrowLeft', shiftKey: true });
+  assert.equal(h.calls.select.at(-1).index, 4);
+  assert.equal(h.calls.select.at(-1).meta.extendRange, true);
+  h.setTool('pan');
+  const before = pointScreen(h.svg, 0);
+  assert(h.svg.emit('keydown', { key: 'ArrowDown' }).prevented);
+  assert(pointScreen(h.svg, 0).y < before.y);
+});
 function gesture(h, index, dx, dy, modifiers = {}) {
   const at = pointScreen(h.svg, index),
     target = node(index);

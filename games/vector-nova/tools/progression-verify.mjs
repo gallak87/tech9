@@ -319,6 +319,9 @@ try {
       assert.deepEqual(await fleetUpgradeIds(page), expected);
       assert.equal(await page.locator('.stat-notch').count(), 4);
       assert.deepEqual((await state(page)).career.state, profile);
+      const editableEquipment = await page
+        .locator('.garage-equipment-card:enabled')
+        .count();
 
       await action(page, 'race-tab');
       await action(page, 'time-trial');
@@ -330,23 +333,20 @@ try {
       assert.deepEqual(await fleetUpgradeIds(page), expected);
       assert.match(
         await page.locator('.garage-upgrades').innerText(),
-        /Inactive · Stock rules/,
+        /All ships/,
       );
-      assert.equal(await page.locator('.stat-notch').count(), 0);
+      assert.equal(await page.locator('.stat-notch').count(), 4);
       assert.equal(
         await page.locator('.garage-equipment-card:enabled').count(),
-        0,
+        editableEquipment,
       );
       await speed.focus();
-      assert.match(
-        await speed.getAttribute('aria-label'),
-        /Inactive in stock Time Trial/i,
-      );
+      assert.match(await speed.getAttribute('aria-label'), /unlocked/i);
       await key(page, 'ArrowDown');
       assert.equal(
         await page
-          .locator('.ship-preview canvas')
-          .evaluate((canvas) => canvas === document.activeElement),
+          .locator('[data-equip="jump"]')
+          .evaluate((button) => button === document.activeElement),
         true,
       );
       assert.deepEqual((await state(page)).career.state, profile);
@@ -435,9 +435,12 @@ try {
           assert.deepEqual(await fleetUpgradeIds(page), expected);
           assert.match(
             await page.locator('.garage-upgrades').innerText(),
-            /Inactive · Stock rules/,
+            /All ships/,
           );
-          assert.equal(await page.locator('.stat-notch').count(), 0);
+          assert.equal(
+            await page.locator('.stat-notch').count(),
+            full ? 18 : 4,
+          );
           assert.deepEqual((await state(page)).career.state, profile);
           assert.ok(
             await page
@@ -1996,7 +1999,7 @@ try {
     },
   );
   await check(
-    'stock rules and a between-event garage preserve the championship hull',
+    'Time Trial setup keeps Garage editable and a between-event garage preserves the championship hull',
     async (page) => {
       await open(page, 'dev=2&ship=shrike');
       await action(page, 'time-trial');
@@ -2004,17 +2007,17 @@ try {
       const stockProfile = (await state(page)).career.state;
       assert.equal(
         await page.locator('[data-action="toggle-exotic"]:disabled').count(),
-        1,
+        0,
       );
       assert.equal(
         await page.locator('[data-action="toggle-exotic"]:enabled').count(),
-        0,
+        1,
       );
       assert.equal(
         await page.locator('.garage-equipment-card:enabled').count(),
-        0,
+        6,
       );
-      assert.equal(await page.locator('.stat-notch').count(), 0);
+      assert.ok(await page.locator('.stat-notch').count());
       assert.deepEqual((await state(page)).career.state, stockProfile);
       await key(page, 'Escape');
       await action(page, 'quick-race');

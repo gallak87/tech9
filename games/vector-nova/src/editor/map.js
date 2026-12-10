@@ -6,7 +6,7 @@ import {
 } from './point-gestures.js';
 import { deviceCSSColor } from '../pickups/theme.js';
 import { routeCurve } from './route.js';
-import { DOWNHILL_RUNOUT } from './document.js';
+import { DOCUMENT_LIMITS, DOWNHILL_RUNOUT } from './document.js';
 
 const W = 1000;
 const H = 680;
@@ -15,6 +15,7 @@ export function createRouteMap(
   svg,
   {
     onSelect,
+    onNavigate = onSelect,
     onAdd,
     onDrag,
     onDragEnd,
@@ -43,6 +44,7 @@ export function createRouteMap(
   let suppressClick = false;
   let visible = true;
   let hovered = -1;
+  let keyboardCursor = null;
   let projectedPoints = [];
   let layoutKey = '';
   let sceneryKey = '';
@@ -68,6 +70,7 @@ export function createRouteMap(
   const warningLayer = layer();
   const markerLayer = layer();
   const gripLayer = layer();
+  const cursorLayer = layer();
   function fit() {
     const points = document.points;
     let minX = -400,
@@ -113,7 +116,9 @@ export function createRouteMap(
   }
   function screenPoint(event) {
     const p = mapPosition(event);
-    if (!p || !bounds) return null;
+    return p && bounds ? worldPoint(p) : null;
+  }
+  function worldPoint(p) {
     return {
       x:
         Math.round(
@@ -455,6 +460,22 @@ export function createRouteMap(
     warningLayer(twistSegments);
     markerLayer(renderMarkers(closed, scale));
     gripLayer(renderHandles(points[selection]));
+    cursorLayer(
+      keyboardCursor && tool === 'draw'
+        ? `<path data-map-cursor d="M-9 0H9M0 -9V9" transform="translate(${keyboardCursor.x} ${keyboardCursor.y}) scale(${1 / scale})" fill="none" stroke="#ffcf79" stroke-width="2" pointer-events="none"/>`
+        : '',
+    );
+  }
+
+  function pan(x, y) {
+    if (drag) finish(true);
+    if (!bounds) fit();
+    bounds = {
+      ...bounds,
+      minX: bounds.minX + ((x * W) / bounds.scale) * 0.12,
+      minZ: bounds.minZ - ((y * H) / bounds.scale) * 0.12,
+    };
+    render();
   }
 
   function nearestPoint(position, pointerType) {
@@ -474,6 +495,14 @@ export function createRouteMap(
     preserveTool: true,
     ...pointSelectionModifiers(event),
   });
+  const finishesDrawing = (index, event) =>
+    tool === 'draw' &&
+    index === 0 &&
+    document.points.length >= 4 &&
+    document.courseType !== 'downhill' &&
+    !event.shiftKey &&
+    !event.metaKey &&
+    !event.ctrlKey;
   function release(pointerId) {
     if (svg.hasPointerCapture?.(pointerId))
       svg.releasePointerCapture(pointerId);
@@ -497,7 +526,10 @@ export function createRouteMap(
     } else if (!cancel && !gesture.moved) {
       if (gesture.finishDrawing)
         onSelect(gesture.index, { ...gesture.meta, finishDrawing: true });
-      else if (gesture.kind === 'draw' && document.points.length < 256) {
+      else if (
+        gesture.kind === 'draw' &&
+        document.points.length < DOCUMENT_LIMITS.points
+      ) {
         const point = screenPoint(event ?? gesture.event);
         if (point) onAdd(point, { preserveTool: true });
       } else if (gesture.selectsOnClick || gesture.kind === 'empty')
@@ -553,15 +585,7 @@ export function createRouteMap(
         point: { ...point },
         roll: point?.roll ?? 0,
         lastX: event.clientX,
-        finishDrawing:
-          !handle &&
-          tool === 'draw' &&
-          index === 0 &&
-          document.points.length >= 4 &&
-          document.courseType !== 'downhill' &&
-          !event.shiftKey &&
-          !event.metaKey &&
-          !event.ctrlKey,
+        finishDrawing: !handle && finishesDrawing(index, event),
       };
       svg.setPointerCapture(event.pointerId);
       event.preventDefault();
@@ -664,7 +688,7 @@ export function createRouteMap(
       if (
         !document ||
         event.target.closest('[data-map-point]') ||
-        document.points.length >= 256 ||
+        document.points.length >= DOCUMENT_LIMITS.points ||
         tool !== 'draw'
       )
         return;
@@ -673,6 +697,66 @@ export function createRouteMap(
     },
     { signal: life.signal },
   );
+  svg.addEventListener(
+    'keydown',
+    (event) => {
+      if (
+        !bounds ||
+        !visible ||
+        drag ||
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey
+      )
+        return;
+      const x =
+        Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft');
+      const y =
+        Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp');
+      const place =
+        tool === 'draw' && (event.key === 'Enter' || event.key === ' ');
+      if (!place && !x && !y) return;
+      if (tool === 'draw') {
+        keyboardCursor ??= { x: W / 2, y: H / 2 };
+        if (place) {
+          if (!event.repeat) {
+            const index = nearestPoint(keyboardCursor);
+            if (index >= 0)
+              onNavigate(index, {
+                ...selectionMeta(event),
+                finishDrawing: finishesDrawing(index, event),
+              });
+            else if (document.points.length < DOCUMENT_LIMITS.points)
+              onAdd(worldPoint(keyboardCursor), { preserveTool: true });
+          }
+        } else {
+          keyboardCursor.x = T.MathUtils.clamp(keyboardCursor.x + x * 36, 0, W);
+          keyboardCursor.y = T.MathUtils.clamp(keyboardCursor.y + y * 36, 0, H);
+        }
+        render();
+      } else if (tool === 'pan') pan(x, -y);
+      else {
+        const count = document.points.length;
+        if (count) {
+          const next =
+            selection < 0 ? 0 : (selection + (x || y) + count) % count;
+          onNavigate(next, { ...selectionMeta(event), stepDirection: x || y });
+        }
+      }
+      event.preventDefault();
+    },
+    { signal: life.signal },
+  );
+  function clearKeyboardCursor() {
+    if (!keyboardCursor) return;
+    keyboardCursor = null;
+    render();
+  }
+  svg.addEventListener('blur', clearKeyboardCursor, { signal: life.signal });
+  svg.addEventListener('pointerdown', clearKeyboardCursor, {
+    signal: life.signal,
+  });
   const view = svg.ownerDocument?.defaultView;
   view?.addEventListener(
     'keydown',
@@ -742,6 +826,7 @@ export function createRouteMap(
           : 'move';
       const changedTool = nextTool !== tool;
       tool = nextTool;
+      if (changedTool || !visible) keyboardCursor = null;
       svg.dataset.editorTool = tool;
       if (changedTool && drag) finish(true);
       if (frame && !drag) bounds = null;
@@ -752,16 +837,7 @@ export function createRouteMap(
       bounds = null;
       render();
     },
-    pan(x, y) {
-      if (drag) finish(true);
-      if (!bounds) fit();
-      bounds = {
-        ...bounds,
-        minX: bounds.minX + ((x * W) / bounds.scale) * 0.12,
-        minZ: bounds.minZ - ((y * H) / bounds.scale) * 0.12,
-      };
-      render();
-    },
+    pan,
     dispose() {
       if (drag) finish(true);
       life.abort();

@@ -168,7 +168,7 @@ async function crossoverChecks(page) {
   assert.equal(await slider.getAttribute('type'), 'range');
   assert.equal(await slider.getAttribute('min'), '0');
   assert.equal(await slider.getAttribute('max'), '1');
-  assert.equal(await slider.getAttribute('step'), '0.05');
+  assert.equal(await slider.getAttribute('step'), '0.01');
   assert.equal(await slider.getAttribute('aria-label'), 'Crossovers');
   assert(
     await slider.isEnabled(),
@@ -205,14 +205,14 @@ async function crossoverChecks(page) {
     await page.keyboard.press('ArrowRight');
     assert.equal(
       Number(await slider.inputValue()),
-      0.05,
+      0.01,
       'keyboard adjusts crossovers in native steps',
     );
     await preferenceOnly();
     await pad(page, 15);
     assert.equal(
       Number(await slider.inputValue()),
-      0.1,
+      0.02,
       'controller adjusts the native crossover slider',
     );
     await preferenceOnly();
@@ -290,14 +290,20 @@ async function crossoverChecks(page) {
     first,
     'the same crossover seed/options regenerate exactly',
   );
-  await change(page, 'course-type', 'downhill');
+  if (responsive) await change(page, 'course-type', 'downhill');
+  else {
+    const courseType = await revealEditorField(page, 'course-type');
+    await courseType.focus();
+    await pad(page, 15);
+    assert.equal(await courseType.inputValue(), 'downhill');
+  }
   await panel(page);
   assert(
-    await slider.isDisabled(),
-    'Downhill disables its inapplicable crossover slider',
+    await slider.isHidden(),
+    'Downhill hides its inapplicable crossover slider',
   );
   assert.equal(
-    Number(await slider.inputValue()),
+    (await save(page)).generator.crossovers,
     1,
     'Downhill retains the Circuit preference',
   );

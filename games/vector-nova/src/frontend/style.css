@@ -631,6 +631,10 @@ body[data-screen='results'] :where(#app) .front-footer {
   max-height: min(36vh, 340px);
   overflow-y: auto;
 }
+:where(#app) .result-panel .results-list:focus-visible {
+  outline: 2px solid var(--menu-focus);
+  outline-offset: 2px;
+}
 :where(#app) .result-panel .results-note {
   font-size: 12px;
   margin: 12px 0 0;

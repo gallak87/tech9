@@ -38,7 +38,7 @@ export function createProgressionMenu({
     const incoming = imported ? careerUnlockProgress(imported.profile) : null;
     const content = `<div class="career-transfer"><button data-export>Export save</button><button data-import>Import save</button><button data-backup aria-label="Export previous backup">Export backup</button><input type="file" accept=".json,application/json" hidden data-save-file><span>Includes rewards, courses, equipment, cups, records and ghosts.</span></div>${careerView(state, { catalog })}`;
     const ask = imported
-      ? `<section class="progression-confirm" role="alertdialog" aria-label="Import career"><h3>Replace this career?</h3><p>Incoming save: ${imported.profile.wins} wins · ${incoming.collected} / ${incoming.total} unlocks · ${imported.profile.cups.length} cup wins. A backup of your current career will be kept on this device.</p>${imported.cupUnavailable ? '<p>This championship can only resume in the other edition. Its results, rewards and trophies will stay saved.</p>' : ''}<button data-cancel>Cancel</button><button data-confirm-import>Import career</button></section>`
+      ? `<dialog class="progression-confirm" role="alertdialog" aria-labelledby="career-import-title" aria-describedby="career-import-description"><h3 id="career-import-title">Replace this career?</h3><p id="career-import-description">Incoming save: ${imported.profile.wins} wins · ${incoming.collected} / ${incoming.total} unlocks · ${imported.profile.cups.length} cup wins. A backup of your current career will be kept on this device.</p>${imported.cupUnavailable ? '<p>This championship can only resume in the other edition. Its results, rewards and trophies will stay saved.</p>' : ''}<button data-cancel autofocus>Cancel</button><button data-confirm-import>Import career</button></dialog>`
       : '';
     const notice = `<p class="progression-notice" id="career-page-notice" role="status">${escapeHTML(message || store.snapshot().notice || (sandbox ? 'Temporary playtest profile. Your earned career is untouched.' : ''))}</p>`;
     const rename =
@@ -48,12 +48,15 @@ export function createProgressionMenu({
           : `<button type="button" data-career-rename data-controller-skip aria-label="Rename ${title}" title="Rename career · Controller Y">${careerNameIcons.pencil}</button>`
         : '';
     const header = `<header class="progression-header"><div><span class="kicker">VECTOR//NOVA · ${sandbox ? 'PLAYTEST PROFILE' : 'CAREER'}</span><div class="career-name-heading"><h1 id="career-page-title" ${renaming ? 'class="sr-only"' : ''}>${title}</h1>${rename}</div></div><button data-close aria-label="Back from ${title}">Back</button></header>`;
-    career.innerHTML = `${header}${ask}<div class="progression-body" ${ask ? 'inert' : ''}>${notice}${content}</div>`;
+    career.innerHTML = `${header}${ask}<div class="progression-body">${notice}${content}</div>`;
     career.setAttribute('aria-labelledby', 'career-page-title');
-    if (focus !== false)
-      career
-        .querySelector(focus ?? (ask ? '[data-cancel]' : '[data-close]'))
-        ?.focus();
+    if (ask) career.querySelector('.progression-confirm').showModal();
+    else if (focus !== false)
+      career.querySelector(focus ?? '[data-close]')?.focus();
+  }
+  function cancelImport() {
+    imported = null;
+    render('[data-import]');
   }
   function renameCareer() {
     if (
@@ -99,6 +102,27 @@ export function createProgressionMenu({
   career.addEventListener(
     'keydown',
     (event) => {
+      if (
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey
+      )
+        return;
+      const dialog = event.target.closest('.progression-confirm');
+      if (dialog && event.key === 'Tab') {
+        const buttons = [...dialog.querySelectorAll('button')];
+        const first = buttons[0];
+        const last = buttons.at(-1);
+        if (
+          (event.shiftKey && event.target === first) ||
+          (!event.shiftKey && event.target === last)
+        ) {
+          event.preventDefault();
+          (event.shiftKey ? last : first).focus();
+        }
+        return;
+      }
       if (renaming && event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
@@ -119,10 +143,8 @@ export function createProgressionMenu({
       if (event.key === 'Escape') {
         event.preventDefault();
         event.stopPropagation();
-        if (imported) {
-          imported = null;
-          render();
-        } else close();
+        if (imported) cancelImport();
+        else close();
         return;
       }
       if (
@@ -132,7 +154,7 @@ export function createProgressionMenu({
         !event.target.matches('button')
       )
         return;
-      const root = event.currentTarget;
+      const root = dialog ?? event.currentTarget;
       const buttons = [...root.querySelectorAll('button')].filter(
         (button) =>
           !button.disabled &&
@@ -150,7 +172,7 @@ export function createProgressionMenu({
           : direction;
       const next = buttons.indexOf(event.target) + step;
       // Inline pages allow controller navigation to continue into the top tabs.
-      if (next < 0 || next >= buttons.length) return;
+      if (!dialog && (next < 0 || next >= buttons.length)) return;
       event.preventDefault();
       event.stopPropagation();
       const target = buttons[(next + buttons.length) % buttons.length];
@@ -168,10 +190,7 @@ export function createProgressionMenu({
       if (button.hasAttribute('data-career-save')) return finishRename(true);
       if (button.hasAttribute('data-career-cancel')) return finishRename(false);
       if (button.hasAttribute('data-close')) return close();
-      if (button.hasAttribute('data-cancel')) {
-        imported = null;
-        render();
-      }
+      if (button.hasAttribute('data-cancel')) return cancelImport();
       if (
         button.hasAttribute('data-export') ||
         button.hasAttribute('data-backup')

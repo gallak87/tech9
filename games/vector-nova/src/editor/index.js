@@ -337,8 +337,8 @@ export function createTrackEditor(
         <div class="workshop-canvas">
           <div class="workshop-map-wrap workshop-map-popover menu-card" data-editor-map-wrap hidden role="dialog" aria-label="2D route map">
             <div class="workshop-map-heading"><strong>Route map</strong>${button('map-close', '×', 'aria-label="Close route map"')}</div>
-            <div class="workshop-map-surface"><svg id="workshop-route-map" viewBox="0 0 1000 680" role="img" tabindex="0" aria-label="Top-down road editor. Click points to select them; Draw road adds points."></svg></div>
-            <span class="workshop-map-help">Shift-click to select a span · Drag a grip to change height or roll</span>
+            <div class="workshop-map-surface"><svg id="workshop-route-map" viewBox="0 0 1000 680" role="application" tabindex="0" data-controller-keyboard="" aria-label="Top-down road editor" aria-describedby="workshop-map-help"></svg></div>
+            <span class="workshop-map-help" id="workshop-map-help"></span>
           </div>
           ${elevationProfileMarkup}
           <div class="workshop-world" data-editor-world><span class="workshop-fly-badge" data-editor-fly-badge hidden>FREE CAMERA · ESC / B TO EXIT</span></div>
@@ -427,6 +427,11 @@ export function createTrackEditor(
   let warningMarkup = '';
   const fileMenu = root.querySelector('#workshop-file-panel');
   const fileButton = root.querySelector('[data-editor-action="tab-library"]');
+  const canFocus = (control) =>
+    control &&
+    !control.matches(':disabled') &&
+    control.getClientRects().length &&
+    control.checkVisibility?.() !== false;
   const sectionHTML = new Map();
   let sectionDocument;
   let sectionHasSelection;
@@ -449,7 +454,7 @@ export function createTrackEditor(
         return;
       const commands = [
         ...fileMenu.querySelectorAll('button:enabled, select:enabled, summary'),
-      ].filter((el) => el.getClientRects().length);
+      ].filter(canFocus);
       const index = commands.indexOf(document.activeElement);
       if (index < 0) return;
       const next =
@@ -482,9 +487,9 @@ export function createTrackEditor(
   }
   function focusGroup(id) {
     const section = root.querySelector(`[data-editor-section="${id}"]`);
-    const first = section.querySelector(
-      'summary, button:not(:disabled), input:not(:disabled), select:not(:disabled)',
-    );
+    const first = [
+      ...section.querySelectorAll('summary, button, input, select'),
+    ].find(canFocus);
     first?.focus({ preventScroll: true });
     first?.scrollIntoView({ block: 'nearest' });
   }
@@ -686,6 +691,7 @@ export function createTrackEditor(
   });
   const map = createRouteMap(svg, {
     onSelect: selectPoint,
+    onNavigate: navigatePoint,
     onAdd(position) {
       if (
         !busy &&
@@ -1112,7 +1118,7 @@ export function createTrackEditor(
       key[0] === 'data-editor-details'
         ? match?.querySelector(':scope > summary')
         : match;
-    if (!target || target.disabled || target.closest('[hidden]')) return;
+    if (!canFocus(target)) return;
     target.focus({ preventScroll: true });
     const scrollArea = target.closest(
       '[data-editor-tools], [data-editor-global-tools], .workshop-file-menu',
@@ -1843,16 +1849,18 @@ export function createTrackEditor(
     root.querySelector('[data-editor-inspector-tabs]').hidden =
       context !== 'road';
     root.querySelector('.workshop-map-help').textContent =
-      context === 'road'
+      context !== 'road' || tool === 'pan'
         ? touch.matches
+          ? 'Drag to pan the map'
+          : 'Arrows or D-pad pan the map'
+        : touch.matches
           ? 'Select span, then tap an end point · Drag a grip to change height or roll'
-          : 'Shift-click to select a span · Drag a grip to change height or roll'
-        : 'Route overview · Close to return to the world';
+          : tool === 'draw'
+            ? 'Arrows or D-pad move the cursor · Enter or A places a point'
+            : 'Arrows or D-pad select points · Drag a grip to change height or roll';
     svg.setAttribute(
       'aria-label',
-      context === 'road'
-        ? 'Top-down road editor. Click points to select them; Draw road adds points.'
-        : 'Top-down route overview. Road editing is paused in Environment.',
+      context === 'road' ? 'Top-down road editor' : 'Top-down route overview',
     );
     const selection = renderSelection(inspector, analysis);
     if (sectionHTML.get('inspector') !== selection) {
@@ -2633,6 +2641,7 @@ export function createTrackEditor(
       const source = name === 'undo' ? undo : redo,
         destination = name === 'undo' ? redo : undo;
       if (!source.length) return;
+      const hadFocus = document.activeElement?.dataset.editorAction === name;
       destination.push({ document: doc, selection: pointSelection });
       const previousPoints = new Set(doc.points.map((point) => point.id));
       const previous = source.pop();
@@ -2648,6 +2657,12 @@ export function createTrackEditor(
       jumpSuggestion = null;
       jumpManualChosen = false;
       render({ frame: replacedRoute });
+      if (hadFocus && !source.length)
+        root
+          .querySelector(
+            `[data-editor-action="${name === 'undo' ? 'redo' : 'undo'}"]`,
+          )
+          ?.focus({ preventScroll: true });
       return;
     }
     if (name === 'add-point') {
@@ -2789,6 +2804,9 @@ export function createTrackEditor(
       edit((next) => {
         next.pickups.devices = [];
       }, 'Pickups cleared. Undo restores the layout.');
+      root
+        .querySelector('[data-editor-action="fill-pickups"]')
+        ?.focus({ preventScroll: true });
       return;
     }
     if (name.startsWith('road-preset-')) {
@@ -3047,6 +3065,15 @@ export function createTrackEditor(
           `${record?.name ?? 'Track'} removed from Custom levels. The current draft is still open.`,
         );
       });
+      if (
+        !disposed &&
+        !fileMenu.hidden &&
+        !fileMenu.contains(document.activeElement)
+      )
+        (
+          fileMenu.querySelector('[data-editor-action="remove"]') ??
+          fileMenu.querySelector('summary')
+        )?.focus({ preventScroll: true });
       return;
     }
     if (name === 'import') {
@@ -3499,7 +3526,7 @@ export function createTrackEditor(
     },
     { signal: life.signal },
   );
-  root.addEventListener(
+  host.addEventListener(
     'keydown',
     (event) => {
       if (event.key === 'Escape') {

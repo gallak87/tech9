@@ -28,6 +28,8 @@ function harness(t, specifications = [{}]) {
   const document = {
     hidden: false,
     activeElement: null,
+    dialogs: [],
+    querySelectorAll: () => document.dialogs,
     querySelector: (selector) =>
       selector === '#front-shell' ||
       (selector === '#track-editor-host[data-editor-fly-active="true"]' &&
@@ -216,6 +218,65 @@ test('text editing controls retain D-pad and A access to save and cancel', (t) =
   h.press(0, true);
   h.frame(80);
   assert.equal(h.controls[2].clicks, 1);
+});
+
+test('custom keyboard controls can consume selected arrows and Accept without a click method', (t) => {
+  const h = harness(t, [{}, {}]);
+  const svg = h.controls[0];
+  const keys = [];
+  delete svg.click;
+  svg.closest = (selector) =>
+    selector === '[data-controller-keyboard]' ? svg : null;
+  svg.getAttribute = () => 'ArrowLeft Enter';
+  svg.dispatchEvent = (event) => {
+    keys.push(event.key);
+    return false;
+  };
+  bindMenuGamepad(h.life.signal);
+  h.frame(0);
+  h.press(14, true);
+  h.frame(20);
+  h.press(14, false);
+  h.press(0, true);
+  h.frame(40);
+  assert.deepEqual(keys, ['ArrowLeft', 'Enter']);
+  assert.equal(h.document.activeElement, svg);
+  h.press(0, false);
+  h.press(13, true);
+  h.frame(60);
+  assert.equal(h.document.activeElement, h.controls[1]);
+  assert.deepEqual(keys, ['ArrowLeft', 'Enter']);
+});
+
+test('an open native dialog owns focus and Back ahead of a covered menu', (t) => {
+  const h = harness(t, [{}, {}]);
+  const [covered, cancel] = h.controls;
+  let closed = false;
+  h.document.dialogs = [
+    {
+      ...h.root,
+      id: 'confirmation',
+      matches: (selector) => selector.includes('dialog:modal'),
+      contains: (node) => node === cancel,
+      querySelectorAll: () => [cancel],
+      requestClose() {
+        closed = true;
+        h.document.dialogs = [];
+        covered.focus();
+      },
+    },
+  ];
+  bindMenuGamepad(h.life.signal);
+  h.frame(0);
+  h.press(0, true);
+  h.frame(20);
+  assert.equal(h.document.activeElement, cancel);
+  assert.equal(covered.clicks, 0);
+  h.press(0, false);
+  h.press(1, true);
+  h.frame(40);
+  assert.equal(closed, true);
+  assert.equal(h.document.activeElement, covered);
 });
 
 test('controller Back reaches a focused editor before its page and never a covered control', (t) => {

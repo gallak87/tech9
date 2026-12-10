@@ -161,10 +161,11 @@ export function createEditorViewport(
     renderer.toneMappingExposure = 1.15;
     renderer.domElement.setAttribute(
       'aria-label',
-      'Editable three-dimensional track. Drag a point to move it, its yellow arrow to change height, or its blue Roll handle left or right to rotate the road. Shift-click selects a range. Alt makes handle drags finer. Right drag or Space and drag orbits; middle drag pans; wheel zooms. Enter starts free camera. F focuses the selection.',
+      'Editable three-dimensional track. Drag a point to move it, its yellow arrow to change height, or its blue Roll handle left or right to rotate the road. Shift-click selects a range. Alt makes handle drags finer. Right drag or Space and drag orbits; middle drag pans; wheel zooms. Enter or controller A starts free camera. F focuses the selection.',
     );
     renderer.domElement.setAttribute('role', 'application');
     renderer.domElement.tabIndex = 0;
+    renderer.domElement.dataset.controllerKeyboard = 'Enter';
     renderer.domElement.setAttribute('aria-keyshortcuts', 'Enter Escape');
     host.append(renderer.domElement);
     scene = new T.Scene();
@@ -604,7 +605,7 @@ export function createEditorViewport(
     renderer?.domElement.setAttribute('role', 'application');
     renderer?.domElement.setAttribute(
       'aria-label',
-      'Editable three-dimensional track. Drag points, their yellow height arrow or their blue Roll handle. Shift-click selects a range; right drag orbits; middle drag pans; F focuses the selection. Enter starts free camera.',
+      'Editable three-dimensional track. Drag points, their yellow height arrow or their blue Roll handle. Shift-click selects a range; right drag orbits; middle drag pans; F focuses the selection. Enter or controller A starts free camera.',
     );
     onFlyChange?.(false, { restoreFocus });
     draw();

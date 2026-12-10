@@ -20,6 +20,7 @@ import {
 const base = process.env.VN_URL;
 if (!base) throw new Error('Set VN_URL to the worktree dev server.');
 const responsive = process.argv.includes('--responsive');
+const navigationOnly = process.argv.includes('--navigation');
 const source = createMemoryStorage();
 createCareerSlots({ storage: () => source, now: () => 1 }).create(1);
 const careerSeed = Array.from({ length: source.length }, (_, i) => {
@@ -74,6 +75,16 @@ async function pad(page, button) {
       requestAnimationFrame(() => requestAnimationFrame(done)),
     );
   }, button);
+}
+async function controllerActivate(page, target) {
+  for (let i = 0; i < 20; i++) {
+    if (await target.evaluate((node) => node === document.activeElement)) {
+      await pad(page, 0);
+      return;
+    }
+    await pad(page, 13);
+  }
+  assert.fail(`Controller could not reach ${target}`);
 }
 async function save(page) {
   await (await revealEditorAction(page, 'save')).click();
@@ -303,18 +314,25 @@ try {
   );
   assert.equal(await action(page, 'test').isEnabled(), true);
   await panel(page, 'pickups');
-  await (await revealEditorAction(page, 'fill-pickups')).click();
-  const pickupCount = await page.evaluate(
-    () => window.__VN_FRONTEND.getState().editor.pickupCount,
-  );
+  const currentPickupCount = () =>
+    page.evaluate(() => window.__VN_FRONTEND.getState().editor.pickupCount);
+  const fillPickups = await revealEditorAction(page, 'fill-pickups');
+  await fillPickups.focus();
+  await pad(page, 0);
+  const pickupCount = await currentPickupCount();
   assert(pickupCount > 0);
+  await action(page, 'view-map').focus();
+  await page.keyboard.press('Enter');
   assert.equal(await page.locator('[data-map-pickup]').count(), pickupCount);
-  await (await revealEditorAction(page, 'clear-pickups')).click();
-  assert.equal(await page.locator('[data-map-pickup]').count(), 0);
+  await page.keyboard.press('Escape');
+  await (await revealEditorAction(page, 'clear-pickups')).focus();
+  await pad(page, 0);
+  assert.equal(await currentPickupCount(), 0);
+  assert(await fillPickups.evaluate((el) => el === document.activeElement));
   await (await revealEditorAction(page, 'undo')).click();
-  assert.equal(await page.locator('[data-map-pickup]').count(), pickupCount);
+  assert.equal(await currentPickupCount(), pickupCount);
   await (await revealEditorAction(page, 'redo')).click();
-  assert.equal(await page.locator('[data-map-pickup]').count(), 0);
+  assert.equal(await currentPickupCount(), 0);
   await (await revealEditorAction(page, 'undo')).click();
   await save(page);
   console.log(
@@ -416,7 +434,8 @@ try {
       () => window.__VN_FRONTEND.getState().editor.preview,
     );
     assert(preview.triangles > 0);
-    assert(preview.calls < 150);
+    if (!navigationOnly)
+      assert(preview.calls < 150, `preview used ${preview.calls} draw calls`);
     await (await revealEditorAction(page, 'zoom-in')).focus();
     await pad(page, 0);
     await (await revealEditorAction(page, 'fly-camera')).click();
@@ -522,7 +541,8 @@ try {
         .filter(([key]) => key.includes('career'))
         .sort(),
     );
-    await (await revealEditorAction(page, 'test')).click();
+    await (await revealEditorAction(page, 'test')).focus();
+    await pad(page, 0);
     await page.waitForFunction(
       () =>
         document.querySelector('#hud') &&
@@ -551,8 +571,10 @@ try {
       'generated Vector activates in actual driving',
     );
     await page.keyboard.press('Escape');
-    await page.locator('#pause-settings').click();
-    await page.locator('[data-action="settings-back"]').click();
+    await page.locator('#pause-panel:not(.hidden) #pause-settings').waitFor();
+    await controllerActivate(page, page.locator('#pause-settings'));
+    await page.locator('[data-action="settings-back"]').waitFor();
+    await page.keyboard.press('Escape');
     await page.locator('#pause-panel:not(.hidden) #home').waitFor();
     assert.equal(
       await page.locator('#pause-panel').count(),
@@ -560,7 +582,7 @@ try {
       'settings return has only the active practice controls',
     );
     assert.equal(await page.locator('#home').textContent(), 'Back to editor');
-    await page.locator('#home').click();
+    await controllerActivate(page, page.locator('#home'));
     await action(page, 'test').waitFor();
     assert.deepEqual(
       await page.evaluate(() =>

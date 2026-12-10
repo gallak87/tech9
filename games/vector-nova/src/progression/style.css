@@ -269,13 +269,11 @@
   padding: 0;
 }
 .progression-confirm {
-  position: sticky;
-  bottom: 0;
-  z-index: 3;
-  padding: 24px 28px;
-  border-top: 1px solid #ffb87766;
-  background: #191514;
-  box-shadow: 0 -20px 70px #000a;
+  width: min(30rem, calc(100% - 2rem));
+  color: inherit;
+}
+.progression-confirm::backdrop {
+  background: #0009;
 }
 .progression-confirm h3 {
   margin: 0;
@@ -662,13 +660,10 @@
   margin: 0;
 }
 .career-page .progression-confirm {
-  position: static;
-  margin: 0 0 24px;
   padding: 20px 22px;
   border: 0;
   border-left: 2px solid #d01818;
   background: #ffffff05;
-  box-shadow: none;
 }
 .career-page .progression-confirm button + button {
   margin-left: 8px;

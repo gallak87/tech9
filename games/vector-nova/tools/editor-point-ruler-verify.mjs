@@ -119,6 +119,18 @@ try {
   await ruler.focus();
   await pad(15);
   assert.equal(await address.inputValue(), '35', 'D-pad advances a point');
+  await ruler.press('End');
+  await pad(15);
+  assert.equal(await address.inputValue(), '1', 'D-pad wraps forward');
+  await pad(14);
+  assert.equal(await address.inputValue(), String(n), 'D-pad wraps back');
+  await address.focus();
+  await pad(14);
+  assert.equal(
+    await address.inputValue(),
+    String(n - 1),
+    'D-pad adjusts the point number',
+  );
   await click('view-map');
   await ruler.press('ArrowLeft');
   assert(await page.getByRole('dialog', { name: '2D route map' }).isVisible());
@@ -132,6 +144,14 @@ try {
       0.11,
     'D-pad changes roll on the map',
   );
+  await degrees.focus();
+  const precise = Number(await degrees.inputValue());
+  await pad(15);
+  assert(
+    Math.abs(Number(await degrees.inputValue()) - precise - 0.1) < 1e-6,
+    'D-pad edits the exact angle in tenths of a degree',
+  );
+  await click('undo');
   await click('undo');
   await openEditorSection(page, 'generate');
   for (const name of [

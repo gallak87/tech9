@@ -20,6 +20,7 @@ const cameraOnly = process.argv.includes('--map-camera');
 const escapeOnly = process.argv.includes('--escape');
 const trackChecksOnly = process.argv.includes('--track-checks');
 const fileOnly = process.argv.includes('--file');
+const inputOnly = process.argv.includes('--input');
 const name = 'Editor tool verification';
 const tools = [
   ['draw', 'draw-mode', 'd'],
@@ -761,6 +762,23 @@ async function trackChecks(page) {
   await page.keyboard.press('Escape');
   assert(await panel.isHidden());
   assert(await warnings.evaluate((el) => el === document.activeElement));
+  if (!responsive) {
+    await pad(page, 0);
+    assert(await panel.isVisible());
+    assert(
+      await action(page, 'show-issue').evaluate(
+        (el) => el === document.activeElement,
+      ),
+    );
+    await pad(page, 0);
+    assert.equal(
+      (await state(page)).selectedPoint,
+      (await state(page)).focusedIssue.pointIndex,
+    );
+    await pad(page, 1);
+    assert(await panel.isHidden());
+    assert(await warnings.evaluate((el) => el === document.activeElement));
+  }
 
   await action(page, 'undo').click();
   assert.equal((await state(page)).focusedIssue, null);
@@ -771,7 +789,7 @@ async function trackChecks(page) {
   assert(await action(page, 'test').isEnabled());
   assert.equal((await state(page)).focusedIssue, null);
   console.log(
-    'PASS Track Warnings disclose and locate an obstruction, restore keyboard focus, and allow Practice',
+    'PASS Track Warnings keyboard/controller activation and return focus, Obstruction selection and Practice',
   );
 }
 
@@ -832,8 +850,115 @@ async function filePopoverChecks(page) {
   await page.locator('[data-editor-field="name"]').focus();
   await menu.waitFor({ state: 'hidden' });
   assert(await world.isVisible());
+  if (!responsive) {
+    await save(page);
+    await file.focus();
+    await pad(page, 0);
+    await menu.waitFor({ state: 'visible' });
+    if (await heading.evaluate((el) => el.parentElement.open))
+      await pad(page, 0);
+    await page.keyboard.press('ArrowDown');
+    assert(
+      await action(page, 'save-copy').evaluate(
+        (el) => el === document.activeElement,
+      ),
+    );
+    await page.keyboard.press('ArrowUp');
+    assert(await heading.evaluate((el) => el === document.activeElement));
+    const remove = action(page, 'remove');
+    const visited = [];
+    for (let i = 0; i < 8; i++) {
+      if (await remove.evaluate((el) => el === document.activeElement)) break;
+      visited.push(
+        await page.evaluate(() =>
+          document.activeElement.outerHTML.slice(0, 110),
+        ),
+      );
+      await pad(page, 13);
+    }
+    assert(
+      await remove.evaluate((el) => el === document.activeElement),
+      visited.join(' | '),
+    );
+    await pad(page, 0);
+    const cancel = action(page, 'cancel-delete');
+    assert(await cancel.evaluate((el) => el === document.activeElement));
+    await pad(page, 13);
+    await pad(page, 0);
+    await page.waitForFunction(() =>
+      document
+        .querySelector('[data-editor-status]')
+        .textContent.includes('removed from Custom levels'),
+    );
+    assert(await heading.evaluate((el) => el === document.activeElement));
+    await pad(page, 1);
+    assert(await file.evaluate((el) => el === document.activeElement));
+  }
   console.log(
-    'PASS File overlays the canvas without replacing scenery, dismisses and returns focus',
+    'PASS File overlays the canvas, dismisses, and preserves focus through saved-level deletion',
+  );
+}
+
+async function mapInputChecks(page) {
+  const mapButton = action(page, 'view-map');
+  const map = page.locator('#workshop-route-map');
+  const closeButton = action(page, 'map-close');
+  const focused = (control) =>
+    control.evaluate((el) => el === document.activeElement);
+  await mapButton.focus();
+  await page.keyboard.press('Enter');
+  assert(await focused(closeButton));
+  await page.keyboard.press('Tab');
+  assert(await focused(map), 'Tab enters the map from its Close button');
+  await page.keyboard.press('ArrowRight');
+  assert(await map.locator('[data-map-cursor]').isVisible());
+  await page.keyboard.press('Enter');
+  assert.equal(
+    (await state(page)).selectedPoint,
+    0,
+    'keyboard places the first point',
+  );
+  await pad(page, 13);
+  await pad(page, 0);
+  assert.equal(
+    (await state(page)).selectedPoint,
+    1,
+    'controller places a second point',
+  );
+  assert(await focused(map));
+  await pad(page, 1);
+  assert(await focused(mapButton), 'B closes Map and restores the opener');
+  await action(page, 'select-mode').focus();
+  await page.keyboard.press('Enter');
+  await mapButton.focus();
+  await pad(page, 0);
+  assert(await focused(closeButton));
+  await pad(page, 13);
+  assert(await focused(map), 'D-pad enters the map from its Close button');
+  await pad(page, 14);
+  assert.equal(
+    (await state(page)).selectedPoint,
+    0,
+    'D-pad selects a map point',
+  );
+  await page.keyboard.press('Escape');
+  assert(await focused(mapButton), 'Escape restores the map opener');
+  await canvas(page).focus();
+  await pad(page, 0);
+  await page.waitForFunction(() =>
+    document
+      .querySelector('#track-editor-host')
+      .matches('[data-editor-fly-active]'),
+  );
+  await pad(page, 1);
+  assert(
+    await focused(action(page, 'fly-camera')),
+    'controller Back restores the free camera button',
+  );
+  const saved = await save(page);
+  assert.equal(saved.points.length, 2);
+  console.log(
+    'PASS keyboard and controller map drawing, point navigation, and free-camera focus return',
   );
 }
 
@@ -867,7 +992,7 @@ try {
   await nameField.fill(name);
   await nameField.press('Tab');
   await ready(page);
-  if (!trackChecksOnly && !fileOnly) {
+  if (!trackChecksOnly && !fileOnly && !inputOnly) {
     for (const [width, height] of responsive
       ? [[390, 844]]
       : [
@@ -881,7 +1006,9 @@ try {
     await expectTool(page, 'draw');
   }
 
-  if (fileOnly) {
+  if (inputOnly) {
+    await mapInputChecks(page);
+  } else if (fileOnly) {
     await filePopoverChecks(page);
   } else if (trackChecksOnly) {
     await trackChecks(page);

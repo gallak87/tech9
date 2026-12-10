@@ -535,7 +535,7 @@ await (async () => {
     }
     assert.equal(
       await page.locator('.results-note').textContent(),
-      'Waiting for the field · 20s',
+      'Finalizing race standings…',
     );
     assert.equal(await page.locator('.results-list li').count(), 5);
     assert.equal(
@@ -554,8 +554,8 @@ await (async () => {
     };
     await page.evaluate((data) => window.__VN.verifyCupResults(data), final);
     assert.equal(
-      await page.evaluate(() => document.activeElement.tagName),
-      'H1',
+      await page.evaluate(() => document.activeElement.dataset.action),
+      'cup-next',
     );
     assert.equal(
       await page.locator('#front-shell').evaluate((node) => node.scrollTop),
@@ -769,7 +769,7 @@ await (async () => {
       'results',
     );
     await page.keyboard.press('KeyS');
-    await assertSettingsResume('Cup Race');
+    await assertSettingsResume();
     await page.keyboard.press('Escape');
     assert.equal(
       await page.evaluate(() => document.activeElement.dataset.action),
@@ -814,6 +814,18 @@ await (async () => {
     if (width < 900) await page.locator('[data-action="circuits"]').click();
     await page.locator('.cup-scores > summary').click();
     assert.equal(await page.locator('.cup-standings').isVisible(), true);
+    const firstRaceSummary = page.locator('#cup-score-race-1 > summary');
+    await firstRaceSummary.focus();
+    await page.keyboard.press('KeyS');
+    await page.locator('.utility-page[data-page="settings"]').waitFor();
+    await page.keyboard.press('Escape');
+    assert.equal(
+      await firstRaceSummary.evaluate(
+        (element) => element === document.activeElement,
+      ),
+      true,
+      'Settings reopens scored cup details and restores the nested summary',
+    );
     await page.locator('.cup-scores > summary').click();
     if (width < 900) await page.locator('[data-action="home"]').first().click();
     await page.locator('[data-action="time-trial"]').click();

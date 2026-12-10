@@ -148,6 +148,8 @@ export function createUI(
     const finishActions = document.createElement('div');
     finishActions.id = 'sprint-finish-actions';
     finishActions.className = 'actions hidden';
+    finishActions.setAttribute('role', 'group');
+    finishActions.setAttribute('aria-label', 'Descent finished');
     finishActions.innerHTML = `<button id="sprint-home" class="primary">${metadata.editorTest ? 'Back to editor' : 'Race setup'} →</button><button id="sprint-retry">R · ${metadata.editorTest ? 'RESTART TEST DRIVE' : playtest ? 'REPEAT CASE' : 'RETRY DESCENT'}</button>`;
     root.append(finishActions);
     $('sprint-retry').onclick = actions.restart;
@@ -182,9 +184,11 @@ export function createUI(
       select.append(option);
     }
     select.value = playtestCase;
-    select.addEventListener('change', () =>
-      actions.selectPlaytestCase(select.value),
-    );
+    select.addEventListener('change', () => {
+      const focused = document.activeElement === select;
+      actions.selectPlaytestCase(select.value);
+      if (focused) select.focus({ preventScroll: true });
+    });
     casePicker.append(label, select);
     $('pause-panel').insertBefore(casePicker, $('resume'));
   }
@@ -388,6 +392,7 @@ export function createUI(
     );
   }
   const pausePanel = $('pause-panel');
+  const sprintFinish = $('sprint-finish-actions');
   const restartConfirm = $('pause-restart-confirm');
   const restartButton = $('restart');
   function cancelRestart() {
@@ -406,43 +411,90 @@ export function createUI(
   pausePanel.setAttribute('aria-modal', 'true');
   pausePanel.setAttribute('aria-label', 'Session paused');
   let suspended = false;
+  function showSprintFinish(show) {
+    if (!sprintFinish || sprintFinish.classList.contains('hidden') === !show)
+      return;
+    sprintFinish.classList.toggle('hidden', !show);
+    if (show && !suspended && !root.closest('[inert]'))
+      $('sprint-home').focus({ preventScroll: true });
+  }
+  function pauseExtras() {
+    return ['[data-sound-panel]', '[data-music-player]']
+      .map((selector) => document.querySelector(selector))
+      .filter((panel) => panel?.getClientRects().length);
+  }
   function syncPauseOwnership() {
-    const player = document.querySelector('[data-music-player]');
-    if (oldMode === 'paused' && !suspended && player) {
-      player.id ||= 'vn-tunes';
-      pausePanel.setAttribute('aria-owns', player.id);
-    } else pausePanel.removeAttribute('aria-owns');
+    const panels = oldMode === 'paused' && !suspended ? pauseExtras() : [];
+    if (!panels.length) {
+      pausePanel.removeAttribute('aria-owns');
+      return;
+    }
+    const ids = panels.map((panel) => {
+      panel.id ||= panel.matches('[data-music-player]')
+        ? 'vn-tunes'
+        : 'vn-sounds';
+      return panel.id;
+    });
+    pausePanel.setAttribute('aria-owns', ids.join(' '));
   }
   // The player stays in its original DOM location so music playback survives
   // every menu transition. aria-owns includes it in the paused dialog instead.
   document.addEventListener(
     'keydown',
     (event) => {
-      if (event.key !== 'Tab' && event.key !== 'Escape') return;
-      if (suspended || root.closest('[inert]')) return;
-      if (restartConfirm.open && event.key === 'Escape') {
-        event.preventDefault();
-        event.stopPropagation();
-        cancelRestart();
-        return;
-      }
-      if (event.key !== 'Tab') return;
       if (
+        event.defaultPrevented ||
+        event.altKey ||
+        event.ctrlKey ||
+        event.metaKey
+      )
+        return;
+      const { key } = event;
+      const tab = key === 'Tab';
+      const back = key === 'Escape';
+      const vertical = key === 'ArrowUp' || key === 'ArrowDown';
+      const horizontal = key === 'ArrowLeft' || key === 'ArrowRight';
+      if (!tab && !back && !vertical && !horizontal) return;
+      if (suspended || root.closest('[inert]')) return;
+      const finishActions = root.querySelector(
+        '#sprint-finish-actions:not(.hidden)',
+      );
+      if (
+        tab &&
         (oldMode === 'countdown' || oldMode === 'racing') &&
-        !root.querySelector('#sprint-finish-actions:not(.hidden)')
+        !finishActions
       ) {
         event.preventDefault();
         event.stopPropagation();
         return;
       }
-      if (oldMode !== 'paused') return;
-      const player = restartConfirm.open
-        ? null
-        : document.querySelector('[data-music-player]');
-      if (player?.hasAttribute('data-menu-active')) return;
-      const controls = (
-        restartConfirm.open ? [restartConfirm] : [pausePanel, player]
+      const paused = oldMode === 'paused';
+      if (!paused && !finishActions) return;
+      const dialog = restartConfirm.open ? restartConfirm : null;
+      const extras = pauseExtras();
+      if (
+        !dialog &&
+        extras.some((panel) => panel.hasAttribute('data-menu-active'))
       )
+        return;
+      if (back) {
+        if (!paused || event.repeat) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (dialog) cancelRestart();
+        else actions.resume();
+        return;
+      }
+      if (horizontal && paused && !dialog) return;
+      if (
+        !tab &&
+        extras.some((panel) => panel.contains(document.activeElement))
+      )
+        return;
+      const panels = dialog
+        ? [dialog]
+        : [paused ? pausePanel : finishActions, ...(tab ? extras : [])];
+      const controls = panels
         .filter(Boolean)
         .flatMap((panel) =>
           [
@@ -457,14 +509,18 @@ export function createUI(
         );
       if (!controls.length) return;
       event.preventDefault();
+      event.stopPropagation();
       const current = controls.indexOf(document.activeElement);
+      const step =
+        (event.shiftKey && tab) || key === 'ArrowUp' || key === 'ArrowLeft'
+          ? -1
+          : 1;
       const next =
         current < 0
-          ? event.shiftKey
+          ? step < 0
             ? controls.length - 1
             : 0
-          : (current + (event.shiftKey ? -1 : 1) + controls.length) %
-            controls.length;
+          : (current + step + controls.length) % controls.length;
       controls[next].focus();
     },
     { capture: true, signal: listeners.signal },
@@ -701,15 +757,16 @@ export function createUI(
       );
       root.classList.toggle('paused', mode === 'paused');
       $('jump-repeat')?.classList.toggle('hidden', mode !== 'racing');
-      $('sprint-finish-actions')?.classList.toggle(
-        'hidden',
-        mode !== 'racing' || !currentCompetition?.playerFinished,
-      );
+      if (mode !== 'racing') showSprintFinish(false);
       root.classList.toggle('flying', mode === 'fly');
       if (mode !== 'fly') closeFlySettings(false);
       $('fly-controls')?.classList.toggle('hidden', mode !== 'fly');
       root.querySelector('.masthead').inert = mode === 'paused';
       if (mode === 'paused') $('resume').focus({ preventScroll: true });
+      else if (mode === 'fly')
+        $('fly-settings-toggle')?.focus({ preventScroll: true });
+      else if (mode === 'overview' || mode === 'title')
+        root.querySelector('.wordmark').focus({ preventScroll: true });
       else if (root.contains(document.activeElement))
         document.activeElement.blur();
     },
@@ -753,10 +810,7 @@ export function createUI(
                 ? 'Restart race'
                 : 'Restart practice';
       updateRoster();
-      $('sprint-finish-actions')?.classList.toggle(
-        'hidden',
-        oldMode !== 'racing' || !r.complete,
-      );
+      showSprintFinish(oldMode === 'racing' && !!r.complete);
       const player = competition?.standings.find(
         (entry) => entry.id === 'player',
       );

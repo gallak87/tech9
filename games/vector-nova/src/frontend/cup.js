@@ -181,7 +181,7 @@ export function cupView({
     actions = `<div class="front-actions cup-actions">${next ? button('cup-next', `Continue → ${esc(trackName(cup.tracks[state.eventIndex + 1]))}`, true) : button('cup-resume', `${live ? 'Resume' : 'Start'} race ${state.eventIndex + 1} →`, true)}${button('cup-retry', `Retry race ${state.eventIndex + 1}`)}${button('cup-restart', 'Restart cup')}${button('cup-abandon', 'Abandon cup')}${button('home', 'Save & return to setup')}</div>`;
   }
   const scores = state?.results.length
-    ? `<div class="cup-results-grid"><section>${state.results.map((rows, i) => `<details><summary>Race ${i + 1} · ${esc(trackName(cup.tracks[i]))} · ${eventFormat(cup.tracks[i])}</summary>${raceTable(rows, complete, colors)}</details>`).join('')}</section><section>${standingsTable(standings, complete, colors)}</section></div>`
+    ? `<div class="cup-results-grid"><section>${state.results.map((rows, i) => `<details id="cup-score-race-${i + 1}"><summary>Race ${i + 1} · ${esc(trackName(cup.tracks[i]))} · ${eventFormat(cup.tracks[i])}</summary>${raceTable(rows, complete, colors)}</details>`).join('')}</section><section>${standingsTable(standings, complete, colors)}</section></div>`
     : '';
   if (menu) {
     const picker = !state

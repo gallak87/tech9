@@ -17,6 +17,7 @@ const responsive = process.argv.includes('--responsive');
 const tunes = process.argv.includes('--tunes');
 const audioSettings = process.argv.includes('--audio');
 const career = process.argv.includes('--career');
+const pauseOnly = process.argv.includes('--pause');
 const desktopControls = process.argv.includes('--desktop-controls');
 const careerStorage = createMemoryStorage();
 createCareerSlots({ storage: () => careerStorage, now: () => 1 }).create(1);
@@ -93,6 +94,7 @@ try {
       };
     });
   const page = await context.newPage();
+  await page.routeWebSocket('**/*', () => {});
   collectPageErrors(page, errors);
   const settleInput = () =>
     page.evaluate(
@@ -182,7 +184,143 @@ try {
       mode,
       { timeout: 90000 },
     );
-  if (audioSettings) {
+  if (pauseOnly) {
+    await page.goto(new URL('?intro=0&music=0', process.env.VN_URL).href);
+    await page.locator('[data-action="launch"]').click();
+    await waitMode('racing');
+    const focused = () => page.evaluate(() => document.activeElement.id);
+    const drivingFocus = await focused();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    assert.equal(await focused(), drivingFocus, 'Tab stays in the race');
+    await page.keyboard.press('Escape');
+    await waitMode('paused');
+    assert.equal(await focused(), 'resume');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await focused(), 'quality');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await focused(), 'volume');
+    await page.keyboard.press('Escape');
+    await waitMode('racing');
+    await page.mouse.click(2, 2);
+    await tap(9);
+    await waitMode('paused');
+    await tap(13);
+    assert.equal(await focused(), 'quality');
+    assert.equal(
+      await page.locator('#quality').getAttribute('data-controller-focus'),
+      '',
+      'controller focus remains visible after pointer input',
+    );
+    assert.notEqual(
+      await page
+        .locator('#quality')
+        .evaluate((el) => getComputedStyle(el).outlineStyle),
+      'none',
+    );
+    await tap(13);
+    assert.equal(await focused(), 'volume');
+    await tap(1);
+    await waitMode('racing');
+    await tap(9);
+    await waitMode('paused');
+    await navigate('#pause-difficulty');
+    await page.keyboard.press('Home');
+    await tap(15);
+    await tap(15);
+    assert.equal(
+      await page.locator('#pause-difficulty').getAttribute('data-value'),
+      'hard',
+    );
+    await navigate('#restart');
+    await tap(0);
+    assert.equal(await focused(), 'cancel-restart');
+    await tap(15);
+    assert.equal(await focused(), 'confirm-restart');
+    await tap(1);
+    assert.equal(await focused(), 'restart');
+    assert.equal((await snapshot()).mode, 'paused');
+    await page.keyboard.press('Enter');
+    assert.equal(await focused(), 'cancel-restart');
+    await page.keyboard.press('Tab');
+    assert.equal(await focused(), 'confirm-restart');
+    await page.keyboard.press('Escape');
+    assert.equal(await focused(), 'restart');
+    await page.keyboard.press('ArrowUp');
+    assert.equal(await focused(), 'pause-settings');
+    await page.keyboard.press('Enter');
+    await page.locator('[data-action="settings-back"]').waitFor();
+    await page.keyboard.press('Escape');
+    assert.equal(await focused(), 'pause-settings');
+    await navigate('#home');
+    await tap(0);
+    await page.locator('[data-action="resume-session"]').waitFor();
+    await page.route('**/__sprint-hud-input', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: '<!doctype html><div id="app"></div>',
+      }),
+    );
+    await page.goto(new URL('/__sprint-hud-input', process.env.VN_URL).href);
+    await page.evaluate(async () => {
+      const [
+        { createUI },
+        { createShatterlineTrack },
+        { default: metadata },
+        { createRace },
+        { createVehicleState },
+        { loadSettings },
+        { bindMenuGamepad },
+      ] = await Promise.all([
+        import('/src/ui/index.js'),
+        import('/src/levels/shatterline/track/model.js'),
+        import('/src/levels/shatterline/metadata.js'),
+        import('/src/race/index.js'),
+        import('/src/physics/index.js'),
+        import('/src/progression/index.js'),
+        import('/src/input/menu-gamepad.js'),
+      ]);
+      const track = createShatterlineTrack();
+      const host = document.querySelector('#app');
+      const controls = createUI(
+        host,
+        {
+          home: () => {
+            host.dataset.action = 'home';
+          },
+          restart: () => {
+            host.dataset.action = 'retry';
+          },
+        },
+        loadSettings(),
+        track,
+        { metadata },
+      );
+      bindMenuGamepad(new AbortController().signal);
+      controls.setMode('racing');
+      const race = createRace(track);
+      race.complete = true;
+      controls.update(createVehicleState(), race);
+    });
+    assert.equal(await focused(), 'sprint-home');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await focused(), 'sprint-retry');
+    await page.keyboard.press('Enter');
+    assert.equal(
+      await page.locator('#app').getAttribute('data-action'),
+      'retry',
+    );
+    await tap(14);
+    assert.equal(await focused(), 'sprint-home');
+    await tap(0);
+    assert.equal(
+      await page.locator('#app').getAttribute('data-action'),
+      'home',
+    );
+    console.log(
+      'PASS race pause and sprint finish keyboard/controller navigation, settings, restart confirmation, focus return and Tab lock',
+    );
+  } else if (audioSettings) {
     const approximate = (actual, expected, message) =>
       assert.ok(
         Math.abs(actual - expected) < 1e-8,

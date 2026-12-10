@@ -16,20 +16,19 @@ const PLAN = [
     id: 'causeway-aegis',
     type: 'aegis',
     distance: 430,
-    lateral: 3,
-    width: 8,
+    lateral: 6,
+    width: 7,
     length: 8,
     label: 'Causeway aegis',
   },
-  // A shallow dry bend leaves more than 430 m to finish firing before Storm Leap.
   {
-    id: 'breaker-arc',
+    id: 'causeway-arc',
     type: 'arc',
     distance: 620,
     lateral: -6,
     width: 5,
     length: 10,
-    label: 'Breaker arc',
+    label: 'Causeway arc',
   },
   {
     id: 'breaker-vector',
@@ -40,6 +39,25 @@ const PLAN = [
     length: 54,
     label: 'Breaker vector',
   },
+  // The second pair is beyond Storm Leap recovery.
+  {
+    id: 'breach-aegis',
+    type: 'aegis',
+    distance: 1725,
+    lateral: 6,
+    width: 7,
+    length: 8,
+    label: 'Surface breach aegis',
+  },
+  {
+    id: 'breaker-arc',
+    type: 'arc',
+    distance: 1750,
+    lateral: -6,
+    width: 5,
+    length: 10,
+    label: 'Surface breach arc',
+  },
   {
     id: 'trench-vector',
     type: 'vector',
@@ -49,7 +67,15 @@ const PLAN = [
     length: 54,
     label: 'Trench vector',
   },
-  // Well beyond the breach, a broad submerged bank gives the pack a pulse choice.
+  {
+    id: 'trench-aegis',
+    type: 'aegis',
+    distance: 2230,
+    lateral: -6,
+    width: 7,
+    length: 8,
+    label: 'Trench aegis',
+  },
   {
     id: 'trench-repulsor',
     type: 'repulsor',
@@ -60,13 +86,13 @@ const PLAN = [
     label: 'Trench repulsor',
   },
   {
-    id: 'trench-aegis',
+    id: 'deep-trench-aegis',
     type: 'aegis',
-    distance: 2530,
-    lateral: -3,
-    width: 8,
+    distance: 2700,
+    lateral: 6,
+    width: 7,
     length: 8,
-    label: 'Trench aegis',
+    label: 'Deep trench aegis',
   },
   // The trench opens into a gentle bend, 445 m before the Abyss takeoff.
   {
@@ -87,25 +113,24 @@ const PLAN = [
     length: 54,
     label: 'Abyss vector',
   },
-  // A defensive choice after the ascent, ahead of the return wake.
+  // Place the wake after Abyss recovery with room for emission before the seam.
   {
     id: 'return-aegis',
     type: 'aegis',
-    distance: 4480,
-    lateral: 3,
-    width: 8,
+    distance: 4000,
+    lateral: 6,
+    width: 7,
     length: 8,
-    label: 'Crown return aegis',
+    label: 'Eye ascent aegis',
   },
-  // The level return carries a wake across the lap seam, clear of both flight corridors.
   {
     id: 'return-ion',
     type: 'ion',
-    distance: 4580,
+    distance: 4100,
     lateral: -6,
     width: 5,
     length: 10,
-    label: 'Crown return ion',
+    label: 'Eye ascent ion wake',
   },
 ];
 

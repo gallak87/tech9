@@ -5,6 +5,7 @@ import { createNacreRuntime } from '../src/levels/nacre/track/runtime.js';
 import { createDevices } from '../src/levels/nacre/devices.js';
 import { createDeviceRuntime } from '../src/pickups/runtime.js';
 import { createVehicleState } from '../src/physics/index.js';
+import { VEHICLE_HULL } from '../src/physics/hull.js';
 import { SHIPS } from '../src/ships/catalog.js';
 const track = createLevel3Track();
 const devices = createDevices(track);
@@ -14,6 +15,58 @@ const adapter = () =>
     devices,
     motion: createNacreRuntime({ track, presentation: false }),
   });
+
+test('Nacre keeps four Vector strips and pairs each weapon with a shield on the opposite side', () => {
+  const strips = devices.filter(({ type }) => type === 'vector');
+  assert.deepEqual(
+    strips.map(({ distance, lateral, width, length }) => [
+      distance,
+      lateral,
+      width,
+      length,
+    ]),
+    [
+      [70, 0, 14, 54],
+      [780, 0, 14, 54],
+      [2070, 0, 14, 54],
+      [3020, 0, 14, 54],
+    ],
+  );
+  const shields = devices.filter(({ type }) => type === 'aegis');
+  const weapons = devices.filter(
+    ({ type }) => type !== 'vector' && type !== 'aegis',
+  );
+  assert.deepEqual(
+    weapons.map(({ type, distance }) => [type, distance]),
+    [
+      ['arc', 620],
+      ['arc', 1750],
+      ['repulsor', 2330],
+      ['arc', 2840],
+      ['ion', 4100],
+    ],
+  );
+  assert.equal(shields.length, weapons.length);
+  assert.deepEqual(
+    weapons.map(({ distance }, index) => distance - shields[index].distance),
+    [190, 25, 100, 140, 100],
+  );
+  weapons.forEach((weapon, index) => {
+    const shield = shields[index];
+    assert.equal(shield.lateral, -weapon.lateral);
+    for (const gate of [weapon, shield])
+      assert.ok(
+        Math.abs(gate.lateral) > gate.width / 2 + VEHICLE_HULL.halfWidth,
+        `${gate.id} leaves a clear center line`,
+      );
+  });
+  assert.ok(
+    weapons[0].distance + weapons[0].length / 2 < track.jumps[0].takeoff,
+  );
+  assert.ok(
+    shields[1].distance - shields[1].length / 2 > track.jumps[0].recovery,
+  );
+});
 
 test('Nacre retains physical landings at catapult speed for every ship with ordinary alignment margin', () => {
   for (const ship of SHIPS)

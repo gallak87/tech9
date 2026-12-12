@@ -31,7 +31,12 @@ export function createInput(
       : EQUIPMENT_CONTROLS.flatMap(({ keys }) => keys)),
   ];
   const equipmentPulses = EQUIPMENT_CONTROLS.map(() => false);
+  let steer = 0;
+  const resetSteering = () => {
+    steer = 0;
+  };
   const clear = () => {
+    resetSteering();
     equipmentPulses.fill(false);
     keys.clear();
     touch.clear();
@@ -104,6 +109,17 @@ export function createInput(
     down(letter) || (!freestyle && down(arrow));
   return {
     clear,
+    resetSteering,
+    // Take about 110 ms to turn fully and 67 ms to unwind. Small stick
+    // corrections pass through immediately. Keep course assists out of this
+    // value so their corrections never feed back into the driver's input.
+    stepSteering(target, dt) {
+      const delta = target - steer;
+      const step = (steer * delta < 0 ? 15 : 9) * dt;
+      steer =
+        Math.abs(delta) <= step ? target : steer + Math.sign(delta) * step;
+      return steer;
+    },
     activateEquipment(slot) {
       if (
         enabled &&

@@ -1459,6 +1459,7 @@ export async function createGame({
       if (track.closed === false && race.complete)
         return restart(competition, true);
       const recoveryEvents = recoverSession({ state, runtime, race });
+      input.resetSteering();
       state.resetCount++;
       resetRuntime('manual-recover');
       prev = { ...state };
@@ -1972,7 +1973,12 @@ export async function createGame({
         const deadline = performance.now() + LIVE_SIMULATION_BUDGET_MS;
         while (accumulator >= 1 / 120) {
           accumulator -= 1 / 120;
-          advanceTick(control);
+          // Record the applied steering once per live tick. Replays already
+          // contain that trajectory and enter advanceTick directly.
+          advanceTick({
+            ...control,
+            steer: input.stepSteering(control.steer, 1 / 120),
+          });
           input.consumeEquipment();
           if (accumulator >= 1 / 120 && performance.now() >= deadline) break;
         }
@@ -1990,6 +1996,7 @@ export async function createGame({
                 ? interpolateSurfaceLateral(track, prev, state, alpha)
                 : T.MathUtils.lerp(prev.lateral, state.lateral, alpha),
               heading: T.MathUtils.lerp(prev.heading, state.heading, alpha),
+              steer: T.MathUtils.lerp(prev.steer, state.steer, alpha),
             }
           : state;
       const cockpit =

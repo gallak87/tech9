@@ -59,6 +59,52 @@ function harness(t, options = {}, settings = {}) {
   };
 }
 
+test('live steering builds to full lock, unwinds faster and crosses centre on reversal', (t) => {
+  const { input, key } = harness(t);
+  const tick = () => input.stepSteering(input.sample().steer, 1 / 120);
+  key('keydown', 'KeyD');
+  // Queries between ticks must not advance the steering.
+  for (let i = 0; i < 10; i++) assert.equal(input.sample().steer, 1);
+  const turn = Array.from({ length: 15 }, tick);
+  assert.ok(turn[0] > 0 && turn[0] < 0.1);
+  assert.ok(turn[5] > 0.3 && turn[5] < 0.6);
+  assert.equal(turn.at(-1), 1);
+
+  key('keyup', 'KeyD');
+  key('keydown', 'ArrowLeft');
+  const reverse = Array.from({ length: 24 }, tick);
+  let previous = 1;
+  for (const value of reverse) {
+    assert.ok(value <= previous && previous - value <= 0.13);
+    previous = value;
+  }
+  assert.equal(reverse[7], 0);
+  assert.equal(reverse.at(-1), -1);
+
+  key('keyup', 'ArrowLeft');
+  const release = Array.from({ length: 9 }, tick);
+  assert.ok(release[0] < 0 && release[0] > -1);
+  assert.equal(release.at(-1), 0);
+});
+
+test('steering tracks fine analog changes and clears on blur, suspension and recovery', (t) => {
+  const { input, window } = harness(t);
+  const step = (target) => input.stepSteering(target, 1 / 120);
+  assert.equal(step(0.04), 0.04);
+  assert.equal(step(0.07), 0.07);
+  assert.equal(step(0), 0);
+  for (const reset of [
+    () => window.dispatchEvent(new Event('blur')),
+    () => input.setEnabled(false),
+    input.resetSteering,
+  ]) {
+    for (let i = 0; i < 15; i++) step(-1);
+    reset();
+    input.setEnabled(true);
+    assert.equal(step(0), 0);
+  }
+});
+
 test('both keyboard layouts trigger the same equipment slots while driving, retaining taps until a physics tick', (t) => {
   const { input, key } = harness(t);
   const slots = ['equipment1', 'equipment2', 'equipment3', 'equipment4'];

@@ -22,8 +22,8 @@ body and separate embedded mineral. Coordinates are native host metres: +Y up,
 +X outboard, +Z along shore. The closed Y0 foot is 15 m beneath the existing
 basal datum under the retained production parent.
 
-The selected [original reference](../../glasswake/scene-reference.png) and
-[exact prompt](../../glasswake/scene-prompt.txt) establish pale overburden,
+The selected [original reference](../../../../../../worldkit/modules/ice/art/scene-reference.png) and
+[exact prompt](../../../../../../worldkit/modules/ice/art/scene-prompt.txt) establish pale overburden,
 compact blue planes, deep cobalt recesses and a dark mineral inclusion.
 Broad geometric fault shears and tapered ends break the existing masses; the
 Y0 foot stays fixed. The core has two broad cleavage faces. No fine noise or

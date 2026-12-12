@@ -92,6 +92,15 @@ try {
         // Free camera already hides the player, rivals and driving effects.
         // Pull back from the grid and turn into the circuit, rather than taking
         // the title camera's close-up of the starting ship.
+        if (id === 'glasswake') {
+          // Hold the second collapse over the receiving span. Its real
+          // separation clock is sampled from the displayed race distance.
+          track.scenarios.__calvingPreview = {
+            ...track.scenarios['calving-open'],
+            distance: track.jumps[1].takeoff + 116,
+          };
+          game.loadScenario('__calvingPreview');
+        }
         if (game.getSnapshot().mode !== 'fly') game.fly();
         const start = track.sample(0);
         const center = start.position.clone().set(0, 0, 0);
@@ -278,6 +287,11 @@ try {
           target.set(755, 99, 472);
           camera.fov = 51;
         }
+        if (id === 'glasswake') {
+          camera.position.set(478, 292, 674);
+          target.set(946, 278, 489);
+          camera.fov = 45;
+        }
         camera.lookAt(target);
         camera.updateProjectionMatrix();
         // Let ordinary world updates relocate sky/weather around the free
@@ -286,6 +300,12 @@ try {
           requestAnimationFrame(() => requestAnimationFrame(done)),
         );
         game.setSuspended(true);
+        if (
+          id === 'glasswake' &&
+          scene.getObjectByName('Glasswake / layered comet geology').userData
+            .calving.phase !== 'separating'
+        )
+          throw new Error('Glasswake preview missed the second shelf collapse');
         if (id === 'nacre') {
           // Stage the real encounter in this one frozen frame. Advance the
           // scenery clock from the trigger through its authored hero pose.

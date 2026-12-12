@@ -1215,12 +1215,12 @@
       "rights": "Project-authored route and composition; borrowed project-authored/generated Glasswake assets retain their original registered provenance.",
       "runtimeDependencies": ["three", "@dimforge/rapier3d-compat"],
       "borrowedAssets": [
-        "public/assets/levels/glasswake/glasswake-environment-v5.glb.gz",
-        "public/assets/levels/glasswake/ice-surface-v1.png",
-        "public/assets/levels/glasswake/aurora-sky-v1.png"
+        "../../worldkit/modules/ice/assets/glasswake-environment-v5.glb.gz",
+        "../../worldkit/modules/ice/assets/ice-surface-v1.png",
+        "../../worldkit/modules/ice/assets/aurora-sky-v1.png"
       ],
       "provenanceRecords": [
-        "assets/levels/glasswake/PROVENANCE.md",
+        "../../worldkit/modules/ice/art/PROVENANCE.md",
         "assets/levels/eliminator-glasswake/fault-massif-manifest.json",
         "assets/levels/eliminator-glasswake/glacier-sector/manifest.json"
       ]
@@ -1235,7 +1235,7 @@
       "provenanceRecord": "assets/levels/eliminator-glasswake/fault-massif-manifest.json",
       "provenanceRecords": [
         "assets/levels/eliminator-glasswake/README.md",
-        "assets/levels/glasswake/PROVENANCE.md"
+        "../../worldkit/modules/ice/art/PROVENANCE.md"
       ],
       "sourceAssets": [
         "assets/levels/eliminator-glasswake/build_fault_massif.py",
@@ -1255,7 +1255,7 @@
       "provenanceRecord": "assets/levels/eliminator-glasswake/glacier-sector/manifest.json",
       "provenanceRecords": [
         "assets/levels/eliminator-glasswake/glacier-sector/README.md",
-        "assets/levels/glasswake/PROVENANCE.md"
+        "../../worldkit/modules/ice/art/PROVENANCE.md"
       ],
       "sourceAssets": [
         "assets/levels/eliminator-glasswake/glacier-sector/build_glacier_sector.py",
@@ -1605,17 +1605,17 @@
     },
     {
       "id": "glasswake-comet",
-      "source": "assets/levels/glasswake/ and src/levels/glasswake/",
-      "creator": "VECTOR//NOVA project contributors and built-in imagegen",
-      "provenance": "Original Blender-authored glacial geometry, crystal roadway, procedural snow and shelf audio; generated original scene reference, aurora panorama and ice detail bitmap. Selected references, exact prompts, generators and editable Blender sources are retained.",
+      "source": "../../worldkit/modules/ice/art/ and src/levels/glasswake/",
+      "creator": "Worldkit and VECTOR//NOVA contributors and built-in imagegen",
+      "provenance": "Original Blender-authored ice kit, aurora panorama and glacier tile with editable sources and imagegen prompts in Worldkit. Seeded ice formations, crystal deck, blade fixtures, crack materials, procedural snow and splinters are package assets. The course composes the rim, satellite, vault and calving basin and supplies event motion and original synthesized audio.",
       "rights": "Project-authored/generated; no third-party reference artwork or meshes",
-      "runtimeDependencies": ["three"],
+      "runtimeDependencies": ["three", "@worldkit/environment"],
       "runtimeAssets": [
-        "public/assets/levels/glasswake/glasswake-environment-v5.glb.gz",
-        "public/assets/levels/glasswake/aurora-sky-v1.png",
-        "public/assets/levels/glasswake/ice-surface-v1.png"
+        "../../worldkit/modules/ice/assets/glasswake-environment-v5.glb.gz",
+        "../../worldkit/modules/ice/assets/aurora-sky-v1.png",
+        "../../worldkit/modules/ice/assets/ice-surface-v1.png"
       ],
-      "provenanceRecord": "assets/levels/glasswake/PROVENANCE.md"
+      "provenanceRecord": "../../worldkit/modules/ice/art/PROVENANCE.md"
     },
     {
       "id": "player-fleet-additions",

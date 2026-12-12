@@ -1,5 +1,4 @@
 import * as T from 'three';
-import { assetURL } from '../assets/url.js';
 import { appendShaderPatch, replaceShader } from '../renderer/shader-patch.js';
 import { editorBiome } from './biomes.js';
 
@@ -80,12 +79,10 @@ async function createFinish(
     };
   }
   if (kind === 'crystal') {
-    const { finishIceMaterial } =
-      await import('../levels/glasswake/environment/materials.js');
+    const { finishIceMaterial, glacierSurfaceURL } =
+      await import('@worldkit/environment/ice');
     if (!alive()) return null;
-    const texture = await new T.TextureLoader().loadAsync(
-      assetURL('assets/levels/glasswake/ice-surface-v1.png'),
-    );
+    const texture = await new T.TextureLoader().loadAsync(glacierSurfaceURL);
     if (!alive()) {
       texture.dispose();
       return null;

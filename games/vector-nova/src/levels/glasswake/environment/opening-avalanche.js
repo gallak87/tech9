@@ -11,13 +11,25 @@ export function openingFragmentPose(elapsed, fragment) {
     0,
     (elapsed ?? 0) - FIRST_SHELF_RULES.crackSeconds - delay,
   );
-  const progress = Math.min(1, age / (1.65 + fragment.strip * 0.14));
+  const spin = Math.sin(fragment.index * 4.3 + 1);
+  const progress = Math.min(
+    1,
+    age / (1.88 + fragment.strip * 0.092 + spin * 0.11),
+  );
   const fall = progress * progress;
   return {
     progress,
-    offset: new T.Vector3(-20 * progress, -210 * fall, -40 * progress),
+    offset: new T.Vector3(
+      (-24 + 6 * spin) * progress,
+      -210 * fall,
+      (-35 + 6 * spin) * progress,
+    ),
     quaternion: new T.Quaternion().setFromEuler(
-      new T.Euler(-0.32 * progress, 0, 0),
+      new T.Euler(
+        (-0.32 + spin * 0.29) * progress,
+        0.23 * spin * progress,
+        0.42 * Math.cos(fragment.index * 3.7) * progress,
+      ),
     ),
   };
 }
@@ -64,6 +76,35 @@ export function createOpeningAvalanche(parts, bounds) {
       ]),
     );
     const position = attributes.position.data;
+    // Flute the outer snow lip, keeping all coincident vertices together and
+    // the original six extrema fixed. The calved section exposes much denser
+    // compact blue ice under the pale, wind-deposited top.
+    for (let i = 0; i < position.length; i += 3) {
+      const x = position[i],
+        y = position[i + 1],
+        z = position[i + 2];
+      const wave =
+        Math.sin(0.13 * z + 0.057 * x) + 0.52 * Math.sin(0.31 * z - 0.39 * x);
+      const facing = T.MathUtils.smoothstep(x - 0.42 * z, 5, 72);
+      const rough =
+        facing * (wave + Math.tanh(Math.sin(z * 0.18 + x * 0.067) * 5));
+      position[i + 1] +=
+        rough *
+        1.84 *
+        T.MathUtils.smoothstep(
+          Math.min(y - bounds.min.y, bounds.max.y - y),
+          0,
+          7,
+        );
+      const snow = T.MathUtils.smoothstep(
+        attributes.normal.data[i + 1] * 0.78 + wave * 0.16,
+        -0.21,
+        0.42,
+      );
+      attributes.color.data[i] *= 0.24 + snow * 1.46;
+      attributes.color.data[i + 1] *= 0.54 + snow * 0.8;
+      attributes.color.data[i + 2] *= 0.82 + snow * 0.4;
+    }
     const membership = [],
       edges = new Map();
     for (
@@ -88,13 +129,31 @@ export function createOpeningAvalanche(parts, bounds) {
           kb = key(b);
         const edgeKey = [ka, kb].sort().join('|');
         if (!edges.has(edgeKey)) edges.set(edgeKey, []);
-        edges.get(edgeKey).push({ cell, a, b, ka, kb });
+        edges.get(edgeKey).push({ cell, a, b, ka, kb, vertex, corner: i });
       }
     }
     const cuts = fragments.map(() => []);
+    // The luminous cracks share the exact exterior faces that will split.
+    // Interpolate the distance to a cut from its opposing triangle corner.
+    const seam = new Float32Array(position.length).fill(1000);
     for (const edge of edges.values())
       if (edge.length === 2 && edge[0].cell !== edge[1].cell)
-        for (const side of edge) cuts[side.cell].push(side);
+        for (const side of edge) {
+          cuts[side.cell].push(side);
+          const { vertex, corner, a, b } = side;
+          // Only the exposed lip catches light. The rear cut crosses the
+          // underside's regular triangle grid, producing a false sawtooth.
+          if (a[0] < 0 || b[0] < 0) continue;
+          const start = new T.Vector3(...a);
+          const along = new T.Vector3(...b).sub(start).normalize();
+          for (let k = 0; k < 3; k++) {
+            const i = 3 * (vertex + ((corner + k) % 3));
+            const point = new T.Vector3().fromArray(position, i);
+            seam[i] = k < 2 ? 0 : point.sub(start).cross(along).length();
+            seam[i + 1] = 100 - position[i] + 0.35 * (position[i + 2] + 77);
+            seam[i + 2] = 0;
+          }
+        }
     const originalVertices = source.attributes.position.count;
     function append(point, normal, cell) {
       membership.push(cell);
@@ -105,7 +164,7 @@ export function createOpeningAvalanche(parts, bounds) {
             : name === 'normal'
               ? normal
               : name === 'color'
-                ? [0.28, 0.5, 0.66]
+                ? [0.08, 0.37, 0.61]
                 : name === 'iceRoughness'
                   ? [0.65]
                   : name === 'iceRole'
@@ -157,6 +216,9 @@ export function createOpeningAvalanche(parts, bounds) {
       }
     });
     const geometry = new T.BufferGeometry();
+    const stress = new Float32Array(attributes.position.data.length).fill(1000);
+    stress.set(seam);
+    geometry.setAttribute('stress', new T.BufferAttribute(stress, 3));
     for (const [name, a] of Object.entries(attributes))
       geometry.setAttribute(name, new T.Float32BufferAttribute(a.data, a.size));
     source.dispose();

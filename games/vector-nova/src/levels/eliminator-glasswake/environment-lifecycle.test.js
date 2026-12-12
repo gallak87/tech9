@@ -1,3 +1,4 @@
+import { iceKitURL } from '@worldkit/environment/ice';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
@@ -64,7 +65,7 @@ test('private ice owners dispose once and restore the borrowed road finish and b
   t.mock.method(T.TextureLoader.prototype, 'loadAsync', async () =>
     owned(new T.Texture()),
   );
-  mockLevelModelFetch(t);
+  mockLevelModelFetch(t, [iceKitURL]);
   const parse = GLTFLoader.prototype.parseAsync;
   t.mock.method(GLTFLoader.prototype, 'parseAsync', async function (...args) {
     const result = await parse.apply(this, args);

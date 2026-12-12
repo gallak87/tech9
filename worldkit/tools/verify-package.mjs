@@ -17,6 +17,7 @@ import {
   livingForestBarkURL,
   livingForestLeafURL,
 } from '../src/living-forest.js';
+import { iceKitURL, glacierSurfaceURL, auroraSkyURL } from '../src/ice.js';
 import { saplingForestURL } from '../src/living-forest-sapling.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -49,7 +50,9 @@ try {
   );
   for (const entry of Object.values(manifest.exports))
     assert.ok(paths.has(entry.slice(2)), entry);
+  const iceAssets = [iceKitURL, glacierSurfaceURL, auroraSkyURL];
   const urls = [
+    ...iceAssets,
     livingForestBarkURL,
     livingForestLeafURL,
     saplingForestURL,
@@ -67,6 +70,8 @@ try {
     'modules/pond-water/THREE-LICENSE.txt',
     'modules/pond-water/assets/LICENSE.md',
     'modules/weather/NOTICE.md',
+    'modules/ice/art/PROVENANCE.md',
+    'modules/ice/art/asset-manifest-v5.json',
     'modules/living-forest/assets/provenance.json',
     'modules/living-forest/art/sapling/README.md',
     'modules/living-forest/art/sapling/settings.json',
@@ -119,7 +124,8 @@ try {
     import * as ocean from '@worldkit/environment/ocean';
     import * as water from '@worldkit/environment/water';
     import * as weather from '@worldkit/environment/weather';
-    window.worldkitConsumer = { worldkit, forest, landscape, ocean, water, weather };
+    import * as ice from '@worldkit/environment/ice';
+    window.worldkitConsumer = { worldkit, forest, landscape, ocean, water, weather, ice };
   `,
   );
   const result = await build({
@@ -134,6 +140,13 @@ try {
     (item) => item.output,
   );
   const assets = outputs.filter((output) => output.type === 'asset');
+  for (const url of iceAssets) {
+    const bytes = await readFile(new URL(url));
+    assert.ok(
+      assets.some((asset) => bytes.equals(Buffer.from(asset.source))),
+      'Vite emitted ' + url,
+    );
+  }
   const javascript = outputs
     .filter((output) => output.type === 'chunk')
     .map((output) => output.code)

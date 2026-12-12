@@ -5,12 +5,11 @@ CPU geometry/export only; selected scene-reference.png remains art direction.
 import bpy, math, os, json
 from mathutils import Vector
 
-import sys
+import gzip
+from tempfile import TemporaryDirectory
 from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from level_models import export_glb
 ROOT=os.path.dirname(os.path.abspath(__file__))
-OUT=os.path.abspath(os.path.join(ROOT,'../../../public/assets/levels/glasswake'))
+OUT=os.path.abspath(os.path.join(ROOT,'../assets'))
 bpy.ops.wm.open_mainfile(filepath=os.path.join(ROOT,'glasswake-environment-v4.blend'))
 # Add actual cut depth to broad faces, following a common fault field rather than
 # independent jitter. Keep the gross envelope and attached support contacts.
@@ -71,8 +70,14 @@ for o in bpy.context.scene.objects:
 bpy.context.preferences.filepaths.save_version=0
 bpy.context.scene['asset_notes']='Coherent carved ice runnels and chipped seams; eroded inclusion. Earlier scenes retained.'
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT,'glasswake-environment-v5.blend'))
-export_glb(filepath=os.path.join(OUT,'glasswake-environment-v5.glb.gz'),export_format='GLB',export_yup=True,export_apply=True,export_animations=False,export_cameras=False,export_lights=False)
-manifest={'generator':'finish-environment-v5.py','base':'glasswake-environment-v4.blend','reference':'scene-reference.png','runtime':'/assets/levels/glasswake/glasswake-environment-v5.glb.gz','meshes':[]}
+target = Path(OUT) / 'glasswake-environment-v5.glb.gz'
+with TemporaryDirectory(dir=OUT) as temp:
+    raw = Path(temp) / target.stem
+    bpy.ops.export_scene.gltf(filepath=str(raw),export_format='GLB',export_yup=True,export_apply=True,export_animations=False,export_cameras=False,export_lights=False)
+    packed = Path(temp) / target.name
+    packed.write_bytes(gzip.compress(raw.read_bytes(), compresslevel=6, mtime=0))
+    packed.replace(target)
+manifest={'generator':'finish-environment-v5.py','base':'glasswake-environment-v4.blend','reference':'scene-reference.png','runtime':'../assets/glasswake-environment-v5.glb.gz','meshes':[]}
 m=bpy.data.materials['Blue compact ice planes']
 m.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value=(.30,.53,.66,1)
 for o in bpy.context.scene.objects:

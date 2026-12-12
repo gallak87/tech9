@@ -44,6 +44,36 @@ Upright +Y pine impostors use `{material: basicMaterial, snowMask, depth:0, wind
 
 Disable unneeded features with `features: {rain:false, snowfall:false, wetness:false, snow:false, wind:false, impacts:false, audio:false}`. Targets may be empty for precipitation-only scenes. Surface data is still needed for receiving surfaces and shelter; without a query, particles have no receiving surface and no impacts spawn.
 
+## Snow release
+
+`createSnowRelease` from `@worldkit/environment/weather` pairs billowing powder
+and tumbling ice in two instanced draws. Add `mesh` to a local +Y-up parent.
+The emitter runs once per pair with four deterministic samples in [0,1) and
+its index. Return a position in metres, velocity in metres per normalized
+flight and a delay in [0,1). The two drop distances control downward travel
+in metres, with seeded variation. `particleScale` scales particle sizes only.
+
+```js
+const spray = createSnowRelease({
+  count: 96,
+  particleScale: 0.1,
+  powderDrop: 14,
+  spallDrop: 23,
+  sampleEmitter: ([u, v, w, t]) => ({
+    position: [12 * (u - 0.5), v, 0],
+    velocity: [0, 0, 2 + w],
+    delay: t * 0.2,
+  }),
+});
+ledge.add(spray.mesh);
+spray.update(phase, lowQuality ? 36 : 96);
+```
+
+Supply absolute phase from 0 to 1 for seeking, pause and replay. The optional
+visible count selects a stable prefix of the allocation. Keep the spray clear
+of gameplay surfaces as there is no collision pass. Call `spray.dispose()` at
+teardown or include both draws in the parent's single disposal traversal.
+
 ## Anchored foliage wind
 
 `createFoliageWind({maxOffset: 2.4, response: 1})` is an opt-in response to an

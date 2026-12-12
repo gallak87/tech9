@@ -1,3 +1,10 @@
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import {
+  auroraSkyURL,
+  glacierSurfaceURL,
+  iceKitURL,
+} from '@worldkit/environment/ice';
 import { DEMO_REQUIREMENTS } from '../../src/progression/edition.js';
 import { COURSE_IDS } from '../../src/levels/access.js';
 import { EDITOR_BIOMES } from '../../src/editor/biomes.js';
@@ -38,6 +45,23 @@ export function editionPolicy(edition) {
         ? ['kestrel']
         : ['kestrel', 'shrike', 'bastion', 'needle'],
   });
+}
+// Vite emits imported Worldkit assets under hashed names outside the public
+// copy step. Check their bytes in the final inventory, including duplicates.
+export async function verifyIceAssets(files, edition) {
+  const expected = edition === 'full' ? 1 : 0;
+  for (const source of [iceKitURL, glacierSurfaceURL, auroraSkyURL]) {
+    const bytes = await readFile(new URL(source));
+    const digest = createHash('sha256').update(bytes).digest('hex');
+    const matches = files.filter(({ sha256 }) => sha256 === digest);
+    if (
+      matches.length !== expected ||
+      matches.some(({ path }) => !path.startsWith('dist/assets/'))
+    )
+      throw new Error(
+        `Expected ${expected} copies of ${source.split('/').at(-1)} under dist/assets/ in ${edition}, found ${matches.length} (${matches.map(({ path }) => path).join(', ')})`,
+      );
+  }
 }
 // Borrowed materials are individual files/directories, never complete worlds.
 const demoShared = [

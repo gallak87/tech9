@@ -1,0 +1,14 @@
+# Glacial ice
+
+Import from `@worldkit/environment/ice`. The package supplies the authored kit, repeatable glacier tile, aurora panorama, material finishes and a seeded builder for fractured outcrops. [Art provenance and rebuild chain](art/PROVENANCE.md) live beside the editable sources in the repository.
+
+- `iceKitURL` resolves to a gzip-compressed GLB. Decompress once before parsing if the response still has the gzip header. See the [mesh inventory](art/asset-manifest-v5.json) for names. Bake each primitive into the same coordinate system before batching.
+- Load `glacierSurfaceURL` as a repeating sRGB texture. `auroraSkyURL` is a separate sRGB equirectangular panorama. Consumers own texture loading, filtering, lighting and disposal.
+- `createGlacialIceMaterial(texture)` uses the glacier tile at metre scale on consolidated or generated geometry. It supports ordinary and instanced meshes. `consolidateIceParts(parts, material)` takes geometry/material pairs and returns the merged ice geometry and replacement parts, preserving separate hardware and lights. `packSnow(geometry, bounds)` optionally shades a consolidated crown in place before upload.
+- `createSeracs(seed)` returns a builder. Call `block(x, y, z, radiusX, height, radiusZ, leanX, style)` per closed formation, then `geometry()` to get one flat-shaded buffer. Use positive heights for `ice` (default) and `mineral`, negative for `pendant`. The builder's `random()` shares its seed. Coordinates are local metres, Y up.
+- `finishIceMaterial` and `finishCrystalPane` apply the kit's standard material and transparent pane treatments in place. Apply once per material.
+- `createAuroraMaterial(texture, {neutral, stormVeil})` exposes `clock` and `storm` uniforms for the host's sky clock and weather. `createIceFractureMaterial({overhead})` draws advancing cracks on a second pass over the same geometry. The host supplies its per-vertex `stress` vector and updates `crack` and `fade` from the release phase.
+- `createIceBlade()`, `createIceBlade(true)` and `createIceBladeSocket()` supply the beacon shell, inset and foot in a shared local frame.
+- `createCrystalDeckMaterials({neutral, detail})` builds the 30 m crystal deck palette, including rails, steel ties, blades and hardware. Call `finish(texture)` once when the repeating ice tile is ready. The host supplies `roadCoord` (station and signed lateral position in metres), pane UVs (distance to each cross seam) and `frostEdge` (distance to the edge in metres) for the frost layer. Keep the ribs at ±4.3 and ±10 m. Call `dispose()` on the palette when finished.
+
+Consumers dispose generated buffers, source geometry, materials and the borrowed textures. Games choose the layout, visibility, collision, fracture motion and timing. The [weather module](../weather/README.md) supplies snow release particles.

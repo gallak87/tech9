@@ -1,3 +1,4 @@
+import { iceKitURL } from '@worldkit/environment/ice';
 import { readModelFile } from './level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,12 +11,7 @@ import { createGlasswakeEnvironment } from '../src/levels/glasswake/environment/
 test('every production shoe straddles an actual static geological triangle, including inverted/ascent/Return anchors', async () => {
   const track = createGlasswakeTrack(),
     road = buildGlasswakeRoad(track);
-  const bytes = await readModelFile(
-    new URL(
-      '../public/assets/levels/glasswake/glasswake-environment-v5.glb.gz',
-      import.meta.url,
-    ),
-  );
+  const bytes = await readModelFile(new URL(iceKitURL));
   const env = createGlasswakeEnvironment({
     track,
     road,

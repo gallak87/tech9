@@ -1,9 +1,10 @@
+import { iceKitURL } from '@worldkit/environment/ice';
 import { readModelFile } from '../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { consolidateIceParts } from '../glasswake/environment/consolidate.js';
+import { consolidateIceParts } from '@worldkit/environment/ice';
 import { createGlasswakeEliminatorTrack } from './track/model.js';
 import {
   createGlasswakePlacementPlan,
@@ -13,23 +14,25 @@ import { createFractureSpatialIce } from './spatial-ice.js';
 
 test('spatial ice retains actual source geometry, fitted arch data and every matrix with independent ownership', async () => {
   const scenes = await Promise.all(
-    [
-      'glasswake/glasswake-environment-v5.glb.gz',
-      'eliminator-glasswake/fault-massif.glb.gz',
-    ].map(async (file) => {
-      const bytes = await readModelFile(
-        new URL(`../../../public/assets/levels/${file}`, import.meta.url),
-      );
-      return (
-        await new GLTFLoader().parseAsync(
-          bytes.buffer.slice(
-            bytes.byteOffset,
-            bytes.byteOffset + bytes.byteLength,
+    [iceKitURL, 'eliminator-glasswake/fault-massif.glb.gz'].map(
+      async (file) => {
+        const bytes = await readModelFile(
+          new URL(
+            file,
+            new URL('../../../public/assets/levels/', import.meta.url),
           ),
-          '',
-        )
-      ).scene;
-    }),
+        );
+        return (
+          await new GLTFLoader().parseAsync(
+            bytes.buffer.slice(
+              bytes.byteOffset,
+              bytes.byteOffset + bytes.byteLength,
+            ),
+            '',
+          )
+        ).scene;
+      },
+    ),
   );
   const geometries = new Set(),
     materials = new Set();

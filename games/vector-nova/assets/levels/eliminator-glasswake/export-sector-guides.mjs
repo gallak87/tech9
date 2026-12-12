@@ -28,11 +28,11 @@ const sourceFiles = [
   'src/events/eliminator-road.js',
   'src/levels/eliminator-glasswake/scenery.js',
   'src/levels/eliminator-glasswake/massif.js',
-  'public/assets/levels/glasswake/glasswake-environment-v5.glb.gz',
+  '../../worldkit/modules/ice/assets/glasswake-environment-v5.glb.gz',
   'public/assets/levels/eliminator-glasswake/fault-massif.glb.gz',
   'assets/levels/eliminator-glasswake/authoring-views.json',
-  'assets/levels/glasswake/scene-reference.png',
-  'assets/levels/glasswake/scene-prompt.txt',
+  '../../worldkit/modules/ice/art/scene-reference.png',
+  '../../worldkit/modules/ice/art/scene-prompt.txt',
   'assets/levels/eliminator-glasswake/export-sector-guides.mjs',
 ];
 const inputs = await Promise.all(

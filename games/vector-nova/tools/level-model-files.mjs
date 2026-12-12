@@ -7,8 +7,10 @@ export async function readModelFile(path) {
   return String(path).endsWith('.gz') ? gunzipSync(bytes) : bytes;
 }
 
-export function mockLevelModelFetch(t) {
+export function mockLevelModelFetch(t, packageURLs = []) {
   t.mock.method(globalThis, 'fetch', async (url) => {
+    if (packageURLs.includes(url))
+      return new Response(await readFile(new URL(url)));
     const path = new URL(url, 'https://fixtures.invalid').pathname;
     assert.match(
       path,

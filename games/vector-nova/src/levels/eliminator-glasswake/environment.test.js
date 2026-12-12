@@ -1,3 +1,4 @@
+import { iceKitURL } from '@worldkit/environment/ice';
 import { readModelFile } from '../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,20 +13,25 @@ import {
 
 test('Fracture geology is founded and clears the complete supported racing/camera corridor', async () => {
   const scenes = await Promise.all(
-    [
-      'glasswake/glasswake-environment-v5.glb.gz',
-      'eliminator-glasswake/fault-massif.glb.gz',
-    ].map(async (file) => {
-      const data = await readModelFile(
-        new URL(`../../../public/assets/levels/${file}`, import.meta.url),
-      );
-      return (
-        await new GLTFLoader().parseAsync(
-          data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength),
-          '',
-        )
-      ).scene;
-    }),
+    [iceKitURL, 'eliminator-glasswake/fault-massif.glb.gz'].map(
+      async (file) => {
+        const data = await readModelFile(
+          new URL(
+            file,
+            new URL('../../../public/assets/levels/', import.meta.url),
+          ),
+        );
+        return (
+          await new GLTFLoader().parseAsync(
+            data.buffer.slice(
+              data.byteOffset,
+              data.byteOffset + data.byteLength,
+            ),
+            '',
+          )
+        ).scene;
+      },
+    ),
   );
   const resources = new Set();
   try {

@@ -5,7 +5,7 @@ import {
 import {
   finishCrystalPane,
   finishIceMaterial,
-} from '../glasswake/environment/materials.js';
+} from '@worldkit/environment/ice';
 
 /** Broad mineral roles follow the existing formed planes: colder compact
  * faces and lower strata, restrained frost crowns, cobalt in the real voids.

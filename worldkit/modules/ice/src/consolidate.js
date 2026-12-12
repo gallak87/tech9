@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-/** Material-split glTF primitives are baked into vertex colour/response within
+/** Material-split glTF primitives are baked into vertex colour and response within
  * each template. Geometry, normals, bounds and special emissive/metal parts stay
  * intact; each spatial batch draws its opaque ice once rather than per colour.
  */
@@ -48,8 +48,7 @@ export function consolidateIceParts(parts, material) {
   if (!ice.length) return { parts: other, geometry: null };
   const geometry = mergeGeometries(ice, false);
   for (const g of ice) g.dispose();
-  if (!geometry)
-    throw new Error('Glasswake ice primitive consolidation failed');
+  if (!geometry) throw new Error('Glacial ice primitive consolidation failed');
   geometry.computeBoundingBox();
   return { parts: [{ geometry, material }, ...other], geometry };
 }

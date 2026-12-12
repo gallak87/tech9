@@ -1,3 +1,4 @@
+import { auroraSkyURL } from '@worldkit/environment/ice';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stat } from 'node:fs/promises';
@@ -23,12 +24,19 @@ test('all17 backdrops use existing registered assets, follow arbitrary cameras a
       {
         preview: true,
         loadTexture: async (url) => {
-          assert.match(url, /^\/assets\/levels\//);
+          if (biome.id === 'glasswake') assert.equal(url, auroraSkyURL);
+          else assert.match(url, /^\/assets\/levels\//);
           if (!verified.has(url)) {
             assert(
               (
                 await stat(
-                  resolve(import.meta.dirname, '../../public', url.slice(1)),
+                  url === auroraSkyURL
+                    ? new URL(url)
+                    : resolve(
+                        import.meta.dirname,
+                        '../../public',
+                        url.slice(1),
+                      ),
                 )
               ).isFile(),
               url,

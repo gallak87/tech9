@@ -3,8 +3,12 @@ import { loadLevelModel } from '../../assets/level-model.js';
 import { assetURL } from '../../assets/url.js';
 import { createLifetime } from '../../core/lifecycle.js';
 import { sweepGeometry, boxProfile } from '../../track/geometry.js';
-import { finishIceMaterial } from '../glasswake/environment/materials.js';
-import { consolidateIceParts } from '../glasswake/environment/consolidate.js';
+import {
+  glacierSurfaceURL,
+  iceKitURL,
+  consolidateIceParts,
+  finishIceMaterial,
+} from '@worldkit/environment/ice';
 import {
   createGlasswakePlacementPlan,
   createGlasswakeArchGeometry,
@@ -40,12 +44,8 @@ export async function createGlasswakeEliminatorEnvironment({
   }
   try {
     const loaded = await Promise.allSettled([
-      loadLevelModel(
-        assetURL('assets/levels/glasswake/glasswake-environment-v5.glb.gz'),
-      ),
-      new T.TextureLoader().loadAsync(
-        assetURL('assets/levels/glasswake/ice-surface-v1.png'),
-      ),
+      loadLevelModel(iceKitURL),
+      new T.TextureLoader().loadAsync(glacierSurfaceURL),
       loadLevelModel(
         assetURL('assets/levels/eliminator-glasswake/fault-massif.glb.gz'),
       ),
@@ -249,7 +249,7 @@ export async function createGlasswakeEliminatorEnvironment({
     group.add(sills);
     group.userData.fracture = {
       assets: [
-        'assets/levels/glasswake/glasswake-environment-v5.glb.gz',
+        iceKitURL,
         'assets/levels/eliminator-glasswake/fault-massif.glb.gz',
         'assets/levels/eliminator-glasswake/glacier-sector.glb.gz',
       ],

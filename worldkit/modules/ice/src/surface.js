@@ -1,4 +1,4 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
+import { replaceShader } from './shader.js';
 /** The selected generated ice image supplies colour, fracture and pore detail.
  * Triplanar metre coordinates require no UV unwrap; derivative relief and
  * luminance-driven roughness are artistic proxies, not scanned PBR measurements.

@@ -1,3 +1,4 @@
+import { iceKitURL } from '@worldkit/environment/ice';
 import { readModelFile } from '../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +9,7 @@ import { createGlasswakePlacementPlan, COMET_FLOOR } from './scenery.js';
 
 async function load(file) {
   const data = await readModelFile(
-    new URL(`../../../public/assets/levels/${file}`, import.meta.url),
+    new URL(file, new URL('../../../public/assets/levels/', import.meta.url)),
   );
   return (
     await new GLTFLoader().parseAsync(
@@ -37,7 +38,7 @@ function inside(group, point) {
 
 test('the replacement crown sector preserves native placement, exact route clearance and founded exported feet', async () => {
   const scenes = await Promise.all([
-    load('glasswake/glasswake-environment-v5.glb.gz'),
+    load(iceKitURL),
     load('eliminator-glasswake/fault-massif.glb.gz'),
     load('eliminator-glasswake/glacier-sector.glb.gz'),
   ]);

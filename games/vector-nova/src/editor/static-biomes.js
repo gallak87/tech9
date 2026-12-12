@@ -1,3 +1,4 @@
+import { glacierSurfaceURL } from '@worldkit/environment/ice';
 import { assetURL } from '../assets/url.js';
 import zephyrAssets from './kits/zephyr-assets.json' with { type: 'json' };
 import glasswakeAssets from './kits/glasswake-assets.json' with { type: 'json' };
@@ -94,7 +95,7 @@ const descriptors = Object.freeze({
     limit: 120,
     // A generated circuit around the origin can share batches across both banks.
     tileOffset: 2048,
-    textures: { ice: assetURL('assets/levels/glasswake/ice-surface-v1.png') },
+    textures: { ice: glacierSurfaceURL },
     finishMaterial: finishGlasswakeProp,
     exteriorRelief: glasswakeHorizon,
     finishTerrain: finishGlasswakeTerrain,

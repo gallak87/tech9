@@ -22,3 +22,7 @@ The follow-up completed eight independent rounds covering the wet causeway, reef
 ## Original October 2026 assignment
 
 The original two passes used up to ten broad review rounds and six detail rounds. That assignment is complete. For a new request use the current [art-pass skill](../../.agents/skills/art-pass/SKILL.md) and the user's brief.
+
+## December 2026 Glasswake Comet revision
+
+Completed eight independent review rounds across both collapses, the crystal deck and the comet rim. The [shared ice kit](../../../../worldkit/modules/ice/README.md) retains the original study and editable sources. The [current score](../ART_SCORES.json) covers the full course on High. Player review remains open.

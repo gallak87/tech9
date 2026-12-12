@@ -1,53 +1,48 @@
-import * as T from 'three';
-/** Absolute, bounded powder released by the authored shelf separation. Its
- * resources belong to the parent environment's single disposal traversal.
- */
+import { createSnowRelease } from '@worldkit/environment/weather';
+
+// Fit the release to the arch and to the advancing split in the wide wall.
+// Keep the first spray on the inside of the eave, clear of the racing line.
+function arch([x, y, z, w]) {
+  return {
+    position: [
+      84 - w * 151,
+      55 + 40 * Math.sin(0.34 + w * 2.8) + 22 * (x - 0.5),
+      (z - 0.5) * 143,
+    ],
+    velocity: [-15, 0, -36 - y * 15],
+    delay: 0.26 * w + x * 0.25,
+  };
+}
+
+function wall([x, y, z, w]) {
+  return {
+    position: [-48, 68 + w * 131 + 22 * (x - 0.5), (z - 0.5) * 409],
+    velocity: [-26 - w * 38, 0, (y - 0.5) * 49],
+    delay: 0.36 * Math.abs(z - 0.41) + x * 0.25,
+  };
+}
+
 export function createCalvingPowder({
   count = 160,
   lowCount = 70,
   opening = false,
 } = {}) {
-  const base = new T.PlaneGeometry(1, 1),
-    geometry = new T.InstancedBufferGeometry();
-  geometry.index = base.index.clone();
-  geometry.setAttribute('position', base.attributes.position.clone());
-  geometry.setAttribute('uv', base.attributes.uv.clone());
-  base.dispose();
-  const seeds = new Float32Array(count * 4);
-  for (let i = 0; i < seeds.length; i++)
-    seeds[i] = (((Math.sin(i * 42.31 + 7.7) * 43758.5453) % 1) + 1) % 1;
-  geometry.setAttribute('powderSeed', new T.InstancedBufferAttribute(seeds, 4));
-  geometry.instanceCount = count;
-  const origin = opening
-    ? 'vec3(94.-powderSeed.w*150.-t*20.,74.-t*t*(180.+powderSeed.y*65.),(powderSeed.z-.5)*158.-t*(40.+powderSeed.x*10.))'
-    : 'vec3(-72.-t*(27.+powderSeed.x*65.),140.-t*t*(200.+powderSeed.y*90.),(powderSeed.z-.5)*415.)';
-  const material = new T.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: { separation: { value: 0 }, opacity: { value: 0 } },
-    vertexShader: `
-    attribute vec4 powderSeed;uniform float separation;varying vec2 powderUv;varying float released;
-    void main(){float t=max(0.,separation-powderSeed.w*${opening ? '.28' : '.13'});released=smoothstep(0.,.025,t);
-      vec3 p=${origin};
-      vec4 mv=modelViewMatrix*vec4(p,1.);mv.xy+=position.xy*(5.+powderSeed.y*11.)*(.6+t);
-      gl_Position=projectionMatrix*mv;powderUv=uv;
-    }`,
-    fragmentShader: `uniform float opacity;varying vec2 powderUv;varying float released;void main(){float cloud=1.-smoothstep(.05,.5,length(powderUv-.5));gl_FragColor=vec4(.69,.83,.92,cloud*cloud*opacity*released);
-#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
+  const { mesh, splinters, update } = createSnowRelease({
+    count,
+    sampleEmitter: opening ? arch : wall,
+    powderDrop: opening ? 184 : 284,
+    spallDrop: opening ? 258 : 364,
   });
-  const mesh = new T.Mesh(geometry, material);
   mesh.name = 'Glasswake / calving ice powder';
-  mesh.frustumCulled = false;
   mesh.renderOrder = 2;
   mesh.userData.aoExclude = true;
+  splinters.name = 'Glasswake / calving ice splinters';
+  splinters.userData.aoExclude = true;
+  // Both draws are owned by the environment's single disposal traversal.
   return {
     mesh,
     update(event, settings = {}) {
-      material.uniforms.separation.value = event.separation;
-      material.uniforms.opacity.value =
-        Math.sin(event.separation * Math.PI) * 0.24;
-      geometry.instanceCount = settings.quality === 'low' ? lowCount : count;
-      mesh.visible = event.separation > 0.015 && event.separation < 0.995;
+      update(event.separation, settings.quality === 'low' ? lowCount : count);
     },
   };
 }

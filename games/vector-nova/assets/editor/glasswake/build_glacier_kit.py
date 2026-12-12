@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from os.path import relpath
 import struct
 
 import bmesh
@@ -24,7 +25,7 @@ SOURCE = Path(__file__).resolve().parent
 GAME = SOURCE.parents[2]
 BLEND = SOURCE / 'glacier-kit.blend'
 OUTPUT = GAME / 'public/assets/editor/glasswake/glacier-kit.glb'
-CANONICAL = GAME / 'public/assets/levels/glasswake/glasswake-environment-v5.glb.gz'
+CANONICAL = GAME / '../../worldkit/modules/ice/assets/glasswake-environment-v5.glb.gz'
 
 PALE, BLUE, DEEP, FROST, FRESH = (
     'Pale fractured wind-polished ice',
@@ -261,10 +262,10 @@ def main():
     manifest = {
         'version': 1,
         'blender': bpy.app.version_string,
-        'concept': 'assets/levels/glasswake/scene-reference.png',
-        'materialSource': str(CANONICAL.relative_to(GAME)),
+        'concept': '../../worldkit/modules/ice/art/scene-reference.png',
+        'materialSource': Path(relpath(CANONICAL, GAME)).as_posix(),
         'assets': models,
-        'sha256': {str(path.relative_to(GAME)): sha(path) for path in paths},
+        'sha256': {Path(relpath(path, GAME)).as_posix(): sha(path) for path in paths},
     }
     (SOURCE / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
 

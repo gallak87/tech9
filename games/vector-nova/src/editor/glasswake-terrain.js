@@ -1,4 +1,4 @@
-import { finishIceMaterial } from '../levels/glasswake/environment/materials.js';
+import { finishIceMaterial } from '@worldkit/environment/ice';
 import { appendShaderPatch, replaceShader } from '../renderer/shader-patch.js';
 
 export function finishGlasswakeTerrain({ soil }, { ice }) {

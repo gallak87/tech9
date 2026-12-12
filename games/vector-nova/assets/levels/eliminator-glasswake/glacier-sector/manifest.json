@@ -4,7 +4,7 @@
   "stage": "Retained crown-only layered glacier sector with broad fault planes and an embedded cleaved mineral",
   "source": {
     "file": "assets/levels/eliminator-glasswake/glacier-sector/build_glacier_sector.py",
-    "sha256": "d6eed26fc4dd9fd15b2f0a589c2bcfa193dc1ce4fd1ae76b5a99f378645c43b8"
+    "sha256": "124479e7986d5c0d679849d996634a5d6a82edbf1e7ab22214a89d254e524c75"
   },
   "blend": {
     "file": "assets/levels/eliminator-glasswake/glacier-sector/glacier-sector.blend",
@@ -41,7 +41,7 @@
         "sha256": "56cd338ec8a1e8970274a5a13179e9ebbed229f28dc35f8cfe0c9d86ce54a0de"
       },
       {
-        "file": "public/assets/levels/glasswake/glasswake-environment-v5.glb.gz",
+        "file": "../../worldkit/modules/ice/assets/glasswake-environment-v5.glb.gz",
         "sha256": "ff50021b700c76ef62d65ee65f519197b11d562c387d1d20387ffeedf18e6256"
       },
       {
@@ -50,19 +50,19 @@
       },
       {
         "file": "assets/levels/eliminator-glasswake/authoring-views.json",
-        "sha256": "1db5f10bd6c8d17fb503225009ec1970f55bb7f4426344aa1ee0dc9d0981265b"
+        "sha256": "1b628b9fe364797ad9792bc648053b938db731aad08cb97be9d962a643a0b74e"
       },
       {
-        "file": "assets/levels/glasswake/scene-reference.png",
+        "file": "../../worldkit/modules/ice/art/scene-reference.png",
         "sha256": "053c638d5f7798dfe80f5b0234a0c8656de19fde9bd0769a782e01375df97ca8"
       },
       {
-        "file": "assets/levels/glasswake/scene-prompt.txt",
+        "file": "../../worldkit/modules/ice/art/scene-prompt.txt",
         "sha256": "1b9b40b11ae85cbbe1d8bc4014cd13e46f920d4585166d9fe95da5137172d2a9"
       },
       {
         "file": "assets/levels/eliminator-glasswake/export-sector-guides.mjs",
-        "sha256": "5ac2b2f2b66d6a752845b242e0a8907025fe93f65eafbf652a752cff8b6387ec"
+        "sha256": "c6a71fd3ebe8a7db8457cf60a56d598b3668070a57bba3f3e4cd9f40e320c315"
       }
     ],
     "runtimeDependency": false
@@ -114,7 +114,7 @@
     "editorMeshesExported": 0
   },
   "derivation": {
-    "canonicalAsset": "public/assets/levels/glasswake/glasswake-environment-v5.glb.gz",
+    "canonicalAsset": "../../worldkit/modules/ice/assets/glasswake-environment-v5.glb.gz",
     "canonicalAssetSha256": "ff50021b700c76ef62d65ee65f519197b11d562c387d1d20387ffeedf18e6256",
     "root": "dark_inclusion",
     "selectedMaterial": "Trapped meteoric inclusion",
@@ -124,9 +124,9 @@
     "purpose": "Project-owned broad mineral core deeply encased in original new geological body"
   },
   "reference": {
-    "file": "assets/levels/glasswake/scene-reference.png",
+    "file": "../../worldkit/modules/ice/art/scene-reference.png",
     "sha256": "053c638d5f7798dfe80f5b0234a0c8656de19fde9bd0769a782e01375df97ca8",
-    "prompt": "assets/levels/glasswake/scene-prompt.txt",
+    "prompt": "../../worldkit/modules/ice/art/scene-prompt.txt",
     "promptSha256": "1b9b40b11ae85cbbe1d8bc4014cd13e46f920d4585166d9fe95da5137172d2a9"
   },
   "rights": "Original project-authored editable shear masses and galleries; intentional registered derivation of the project-owned canonical mineral core. No third-party art, textures, light or motion assets."

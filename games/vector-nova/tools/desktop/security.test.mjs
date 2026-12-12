@@ -1,8 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import { editionPolicy, includePublic, forbiddenModules } from './policy.mjs';
+import {
+  auroraSkyURL,
+  glacierSurfaceURL,
+  iceKitURL,
+} from '@worldkit/environment/ice';
+import {
+  editionPolicy,
+  includePublic,
+  forbiddenModules,
+  verifyIceAssets,
+} from './policy.mjs';
 import { menuIntent } from '../../src/input/menu-gamepad.js';
 const { resourcePath, forbiddenArguments, trustedSender, CSP } = createRequire(
   import.meta.url,
@@ -100,6 +112,39 @@ test('the full policy includes all nine sequential mode courses and their runtim
     false,
   );
 });
+test('Worldkit ice is emitted once in full and absent in demo regardless of filename', async () => {
+  const files = await Promise.all(
+    [iceKitURL, glacierSurfaceURL, auroraSkyURL].map(async (url, i) => ({
+      path: `dist/assets/hashed-${i}`,
+      sha256: createHash('sha256')
+        .update(await readFile(new URL(url)))
+        .digest('hex'),
+    })),
+  );
+  await verifyIceAssets(files, 'full');
+  await verifyIceAssets([], 'demo');
+  await assert.rejects(
+    verifyIceAssets(
+      [{ ...files[0], path: 'notices/copy' }, ...files.slice(1)],
+      'full',
+    ),
+    /Expected 1/,
+  );
+  for (const file of files) {
+    await assert.rejects(verifyIceAssets([file], 'demo'), /Expected 0/);
+    await assert.rejects(
+      verifyIceAssets(
+        files.filter((f) => f !== file),
+        'full',
+      ),
+      /Expected 1/,
+    );
+    await assert.rejects(
+      verifyIceAssets([...files, file], 'full'),
+      /Expected 1/,
+    );
+  }
+});
 test('mode courses retain their borrowed canonical biome exports without pulling the worlds into the demo', () => {
   for (const path of [
     'assets/levels/launchworks/arrival-beacon.glb.gz',
@@ -108,7 +153,6 @@ test('mode courses retain their borrowed canonical biome exports without pulling
     'assets/levels/zephyr/zephyr-limestone-v1.png',
     'assets/levels/oriel/oriel-civic-kit.glb.gz',
     'assets/levels/ravel/anchor-fleet.glb.gz',
-    'assets/levels/glasswake/glasswake-environment-v5.glb.gz',
     'assets/levels/saffron/leviathan-kit.glb.gz',
     'assets/levels/nomad/carrier-kit.glb.gz',
     'assets/levels/colossus/colossus-sky-v1.png',
@@ -347,8 +391,7 @@ test('local asset streaming supports music ranges and confines the decoder eval 
 });
 
 test('full desktop staging preserves registered Worldkit provenance byte-for-byte while demo omits it', async () => {
-  const { mkdtemp, readFile, readdir, rm, stat } =
-    await import('node:fs/promises');
+  const { mkdtemp, readdir, rm, stat } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { fileURLToPath, pathToFileURL } = await import('node:url');

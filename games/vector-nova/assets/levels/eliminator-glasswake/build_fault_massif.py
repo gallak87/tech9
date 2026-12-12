@@ -11,6 +11,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+from os.path import relpath
 import struct
 
 import bmesh
@@ -27,7 +28,7 @@ GAME = ASSET.parents[2]
 OUT = GAME / 'public/assets/levels/eliminator-glasswake/fault-massif.glb.gz'
 BLEND = ASSET / 'fault-massif.blend'
 MANIFEST = ASSET / 'fault-massif-manifest.json'
-CANONICAL = GAME / 'public/assets/levels/glasswake/glasswake-environment-v5.glb.gz'
+CANONICAL = GAME / '../../worldkit/modules/ice/assets/glasswake-environment-v5.glb.gz'
 ROLE_NAMES = [
     'Pale fractured wind-polished ice',
     'Blue compact ice planes',
@@ -365,16 +366,16 @@ manifest = {
     'rights': 'Original editable project geometry and canonical project-owned scalar ice recipes. Project-owned generated scene reference guides form only. No third-party assets or embedded textures.',
     'coordinates': 'metres; +Y up; +X outboard; +Z along shore; identity root; founded closed foot Y=0',
     'root': 'fracture_massif',
-    'source': {'file': str(Path(__file__).relative_to(GAME)), 'sha256': sha(Path(__file__))},
+    'source': {'file': Path(__file__).resolve().relative_to(GAME).as_posix(), 'sha256': sha(Path(__file__))},
     'blend': {'file': str(BLEND.relative_to(GAME)), 'sha256': sha(BLEND)},
     'runtimeAsset': {'file': str(OUT.relative_to(GAME)), 'sha256': sha(OUT), 'bytes': OUT.stat().st_size},
     'reference': {
-        'file': 'assets/levels/glasswake/scene-reference.png',
-        'sha256': sha(GAME / 'assets/levels/glasswake/scene-reference.png'),
-        'prompt': 'assets/levels/glasswake/scene-prompt.txt',
-        'promptSha256': sha(GAME / 'assets/levels/glasswake/scene-prompt.txt'),
+        'file': '../../worldkit/modules/ice/art/scene-reference.png',
+        'sha256': sha(GAME / '../../worldkit/modules/ice/art/scene-reference.png'),
+        'prompt': '../../worldkit/modules/ice/art/scene-prompt.txt',
+        'promptSha256': sha(GAME / '../../worldkit/modules/ice/art/scene-prompt.txt'),
     },
-    'canonicalMaterialSource': {'file': str(CANONICAL.relative_to(GAME)), 'sha256': sha(CANONICAL)},
+    'canonicalMaterialSource': {'file': Path(relpath(CANONICAL, GAME)).as_posix(), 'sha256': sha(CANONICAL)},
     'geometry': {
         'triangles': triangles, 'vertices': len(evaluated.vertices),
         'bounds': {'min': [min(point[k] for point in points) for k in range(3)],

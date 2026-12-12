@@ -1,4 +1,3 @@
-import { assetURL } from '../../../assets/url.js';
 import { groundGlasswakeSupports } from './grounding.js';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -9,39 +8,30 @@ import {
 } from '../../../track/geometry.js';
 import { framePoint } from '../../../track/frames.js';
 import {
-  finishIceMaterial,
-  finishCrystalPane,
-} from '../environment/materials.js';
+  glacierSurfaceURL,
+  createCrystalDeckMaterials,
+  createIceBlade,
+  createIceBladeSocket,
+} from '@worldkit/environment/ice';
 
-function bladeGeometry(inset = false) {
-  const shape = new THREE.Shape();
-  if (inset) {
-    shape.moveTo(-1.32, 0.6);
-    shape.lineTo(1.35, 0.6);
-    shape.lineTo(0.73, 7.2);
-    shape.lineTo(-0.3, 9.15);
-    shape.lineTo(-0.58, 6.25);
-  } else {
-    shape.moveTo(-1.8, 0);
-    shape.lineTo(1.8, 0);
-    shape.lineTo(1.1, 7.6);
-    shape.lineTo(-0.18, 10.2);
-    shape.lineTo(-1, 6.5);
+// The running triangles already carry the real station and lateral offset.
+// Keep both distances to the cross joints in metres, including the shorter
+// panes beside frost zones, the end of the lap and the two broken spans.
+function setJointDistances(geometry, start, end, zone) {
+  const { roadCoord, uv } = geometry.attributes;
+  const edge = zone && new Float32Array(uv.count);
+  for (let i = 0; i < uv.count; i++) {
+    const d = roadCoord.getX(i);
+    uv.setXY(i, d - start, end - d);
+    if (zone) {
+      edge[i] =
+        zone.lateralMin < -zone.lateralMax
+          ? zone.lateralMax - roadCoord.getY(i)
+          : roadCoord.getY(i) - zone.lateralMin;
+    }
   }
-  shape.closePath();
-  const geometry = inset
-    ? new THREE.ShapeGeometry(shape)
-    : new THREE.ExtrudeGeometry(shape, {
-        depth: 0.85,
-        bevelEnabled: true,
-        bevelThickness: 0.065,
-        bevelSize: 0.07,
-        bevelSegments: 1,
-        curveSegments: 1,
-      });
-  geometry.rotateY(Math.PI / 2);
-  geometry.translate(inset ? 0.53 : -0.425, 0, 0);
-  return geometry;
+  if (edge)
+    geometry.setAttribute('frostEdge', new THREE.BufferAttribute(edge, 1));
 }
 
 export function buildGlasswakeRoad(
@@ -53,88 +43,27 @@ export function buildGlasswakeRoad(
     ? 'Glasswake / neutral route and authored fracture gaps'
     : 'Glasswake / ribbed crystal raceway';
   const geometries = new Set();
-  const materials = new Set();
-  const material = (parameters, physical = false) => {
-    const result = new (
-      physical ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial
-    )(parameters);
-    materials.add(result);
-    return result;
-  };
-  const crystalHigh = material(
-    {
-      color: 0xa5c8dc,
-      roughness: 0.24,
-      metalness: 0.04,
-      specularIntensity: 0.65,
-      transparent: true,
-      opacity: 0.43,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      // Alpha preserves the canyon/ribs without a scene transmission pass.
-      ior: 1.31,
-      emissive: 0x16354b,
-      emissiveIntensity: 0.3,
-    },
-    true,
-  );
-  const crystalLow = material({
-    color: 0x9dc2d8,
-    roughness: 0.24,
-    metalness: 0.12,
-    transparent: true,
-    opacity: 0.5,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    emissive: 0x16354b,
-    emissiveIntensity: 0.3,
+  const deck = createCrystalDeckMaterials({
+    neutral: shape,
+    detail: !collisionOnly,
   });
-  const neutral = material({
-    color: 0x829399,
-    roughness: 0.85,
-    side: THREE.DoubleSide,
-  });
-  const frost = material({
-    color: shape ? 0xc3c7c6 : 0xb8d6e2,
-    roughness: 0.92,
-    metalness: 0.02,
-    side: THREE.DoubleSide,
-  });
-  const cobalt = material({
-    color: shape ? 0x596669 : 0x436a87,
-    roughness: 0.48,
-    metalness: 0.25,
-  });
-  const deep = material({
-    color: shape ? 0x434b50 : 0x102d58,
-    roughness: 0.46,
-    metalness: 0.3,
-  });
-  const edge = material({
-    color: shape ? 0xd3d9d7 : 0xcce9ed,
-    roughness: 0.38,
-    metalness: 0.12,
-    emissive: shape ? 0x000000 : 0x225e75,
-    emissiveIntensity: 0.17,
-    side: THREE.DoubleSide,
-  });
-  const glow = material({
-    color: 0xa4e2ed,
-    roughness: 0.44,
-    emissive: 0x4599b5,
-    emissiveIntensity: 0.45,
-  });
-  const warm = material({
-    color: 0xffd6a0,
-    roughness: 0.56,
-    emissive: 0xc18a3c,
-    emissiveIntensity: 0.36,
-  });
-  const strut = material({
-    color: shape ? 0x8b979c : 0x5e8eae,
-    roughness: 0.33,
-    metalness: 0.22,
-  });
+  const {
+    crystalHigh,
+    crystalLow,
+    neutral,
+    frost,
+    cobalt,
+    ties,
+    deep,
+    edge,
+    glow,
+    warm,
+    strut,
+    plinth,
+    blades,
+    sockets,
+    diaphragm,
+  } = deck;
   const add = (name, geometry, mat, data = {}) => {
     geometries.add(geometry);
     const mesh = new THREE.Mesh(geometry, mat);
@@ -194,7 +123,7 @@ export function buildGlasswakeRoad(
       for (let band = 0; band < cuts.length - 1; band += 1) {
         const left = cuts[band];
         const right = cuts[band + 1];
-        const frosted = zones.some(
+        const frostZone = zones.find(
           (zone) =>
             (left + right) / 2 >= zone.lateralMin &&
             (left + right) / 2 <= zone.lateralMax,
@@ -203,21 +132,22 @@ export function buildGlasswakeRoad(
         // the joints through the crystal without holes in the magnetic skin.
         const from = start;
         const to = end;
-        const kind = frosted
+        const kind = frostZone
           ? 'frost'
           : reinforcement
             ? 'reinforcement'
             : 'crystal';
-        tops[kind].push(
-          sweepGeometry(
-            track,
-            [
-              [left, 0],
-              [right, 0],
-            ],
-            { start: from, end: to, step: 2.5, transverseStep: 1 },
-          ),
+        const cassette = sweepGeometry(
+          track,
+          [
+            [left, 0],
+            [right, 0],
+          ],
+          { start: from, end: to, step: 2.5, transverseStep: 1 },
         );
+        if (!shape && !collisionOnly)
+          setJointDistances(cassette, from, to, frostZone);
+        tops[kind].push(cassette);
         cassetteIntervals.push({
           start: from,
           end: to,
@@ -277,7 +207,7 @@ export function buildGlasswakeRoad(
   merge(
     'Occasional opaque cobalt reinforcement cassettes',
     tops.reinforcement,
-    cobalt,
+    shape ? cobalt : ties,
     { drivingSurface: true, roadSurface: true, intervals: track.supportedRuns },
   );
   merge('Lit one-metre crystal cassette reveal walls', walls, strut);
@@ -285,7 +215,7 @@ export function buildGlasswakeRoad(
     sweepRuns(
       'Low cobalt blade plinth',
       boxProfile(side * (half + 0.6), 0.45, 1.2, 0.9),
-      deep,
+      shape ? deep : plinth,
     );
     sweepRuns(
       'Broad pale inner crystal edge',
@@ -367,7 +297,6 @@ export function buildGlasswakeRoad(
   );
   const fins = [],
     faces = [],
-    fittings = [],
     supports = [],
     collars = [],
     footings = [];
@@ -392,33 +321,27 @@ export function buildGlasswakeRoad(
       };
       fins.push(entry);
       faces.push({ ...entry, scale: [-side, height, outer ? 1 : 0.8] });
-      if (Math.floor(distance / 19) % 3 === 0)
-        fittings.push({
-          distance,
-          x: side * (half + 0.68),
-          y: 1.9,
-          scale: [0.95, 0.5, 0.78],
-        });
     }
   }
   instance(
     'Tall blue blade fins with dark outer thickness',
-    bladeGeometry(),
-    deep,
+    createIceBlade(),
+    shape ? deep : blades,
     fins,
   );
   instance(
     'Pale inward faces on tapered blade fins',
-    bladeGeometry(true),
+    createIceBlade(true),
     edge,
     faces,
   );
-  instance(
-    'Amber-white low navigation fittings',
-    new THREE.BoxGeometry(1, 1, 1),
-    warm,
-    fittings,
-  );
+  if (!shape && !collisionOnly)
+    instance(
+      'Amber-white low navigation fittings',
+      createIceBladeSocket(),
+      sockets,
+      fins,
+    );
   for (let distance = 35; distance < track.length - 24; distance += 54) {
     if (nearGap(distance, 18)) continue;
     const frame = track.sample(distance);
@@ -541,7 +464,7 @@ export function buildGlasswakeRoad(
   instance(
     'Fracture lip and catch-deck diaphragms',
     new THREE.BoxGeometry(1, 1, 1),
-    cobalt,
+    shape ? cobalt : diaphragm,
     ends,
   );
   instance(
@@ -597,7 +520,7 @@ export function buildGlasswakeRoad(
     shape || collisionOnly || typeof document === 'undefined'
       ? Promise.resolve(false)
       : new THREE.TextureLoader()
-          .loadAsync(assetURL('assets/levels/glasswake/ice-surface-v1.png'))
+          .loadAsync(glacierSurfaceURL)
           .then((texture) => {
             if (disposed) {
               texture.dispose();
@@ -607,16 +530,7 @@ export function buildGlasswakeRoad(
             texture.colorSpace = THREE.SRGBColorSpace;
             texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
             texture.anisotropy = 4;
-            frost.name = 'Opaque frost travel bands';
-            edge.name = 'Pale fractured fin ice';
-            for (const mat of [frost, edge]) {
-              finishIceMaterial(mat, texture);
-              mat.needsUpdate = true;
-            }
-            for (const mat of [crystalHigh, crystalLow]) {
-              finishCrystalPane(mat, texture);
-              mat.needsUpdate = true;
-            }
+            deck.finish(texture);
             group.userData.sourceBudgets.textures = 1;
             group.userData.sourceBudgets.textureBytes =
               (texture.image.width * texture.image.height * 4 * 4) / 3;
@@ -631,6 +545,11 @@ export function buildGlasswakeRoad(
   return {
     group,
     ready,
+    // Presentation acquires the deck first and releases it last. The
+    // surrounding geology borrows this tile for that same lifetime.
+    get glacierTexture() {
+      return surfaceTexture;
+    },
     update({ settings: nextSettings = settings } = {}) {
       if (disposed || shape || nextSettings.quality === currentQuality) return;
       currentQuality = nextSettings.quality;
@@ -705,9 +624,8 @@ export function buildGlasswakeRoad(
       surfaceTexture?.dispose();
       surfaceTexture = null;
       geometries.forEach((geometry) => geometry.dispose());
-      materials.forEach((mat) => mat.dispose());
+      deck.dispose();
       geometries.clear();
-      materials.clear();
       group.clear();
     },
   };

@@ -9,6 +9,7 @@ import { barlowNoticeFile, copyWorldkitNotices } from './notices.mjs';
 import {
   editionPolicy,
   includePublic,
+  verifyIceAssets,
   forbiddenModules,
   forbiddenRendererText,
 } from './policy.mjs';
@@ -223,6 +224,7 @@ export async function buildDesktop(edition) {
       sha256: createHash('sha256').update(bytes).digest('hex'),
     });
   }
+  await verifyIceAssets(inventory, edition);
   const manifest = {
     schema: 1,
     sourceRevision: execFileSync('git', ['rev-parse', 'HEAD'], {

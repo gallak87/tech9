@@ -1,3 +1,4 @@
+import { iceKitURL } from '@worldkit/environment/ice';
 import { readModelFile } from './level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,10 +15,7 @@ import {
   sampleCaveBlend,
 } from '../src/levels/glasswake/environment/event.js';
 const track = createGlasswakeTrack();
-const assetPath = new URL(
-  '../public/assets/levels/glasswake/glasswake-environment-v5.glb.gz',
-  import.meta.url,
-);
+const assetPath = new URL(iceKitURL);
 async function loadAsset() {
   const bytes = await readModelFile(assetPath);
   return new GLTFLoader().parseAsync(
@@ -77,8 +75,24 @@ test('authored GLB builds bounded layered world and restores borrowed scene owne
   scene.environmentIntensity = 0.8;
   const sun = new T.DirectionalLight('#ffffff', 2);
   scene.add(sun);
-  const env = createGlasswakeEnvironment({ track, view: { scene }, loadAsset });
+  const tile = new T.Texture();
+  let released = false;
+  tile.addEventListener('dispose', () => {
+    released = true;
+  });
+  const env = createGlasswakeEnvironment({
+    track,
+    view: { scene },
+    loadAsset,
+    road: { glacierTexture: tile, anchorToTerrain() {} },
+  });
   assert.equal(await env.ready, true);
+  const ice = env.group.getObjectByName(
+    'Glasswake / calving headwall and embedded meteor',
+  );
+  const shader = { ...T.ShaderLib.lambert, uniforms: {} };
+  ice.material.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.glacier.value, tile);
   const report = env.group.userData.clearanceReport;
   assert.ok(report.placements.length > 250);
   for (const name of [
@@ -90,6 +104,8 @@ test('authored GLB builds bounded layered world and restores borrowed scene owne
     'dark_inclusion',
     'dock_mast',
     'bell_vault',
+    'vault_buttress',
+    'wall_ridge',
     'landing_shelf',
     'bridge_arch',
     'basal_strata',
@@ -179,6 +195,8 @@ test('authored GLB builds bounded layered world and restores borrowed scene owne
   for (const geometry of geometries)
     geometry.addEventListener('dispose', () => geometryDisposals++);
   env.dispose();
+  assert.equal(released, false, 'the road owns the glacier tile');
+  tile.dispose();
   env.dispose();
   assert.equal(geometryDisposals, geometries.size);
   assert.equal(borrowedDisposed, false);

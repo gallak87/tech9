@@ -1,18 +1,24 @@
-import { assetURL } from '../../../assets/url.js';
+import { createCometRim } from './comet-rim.js';
+import {
+  iceKitURL,
+  createSeracs,
+  createIceFractureMaterial,
+  consolidateIceParts,
+  createGlacialIceMaterial,
+  finishIceMaterial,
+  packSnow,
+} from '@worldkit/environment/ice';
+import { buildCalvingBasin } from './calving-basin.js';
 import * as T from 'three';
 import { loadLevelModel } from '../../../assets/level-model.js';
 import { CALVING_RULES, sampleCalvingState, sampleCaveBlend } from './event.js';
-import { finishIceMaterial } from './materials.js';
-import { consolidateIceParts } from './consolidate.js';
 import { createGlasswakeWeather } from '../weather/index.js';
 import { createCalvingPowder } from '../weather/calving-powder.js';
 import { glasswakeFrameState } from '../runtime.js';
 import { FIRST_SHELF_RULES, sampleFirstShelf } from './first-shelf.js';
+import { shine, shapeCalvingFace, releaseCalvingFace } from './shelf-faces.js';
 import { createOpeningAvalanche } from './opening-avalanche.js';
 
-const ASSET_URL = assetURL(
-  'assets/levels/glasswake/glasswake-environment-v5.glb.gz',
-);
 const UP = new T.Vector3(0, 1, 0);
 const fract = (n) => n - Math.floor(n);
 const noise = (n) => fract(Math.sin(n * 172.41 + 41.7) * 4537.114);
@@ -28,8 +34,8 @@ function disposeResources(group, geometries, materials) {
   group.clear();
 }
 
-/** Whole-world geometry is Blender authored; instancing only distributes the
- * authored family. Rejected candidate placements move outward as whole forms.
+/** Instance the glacial kit in route space. Rejected candidate placements
+ * move outward as whole forms.
  */
 export function createGlasswakeEnvironment({
   track,
@@ -43,7 +49,6 @@ export function createGlasswakeEnvironment({
   group.name = 'Glasswake / layered comet geology';
   const weather = createGlasswakeWeather({ track, shape });
   group.add(weather.group);
-  let iceTexture = null;
   const apertureLights = [];
   const geometries = new Set();
   const materials = new Set();
@@ -56,8 +61,7 @@ export function createGlasswakeEnvironment({
   const calving = new T.Group();
   calving.name = 'Glasswake / calving shelf and revealed cavern';
   const moving = [];
-  const cracks = [];
-  const lights = [];
+  let crackMaterial;
   const baseLights = [];
   let cavityLight = null;
   let inclusionLight = null;
@@ -67,7 +71,7 @@ export function createGlasswakeEnvironment({
   let openingCentre = null;
   let openingPowder = null;
   let openingAvalanche = null;
-  const openingCracks = [];
+  let openingLight;
   let firstShelf = sampleFirstShelf();
   let disposed = false;
   let loaded = false;
@@ -85,7 +89,7 @@ export function createGlasswakeEnvironment({
     meshes: 0,
     triangles: 0,
     textures: 0,
-    localLights: 9,
+    localLights: 6,
     rejectedPlacements: 0,
   };
   let error = null;
@@ -93,6 +97,8 @@ export function createGlasswakeEnvironment({
   let originalFog;
   const localFog = new T.FogExp2('#10243d', 0.00018);
 
+  const horizon = new T.Color('#4d6990');
+  const caveMist = new T.Color('#172e50');
   function transform(s, lateral = 0, height = 0, scale = [1, 1, 1], yaw = 0) {
     const frame = track.sample(s);
     const heading = Math.atan2(frame.tangent.x, frame.tangent.z);
@@ -156,49 +162,11 @@ export function createGlasswakeEnvironment({
         geometries.add(part.geometry);
       }
       openingPivot.add(sheet);
-      // Seams follow the actual authored underside. No floating decals or
-      // extra texture/render pass; one small, bounded mesh per seam.
-      const probe = unique(name, new T.Group());
-      probe.updateMatrixWorld(true);
-      const ray = new T.Raycaster();
-      const seamMaterial = new T.MeshStandardMaterial({
-        color: '#c9edff',
-        emissive: '#7bbad0',
-        emissiveIntensity: 0.5,
-        roughness: 0.5,
-      });
-      materials.add(seamMaterial);
-      for (const x of [-65, 64]) {
-        const points = [];
-        for (let i = 0; i < 20; i++) {
-          const z = -65 + i * 6.5;
-          ray.set(
-            new T.Vector3(
-              x + Math.sin(i * 2.1) * 3,
-              template.bounds.min.y - 5,
-              z,
-            ),
-            UP,
-          );
-          const hit = ray.intersectObject(probe, true)[0];
-          if (hit)
-            points.push(hit.point.addScaledVector(hit.face.normal, 0.25));
-        }
-        if (points.length < 2) continue;
-        const geometry = new T.TubeGeometry(
-          new T.CatmullRomCurve3(points),
-          30,
-          0.5,
-          3,
-          false,
-        );
-        geometries.add(geometry);
-        const seam = new T.Mesh(geometry, seamMaterial);
-        seam.name = 'Glasswake / opening sheet fracture';
-        seam.position.copy(openingCentre).negate();
-        openingPivot.add(seam);
-        openingCracks.push(seam);
-      }
+      openingLight = createIceFractureMaterial({ overhead: true });
+      const seam = new T.Mesh(sheet.children[0].geometry, openingLight);
+      seam.name = 'Glasswake / opening sheet fracture';
+      seam.position.copy(sheet.position);
+      openingPivot.add(seam);
       openingPowder = createCalvingPowder({
         count: 80,
         lowCount: 36,
@@ -273,7 +241,7 @@ export function createGlasswakeEnvironment({
       }
     }
   }
-  function buildWorld() {
+  function buildWorld(iceMaterial) {
     const gallery = track.sections.find(({ id }) => id === 'gallery');
     const inclusionS = gallery.showcase + 105;
     const inclusionWindow = (s, side) =>
@@ -334,6 +302,17 @@ export function createGlasswakeEnvironment({
         i * 0.74,
       );
     }
+    // The outer wall of the chasm is visible all the way from the
+    // previous bank. Sink split buttresses into it down to the basal ice.
+    const buttress = createSeracs(127);
+    buttress.block(0, -368, 0, 38, 415, 43, -6);
+    buttress.block(-9, -255, 19, 24, 279, 22, 9);
+    const foot = buttress.geometry();
+    geometries.add(foot);
+    templates.set('vault_buttress', {
+      parts: [{ geometry: foot, material: iceMaterial }],
+      bounds: foot.boundingBox,
+    });
     for (const section of track.sections.filter(({ id }) =>
       ['mouth', 'gallery', 'chasm'].includes(id),
     )) {
@@ -386,10 +365,50 @@ export function createGlasswakeEnvironment({
               Math.PI / 2 + Math.sin(i * 3.7 + side) * 0.12,
             );
         }
-        if (section.id === 'chasm' && i % 2 === 0)
-          place('bell_vault', s, 0, 62, [0.95, 0.82, 1.2], 0);
+        if (section.id === 'chasm' && i % 2 === 0) {
+          const vault = place('bell_vault', s, 0, 62, [0.95, 0.82, 1.2], 0);
+          if (vault && i === 0) {
+            const origin = new T.Vector3().setFromMatrixPosition(vault);
+            for (let j = 0; j < 13; j++) {
+              const position = origin
+                .clone()
+                .add(
+                  new T.Vector3(
+                    76 - 21 * j,
+                    39 * Math.cos(0.45 * j) + 17 * Math.sin(j * 4),
+                    45 + 41 * Math.sin(0.27 * j) + 12 * Math.cos(j * 2.5),
+                  ),
+                );
+              const yaw = new T.Quaternion().setFromAxisAngle(UP, j * 1.3);
+              addInstance(
+                'vault_buttress',
+                new T.Matrix4().compose(position, yaw, new T.Vector3(1, 1, 1)),
+              );
+            }
+          }
+        }
       }
     }
+    // Uneven outcrops key the long recessed walls into the vaults.
+    const ridge = createSeracs(204);
+    for (let i = 0; i < 16; i++) {
+      const z = -140 + 18 * i;
+      ridge.block(
+        -34 + 15 * Math.sin(0.037 * z),
+        -51,
+        z,
+        24 + ridge.random() * 15,
+        186 + ridge.random() * 76 + 20 * Math.cos(0.045 * z),
+        22,
+        -6 + ridge.random() * 18,
+      );
+    }
+    const ridgeGeometry = ridge.geometry();
+    geometries.add(ridgeGeometry);
+    templates.set('wall_ridge', {
+      parts: [{ geometry: ridgeGeometry, material: iceMaterial }],
+      bounds: ridgeGeometry.boundingBox,
+    });
     // Solid recessed walls join the foreground curtains into chambers. Keep one
     // high aperture toward the exterior, and a more open inner side in Chasm.
     for (const section of track.sections.filter(({ id }) =>
@@ -402,7 +421,7 @@ export function createGlasswakeEnvironment({
       ) {
         for (const side of [-1, 1]) {
           if (section.id === 'chasm' && side === -1 && i % 2 === 0) continue;
-          place(
+          const wall = place(
             'recess_wall',
             s,
             side * 139,
@@ -410,6 +429,7 @@ export function createGlasswakeEnvironment({
             [1, section.id === 'chasm' ? 0.72 : 1, 0.95],
             side === -1 ? Math.PI : 0,
           );
+          if (wall) addInstance('wall_ridge', wall);
         }
       }
     }
@@ -436,12 +456,13 @@ export function createGlasswakeEnvironment({
       ['mouth', 'gallery', 'chasm'].includes(id),
     )) {
       const frame = track.sample(section.showcase + 54);
-      const light = new T.SpotLight('#e2efff', 65000, 320, 0.63, 0.72, 2);
+      const intensity = section.id === 'mouth' ? 14500 : 46000;
+      const light = new T.SpotLight('#e2efff', intensity, 320, 0.84, 0.89, 2);
       light.name = `Glasswake / ${section.id} daylight aperture`;
       light.position.copy(frame.position).add(new T.Vector3(-25, 116, 14));
       light.target.position.copy(frame.position).add(new T.Vector3(96, 38, 5));
       group.add(light, light.target);
-      apertureLights.push(light);
+      apertureLights.push({ light, intensity });
     }
     const floor = track.sample(track.crevice.floor);
     const floorLight = new T.SpotLight('#afdef0', 125000, 380, 0.72, 0.82, 2);
@@ -451,7 +472,7 @@ export function createGlasswakeEnvironment({
       .copy(floor.position)
       .add(new T.Vector3(-55, 80, 80));
     group.add(floorLight, floorLight.target);
-    apertureLights.push(floorLight);
+    apertureLights.push({ light: floorLight, intensity: floorLight.intensity });
     const inclusionMatrix = place(
       'dark_inclusion',
       inclusionS,
@@ -513,6 +534,7 @@ export function createGlasswakeEnvironment({
       CALVING_RULES.forwardOffset,
     );
     group.add(calving);
+    crackMaterial = createIceFractureMaterial();
     calvingPowder = createCalvingPowder();
     calving.add(calvingPowder.mesh);
     for (const name of templates.keys()) {
@@ -521,49 +543,19 @@ export function createGlasswakeEnvironment({
       if (/^calving_(chunk|chip)_/.test(name)) {
         const object = unique(name, calving);
         const index = Number(name.slice(-2));
-        if (!name.includes('chip')) object.scale.y = 1.45;
-        moving.push({ object, index, chip: name.includes('chip') });
+        moving.push(
+          shapeCalvingFace(object, index, name.includes('chip'), crackMaterial),
+        );
       }
     }
     // A motivated non-shadow practical lights the actual revealed cavity surfaces.
     // It adds no render pass; reveal state drives illumination in all presets.
     cavityLight = new T.PointLight('#64d8ff', 0, 350, 2);
     cavityLight.name = 'Glasswake / revealed cavern practical';
-    cavityLight.position.set(5, 60, 0);
+    cavityLight.position.set(-4, 76, -57);
     calving.add(cavityLight);
-    const crackMaterial = new T.MeshStandardMaterial({
-      color: '#71d7f8',
-      emissive: '#32b8fa',
-      emissiveIntensity: 2.1,
-      roughness: 0.45,
-    });
-    materials.add(crackMaterial);
-    // Eight branching seams run down the visible outer wall before it separates.
-    for (let i = 0; i < 8; i += 1) {
-      const z = -164 + i * 47;
-      const points = Array.from(
-        { length: 8 },
-        (_, j) =>
-          new T.Vector3(
-            -39 - (j % 2) * 1.2,
-            149 - j * 25,
-            z + Math.sin(j * 2.3 + i) * 5,
-          ),
-      );
-      const geometry = new T.TubeGeometry(
-        new T.CatmullRomCurve3(points),
-        21,
-        0.6,
-        3,
-        false,
-      );
-      geometries.add(geometry);
-      const mesh = new T.Mesh(geometry, crackMaterial);
-      mesh.name = 'Propagating fracture seam';
-      calving.add(mesh);
-      mesh.scale.y = 1.45;
-      cracks.push(mesh);
-    }
+    buildCalvingBasin(calving, iceMaterial);
+    group.add(createCometRim());
     flushBatches();
     group.updateMatrixWorld(true);
     const terrain = [];
@@ -577,11 +569,6 @@ export function createGlasswakeEnvironment({
         terrain.push(mesh);
     });
     road?.anchorToTerrain(terrain);
-    for (const color of ['#a5dfff', '#7ebafa', '#ffcfa4']) {
-      const light = new T.PointLight(color, 0, 190, 2);
-      group.add(light);
-      lights.push(light);
-    }
     group.updateMatrixWorld(true);
     group.traverse((node) => {
       if (!node.isMesh) return;
@@ -608,15 +595,8 @@ export function createGlasswakeEnvironment({
       disposeResources(gltf.scene, new Set(), new Set());
       return false;
     }
-    const iceMaterial = new T.MeshStandardMaterial({
-      name: 'Glasswake composite ice',
-      color: '#ffffff',
-      vertexColors: true,
-      side: T.DoubleSide,
-      envMapIntensity: 0.35,
-    });
-    finishIceMaterial(iceMaterial, iceTexture, { composite: true });
-    if (referenceTexture) iceMaterial.envMap = referenceTexture;
+    const iceTexture = road?.glacierTexture;
+    const iceMaterial = createGlacialIceMaterial(iceTexture);
     materials.add(iceMaterial);
     for (const root of gltf.scene.children) {
       const parts = [];
@@ -639,46 +619,34 @@ export function createGlasswakeEnvironment({
       });
       if (parts.length) {
         const consolidated = consolidateIceParts(parts, iceMaterial);
-        if (consolidated.geometry) geometries.add(consolidated.geometry);
+        if (consolidated.geometry) {
+          geometries.add(consolidated.geometry);
+          if (
+            /^(cliff_|crevice_wall|far_fragment|cave_pier|recess_wall|rubble_shelf|landing_shelf)/.test(
+              root.name,
+            )
+          )
+            packSnow(consolidated.geometry, bounds);
+        }
         templates.set(root.name, { parts: consolidated.parts, bounds });
       }
     }
-    buildWorld();
+    buildWorld(iceMaterial);
     return true;
   }
   let ready = Promise.resolve(false);
   if (!shape && (loadAsset || typeof document !== 'undefined')) {
     ready = Promise.resolve()
-      .then(async () => {
+      .then(() => {
         if (disposed) return null;
-        // Injected CPU asset tests intentionally do not need DOM image loading.
-        if (!loadAsset) {
-          iceTexture = await new T.TextureLoader()
-            .loadAsync(assetURL('assets/levels/glasswake/ice-surface-v1.png'))
-            .catch((reason) => {
-              throw new Error(
-                'Glasswake ice material failed to load: image request failed',
-                { cause: reason },
-              );
-            });
-          if (disposed) {
-            iceTexture.dispose();
-            iceTexture = null;
-            return null;
-          }
-          iceTexture.colorSpace = T.SRGBColorSpace;
-          iceTexture.wrapS = iceTexture.wrapT = T.RepeatWrapping;
-          iceTexture.anisotropy = 4;
-          metrics.textures = 1;
-        }
-        return (loadAsset ?? loadLevelModel)(ASSET_URL);
+        if (!loadAsset && !road?.glacierTexture)
+          throw new Error('Glasswake requires a ready crystal deck');
+        return (loadAsset ?? loadLevelModel)(iceKitURL);
       })
       .then((gltf) => (gltf ? accept(gltf) : false))
       .catch((reason) => {
         error = reason instanceof Error ? reason.message : String(reason);
         weather.dispose();
-        iceTexture?.dispose();
-        iceTexture = null;
         if (!disposed) disposeResources(group, geometries, materials);
         throw new Error(`Glasswake environment failed to load: ${error}`, {
           cause: reason,
@@ -717,28 +685,16 @@ export function createGlasswakeEnvironment({
     const flight = motion?.motion ?? motion ?? glasswakeFrameState(track);
     firstShelf = sampleFirstShelf(flight.openingShelf);
     if (openingPivot) {
-      const t = firstShelf.separation;
       openingAvalanche.update(firstShelf.elapsed);
       openingPivot.visible = firstShelf.phase !== 'fallen';
-      for (const seam of openingCracks) {
-        const full = seam.geometry.index.count;
-        seam.geometry.setDrawRange(
-          0,
-          Math.floor((full * firstShelf.crack) / 18) * 18,
-        );
-        seam.visible = firstShelf.crack > 0 && t < 0.04;
-      }
+      shine(openingLight, firstShelf, 0.63);
       openingPowder.update(firstShelf, nextSettings);
     }
     calvingPowder?.update(event, nextSettings);
-    if (cavityLight) cavityLight.intensity = 38000 * event.reveal;
+    if (cavityLight) cavityLight.intensity = 16400 * event.reveal;
     if (inclusionLight) inclusionLight.intensity = reviewing ? 0 : 65000;
-    for (const light of apertureLights)
-      light.intensity = reviewing
-        ? 0
-        : light.name.includes('rim aperture')
-          ? 125000
-          : 65000;
+    for (const { light, intensity } of apertureLights)
+      light.intensity = reviewing ? 0 : intensity;
     caveBlend =
       shape || reviewing ? 0 : sampleCaveBlend(track, state.distance ?? 0);
     returnBlend =
@@ -755,26 +711,8 @@ export function createGlasswakeEnvironment({
               returnSection.end - 110,
               returnSection.end,
             ));
-    for (const { object, index, chip } of moving) {
-      const delay = index * (chip ? 0.025 : 0.055);
-      const t = Math.max(0, (event.separation - delay) / (1 - delay));
-      object.position.set(
-        -t * (chip ? 69 + index * 4 : 20 + index * 2),
-        -t * t * (chip ? 150 : 248 + index * 7),
-        t * Math.sin(index * 4.1) * 10,
-      );
-      object.rotation.z = t * (chip ? -0.22 : -0.15 - index * 0.032);
-      object.rotation.x = t * Math.sin(index) * 0.15;
-      object.rotation.y = t * Math.sin(index * 2.7) * 0.18;
-    }
-    cracks.forEach((mesh, i) => {
-      const progress = Math.max(0, Math.min(1, event.crack * 1.5 - i * 0.058));
-      const full = mesh.geometry.index.count;
-      mesh.geometry.setDrawRange(0, Math.floor((full * progress) / 18) * 18);
-      mesh.visible = progress > 0 && event.separation < 0.68;
-      mesh.position.x = -event.separation * 31;
-      mesh.position.y = -(event.separation ** 2) * 235;
-    });
+    for (const piece of moving) releaseCalvingFace(piece, event.separation);
+    if (crackMaterial) shine(crackMaterial, event, 0.64);
     const scene = view?.scene;
     if (scene && !shape) {
       if (!baseLights.length) {
@@ -806,20 +744,10 @@ export function createGlasswakeEnvironment({
         originalEnvironmentIntensity * (1 - caveBlend * 0.36);
       localFog.density = reviewing
         ? 0.00004
-        : 0.00016 + caveBlend * 0.0003 + (conditions.storm ?? 0) * 0.0021;
-      localFog.color.set(caveBlend > 0.5 ? '#25435e' : '#7897ad');
+        : 0.00024 + caveBlend * 0.00053 + (conditions.storm ?? 0) * 0.00113;
+      localFog.color.copy(horizon).lerp(caveMist, caveBlend);
       scene.fog = localFog;
     }
-    lights.forEach((light, i) => {
-      const frame = track.sample((state.distance ?? 0) + (i - 1) * 50 + 40);
-      light.position
-        .copy(frame.position)
-        .addScaledVector(frame.right, (i % 2 ? -1 : 1) * 39);
-      light.position.y += 16;
-      light.intensity = reviewing
-        ? 0
-        : (i === 2 ? 175 : i === 0 ? 900 : 650) * caveBlend;
-    });
     group.userData.calving = event;
     group.userData.firstShelf = firstShelf;
     group.userData.caveBlend = caveBlend;
@@ -866,8 +794,6 @@ export function createGlasswakeEnvironment({
         if (view.scene.fog === localFog) view.scene.fog = originalFog;
       }
       weather.dispose();
-      iceTexture?.dispose();
-      iceTexture = null;
       disposeResources(group, geometries, materials);
       openingAvalanche?.dispose();
       templates.clear();

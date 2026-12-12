@@ -6,7 +6,7 @@ import { buildRegionEnvironment } from './region-environment.js';
 import { createFarGroundGeometry } from './far-ground.js';
 import { editorBiome } from './biomes.js';
 import { createRouteClearance } from '../environment/placement.js';
-import { finishIceMaterial } from '../levels/glasswake/environment/materials.js';
+import { finishIceMaterial } from '@worldkit/environment/ice';
 import { finishThermalMaterial } from '../levels/helion/environment/materials.js';
 import { finishZephyrMaterial } from '../levels/zephyr/environment/materials.js';
 import { finishShatterlineMaterial } from '../levels/shatterline/environment/materials.js';

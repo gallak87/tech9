@@ -1,22 +1,22 @@
 {
   "asset": "Kestrel Concept 01",
-  "revision": 12,
-  "blender": "5.1.1",
+  "revision": 13,
+  "blender": "5.2.3 LTS",
   "axes": "+Z forward, +Y up",
   "bounds": {
-    "min": [-1.6864900588989258, -0.03999999910593033, -3.2200000286102295],
+    "min": [-1.6864900588989258, -0.03999999538064003, -3.2200000286102295],
     "max": [1.6864900588989258, 1.3417441844940186, 3.696706533432007]
   },
-  "dimensions": [3.3729801177978516, 1.3817441835999489, 6.916706562042236],
-  "triangles": 45868,
+  "dimensions": [3.3729801177978516, 1.3817441798746586, 6.916706562042236],
+  "triangles": 50694,
   "meshes": 12,
   "materials": 12,
-  "glbBytes": 5682612,
+  "glbBytes": 7606140,
   "anchors": {
     "Exhaust_L": [-0.955, 0.448, -3.23],
     "Exhaust_R": [0.955, 0.448, -3.23]
   },
-  "sourceComponents": 285,
+  "sourceComponents": 539,
   "textureCount": 16,
   "textures": "Embedded mipmapped UASTC KTX2 color, packed roughness/cavity occlusion and RGB tangent normals; original PNG maps and editable Blender materials retained.",
   "renderViews": [],
@@ -25,9 +25,9 @@
     "tool": "assets/ships/compress_textures.py",
     "settings": "UASTC quality 3, Zstd 18, full mip chain, upper-left orientation; sRGB color/emissive, linear data; RGB normal normalization without swizzle",
     "runtimeImages": 12,
-    "losslessGlbBytes": 5831716,
-    "losslessGlbSha256": "6bbc6ec4648308a65fa6350553866bdef25c6f62cab365ff7219aa425b470336",
-    "runtimeGlbSha256": "045638d88497c0169735eb5d8ff225cfaabb2f90aa48b37dd3430e3f676f9d0a"
+    "losslessGlbBytes": 10866900,
+    "losslessGlbSha256": "d83882bf130abc8f7ad6191cd43bd3e89cbf74d3780c9d262b3acf3f4ca04616",
+    "runtimeGlbSha256": "7a160af4103a470ae84f010ca97411d05ed5458693bfb8a36d465dcbb9e6e5f5"
   },
-  "primitives": 13
+  "primitives": 12
 }

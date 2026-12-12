@@ -740,7 +740,7 @@
       "id": "kestrel",
       "source": "assets/ships/kestrel/ and src/ships/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original editable Blender jet model and analytic blue exhaust. User-supplied construction and silhouette references remain reference-only inputs in the detailed provenance. Refined panel contours/bevels and folded intake louvers accompany clean coated ceramic, resin composite and machined alloy graphs. The shared four-channel baker retains 2048px main maps and 512px secondary maps; clearcoat reuses the existing normal image. Runtime textures are mipmapped UASTC KTX2. Original baked PNGs and source graphs are retained. Setup and inspection share an original procedural studio reflection environment; track lighting remains level-owned.",
+      "provenance": "Original Blender rebuild preserving the split prow, wing envelope and propulsion anchors. New lofted skins, glazed cockpit, open ducts and twin titanium drives use a registered 2048 px ceramic atlas, original stencil graphics, 512 px secondary surfaces and per-corner contact shading. Sixteen authored PNG maps pack into twelve mipmapped UASTC KTX2 images. The editable blend, Python generators and design references are retained. Reference images are used only for design.",
       "rights": "Project-authored; no third-party asset restrictions",
       "runtimeDependencies": ["three"],
       "runtimeAsset": "public/assets/ships/kestrel/kestrel.glb",

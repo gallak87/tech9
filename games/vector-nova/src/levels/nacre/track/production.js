@@ -6,8 +6,10 @@ import {
   boxProfile,
   beamTransform,
 } from '../../../track/geometry.js';
+import { deckExposure } from '../environment/light-shafts.js';
 import { nacreSeabedHeight } from '../environment/seabed.js';
-import { applyNacreSurfaceFinish } from './surface-finish.js';
+import { firstGill, gillPitch, createRailMap } from './wet-coat.js';
+import { applyNacreSurfaceFinish, applyTidalMetal } from './surface-finish.js';
 import {
   createTidalPiers,
   createReceiver,
@@ -63,6 +65,7 @@ function gillNormalMap() {
 }
 
 function ceramicPanels(track, runs) {
+  const lightAt = deckExposure(track);
   const channels = Object.fromEntries(
     ['ceramic', 'membrane', 'glaze', 'reveal'].map((name) => [
       name,
@@ -73,6 +76,7 @@ function ceramicPanels(track, runs) {
         uv: [],
         roadCoord: [],
         panel: [],
+        light: [],
       },
     ]),
   );
@@ -85,6 +89,7 @@ function ceramicPanels(track, runs) {
       output.uv.push(vertex.x / 9, vertex.distance / 18);
       output.roadCoord.push(vertex.distance, vertex.x);
       output.panel.push(...vertex.panel);
+      if (channel !== 'reveal') output.light.push(vertex.light);
     }
   };
   // Large dry shell plates become broad pressure membranes beneath the water.
@@ -168,10 +173,12 @@ function ceramicPanels(track, runs) {
             const clipped = THREE.MathUtils.clamp(distance, start, end);
             const frame = track.sample(clipped);
             const fv = v / along;
+            const position = point(frame, x, 0);
             vertices.push({
               // Keep the real running skin flush with the route, including at
               // panel gaps. Fitted rims and seals retain their shader relief.
-              position: point(frame, x, 0),
+              position,
+              light: lightAt(position),
               up: frame.up,
               x,
               distance: clipped,
@@ -260,6 +267,10 @@ function ceramicPanels(track, runs) {
       geometry.setAttribute('uv', new THREE.Float32BufferAttribute(data.uv, 2));
       if (name !== 'reveal') {
         geometry.setAttribute(
+          'nacreLight',
+          new THREE.Uint8BufferAttribute(data.light, 1, true),
+        );
+        geometry.setAttribute(
           'nacrePanel',
           new THREE.Float32BufferAttribute(data.panel, 4),
         );
@@ -277,25 +288,25 @@ function ceramicPanels(track, runs) {
 // The perimeter and the lip of the open vent share stations (z, y).
 // Roll the pearl skin around the opening and darken the return inside it.
 // The origin is the centre of the rail shoe, not the middle of the sail.
+const gillContours = [
+  [-3.0, -0.09, -1.72, 0.83],
+  [-1.3, -0.09, -0.9, 0.68],
+  [1.27, -0.09, 0.12, 0.82],
+  [1.52, 0.43, 0.86, 1.24],
+  [2.31, 1.48, 1.75, 1.94],
+  [3.35, 2.62, 2.61, 2.86],
+  [5.18, 4.01, 3.43, 3.5],
+  [7.52, 5.32, 3.96, 3.94],
+  [7.73, 5.51, 3.98, 4.13],
+  [6.92, 5.43, 3.46, 4.08],
+  [4.77, 4.94, 2.12, 3.67],
+  [2.15, 4.07, 0.66, 3.09],
+  [-0.14, 3.08, -0.71, 2.41],
+  [-1.93, 2.07, -1.59, 1.8],
+  [-2.91, 1.31, -1.95, 1.33],
+  [-3.24, 0.7, -1.98, 1.05],
+];
 function sculptedGill() {
-  const stations = [
-    [-3.0, -0.09, -1.72, 0.83],
-    [-1.3, -0.09, -0.9, 0.68],
-    [1.27, -0.09, 0.12, 0.82],
-    [1.52, 0.43, 0.86, 1.24],
-    [2.31, 1.48, 1.75, 1.94],
-    [3.35, 2.62, 2.61, 2.86],
-    [5.18, 4.01, 3.43, 3.5],
-    [7.52, 5.32, 3.96, 3.94],
-    [7.73, 5.51, 3.98, 4.13],
-    [6.92, 5.43, 3.46, 4.08],
-    [4.77, 4.94, 2.12, 3.67],
-    [2.15, 4.07, 0.66, 3.09],
-    [-0.14, 3.08, -0.71, 2.41],
-    [-1.93, 2.07, -1.59, 1.8],
-    [-2.91, 1.31, -1.95, 1.33],
-    [-3.24, 0.7, -1.98, 1.05],
-  ];
   const section = [
     [0, 0, 0xa8bfd0],
     [0.14, 0.48, 0xfff7e4],
@@ -309,7 +320,7 @@ function sculptedGill() {
     uvs = [],
     indices = [];
   const n = section.length;
-  stations.forEach(([z, y, iz, iy], i) => {
+  gillContours.forEach(([z, y, iz, iy], i) => {
     section.forEach(([t, x, color], j) => {
       const h = THREE.MathUtils.lerp(y, iy, t);
       const length = THREE.MathUtils.lerp(z, iz, t);
@@ -321,7 +332,7 @@ function sculptedGill() {
       );
       uvs.push(length * 0.21, h * 0.21);
       const a = i * n,
-        b = ((i + 1) % stations.length) * n,
+        b = ((i + 1) % gillContours.length) * n,
         k = (j + 1) % n;
       indices.push(a + j, a + k, b + j, b + j, a + k, b + k);
     });
@@ -360,7 +371,7 @@ function railShoe() {
   return mergeGeometries([seat, cap]);
 }
 
-export function buildNacreTrack(track, renderer) {
+export function buildNacreTrack(track, renderer, skyTexture) {
   const group = new THREE.Group();
   group.name = 'Nacre Tempest / pressure ceramic causeway';
   const geometries = new Set(),
@@ -493,9 +504,6 @@ export function buildNacreTrack(track, renderer) {
   const ceramicMaps = createCeramicMaps(renderer, ceramic);
   const finishTime = { value: 0 };
   group.userData.finishTime = finishTime;
-  applyNacreSurfaceFinish(ceramic, 'ceramic', finishTime);
-  applyNacreSurfaceFinish(pressureGlass, 'glaze', finishTime);
-  applyNacreSurfaceFinish(membraneMaterial, 'membrane', finishTime);
   // Borrow the existing above-water district capture for exposed coated panels.
   // Submerged membranes keep the backdrop response; no reflected dry dock there.
   group.userData.setReflection = (texture) => {
@@ -703,7 +711,12 @@ export function buildNacreTrack(track, renderer) {
     lamps = [],
     membraneRibs = [],
     pressurePorts = [];
-  for (let distance = 14; distance < track.length; distance += 23) {
+  const railX = half + 0.86;
+  for (
+    let distance = firstGill;
+    distance < track.length;
+    distance += gillPitch
+  ) {
     if (
       track.isGap(distance) ||
       track.jumps.some(
@@ -721,7 +734,7 @@ export function buildNacreTrack(track, renderer) {
     const height =
       (submerged ? 0.91 : exposed ? 0.62 : 0.8) * (fins.length % 6 ? 0.8 : 1);
     for (const side of [-1, 1]) {
-      const root = { distance, x: side * (half + 0.86), y: 1.04 };
+      const root = { distance, x: side * railX, y: 1.04 };
       fins.push({ ...root, scale: [1, height, 1] });
       shoes.push(root);
       lamps.push({ distance, x: side * (half - 0.06), y: 0.75, z: -0.75 });
@@ -779,6 +792,7 @@ export function buildNacreTrack(track, renderer) {
     emissive: 0x133347,
     emissiveIntensity: 0.28,
   });
+  applyTidalMetal(metalwork, finishTime);
   const { geometry: piers, pads, landings } = createTidalPiers(track);
   add('Splayed tidal supports and forked ceramic shoulders', piers, metalwork);
   instance(
@@ -885,6 +899,13 @@ export function buildNacreTrack(track, renderer) {
     material({ color: 0xffbd59, emissive: 0xff7f0b, emissiveIntensity: 1.85 }),
     beacons,
   );
+  const railMap = createRailMap(gillContours, fins, beacons);
+  textures.add(railMap);
+  group.userData.getOwnedTextures = () => textures;
+  const coat = { skyTexture, railMap, railX, length: track.length };
+  applyNacreSurfaceFinish(ceramic, 'ceramic', finishTime, coat);
+  applyNacreSurfaceFinish(pressureGlass, 'glaze', finishTime, coat);
+  applyNacreSurfaceFinish(membraneMaterial, 'membrane', finishTime, coat);
   group.userData.surfaceCoverage = track.surfaceCoverage;
   group.userData.openSpans = track.jumps.map(
     ({ id, takeoff, landingStart }) => ({
@@ -905,7 +926,10 @@ export function buildNacreTrack(track, renderer) {
     calls: group.children.length,
     triangles: 0,
     textures: textures.size,
-    textureBytes: (128 * 128 * 4 * textures.size * 4) / 3,
+    textureBytes: [...textures].reduce(
+      (sum, map) => sum + (map.image.data.byteLength * 4) / 3,
+      0,
+    ),
     parts: 0,
   };
   group.traverse((object) => {
@@ -918,7 +942,7 @@ export function buildNacreTrack(track, renderer) {
     group.userData.sourceBudgets.parts += object.count ?? 1;
   });
   group.userData.provenance =
-    'Original source-authored ceramic geometry, coated Physical pearl, metric fitted rims, CC0 ambientCG mineral-composite PBR maps and growth tint, gill fins, pressure windows, support engineering and one deterministic 128px gill normal map; vented swept hydrofoils in titanium rail shoes, stepped pressure-joint reveals and broad smoked-glass running bays. Road finish combines source-authored shaders, licensed Terrazzo019S maps and the borrowed district reflection; provenance is retained in assets/levels/nacre/ceramic.';
+    'Original source-authored ceramic geometry, coated Physical pearl, metric fitted rims, CC0 ambientCG mineral-composite PBR maps and growth tint, gill fins, pressure windows, support engineering and deterministic gill normal and rail reflection maps. The finish uses vented swept hydrofoils in titanium rail shoes, stepped pressure-joint reveals and broad smoked-glass running bays. Road finish combines source-authored shaders, licensed Terrazzo019S maps and the borrowed district reflection and sky panorama. Provenance is retained in assets/levels/nacre/ceramic.';
   group.userData.ready = ceramicMaps.ready.then(() => {
     group.userData.sourceBudgets.textures += ceramicMaps.count;
     group.userData.sourceBudgets.textureBytes += ceramicMaps.bytes;

@@ -116,7 +116,13 @@ export function addObservatory(batch, m, center, waterY, seabedY) {
     126 + depth,
     35,
   ]);
-  batch.add('tube', m.pearl, p(0, 12, 0), [72, 12, 72]);
+  // A stepped breakwater supports the nacre apron. The lower drum passes
+  // through the wave troughs, with a recessed joint below the pale lip.
+  batch.add('tube', m.alloy, p(0, -9, 0), [68, 34, 68]);
+  batch.add('tube', m.pearl, p(0, 5, 0), [74, 7, 74], undefined, '#50686e');
+  batch.add('tube', m.pearl, p(0, 13, 0), [72, 9, 72], undefined, '#acbfc0');
+  batch.add('tube', m.alloy, p(0, 18, 0), [66, 2, 66]);
+  batch.add('tube', m.alloy, p(0, 108, 0), [56, 10, 56]);
   batch.add('tube', m.alloy, p(0, 116, 0), [84, 8, 84]);
   batch.add('tube', m.glass, p(0, 124, 0), [77, 11, 77]);
   for (let petal = 0; petal < 6; petal++)
@@ -128,11 +134,16 @@ export function addObservatory(batch, m, center, waterY, seabedY) {
       [0, (-petal * Math.PI) / 3, 0],
     );
   batch.add('lens', m.glass, p(0, 169, 0), [48, 42, 48]);
+  // Pressure seals flank the equator, and an annular socket carries the mast.
+  for (const h of [149, 190])
+    batch.add('ring', m.alloy, p(0, h, 0), [42, 42, 26], [Math.PI / 2, 0, 0]);
+  batch.add('tube', m.alloy, p(0, 208, 0), [23, 9, 23]);
+  batch.add('tube', m.pearl, p(0, 214, 0), [15, 5, 15], undefined, '#d9b98d');
   batch.add(
     'observatoryRim',
     m.pearl,
     p(0, 170, 0),
-    [51, 51, 51],
+    [48.8, 48.8, 92],
     [Math.PI / 2, 0, 0],
   );
   batch.add(
@@ -151,21 +162,49 @@ export function addObservatory(batch, m, center, waterY, seabedY) {
     [0, 0.4 + Math.PI / 2, 0],
   );
   batch.add('cone', m.pearl, p(0, 245, 0), [10, 94, 10]);
-  batch.add('orb', m.amber, p(0, 297, 0), [4, 4, 4]);
+  batch.add('orb', m.amber, p(0, 295, 0), [4, 4, 4]);
   for (let i = 0; i < 6; i += 1) {
     const a = (i * Math.PI) / 3;
     const x = Math.cos(a),
       z = Math.sin(a);
+    const plate = (r, y, size, tint, side = 0, slope = 0) =>
+      batch.add(
+        'box',
+        m.pearl,
+        p(x * r - z * side, y, z * r + x * side),
+        size,
+        [0, -a, slope],
+        tint,
+      );
     batch.add(
       'observatoryPier',
       m.pearl,
       p(0, -depth - 10, 0),
       [102, depth + 124, 17],
       [0, -a, 0],
+      '#899ea2',
     );
-    batch.beam(m.alloy, p(x * 33, 65, z * 33), p(x * 76, 115, z * 76), 2.3);
-    batch.add('box', m.pearl, p(x * 78, 126, z * 78), [4.5, 16, 7], [0, -a, 0]);
-    batch.add('box', m.amber, p(x * 64, 20, z * 64), [3, 0.8, 4], [0, -a, 0]);
+    // The outer armour follows the actual rake of the top pier segment, even
+    // when a different ocean floor changes the overall length of the leg.
+    const rake = (102 * 0.24) / ((depth + 124) * 0.43);
+    const edge = (y) => 40.8 + (114 - y) * rake;
+    const angle = Math.atan(rake);
+    plate(edge(61), 61, [5, 84, 16], '#364952', 0, angle);
+    for (const y of [38, 79]) {
+      plate(edge(y) + 2.3, y, [3.2, 35, 13], '#d9dcd1', 0, angle);
+      for (const side of [-8.9, 8.9])
+        plate(edge(y) - 3, y, [4.6, 34, 1.5], '#d0d6d4', side, angle);
+    }
+    plate(edge(58), 58, [7, 5, 19], '#c58347', 0, angle);
+    plate(edge(23), 23, [9, 10, 21], '#4b6570', 0, angle);
+    plate(38, 106, [25, 12, 23], '#536673');
+    batch.beam(m.alloy, p(x * 22, 54, z * 22), p(x * 76, 115, z * 76), 2.3);
+    plate(76, 113, [11, 7, 10], '#697984');
+    plate(78, 126, [4.5, 16, 7], '#d5d2c7');
+    plate(82, 121, [7, 9, 11], '#475e66');
+    plate(85, 123, [2, 4, 8], '#cfa060');
+    plate(63, 14, [14, 10, 26], '#90a2a3');
+    batch.add('box', m.amber, p(x * 64, 19, z * 64), [3, 0.8, 4], [0, -a, 0]);
     batch.add('shell', m.pearl, p(x * 61, 11, z * 61), [14, 7, 11], [0, -a, 0]);
   }
   for (let y = -110; y < 100; y += 28) {

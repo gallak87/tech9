@@ -1,6 +1,6 @@
 """Original Nacre sea stacks. Run with blender -b -t 4 --python-exit-code 1 -P build.py.
 
-Each named group in the .blend is one separately editable joint block. Run
+The two watertight sculptures in the .blend are individually editable. Run
 the script with the saved .blend open and -- --export to rebake an edited kit.
 The runtime reads the same indexed mesh as the editor and CPU surface sampler.
 """
@@ -14,7 +14,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Vector, noise
 from mathutils.bvhtree import BVHTree
 
 HERE = Path(__file__).resolve().parent
@@ -85,7 +85,20 @@ RIDGE = [
 
 def carve(name, blocks, seed, offset):
     rng = Random(seed)
-    vertices, faces, groups = [], [], []
+    vertices, faces = [], []
+    # Split the exposed shoulders into groups of narrow, staggered columns.
+    # All joints follow the lean of their parent. Shared bedding forces the
+    # lips into long broken shelves rather than horizontal rings per block.
+    blocks = list(blocks)
+    for x, z, w, d, rise, lean, slope, strike, sides, profile in blocks[:11]:
+        for i in range(sides):
+            angle = strike + tau * i / sides
+            toe = rng.uniform(.68, 1.04)
+            span = rng.uniform(.058, .115)
+            blocks.append((x + w * cos(angle) * toe, z + d * sin(angle) * toe,
+                           span, span * rng.uniform(.75, 1.38),
+                           rise * rng.uniform(.58, .97), lean, slope * .51,
+                           strike, 6, RIB))
     for n, (x, z, w, d, rise, lean, slope, strike, sides, profile) in enumerate(blocks):
         start = len(vertices)
         root = 0 if n == 0 else rng.uniform(.015, .13)
@@ -99,9 +112,9 @@ def carve(name, blocks, seed, offset):
             if i == 2 and sides >= 7:
                 radial *= .61  # deep cleft in the larger faces
             u, v = radial * cos(a), radial * sin(a)
-            h = rise * (1 + slope * u + rng.uniform(-.049, .049))
+            h = rise * (1 + slope * u * .62 + rng.uniform(-.021, .021))
             if profile == FAULT:
-                h -= rise * v * .087
+                h -= rise * v * .043
             for t, scale in profile:
                 t += t * (1 - t) * rng.uniform(-.13, .13)
                 scale *= rng.uniform(.89, 1.10)
@@ -128,7 +141,6 @@ def carve(name, blocks, seed, offset):
                 else:
                     faces.extend([(p, q, r), (r, q, s)])
             faces.append((a + steps - 1, cap, b + steps - 1))
-        groups.append(range(start, len(vertices)))
 
     height = max(t for x, z, t in vertices)
     radius = max(sqrt(x*x + z*z) for x, z, t in vertices) / .97
@@ -144,8 +156,62 @@ def carve(name, blocks, seed, offset):
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     obj.location.x = offset
-    for n, ids in enumerate(groups):
-        obj.vertex_groups.new(name=f'Joint {n+1:02d}').add(list(ids), 1, 'REPLACE')
+    # Fuse the blocks and keep only the exposed surface. This leaves more
+    # triangles available for the weathered edges.
+    bpy.context.view_layer.objects.active = obj
+    remesh = obj.modifiers.new('Unify joints', 'REMESH')
+    remesh.mode = 'VOXEL'
+    remesh.voxel_size = 2.3
+    bpy.ops.object.modifier_apply(modifier=remesh.name)
+    smooth = obj.modifiers.new('Erode windward corners', 'SMOOTH')
+    smooth.factor = .76
+    smooth.iterations = 9
+    bpy.ops.object.modifier_apply(modifier=smooth.name)
+    mesh = obj.data
+    # Compress the buried toe during simplification to reserve geometry for
+    # the cliffs. Restore the depth before fitting to the surveyed site.
+    toe, compression = -20, .22
+    for v in mesh.vertices:
+        p = v.co
+        if p.z < toe:
+            p.z = toe + (p.z - toe) * compression
+        bed = p.z + p.x * .15 - p.y * .075
+        grain = noise.noise(Vector((p.x * .115, p.y * .09, bed * .036)))
+        chip = noise.noise(Vector((p.x * .046, p.y * .035, bed * .27)))
+        notch = max(0, cos(bed * .49 + grain * 1.6)) ** 2
+        wear = (grain * 3.1 + chip * 2.3 - notch * 3.4) * min(1, max(0, (p.z + 31) / 10))
+        v.co += Vector((p.x * .014, p.y * .018, .12)) * wear
+    mesh.update()
+    mesh.calc_loop_triangles()
+    simplify = obj.modifiers.new('Exposed shore', 'DECIMATE')
+    simplify.ratio = (1160 if name == 'Stack' else 850) / len(mesh.loop_triangles)
+    simplify.use_collapse_triangulate = True
+    bpy.ops.object.modifier_apply(modifier=simplify.name)
+    mesh = obj.data
+    # Strip any isolated chips left across narrow joints by voxelization.
+    bm = bmesh.new()
+    bm.from_mesh(mesh)
+    todo = [min(bm.verts, key=lambda v: v.co.z)]
+    while todo:
+        v = todo.pop()
+        if v.tag:
+            continue
+        v.tag = True
+        todo.extend(e.other_vert(v) for e in v.link_edges)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.tag], context='VERTS')
+    bm.to_mesh(mesh)
+    bm.free()
+    for v in mesh.vertices:
+        if v.co.z < toe:
+            v.co.z = toe + (v.co.z - toe) / compression
+    # Re-fit to the surveyed site after the stone has been eroded.
+    low = min(v.co.z for v in mesh.vertices)
+    high = max(v.co.z for v in mesh.vertices)
+    radius = max(v.co.xy.length for v in mesh.vertices)
+    for v in mesh.vertices:
+        v.co.xy *= .97 * UNIT / radius
+        v.co.z = ((v.co.z - low) / (high - low) - .5) * UNIT
+    mesh.update()
     return obj
 
 
@@ -164,6 +230,10 @@ def bake(obj):
     assert all(len(f.verts) == 3 and f.calc_area() > .001 for f in bm.faces)
     assert bm.calc_volume(signed=True) > 0
     tree = BVHTree.FromBMesh(bm)
+    bm.faces.ensure_lookup_table()
+    for i, j in tree.overlap(tree):
+        if i < j:
+            assert set(bm.faces[i].verts).intersection(bm.faces[j].verts), (obj.name, i, j)
     colors = []
     attribute = mesh.color_attributes.get('Exposure') or mesh.color_attributes.new(
         name='Exposure', type='FLOAT_COLOR', domain='POINT')
@@ -179,9 +249,9 @@ def bake(obj):
             dist = tree.ray_cast(v.co + normal * .03, ray, 39)[3]
             if dist is not None:
                 blocked += 1 - (dist / 39)**2
-        joint = v.groups[0].group
-        # Wet chasms, salt-bleached edges and muted lichen on sheltered caps.
-        tint = .78 + .095 * cos(joint * 2.8) + .07 * sin(v.co.x * .25 + v.co.y * .22)
+        # Wet chasms, shadowed bedding and salt-bleached edges.
+        bed = v.co.z + v.co.x * .15 - v.co.y * .075
+        tint = .85 - .12 * cos(bed * .49) + .07 * sin(v.co.x * .25 + v.co.y * .22)
         shade = tint * (.17 + .83 * (1 - blocked / 32)**1.55)
         crest = max(0, normal.z) * min(1, max(0, (v.co.z + 16) / 15))
         rgb = (shade * (1 + crest * .35), shade * (1 + crest * .19),
@@ -191,6 +261,7 @@ def bake(obj):
         attribute.data[v.index].color = [c / 255 for c in packed] + [1]
     bm.free()
     print(obj.name, len(mesh.polygons), "triangles")
+    assert len(mesh.polygons) <= (1254 if obj.name == 'Stack' else 904)
     return dict(positions=positions, colors=colors,
                 indices=[i for f in mesh.polygons for i in f.vertices])
 
@@ -222,7 +293,7 @@ bpy.ops.wm.save_as_mainfile(filepath=str(SCENE), compress=True)
 record = {
     'name': 'Nacre Tempest / volcanic coast',
     'origin': 'Original VECTOR//NOVA models with no external mesh or image inputs',
-    'method': 'Staggered joint blocks with eroded lips and oblique fractures. A 32-ray visibility bake modulates linear mineral tint. Ground and water placement are applied at runtime.',
+    'method': 'Voxel-fused joint blocks and columns with oblique bed erosion and chipped margins. A 32-ray visibility bake modulates linear mineral tint. Ground and water placement are applied at runtime.',
     'blender': bpy.app.version_string,
     'rebuild': 'blender --background --threads 4 --python-exit-code 1 --python build.py',
     'reexport': 'blender --background nacre-basalt.blend --threads 4 --python-exit-code 1 --python build.py -- --export',

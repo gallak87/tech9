@@ -59,79 +59,117 @@ function geometry(points, colors) {
   return g;
 }
 
-// Tapering bifurcations with a central keel on the thicker stems. Branches
-// twist out of plane so a bank reveals the thickness of the whole colony.
+// The two halves of each frond fold around a curved spine. Local coordinates
+// follow its sweep so the tiny cross-branches stay attached as the bank turns.
 export function createGorgonian(canopy = false) {
   const points = [],
-    colors = [];
-  function stem(base, angle, depth, seed) {
-    const phase = Math.sin(seed * 34.37);
-    const radius = 0.064 * 0.66 ** depth;
-    const reach =
-      [0.083, 0.227, 0.24, 0.196, 0.17, 0.135][depth] * (1 + phase * 0.3);
-    const axis = new T.Vector3(
-      Math.sin(angle),
-      Math.cos(angle),
-      Math.sin(seed * 14.64) * 0.51,
-    );
-    const side = new T.Vector3(axis.y, -axis.x, phase * 0.3);
-    const tip = base.clone().addScaledVector(axis, reach);
-    const a = base.clone().addScaledVector(axis, -radius * 0.7);
-    const b = tip.clone().addScaledVector(axis, radius * 0.38);
-    const tone = 0.09 + depth * 0.19;
-    function append(p, offset, r, light) {
-      points.push(p.x + offset.x * r, p.y + offset.y * r, p.z + offset.z * r);
-      colors.push(light, light * light, 0.8 * light * light);
+    colors = [],
+    uv = [];
+  function triangle(...vertices) {
+    for (const { p, tone, x = 0, t = -1 } of vertices) {
+      points.push(...p);
+      colors.push(tone, tone ** 1.8, tone ** 2);
+      uv.push(x, t);
     }
-    function strip(v) {
-      const endRadius = radius * (depth === 5 ? 0.26 : 0.7);
-      const bend = base
-        .clone()
-        .lerp(tip, 0.47)
-        .addScaledVector(v, phase * radius * 0.6);
-      function quad(start, end, startRadius, tipRadius, shade) {
-        append(start, v, -startRadius, shade);
-        append(start, v, startRadius, shade);
-        append(end, v, tipRadius, shade + 0.14);
-        append(start, v, -startRadius, shade);
-        append(end, v, tipRadius, shade + 0.14);
-        append(end, v, -tipRadius, shade + 0.14);
-      }
-      if (depth < 4) {
-        quad(a, bend, radius, 0.81 * radius, tone);
-        quad(bend, b, 0.81 * radius, endRadius, tone + 0.12);
-      } else {
-        quad(a, b, radius, endRadius, tone);
-        if (depth === 4) {
-          // Short pale buds interrupt the outline of the outer forks.
-          append(a, v, -radius, tone);
-          append(bend, v, 0, tone + 0.12);
-          append(
-            bend.clone().addScaledVector(axis, reach * 0.39),
-            v,
-            -radius * 4,
-            1.34,
-          );
-        }
-      }
-    }
-    strip(side);
-    if (depth < 2) strip(axis.clone().cross(side).normalize());
-    if (depth === 5) return;
-    const fork = [0.7, 0.5, 0.36, 0.37, 0.52][depth];
-    for (const sign of [-1, 1])
-      stem(
-        tip,
-        angle * 0.86 + sign * fork + phase * 0.12,
-        depth + 1,
-        seed * 2 + (sign + 1) / 2,
-      );
   }
-  stem(new T.Vector3(), 0.04, 0, canopy ? 7 : 1);
-  // Low fans share a buried holdfast with the main stem.
-  for (const side of [-1, 1])
-    stem(new T.Vector3(), side * 1.1, 3, canopy ? side * 4 + 6 : side * 5 + 13);
-  return geometry(points, colors);
+  // A flared, buried foot with a pale apical growth point.
+  function foot(i, y) {
+    const a = i * Math.PI * 0.4,
+      r = y < 0 ? 0.115 : 0.047;
+    return {
+      p: [r * Math.cos(a), y, r * Math.sin(a)],
+      tone: y < 0 ? 0.1 : 0.43,
+    };
+  }
+  for (let i = 0; i < 5; i++) {
+    const a = foot(i, -0.09),
+      b = foot(i + 1, -0.09),
+      c = foot(i, 0.085),
+      d = foot(i + 1, 0.085);
+    triangle(a, b, c);
+    triangle(b, d, c);
+    triangle(c, d, { p: [0, 0.16, 0], tone: 0.61 });
+  }
+  for (let i = -5; i <= 5; i++) {
+    const low = Math.abs(i) === 5,
+      seed = i * 13.7 + (canopy ? 3 : 6);
+    const angle = i * (low ? 0.226 : 0.296) + 0.08 * Math.sin(seed);
+    const reach = low
+      ? 0.53
+      : 1 - 0.06 * Math.abs(i) + 0.075 * Math.cos(seed * 2);
+    const bow = Math.sin(seed * 2.3);
+    const depth = low ? Math.sign(i) * 0.38 : 0.24 * Math.cos(seed * 3.2);
+    const segments = low ? 3 : Math.abs(i) === 4 ? 4 : 5;
+    let prev;
+    for (let j = 0; j <= segments; j++) {
+      const t = j / segments,
+        wave = Math.sin(t * Math.PI);
+      const a = angle * (1.13 - 0.24 * t) + 0.13 * wave * bow;
+      const width =
+        (0.027 * (1 - t) + 0.018 * t + 0.163 * wave * Math.sqrt(t)) *
+        (low ? 0.83 : 1);
+      const radius = reach * t;
+      const row = [-1, 0, 1].map((x) => {
+        const edge = x * width * (1 + 0.2 * Math.cos(seed + j * 5 + x));
+        const tone = 0.24 + 0.93 * t + 0.12 * Math.sin(seed + x) + 0.07 * x * x;
+        return {
+          p: [
+            radius * Math.sin(a) + edge * Math.cos(a),
+            0.043 + radius * Math.cos(a) - edge * Math.sin(a),
+            depth * t +
+              0.079 * wave * bow +
+              edge * Math.sin(seed + t * 3) -
+              0.42 * Math.abs(edge),
+          ],
+          tone,
+          x,
+          t,
+        };
+      });
+      if (prev)
+        for (let k = 0; k < 2; k++) {
+          triangle(prev[k], prev[k + 1], row[k]);
+          triangle(prev[k + 1], row[k + 1], row[k]);
+        }
+      prev = row;
+    }
+  }
+  const g = geometry(points, colors);
+  g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+  return g;
+}
+
+// Staggered plates grow from one buried core into scalloped, upturned lips.
+export function createPlateCoral() {
+  const points = [],
+    colors = [];
+  for (let plate = 0; plate < 3; plate++) {
+    const yaw = plate * 2.4;
+    const center = [0, -0.26, 0];
+    function vertex(i, outer) {
+      const a = i * Math.PI * 0.25 + yaw;
+      const r = (outer ? 0.59 : 0.49) * (1 + 0.23 * Math.cos(a * 4 + yaw));
+      return [
+        0.4 * Math.cos(yaw) + Math.cos(a) * r,
+        0.18 + plate * 0.28 + (outer ? 0.12 : 0) + 0.23 * Math.cos(3 * a + yaw),
+        0.4 * Math.sin(yaw) + Math.sin(a) * r,
+      ];
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = vertex(i, false),
+        b = vertex(i + 1, false),
+        c = vertex(i, true),
+        d = vertex(i + 1, true);
+      points.push(...center, ...b, ...a, ...a, ...b, ...c, ...b, ...d, ...c);
+      for (const tone of [0.08, 0.32, 0.32, 0.32, 0.32, 0.86, 0.32, 0.86, 0.86])
+        colors.push(tone, tone ** 2, tone ** 2);
+    }
+  }
+  const g = geometry(points, colors);
+  const uv = new Float32Array(g.attributes.position.count * 2);
+  uv.fill(-1);
+  g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+  return g;
 }
 
 export function plantTrench({
@@ -143,6 +181,10 @@ export function plantTrench({
   seabedY,
   random,
 }) {
+  const colonies = [];
+  function colony(shape, root, size, rotation, tint, depth = 0.69) {
+    colonies.push({ shape, root, size, rotation, tint, depth });
+  }
   const pigments = ['#fc903c', '#ec5031', '#ffe6bb', '#f6be68', '#aadecc'];
   const seaLevel = track.waterY ?? 0;
   for (const side of [-1, 1]) {
@@ -176,6 +218,27 @@ export function plantTrench({
       ];
       const yaw = Math.atan2(frame.tangent.x, frame.tangent.z);
       const pigment = Math.floor(random() * pigments.length);
+      // Fallen blocks on the inboard side of the reservation. Vary sizes and
+      // spacing without consuming any of the living colony random stream.
+      for (let j = 0; j < 2; j++) {
+        const phase = s * 0.16 + side * 3 + j * 1.68;
+        const foot = p
+          .clone()
+          .addScaledVector(frame.right, -side * (35 + Math.sin(phase) * 4))
+          .addScaledVector(
+            frame.tangent,
+            (j - 0.5) * 24 + Math.cos(phase * 2) * 6,
+          );
+        const r = 6 + 3 * Math.cos(phase * 0.52);
+        batches.add(
+          'talus',
+          materials.basalt,
+          [foot.x, nacreSeabedHeight(track, foot.x, foot.z), foot.z],
+          [r * 0.86, r * (0.54 + 0.29 * Math.sin(phase)), r],
+          [0.25 * Math.cos(phase), yaw + phase, 0.28 * Math.sin(phase)],
+          j === 1 ? '#7e909a' : '#93a2a7',
+        );
+      }
       for (let level = 0; level < 2; level++) {
         const q = p
           .clone()
@@ -211,34 +274,91 @@ export function plantTrench({
             root.z,
           );
           if (y === null) continue;
-          root.y = y - 0.39;
-          const height = j ? 5 + random() * 7 : 13 + random() * 5;
+          // Shelter smaller colonies below the crest on the exposed rock
+          // face. Their feet must hit a real triangle, including on overhangs.
+          if (j) {
+            const shelf = root
+              .clone()
+              .addScaledVector(frame.right, -side * (5 + j * 2))
+              .addScaledVector(frame.tangent, j === 1 ? -8 : 2);
+            const lower = batches.surface(
+              'trenchWall',
+              pos,
+              size,
+              rotation,
+              shelf.x,
+              shelf.z,
+            );
+            if (lower !== null && lower > deck - 28 && lower < y)
+              root.copy(shelf);
+          }
+          const height = j ? 4 + random() * 7 : 10 + random() * 9;
           const rotationY = yaw + side * (0.2 + random() * 0.99);
           const coral = pigments[(pigment + j) % pigments.length];
-          batches.add(
+          colony(
             'fan',
-            materials.fan,
-            root.toArray(),
+            root,
             [
               height * (species === 0 ? 0.57 : 0.95),
               height,
               height * (species === 0 ? 1.08 : 0.63),
             ],
-            [0.08, rotationY, side * (0.12 + random() * 0.36)],
+            [
+              0.11 * Math.sin(i + j),
+              rotationY,
+              side * (0.14 + random() * (j ? 0.78 : 0.52)),
+            ],
             coral,
           );
+          if (!level && (i % 3 === 1 || i % 5 === 3)) {
+            const shoot = root
+              .clone()
+              .addScaledVector(frame.tangent, -4)
+              .addScaledVector(frame.right, -side * 3);
+            const ledge = batches.surface(
+              'trenchWall',
+              pos,
+              size,
+              rotation,
+              shoot.x,
+              shoot.z,
+            );
+            if (ledge !== null) {
+              colony(
+                'fan',
+                shoot,
+                [height * 0.62, height * 0.38, height * 0.45],
+                [0, rotationY + 0.7, -side * 0.67],
+                pigments[(pigment + 1) % pigments.length],
+                0.42,
+              );
+            }
+          }
           if (species === 2 || j === 1) {
-            batches.add(
-              'reefRockB',
-              materials.coral,
-              root.toArray(),
-              [5.8, 1.9, 4.5],
-              [0, yaw + 1.1, 0.22],
+            colony(
+              'plateCoral',
+              root,
+              [5.9, 2.1, 4.9],
+              [0, yaw + i * 1.6, 0.12],
               coral,
             );
           }
         }
       }
     }
+  }
+  // Neighbouring ledges can cover an earlier wall. Wait until the last
+  // wall is in place to seat each colony on the uppermost actual triangle.
+  for (const { shape, root, size, rotation, tint, depth } of colonies) {
+    const y = batches.reefSurface(root.x, root.z);
+    if (y === null) throw new Error('The trench colony missed its shelf');
+    batches.add(
+      shape,
+      materials.fan,
+      [root.x, y - depth, root.z],
+      size,
+      rotation,
+      tint,
+    );
   }
 }

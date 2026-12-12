@@ -189,7 +189,7 @@ export function createNacreWater(
           // Keep the strands on the displaced surface and let them
           // recede between rollers, using the same wind and film as caps.
           float spill=smoothstep(.24,.86,wash+.46*(density-.5));
-          float impact=spill*(.29+.59*film+.31*density)*(.61+.39*elevation);
+          float impact=spill*(.38+.72*film+.42*density)*(.72+.28*elevation);
           foam=max(foam,min(.91,impact*foamFade));
           cap=max(cap,spill*.81);
         #endif

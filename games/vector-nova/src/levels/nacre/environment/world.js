@@ -477,24 +477,23 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
       );
     }
     const towardRoad = frame.position.clone().sub(p);
+    towardRoad.addScaledVector(frame.tangent, -75);
     const facing = Math.atan2(towardRoad.x, towardRoad.z);
     for (let fan = 0; fan < 4; fan += 1) {
       const a = index * 0.9 + fan * 1.5;
       const x = p.x + Math.cos(a) * 19,
         z = p.z + Math.sin(a) * 16;
-      const y = batches.surface(
-        'reefRockB',
-        [p.x, (rootY + floor) / 2, p.z],
-        [57, height * 0.64, 49],
-        [0, index * 0.81, 0],
-        x,
-        z,
-      );
+      const y = batches.reefSurface(x, z);
       if (y === null)
         throw new Error('The canopy root missed its basalt shelf');
-      const crownY = y - 1.25;
-      const size = [26 + fan * 3, Math.min(top - crownY, 54 + fan * 3), 23];
-      const rotation = [0.05, facing + (fan - 1.5) * 0.69, -0.26 + fan * 0.14];
+      const crownY = y - 1.75;
+      const span = Math.max(4, Math.min(top - crownY, 54 + fan * 3));
+      const size = [
+        Math.min(26 + fan * 3, span),
+        span,
+        Math.min(23, span * 0.65),
+      ];
+      const rotation = [0.05, facing + (fan - 1.5) * 0.47, -0.29 + fan * 0.17];
       const tint = ['#ee782e', '#edb970', '#e6d1b5', '#b35649'][
         (index + fan) % 4
       ];
@@ -511,13 +510,20 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
       const a = index + ribbon * 2.37;
       const x = p.x + Math.cos(a) * (17 + (ribbon % 3) * 9),
         z = p.z + Math.sin(a) * (15 + (ribbon % 3) * 8);
-      const baseY = floor - 3 + (ribbon % 3) * 3;
-      const ribbonHeight = Math.min(42 + (ribbon % 4) * 7, top - baseY - 4);
+      // Keep the large angular leaves in the understory. Taller dark
+      // blades would cut blocky holes in the backlit silhouettes.
+      const y = batches.reefSurface(x, z);
+      if (y === null) throw new Error('The reef ribbon missed its shelf');
+      const baseY = y - 1;
+      const ribbonHeight = Math.min(
+        14 + (ribbon % 4) * 4,
+        Math.max(4, top - baseY),
+      );
       batches.add(
         'ribbon',
         ribbon % 3 === 0 ? materials.warmCoral : materials.ribbon,
         [x, baseY, z],
-        [22 + (ribbon % 3) * 4, ribbonHeight, 18],
+        [ribbonHeight * 0.52, ribbonHeight, ribbonHeight * 0.43],
         [0, facing + a, (ribbon % 2 ? -1 : 1) * 0.05],
       );
     }
@@ -584,6 +590,71 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
       materials.alloy,
       [p.x, (foundationY + lensY - 10) / 2, p.z],
       [6, lensY - 10 - foundationY, 6],
+    );
+    // Keep the dry station's caisson in the swell and seat the submerged
+    // station in the sediment. Both carry the same fork and lens mechanism.
+    const foot = lensY > waterY ? waterY : foundationY;
+    const point = (x, y, z = 0) => [
+      p.x + Math.cos(yaw) * x + Math.sin(yaw) * z,
+      y,
+      p.z - Math.sin(yaw) * x + Math.cos(yaw) * z,
+    ];
+    const band = (y, radius, height, color) =>
+      batches.add(
+        'tube',
+        materials.pearl,
+        point(0, y),
+        [radius, height, radius],
+        [0, yaw, 0],
+        color,
+      );
+    const plate = (x, y, z, size, color) =>
+      batches.add(
+        'box',
+        materials.pearl,
+        point(x, y, z),
+        size,
+        [0, yaw, 0],
+        color,
+      );
+    band(foot, 13, 28, '#435962');
+    band(foot + 13, 14, 3, '#7c9298');
+    band(foot + 17, 10, 6, '#c4c9bf');
+    band(lensY - 29, 7.9, 2, '#283e48');
+    band(lensY - 27, 8.2, 2, '#c49358');
+    band(lensY - 22, 9.5, 8, '#536973');
+    band(lensY - 16.5, 8.5, 3, '#c7d5d4');
+    const length = lensY - 28 - (foot + 20);
+    if (length > 0) {
+      for (const side of [-1, 1]) {
+        plate(
+          side * 5.5,
+          foot + 20 + length / 2,
+          0,
+          [3.5, length, 9],
+          '#cad1cb',
+        );
+      }
+    }
+    for (const side of [-1, 1]) {
+      batches.beam(
+        materials.alloy,
+        point(side * 6, lensY - 22),
+        point(side * 19, lensY),
+        2.3,
+      );
+      // The pivot axle and its bronze cap share the approach-facing axis.
+      const axle = (z) => point(side * 19, lensY, z);
+      batches.beam(materials.pearl, axle(-3.2), axle(3.2), 3.6, '#526b71');
+      batches.beam(materials.pearl, axle(-4), axle(-3), 2.1, '#d1ab76');
+      plate(side * 14, lensY, 0, [5, 2.6, 4], '#83969b');
+    }
+    batches.add(
+      'ring',
+      materials.alloy,
+      point(0, lensY),
+      [12, 12, 26],
+      [0, yaw, 0],
     );
     batches.add(
       'ring',

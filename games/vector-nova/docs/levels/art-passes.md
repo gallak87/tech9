@@ -15,7 +15,9 @@ Completed eight independent review rounds on the [new fossil and grazer study](.
 
 ## December 2026 Nacre revision
 
-Completed eight independent reviews of gameplay, cockpit and free-camera views, including the storm crossing and both jump approaches. The [trench study](../../assets/levels/nacre/trench-study.png) informed the open rails, living shelves and underwater light. The [current score](../ART_SCORES.json) reflects the High presentation. Human acceptance remains open.
+Completed eight independent reviews of gameplay, cockpit and free-camera views, including the storm crossing and both jump approaches. The [trench study](../../assets/levels/nacre/trench-study.png) informed the open rails, living shelves and underwater light. The user approved that revision and requested a second pass.
+
+The follow-up completed eight independent rounds covering the wet causeway, reef attachments, cliff and silt contact, landing lights and the tide observatory. The [current score](../ART_SCORES.json) reflects the latest High presentation. The follow-up awaits player review.
 
 ## Original October 2026 assignment
 

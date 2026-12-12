@@ -188,9 +188,9 @@
         "near": 0.5,
         "far": 200000
       },
-      "sha256": "7978c604c6b0fe775438d3fc96fb6061570dbded083e97203e0c2a2b30d858fa",
+      "sha256": "241b8dd732f283aa7602068e7278cc78f53f375e8608a08deedbf57546ae8f78",
       "provenance": "Captured from the actual applied Vector Nova editor environment; no campaign image or generated illustration.",
-      "sourceRevision": "2e8e05b99d558e528f8d2d7bd97c74c9f170e11e",
+      "sourceRevision": "d71d70b25581d40be55ff3b9a4542e9bc32a0f99",
       "sourceDirty": true
     },
     "nacre/open-water-v1": {
@@ -212,9 +212,9 @@
         "near": 0.5,
         "far": 200000
       },
-      "sha256": "e4bdb2ae52b04fb936d2d41f2d284bea30f2dd15d2665c0d224dce8d992a26c3",
+      "sha256": "5f4b06fa11943197022bb45b9715c1091595d1a03de2f52ea044f26eb8d3c032",
       "provenance": "Captured from the actual applied Vector Nova editor environment; no campaign image or generated illustration.",
-      "sourceRevision": "2e8e05b99d558e528f8d2d7bd97c74c9f170e11e",
+      "sourceRevision": "d71d70b25581d40be55ff3b9a4542e9bc32a0f99",
       "sourceDirty": true
     },
     "vesper-forest/old-growth-v1": {

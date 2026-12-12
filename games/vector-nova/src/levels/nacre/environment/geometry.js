@@ -1,6 +1,10 @@
 import * as T from 'three';
 import { createRouteClearance } from '../../../environment/placement.js';
-import { createTrenchWall, createGorgonian } from './trench.js';
+import {
+  createTrenchWall,
+  createGorgonian,
+  createPlateCoral,
+} from './trench.js';
 import { createCoastalBasalt } from './basalt.js';
 import { createObservatoryPier, createObservatoryRoof } from './observatory.js';
 import {
@@ -55,6 +59,36 @@ export function createNacreClearance(track) {
   };
 }
 
+// A fractured block with a buried foot for the scattered talus.
+function talusBlock() {
+  const block = new T.BufferGeometry();
+  const points = [
+    [-1, -1, 0],
+    [-0.14, -0.85, -0.95],
+    [0.88, -0.69, -0.1],
+    [0.06, -0.87, 0.89],
+    [-0.76, 0.37, 0.12],
+    [-0.19, 0.49, -0.68],
+    [0.59, 0.18, -0.23],
+    [0.31, 0.54, 0.56],
+    [-0.21, 0.97, -0.19],
+  ];
+  block.setAttribute(
+    'position',
+    new T.Float32BufferAttribute(points.flat(), 3),
+  );
+  const indices = [0, 1, 2, 0, 2, 3];
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    indices.push(i, i + 4, j, j, i + 4, j + 4, j + 4, i + 4, 8);
+  }
+  block.setIndex(indices);
+  const facets = block.toNonIndexed();
+  block.dispose();
+  facets.computeVertexNormals();
+  return facets;
+}
+
 export function createBatches() {
   const group = new T.Group();
   const batches = new Map();
@@ -70,8 +104,10 @@ export function createBatches() {
     reefSponge: createReefSponge(),
     observatoryPier: createObservatoryPier(),
     observatoryRoof: createObservatoryRoof(),
-    observatoryRim: new T.TorusGeometry(1, 0.018, 4, 48),
+    observatoryRim: new T.TorusGeometry(1, 0.018, 4, 32),
     trenchWall: createTrenchWall(),
+    talus: talusBlock(),
+    plateCoral: createPlateCoral(),
     fan: createGorgonian(),
     canopyFan: createGorgonian(true),
     ribbon: createReefRibbon(),
@@ -128,13 +164,39 @@ export function createBatches() {
     const geometry = geometries[shape];
     if (!geometry)
       throw new Error(`Unknown Nacre attachment geometry: ${shape}`);
-    geometry.computeBoundingBox();
     matrix.compose(
       new T.Vector3(...position),
       quaternion.setFromEuler(new T.Euler(...rotation)),
       scaleVector.set(...size),
     );
-    const bounds = geometry.boundingBox.clone().applyMatrix4(matrix);
+    return triangleSurface(geometry, matrix, x, z);
+  }
+  // Several trench walls overlap the outer gardens. A colony on one of
+  // these shelves must emerge from the highest piece of stone at its root.
+  function reefSurface(x, z) {
+    let highest = null;
+    for (const { shape, entries } of batches.values()) {
+      if (
+        shape !== 'trenchWall' &&
+        shape !== 'reefRockA' &&
+        shape !== 'reefRockB'
+      )
+        continue;
+      for (const entry of entries) {
+        const geometry = geometries[shape];
+        if (!geometry.boundingBox) geometry.computeBoundingBox();
+        entry.bounds ??= geometry.boundingBox
+          .clone()
+          .applyMatrix4(entry.matrix);
+        const y = triangleSurface(geometry, entry.matrix, x, z, entry.bounds);
+        if (y !== null && (highest === null || y > highest)) highest = y;
+      }
+    }
+    return highest;
+  }
+  function triangleSurface(geometry, matrix, x, z, bounds) {
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    bounds ??= geometry.boundingBox.clone().applyMatrix4(matrix);
     if (
       x < bounds.min.x ||
       x > bounds.max.x ||
@@ -198,5 +260,5 @@ export function createBatches() {
     };
     return group;
   }
-  return { add, beam, surface, finish };
+  return { add, beam, surface, reefSurface, finish };
 }

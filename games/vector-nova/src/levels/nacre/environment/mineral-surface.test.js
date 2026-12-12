@@ -167,6 +167,7 @@ test('Nacre scan shader is basalt-only, world triplanar and preserves macroplane
         /roughnessFactor=mix\(roughnessFactor,\.54,deepWater\)/,
       );
       assert.match(shader.fragmentShader, /mineralFace\*=faceDirection/);
+      assert.match(shader.fragmentShader, /mix\(smoothFace, mineralFace/);
       assert.equal(
         (shader.fragmentShader.match(/textureGrad\(nacreMineral/g) ?? [])
           .length,
@@ -178,7 +179,7 @@ test('Nacre scan shader is basalt-only, world triplanar and preserves macroplane
         /uniform sampler2D nacreMineral/,
       );
   }
-  assert.equal(materials.basalt.flatShading, true);
+  assert.equal(materials.basalt.flatShading, false);
   assert.equal(materials.basalt.vertexColors, true);
   finish.dispose();
   for (const material of Object.values(materials)) material.dispose();

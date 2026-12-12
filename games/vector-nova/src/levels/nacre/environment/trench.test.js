@@ -79,3 +79,86 @@ test('Nacre keeps the ceiling, light shafts and sea contacts aligned on both gri
     env.userData.dispose();
   }
 });
+
+test('Nacre reef colonies root just below the uppermost rock, including overlapping garden shelves', () => {
+  const track = createLevel3Track();
+  const env = createNacreEnvironment(track);
+  const stone = [];
+  const colonies = [];
+  try {
+    env.updateMatrixWorld(true);
+    env.traverse((mesh) => {
+      if (!mesh.isInstancedMesh) return;
+      if (/ \/ (trenchWall|reefRockA|reefRockB) \//.test(mesh.name)) {
+        mesh.material.side = T.DoubleSide;
+        stone.push(mesh);
+      }
+      if (/ \/ (fan|canopyFan|plateCoral|ribbon) \//.test(mesh.name))
+        colonies.push(mesh);
+    });
+    assert.equal(colonies.length, 5);
+    const ray = new T.Raycaster(undefined, new T.Vector3(0, -1, 0));
+    const point = new T.Vector3();
+    const matrix = new T.Matrix4();
+    for (const mesh of colonies) {
+      const { position, uv } = mesh.geometry.attributes;
+      const ribbon = mesh.name.includes(' / ribbon / ');
+      if (!ribbon) {
+        assert.equal(uv.count, position.count);
+        assert.ok(uv.array.every(Number.isFinite));
+      }
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, matrix);
+        point.setFromMatrixPosition(matrix);
+        ray.ray.origin.set(point.x, track.waterY + 100, point.z);
+        const surface = ray.intersectObjects(stone, false)[0]?.point.y;
+        assert.ok(surface >= point.y, `Floating ${mesh.name} ${i}`);
+        assert.ok(surface - point.y < 2, `Buried ${mesh.name} ${i}`);
+        for (let j = 0; j < position.count; j++) {
+          point.fromBufferAttribute(position, j).applyMatrix4(matrix);
+          assert.ok(point.y < track.waterY, `Exposed ${mesh.name} ${i}`);
+        }
+      }
+    }
+  } finally {
+    env.userData.dispose();
+  }
+});
+
+test('Nacre loose stone intersects the rendered floor in the shelter of the reef', () => {
+  const env = createNacreEnvironment(createLevel3Track());
+  try {
+    const floor = env.getObjectByName(
+      'Nacre / sculpted deepwater sediment basin',
+    );
+    const blocks = env.getObjectByName(
+      'Nacre / archipelago, reefs and tide observatory / talus / Nacre / stratified basalt',
+    );
+    assert.equal(blocks.count, 154);
+    env.updateMatrixWorld(true);
+    const ray = new T.Raycaster(undefined, new T.Vector3(0, -1, 0));
+    const matrix = new T.Matrix4();
+    blocks.material.side = T.DoubleSide;
+    for (let i = 0; i < blocks.count; i++) {
+      blocks.getMatrixAt(i, matrix);
+      matrix.premultiply(blocks.matrixWorld);
+      ray.ray.origin.setFromMatrixPosition(matrix);
+      ray.ray.origin.y = 0;
+      const hit = ray.intersectObject(floor)[0];
+      assert.ok(hit);
+      const hits = ray
+        .intersectObject(blocks)
+        .filter(({ instanceId }) => instanceId === i);
+      assert.ok(hits.length >= 2);
+      assert.ok(
+        hits[0].distance < hit.distance && hits.at(-1).distance > hit.distance,
+        `Unseated talus ${i}`,
+      );
+    }
+    const { seabedLight } = floor.geometry.attributes;
+    assert.ok(seabedLight.array.includes(0));
+    assert.ok(seabedLight.array.includes(1));
+  } finally {
+    env.userData.dispose();
+  }
+});

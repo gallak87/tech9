@@ -82,10 +82,22 @@ export function createNacreEnvironment(
     radius: 5.5,
   }));
   for (const site of world.placements) {
-    if (site.kind !== 'basalt-spire' || site.maxY <= waterY) continue;
+    if (site.maxY <= waterY) continue;
+    if (
+      site.kind === 'tide-observatory' ||
+      site.kind === 'landing-sonar-lens'
+    ) {
+      contacts.push({
+        x: site.x,
+        z: site.z,
+        radius: site.kind === 'tide-observatory' ? 76 : 7,
+      });
+      continue;
+    }
+    if (!['basalt-spire', 'volcanic-headland'].includes(site.kind)) continue;
     // The reservation includes the outermost fins. The main talus meets
-    // the water at roughly three fifths of that radius.
-    contacts.push({ x: site.x, z: site.z, radius: site.radius * 0.58 });
+    // the water at roughly four fifths of that radius.
+    contacts.push({ x: site.x, z: site.z, radius: site.radius * 0.83 });
   }
   const water = createNacreWater(oceanSize, waterY, {
     skyTexture,
@@ -113,11 +125,28 @@ export function createNacreEnvironment(
     NACRE_SEABED_SEGMENTS,
   ).rotateX(-Math.PI / 2);
   const vertices = groundGeometry.attributes.position;
+  const light = new Float32Array(vertices.count).fill(1);
+  const colonies = world.placements.filter(
+    (site) => site.kind === 'reef-colony',
+  );
   for (let i = 0; i < vertices.count; i += 1) {
     const x = vertices.getX(i),
       z = vertices.getZ(i);
     vertices.setY(i, nacreSeabedHeight(track, x + center.x, z + center.z));
+    // Broad penumbra below the trench walls. Resting contact with the
+    // debris uses the very same height triangles as the support feet.
+    for (const site of colonies) {
+      const dx = x + center.x - site.x,
+        dz = z + center.z - site.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < 90 * 90)
+        light[i] = Math.min(
+          light[i],
+          T.MathUtils.smoothstep(d2, 24 * 24, 90 * 90),
+        );
+    }
   }
+  groundGeometry.setAttribute('seabedLight', new T.BufferAttribute(light, 1));
   groundGeometry.computeVertexNormals();
   const seabed = new T.Mesh(groundGeometry, materials.sediment);
   seabed.name = 'Nacre / sculpted deepwater sediment basin';

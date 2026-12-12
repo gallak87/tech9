@@ -87,15 +87,7 @@ function nacreSource(context, waterY) {
   const materials = createNacreMaterials(time, waterY, {
     mineralSurface: mineral,
   });
-  for (const key of [
-    'fan',
-    'ribbon',
-    'kelp',
-    'glow',
-    'amber',
-    'coral',
-    'warmCoral',
-  ])
+  for (const key of ['fan', 'ribbon', 'kelp', 'glow', 'amber', 'warmCoral'])
     materials[key].userData.editorVisualOnly = true;
   // Canonical calcareous shading derives tissue tone before instance tint;
   // flattening preserves that independent scalar in an explicit attribute.

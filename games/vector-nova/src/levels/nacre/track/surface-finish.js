@@ -1,10 +1,16 @@
+import { wetCoat } from './wet-coat.js';
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import { nacreTransmission } from '../environment/transmission.js';
 // Metric finish on the flush ceramic/glazing panels. Fitted rim and seal relief
 // affects shading only, leaving the actual running skin smooth across seams.
 // A smooth top coat covers the ceramic PBR maps; fitted perimeter relief
 // follows the existing panel dimensions in metres. Glazing stays distinct.
-export function applyNacreSurfaceFinish(material, kind, time) {
+export function applyNacreSurfaceFinish(
+  material,
+  kind,
+  time,
+  { skyTexture, railMap, railX, length },
+) {
   const ceramic = kind === 'ceramic';
   const compile = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
@@ -12,22 +18,45 @@ export function applyNacreSurfaceFinish(material, kind, time) {
     compile.call(material, shader, renderer);
     shader.uniforms ??= {};
     shader.uniforms.nacreTime = time;
+    shader.uniforms.nacreRail = { value: railMap };
+    shader.uniforms.nacreLength = { value: length };
+    shader.uniforms.nacreRailX = { value: railX };
+    if (skyTexture) shader.uniforms.nacreSky = { value: skyTexture };
     shader.vertexShader = replaceShader(
-      `attribute vec4 nacrePanel; varying vec4 vNacrePanel; varying vec3 nacreWorld;\n${shader.vertexShader}`,
+      `attribute float nacreLight;
+      attribute vec4 nacrePanel;
+      varying float pool;
+      varying vec3 nacreUp;
+      varying vec2 nacreMetric;
+      varying vec4 vNacrePanel;
+      varying vec3 nacreWorld;
+      ${shader.vertexShader}`,
       '#include <begin_vertex>',
-      '#include <begin_vertex>\n vNacrePanel = nacrePanel; nacreWorld = position;',
+      `#include <begin_vertex>
+      vNacrePanel = nacrePanel;
+      nacreWorld = position;
+      pool = nacreLight;
+      nacreUp = normal;
+      nacreMetric = uv * vec2(9.,18.);`,
     );
     shader.fragmentShader = `
       varying vec4 vNacrePanel;
       varying vec3 nacreWorld;
+      varying float pool;
+      varying vec3 nacreUp;
+      varying vec2 nacreMetric;
+      uniform sampler2D nacreRail;
+      uniform float nacreLength;
+      uniform float nacreRailX;
+      ${skyTexture ? '#define NACRE_SKY_MAP\nuniform sampler2D nacreSky;' : ''}
       uniform float nacreTime;
       ${nacreTransmission}
-      vec3 nacreFinishNormal(vec3 surfaceNormal, vec3 surfacePosition, float height, float faceSign) {
+      vec3 nacreFinishNormal(vec3 surfaceNormal, vec3 surfacePosition, vec2 slope, float faceSign) {
         vec3 dx = dFdx(surfacePosition), dy = dFdy(surfacePosition);
         vec3 rx = cross(dy, surfaceNormal), ry = cross(surfaceNormal, dx);
         float det = dot(dx, rx) * faceSign;
         return normalize(max(abs(det), .0000001) * surfaceNormal
-          - sign(det) * (dFdx(height) * rx + dFdy(height) * ry));
+          - sign(det) * (slope.x * rx + slope.y * ry));
       }
       ${shader.fragmentShader}`;
     shader.fragmentShader = replaceShader(
@@ -37,12 +66,22 @@ export function applyNacreSurfaceFinish(material, kind, time) {
       vec2 panelPoint = vec2(vNacrePanel.x, mod(vNacrePanel.y, vNacrePanel.w));
       vec2 panelEdges = min(panelPoint, vNacrePanel.zw - panelPoint);
       float panelEdge = max(0., min(panelEdges.x, panelEdges.y));
-      float edgePixel = max(fwidth(panelEdge), .001);
-      float panelRim = 1. - smoothstep(.018, .095 + edgePixel, panelEdge);
-      float registerLine = 1. - smoothstep(.004, .004 + edgePixel, abs(panelEdge - .19));
-      // Local rim relief stays separate from the ceramic PBR normal map.
-      // Evaluate continuously per fragment, never at triangle vertices.
-      float rimHeight = .012 * smoothstep(0., .07 + edgePixel, panelEdge);
+      // Measure the pixel on the unwrapped panel. Differentiating the
+      // repeating join or the filtered bevel produces a zipper at grazing angles.
+      vec2 panelDx = dFdx(vNacrePanel.xy), panelDy = dFdy(vNacrePanel.xy);
+      vec2 widthXY = abs(panelDx)+abs(panelDy);
+      float sideEdge = step(panelEdges.x,panelEdges.y);
+      float edgePixel = max(mix(widthXY.y,widthXY.x,sideEdge), .001);
+      float edgeFade = 1.-smoothstep(.08,.35,edgePixel);
+      float panelRim = (1. - smoothstep(.018, .095 + .5*edgePixel, panelEdge))
+                     * min(1.,.13/edgePixel);
+      float registerLine = (1. - smoothstep(.004, .004 + edgePixel, abs(panelEdge - .19)))
+                          * min(1.,.024/edgePixel);
+      // Analytic slope of the rolled edge. Fade only the unresolved relief.
+      vec2 edgeDirection = vec2(sideEdge,1.-sideEdge) * sign(.5*vNacrePanel.zw-panelPoint);
+      float bevelT = smoothstep(0.,.09,panelEdge);
+      vec2 rimSlope = vec2(dot(edgeDirection,panelDx),dot(edgeDirection,panelDy))
+                    * (.55*bevelT*(1.-bevelT)*edgeFade);
       diffuseColor.rgb *= (1. - ${ceramic ? '.32' : '.24'} * panelRim - ${ceramic ? '.18' : '.14'} * registerLine);`,
     );
     shader.fragmentShader = replaceShader(
@@ -56,7 +95,7 @@ export function applyNacreSurfaceFinish(material, kind, time) {
       '#include <normal_fragment_maps>',
       `#include <normal_fragment_maps>
       normal = nacreFinishNormal(normal, -vViewPosition,
-        rimHeight, faceDirection);
+        rimSlope, faceDirection);
       ${
         ceramic
           ? ''
@@ -72,7 +111,7 @@ export function applyNacreSurfaceFinish(material, kind, time) {
       '#include <opaque_fragment>',
       `// Wet edge seals and recessed pairs of metallic lock pins.
       vec2 lock = panelEdges - vec2(.32,.44);
-      float footprint = length(fwidth(panelPoint));
+      float footprint = length(widthXY);
       float pin = (1.-smoothstep(.05,.105+footprint,length(lock)))
           * (1.-smoothstep(.07,.46,footprint));
       float trim = 1.-smoothstep(.012,.048+edgePixel,abs(panelEdge-.11));
@@ -82,9 +121,9 @@ export function applyNacreSurfaceFinish(material, kind, time) {
       float peak = max(max(outgoingLight.r, outgoingLight.g), outgoingLight.b);
       float hot = max(0.,peak-.45);
       outgoingLight *= (.45+hot/(1.+hot*1.7))/max(.45,peak);
-      outgoingLight *= mix(vec3(1.),vec3(.47,.78,.91) * (.8+.46*sun.x), depthBlend);
-      outgoingLight += depthBlend * (vec3(.044,.12,.18)*sun.x
-                     + vec3(.15,.24,.27)*sun.y*(.08+.92*sun.x));
+      outgoingLight *= mix(vec3(1.),vec3(.38,.69,.87) * (.57+.76*sun.x), depthBlend);
+      outgoingLight += depthBlend * (vec3(.043,.14,.18)*sun.x
+                     + vec3(.15,.38,.47)*sun.y*(.08+.92*sun.x));
       ${
         ceramic
           ? ''
@@ -96,7 +135,26 @@ export function applyNacreSurfaceFinish(material, kind, time) {
                      +vec3(.024,.16,.21)*(bevel+grazing*.42);
       `
       }
-      outgoingLight *= 1. - .42*panelRim;
+      ${wetCoat}
+      // Let shafts catch the top of the laminate without whitening the deep
+      // pressure ribs. Subtle attenuation leaves the chrome pins readable.
+      float dappling = .36+.62*sun.x+1.48*sun.y;
+      outgoingLight += depthBlend * pool * vec3(.087,.253,.31)*dappling;
+      ${
+        kind === 'membrane'
+          ? `
+      // The return through thick glass intensifies at the beveled sides.
+      float wall = max(0.,11.-abs(nacreMetric.x));
+      float gasket = 1.-smoothstep(.12,.59+edgePixel,wall);
+      float edgeScatter = exp(-.73*wall);
+      float refracted = 1.-smoothstep(.038,.13+edgePixel,abs(wall-.69));
+      vec3 band = vec3(.025,.285,.35)*(.49+pool+.36*sun.x);
+      outgoingLight *= 1. - .6*gasket;
+      outgoingLight += band*(edgeScatter*.54+refracted*.56);
+      `
+          : ''
+      }
+      outgoingLight *= 1. - .61*panelRim;
       outgoingLight += vec3(.16,.245,.28)*trim*(1.-smoothstep(.05,.24,edgePixel));
       outgoingLight = mix(outgoingLight,vec3(.72,.55,.3),pin);
       #include <opaque_fragment>`,
@@ -106,8 +164,45 @@ export function applyNacreSurfaceFinish(material, kind, time) {
         shader.fragmentShader,
         '#include <clearcoat_normal_fragment_maps>',
         `#include <clearcoat_normal_fragment_maps>
-        clearcoatNormal = nacreFinishNormal(clearcoatNormal, -vViewPosition, rimHeight, faceDirection);`,
+        clearcoatNormal = nacreFinishNormal(clearcoatNormal, -vViewPosition, rimSlope, faceDirection);`,
       );
   };
-  material.customProgramCacheKey = () => `${key}-nacre-fitted-${kind}-v4`;
+  material.customProgramCacheKey = () =>
+    `${key}-nacre-fitted-${kind}-v6-${Boolean(skyTexture)}`;
+}
+
+// The receiver face and splayed pier shoes sit in the deck's own shadow.
+// Project the same moving light field onto their actual beveled faces.
+export function applyTidalMetal(material, time) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.nacreTime = time;
+    shader.vertexShader = replaceShader(
+      'varying vec3 nacreWorld; varying vec3 fitting;\n' + shader.vertexShader,
+      '#include <worldpos_vertex>',
+      `#include <worldpos_vertex>
+      fitting = position;
+      vec4 pier = vec4(transformed,1.);
+      #ifdef USE_INSTANCING
+        pier = instanceMatrix*pier;
+      #endif
+      nacreWorld = (modelMatrix*pier).xyz;`,
+    );
+    shader.fragmentShader = replaceShader(
+      'varying vec3 nacreWorld; varying vec3 fitting; uniform float nacreTime;\n' +
+        nacreTransmission +
+        shader.fragmentShader,
+      '#include <opaque_fragment>',
+      `vec2 waves = nacreTransmittedLight(nacreWorld,nacreTime);
+      float wet = 1.-smoothstep(-16.,1.,nacreWorld.y);
+      float bounce = .12+.17*waves.x+.72*waves.y;
+      outgoingLight += diffuseColor.rgb*vec3(.34,.79,1.)*bounce*wet;
+      #ifdef USE_INSTANCING
+        // Light escaping the two recessed lens housings on the end face.
+        float lens = length(max(vec2(abs(fitting.x)-3.,abs(fitting.y+2.15)-.3),0.));
+        float sill = length(max(vec2(abs(abs(fitting.x)-8.25)-4.,abs(fitting.y+.35)),0.));
+        outgoingLight += vec3(.017,.103,.11)*(exp(-2.*lens)+exp(-3.*sill));
+      #endif
+      #include <opaque_fragment>`,
+    );
+  };
 }

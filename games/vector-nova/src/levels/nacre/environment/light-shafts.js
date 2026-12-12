@@ -5,11 +5,9 @@ import { seededRandom } from './geometry.js';
 // Sparse shafts below breaks in the storm. The long axis is physical and
 // shared with the caustic projection. Only the cross-section faces the eye.
 // One depth-tested batch, no depth texture, camera pass or local lights.
-export function createTrenchLight(track, time) {
+function shafts(track) {
   const random = seededRandom(31570);
-  const positions = [],
-    beam = [],
-    indices = [];
+  const fields = [];
   const stations = [2755];
   for (let s = 1790; s < 4240; s += 78 + random() * 100) stations.push(s);
   for (const s of stations) {
@@ -23,20 +21,50 @@ export function createTrenchLight(track, time) {
       const center = origin
         .clone()
         .addScaledVector(frame.right, i ? (random() - 0.5) * 64 : 0);
-      const base = positions.length / 3;
-      for (const depth of [0, 1]) {
-        const y = -depth * 212;
-        for (const side of [-1, 1]) {
-          positions.push(
-            center.x + (y - center.y) * 0.38,
-            y,
-            center.z - (y - center.y) * 0.26,
-          );
-          beam.push(side, depth, phase, width);
-        }
-      }
-      indices.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
+      fields.push({ center, phase, width });
     }
+  }
+  return fields;
+}
+
+// Project these same light cones on the surface triangles once. A normalized
+// byte per vertex carries the static footprint, animated refraction is shared
+// with the reef shader. No extra lights, camera or per-frame spatial query.
+export function deckExposure(track) {
+  const lights = shafts(track);
+  return ({ x, y, z }) => {
+    if (y >= 0) return 0;
+    let sum = 0;
+    for (const { center, width } of lights) {
+      const dy = y - center.y;
+      const dx = x - center.x - dy * 0.38;
+      const dz = z - center.z + dy * 0.26;
+      const radius = width * (0.75 - (0.74 * y) / 212);
+      const d = (dx * dx + dz * dz) / (radius * radius);
+      if (d < 1) sum += (1 - d) * (1 - d) * (width > 50 ? 0.75 : 0.46);
+    }
+    return Math.round(Math.min(1, sum) * 255);
+  };
+}
+
+export function createTrenchLight(track, time) {
+  const positions = [],
+    beam = [],
+    indices = [];
+  for (const { center, phase, width } of shafts(track)) {
+    const base = positions.length / 3;
+    for (const depth of [0, 1]) {
+      const y = -depth * 212;
+      for (const side of [-1, 1]) {
+        positions.push(
+          center.x + (y - center.y) * 0.38,
+          y,
+          center.z - (y - center.y) * 0.26,
+        );
+        beam.push(side, depth, phase, width);
+      }
+    }
+    indices.push(base, base + 1, base + 2, base + 2, base + 1, base + 3);
   }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));

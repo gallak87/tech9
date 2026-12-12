@@ -58,7 +58,11 @@ export default function createLevel({ shape }) {
     },
     createRoad({ track, view }) {
       if (shape) return legacyPart(buildLevel3Blockout(track));
-      const road = buildNacreTrack(track, view?.renderer);
+      const road = buildNacreTrack(
+        track,
+        view?.renderer,
+        view?.assets?.skyTexture,
+      );
       return legacyPart(road, ({ time, settings }) => {
         road.userData.finishTime.value = settings?.reducedMotion ? 0 : time;
       });

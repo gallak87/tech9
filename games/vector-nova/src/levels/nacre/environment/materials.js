@@ -39,10 +39,12 @@ const mineralColor = `        vec3 mineralDx=dFdx(nacreWorld),mineralDy=dFdy(nac
         vec3 mineralNZ=mix(vec3(0.,0.,1.),textureGrad(nacreMineralNormal,mineralUVZ,mineralUz,mineralVz).rgb*2.-1.,.52*mineralVisibility);
 `;
 const mineralNormal = `        mineralFace*=faceDirection;
+        vec3 smoothFace=normalize(vec3(vec4(normal,0.)*viewMatrix));
+        mineralFace=normalize(mix(smoothFace, mineralFace, .31));
         vec3 mineralWorldNormal=nacreMineralFrame(mineralFace,mineralDx,mineralDy,mineralUx,mineralVx,mineralNX)*mineralWeights.x
           +nacreMineralFrame(mineralFace,mineralDx,mineralDy,mineralUy,mineralVy,mineralNY)*mineralWeights.y
           +nacreMineralFrame(mineralFace,mineralDx,mineralDy,mineralUz,mineralVz,mineralNZ)*mineralWeights.z;
-        normal=normalize(mat3(viewMatrix)*normalize(mineralWorldNormal));
+        normal=nacreReliefNormal(normalize(mat3(viewMatrix)*normalize(mineralWorldNormal)),-vViewPosition,rockRelief,faceDirection);
 `;
 
 const organicNoise = `
@@ -69,7 +71,9 @@ export function createNacreMaterials(
   { mineralSurface = null } = {},
 ) {
   function surface(name, options) {
+    const fan = name === 'thin living sea fans';
     const rock = name === 'stratified basalt';
+    const silt = name === 'pale deepwater silt';
     const calcareous = name === 'folded porous reef coral';
     const marineShell =
       name === 'observatory nacre shell' || name === 'marine titanium';
@@ -92,6 +96,41 @@ export function createNacreMaterials(
       shader.uniforms.nacreTime = timeUniform;
       shader.uniforms.nacreWaterY = { value: waterY };
       shader.vertexShader = 'varying vec3 nacreWorld;\n' + shader.vertexShader;
+      if (fan) {
+        shader.vertexShader =
+          'varying vec2 nacreFrond;\n' +
+          replaceShader(
+            shader.vertexShader,
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\n nacreFrond=uv;',
+          );
+        shader.fragmentShader =
+          'varying vec2 nacreFrond;\n' + shader.fragmentShader;
+        shader.fragmentShader = replaceShader(
+          shader.fragmentShader,
+          '#include <color_fragment>',
+          `#include <color_fragment>
+          // A central spine and staggered ribs with fine, anastomosing
+          // cross-branches. Negative coordinates reserve solid holdfasts.
+          float t=nacreFrond.y;
+          float u=nacreFrond.x;
+          float r=abs(u);
+          float rib=t*10.-r*(1.7+.44*r)+.16*sin(t*23.+u*5.)+.29*u;
+          float lace=u*3.2-t*4.+.26*sin(t*47.+u*2.);
+          float spine=.31-.235*t-r;
+          float branch=.173-.086*r+.03*sin(rib*2.3)-abs(fract(rib)-.5);
+          float web=.062-abs(fract(lace)-.5);
+          float sideBranch=max(branch,min(web,.81-r));
+          float bud=min(.96-r+.11*sin(rib*3.3),1.-t-.12*r);
+          float mesh=max(spine,min(sideBranch,min(t-.11-.23*r,bud)));
+          float blur=min(.28,fwidth(rib)*.36);
+          if(t>=0.){
+            if(mesh < -blur*.22) discard;
+            float core=smoothstep(-.06-blur,.11+blur,mesh);
+            diffuseColor.rgb*=mix(vec3(.32,.19,.14),vec3(1.48,1.46,1.26),core);
+          }`,
+        );
+      }
       if (calcareous) {
         shader.vertexShader =
           'varying float nacreTissueTone;\n' + shader.vertexShader;
@@ -124,6 +163,17 @@ export function createNacreMaterials(
         (mineral ? mineralShader : '') +
         (calcareous ? 'varying float nacreTissueTone;\n' : '') +
         shader.fragmentShader;
+      if (silt) {
+        shader.vertexShader =
+          'attribute float seabedLight; varying float vSeabedLight;\n' +
+          replaceShader(
+            shader.vertexShader,
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\n vSeabedLight=seabedLight;',
+          );
+        shader.fragmentShader =
+          'varying float vSeabedLight;\n' + shader.fragmentShader;
+      }
       if (rock) {
         shader.fragmentShader = replaceShader(
           shader.fragmentShader,
@@ -146,7 +196,18 @@ export function createNacreMaterials(
         diffuseColor.rgb+=vec3(.012,.018,.016)*smoothstep(.48,.78,mineral)*mineralFade;
         diffuseColor.rgb*=mix(1.,.53,splashWet);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.28,.25),saltDeposit*.13);
-        float rockRelief=(mineral-.5)*.19*mineralFade;
+        // Broken drain paths stain the rain-facing surface. Laminae appear
+        // only in pockets of exposed rock, disappearing at small footprints.
+        vec3 fault = nacreWorld*vec3(.18,.036,.18);
+        float runnel = nacreNoise(fault+vec3(.21,broad,.16)*mineral);
+        float layer = dot(nacreWorld,vec3(.028,.082,-.026)) + .87*broad + .46*mineral;
+        float seam = abs(fract(layer+.5)-.5);
+        float bedding = (1.-smoothstep(.015,.16,seam))*smoothstep(.42,.76,runnel);
+        float crust = smoothstep(.51,.81,runnel*.67+mineral*.33);
+        float stain = (.62+.63*runnel+.24*mineral) * (1.-.31*bedding);
+        diffuseColor.rgb*=mix(1.,stain,mineralFade);
+        diffuseColor.rgb+=vec3(.041,.038,.027)*crust*(1.-.74*splashWet)*mineralFade;
+        float rockRelief=((mineral-.5)*.14-.043*bedding+.13*runnel)*(1.-smoothstep(.26,1.3,footprint));
         ${mineral ? mineralColor : ''}
       `,
         );
@@ -216,7 +277,9 @@ export function createNacreMaterials(
         // Thin rain/spray film preserves the clean pearl and titanium finishes.
         float shellVariation=nacreNoise(nacreWorld*vec3(.065,.12,.065));
         float shellSplash=1.-smoothstep(2.,17.,nacreWorld.y-nacreWaterY+(shellVariation-.5)*6.);
-        diffuseColor.rgb*=mix(.97,.89,shellSplash);`,
+        float tideMark=1.-smoothstep(.7,3.8,abs(nacreWorld.y-nacreWaterY-7.+shellVariation*4.));
+        diffuseColor.rgb*=mix(.97,.61+.21*shellVariation,shellSplash);
+        diffuseColor.rgb*=1.-.28*tideMark;`,
         );
         shader.fragmentShader = replaceShader(
           shader.fragmentShader,
@@ -239,6 +302,19 @@ export function createNacreMaterials(
         outgoingLight *= mix(vec3(1.),vec3(.46,.79,1.06)*(.74+.7*sun.x),submerged);
         outgoingLight += lift*(.055+.945*incidence)*submerged;
         ${
+          silt
+            ? `
+        // Silt is scoured into short bars around the foot of the cliff.
+        float shoal = nacreNoise(nacreWorld*vec3(.085,.02,.16));
+        float grains = nacreNoise(nacreWorld*.84);
+        float ripples = sin(dot(nacreWorld.xz,vec2(.84,1.68))+12.*shoal+grains);
+        float bed = smoothstep(.28,.82,shoal*.67 + grains*.33);
+        float exposed = smoothstep(.03,1.,vSeabedLight+bed*.32);
+        outgoingLight *= (.18+.72*exposed)*(.61+.47*bed+.094*ripples);
+        `
+            : ''
+        }
+        ${
           rock
             ? `
         // Rust-red sponges cling to broken, sun-facing ledges in pockets.
@@ -251,7 +327,7 @@ export function createNacreMaterials(
             : ''
         }
         ${
-          name === 'thin living sea fans'
+          fan
             ? `
         // A little backscatter through the translucent tips keeps their
         // pigment legible on the shadow side of the banks.
@@ -264,7 +340,7 @@ export function createNacreMaterials(
       );
     };
     material.customProgramCacheKey = () =>
-      'nacre-organic-wet-v6-' +
+      'nacre-organic-wet-v7-' +
       name +
       '-' +
       Boolean(rock && mineralSurface?.color && mineralSurface?.normal);
@@ -274,18 +350,11 @@ export function createNacreMaterials(
     basalt: surface('stratified basalt', {
       color: '#879396',
       roughness: 0.96,
-      flatShading: true,
       vertexColors: true,
     }),
     sediment: surface('pale deepwater silt', {
       color: '#6c8b87',
       roughness: 1,
-    }),
-    coral: surface('ivory branching coral', {
-      color: '#9cad9c',
-      roughness: 0.9,
-      emissive: '#274a42',
-      emissiveIntensity: 0.08,
     }),
     reefCoral: surface('folded porous reef coral', {
       color: '#b8c5a7',

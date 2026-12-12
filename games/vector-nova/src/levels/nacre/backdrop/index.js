@@ -75,20 +75,40 @@ export function createNacreBackdrop({
         vec2 ab=b-a;
         return length(p-a-ab*clamp(dot(p-a,ab)/dot(ab,ab),0.,1.));
       }
-      float branchedBolt(vec2 p) {
-        float d=boltSegment(p,vec2(-.015,.51),vec2(.013,.42));
-        d=min(d,boltSegment(p,vec2(.013,.42),vec2(-.008,.36)));
-        d=min(d,boltSegment(p,vec2(-.008,.36),vec2(.029,.29)));
-        d=min(d,boltSegment(p,vec2(.029,.29),vec2(.009,.245)));
-        d=min(d,boltSegment(p,vec2(.009,.245),vec2(.034,.19)));
-        d=min(d,boltSegment(p,vec2(.034,.19),vec2(.011,.135)));
-        d=min(d,boltSegment(p,vec2(.011,.135),vec2(.025,.055)));
-        d=min(d,boltSegment(p,vec2(-.008,.36),vec2(-.068,.305)));
-        d=min(d,boltSegment(p,vec2(-.068,.305),vec2(-.054,.25)));
-        d=min(d,boltSegment(p,vec2(-.054,.25),vec2(-.10,.205)));
-        d=min(d,boltSegment(p,vec2(.034,.19),vec2(.10,.16)));
-        d=min(d,boltSegment(p,vec2(.10,.16),vec2(.085,.105)));
-        return d;
+      float branchedBolt(vec2 p,float pixel) {
+        // Displace the entire field so that finer tributaries stay attached
+        // to the same channel for the duration of a double flash.
+        vec3 seed=vec3(p*vec2(9.,29.),boltAzimuth*4.);
+        p.x+=.048*(noise(seed)-.5)+.021*(noise(seed*2.38)-.5)
+            +.008*(noise(seed*6.1)-.5)+.003*(noise(seed*14.3)-.5);
+        p.y+=.006*(noise(seed.yxz*2.5)-.5);
+        vec2 top=vec2(-.018,.53), shoulder=vec2(.013,.42);
+        vec2 fork=vec2(-.008,.36), elbow=vec2(.029,.29);
+        vec2 bend=vec2(.009,.245), split=vec2(.034,.19);
+        vec2 foot=vec2(.011,.135);
+        float d=boltSegment(p,top,shoulder);
+        d=min(d,boltSegment(p,shoulder,fork));
+        d=min(d,boltSegment(p,fork,elbow));
+        d=min(d,boltSegment(p,elbow,bend));
+        d=min(d,boltSegment(p,bend,split));
+        d=min(d,boltSegment(p,split,foot));
+        d=min(d,boltSegment(p,foot,vec2(.025,.016)));
+        vec2 twig=vec2(-.068,.305), joint=vec2(-.054,.25);
+        float branch=boltSegment(p,fork,twig);
+        branch=min(branch,boltSegment(p,twig,joint));
+        branch=min(branch,boltSegment(p,joint,vec2(-.095,.15)));
+        branch=min(branch,boltSegment(p,split,vec2(.10,.16)));
+        branch=min(branch,boltSegment(p,vec2(.10,.16),vec2(.085,.105)));
+        branch=min(branch,boltSegment(p,shoulder,vec2(.089,.355)));
+        float thread=boltSegment(p,twig,vec2(-.134,.24));
+        thread=min(thread,boltSegment(p,joint,vec2(-.026,.166)));
+        thread=min(thread,boltSegment(p,elbow,vec2(.119,.218)));
+        thread=min(thread,boltSegment(p,vec2(.10,.16),vec2(.155,.125)));
+        float core=gaussian(d/(.00108+.52*pixel));
+        float forkLight=gaussian(branch/(.00054+.49*pixel));
+        float filament=gaussian(thread/(.00026+.45*pixel));
+        return smoothstep(.01,.12,p.y)*(1.-smoothstep(.39,.51,p.y))*
+          (core*20.+2.4*exp(-d/.011)+forkLight*6.+.78*exp(-branch/.008)+filament*2.);
       }
       void main() {
         vec3 ray=normalize(skyRay);
@@ -139,11 +159,14 @@ export function createNacreBackdrop({
         // its hard photographed horizon without obscuring the towering clouds.
         sky=mix(sky,seaHaze,(1.-smoothstep(-.025,.075,ray.y))*.82);
         float delta=atan(sin(azimuth-boltAzimuth),cos(azimuth-boltAzimuth));
-        float boltDistance=branchedBolt(vec2(delta,ray.y));
-        float boltCore=1.-smoothstep(.0014,.0038,boltDistance);
-        float boltGlow=exp(-boltDistance/.014);
-        float cloudFlash=gaussian(delta/.39)*gaussian((ray.y-.33)/.27);
-        sky+=vec3(.72,.86,1.)*lightning*(cloudFlash*1.5+boltGlow*4.+boltCore*24.);
+        float pixel=length(fwidth(ray));
+        if(lightning>0. && abs(delta)<1.3) {
+          float bolt=0.;
+          if(abs(delta)<.23 && ray.y>-.02 && ray.y<.56)
+            bolt=branchedBolt(vec2(delta,ray.y),pixel);
+          float cloudFlash=gaussian(delta/.39)*gaussian((ray.y-.33)/.27);
+          sky+=vec3(.72,.86,1.)*lightning*(cloudFlash*1.5+bolt);
+        }
         sky+=vec3(.29,.39,.48)*lightning*.16*smoothstep(-.04,.18,ray.y);
         gl_FragColor=vec4(sky,1.);
         #include <tonemapping_fragment>

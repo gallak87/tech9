@@ -12,10 +12,12 @@ This rebuild follows the approved split prow, swept planform, canted fins and tw
 
 ## Rebuild
 
-Run from the game directory with Blender 5.2.3 LTS and Khronos KTX-Software 4.4.2. A production rebuild replaces the blend, PNG maps, manifest and [runtime GLB](../../../public/assets/ships/kestrel/kestrel.glb).
+Run from the game directory with Blender 5.2.3 LTS and Khronos KTX-Software 4.4.2. A production rebuild replaces the blend, PNG maps, manifest and [runtime GLB](../../../public/assets/ships/kestrel/kestrel.glb). Rebuild the [cockpit](../README.md#pilot-interiors) after the final hull export, including any separate texture compression. Its triangle selection and canopy UVs depend on the exported hull. The cockpit test checks the hull’s SHA-256 digest and verifies that both views share the same geometry.
 
 ```sh
 blender --background --factory-startup --threads 6 --python-exit-code 1 --python assets/ships/kestrel/build_kestrel.py -- --toktx /path/to/toktx
+blender -b --factory-startup -t 6 --python-exit-code 1 -P assets/ships/cockpits/build.py -- kestrel
+node --test src/ships/cockpit.test.js
 ```
 
 For isolated work, use these arguments after `--`. Both modes leave production assets untouched.

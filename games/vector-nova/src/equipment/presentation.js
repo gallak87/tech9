@@ -2,12 +2,12 @@ import { EQUIPMENT_CONTROLS } from './controls.js';
 import { createEquipmentEffects } from './effects.js';
 import { equipmentById } from '../progression/catalog.js';
 import { rewardIcon } from '../progression/view.js';
-export function createEquipmentPresentation({ host, scene, activate }) {
+export function createEquipmentPresentation({ host, airframe, activate }) {
   const hud = document.createElement('aside');
   hud.className = 'equipment-hud';
   hud.setAttribute('aria-label', 'Equipped abilities');
   host.append(hud);
-  const effects = createEquipmentEffects(scene);
+  const effects = createEquipmentEffects(airframe);
   let key = '';
   let cards = [];
   const click = (event) => {
@@ -92,7 +92,7 @@ export function createEquipmentPresentation({ host, scene, activate }) {
       });
       effects.update({
         equipment,
-        pose: cockpit ? null : pose,
+        pose,
         mode,
         suspended,
         reducedMotion,

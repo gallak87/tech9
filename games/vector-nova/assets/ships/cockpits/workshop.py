@@ -100,7 +100,7 @@ def projection(geom,key):
     uv.data.foreach_set('uv',np.stack((u,v),axis=1).ravel()/dict(Carbon=.035,Rubber=.043,Alloy=.079,Bronze=.054,Steel=.058)[key])
 
 
-def export(ship,study):
+def export(ship,study,eye):
     from mathutils.bvhtree import BVHTree
     import time
     start=time.time()
@@ -191,6 +191,17 @@ def export(ship,study):
                     amount+=1-math.sqrt(hit/.126)
             c=max(.105,(1-.99*amount/samples)**1.98)
             layer.data[v.index].color=(c,c,c,1)
-    bpy.ops.export_scene.gltf(filepath=str(out/'cockpit.glb'),export_format='GLB',export_yup=True,
-        export_vertex_color='ACTIVE',export_all_vertex_colors=True,export_cameras=False,export_lights=False,export_extras=False)
+    def export_cell(path):
+        bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',export_yup=True,
+            export_vertex_color='ACTIVE',export_all_vertex_colors=True,export_cameras=False,export_lights=False,export_extras=False)
+    if ship=='kestrel':
+        from tempfile import TemporaryDirectory
+        import pilot_hull
+        hull=ROOT/'public/assets/ships'/ship/(ship+'.glb')
+        with TemporaryDirectory() as temp:
+            source=Path(temp)/'cell.glb'
+            export_cell(source)
+            pilot_hull.pack(source,hull,out/'cockpit.glb',(0,*eye),prefix)
+    else:
+        export_cell(out/'cockpit.glb')
     print(ship,'objects',len(pieces),'batches',len(batches),'seconds',time.time()-start)

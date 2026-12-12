@@ -43,7 +43,9 @@ const state = (effects) => {
 };
 
 test('equipment combinations keep distinct directional effects and independent lifetimes', () => {
-  const effects = createEquipmentEffects(new Group());
+  const airframe = new Group();
+  airframe.position.copy(pose.position);
+  const effects = createEquipmentEffects(airframe);
   const ids = [
     'jump',
     'injector',
@@ -54,7 +56,10 @@ test('equipment combinations keep distinct directional effects and independent l
   ];
   effects.update(frame(0.1, ids));
   assert.ok(effects.group.children.every((node) => node.visible));
-  assert.deepEqual(effects.group.position.toArray(), pose.position.toArray());
+  assert.deepEqual(
+    effects.group.getWorldPosition(new Vector3()),
+    pose.position,
+  );
   effects.group.traverse((node) =>
     assert.notEqual(node.geometry?.type, 'TorusGeometry'),
   );

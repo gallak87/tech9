@@ -68,7 +68,11 @@ export async function createShip({
   const hull = cloneModel(model ?? (await loadShipModel(specification.id)));
   const group = new THREE.Group();
   group.name = `${specification.name} / racing chassis`;
-  group.add(hull);
+  // World visibility belongs to the mount. A near-camera draw can use
+  // the very same hull without taking the exhaust lights out of the world.
+  const exterior = new THREE.Group();
+  exterior.add(hull);
+  group.add(exterior);
   group.updateMatrixWorld(true);
   const resources = resourcesFor(hull);
   // Oblique armor/louver surfaces need modest anisotropy at chase distance.
@@ -150,7 +154,7 @@ export async function createShip({
     if (disposed) return;
     // Keep the light set constant across camera cuts. Removing the nozzle
     // lights recompiles every lit world material on the first switch.
-    hull.visible = !cockpit;
+    exterior.visible = !cockpit;
     const velocity = THREE.MathUtils.clamp(
       Number.isFinite(speed) ? speed / 150 : 0,
       0,
@@ -214,9 +218,10 @@ export async function createShip({
     // Only asset-owned textures were collected. The runtime's city reflection
     // is borrowed later and remains the renderer's responsibility.
     release();
+    hull.removeFromParent();
     group.removeFromParent();
     group.clear();
   }
   update();
-  return { group, update, dispose };
+  return { group, exterior, hull, update, dispose };
 }

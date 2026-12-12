@@ -681,6 +681,7 @@ export function createShipFeedback() {
       strength: { value: 1 },
       hit: { value: 0 },
       hitSide: { value: 1 },
+      inside: { value: false },
       breakAge: { value: 0 },
       release: { value: 0 },
       flowTime: { value: 0 },
@@ -716,6 +717,7 @@ export function createShipFeedback() {
     fragmentShader: `
       uniform vec3 color;
       uniform float strength, hit, hitSide, breakAge, release, flowTime, reducedMotion;
+      uniform bool inside;
       varying vec2 fieldUv;
       varying vec3 viewNormal, viewPosition;
       varying float layer, pulse;
@@ -724,6 +726,8 @@ export function createShipFeedback() {
       }
       void main() {
         if (layer > 1.5 && reducedMotion > .5) discard;
+        // Only the innermost shell is visible from the seat.
+        if (inside && layer > .5) discard;
         float fresnel=pow(1.-abs(dot(normalize(viewNormal),normalize(-viewPosition))),2.5);
         float sideRim=exp(-pow(min(fieldUv.x,1.-fieldUv.x)/.035,2.));
         float endRim=exp(-pow(min(fieldUv.y,1.-fieldUv.y)/.022,2.));
@@ -758,6 +762,10 @@ export function createShipFeedback() {
         }
         float departing=1.-smoothstep(release,release+.25,fieldUv.y);
         if(release>0.) alpha*=1.-departing;
+        if (inside) {
+          float edge = smoothstep(.14,.68,length(normalize(viewPosition).xy));
+          alpha *= smoothstep(.0,.16,1.-fieldUv.y) * (.05 + .62*edge);
+        }
         alpha*=strength*(reducedMotion>.5?.65:1.);
         if(alpha<.002) discard;
         gl_FragColor=vec4(tint,min(alpha,.72));
@@ -765,6 +773,12 @@ export function createShipFeedback() {
   });
   const shield = new THREE.Mesh(shieldHullGeometry(), shieldMaterial);
   shield.name = 'Aegis / hull field and outward pulses';
+  // The pilot sees the inner face of the same shield and fracture pattern.
+  shieldMaterial.onBeforeRender = (_renderer, _scene, camera) => {
+    const inside = !!camera.userData.pilot;
+    shieldMaterial.uniforms.inside.value = inside;
+    shieldMaterial.side = inside ? THREE.BackSide : THREE.FrontSide;
+  };
   shield.userData.aoExclude = true;
   shield.userData.reflectionExclude = true;
   group.add(shield);

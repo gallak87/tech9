@@ -30,6 +30,11 @@ export function createSapHullFilm() {
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
+  // The hull can change coordinate frames between update and draw.
+  material.onBeforeRender = (_renderer, _scene, camera) => {
+    uniforms.sapHullInverse.value =
+      camera.userData.pilot?.worldToHull ?? inverse;
+  };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader =

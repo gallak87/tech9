@@ -25,6 +25,19 @@ function fieldOutline(color, name) {
               : [0, p[0], p[1]]),
         );
       }
+  // Inside the field its longitudinal hoops run straight through the
+  // driver's sightline. Use two transverse sections of that same ellipsoid
+  // on the near camera. Both live in this one outline and share its fade.
+  const outside = points.length / 3;
+  for (const z of [0.42, 0.44]) {
+    const radius = Math.sqrt(1 - z * z);
+    for (let i = 0; i < 48; i++) {
+      for (const j of [i, i + 1]) {
+        const angle = (j * Math.PI) / 24;
+        points.push(radius * Math.cos(angle), radius * Math.sin(angle), z);
+      }
+    }
+  }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(points, 3));
   const lines = new T.LineSegments(
@@ -37,6 +50,11 @@ function fieldOutline(color, name) {
       toneMapped: false,
     }),
   );
+  const inside = geometry.attributes.position.count - outside;
+  lines.onBeforeRender = (_renderer, _scene, camera) => {
+    if (camera.userData.pilot) geometry.setDrawRange(outside, inside);
+    else geometry.setDrawRange(0, outside);
+  };
   lines.name = name;
   lines.userData.aoExclude = lines.userData.reflectionExclude = true;
   return lines;

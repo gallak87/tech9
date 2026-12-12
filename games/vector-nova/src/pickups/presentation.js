@@ -123,12 +123,14 @@ export function createPickupPresentation({
         projector: combatProjector,
       })
     : null;
-  const hitFeedback = combat
-    ? createHitFeedback(ship.group || ship, settings)
+  const { airframe } = ship;
+  let chassis = ship.hull;
+  let hitFeedback = combat
+    ? createHitFeedback(airframe, settings, chassis)
     : null;
   const screenFeedback = createCombatScreenFeedback(host);
   const feedback = createShipFeedbackPresentation(settings);
-  (ship.group || ship).add(feedback.group);
+  airframe.add(feedback.group);
   const audio = createPickupAudio({ immersion: Boolean(audioImmersion) });
   const hud = document.createElement('aside');
   hud.className = 'race-devices';
@@ -258,6 +260,13 @@ export function createPickupPresentation({
         );
       const disruption = driving ? combat?.disruption?.('player') : null;
       screenFeedback.update(disruption, nextSettings, driving);
+      // A chassis change replaces the borrowed surfaces, even though
+      // the fleet attachment and session remain the same.
+      if (hitFeedback && chassis !== ship.hull) {
+        hitFeedback.dispose();
+        chassis = ship.hull;
+        hitFeedback = createHitFeedback(airframe, nextSettings, chassis);
+      }
       hitFeedback?.update(
         flash?.age,
         nextSettings,
@@ -356,10 +365,6 @@ export function createPickupPresentation({
         time: flowTime,
         settings: currentSettings,
       });
-      if (camera?.userData?.cockpit) {
-        feedback.group.visible = false;
-        if (hitFeedback) hitFeedback.group.visible = false;
-      }
       const vector = effects.vectorActive === true;
       const aegis = Math.max(0, effects.aegisRemaining || 0);
       hud.classList.toggle('has-vector', vector);

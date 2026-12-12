@@ -738,9 +738,9 @@
     },
     {
       "id": "player-ship-interiors",
-      "source": "assets/ships/cockpits/, assets/ships/<ship>/airframe.py, assets/ships/<ship>/cockpit.blend, assets/ships/<ship>/<ship>.blend, assets/ships/<ship>/textures/, assets/ships/kestrel/finish.py, src/ships/cockpit/driver.js, src/ships/cockpit/arm-rig.js and src/ships/cockpit/fabric.js",
+      "source": "assets/ships/cockpits/, assets/ships/<ship>/airframe.py, assets/ships/<ship>/cockpit.blend, assets/ships/<ship>/<ship>.blend, assets/ships/<ship>/textures/, assets/ships/kestrel/finish.py, public/assets/ships/kestrel/kestrel.glb and src/ships/cockpit/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Four original Blender pilot interiors. Each canopy reuses the exterior glass mesh in pilot space. Every cockpit imports its own seat and forward panels from the production hull, shares its paint maps and bakes a reflection of its fixed controls onto the glass. Each has a dedicated steering assembly, dashboard and side consoles. The generators create the meshes, baked contact shading and embedded microfinish textures. The game generates original skinned racing gloves, jacket sleeves and woven fabric maps for the selected cockpit. Concept images informed the designs only. The game supplies live instrument data and uses its existing typefaces.",
+      "provenance": "Four original Blender interiors with dedicated controls, dashboards and consoles. Kestrel uses triangle ranges and reflection UVs derived from its production hull to draw the live forebody and canopy. Shrike, Bastion and Needle use fitted copies of their forward panels and glass with shared paint maps. The generators bake contact shading, microfinish textures and reflections of the fixed controls. The game generates skinned racing gloves, jacket sleeves and woven fabric maps, and supplies live instrument data with its existing typefaces. Concept images informed the designs only.",
       "rights": "Project-authored geometry and surfaces, no third-party model or texture dependencies",
       "runtimeDependencies": [
         "three",

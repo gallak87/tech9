@@ -7,10 +7,12 @@ const tails = { jump: 0.58, injector: 1.15, lance: 0.34 };
 
 // Shared by the race and studio: effects stay in the craft's local frame and
 // sample the equipment clock, so pause, replay and isolated auditions agree.
-export function createEquipmentEffects(scene) {
+export function createEquipmentEffects(airframe) {
   const group = new T.Group();
   group.name = 'Player equipment effects';
-  scene.add(group);
+  // The parent supplies the transform. World pose is only needed for
+  // resolving which facet took a hit.
+  airframe.add(group);
   const geometries = new Set();
   const materials = new Set();
   const ownGeometry = (geometry) => (geometries.add(geometry), geometry);
@@ -361,10 +363,6 @@ export function createEquipmentEffects(scene) {
         !suspended &&
         ['racing', 'countdown', 'paused'].includes(mode) &&
         !!pose;
-      if (pose) {
-        group.position.copy(pose.position);
-        group.quaternion.copy(pose.quaternion);
-      }
       const age = (kind) => time - (activation.get(kind) ?? -Infinity);
       const pulse = (kind) => clamp(1 - age(kind) / tails[kind], 0, 1);
       const active = (kind) =>

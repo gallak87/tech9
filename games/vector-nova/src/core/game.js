@@ -388,7 +388,7 @@ export async function createGame({
     world.setReflection(cityReflection);
     const pilotCabin = await loadCockpit(ship.selected, cityReflection);
     view.setCabin(pilotCabin);
-    pilotCabin.fitHull(ship.group);
+    pilotCabin.fitHull(ship);
     let playerBuild = { version: 1, enhancements: {}, equipment: [] };
     let rivalSetup = null;
     const playerState = (stock = false) => ({
@@ -762,7 +762,7 @@ export async function createGame({
             })
           : null;
         ghostSamples = trial?.reference?.samples;
-        ghost.reset(ship.group, ghostSamples);
+        ghost.reset(ship.hull, ghostSamples);
         trial?.capture(trialPose());
       }
       audio.resetEnvironment();
@@ -982,7 +982,7 @@ export async function createGame({
         !trial?.result && trial?.capture(trialPose(), 1 / 120);
       if (ghostSamples !== trial?.reference?.samples) {
         ghostSamples = trial?.reference?.samples;
-        ghost.reset(ship.group, ghostSamples);
+        ghost.reset(ship.hull, ghostSamples);
       }
       if (trialResult) {
         lastResults = trial.result;
@@ -1595,8 +1595,12 @@ export async function createGame({
         // Load the cabin before replacing the chassis. If either fails the
         // existing pair remains selectable and the same request can retry.
         pendingCabin = await loadCockpit(next, cityReflection);
-        if (!active || !(await ship.select(id)) || !active) return false;
-        pendingCabin.fitHull(ship.group);
+        if (
+          !active ||
+          !(await ship.select(id, pendingCabin.fitHull)) ||
+          !active
+        )
+          return false;
         view.setCabin(pendingCabin);
         pendingCabin = null;
         shipBounds.min.fromArray(ship.group.userData.bounds.min);
@@ -1791,7 +1795,7 @@ export async function createGame({
         ? { update() {}, reset() {}, dispose() {} }
         : createEquipmentPresentation({
             host,
-            scene,
+            airframe: ship.airframe,
             activate: (slot) => {
               if (mode === 'racing' && !suspended)
                 input.activateEquipment(slot);

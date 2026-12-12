@@ -6,12 +6,26 @@ import { loadFleetGLTF } from '../texture-loader.js';
 import { pilotPitch } from '../../camera/cockpit.js';
 import { createInstruments } from './instruments.js';
 import { fitPilot } from './driver.js';
+import { bindAirframe } from './airframe.js';
 
 export async function loadCockpit(spec, reflection) {
-  const { scene } = await loadFleetGLTF(
+  const { scene, parser } = await loadFleetGLTF(
     assetURL(`assets/ships/${spec.id}/cockpit.glb`),
   );
-  return createCockpit(spec, reflection, scene);
+  const optics = await readPilotOptics(scene, parser);
+  return createCockpit(spec, reflection, scene, optics);
+}
+
+// The inner finish is not a second glass mesh. It uses the actual canopy's
+// vertices, with the baked cabin reflection mapped in exterior vertex order.
+export async function readPilotOptics(scene, parser) {
+  const hull = scene.userData.pilotHull;
+  if (!hull) return null;
+  const [glass, uv] = await Promise.all([
+    parser.getDependency('material', hull.glass),
+    parser.getDependency('accessor', hull.uv),
+  ]);
+  return { glass, uv };
 }
 
 // The light lenses form two banks running from the centre outwards.
@@ -125,21 +139,30 @@ function bondGlass(material, id) {
 
 // This instance owns one exported interior. The circuit probe belongs to
 // the renderer. Register file resources before binding the live displays.
-export function createCockpit(spec, reflection, model) {
+export function createCockpit(spec, reflection, model, optics) {
   const lifetime = createLifetime();
   try {
     const { geometries, materials, textures } = resourcesFor(model);
+    if (optics) {
+      materials.add(optics.glass);
+      if (optics.glass.emissiveMap) textures.add(optics.glass.emissiveMap);
+    }
     for (const resource of [...geometries, ...materials, ...textures])
       lifetime.own(resource);
     for (const texture of textures) {
       texture.anisotropy = 4;
       lifetime.defer(() => texture.image?.close?.());
     }
-    const prefix = spec.id === 'kestrel' ? 'Kestrel_' : spec.id + '_';
+    const prefix = spec.id + '_';
+    let airframe;
     const glass = [...materials].find((material) => material.name === 'Glass');
     if (
       !glass ||
-      ![...materials].some((material) => material.name === prefix + 'Ceramic')
+      (spec.id === 'kestrel'
+        ? !optics || !model.userData.pilotHull
+        : ![...materials].some(
+            (material) => material.name === prefix + 'Ceramic',
+          ))
     )
       throw new Error(
         `${spec.name} cockpit is missing its glass or painted airframe.`,
@@ -159,6 +182,8 @@ export function createCockpit(spec, reflection, model) {
     scene.environment = reflection;
     scene.environmentIntensity = 1.12;
     const camera = new T.PerspectiveCamera(66, 16 / 9, 0.015, 8);
+    // Expanded hit envelopes need millimetres of separation at the eye.
+    camera.userData.pilot = { hullExpansion: 0.035 };
     const sky = new T.HemisphereLight(0xd7e7ff, 0x737d8c, 1.12);
     const key = new T.DirectionalLight();
     const rim = new T.DirectionalLight(0xddebff, 1.36);
@@ -170,11 +195,16 @@ export function createCockpit(spec, reflection, model) {
     return {
       scene,
       id: spec.id,
-      // Resolve the exterior slots after a chassis swap, before warmup.
-      // Share the active ship's textures, including its sampling budget.
-      // Only the material wrappers are local so the cabin can rotate its
-      // lighting without affecting the exterior or touching its maps.
-      fitHull(hull) {
+      // Bind the candidate chassis before warmup. Kestrel uses the live
+      // airframe. The other three cabins have authored exterior surfaces
+      // with local material wrappers and use their ship's existing maps.
+      fitHull(ship) {
+        if (optics) {
+          airframe = bindAirframe(model, ship, optics);
+          camera.userData.pilot.worldToHull = airframe.worldToHull;
+          return;
+        }
+        const hull = ship.group;
         const finishes = new Map();
         hull.traverse((part) => {
           if (part.isMesh) finishes.set(part.material.name, part.material);
@@ -232,10 +262,12 @@ export function createCockpit(spec, reflection, model) {
         const clear = renderer.autoClear;
         try {
           renderer.autoClear = false;
+          airframe?.enter();
           renderer.clearDepth();
           renderer.render(scene, camera);
         } finally {
           renderer.autoClear = clear;
+          airframe?.leave();
         }
       },
       dispose() {

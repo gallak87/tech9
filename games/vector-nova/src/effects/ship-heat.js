@@ -144,7 +144,7 @@ export function createShipHeatEffects(
         bounds.max[2] - bounds.min[2] + padding * 2,
       );
       outline.update(
-        ship?.group,
+        ship?.airframe ?? ship?.group,
         driving
           ? contactOutlineStrength(feedback, settings.reducedMotion, time)
           : 0,

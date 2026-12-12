@@ -34,12 +34,14 @@ export function createShipContactOutline({ color = '#ff4020', label } = {}) {
     toneMapped: false,
     uniforms: {
       strength: { value: 0 },
+      expansion: { value: 0.16 },
       color: { value: new Color(color) },
     },
     vertexShader: `
       varying vec3 hullNormal, hullView;
+      uniform float expansion;
       void main() {
-        vec4 p = modelViewMatrix * vec4(position + normal * .16, 1.);
+        vec4 p = modelViewMatrix * vec4(position + normal * expansion, 1.);
         hullNormal = normalize(normalMatrix * normal);
         hullView = -p.xyz;
         gl_Position = projectionMatrix * p;
@@ -55,6 +57,10 @@ export function createShipContactOutline({ color = '#ff4020', label } = {}) {
         #include <colorspace_fragment>
       }`,
   });
+  material.onBeforeRender = (_renderer, _scene, camera) => {
+    material.uniforms.expansion.value =
+      0.16 * (camera.userData.pilot?.hullExpansion ?? 1);
+  };
   const inverse = new Matrix4();
   let root,
     modelKey,

@@ -36,15 +36,20 @@ def airframe():
     for obj in dst.objects:
         if obj.name.split('.')[0] in {'Captive seating','Latch head','Quarter turn tab'} and -obj.bound_box[0][1]<.4:
             continue
+        collection.objects.link(obj)
         if obj.name=='Graphite central torsion spine':
             # Expose the footwell. The exterior has a closed low-detail
             # undertray where the racing seat and pedals are installed.
+            # Clip only after evaluating the bevels. Every surviving face
+            # must still exist in the uncut, exported hull.
+            dg=bpy.context.evaluated_depsgraph_get()
+            obj.data=bpy.data.meshes.new_from_object(obj.evaluated_get(dg))
+            obj.modifiers.clear()
             bm=bmesh.new()
             bm.from_mesh(obj.data)
             bmesh.ops.delete(bm,geom=[v for v in bm.verts if -v.co.y<1.15],context='VERTS')
             bm.to_mesh(obj.data)
             bm.free()
-        collection.objects.link(obj)
         obj.matrix_world=placement @ obj.matrix_world
         w.pieces.append(obj)
 

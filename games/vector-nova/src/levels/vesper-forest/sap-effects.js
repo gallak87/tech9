@@ -179,8 +179,9 @@ export function createVesperSapEffects({ track } = {}) {
       };
       const clock = settings.reducedMotion ? 0 : time;
       // Warm the one-time hull queries during title/countdown, before sap contact.
-      const anchors = anchorCache.read(ship?.group, bounds);
-      film.update(ship?.group, contact, bounds, clock);
+      const airframe = ship?.airframe ?? ship?.group;
+      const anchors = anchorCache.read(airframe, bounds);
+      film.update(airframe, contact, bounds, clock);
       group.visible = contact;
       if (!contact) return;
       ship.group.updateWorldMatrix(true, false);

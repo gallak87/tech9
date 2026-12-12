@@ -11,11 +11,11 @@ import { DEVICE_COLORS, LANCE_COLOR } from './theme.js';
 import { createQualityPresentation } from './quality.js';
 import { createLowHitFeedback } from './low-feedback.js';
 
-export function createHitFeedback(ship, settings = {}) {
+export function createHitFeedback(ship, settings = {}, source = ship) {
   // Capture hull parts before attaching feedback or the inspector's dev target.
   // A quality change must not accidentally include those later descendants.
   const hull = [];
-  ship.traverse((object) => {
+  source.traverse((object) => {
     if (
       !object.isMesh ||
       object.userData.exhaustHeat ||
@@ -54,16 +54,17 @@ function createDetailedHitFeedback(ship, hull) {
       color: { value: new Color(DEVICE_COLORS.arc) },
       strength: { value: 0 },
       expansion: { value: 0.055 },
+      viewScale: { value: 1 },
       interference: { value: 0 },
       time: { value: 0 },
       worldToHull: { value: new Matrix4() },
     },
     vertexShader: `
       varying vec3 vNormal, vView, vHull;
-      uniform float expansion;
+      uniform float expansion, viewScale;
       uniform mat4 worldToHull;
       void main() {
-        vec4 p = modelViewMatrix * vec4(position + normal * expansion, 1.);
+        vec4 p = modelViewMatrix * vec4(position + normal * expansion * viewScale, 1.);
         vNormal = normalize(normalMatrix * normal);
         vView = -p.xyz;
         vHull = (worldToHull * modelMatrix * vec4(position, 1.)).xyz;
@@ -96,6 +97,17 @@ function createDetailedHitFeedback(ship, hull) {
       float band = pow(.5 + .5 * sin(vHull.z * 1.5 + vHull.x * .55 - time * 4.), 3.);
       gl_FragColor = vec4(color, rim * .32 * strength * mix(1., .3 + band * .7, interference));
     }`;
+  // Both views draw the same surfaces. Resolve the hull frame after
+  // mounting so sustained interference stays registered across a cut.
+  material.onBeforeRender = glow.onBeforeRender = function (
+    _renderer,
+    _scene,
+    camera,
+  ) {
+    this.uniforms.viewScale.value = camera.userData.pilot?.hullExpansion ?? 1;
+    this.uniforms.worldToHull.value =
+      camera.userData.pilot?.worldToHull ?? inverse;
+  };
   const parts = [];
   for (const object of hull) {
     for (const surface of [material, glow]) {
@@ -168,8 +180,8 @@ function createDetailedHitFeedback(ship, hull) {
       glow.uniforms.strength.value = material.uniforms.strength.value;
       ship.updateWorldMatrix(true, true);
       inverse.copy(ship.matrixWorld).invert();
-      material.uniforms.worldToHull.value.copy(inverse);
-      glow.uniforms.worldToHull.value.copy(inverse);
+      material.uniforms.worldToHull.value = glow.uniforms.worldToHull.value =
+        inverse;
       for (const { source, mesh } of parts) {
         mesh.visible = source.visible;
         mesh.matrix.multiplyMatrices(inverse, source.matrixWorld);

@@ -1,10 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import {
+  BackSide,
   Box3,
   Color,
   DirectionalLight,
+  FrontSide,
   Group,
   Mesh,
   PerspectiveCamera,
@@ -16,9 +19,14 @@ import {
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createPilotView } from '../camera/cockpit.js';
+import { createShipHeatEffects } from '../effects/ship-heat.js';
+import { readCindercoilHeatFeedback } from '../levels/cindercoil/ship-heat.js';
+import { createHitFeedback } from '../pickups/hit-feedback.js';
+import { createShipFeedbackPresentation } from '../pickups/ship-feedback.js';
+import { DEVICE_COLORS } from '../pickups/theme.js';
 import { SHIPS } from './catalog.js';
 import { resourcesFor } from './index.js';
-import { createCockpit } from './cockpit/index.js';
+import { createCockpit, readPilotOptics } from './cockpit/index.js';
 
 async function readModel(id, name) {
   const bytes = await readFile(
@@ -36,7 +44,11 @@ async function readModel(id, name) {
   );
   for (const image of parser.json.images ?? [])
     assert.ok(Number.isInteger(image.bufferView) && !image.uri);
-  return scene;
+  return {
+    scene,
+    parser,
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+  };
 }
 
 function captureInstruments(t) {
@@ -105,6 +117,15 @@ function checkGlassAlignment(hull, model, seat) {
   }
 }
 
+// A pilot batch can retain the entire hull's vertex buffer and only draw
+// selected triangles. Keep testing all vertices for full exterior exports.
+function* vertexIndices(geometry, full = false) {
+  const { start, count } = geometry.drawRange;
+  if (full || count === Infinity) {
+    for (let i = 0; i < geometry.attributes.position.count; i++) yield i;
+  } else yield* new Set(geometry.index.array.subarray(start, start + count));
+}
+
 function wingSamples(model, material, seat) {
   const samples = [];
   const painted = material.endsWith('_Ceramic');
@@ -113,7 +134,7 @@ function wingSamples(model, material, seat) {
     if (!mesh.isMesh || mesh.material.name !== material) return;
     const { position, uv } = mesh.geometry.attributes;
     if (painted) assert.ok(uv, 'missing livery UVs');
-    for (let i = 0; i < position.count; ++i) {
+    for (const i of vertexIndices(mesh.geometry, !seat)) {
       const point = new Vector3()
         .fromBufferAttribute(position, i)
         .applyMatrix4(mesh.matrixWorld);
@@ -245,7 +266,7 @@ function checkForwardClearance(model) {
   model.traverse((mesh) => {
     if (!mesh.isMesh || mesh.material.transparent) return;
     const positions = mesh.geometry.attributes.position;
-    for (let i = 0; i < positions.count; ++i) {
+    for (const i of vertexIndices(mesh.geometry)) {
       point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
       if (point.z < 0 && point.y > 0 && Math.abs(point.x) < 0.5)
         assert.fail(
@@ -381,38 +402,182 @@ function checkEnclosure(model, eye, steer) {
   }
 }
 
+function checkCell(model) {
+  const bounds = new Box3();
+  let meshes = 0,
+    triangles = 0;
+  model.traverse((o) => {
+    if (!o.isMesh || o.isSkinnedMesh || !o.geometry.drawRange.count) return;
+    const g = o.geometry;
+    const p = new Vector3();
+    for (const i of vertexIndices(g))
+      bounds.expandByPoint(
+        p
+          .fromBufferAttribute(g.attributes.position, i)
+          .applyMatrix4(o.matrixWorld),
+      );
+    meshes++;
+    triangles +=
+      Math.min(
+        g.drawRange.count,
+        g.index?.count ?? g.attributes.position.count,
+      ) / 3;
+    if (o.material.name === 'Carbon')
+      assert.ok(
+        o.material.vertexColors && o.geometry.attributes.color,
+        'baked occlusion',
+      );
+    for (const attribute of Object.values(o.geometry.attributes))
+      assert.ok(attribute.array.every(Number.isFinite), o.name);
+  });
+  assert.ok(bounds.min.z < -0.7 && bounds.max.z > 0.2, 'full-depth cell');
+  assert.ok(bounds.min.y < -0.5 && bounds.max.y > 0, 'footwell and canopy');
+  assert.ok(meshes <= 28, 'batches ' + meshes);
+  assert.ok(triangles <= 65000, 'triangles ' + triangles);
+  return bounds;
+}
+
+function checkSharedHull(model, hull, optics, reflection) {
+  const { ranges } = model.userData.pilotHull;
+  assert.ok(optics.uv.itemSize === 2 && optics.uv.count === 1075);
+  assert.ok(optics.uv.array.every(Number.isFinite));
+  for (const m of resourcesFor(model).materials)
+    assert.ok(
+      m.name !== 'Glass' && !m.name.startsWith('Kestrel_'),
+      'duplicated ' + m.name,
+    );
+
+  const group = new Group();
+  const airframe = new Group();
+  group.visible = false;
+  group.position.set(5, 2, 6);
+  group.add(airframe);
+  airframe.add(hull);
+  group.updateMatrixWorld();
+  const checks = [];
+  hull.traverse((mesh) => {
+    if (!mesh.isMesh) return;
+    const { geometry, material, visible } = mesh;
+    const {
+      index,
+      attributes: { position },
+    } = geometry;
+    const matrix = mesh.matrixWorld.clone();
+    material.envMap = reflection;
+    const runs = ranges[material.name] ?? [];
+    const mask = new Uint8Array(index.count);
+    for (let i = 0; i < runs.length; i += 2)
+      mask.fill(1, runs[i], runs[i] + runs[i + 1]);
+    const selected = index.array.filter((_, i) => mask[i]);
+    const rest = index.array.filter((_, i) => !mask[i]);
+    const pane = material.name === 'Kestrel_Glass';
+    if (material.name === 'Kestrel_Ceramic') assert.ok(material.map?.isTexture);
+    // A nondefault world draw range must survive even a failed cockpit draw.
+    if (material.name === 'Kestrel_Power') geometry.setDrawRange(3, 12);
+    const full = { ...geometry.drawRange };
+    checks.push((mounted) => {
+      assert.equal(mesh.geometry, geometry);
+      assert.equal(geometry.attributes.position, position);
+      assert.equal(geometry.index, index);
+      assert.equal(mesh.visible, visible);
+      assert.equal(mesh.material, mounted && pane ? optics.glass : material);
+      assert.equal(material.envMap, mounted ? null : reflection);
+      assert.deepEqual(
+        geometry.drawRange,
+        mounted ? { start: 0, count: selected.length } : full,
+      );
+      if (!mounted) assert.ok(mesh.matrixWorld.equals(matrix));
+      if (pane) assert.equal(geometry.attributes.uv, optics.uv);
+      assert.deepEqual(index.array.subarray(0, selected.length), selected);
+      assert.deepEqual(index.array.subarray(selected.length), rest);
+    });
+  });
+  return {
+    ship: { group, airframe, hull },
+    verify(mounted) {
+      assert.equal(
+        mounted ? airframe.parent.parent : airframe.parent,
+        mounted ? model : group,
+      );
+      assert.equal(airframe.visible, true);
+      assert.equal(group.visible, false);
+      for (const check of checks) check(mounted);
+    },
+  };
+}
+
+function checkSharedEffects(t, ship, camera, draw) {
+  const { airframe, hull } = ship;
+  const hit = createHitFeedback(airframe);
+  const heat = createShipHeatEffects(readCindercoilHeatFeedback);
+  const field = createShipFeedbackPresentation();
+  for (const effect of [field, heat, hit]) t.after(() => effect.dispose());
+  airframe.add(field.group);
+  field.update({ effects: { aegisRemaining: 2 } });
+  heat.update({ ship, camera, mode: 'racing', motion: { contactId: 'spill' } });
+
+  const nose = hull.getObjectByName('Kestrel_Ceramic_Geometry');
+  const lava = airframe.getObjectByName('Thermal edge / ' + nose.name);
+  const impact = hit.group.getObjectByName('Combat hit / ' + nose.name);
+  const shield = field.group.getObjectByName(
+    'Aegis / hull field and outward pulses',
+  );
+  const expansion = lava.material.uniforms.expansion.value;
+  for (const kind of ['arc', 'repulsor']) {
+    hit.update(0.08, {}, kind);
+    // No simulation step across the cut. These same objects and uniforms
+    // should follow the currently visible hull with camera-specific offsets.
+    function sample(root, lens) {
+      const inside = lens !== camera;
+      const visible = new Set();
+      root.traverseVisible((o) => visible.add(o));
+      for (const mesh of [lava, impact, shield]) {
+        assert.ok(visible.has(mesh), mesh.name);
+        mesh.material.onBeforeRender(null, root, lens);
+        assert.ok(mesh.material.uniforms.strength.value > 0);
+      }
+      for (const mesh of [lava, impact]) {
+        assert.equal(mesh.geometry, nose.geometry);
+        assert.ok(mesh.matrixWorld.equals(nose.matrixWorld));
+      }
+      const u = impact.material.uniforms;
+      assert.equal(u.color.value.getHex(), DEVICE_COLORS[kind]);
+      assert.ok(
+        u.worldToHull.value.equals(airframe.matrixWorld.clone().invert()),
+      );
+      const scale = u.viewScale.value;
+      assert.ok(inside ? scale > 0 && scale < 1 : scale === 1);
+      assert.equal(lava.material.uniforms.expansion.value, expansion * scale);
+      assert.equal(shield.material.side, inside ? BackSide : FrontSide);
+      assert.equal(shield.material.uniforms.inside.value, inside);
+    }
+    draw(sample);
+    ship.group.visible = true;
+    sample(ship.group, camera);
+    ship.group.visible = false;
+  }
+}
+
 for (const spec of SHIPS) {
   test(`${spec.id} cockpit matches its canopy, encloses the pilot, drives its controls and releases its resources`, async (t) => {
-    const model = await readModel(spec.id, 'cockpit');
-    const hull = await readModel(spec.id, spec.id);
+    const { scene: model, parser } = await readModel(spec.id, 'cockpit');
+    const { scene: hull, sha256 } = await readModel(spec.id, spec.id);
+    const optics = await readPilotOptics(model, parser);
+    if (spec.id === 'kestrel') {
+      assert.ok(optics);
+      assert.equal(model.userData.pilotHull.sha256, sha256);
+    } else assert.equal(optics, null);
+    // Snapshot the unmounted pose for the same exterior alignment checks.
+    const exterior = optics ? hull.clone() : hull;
     const borrowed = new Set(resources(hull));
     t.after(() => {
       for (const resource of borrowed) resource.dispose();
     });
-    const bounds = new Box3().setFromObject(model);
-    assert.ok(bounds.min.z < -0.7 && bounds.max.z > 0.2, 'full-depth cell');
-    assert.ok(bounds.min.y < -0.5 && bounds.max.y > 0, 'footwell and canopy');
-    let meshes = 0,
-      triangles = 0;
-    model.traverse((o) => {
-      if (!o.isMesh) return;
-      meshes++;
-      triangles +=
-        (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3;
-      if (o.material.name === 'Carbon')
-        assert.ok(
-          o.material.vertexColors && o.geometry.attributes.color,
-          'baked occlusion',
-        );
-      for (const attribute of Object.values(o.geometry.attributes))
-        assert.ok(attribute.array.every(Number.isFinite), o.name);
-    });
-    assert.ok(meshes <= 28, 'batches ' + meshes);
-    assert.ok(triangles <= 65000, 'triangles ' + triangles);
     const labels = captureInstruments(t);
     const reflection = new Texture();
     reflection.addEventListener('dispose', () => assert.fail('borrowed probe'));
     const original = resources(model);
+    if (optics) original.push(optics.glass, optics.glass.emissiveMap);
     const prefix = spec.id === 'kestrel' ? 'Kestrel_' : spec.id + '_';
     const borrowedDisposals = [];
     const owned = new Set();
@@ -428,8 +593,9 @@ for (const spec of SHIPS) {
       resource.addEventListener('dispose', () =>
         borrowedDisposals.push(resource.name),
       );
-    const cabin = createCockpit(spec, reflection, model);
-    cabin.fitHull(hull);
+    const shared = optics && checkSharedHull(model, hull, optics, reflection);
+    const cabin = createCockpit(spec, reflection, model, optics);
+    cabin.fitHull(shared?.ship ?? { group: hull });
     for (const resource of resources(model)) {
       if (resource.isMaterial && resource.name.startsWith(prefix)) {
         const source = [...borrowed].find(
@@ -449,6 +615,7 @@ for (const spec of SHIPS) {
       }
       if (!borrowed.has(resource) && !owned.has(resource)) track(resource);
     }
+    const bounds = new Box3().setFromObject(model);
     const glass = original.find(
       (resource) => resource.isMaterial && resource.name === 'Glass',
     );
@@ -482,7 +649,9 @@ for (const spec of SHIPS) {
         assert.equal(lens.aspect, camera.aspect);
         scene.updateMatrixWorld();
         checkPilot();
+        shared?.verify(true);
         eye = lens;
+        this.inspect?.(scene, lens);
       },
     };
     const state = {
@@ -498,8 +667,20 @@ for (const spec of SHIPS) {
       settings: {},
       motion: { motion: { mode: 'flight' } },
     };
-    cabin.render(renderer, frame, sun);
-    assert.ok(renderer.autoClear);
+    // Inspect while the active airframe is in the pilot's coordinate system.
+    function draw(inspect) {
+      renderer.inspect = inspect;
+      try {
+        cabin.render(renderer, frame, sun);
+      } finally {
+        assert.ok(renderer.autoClear);
+        shared?.verify(false);
+      }
+    }
+    let assembly;
+    draw(() => {
+      assembly = checkCell(model);
+    });
     assert.ok(eye.position.x > 0 && eye.position.z > 0 && eye.rotation.y < 0);
     assert.ok(yoke.rotation.z < 0);
     assert.ok(lamps.version > 0);
@@ -514,7 +695,9 @@ for (const spec of SHIPS) {
     labels.length = 0;
     frame.settings.reducedMotion = true;
     camera.aspect = 21 / 9;
-    cabin.render(renderer, frame, sun);
+    draw(() =>
+      assert.ok(checkCell(model).equals(assembly), 'no cockpit resizing'),
+    );
     assert.ok(yoke.rotation.z === 0);
     assert.equal(eye.position.length(), 0);
     assert.ok(
@@ -527,7 +710,7 @@ for (const spec of SHIPS) {
     state.speed = 0;
     state.energy = 50;
     frame.motion = { motion: { mode: 'magnetic' }, vectorActive: true };
-    cabin.render(renderer, frame, sun);
+    draw();
     assert.ok(lamps.version > previous);
     assert.equal(lampColors().size, 1, 'idle turns off both banks');
     assert.ok(labels.includes('50%'));
@@ -536,20 +719,38 @@ for (const spec of SHIPS) {
     const subject = new Group();
     const pilotView = createPilotView(camera);
     pilotView(subject, state);
-    checkGlassAlignment(hull, model, camera.position);
-    checkForebody(spec.id, prefix, hull, model, camera.position);
-    checkForwardClearance(model);
+    draw(() => {
+      if (optics)
+        assert.deepEqual(
+          model.userData.pilotHull.eye,
+          camera.position.toArray(),
+        );
+      checkGlassAlignment(exterior, model, camera.position);
+      checkForebody(spec.id, prefix, exterior, model, camera.position);
+      checkForwardClearance(model);
+    });
     for (const aspect of [16 / 9, 21 / 9]) {
       camera.aspect = aspect;
       for (const steer of [0, -1, 1]) {
         state.steer = steer;
         state.speed = steer ? 100 : 0;
         pilotView(subject, state);
-        cabin.render(renderer, frame, sun);
-        checkReadout(model, screen, eye, steer);
-        checkEnclosure(model, eye, steer);
-        if (!steer) checkGlassContour(model, eye, glass);
+        draw(() => {
+          checkReadout(model, screen, eye, steer);
+          checkEnclosure(model, eye, steer);
+          if (!steer) checkGlassContour(model, eye, glass);
+        });
       }
+    }
+    if (shared) {
+      await t.test(
+        'Kestrel carries lava, impacts and Aegis through a cockpit cut',
+        (t) => checkSharedEffects(t, shared.ship, camera, draw),
+      );
+      const interrupt = () => {
+        throw new Error('interrupted draw');
+      };
+      assert.throws(() => draw(interrupt), /interrupted draw/);
     }
     cabin.dispose();
     cabin.dispose();
@@ -571,12 +772,12 @@ test('rejects an incomplete cockpit and releases its model', () => {
 
 test('rejects a substitute or obsolete cockpit instead of drawing unpainted panels', async () => {
   const spec = SHIPS.find(({ id }) => id === 'shrike');
-  const other = await readModel('needle', 'cockpit');
+  const { scene: other } = await readModel('needle', 'cockpit');
   assert.throws(
     () => createCockpit(spec, null, other),
     /missing its glass or painted airframe/,
   );
-  const model = await readModel(spec.id, 'cockpit');
+  const { scene: model } = await readModel(spec.id, 'cockpit');
   const glass = [...resourcesFor(model).materials].find(
     (material) => material.name === 'Glass',
   );

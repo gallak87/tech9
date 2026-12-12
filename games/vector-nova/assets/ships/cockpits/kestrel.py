@@ -8,7 +8,7 @@ import optics
 
 colors=('ae1018','4b161a','ff8b32')
 EYE=(.844,.052)   # height and longitudinal station, metres
-PIVOT=(0,.442,.533)
+PIVOT=(0,.442,.541)
 
 
 def airframe():
@@ -184,7 +184,7 @@ def console(s):
     w.shell('Lacquer cap','Lacquer',rail,[(-.462,.952),(-.456,1.015),(.441,1.046),
             (.716,.992),(.909,.74),(.858,.635)],s)
     w.shell('Seal','Seal',rail,[(-1.018,.321),(-1.018,.413),(-.983,.463),(-.956,.325)],s)
-    with w.local((s*.264,.471,.565),(-.491,0,-s*1.039)):
+    with w.local((s*.27,.515,.553),(-.491,0,-s*1.039)):
         def section(outline):
             return [(s*x,y) for x,y in outline]
         profile=[(-.113,-.074),(-.101,.038),(-.078,.061),(.091,.067),

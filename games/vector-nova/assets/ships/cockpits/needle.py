@@ -5,7 +5,7 @@ import optics
 
 colors=('623794','301b46','d3b5ff')
 EYE=(.866,.11)
-PIVOT=(0,.423,-.326)
+PIVOT=(0,.383,-.299)
 PARTS={
     'Spear porcelain cap','Prow service panel','Cheek plate','Forward shoulder',
     'Inner intake carrier','Outboard intake knuckle','Intake bellmouth','Air trumpet',
@@ -70,7 +70,7 @@ def wing(s):
     w.shell('Blade key','Alloy',shell,[(-.866,.689),(-.813,.754),
            (-.764,.791),(-.639,.677)],s)
     # Each deck carries a canted rotary control, travel scale and brake lever.
-    with w.local((.246*s,.427,-.208),(-.551,0,-s*.78),.87):
+    with w.local((.26*s,.521,-.227),(-.551,0,-s*.78),.87):
         outline=[(-.088,.055),(-.068,.073),(.055,.069),(.092,.033),
                  (.093,-.044),(.078,-.062),(-.053,-.071),(-.087,-.042)]
         for mat,y,k,thick in [('Carbon',-.018,1.083,.132),('Steel',-.031,1,.035),
@@ -99,15 +99,15 @@ def wing(s):
             w.screw(x*s,-.039,z,.004)
     # Clamp the brake circuit under the edge of the selector. Both ends
     # terminate in real collars, the lower one on the bulkhead by the pedal.
-    with w.local((s*.254,.398,-.274),(-.18,0,-s*.58)):
+    with w.local((s*.268,.492,-.293),(-.18,0,-s*.58)):
         w.block('Cable gland','Carbon',(0,.017,0),(.087,.081,.043),.005,.009)
         w.block('Crimp plate','Steel',(0,-.024,.001),(.067,.011,.03),.002,.006)
         for u in [-.025,.025]:
             w.screw(u,-.03,.001,.004)
         w.cap('Ferrule','Alloy',0,-.029,0,.016,.009,24)
         w.cap('Strain relief','Seal',0,-.038,0,.014,.008,20)
-    w.tube('Pedal line','Steel',[(s*.233,.364,-.265),(s*.227,.352,-.275),
-           (s*.226,.352,-.304),(s*.244,.389,-.336),
+    w.tube('Pedal line','Steel',[(s*.247,.458,-.284),(s*.241,.446,-.294),
+           (s*.24,.446,-.323),(s*.253,.483,-.345),
            (s*.224,.59,-.345),(s*.135,.916,-.393),(s*.135,.967,-.405)],.0105,5,16)
     w.cap('Pressure port','Steel',s*.135,.952,-.401,.022,.014)
 

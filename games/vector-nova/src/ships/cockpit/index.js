@@ -5,6 +5,7 @@ import { resourcesFor } from '../index.js';
 import { loadFleetGLTF } from '../texture-loader.js';
 import { pilotPitch } from '../../camera/cockpit.js';
 import { createInstruments } from './instruments.js';
+import { fitPilot } from './driver.js';
 
 export async function loadCockpit(spec, reflection) {
   const { scene } = await loadFleetGLTF(
@@ -151,6 +152,7 @@ export function createCockpit(spec, reflection, model) {
       throw new Error(
         `${spec.name} cockpit is missing its steering pivot, display UVs or shift lights.`,
       );
+    const updatePilot = fitPilot(yoke, spec.id, lifetime);
     const updateLamps = createLamps(lamps, spec.liveryAccent, lifetime);
     const updateScreen = createInstruments(screen, spec, lifetime);
     const scene = new T.Scene();
@@ -214,6 +216,7 @@ export function createCockpit(spec, reflection, model) {
           'YXZ',
         );
         yoke.rotation.z = -steer * 0.205;
+        updatePilot();
         local.copy(eye.quaternion).invert().premultiply(camera.quaternion);
         scene.environmentRotation.setFromQuaternion(local);
         key.position

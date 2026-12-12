@@ -5,7 +5,7 @@ import optics
 
 colors=('007e82','143338','69f5db')
 EYE=(.743,.079)
-PIVOT=(0,.442,-.31)
+PIVOT=(0,.399,-.287)
 PARTS={
     'Compact graphite monocoque','Ceramic prow','Prow centre channel','Prow ferrule',
     'Navigation bezel','Side navigation lens','Reflector bezel','Nose slit',
@@ -73,7 +73,7 @@ def console(s):
     w.shell('Crescent fairing','Carbon',rings[::-1],prof,s)
     w.shell('Ceramic shoulder','Ceramic',rings[::-1],[(-.87,.67),(-.51,.948),(.27,1.054),(.72,1),(.83,.824),(-.55,.721)],s)
     w.shell('Swept stripe','Lacquer',rings[::-1],[(-.86,.69),(-.61,.91),(-.38,.982),(-.35,.847)],s)
-    with w.local((s*.233,.439,-.194),(-.497,0,-s*.741)):
+    with w.local((s*.255,.531,-.209),(-.497,0,-s*.741)):
         rim=[(-.069,.028),(-.045,.064),(.034,.074),(.064,.051),(.076,-.082),
              (.061,-.102),(-.042,-.088),(-.064,-.055)]
         for mat,y,k,depth in [('Carbon',-.018,1.082,.145),('Steel',-.027,1,.032),

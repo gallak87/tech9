@@ -5,7 +5,7 @@ import optics
 
 colors=('cb5715','633619','ffad47')
 EYE=(.766,.049)
-PIVOT=(0,.393,-.248)
+PIVOT=(0,.36,-.239)
 PARTS={
     'Prow diffuser','Ceramic cockpit brow','Recessed center prow','Prow cheek',
     'Sill joint','Glazing saddle','Pearl gunwale','Bonded frame return',
@@ -80,7 +80,7 @@ def console(s):
     w.shell('Console spar','Graphite',[(.259,y,h,b,.042) for y,h,b in
          [(-.13,-.312,.024),(.186,-.336,.031),(.479,-.298,.042),(.633,-.277,.028)]],
          [(-1,-1),(-1,.65),(-.59,1),(.71,1),(1,.68),(1,-1)],s)
-    with w.local((s*.219,.387,-.171),(-.447,0,-s*.685),.816):
+    with w.local((s*.237,.472,-.194),(-.447,0,-s*.685),.816):
         corners=[(-.07,-.067),(-.07,.048),(-.051,.071),(.053,.071),(.073,.052),
                  (.073,-.065),(.056,-.087),(-.042,-.087)]
         for mat,y,k,d in [('Carbon',-.008,1.062,.062),('Bronze',-.02,1,.027),

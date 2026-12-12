@@ -34,7 +34,9 @@ The eye is the Blender origin in metres, looking along +Y with Z up. Match the `
 
 Each ship module fits its own dashboard, steering assembly and consoles below the glass. The editable scene retains separate parts, packed interior maps and live bevels. [Workshop](cockpits/workshop.py) applies modifiers, batches by material and moving assembly and bakes contact shading. It keeps the exterior paint UVs and vertex colours. The standalone cockpit GLB omits the exterior texture maps. The game binds the active hull’s textures to the corresponding material slots before warmup. [Canopy reflections](cockpits/optics.py) trace the fixed interior from the neutral eye, excluding the moving yoke and live displays. Circuit lighting comes from the game.
 
-Keep the `Yoke` pivot, UV-mapped `DashScreen`, paired eight-lamp `ShiftLamps` banks and `Glass` finish. The [cockpit test](../../src/ships/cockpit.test.js) loads the production GLBs and checks glazing and forebody alignment within 0.1 mm, paint coordinates, sightlines, scale, control animation, displays, resource lifetime and mesh budgets. Check display clearance at both steering limits in the game as well.
+The [pilot model](../../src/ships/cockpit/driver.js) fits both gloves and jacket sleeves to the exported `Yoke` at runtime. Set each grip centre and thumb contact in millimetres in Three.js yoke space, with +Z toward the pilot. The [arm rig](../../src/ships/cockpit/arm-rig.js) keeps the wrists attached through the full steering arc. Leave room for the curled fingers between each grip and its fixed console.
+
+Keep the `Yoke` pivot, UV-mapped `DashScreen`, paired eight-lamp `ShiftLamps` banks and `Glass` finish. The [cockpit test](../../src/ships/cockpit.test.js) loads the production GLBs and checks glazing and forebody alignment within 0.1 mm, paint coordinates, sightlines, scale, control animation, hand contact, arm lengths, displays, resource lifetime and mesh budgets. Check display clearance at both steering limits in the game as well.
 
 ## Visual improvement workflow
 

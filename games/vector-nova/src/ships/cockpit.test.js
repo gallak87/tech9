@@ -278,6 +278,45 @@ function checkGlassContour(model, eye, glass) {
   }
 }
 
+function pilotChecks(pilot, yoke) {
+  assert.ok(pilot?.isSkinnedMesh && !Array.isArray(pilot.material));
+  assert.equal(pilot.skeleton.bones.length, 6);
+  const { position, skinIndex, skinWeight } = pilot.geometry.attributes;
+  const triangles = (pilot.geometry.index?.count ?? position.count) / 3;
+  assert.ok(triangles <= 21000, 'pilot triangles ' + triangles);
+  const arms = [0, 3].map((hand) => {
+    const [wrist, elbow, shoulder] = pilot.skeleton.bones
+      .slice(hand, hand + 3)
+      .map((bone) => bone.position);
+    const anchor = shoulder.clone();
+    const rest = elbow.clone();
+    const upper = elbow.distanceTo(shoulder);
+    const forearm = wrist.distanceTo(elbow);
+    // Sample a rigid glove vertex through Three's actual skinning matrices.
+    let i = 0;
+    while (
+      i < position.count &&
+      (skinIndex.getX(i) !== hand || skinWeight.getX(i) !== 1)
+    )
+      i++;
+    assert.ok(i < position.count, 'missing hand weights');
+    return () => {
+      const grip = yoke.localToWorld(
+        new Vector3().fromBufferAttribute(position, i),
+      );
+      const glove = pilot.localToWorld(
+        pilot.getVertexPosition(i, new Vector3()),
+      );
+      assert.ok(grip.distanceTo(glove) < 1e-6, 'glove slipped off grip');
+      assert.ok(shoulder.equals(anchor), 'shoulder moved');
+      assert.ok(Math.abs(upper - elbow.distanceTo(shoulder)) < 1e-6);
+      assert.ok(Math.abs(forearm - wrist.distanceTo(elbow)) < 1e-6);
+      if (yoke.rotation.z === 0) assert.ok(elbow.distanceTo(rest) < 1e-6);
+    };
+  });
+  return () => arms.forEach((check) => check());
+}
+
 function checkEnclosure(model, eye, steer) {
   eye.updateMatrixWorld();
   const ray = new Raycaster();
@@ -418,6 +457,10 @@ for (const spec of SHIPS) {
     assert.ok(owned.has(glass.emissiveMap), 'cockpit owns its reflection map');
     assert.equal(cabin.scene.environment, reflection);
     const yoke = model.getObjectByName('Yoke');
+    const pilot = model.getObjectByName('Pilot');
+    const checkPilot = pilotChecks(pilot, yoke);
+    pilot.skeleton.computeBoneTexture();
+    track(pilot.skeleton.boneTexture);
     const screen = model.getObjectByName('DashScreen');
     const lamps = model.getObjectByName('ShiftLamps').geometry.attributes.color;
     const lampColors = () =>
@@ -438,6 +481,7 @@ for (const spec of SHIPS) {
         assert.equal(scene, cabin.scene);
         assert.equal(lens.aspect, camera.aspect);
         scene.updateMatrixWorld();
+        checkPilot();
         eye = lens;
       },
     };
@@ -509,6 +553,7 @@ for (const spec of SHIPS) {
     }
     cabin.dispose();
     cabin.dispose();
+    assert.equal(pilot.skeleton.boneTexture, null);
     assert.deepEqual(borrowedDisposals, [], 'cockpit freed hull resources');
     assert.equal(owned.size, 0);
   });

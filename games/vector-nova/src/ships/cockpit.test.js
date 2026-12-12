@@ -10,6 +10,7 @@ import {
   PerspectiveCamera,
   Raycaster,
   Texture,
+  Vector2,
   Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -63,6 +64,11 @@ function resources(model) {
   return [...geometries, ...materials, ...textures];
 }
 
+function hullPoint(point, seat) {
+  // Cabin axes are rotated half a turn about the pilot's vertical.
+  return point.set(-point.x, point.y, -point.z).add(seat);
+}
+
 function glassVertices(model) {
   const vertices = [];
   model.updateMatrixWorld();
@@ -79,8 +85,7 @@ function glassVertices(model) {
   return vertices;
 }
 
-async function checkGlassAlignment(id, model, seat) {
-  const hull = await readModel(id, id);
+function checkGlassAlignment(hull, model, seat) {
   const outside = glassVertices(hull);
   const inside = glassVertices(model);
   assert.ok(outside.length > 0);
@@ -88,8 +93,7 @@ async function checkGlassAlignment(id, model, seat) {
   // The hull faces +Z, and the cockpit stores the same stations relative
   // to the eye along -Z. Match each vertex once regardless of export order.
   for (const point of inside) {
-    point.z *= -1;
-    point.add(seat);
+    hullPoint(point, seat);
     const match = outside.findIndex((v) => v.distanceToSquared(point) < 1e-8);
     assert.notEqual(
       match,
@@ -98,7 +102,89 @@ async function checkGlassAlignment(id, model, seat) {
     );
     outside.splice(match, 1);
   }
-  for (const resource of resources(hull)) resource.dispose();
+}
+
+function wingSamples(model, material, seat) {
+  const samples = [];
+  model.updateMatrixWorld();
+  model.traverse((mesh) => {
+    if (!mesh.isMesh || mesh.material.name !== material) return;
+    const { position, uv } = mesh.geometry.attributes;
+    if (material === 'Kestrel_Ceramic') assert.ok(uv, 'missing livery UVs');
+    for (let i = 0; i < position.count; ++i) {
+      const point = new Vector3()
+        .fromBufferAttribute(position, i)
+        .applyMatrix4(mesh.matrixWorld);
+      if (seat) hullPoint(point, seat);
+      samples.push({
+        point,
+        paint:
+          material === 'Kestrel_Ceramic'
+            ? new Vector2().fromBufferAttribute(uv, i)
+            : null,
+      });
+    }
+  });
+  return samples.sort((a, b) => a.point.z - b.point.z);
+}
+
+// Compare independently reordered exports without assuming that the exporter
+// splits vertices at the same shading or tangent seams in both scenes.
+function checkSamples(expected, actual, label) {
+  const tolerance = 0.0001; // 0.1 mm
+  let start = 0;
+  for (const { point, paint } of expected) {
+    while (start < actual.length && actual[start].point.z < point.z - tolerance)
+      ++start;
+    let match = false;
+    for (let i = start; i < actual.length; i++) {
+      const candidate = actual[i];
+      if (candidate.point.z > point.z + tolerance) break;
+      if (
+        candidate.point.distanceToSquared(point) <= tolerance ** 2 &&
+        (!paint || candidate.paint.distanceToSquared(paint) <= 1e-10)
+      ) {
+        match = true;
+        break;
+      }
+    }
+    if (!match) assert.fail(`${label} mismatch at ${point.toArray()}`);
+  }
+}
+
+function checkKestrelWings(hull, model, seat) {
+  const paint = 'Kestrel_Ceramic';
+  const outside = wingSamples(hull, paint);
+  const inside = wingSamples(model, paint, seat);
+  // The cockpit omits the tail. Every painted vertex it does carry, including
+  // the root panels, must reproduce the exterior's position and atlas address.
+  checkSamples(inside, outside, 'Kestrel paint');
+  checkSamples(
+    outside.filter(({ point }) => point.z > 0.6),
+    inside,
+    'Kestrel forward wing',
+  );
+  const tips = wingSamples(hull, 'Kestrel_Titanium').filter(
+    ({ point }) => point.z > 3.6,
+  );
+  const shoes = wingSamples(model, 'Kestrel_Titanium', seat).filter(
+    ({ point }) => point.z > 3.6,
+  );
+  for (const side of [-1, 1]) {
+    assert.ok(
+      inside.some(
+        ({ point }) =>
+          point.x * side > 0.45 && point.x * side < 0.75 && point.z < 0.2,
+      ),
+      'missing wing root ' + side,
+    );
+    assert.ok(
+      tips.some(({ point }) => point.x * side > 0 && point.z > 3.69),
+      'missing exterior tip ' + side,
+    );
+  }
+  checkSamples(tips, shoes, 'Kestrel titanium tips');
+  checkSamples(shoes, tips, 'Kestrel titanium tips');
 }
 
 function checkReadout(model, screen, eye, steer) {
@@ -219,6 +305,11 @@ function checkEnclosure(model, eye, steer) {
 for (const spec of SHIPS) {
   test(`${spec.id} cockpit matches its canopy, encloses the pilot, drives its controls and releases its resources`, async (t) => {
     const model = await readModel(spec.id, 'cockpit');
+    const hull = await readModel(spec.id, spec.id);
+    const borrowed = new Set(resources(hull));
+    t.after(() => {
+      for (const resource of borrowed) resource.dispose();
+    });
     const bounds = new Box3().setFromObject(model);
     assert.ok(bounds.min.z < -0.7 && bounds.max.z > 0.2, 'full-depth cell');
     assert.ok(bounds.min.y < -0.5 && bounds.max.y > 0, 'footwell and canopy');
@@ -243,8 +334,42 @@ for (const spec of SHIPS) {
     const reflection = new Texture();
     reflection.addEventListener('dispose', () => assert.fail('borrowed probe'));
     const original = resources(model);
+    const kestrel = spec.id === 'kestrel';
+    const borrowedDisposals = [];
+    const owned = new Set();
+    const track = (resource) => {
+      owned.add(resource);
+      resource.addEventListener('dispose', () =>
+        assert.ok(owned.delete(resource)),
+      );
+    };
+    // The imported placeholder materials may be released at binding time.
+    for (const resource of original) track(resource);
+    if (kestrel) {
+      for (const resource of borrowed)
+        resource.addEventListener('dispose', () =>
+          borrowedDisposals.push(resource.name),
+        );
+    }
     const cabin = createCockpit(spec, reflection, model);
-    const owned = new Set([...original, ...resources(model)]);
+    cabin.fitHull(hull);
+    for (const resource of resources(model)) {
+      if (
+        kestrel &&
+        resource.isMaterial &&
+        resource.name.startsWith('Kestrel_')
+      ) {
+        const source = [...borrowed].find(
+          (m) => m.isMaterial && m.name === resource.name,
+        );
+        assert.ok(source);
+        assert.notEqual(source, resource);
+        for (const property of Object.keys(source))
+          if (source[property]?.isTexture)
+            assert.equal(source[property], resource[property], property);
+      }
+      if (!borrowed.has(resource) && !owned.has(resource)) track(resource);
+    }
     const glass = original.find(
       (resource) => resource.isMaterial && resource.name === 'Glass',
     );
@@ -325,7 +450,8 @@ for (const spec of SHIPS) {
     const subject = new Group();
     const pilotView = createPilotView(camera);
     pilotView(subject, state);
-    await checkGlassAlignment(spec.id, model, camera.position);
+    checkGlassAlignment(hull, model, camera.position);
+    if (kestrel) checkKestrelWings(hull, model, camera.position);
     checkForwardClearance(model);
     for (const aspect of [16 / 9, 21 / 9]) {
       camera.aspect = aspect;
@@ -338,10 +464,9 @@ for (const spec of SHIPS) {
         checkEnclosure(model, eye, steer);
       }
     }
-    for (const object of owned)
-      object.addEventListener('dispose', () => assert.ok(owned.delete(object)));
     cabin.dispose();
     cabin.dispose();
+    assert.deepEqual(borrowedDisposals, [], 'cockpit freed hull resources');
     assert.equal(owned.size, 0);
   });
 }

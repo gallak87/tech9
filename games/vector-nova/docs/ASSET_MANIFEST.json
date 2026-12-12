@@ -738,9 +738,9 @@
     },
     {
       "id": "player-ship-interiors",
-      "source": "assets/ships/cockpits/, assets/ships/<ship>/airframe.py and assets/ships/<ship>/cockpit.blend",
+      "source": "assets/ships/cockpits/, assets/ships/<ship>/airframe.py, assets/ships/<ship>/cockpit.blend, assets/ships/kestrel/kestrel.blend, assets/ships/kestrel/finish.py and assets/ships/kestrel/textures/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Four original Blender pilot interiors. Each canopy reuses the exterior glass mesh in pilot space. A shared seat, harness and footwell support individual controls, sills and instrument assemblies. The generators create the meshes, baked contact shading and embedded microfinish textures. Concept images informed the designs only. The game supplies live instrument data and uses its existing typefaces.",
+      "provenance": "Four original Blender pilot interiors. Each canopy reuses the exterior glass mesh in pilot space. Kestrel imports its seat, coaming and split prow from the production hull, shares its paint maps and bakes a reflection of its fixed controls onto the glass. The other three interiors share a seat, harness and footwell with individual controls, sills and instruments. The generators create the meshes, baked contact shading and embedded microfinish textures. Concept images informed the designs only. The game supplies live instrument data and uses its existing typefaces.",
       "rights": "Project-authored geometry and surfaces, no third-party model or texture dependencies",
       "runtimeDependencies": [
         "three",

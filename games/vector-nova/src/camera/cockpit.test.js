@@ -34,10 +34,20 @@ test('each pilot sits inside its canopy and rolls with the interpolated ship', (
         eye.z < 0.3,
     );
     eyes.add(eye.y.toFixed(3));
-    const axis = new Vector3(0, 0, 1).applyQuaternion(subject.quaternion);
-    const up = new Vector3(0, 1, 0).applyQuaternion(subject.quaternion);
-    assert.ok(camera.getWorldDirection(new Vector3()).dot(axis) > 0.99);
-    assert.ok(camera.up.dot(up) > 0.99);
+    // Check the downward sightline in ship space even when the track is inverted.
+    const pitch = shipId === 'kestrel' ? -0.171 : -0.056;
+    const axis = new Vector3(
+      0,
+      Math.sin(pitch),
+      Math.cos(pitch),
+    ).applyQuaternion(subject.quaternion);
+    const up = new Vector3(
+      0,
+      Math.cos(pitch),
+      -Math.sin(pitch),
+    ).applyQuaternion(subject.quaternion);
+    assert.ok(camera.getWorldDirection(new Vector3()).distanceTo(axis) < 1e-8);
+    assert.ok(camera.up.distanceTo(up) < 1e-8);
     const position = camera.position.clone();
     const rotation = camera.quaternion.clone();
     subject.position.x += 5;

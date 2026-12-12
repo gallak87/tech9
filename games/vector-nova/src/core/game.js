@@ -386,7 +386,9 @@ export async function createGame({
         if (material?.isMeshStandardMaterial) material.envMap = cityReflection;
     });
     world.setReflection(cityReflection);
-    view.setCabin(await loadCockpit(ship.selected, cityReflection));
+    const pilotCabin = await loadCockpit(ship.selected, cityReflection);
+    view.setCabin(pilotCabin);
+    pilotCabin.fitHull(ship.group);
     let playerBuild = { version: 1, enhancements: {}, equipment: [] };
     let rivalSetup = null;
     const playerState = (stock = false) => ({
@@ -1593,6 +1595,7 @@ export async function createGame({
         // existing pair remains selectable and the same request can retry.
         pendingCabin = await loadCockpit(next, cityReflection);
         if (!active || !(await ship.select(id)) || !active) return false;
+        pendingCabin.fitHull(ship.group);
         view.setCabin(pendingCabin);
         pendingCabin = null;
         shipBounds.min.fromArray(ship.group.userData.bounds.min);

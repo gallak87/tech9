@@ -141,29 +141,34 @@ export function createInstruments(screen, spec, lifetime) {
       label(reserve + '%', 643, 139, 57, energy, 'center', 800);
       label('RESERVE', 643, 193, 26, muted);
     } else {
-      for (let i = 0; i < 36; i++) {
-        ctx.fillStyle = i / 36 < power ? (i < 25 ? signal : accent) : '#334557';
-        ctx.fillRect(25 + i * 20, 18, 15, 13);
+      ctx.fillStyle = '#080d14';
+      ctx.fillRect(0, 0, 768, 256);
+      for (const side of [-1, 1]) {
+        const value = side < 0 ? power : reserve / 100;
+        for (let i = 0; i < 21; i++) {
+          const a = (side < 0 ? 1.11 - i * 0.011 : -0.11 + i * 0.011) * Math.PI;
+          ctx.beginPath();
+          ctx.arc(384, 128, 307, a, a + 0.008 * Math.PI);
+          ctx.strokeStyle =
+            i / 21 < value ? (side < 0 ? signal : energy) : '#24323f';
+          ctx.lineWidth = i % 5 ? 9 : 16;
+          ctx.stroke();
+        }
       }
-      label(spec.name.toUpperCase(), 29, 88, 43, accent, 'left', 800);
-      label('VN   /   07', 32, 136, 31, muted, 'left');
+      label('KESTREL', 178, 85, 38, '#ffb372', 'center', 700);
+      label('0 7', 178, 134, 38, muted);
       label(
         digits,
-        375,
-        132,
-        digits.length > 3 ? 128 : 150,
+        388,
+        112,
+        digits.length > 3 ? 124 : 155,
         white,
         'center',
-        800,
+        700,
       );
-      label('KM/H', 376, 221, 28, muted);
-      label(status, 30, 208, 32, drive, 'left', 700);
-      label('RESERVE', 735, 78, 28, muted, 'right');
-      label(reserve + '%', 735, 145, 66, energy, 'right', 700);
-      for (let i = 0; i < 10; i++) {
-        ctx.fillStyle = reserve > i * 10 ? energy : '#374353';
-        ctx.fillRect(537 + i * 20, 199, 15, 19);
-      }
+      label('KM/H  ·  ' + status, 384, 215, 30, drive);
+      label('RESERVE', 594, 84, 27, muted);
+      label(reserve + '%', 594, 138, 57, energy, 'center', 700);
     }
     map.needsUpdate = true;
   };

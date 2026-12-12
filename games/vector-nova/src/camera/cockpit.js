@@ -9,11 +9,16 @@ export function nextDrivingCamera(mode) {
 // Look through the windscreen along the interpolated ship axis. The road's
 // world-up vector cannot describe banked surfaces, inverted tubes or flight.
 const seats = {
-  kestrel: [0, 0.816, 0.205],
+  kestrel: [0, 0.844, 0.052],
   bastion: [0, 0.758, 0.049],
   shrike: [0, 0.743, 0.079],
   needle: [0, 0.866, 0.11],
 };
+
+// Both the world lens and the near-field cabin look along the same axis.
+export function pilotPitch(id) {
+  return id === 'kestrel' ? -0.171 : -0.056;
+}
 
 export function createPilotView(camera) {
   const forward = new Quaternion(0, 1, 0, 0);
@@ -38,7 +43,7 @@ export function createPilotView(camera) {
     }
     const rotation = motion?.rotation;
     tilt.set(
-      -0.056 + (rotation?.[0] ?? 0),
+      pilotPitch(state.shipId) + (rotation?.[0] ?? 0),
       rotation?.[1] ?? 0,
       rotation?.[2] ?? 0,
     );

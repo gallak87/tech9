@@ -54,7 +54,7 @@ def texture(name):
         along=np.where(warp,a,b)
         across=np.where(warp,b,a)
         value=np.where(warp,.61,.31)+.31*np.sin(pi*((across%16)+.5)/16)**2+.09*np.sin(across*pi*.5)+.065*np.cos(along*pi/16)+noise*.12
-    elif name=='Bronze':
+    elif name in ('Steel','Bronze'):
         # Directional wire brushing and shallow blemishes in anodising.
         scratches=(rng.random((n,1))<.037)*np.sin(x*pi/n)**4
         value=.889+.106*noise+.113*(rng.random((n,1))-.5)-.095*scratches
@@ -93,7 +93,7 @@ def projection(geom,key,name):
             u,v=p[:,2],np.where(axes==0,p[:,1],p[:,0])
         elif name.startswith('Traverse'):
             u,v=p[:,1],np.where(axes==0,p[:,2],p[:,0])
-    uv.data.foreach_set('uv',np.stack((u,v),axis=1).ravel()/dict(Carbon=.035,Rubber=.043,Alloy=.079,Bronze=.054)[key])
+    uv.data.foreach_set('uv',np.stack((u,v),axis=1).ravel()/dict(Carbon=.035,Rubber=.043,Alloy=.079,Bronze=.054,Steel=.058)[key])
 
 
 def export(ship,study):
@@ -101,6 +101,8 @@ def export(ship,study):
     import time
     start=time.time()
     textured=['Carbon','Rubber','Alloy']
+    if ship=='kestrel':
+        textured.append('Steel')
     if any(part.active_material.name=='Bronze' for part in pieces):
         textured.append('Bronze')
     for name in textured:
@@ -114,6 +116,20 @@ def export(ship,study):
                 projection(obj.data,key,obj.name)
         bpy.context.preferences.filepaths.save_version=0
         bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'assets/ships'/ship/'cockpit.blend'),compress=True)
+    # Keep the exterior UVs and contact colours. Only the material slots
+    # travel in the GLB. The paint maps already belong to the ship cache.
+    # Leave the Blender source fully shaded.
+    hull_slots={}
+    for part in pieces:
+        source=part.active_material
+        if source.name.startswith('Kestrel_'):
+            name=source.name
+            source.name='Source '+name
+            slot=bpy.data.materials.new(name)
+            slot.diffuse_color=source.diffuse_color
+            hull_slots[source]=slot
+        if source in hull_slots:
+            part.active_material=hull_slots[source]
     # Apply source modifiers and consolidate by finish and moving assembly.
     bpy.context.view_layer.update()
     dg=bpy.context.evaluated_depsgraph_get()
@@ -157,7 +173,7 @@ def export(ship,study):
     for obj in batches:
         g=obj.data
         mat=obj.active_material
-        if mat.name in ['Display','Glass','LED','Cold','PilotLight']:
+        if mat.name.startswith('Kestrel_') or mat.name in ['Display','Glass','LED','Cold','PilotLight']:
             continue
         layer=g.color_attributes.new(name='Contact',type='BYTE_COLOR',domain='POINT')
         g.color_attributes.active_color=layer

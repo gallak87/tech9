@@ -3,6 +3,7 @@ import { assetURL } from '../../assets/url.js';
 import { createLifetime } from '../../core/lifecycle.js';
 import { resourcesFor } from '../index.js';
 import { loadFleetGLTF } from '../texture-loader.js';
+import { pilotPitch } from '../../camera/cockpit.js';
 import { createInstruments } from './instruments.js';
 
 export async function loadCockpit(spec, reflection) {
@@ -57,6 +58,36 @@ function createLamps(mesh, accent, lifetime) {
   };
 }
 
+// The Kestrel glass carries the curved reflection of its stationary
+// controls. Keep the racing line clear and let the circuit probe move
+// independently with the ship.
+function kestrelGlazing(material) {
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <opaque_fragment>',
+      `
+      vec3 lensRay = normalize(-vViewPosition);
+      float edge = smoothstep(.30,.79,abs(lensRay.x));
+      float crown = smoothstep(.025,.42,lensRay.y);
+      float grazing = pow(1.0-abs(dot(lensRay,normal)),2.0);
+      float coat = max(crown,edge*.51);
+      float strength = max(edge,crown*.85);
+      vec3 sky = max(vec3(0.),outgoingLight-totalEmissiveRadiance);
+      vec3 echo = totalEmissiveRadiance;
+      float visible = max(echo.r,max(echo.g,echo.b));
+      diffuseColor.a = min(.78,opacity+.103*grazing+.41*coat+visible*strength*.031);
+      outgoingLight = sky*mix(vec3(.5,.65,.78),vec3(.137,.185,.256),coat);
+      outgoingLight += vec3(.007,.014,.024)*(coat+grazing);
+      // Dark lacquer reflects weakly. Keep the thin metal edges and
+      // bright indicators even where the red shoulder falls into shadow.
+      float glint = smoothstep(.095,.31,echo.g);
+      outgoingLight += echo * strength * (.062+.184*glint);
+      #include <opaque_fragment>
+    `,
+    );
+  };
+}
+
 // Smoke in the crown of the actual bubble. Its clear central band keeps
 // the racing line readable. The existing circuit probe supplies highlights.
 function bondGlass(material, accent) {
@@ -66,6 +97,7 @@ function bondGlass(material, accent) {
   material.opacity = 0.035;
   material.metalness = 0.89;
   material.roughness = 0.118;
+  if (material.emissiveMap) return kestrelGlazing(material);
   material.onBeforeCompile = (shader) => {
     shader.uniforms.sill = { value: new T.Color(accent) };
     shader.vertexShader =
@@ -142,6 +174,26 @@ export function createCockpit(spec, reflection, model) {
     return {
       scene,
       id: spec.id,
+      // Resolve the exterior slots after a chassis swap, before warmup.
+      // Share the active ship's textures, including its sampling budget.
+      // Only the material wrappers are local so the cabin can rotate its
+      // lighting without affecting the exterior or touching its maps.
+      fitHull(hull) {
+        if (spec.id !== 'kestrel') return;
+        const finishes = new Map();
+        hull.traverse((part) => {
+          if (part.isMesh) finishes.set(part.material.name, part.material);
+        });
+        model.traverse((part) => {
+          if (!part.isMesh || !part.material.name.startsWith('Kestrel_'))
+            return;
+          const finish = finishes.get(part.material.name);
+          if (!finish)
+            throw new Error('Missing hull finish ' + part.material.name);
+          part.material = lifetime.own(finish.clone());
+          part.material.envMap = null;
+        });
+      },
       render(renderer, frame, sun) {
         const { camera: eye, state, settings } = frame;
         const steer = settings.reducedMotion ? 0 : state.steer;
@@ -163,7 +215,12 @@ export function createCockpit(spec, reflection, model) {
             ? 0.006 * speed + 0.012 * portrait
             : 0.018 * speed + 0.04 * portrait;
         camera.position.set(0.022 * steer, 0, rise);
-        camera.rotation.set(-0.056 - 0.035 * portrait, -0.03 * steer, 0, 'YXZ');
+        camera.rotation.set(
+          pilotPitch(spec.id) - 0.035 * portrait,
+          -0.03 * steer,
+          0,
+          'YXZ',
+        );
         yoke.rotation.z = -steer * 0.205;
         local.copy(eye.quaternion).invert().premultiply(camera.quaternion);
         scene.environmentRotation.setFromQuaternion(local);

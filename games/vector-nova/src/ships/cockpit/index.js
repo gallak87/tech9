@@ -58,9 +58,18 @@ function createLamps(mesh, accent, lifetime) {
   };
 }
 
+// Reflection angle at the shoulder of each curved pane, measured as the
+// cosine from the ship's forward axis.
+const canopyShoulder = {
+  kestrel: 0.654,
+  shrike: 0.709,
+  bastion: 0.636,
+  needle: 0.65,
+};
+
 // Reflect the fixed controls at the glass edges. The circuit probe
 // supplies moving highlights independent of the cabin reflection.
-function bondGlass(material) {
+function bondGlass(material, id) {
   if (!material.emissiveMap) throw new Error('Missing cockpit reflection');
   material.depthWrite = false;
   material.transparent = true;
@@ -69,9 +78,12 @@ function bondGlass(material) {
   material.metalness = 0.89;
   material.roughness = 0.118;
   material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `
+    shader.uniforms.shoulderCosine = { value: canopyShoulder[id] };
+    shader.fragmentShader =
+      'uniform float shoulderCosine;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
       vec3 lensRay = normalize(-vViewPosition);
       float edge = smoothstep(.30,.79,abs(lensRay.x));
       float crown = smoothstep(.025,.42,lensRay.y);
@@ -88,9 +100,25 @@ function bondGlass(material) {
       // bright indicators even where the shoulder falls into shadow.
       float glint = smoothstep(.095,.31,echo.g);
       outgoingLight += echo * strength * (.062+.184*glint);
+      // A dim return in the curved glass. Reflect the eye ray off the
+      // actual pane in cabin space so the arc slides with the driver's head.
+      vec3 bounce = transformDirectionByInverseViewMatrix(reflect(lensRay, normal), viewMatrix);
+      float arc = shoulderCosine + .072*smoothstep(.22,.56,lensRay.y)
+                 - .045*smoothstep(.02,.31,-lensRay.y);
+      float d = -bounce.z - arc;
+      float outer = smoothstep(.20,.52,abs(lensRay.x)) * (1. - smoothstep(.04,.31,-lensRay.y));
+      float feather = 1. - smoothstep(.0,.061,abs(d+.016));
+      float rim = 1. - smoothstep(.0,.006,abs(d));
+      float inner = 1. - smoothstep(.0,.0028,abs(d-.011));
+      float reflectionAlpha = outer * (.024*feather + .059*rim + .017*inner);
+      vec3 shine = vec3(.45,.56,.67) + min(sky,vec3(.8))*.16;
+      // Composite over the existing tint without adding another glass pass.
+      float tintAlpha = (1.-reflectionAlpha)*diffuseColor.a;
+      diffuseColor.a = tintAlpha + reflectionAlpha;
+      outgoingLight = (tintAlpha*outgoingLight + reflectionAlpha*shine)/diffuseColor.a;
       #include <opaque_fragment>
     `,
-    );
+      );
   };
 }
 
@@ -115,7 +143,7 @@ export function createCockpit(spec, reflection, model) {
       throw new Error(
         `${spec.name} cockpit is missing its glass or painted airframe.`,
       );
-    bondGlass(glass);
+    bondGlass(glass, spec.id);
     const yoke = model.getObjectByName('Yoke');
     const screen = model.getObjectByName('DashScreen');
     const lamps = model.getObjectByName('ShiftLamps');

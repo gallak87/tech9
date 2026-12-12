@@ -9,6 +9,7 @@ import {
   Mesh,
   PerspectiveCamera,
   Raycaster,
+  ShaderLib,
   Texture,
   Vector2,
   Vector3,
@@ -254,6 +255,29 @@ function checkForwardClearance(model) {
   });
 }
 
+// At eye level the reflected ray should cross the tuned angle on each
+// side of the actual pane, outside the part used to sight the track.
+function checkGlassContour(model, eye, glass) {
+  const shader = {
+    uniforms: {},
+    fragmentShader: ShaderLib.standard.fragmentShader,
+  };
+  glass.onBeforeCompile(shader);
+  const shoulder = shader.uniforms.shoulderCosine.value;
+  const ray = new Raycaster();
+  function reflectedCosine(x) {
+    ray.setFromCamera({ x, y: 0.3 }, eye);
+    const [hit] = ray.intersectObject(model);
+    assert.equal(hit.object.material, glass);
+    const normal = hit.normal.transformDirection(hit.object.matrixWorld);
+    return -ray.ray.direction.clone().reflect(normal).z;
+  }
+  for (const side of [-1, 1]) {
+    assert.ok(reflectedCosine(0.45 * side) > shoulder, 'clear forward glass');
+    assert.ok(reflectedCosine(side) < shoulder, 'visible glass edge');
+  }
+}
+
 function checkEnclosure(model, eye, steer) {
   eye.updateMatrixWorld();
   const ray = new Raycaster();
@@ -480,6 +504,7 @@ for (const spec of SHIPS) {
         cabin.render(renderer, frame, sun);
         checkReadout(model, screen, eye, steer);
         checkEnclosure(model, eye, steer);
+        if (!steer) checkGlassContour(model, eye, glass);
       }
     }
     cabin.dispose();

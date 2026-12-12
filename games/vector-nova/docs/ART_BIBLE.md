@@ -1,6 +1,6 @@
 # Art direction
 
-The authorized [Saffron → Nacre art-pass sequence](levels/art-passes.md) records the current finite assignment and its stopping rules.
+Use the [art-pass skill](../.agents/skills/art-pass/SKILL.md) for new assignments. [Completed passes](levels/art-passes.md) record earlier work.
 
 ## Shared principles
 

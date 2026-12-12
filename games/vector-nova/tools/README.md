@@ -8,6 +8,8 @@ When starting a second Vite server in this checkout, give it an independent opti
 
 ## Art, route and jump experiments
 
+The [art-pass workflow](../.agents/skills/art-pass/SKILL.md) includes a [race camera helper](../.agents/skills/art-pass/scripts/race-views.mjs) for exact metre stations. Run it against a Vite dev server. The helper holds simulation ticks in its own page. A numeric station selects chase, and a trailing `c` selects cockpit. Use `--frames=42` to record warm frame intervals and GPU timings where available. Stills and metrics go in `.experiments/<folder>/<quality>/`.
+
 `VN_URL=<dev-server> npm run art:capture -- <level-id> <label> --quality both` captures fixed road and scenery views through the production art-pass entry. Use `--view-link '<name>=<copied-art-pass-url>'` to reproduce a hand-framed shot. The command saves desktop stills in `.experiments/level-art/` and prints the view and rendering counts. See the [art-pass camera guide](../ARCHITECTURE.md#lifecycle-and-verification).
 
 `VN_URL=<dev-server> npm run ship:compare -- --ships shrike --preview --label intake-pass` compares a scalar Blender export with the shipped ship under the same production inspector rig. Use `--candidate <file.glb>` for an existing export and `--baseline <file.glb>` to set a saved reference. The command saves fixed views in `.experiments/ship-art/` and prints rendering counts. See the [ship review workflow](../assets/ships/README.md#visual-improvement-workflow).

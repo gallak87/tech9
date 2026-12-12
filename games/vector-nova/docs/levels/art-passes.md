@@ -17,12 +17,6 @@ Completed eight independent review rounds on the [new fossil and grazer study](.
 
 Completed eight independent reviews of gameplay, cockpit and free-camera views, including the storm crossing and both jump approaches. The [trench study](../../assets/levels/nacre/trench-study.png) informed the open rails, living shelves and underwater light. The [current score](../ART_SCORES.json) reflects the High presentation. Human acceptance remains open.
 
-## Prescribed pass
+## Original October 2026 assignment
 
-Use an independent, brutal AAA environment-art critic with matched normal-driving and free-camera views covering the whole course. Allow **up to ten broad-strokes improvement/review rounds**, moving to detail early if broad strokes earns **9/10**. Then allow **up to six detail improvement/review rounds**, stopping at **9/10** or the detail cap. The total cap is sixteen completed improvement/review rounds; baseline inspection is separate. Include lighting, composition, large/medium forms, material response and ordinary connectors. Redesign weak scenery and use Blender where useful; Saffron may use larger bone props. Preserve approved routes, handling, jumps and gameplay readability.
-
-Follow [art direction](../ART_BIBLE.md), the [level workflow](../LEVEL_API.md#environment-assembly-workflow), and each course's technical constraints. Use bounded desktop verification; retain the expansion campaign's mobile/portrait deferral. Browser/Playwright use is authorized. Keep music off and verification audio muted. Do not replace whole-course judgment with one hero view or inflate a score because checks pass.
-
-Use the [circuit art capture tool](../../tools/README.md#art-route-and-jump-experiments) for the matched desktop stills. Capture the same road stations, district views and copied landmark poses at the same quality in each round. Review moving encounters separately while driving.
-
-Keep detailed round findings in chat and temporary captures under ignored `.experiments/`. After each course, replace its value in [ART_SCORES.json](../ART_SCORES.json) with its latest numeric score only, and retain a succinct note of this prescribed pass and its outcome in related level guidance. Record completion here so finished loops stay closed; do not start another course beyond this sequence automatically.
+The original two passes used up to ten broad review rounds and six detail rounds. That assignment is complete. For a new request use the current [art-pass skill](../../.agents/skills/art-pass/SKILL.md) and the user's brief.

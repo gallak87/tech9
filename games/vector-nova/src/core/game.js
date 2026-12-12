@@ -1,6 +1,10 @@
 import { createEquipmentPresentation } from '../equipment/presentation.js';
 import { buildIdentity } from '../progression/profile.js';
-import { vehicleHandling } from '../ships/catalog.js';
+import {
+  getShip,
+  saveShipSelection,
+  vehicleHandling,
+} from '../ships/catalog.js';
 import { createCupFinish } from './cup-finish.js';
 import { finishFreestyle } from '../freestyle/records.js';
 import { freestylePracticeOutcome } from '../freestyle/feedback.js';
@@ -37,7 +41,7 @@ import { interpolateSurfaceLateral } from '../track/surface.js';
 import * as T from 'three';
 import { createFleetShip } from '../ships/fleet.js';
 import { createRivalPreview, rivalModelURL } from '../ships/rivals.js';
-import { loadShipSelection, saveShipSelection } from '../ships/catalog.js';
+import { loadCockpit } from '../ships/cockpit/index.js';
 import { createRenderer } from '../renderer/index.js';
 import { createGlideWake } from '../renderer/glide-wake.js';
 import {
@@ -100,6 +104,7 @@ const LIVE_SIMULATION_BUDGET_MS = 9;
 
 export async function createGame({
   host,
+  shipId,
   parameters = new URLSearchParams(),
   signal,
   onProgress = () => {},
@@ -356,7 +361,7 @@ export async function createGame({
     const ship = lifetime.own(
       await createFleetShip({
         ...definition.ship,
-        id: loadShipSelection().id,
+        id: shipId,
       }),
     );
     let shipLoading = false;
@@ -381,6 +386,7 @@ export async function createGame({
         if (material?.isMeshStandardMaterial) material.envMap = cityReflection;
     });
     world.setReflection(cityReflection);
+    view.setCabin(await loadCockpit(ship.selected, cityReflection));
     let playerBuild = { version: 1, enhancements: {}, equipment: [] };
     let rivalSetup = null;
     const playerState = (stock = false) => ({
@@ -1577,10 +1583,18 @@ export async function createGame({
     }
     async function selectShip(id) {
       if (shipLoading || !['title', 'overview'].includes(mode)) return false;
+      const next = getShip(id);
+      if (next.id === ship.selected.id) return true;
       shipLoading = true;
       input.clear();
+      let pendingCabin;
       try {
-        if (!(await ship.select(id)) || !active) return false;
+        // Load the cabin before replacing the chassis. If either fails the
+        // existing pair remains selectable and the same request can retry.
+        pendingCabin = await loadCockpit(next, cityReflection);
+        if (!active || !(await ship.select(id)) || !active) return false;
+        view.setCabin(pendingCabin);
+        pendingCabin = null;
         shipBounds.min.fromArray(ship.group.userData.bounds.min);
         shipBounds.max.fromArray(ship.group.userData.bounds.max);
         rig = createCameraRig(camera, definition.camera, shipBounds);
@@ -1613,6 +1627,7 @@ export async function createGame({
       } catch {
         return false;
       } finally {
+        pendingCabin?.dispose();
         shipLoading = false;
       }
     }

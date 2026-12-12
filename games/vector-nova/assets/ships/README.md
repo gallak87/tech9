@@ -20,6 +20,20 @@ VN_URL=http://127.0.0.1:5179 npm run ship:compare -- --ships shrike --preview --
 
 The Blender preview skips baking and writes `.experiments/fleet-material-preview/shrike/shrike.glb`. For Kestrel, run its builder with `-- --preview`. Captures use the production Three.js inspection stage and fixed front, aft and close-up views. The baseline and candidate PNGs go under `.experiments/ship-art/intake-pass/` and render counts print to stdout. Use `--views front,bow --detail-center=X,Y,Z --detail-span N` to frame a specific assembly in model metres, or `--baseline PATH --candidate PATH` to compare two saved GLBs. The scalar preview shows geometry and broad material response. Inspect the fully baked export separately for texture detail.
 
+## Pilot interiors
+
+Run one builder per ship with Blender 5.2. Substitute `shrike`, `bastion` or `needle` for `kestrel`.
+
+```sh
+blender -b --factory-startup -t 6 --python-exit-code 1 -P assets/ships/cockpits/build.py -- kestrel
+```
+
+The [builder](cockpits/build.py) replaces `assets/ships/<ship>/cockpit.blend` and `public/assets/ships/<ship>/cockpit.glb`. Keep design changes in the Python sources so regeneration preserves them. Add `--study` after the ship ID for a faster trial export to `.experiments/cockpits/<ship>/cockpit.glb` that leaves both production files untouched.
+
+The eye is the Blender origin in metres, looking along +Y with Z up. [Workshop](cockpits/workshop.py) builds the tub, restraints, pedals and column. Each ship module defines its canopy, visible bodywork, console and controls. The editable scene retains separate parts, packed surface maps and live bevels. Export evaluates the modifiers, batches by material and moving assembly, then bakes local occlusion into vertex colours. No circuit lighting is baked in.
+
+Keep the `Yoke` pivot, UV-mapped `DashScreen`, paired eight-lamp `ShiftLamps` banks and `Glass` finish. The [cockpit test](../../src/ships/cockpit.test.js) loads the production GLBs and checks scale, control animation, displays, resource lifetime and mesh budgets. Check display clearance at both steering limits in the game as well.
+
 ## Visual improvement workflow
 
 Ship finish work has previously plateaued during repeated procedural geometry/material tweaks and expensive full bakes. Treat that as an authoring and feedback-loop problem: more seams, scratches, roughness noise or critique rounds do not by themselves make simple surfaces look like manufactured parts.

@@ -130,6 +130,7 @@ export function createWorkshop(
       signal.throwIfAborted();
       const created = await createGame({
         host: sessionHost,
+        shipId,
         customCourse: documentData,
         parameters: new URLSearchParams(),
         signal,

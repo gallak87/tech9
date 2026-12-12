@@ -737,6 +737,21 @@
       "provenanceRecord": "public/assets/menu/previews.json"
     },
     {
+      "id": "player-ship-interiors",
+      "source": "assets/ships/cockpits/ and assets/ships/<ship>/cockpit.blend",
+      "creator": "VECTOR//NOVA project contributors",
+      "provenance": "Four original Blender pilot interiors. A shared seat, harness and footwell support individual controls, canopies and instrument assemblies. The generators create the meshes, baked contact shading and embedded microfinish textures. Concept images informed the designs only. The game supplies live instrument data and uses its existing typefaces.",
+      "rights": "Project-authored geometry and surfaces, no third-party model or texture dependencies",
+      "runtimeDependencies": [
+        "three",
+        "public/assets/ships/kestrel/cockpit.glb",
+        "public/assets/ships/shrike/cockpit.glb",
+        "public/assets/ships/bastion/cockpit.glb",
+        "public/assets/ships/needle/cockpit.glb"
+      ],
+      "provenanceRecord": "assets/ships/README.md"
+    },
+    {
       "id": "kestrel",
       "source": "assets/ships/kestrel/ and src/ships/",
       "creator": "VECTOR//NOVA project contributors",

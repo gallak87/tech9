@@ -1831,6 +1831,7 @@ export async function createFrontend(
       if (tool === 'shape') params.set('review', 'shape');
       const gameOptions = {
         host: gameHost,
+        shipId,
         contentAccess: contentAccess(),
         parameters: params,
         trialStorage: careerStorage(),

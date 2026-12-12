@@ -1,28 +1,20 @@
 import * as T from 'three';
-import { slope } from './construction.js';
 
 // One unlit, non-mipmapped instrument face. Redraw only when a displayed
 // value changes. The surrounding lenses, switches and housing are 3D.
-export function createInstruments(root, spec, screen, lifetime) {
-  const { width, height, y, d } = screen;
+export function createInstruments(screen, spec, lifetime) {
   const canvas = document.createElement('canvas');
   canvas.width = 768;
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
   const map = lifetime.own(new T.CanvasTexture(canvas));
   map.colorSpace = T.SRGBColorSpace;
+  map.flipY = false;
   map.generateMipmaps = false;
   map.minFilter = T.LinearFilter;
-  const material = lifetime.own(
+  screen.material = lifetime.own(
     new T.MeshBasicMaterial({ map, toneMapped: false }),
   );
-  const surface = new T.Mesh(
-    lifetime.own(new T.PlaneGeometry(width * d * slope, height * d * slope)),
-    material,
-  );
-  surface.name = 'Live flight instruments';
-  surface.position.set(0, y * d * slope, -d);
-  root.add(surface);
   const accent = '#' + spec.liveryAccent.toString(16).padStart(6, '0');
   const muted = '#99b1c4',
     white = '#edfaff',
@@ -154,7 +146,7 @@ export function createInstruments(root, spec, screen, lifetime) {
         ctx.fillRect(25 + i * 20, 18, 15, 13);
       }
       label(spec.name.toUpperCase(), 29, 88, 43, accent, 'left', 800);
-      label('VN   /   ' + screen.number, 32, 136, 31, muted, 'left');
+      label('VN   /   07', 32, 136, 31, muted, 'left');
       label(
         digits,
         375,

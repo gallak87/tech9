@@ -1,120 +1,154 @@
 import * as T from 'three';
+import { assetURL } from '../../assets/url.js';
 import { createLifetime } from '../../core/lifecycle.js';
-import { assembly, designAspect, finishes, slope } from './construction.js';
+import { resourcesFor } from '../index.js';
+import { loadFleetGLTF } from '../texture-loader.js';
 import { createInstruments } from './instruments.js';
-import { windscreen } from './glazing.js';
-import { kestrel } from './kestrel.js';
-import { shrike } from './shrike.js';
-import { bastion } from './bastion.js';
-import { needle } from './needle.js';
 
-const builders =
-  import.meta.env?.VN_EDITION === 'demo'
-    ? { kestrel }
-    : { kestrel, shrike, bastion, needle };
-export function createCockpit(spec, reflection) {
-  const lifetime = createLifetime();
-  const scene = new T.Scene();
-  scene.environment = reflection;
-  scene.environmentIntensity = 1.12;
-  const camera = new T.PerspectiveCamera(
-    T.MathUtils.radToDeg(2 * Math.atan(slope)),
-    designAspect,
-    0.04,
+export async function loadCockpit(spec, reflection) {
+  const { scene } = await loadFleetGLTF(
+    assetURL(`assets/ships/${spec.id}/cockpit.glb`),
+  );
+  return createCockpit(spec, reflection, scene);
+}
+
+// The light lenses form two banks running from the centre outwards.
+// Work in cabin space so the exporter's choice of mesh origin is immaterial.
+function createLamps(mesh, accent, lifetime) {
+  const { geometry } = mesh;
+  const positions = geometry.getAttribute('position');
+  const distances = new Float32Array(positions.count);
+  const vertex = new T.Vector3();
+  mesh.updateWorldMatrix(true, false);
+  let inner = Infinity,
+    outer = 0;
+  for (let i = 0; i < positions.count; ++i) {
+    vertex.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
+    distances[i] = Math.abs(vertex.x);
+    inner = Math.min(inner, distances[i]);
+    outer = Math.max(outer, distances[i]);
+  }
+  const colors = new T.BufferAttribute(
+    new Float32Array(positions.count * 3),
     3,
   );
-  const sky = new T.HemisphereLight(0xd7e7ff, 0x737d8c, 1.12);
-  const key = new T.DirectionalLight();
-  const rim = new T.DirectionalLight(0xddebff, 1.36);
-  rim.position.set(-0.61, 0.92, 0.58);
-  const bounce = new T.DirectionalLight(0xffe1c1, 0.77);
-  bounce.position.set(1, 0.28, 0.71);
-  scene.add(sky, key, rim, bounce);
-  const frame = new T.Group(),
-    dash = new T.Group(),
-    yoke = new T.Group();
-  frame.name = 'Canopy';
-  dash.name = 'Instruments';
-  yoke.name = 'Steering yoke';
-  scene.add(frame, dash, yoke);
-  const materials = finishes(spec.liveryAccent, lifetime);
-  const parts = [frame, dash, yoke].map((group) =>
-    assembly(group, materials, lifetime),
+  colors.setUsage(T.DynamicDrawUsage);
+  geometry.setAttribute('color', colors);
+  mesh.material = lifetime.own(
+    new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }),
   );
-  const screen = builders[spec.id](...parts);
-  // Extend the console below its normal crop when the screen is lifted
-  // above the two thumb controls on tall viewports.
-  parts[1].plate(
-    'carbon',
-    0,
-    -1.304,
-    1.031,
-    0.854,
-    screen.d + 0.135,
-    0.067,
-    0.042,
-    0.018,
+  const off = new T.Color(0x24364a);
+  const cold = new T.Color(0x8df2ff);
+  const hot = new T.Color(accent);
+  const count = 8;
+  const slots = Uint8Array.from(distances, (x) =>
+    Math.min(count - 1, Math.floor(((x - inner) * count) / (outer - inner))),
   );
-  parts[0].plate('carbon', 0, -1.053, 3.92, 0.794, 0.783);
-  const tachometers = parts.map((part) => part.finish()).filter(Boolean);
-  frame.add(windscreen(lifetime));
-  const updateScreen = createInstruments(dash, spec, screen, lifetime);
-  const local = new T.Quaternion();
-  const pivot = new T.Vector3(0, -0.26, 0);
-  return {
-    scene,
-    id: spec.id,
-    render(renderer, frameData, sun) {
-      const { camera: eye, state, settings } = frameData;
-      if (camera.aspect !== eye.aspect) {
-        camera.aspect = eye.aspect;
-        camera.updateProjectionMatrix();
-      }
-      frame.scale.x = eye.aspect / designAspect;
-      const portrait = 1 - T.MathUtils.smoothstep(eye.aspect, 0.57, 1);
-      dash.scale.x = T.MathUtils.clamp(eye.aspect / 1.65, 0.65, 1.22);
-      dash.scale.y = 1 - 0.32 * portrait;
-      yoke.scale.x = dash.scale.x * 1.055;
-      const steer = settings.reducedMotion ? 0 : state.steer;
-      camera.position.set(
-        0.012 * steer,
-        0,
-        settings.reducedMotion ? 0 : Math.min(0.012, state.speed * 0.00008),
-      );
-      yoke.rotation.z = -steer * 0.205;
-      yoke.position
-        .copy(pivot)
-        .applyQuaternion(yoke.quaternion)
-        .negate()
-        .add(pivot);
-      // The lower facets of the yoke and the steering column sit under
-      // the screen. Keep their motion independent of the instrument hood.
-      yoke.position.y += 0.013;
-      dash.position.y = 0.021 + 0.125 * screen.d * slope * portrait;
-      local.copy(eye.quaternion).invert();
-      scene.environmentRotation.setFromQuaternion(local);
-      key.position
-        .subVectors(sun.position, sun.target.position)
-        .normalize()
-        .applyQuaternion(local);
-      key.color.copy(sun.color);
-      key.intensity = Math.min(3, sun.intensity) * 0.68;
-      const power =
-        state.speed / (frameData.boostSpeed ?? spec.handling.boostSpeed);
-      for (const update of tachometers) update(power);
-      updateScreen(frameData, power);
-      const clear = renderer.autoClear;
-      try {
-        renderer.autoClear = false;
-        renderer.clearDepth();
-        renderer.render(scene, camera);
-      } finally {
-        renderer.autoClear = clear;
-      }
-    },
-    dispose() {
-      lifetime.dispose();
-      scene.clear();
-    },
+  let previous = -1;
+  return (power) => {
+    const lit = Math.ceil(T.MathUtils.clamp(power, 0, 1) * count);
+    if (lit === previous) return;
+    previous = lit;
+    for (let i = 0; i < slots.length; ++i) {
+      const c = slots[i] >= lit ? off : slots[i] >= 6 ? hot : cold;
+      colors.setXYZ(i, c.r, c.g, c.b);
+    }
+    colors.needsUpdate = true;
   };
+}
+
+// This instance owns one exported interior. The circuit probe belongs to
+// the renderer. Register file resources before binding the live displays.
+export function createCockpit(spec, reflection, model) {
+  const lifetime = createLifetime();
+  try {
+    const { geometries, materials, textures } = resourcesFor(model);
+    for (const resource of [...geometries, ...materials, ...textures])
+      lifetime.own(resource);
+    for (const texture of textures) {
+      texture.anisotropy = 4;
+      lifetime.defer(() => texture.image?.close?.());
+    }
+    for (const material of materials) {
+      if (material.name === 'Glass') {
+        material.depthWrite = false;
+        material.transparent = true;
+        material.forceSinglePass = true;
+        material.opacity = 0.04;
+        material.metalness = 0.94;
+        material.roughness = 0.103;
+      }
+    }
+    const yoke = model.getObjectByName('Yoke');
+    const screen = model.getObjectByName('DashScreen');
+    const lamps = model.getObjectByName('ShiftLamps');
+    if (!yoke || !screen?.geometry?.attributes.uv || !lamps?.isMesh)
+      throw new Error(
+        `${spec.name} cockpit is missing its steering pivot, display UVs or shift lights.`,
+      );
+    const updateLamps = createLamps(lamps, spec.liveryAccent, lifetime);
+    const updateScreen = createInstruments(screen, spec, lifetime);
+    const scene = new T.Scene();
+    scene.environment = reflection;
+    scene.environmentIntensity = 1.12;
+    const camera = new T.PerspectiveCamera(66, 16 / 9, 0.015, 8);
+    const sky = new T.HemisphereLight(0xd7e7ff, 0x737d8c, 1.12);
+    const key = new T.DirectionalLight();
+    const rim = new T.DirectionalLight(0xddebff, 1.36);
+    rim.position.set(-0.61, 0.92, 0.58);
+    const bounce = new T.DirectionalLight(0xffe1c1, 0.77);
+    bounce.position.set(1, 0.28, 0.71);
+    scene.add(model, sky, key, rim, bounce);
+    const local = new T.Quaternion();
+    return {
+      scene,
+      id: spec.id,
+      render(renderer, frame, sun) {
+        const { camera: eye, state, settings } = frame;
+        const steer = settings.reducedMotion ? 0 : state.steer;
+        const speed = settings.reducedMotion
+          ? 0
+          : T.MathUtils.smoothstep(state.speed, 0, 150);
+        // The asset is in metres, with its eye at the origin. Reframe the
+        // lens on tall screens, keeping every structural dimension unchanged.
+        const portrait = 1 - T.MathUtils.smoothstep(eye.aspect, 0.57, 1);
+        const fov = T.MathUtils.clamp(eye.fov, 66, 70 + 25 * portrait);
+        if (camera.aspect !== eye.aspect || camera.fov !== fov) {
+          camera.aspect = eye.aspect;
+          camera.fov = fov;
+          camera.updateProjectionMatrix();
+        }
+        camera.position.set(0.022 * steer, 0, 0.018 * speed + 0.06 * portrait);
+        camera.rotation.set(-0.056 - 0.035 * portrait, -0.03 * steer, 0, 'YXZ');
+        yoke.rotation.z = -steer * 0.205;
+        local.copy(eye.quaternion).invert().premultiply(camera.quaternion);
+        scene.environmentRotation.setFromQuaternion(local);
+        key.position
+          .subVectors(sun.position, sun.target.position)
+          .normalize()
+          .applyQuaternion(local);
+        key.color.copy(sun.color);
+        key.intensity = Math.min(3, sun.intensity) * 0.68;
+        const power =
+          state.speed / (frame.boostSpeed ?? spec.handling.boostSpeed);
+        updateLamps(power);
+        updateScreen(frame, power);
+        const clear = renderer.autoClear;
+        try {
+          renderer.autoClear = false;
+          renderer.clearDepth();
+          renderer.render(scene, camera);
+        } finally {
+          renderer.autoClear = clear;
+        }
+      },
+      dispose() {
+        lifetime.dispose();
+        scene.clear();
+      },
+    };
+  } catch (error) {
+    lifetime.dispose();
+    throw error;
+  }
 }

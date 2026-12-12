@@ -12,7 +12,6 @@ import { waitForLoadPaint } from '../core/load-yield.js';
 import { ExhaustHeatPass } from '../ships/exhaust-heat-pass.js';
 import { configureShipTextures } from '../ships/texture-loader.js';
 import { textureMemory } from './texture-memory.js';
-import { createCockpit } from '../ships/cockpit/index.js';
 import { createContactShadow } from './contact-shadow.js';
 import { attachWorldPass } from './world-pass.js';
 import { drawUnculledScene } from './warm-scene.js';
@@ -231,18 +230,9 @@ export async function createRenderer(
     let elapsed = 0;
     let cityReflection = null;
     let cockpit;
-    function prepareCabin() {
-      if (cockpit?.id === frame.ship.selected.id) return;
-      cockpit?.dispose();
-      cockpit = createCockpit(
-        frame.ship.selected,
-        cityReflection?.texture ?? scene.environment,
-      );
-    }
     function warmCabin() {
-      if (!frame.ship?.selected || mobileGraphics() || shape) return;
+      if (!cockpit || mobileGraphics() || shape) return;
       // Upload only this pilot's controls during loading or a ship swap.
-      prepareCabin();
       const target = renderer.getRenderTarget();
       try {
         if (composed) renderer.setRenderTarget(composer.readBuffer);
@@ -471,7 +461,6 @@ export async function createRenderer(
           settings.quality === 'high' &&
           racingBlur.uniforms.strength.value > 0.0001;
         cabin.enabled = Boolean(frame.cockpit);
-        if (cabin.enabled) prepareCabin();
         const withComposition = needsComposition || racingBlur.enabled;
         if (staticSunShadows?.available)
           staticSunShadows.draw(useStaticSunShadows(), () =>
@@ -489,6 +478,10 @@ export async function createRenderer(
       renderInspection(otherScene) {
         renderer.info.reset();
         renderer.render(otherScene, camera);
+      },
+      setCabin(next) {
+        cockpit?.dispose();
+        cockpit = next;
       },
       warmCabin,
       async warm() {

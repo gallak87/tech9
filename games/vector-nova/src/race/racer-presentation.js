@@ -23,6 +23,7 @@ export async function createRacerPresentation({
 }) {
   const lifetime = createLifetime();
   const ships = [];
+  const visibleRivals = [];
   try {
     for (
       let start = 0;
@@ -63,6 +64,7 @@ export async function createRacerPresentation({
         ships.push({
           ship,
           opponent,
+          rivalFrame: { ship },
           hitFeedback,
           pickups,
           wake,
@@ -95,6 +97,7 @@ export async function createRacerPresentation({
       cameraPosition,
     } = {}) {
       if (disposed) return;
+      visibleRivals.length = 0;
       const enabled = racers.enabled;
       const showField =
         enabled &&
@@ -105,6 +108,7 @@ export async function createRacerPresentation({
       for (const {
         ship,
         opponent,
+        rivalFrame,
         trackOrientation,
         roll,
         hitFeedback,
@@ -226,7 +230,11 @@ export async function createRacerPresentation({
           wakeOrientation = trackOrientation;
         }
         if (disabled) wake?.reset();
-        else
+        else {
+          // Share the rendered hull and the motion read already used for pickups.
+          rivalFrame.state = state;
+          rivalFrame.motion = effects;
+          visibleRivals.push(rivalFrame);
           wake?.update({
             opponent,
             quaternion: wakeOrientation,
@@ -238,6 +246,7 @@ export async function createRacerPresentation({
             reducedMotion: settings.reducedMotion,
             cameraPosition,
           });
+        }
         const disruption = combat?.disruption?.(opponent.specification.id);
         // Hull-space interference must use this frame's rendered transform.
         hitFeedback?.update(
@@ -255,6 +264,7 @@ export async function createRacerPresentation({
           },
         );
       }
+      return visibleRivals;
     },
     resetWakes() {
       for (const { wake } of ships) wake?.reset();

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { ShaderLib, UniformsUtils } from 'three';
 import { createSaffronTrack } from './model.js';
 import { createSaffronRoad } from './road.js';
 
@@ -30,6 +31,51 @@ function geometryData(geometry) {
     drawRange: { ...geometry.drawRange },
   };
 }
+
+test('Saffron bank panels meet the shoulders and filter the glass joints at distance', (t) => {
+  const road = createSaffronRoad({ track: createSaffronTrack() });
+  t.after(() => road.dispose());
+  const meshes = road.group.children;
+  const slabs = meshes.filter((m) => m.userData.drivingSurface);
+  const panels = meshes.filter(
+    (m) => m.name === 'Honey-opaque reinforced turn panels',
+  );
+  const shoulders = meshes.filter(
+    (m) => m.name === 'Translucent lens shoulder',
+  );
+  const lateral = (mesh) => {
+    const coord = mesh.geometry.getAttribute('roadCoord');
+    return Array.from({ length: coord.count }, (_, i) =>
+      Math.abs(coord.getY(i)),
+    );
+  };
+  const shoulderStart = Math.min(...shoulders.flatMap(lateral));
+  assert.ok(shoulderStart > 16 && shoulderStart < 17);
+  assert.equal(panels.length, 2);
+  assert.ok(slabs.length);
+  for (const { material } of slabs) {
+    assert.ok(material.polygonOffset);
+    assert.ok(material.polygonOffsetUnits > 0);
+  }
+  for (const panel of panels) {
+    assert.equal(
+      Math.max(...lateral(panel)),
+      shoulderStart,
+      'no subpixel strip of the smoked base left exposed',
+    );
+    assert.ok(slabs.every((slab) => slab.renderOrder < panel.renderOrder));
+  }
+  for (const mesh of [...slabs, ...panels]) {
+    const shader = {
+      ...ShaderLib.physical,
+      uniforms: UniformsUtils.clone(ShaderLib.physical.uniforms),
+    };
+    mesh.material.onBeforeCompile(shader);
+    assert.match(shader.vertexShader, /vDeckMetres\s*=\s*roadCoord/);
+    assert.match(shader.fragmentShader, /fwidth\(vDeckMetres\)/);
+    assert.match(shader.fragmentShader, /jointCoverage\(mod\(/);
+  }
+});
 
 test('Saffron keeps optical depth without a scene transmission pass across quality changes', (t) => {
   const road = createSaffronRoad({
@@ -71,7 +117,11 @@ test('Saffron keeps optical depth without a scene transmission pass across quali
     ),
   );
   const released = new Map(
-    [...geometries.keys(), ...materials].map((resource) => [resource, 0]),
+    [
+      ...geometries.keys(),
+      ...materials,
+      ...meshes.filter((mesh) => mesh.isInstancedMesh),
+    ].map((resource) => [resource, 0]),
   );
   for (const resource of released.keys())
     resource.addEventListener('dispose', () =>
@@ -120,6 +170,6 @@ test('Saffron keeps optical depth without a scene transmission pass across quali
   road.dispose();
   assert.ok(
     [...released.values()].every((count) => count === 1),
-    'each owned geometry/material is released exactly once',
+    'each owned geometry, material or instance buffer is released exactly once',
   );
 });

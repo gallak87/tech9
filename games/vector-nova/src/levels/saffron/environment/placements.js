@@ -191,21 +191,21 @@ export function buildFossilPlacements(track, survey) {
   }
   // Continuous terrain and seated bedrock replace floating dune tiles and
   // repeated isolated pancake outcrops. Effects own terrain-matched receiving fans.
-  for (const [s, side, scale, yaw] of [
-    [220, 1, 0.95, 0.42],
-    [track.landmarks.vistaStart + 345, 1, 1.15, -0.24],
-    [returnStart - 340, -1, 1.05, 0.7],
+  for (const [s, side, scale, yaw, lean, burial] of [
+    [220, 1, 0.95, 0.42, -0.32, 34],
+    [track.landmarks.vistaStart + 345, 1, 1.15, -0.64, 0.23, 52],
+    [returnStart - 340, -1, 1.05, 1.14, -0.56, 62],
   ]) {
     const frame = horizontalFrame(track, s);
     const position = frame.position
       .clone()
       .addScaledVector(frame.right, side * (scale * 125 + 125));
     if (!survey.clears(position, scale * 145)) continue;
-    position.y = survey.heightAt(position.x, position.z) - 14;
+    position.y = survey.heightAt(position.x, position.z) - burial;
     const rotation = frame.quaternion
       .clone()
       .multiply(
-        new T.Quaternion().setFromEuler(new T.Euler(0.08, yaw, side * 0.12)),
+        new T.Quaternion().setFromEuler(new T.Euler(lean, yaw, side * lean)),
       );
     placements.scapula.push(
       matrixAt(
@@ -222,10 +222,12 @@ export function buildFossilPlacements(track, survey) {
   const amberShoulder = amberFrame.position
     .clone()
     .addScaledVector(amberFrame.right, -250);
-  amberShoulder.y = survey.heightAt(amberShoulder.x, amberShoulder.z) - 20;
+  amberShoulder.y = survey.heightAt(amberShoulder.x, amberShoulder.z) - 51;
   const amberRotation = amberFrame.quaternion
     .clone()
-    .multiply(new T.Quaternion().setFromEuler(new T.Euler(0.04, -0.45, -0.1)));
+    .multiply(
+      new T.Quaternion().setFromEuler(new T.Euler(-0.34, -0.28, -0.41)),
+    );
   placements.scapula.push(
     matrixAt(amberShoulder, new T.Vector3(1.45, 1.45, 1.74), amberRotation),
   );

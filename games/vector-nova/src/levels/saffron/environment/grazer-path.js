@@ -1,19 +1,28 @@
 import * as T from 'three';
 import { horizontalFrame, UP } from './geometry.js';
-import { grazerExposure } from '../grazer.js';
+import { grazerExposure, GRAZER_SPEED } from '../grazer.js';
 
 export const GRAZER_GROUND_SAMPLES = 96;
 
-/** Distant right-to-left crossing ahead of the Vista approach. */
+// The whole armored animal moves beside the outermost bend. The pivot
+// follows the ground and each length of the spine samples its own elevation.
+export const GRAZER_SCALE = new T.Vector3(1.36, 2.28, 1.56);
+export const SUBMERGED = 61;
+export const RISE = 63;
+
+export function grazerRootHeight(ground, breach) {
+  return ground + (RISE * breach - SUBMERGED) * GRAZER_SCALE.y;
+}
+
 export function grazerTransect(track) {
   const approach = horizontalFrame(track, track.landmarks.vistaStart + 320);
   // The route's upright +X basis is screen-left from its +Z chase direction.
-  const forward = approach.right;
+  const forward = approach.right.clone().applyAxisAngle(UP, -0.14);
   const start = approach.position
-    .addScaledVector(approach.forward, 1050)
-    .addScaledVector(forward, -300);
+    .addScaledVector(approach.forward, 806)
+    .addScaledVector(forward, -292);
   const right = UP.clone().cross(forward).normalize();
-  return { start, forward, right, length: 1000 };
+  return { start, forward, right, length: GRAZER_SPEED * 20 };
 }
 
 export function createGrazerPath(track, survey) {
@@ -21,8 +30,8 @@ export function createGrazerPath(track, survey) {
   const quaternion = new T.Quaternion().setFromRotationMatrix(
     new T.Matrix4().makeBasis(right, UP, forward),
   );
-  const minimum = -600;
-  const span = length + 800;
+  const minimum = -860;
+  const span = length - minimum + 200;
   const ground = Array.from({ length: GRAZER_GROUND_SAMPLES }, (_, i) => {
     const p = start
       .clone()
@@ -54,22 +63,23 @@ export function createGrazerPath(track, survey) {
 
 /** CPU equivalent of the vertex pose for geometry/clearance verification. */
 export function grazerVertexAt(path, age, travel, vertex, motion = 1) {
+  const along = vertex.z * GRAZER_SCALE.z;
   const lag = Math.max(0, -vertex.z);
-  const burial = T.MathUtils.smoothstep(lag, 80, 300) * 64;
+  const burial = T.MathUtils.smoothstep(lag, 96, 302) * 64;
   const sway =
-    Math.sin(lag * 0.007 - age * 0.22) *
-    T.MathUtils.smoothstep(lag, 50, 360) *
-    3 *
+    Math.sin(lag * 0.019 - age * 0.83) *
+    T.MathUtils.smoothstep(lag, 10, 205) *
+    7 *
     motion;
   const p = path.start
     .clone()
-    .addScaledVector(path.forward, travel + vertex.z)
-    .addScaledVector(path.right, vertex.x + sway);
+    .addScaledVector(path.forward, travel + along)
+    .addScaledVector(path.right, (vertex.x + sway) * GRAZER_SCALE.x);
   p.y =
-    path.heightAt(travel + vertex.z) +
-    vertex.y -
-    58 +
-    60 * grazerExposure(age, vertex.z, path.length / 20) -
-    burial;
+    grazerRootHeight(
+      path.heightAt(travel + along),
+      grazerExposure(age, vertex.z),
+    ) +
+    (vertex.y - burial) * GRAZER_SCALE.y;
   return p;
 }

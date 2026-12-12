@@ -2186,7 +2186,7 @@ export async function createGame({
           reserve: s.energy,
         },
       });
-      racerPresentation?.update({
+      frame.rivals = racerPresentation?.update({
         alpha,
         mode,
         settings,

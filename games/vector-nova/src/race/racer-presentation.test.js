@@ -163,21 +163,26 @@ test('rivals follow their own speed, boost/Vector, simulation clock and live gra
     },
   });
   try {
-    presentation.update({
+    const visible = presentation.update({
       alpha: 0.5,
       mode: 'racing',
       settings: { quality: 'low' },
     });
+    assert.equal(visible.length, 1);
+    assert.equal(visible[0].ship, presentation.getShip('rook'));
+    assert.equal(visible[0].state, state);
+    assert.equal(visible[0].motion.vectorActive, false);
     assert.equal(frames.at(-1).speed, 110);
     assert.equal(frames.at(-1).boost, true);
     assert.equal(frames.at(-1).catapulting, false);
     assert.equal(frames.at(-1).energy, 0.5);
     state.boosting = false;
     vectorActive = true;
-    presentation.update({
+    const paused = presentation.update({
       mode: 'paused',
       settings: { quality: 'high', reducedMotion: true },
     });
+    assert.equal(paused[0].motion.vectorActive, true);
     assert.equal(frames.at(-1).boost, false);
     assert.equal(frames.at(-1).catapulting, true);
     assert.equal(frames.at(-1).time, 8);
@@ -193,7 +198,10 @@ test('rivals follow their own speed, boost/Vector, simulation clock and live gra
     );
     assert.equal(frames.at(-1).time, 9);
     assert.equal(frames.at(-1).speed, 95);
-    presentation.update({ mode: 'title', settings: { quality: 'low' } });
+    racer.eliminated = true;
+    assert.deepEqual(presentation.update({ mode: 'racing' }), []);
+    racer.eliminated = false;
+    assert.deepEqual(presentation.update({ mode: 'title' }), []);
     assert.equal(frames.at(-1).visible, false);
   } finally {
     presentation.dispose();

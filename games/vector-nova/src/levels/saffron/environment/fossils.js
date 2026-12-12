@@ -1,7 +1,8 @@
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import { buildFossilPlacements } from './placements.js';
 export { skullPlacement, sandfallAnchors } from './placements.js';
-import { GRAZER_GROUND_SAMPLES } from './grazer-path.js';
+import { GRAZER_GROUND_SAMPLES, GRAZER_SCALE, RISE } from './grazer-path.js';
+import { GRAZER_SPEED } from '../grazer.js';
 import { assetURL } from '../../../assets/url.js';
 import * as T from 'three';
 import { loadLevelModel } from '../../../assets/level-model.js';
@@ -10,7 +11,7 @@ import {
   applyGeologicalWeathering,
   applyCreatureWeathering,
 } from './materials.js';
-import { instanced } from './geometry.js';
+import { instanced, disposeInstances } from './geometry.js';
 
 export const SAFFRON_KIT_URL = assetURL(
   'assets/levels/saffron/leviathan-kit.glb.gz',
@@ -36,7 +37,7 @@ export function createFossils(
     ground: { value: Array(GRAZER_GROUND_SAMPLES).fill(0) },
     minimum: { value: -600 },
     span: { value: 1800 },
-    speed: { value: 38 },
+    speed: { value: GRAZER_SPEED },
     headGround: { value: 0 },
     exposure: { value: 0 },
     motion: { value: 1 },
@@ -165,10 +166,10 @@ export function createFossils(
               material.name === 'Saffron_mineral_bands'
             ) {
               material.transparent = true;
-              material.opacity = 0.6;
+              material.opacity = 0.75;
               material.depthWrite = false;
               material.roughness = 1;
-              material.color.set('#b9965b');
+              material.color.set('#e9a753');
               material.forceSinglePass = true;
               material.onBeforeCompile = (shader) => {
                 shader.uniforms.saffronFlowTime = poseUniforms.time;
@@ -183,23 +184,28 @@ export function createFossils(
                   `#include <color_fragment>
                     float fallDepth=clamp(-vFall.y/80.,0.,1.);
                     float fallFlight=sqrt(max(.001,fallDepth));
-                    float edge=abs(vFall.x)/(10.+17.*fallDepth);
+                    float edge=abs(vFall.x+sin(vFall.y*.19)*fallDepth)/(13.+17.*fallDepth);
                     float silhouette=1.-smoothstep(.31,.49,edge);
                     // Constant phase speed in sqrt(depth) produces accelerating
                     // features down the fall rather than a drifting flat veil.
                     float granular=fNoise(vec2(vFall.x*.95,fallFlight*24.-saffronFlowTime*1.65));
                     float channel=fNoise(vec2(vFall.x*.23+sin(vFall.y*.025)*.6,fallFlight*7.-saffronFlowTime*.48));
                     float threads=.5+.5*sin(vFall.x*1.05+channel*3.);
+                    float strand=fNoise(vec2(vFall.x*3.1+channel*2.,fallFlight*9.-saffronFlowTime*.92));
                     float density=(.54+.46*smoothstep(.12,.86,threads))*(.72+.28*granular);
-                    diffuseColor.a*=silhouette*density;
-                    diffuseColor.rgb*=.77+granular*.23;`,
+                    diffuseColor.a*=silhouette*density*(.52+.74*strand)*(1.-.73*smoothstep(.6,1.,fallDepth));
+                    diffuseColor.rgb*=.67+granular*.25+strand*.44;`,
                 );
               };
               material.customProgramCacheKey = () =>
                 'saffron-accelerating-granular-volume-v7';
             }
             if (name === 'burrower') {
-              applyCreatureWeathering(material, weatheringTexture);
+              applyCreatureWeathering(
+                material,
+                weatheringTexture,
+                mineralSurface,
+              );
               const finish = material.onBeforeCompile;
               material.onBeforeCompile = (shader) => {
                 finish(shader);
@@ -216,11 +222,11 @@ export function createFossils(
                   }
                   float grazerLift(float z) {
                     float age=grazer_age-max(0.,-z)/grazer_speed;
-                    return 60.*(smoothstep(2.,4.,age)*(1.-smoothstep(10.,14.,age))-grazer_exposure)
-                      -64.*smoothstep(80.,300.,max(0.,-z));
+                    return ${RISE.toFixed(1)}*(smoothstep(2.,4.,age)*(1.-smoothstep(10.,14.,age))-grazer_exposure)
+                      -64.*smoothstep(96.,302.,max(0.,-z));
                   }
-                  float grazerY(float z) { return grazerHeight(grazer_travel+z)-grazer_headGround+grazerLift(z); }
-                  float grazerX(float z) { float lag=max(0.,-z);return sin(lag*.007-grazer_age*.22)*smoothstep(50.,360.,lag)*3.*grazer_motion; }
+                  float grazerY(float z) { return (grazerHeight(grazer_travel+z*${GRAZER_SCALE.z})-grazer_headGround)/${GRAZER_SCALE.y}+grazerLift(z); }
+                  float grazerX(float z) { float lag=max(0.,-z);return sin(lag*.019-grazer_age*.83)*smoothstep(10.,205.,lag)*7.*grazer_motion; }
                 `;
                 shader.vertexShader = replaceShader(
                   replaceShader(
@@ -238,7 +244,7 @@ export function createFossils(
                 );
               };
               material.customProgramCacheKey = () =>
-                'saffron-baked-grazer-forward-breach-v4';
+                'saffron-baked-grazer-forward-breach-v5';
             }
             material.side = T.DoubleSide;
           }
@@ -252,12 +258,15 @@ export function createFossils(
         } else {
           const mesh = instanced(
             group,
-            `Saffron / authored ${object.name}`,
+            `Saffron / authored ${name} / ${object.name}`,
             geometry,
             object.material,
             placements[name],
           );
-          if (mesh)
+          if (mesh) {
+            // Multi-material GLTF primitives inherit Blender data names.
+            // Keep the actual root identity for contact sampling.
+            mesh.userData.fossilModule = name;
             mesh.castShadow = [
               'skull',
               'scapula',
@@ -268,6 +277,7 @@ export function createFossils(
               'vertebra_1',
               'vertebra_2',
             ].includes(name);
+          }
         }
       });
     }
@@ -312,6 +322,7 @@ export function createFossils(
     dispose() {
       disposed = true;
       loaded = false;
+      disposeInstances(group);
       group.clear();
     },
   };

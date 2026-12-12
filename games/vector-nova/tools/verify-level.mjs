@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { seedVerificationCareer } from './verification-career.mjs';
 import { SHIPS } from '../src/ships/catalog.js';
-import { BONUS_LEVEL_IDS } from '../src/levels/access.js';
+import { levelAvailable } from '../src/levels/access.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import {
@@ -42,7 +42,7 @@ function urlFor({ shape = false, id = slug } = {}) {
   url.searchParams.set('level', id);
   url.searchParams.set('intro', '0');
   url.searchParams.set('music', '0');
-  if (BONUS_LEVEL_IDS.includes(id)) url.searchParams.set('dev', '1');
+  if (!levelAvailable(id)) url.searchParams.set('dev', '1');
   if (shape) url.searchParams.set('tool', 'shape');
   return url.href;
 }
@@ -212,9 +212,11 @@ try {
         assert.equal(await page.locator('canvas#world').count(), 0);
         assert.equal((await snapshot(page)).tick, beforeDispose);
         assert.deepEqual(faults, []);
-        assetForFailure ||= requests.find((url) =>
-          new URL(url).pathname.endsWith(`/${SHIPS[0].asset}`),
-        );
+        // The seeded career may launch a different chassis on this circuit.
+        assetForFailure ||= requests.find((url) => {
+          const path = new URL(url).pathname;
+          return SHIPS.some(({ asset }) => path.endsWith(`/${asset}`));
+        });
         Object.assign(result, {
           shape,
           quality,

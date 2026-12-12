@@ -16,11 +16,13 @@ export default function createLevel({ shape = false }) {
     renderer: {
       world: shape ? 'saffron-shape' : 'saffron-leviathan',
       background: '#b7a4a2',
-      fog: { color: '#b8a5a3', density: 0.00017 },
+      fog: { color: '#efc6aa', density: 0.0005 },
       bloomStrength: 0.14,
       bloomThreshold: 1.12,
       fillHeight: 28,
       reflectionFar: 2600,
+      sunShadowExtent: 325,
+      sunShadowRadius: 1.35,
     },
     camera: {
       preserveFlightView: true,

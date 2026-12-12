@@ -1,3 +1,4 @@
+import { saffronSun } from '../environment/sunlight.js';
 import { assetURL } from '../../../assets/url.js';
 import * as T from 'three';
 
@@ -24,7 +25,7 @@ export async function createSaffronBackdrop({
   texture.anisotropy = 4;
   const group = new T.Group();
   group.name = 'Saffron / lavender daylight and warm dry horizon';
-  const sunDirection = new T.Vector3(-0.72, 0.48, 0.49).normalize();
+  const sunDirection = saffronSun.clone();
   const material = new T.ShaderMaterial({
     name: 'Saffron / dry sky radiance',
     side: T.BackSide,
@@ -38,7 +39,7 @@ export async function createSaffronBackdrop({
       const float PI=3.141592653589793;
       void main(){
         vec3 direction=normalize(ray);
-        float u=fract(atan(direction.z,direction.x)/(2.*PI)+.34);
+        float u=fract(atan(direction.z,direction.x)/(2.*PI)+.59);
         float v=asin(clamp(direction.y,-1.,1.))/PI+.5;
         // Overlap the panorama ends so imperfect authored edge matches cannot
         // create a visible meridian. Source pixels remain unchanged.
@@ -51,6 +52,18 @@ export async function createSaffronBackdrop({
         float latitudeScale=1./(PI*sqrt(max(1.-direction.y*direction.y,.000001)));
         vec2 uvDx=vec2((direction.x*dx.z-direction.z*dx.x)*longitudeScale,dx.y*latitudeScale);
         vec2 uvDy=vec2((direction.x*dy.z-direction.z*dy.x)*longitudeScale,dy.y*latitudeScale);
+        // Reframe the single lunar disk painted into the panorama. Compress
+        // its angular diameter to clear the road and place it above the Vista.
+        // Smooth falloff leaves the wrapped meridian and both poles intact.
+        float lower=.099*smoothstep(.418,.535,v)*(1.-smoothstep(.64,.91,v));
+        vec2 offset=vec2(panoramaU-.628,v+lower-.679);
+        float radius2=dot(offset*vec2(4.,1.),offset);
+        vec2 lens=offset*.98*exp(-radius2/.029);
+        lens.y+=lower;
+        uvDx+=dFdx(lens);
+        uvDy+=dFdy(lens);
+        panoramaU+=lens.x;
+        v+=lens.y;
         vec3 radiance=textureGrad(desertSky,vec2(panoramaU,v),uvDx,uvDy).rgb;
         if(panoramaU<overlap){
           vec3 opposite=textureGrad(desertSky,vec2(panoramaU+1.-overlap,v),uvDx,uvDy).rgb;

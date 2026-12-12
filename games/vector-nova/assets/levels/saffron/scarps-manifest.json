@@ -8,33 +8,59 @@
   "families": [
     {
       "name": "scarp_0",
-      "triangles": 1522,
+      "triangles": 1406,
       "bounds": {
-        "min": [-1.1646, -0.2, -1.0502],
-        "max": [1.09959, 1.0, 1.15955]
+        "min": [-1.19902, -0.2, -1.13139],
+        "max": [1.03509, 1.0, 0.95817]
       }
     },
     {
       "name": "scarp_1",
-      "triangles": 1634,
+      "triangles": 1406,
       "bounds": {
-        "min": [-1.15717, -0.2, -1.1958],
-        "max": [1.09847, 1.0, 1.0502]
+        "min": [-1.07847, -0.2, -0.98895],
+        "max": [1.12083, 1.0, 0.99574]
       }
     },
     {
       "name": "scarp_2",
-      "triangles": 1616,
+      "triangles": 1406,
       "bounds": {
-        "min": [-1.15454, -0.2, -1.0502],
-        "max": [1.09852, 1.0, 1.15001]
+        "min": [-1.04329, -0.2, -1.19777],
+        "max": [1.11179, 1.0, 0.97066]
+      }
+    }
+  ],
+  "talus": [
+    {
+      "name": "talus_0",
+      "triangles": 128,
+      "bounds": {
+        "min": [-1.00075, -1.0, -0.97032],
+        "max": [0.98641, 1.0, 1.04657]
+      }
+    },
+    {
+      "name": "talus_1",
+      "triangles": 32,
+      "bounds": {
+        "min": [-0.9048, -1.0, -0.82787],
+        "max": [0.92518, 1.0, 0.84568]
+      }
+    },
+    {
+      "name": "talus_2",
+      "triangles": 12,
+      "bounds": {
+        "min": [-0.85798, -1.0, -0.65967],
+        "max": [0.81655, 1.0, 0.73774]
       }
     }
   ],
   "sha256": {
-    "assets/levels/saffron/build_scarps.py": "492f5b31cc9f5991a8b7c2f744f4fd5fd796041c5228beb971d3c5ccc15167ed",
-    "assets/levels/saffron/scarps.blend": "e84d5d65d054dc522193579a01fc559b139fead69ce13991949f8a48722d5eee",
-    "assets/levels/saffron/scarps.glb": "63b9d076ca63f4fd36ff0c9f9eb7a30edd5e2edf5228dfdd8345d40f13a5cdfe",
-    "assets/levels/saffron/scarps-meshes.json": "1d2aff2fd38cd6312182e87916de5c41410028540e4dd8e80201af3b37a25bcb"
+    "assets/levels/saffron/build_scarps.py": "ddd11728703f4503969f86d30838c9bcbf04e7fdaa04c71acf110cc00388b87e",
+    "assets/levels/saffron/scarps.blend": "b75c9d6c45a3ca937ec985a230c80cefeea74d30458f34fd06d51e9a75972bfd",
+    "assets/levels/saffron/scarps.glb": "08c65d96ac939b08b40f96a8b2dc4c7a9ec4ea4fef3277d996dd965e634f7d71",
+    "assets/levels/saffron/scarps-meshes.json": "46a5b875c97e0654cc3f1b5ea184d65c62bc6f6ffacebcbe26afb494f8e2b3d9"
   }
 }

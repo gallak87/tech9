@@ -1,3 +1,4 @@
+import { fadeSaffronShadows } from '../shadow.js';
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import {
   SAFFRON_SOLIDS,
@@ -10,8 +11,7 @@ import {
   deckEndGeometry,
 } from './solids.js';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { deckSkinGeometry } from './skins.js';
+import { deckSkinGeometry, finishDeckJoints } from './skins.js';
 import baffleKit from '../../../../assets/levels/saffron/baffles-meshes.json' with { type: 'json' };
 import {
   sweepGeometry,
@@ -20,11 +20,15 @@ import {
   seededRandom,
 } from '../../../track/geometry.js';
 import { framePoint } from '../../../track/frames.js';
+import { disposeInstances } from '../environment/geometry.js';
 import { createLandformSurvey } from '../environment/terrain.js';
+import { finishRunningSurface } from './polish.js';
 import { finishSaffronGlass } from './glass-finish.js';
 import { sampleSaffronDeposits, saffronSandSection } from './sand.js';
 
 const SIDES = [-1, 1];
+const SHOULDER_START = 16.8;
+const SKIN_LIFT = 0.045;
 
 // Raceway geometry follows the same sampled frames in production and review.
 // Only the two structural breaks remove deck; the dune skip is a chosen line.
@@ -72,25 +76,25 @@ export function createSaffronRoad(
   const solidGlass = (color) => {
     const m = new THREE.MeshPhysicalMaterial({
       color: shape ? 0xb5b3a4 : color,
-      roughness: shape ? 0.75 : 0.28,
+      roughness: shape ? 0.75 : 0.225,
       metalness: shape ? 0.04 : 0.02,
-      clearcoat: shape ? 0 : 0.32,
-      clearcoatRoughness: 0.2,
+      clearcoat: shape ? 0 : 0.46,
+      clearcoatRoughness: 0.18,
       ior: 1.46,
-      specularIntensity: 0.38,
+      specularIntensity: 0.67,
       envMapIntensity: 1.3,
     });
     materials.add(m);
     return m;
   };
-  const smoke = solidGlass(0x967026);
+  const smoke = solidGlass(0x5c4632);
   const amber = lens(0xd6ad4e);
   const glass = lens(0xe8bd61);
-  const honey = solidGlass(0xc39d55);
+  const honey = solidGlass(0x92632d);
   if (!shape)
     for (const mat of [smoke, amber, glass, honey]) finishSaffronGlass(mat);
   const support = material({
-    color: shape ? 0xc1bbad : 0xac7835,
+    color: shape ? 0xc1bbad : 0x83613e,
     roughness: 0.53,
     metalness: 0.3,
   });
@@ -99,7 +103,7 @@ export function createSaffronRoad(
     roughness: 0.72,
     metalness: 0.02,
   });
-  const seam = material({ color: 0x6b522e, roughness: 0.55, metalness: 0.1 });
+  const seam = material({ color: 0x533c2e, roughness: 0.55, metalness: 0.1 });
   const lamp = material({
     color: 0xffe6a2,
     emissive: 0xfbc75b,
@@ -107,32 +111,40 @@ export function createSaffronRoad(
     roughness: 0.4,
   });
   const sand = material({
-    color: shape ? 0xa5a18d : 0xcda45a,
+    color: shape ? 0xa5a18d : 0xeab46b,
     roughness: 0.97,
     metalness: 0,
   });
   if (!shape) {
     sand.onBeforeCompile = (shader) => {
       shader.vertexShader = replaceShader(
-        `varying vec3 vSandPoint;\n${shader.vertexShader}`,
+        `varying vec3 vSandPoint; varying vec2 vDune;\n${shader.vertexShader}`,
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvSandPoint=position;',
+        '#include <begin_vertex>\nvSandPoint=position; vDune=uv;',
       );
       shader.fragmentShader = replaceShader(
         replaceShader(
-          `varying vec3 vSandPoint;
+          `varying vec3 vSandPoint; varying vec2 vDune;
         float sandHash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
         float sandNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(sandHash(i),sandHash(i+vec3(1,0,0)),f.x),mix(sandHash(i+vec3(0,1,0)),sandHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(sandHash(i+vec3(0,0,1)),sandHash(i+vec3(1,0,1)),f.x),mix(sandHash(i+vec3(0,1,1)),sandHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
         ${shader.fragmentShader}`,
           '#include <color_fragment>',
           `#include <color_fragment>
-          float ripplePhase=vSandPoint.x*5.2+vSandPoint.z*2.8+sin(vSandPoint.z*.18)*1.2;
+          float grainField=sandNoise(vSandPoint*.31);
+          float ripplePhase=vSandPoint.x*5.2+vSandPoint.z*2.8+sin(vSandPoint.z*.18)*1.2+grainField*3.6;
           float rippleVisible=1.-smoothstep(.4,2.,fwidth(ripplePhase));
           float ripples=sin(ripplePhase)*.5+.5;
           float depositPatch=sandNoise(vSandPoint*.8);
           float grain=sandNoise(vSandPoint*38.);
           float grainVisible=1.-smoothstep(.018,.09,max(length(dFdx(vSandPoint)),length(dFdy(vSandPoint))));
-          diffuseColor.rgb*=.82+depositPatch*.19+(ripples-.5)*.10*rippleVisible+(grain-.5)*.22*grainVisible;
+          float apron=abs(vDune.y);
+          float tornEdge=.904+(grainField-.5)*.077+(depositPatch-.5)*.093;
+          float speckle=sandNoise(vSandPoint*8.)-.5;
+          float gritVisible=1.-smoothstep(.08,.58,fwidth(apron)*7.);
+          float flecks=(.12*speckle+.09*(grain-.5)*grainVisible)*gritVisible;
+          if(apron>tornEdge+flecks) discard;
+          float crust=smoothstep(.60,.94,apron);
+          diffuseColor.rgb*=.77+depositPatch*.18+grainField*.14+(ripples-.5)*.14*rippleVisible+(grain-.5)*.22*grainVisible-.19*crust;
         `,
         ),
         '#include <normal_fragment_maps>',
@@ -145,7 +157,7 @@ export function createSaffronRoad(
         `,
       );
     };
-    sand.customProgramCacheKey = () => 'saffron-deposit-grain-v2';
+    sand.customProgramCacheKey = () => 'saffron-deposit-grain-v3';
   }
   const add = (name, geometry, mat) => {
     const mesh = new THREE.Mesh(ownGeometry(geometry), mat);
@@ -155,6 +167,18 @@ export function createSaffronRoad(
     return mesh;
   };
   const runs = roadRuns(track);
+  const reinforced = solidGlass(honey.color);
+  if (!shape) finishSaffronGlass(reinforced);
+  finishDeckJoints(smoke);
+  finishDeckJoints(reinforced);
+  if (!shape) {
+    finishRunningSurface(smoke);
+    finishRunningSurface(reinforced);
+  }
+  // Beyond the gallery, rounding depth across a clipped triangle can reverse
+  // the 45 mm separation. Bias the base only, without moving the road mesh.
+  smoke.polygonOffset = true;
+  smoke.polygonOffsetUnits = 2;
   const deckSurfaces = [];
   const profile = (points, start, end, mat, name) =>
     add(
@@ -191,42 +215,25 @@ export function createSaffronRoad(
       'Thick fused amber underside',
     );
     for (const side of SIDES) {
-      profile(
-        [
-          [side * 16.8, 0.018],
-          [side * 20, 0.018],
-        ],
-        start,
-        end,
-        glass,
+      const shoulder = add(
         'Translucent lens shoulder',
+        deckSkinGeometry(
+          deckSurfaces,
+          track,
+          start,
+          end,
+          side < 0 ? [-20, -SHOULDER_START] : [SHOULDER_START, 20],
+          SKIN_LIFT,
+        ),
+        glass,
       );
+      shoulder.renderOrder = 3;
       profile(
         toeProfile(side),
         start,
         end,
         honey,
         'Continuous grounded baffle toe',
-      );
-      profile(
-        [
-          [side * 19.48, 0.035],
-          [side * 19.78, 0.035],
-        ],
-        start,
-        end,
-        bone,
-        'Pale inside shoulder',
-      );
-      profile(
-        [
-          [side * 16.72, 0.037],
-          [side * 16.85, 0.037],
-        ],
-        start,
-        end,
-        seam,
-        'Dark curb seam',
       );
       profile(
         boxProfile(side * 8.8, -2.7, 0.48, 0.8),
@@ -246,18 +253,21 @@ export function createSaffronRoad(
   for (const section of track.sections.filter((s) =>
     ['sandfall', 'return'].includes(s.id),
   )) {
-    add(
+    // At a distance both layers can quantize to the same depth. The upper
+    // skin must win a tie with the smoked slab (renderOrder 2).
+    const panel = add(
       'Honey-opaque reinforced turn panels',
       deckSkinGeometry(
         deckSurfaces,
         track,
         section.start,
         section.end,
-        16.5,
-        0.045,
+        [-SHOULDER_START, SHOULDER_START],
+        SKIN_LIFT,
       ),
-      honey,
+      reinforced,
     );
+    panel.renderOrder = 3;
   }
   const box = ownGeometry(new THREE.BoxGeometry(1, 1, 1));
   const instanced = (name, geometry, mat, entries) => {
@@ -284,8 +294,7 @@ export function createSaffronRoad(
   // ends and open shadow slots. Continuous toes keep the boundaries grounded.
   const vaneGeometry = () => ownGeometry(createBaffleGeometry());
   const { vanes, clamps } = bafflePlacements(track);
-  const panelRims = [],
-    lensSills = [],
+  const lensSills = [],
     laminae = [],
     bubbles = [],
     arrowFittings = [],
@@ -316,7 +325,6 @@ export function createSaffronRoad(
     // Broad, gently offset lens sections, with narrow dark joins and sparse
     // inclusions sunk visibly under the transparent shoulder material.
     lensSills.push({ s, x: 0, y: -2.9, scale: [39, 0.32, 0.42] });
-    panelRims.push({ s, x: 0, y: 0.035, scale: [33.6, 0.018, 0.075] });
     if (!shape) {
       for (let i = 0; i < 4; i++) {
         const radius = 0.18 + random() * 0.22;
@@ -422,11 +430,6 @@ export function createSaffronRoad(
       scale: [0.76, 0.3, 1.65],
     })),
   );
-  const joints = panelRims.map(({ s }) =>
-    deckSkinGeometry(deckSurfaces, track, s - 0.0375, s + 0.0375, 16.8, 0.065),
-  );
-  add('Glass lens section seams', mergeGeometries(joints), seam);
-  joints.forEach((geometry) => geometry.dispose());
   instanced('Deep lens compression sills', box, support, lensSills);
   instanced('Subsurface mineral laminae', box, amber, laminae);
   if (!shape)
@@ -512,8 +515,8 @@ export function createSaffronRoad(
   legMesh.castShadow = footMesh.castShadow = true;
   const sands = [];
   for (const zone of sampleSaffronDeposits(track, 0)) {
-    const rows = 30,
-      cols = 10,
+    const rows = 48,
+      cols = 16,
       positions = new Float32Array((rows + 1) * (cols + 1) * 3),
       indices = [];
     for (let i = 0; i < rows; i++)
@@ -527,9 +530,18 @@ export function createSaffronRoad(
       'position',
       new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage),
     );
+    const edge = new Float32Array((rows + 1) * (cols + 1) * 2);
+    for (let i = 0; i <= rows; i++)
+      for (let j = 0; j <= cols; j++) {
+        const k = (i * (cols + 1) + j) * 2;
+        edge[k] = i / rows;
+        edge[k + 1] = (j / cols) * 2 - 1;
+      }
+    geometry.setAttribute('uv', new THREE.BufferAttribute(edge, 2));
     geometry.setIndex(indices);
     const mesh = add(`Migrating sand / ${zone.id}`, geometry, sand);
     mesh.frustumCulled = false;
+    mesh.renderOrder = 4;
     sands.push({ mesh, rows, cols });
   }
   let lastTime = null,
@@ -548,8 +560,15 @@ export function createSaffronRoad(
           const v = (j / cols) * 2 - 1;
           const point = framePoint(
             frame,
-            section.lateral + v * section.halfWidth,
-            0.055 +
+            section.lateral +
+              v * section.halfWidth * 1.1 +
+              v *
+                v *
+                v *
+                Math.min(1, section.halfWidth) *
+                (0.18 * Math.sin(section.distance * 0.89 + v * 2) +
+                  0.14 * Math.sin(section.distance * 0.46 - v)),
+            0.092 +
               section.depth * Math.max(0, 1 - v * v) ** 0.75 +
               Math.max(0, 1 - v * v) *
                 0.045 *
@@ -571,6 +590,7 @@ export function createSaffronRoad(
   const dispose = () => {
     if (disposed) return;
     disposed = true;
+    disposeInstances(group);
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
     geometries.clear();
@@ -583,7 +603,8 @@ export function createSaffronRoad(
     fossils.updateMatrixWorld(true);
     const targets = [];
     fossils.traverse((o) => {
-      if (o.isMesh && /authored (skull|vertebra)/.test(o.name)) targets.push(o);
+      if (o.isMesh && /^(skull|vertebra)/.test(o.userData.fossilModule))
+        targets.push(o);
     });
     const ray = new THREE.Raycaster(),
       contacts = [...plannedSupportContacts];
@@ -665,10 +686,21 @@ export function createSaffronRoad(
     collars.computeBoundingSphere();
     group.userData.fossilSupportContacts = contacts;
   }
+  if (!shape) fadeSaffronShadows(group);
   group.userData.dispose = dispose;
   return {
     group,
     anchorToFossils,
+    // Borrow the game's existing local radiance probe, including the fossil
+    // skyline and daylight. Its owner controls the texture lifetime.
+    setReflection(texture) {
+      if (disposed || shape) return;
+      for (const mat of [smoke, reinforced, glass, amber, honey]) {
+        mat.envMap = texture;
+        mat.envMapIntensity = 0.82;
+        mat.needsUpdate = true;
+      }
+    },
     update,
     reset: () => {
       lastTime = null;

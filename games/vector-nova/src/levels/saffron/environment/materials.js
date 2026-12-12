@@ -90,6 +90,50 @@ function createBakedNoise(resources, shape, loadNoise) {
   return { texture, ready };
 }
 
+// Distances here are world metres. Filter the thinnest layers before they
+// shrink below a pixel. The same height field shades and perturbs the surface.
+const erosion = {
+  armor: `
+    // Scoured growth rings and worn chitin catch the sun across the flanks.
+    // Bind-space coordinates travel with the bending and rising plates.
+    float rake = vSaffronWorld.z + abs(vSaffronWorld.x)*.37 - .46*vSaffronWorld.y;
+    float band = sin(rake*.63+6.*broad+2.*relief);
+    float gate = 1.-smoothstep(.6,2.7,fwidth(rake));
+    float crack = smoothstep(.65,.93,band)*gate;
+    float flake = sNoise(vSaffronWorld*vec3(.29,.42,.21));
+    float dust = smoothstep(.32,.78,flake*.45+broad*.55);
+    diffuseColor.rgb*=mix(vec3(.53,.45,.43),vec3(1.55,1.24,.91),dust);
+    diffuseColor.rgb*=1.-.16*crack+.55*(relief-.5)-.27*fissure;
+    mineralHeight+=.32*flake-.38*crack+.21*relief;`,
+  bone: `
+    float cavityField=sNoise(vSaffronWorld*vec3(.25,.39,.235))+.21*(relief-.5)+.18*(broad-.5);
+    float corticalWear=wearStrength;
+    #ifdef USE_COLOR
+    corticalWear*=1.-.71*smoothstep(.47,.91,vColor.r);
+    #endif
+    float recess=smoothstep(.735,.98,cavityField)*corticalWear;
+    float lip=smoothstep(.64,.755,cavityField)*(1.-recess)*corticalWear;
+    float patina=smoothstep(.39,.73,broad+.2*relief);
+    diffuseColor.rgb*=mix(vec3(1.12,1.10,1.05),vec3(.81,.72,.61),patina);
+    diffuseColor.rgb*=1.+.18*lip-.53*recess-.13*pores-.12*fissure;
+    mineralHeight+=.18*lip-.33*recess-.05*pores-.16*fissure;`,
+  bedrock: `
+    float bedding=vSaffronWorld.y*.58+vSaffronWorld.z*.047+5.*broad+.44*relief;
+    float strataFade=1.-smoothstep(.32,2.4,fwidth(bedding));
+    float iron=(1.-smoothstep(.04,.20,abs(sin(bedding))))*strataFade;
+    float shelf=smoothstep(.05,.73,cos(bedding+.62))*strataFade;
+    diffuseColor.rgb*=1.-iron*.30+.105*shelf-.25*fissure;
+    mineralHeight+=.21*shelf-.09*iron-.38*fissure;`,
+  sand: `
+    float lee=sNoise(vSaffronWorld*vec3(.049,.033,.017));
+    float gust=sNoise(vSaffronWorld*vec3(.12,.08,.058));
+    float phase=dot(vSaffronWorld,vec3(2.65,.7,3.7))+broad*27.+lee*20.+gust*5.4+relief*.94;
+    float ripple=(sin(phase)+.31*sin(phase*2.+.7))*(1.-smoothstep(.65,2.6,fwidth(phase)));
+    float wind=smoothstep(.18,.66,lee);
+    diffuseColor.rgb*=1.08-.19*lee+.067*ripple*wind;
+    mineralHeight+=.026*ripple*wind;`,
+};
+
 function weathered(material, kind, texture, mineralSurface = null) {
   if (!texture) return material;
   const bone = kind === 'bone';
@@ -102,8 +146,8 @@ function weathered(material, kind, texture, mineralSurface = null) {
         ? 1 / 24
         : 1 / 32
     : 1 / 54;
-  const mineralStrength = bone ? (marrow ? 0.64 : chalk ? 0.24 : 0.42) : 0.72;
-  const mineralRelief = bone ? (marrow ? 0.22 : chalk ? 0.035 : 0.055) : 0.24;
+  const mineralStrength = bone ? (marrow ? 0.64 : chalk ? 0.43 : 0.58) : 0.72;
+  const mineralRelief = bone ? (marrow ? 0.22 : chalk ? 0.085 : 0.146) : 0.24;
   // Also expose the shader-owned sampler to resource collection/accounting.
   material.saffronWeatheringNoise = texture;
   material.onBeforeCompile = (shader) => {
@@ -117,11 +161,17 @@ function weathered(material, kind, texture, mineralSurface = null) {
     shader.vertexShader = replaceShader(
       `varying vec3 vSaffronWorld;\n${shader.vertexShader}`,
       '#include <worldpos_vertex>',
-      `#include <worldpos_vertex>\nvec4 saffronWorld=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nsaffronWorld=instanceMatrix*saffronWorld;\n#endif\nvSaffronWorld=(modelMatrix*saffronWorld).xyz;`,
+      `#include <worldpos_vertex>\nvec4 saffronWorld=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nsaffronWorld=instanceMatrix*saffronWorld;\n#endif\nvSaffronWorld=${kind === 'armor' ? 'position' : '(modelMatrix*saffronWorld).xyz'};`,
     );
     shader.fragmentShader = `varying vec3 vSaffronWorld;
       uniform highp sampler3D saffronWeatheringNoise;
       ${mineral ? 'uniform sampler2D saffronMineralSurface;' : ''}
+      // On edge-on fossil bevels an entire pixel quad can share a coordinate.
+      // Normalizing a collapsed gradient sends one NaN through every bloom mip.
+      vec3 weatheringDirection(vec3 gradient, vec3 base) {
+        float squared=dot(gradient,gradient);
+        return squared>1.e-20 ? gradient*inversesqrt(squared) : base;
+      }
       float sNoise(vec3 p){vec3 cell=floor(p),f=fract(p);f=f*f*(3.-2.*f);return textureGrad(saffronWeatheringNoise,(cell+f+.5)/64.,dFdx(p)/64.,dFdy(p)/64.).r;}
       ${shader.fragmentShader}`;
     shader.fragmentShader = replaceShader(
@@ -146,10 +196,12 @@ function weathered(material, kind, texture, mineralSurface = null) {
           : ''
       }
       float mineralHeight=0.;
+      const float wearStrength=${chalk ? '.18' : '1.'};
       ${
         mineral
           ? `
-      vec3 mineralNormal=normalize(cross(dFdx(vSaffronWorld),dFdy(vSaffronWorld)));
+      // Blend all three projections equally if this pixel has no dominant axis.
+      vec3 mineralNormal=weatheringDirection(cross(dFdx(vSaffronWorld),dFdy(vSaffronWorld)),vec3(1.));
       vec3 mineralWeights=pow(abs(mineralNormal),vec3(4.));
       mineralWeights/=max(.0001,mineralWeights.x+mineralWeights.y+mineralWeights.z);
       vec3 mineralPoint=vSaffronWorld*${mineralScale.toFixed(8)};
@@ -168,7 +220,8 @@ function weathered(material, kind, texture, mineralSurface = null) {
       mineralHeight=(mineralLuminance-.5)*${mineralRelief.toFixed(3)}*mineralFade;
       `
           : ''
-      }`,
+      }
+      ${erosion[kind] ?? ''}`,
     );
     shader.fragmentShader = replaceShader(
       shader.fragmentShader,
@@ -183,11 +236,12 @@ function weathered(material, kind, texture, mineralSurface = null) {
       vec3 q0=dFdx(-vViewPosition),q1=dFdy(-vViewPosition);
       vec3 r0=cross(q1,normal),r1=cross(normal,q0);
       float det=dot(q0,r0);
-      normal=normalize(abs(det)*normal-sign(det)*(dFdx(micro)*r0+dFdy(micro)*r1));`,
+      vec3 perturbed=abs(det)*normal-sign(det)*(dFdx(micro)*r0+dFdy(micro)*r1);
+      normal=weatheringDirection(perturbed,normal);`,
     );
   };
   material.customProgramCacheKey = () =>
-    `saffron-baked-weathered-${kind}-v4-${marrow ? 'marrow' : chalk ? 'chalk' : 'shell'}-${Boolean(mineralSurface?.texture)}`;
+    `saffron-baked-weathered-${kind}-v6-${marrow ? 'marrow' : chalk ? 'chalk' : 'shell'}-${Boolean(mineralSurface?.texture)}`;
   return material;
 }
 
@@ -248,14 +302,6 @@ export function createSaffronMaterials(
       noise.texture,
       mineralSurface,
     ),
-    mineral: weathered(
-      standard('Saffron / mineral crust', {
-        color: '#77584e',
-        metalness: 0.08,
-      }),
-      'bone',
-      noise.texture,
-    ),
     ceramic: standard('Saffron / survey ceramic', {
       color: '#ccc2a6',
       roughness: 0.6,
@@ -300,6 +346,8 @@ export function applyGeologicalWeathering(material, texture) {
   return weathered(material, 'sand', texture);
 }
 
-export function applyCreatureWeathering(material, texture) {
-  return weathered(material, 'armor', texture);
+export function applyCreatureWeathering(material, texture, mineralSurface) {
+  if (/flanks/i.test(material.name))
+    material.color.lerp(new T.Color('#bf834c'), 0.55);
+  return weathered(material, 'armor', texture, mineralSurface);
 }

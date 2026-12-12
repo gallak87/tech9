@@ -9,6 +9,10 @@ User assignment, 2026-10-31. This is a finite sequence, not a recurring campaign
 
 The user subsequently assigned a new Saffron-only pass using the game-local art-pass skill. That pass is **complete at sixteen rounds**, with a final reference-calibrated critic score of **6.8/10** against a **5.5/10** baseline. Pale mineral finish, skeletal openings, broken spine forms, cranial depth, manufactured baffles and glass-surface continuity improved. Simplified fossil construction, connected terrain and sand-event weight remain below the original concept's target. The user praised the bone textures; retain that finish. This follow-up loop is closed below 9/10, and does not reopen Nacre. See the latest numeric score in [ART_SCORES.json](../ART_SCORES.json).
 
+## December 2026 Saffron revision
+
+Completed eight independent review rounds on the [new fossil and grazer study](../../assets/levels/saffron/leviathan-study.png) and the resulting High and Low gameplay views. The [current score](../ART_SCORES.json) covers the full course. This finishes the assigned art work and leaves human acceptance open.
+
 ## Prescribed pass
 
 Use an independent, brutal AAA environment-art critic with matched normal-driving and free-camera views covering the whole course. Allow **up to ten broad-strokes improvement/review rounds**, moving to detail early if broad strokes earns **9/10**. Then allow **up to six detail improvement/review rounds**, stopping at **9/10** or the detail cap. The total cap is sixteen completed improvement/review rounds; baseline inspection is separate. Include lighting, composition, large/medium forms, material response and ordinary connectors. Redesign weak scenery and use Blender where useful; Saffron may use larger bone props. Preserve approved routes, handling, jumps and gameplay readability.

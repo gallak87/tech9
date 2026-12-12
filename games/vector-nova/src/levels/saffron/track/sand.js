@@ -1,3 +1,9 @@
+// Live presentation uses the grounded runtime reading. Sampling by position
+// alone would throw sand while a ship was flying over the same deposit.
+export function sandContact(motion) {
+  return (motion?.motion ?? motion)?.saffron?.sandExposure ?? 0;
+}
+
 // Both material boundaries and simulation use this clock. Reduced motion may
 // remove airborne grains, but never freezes these active migrating deposits.
 export function sampleSaffronDeposits(track, time = 0) {

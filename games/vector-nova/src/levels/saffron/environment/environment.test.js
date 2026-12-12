@@ -11,7 +11,11 @@ import { createDesertEffects, sampleBurrower } from './effects.js';
 import { createResources } from './geometry.js';
 import { createLevelPresentation } from '../../presentation.js';
 import { createLandformSurvey } from './terrain.js';
-import { createGrazerPath, grazerVertexAt } from './grazer-path.js';
+import {
+  createGrazerPath,
+  grazerVertexAt,
+  GRAZER_SCALE,
+} from './grazer-path.js';
 import { createCameraRig } from '../../../camera/index.js';
 import createLevel from '../index.js';
 import { grazerTrigger } from '../grazer.js';
@@ -140,6 +144,33 @@ test('production asset loading, deterministic spectacle and repeated ownership d
   assert.equal(await environment.ready, true);
   assert.ok(environment.group.userData.metrics.triangleCount < 700000);
   assert.ok(environment.group.userData.metrics.meshCount < 80);
+  const instances = new Map();
+  environment.group.traverse((mesh) => {
+    if (!mesh.isInstancedMesh) return;
+    instances.set(mesh, 0);
+    mesh.addEventListener('dispose', () =>
+      instances.set(mesh, instances.get(mesh) + 1),
+    );
+  });
+  const shafts = environment.group.getObjectByName(
+    'Saffron / light in suspended silt through the orbits',
+  );
+  shafts.geometry.computeBoundingBox();
+  assert.deepEqual(
+    shafts.geometry.boundingBox.getSize(new T.Vector3()).toArray(),
+    [2, 1, 2],
+  );
+  assert.ok(shafts.userData.aoExclude);
+  const canyon = environment.group.getObjectByName(
+    'Saffron / distant caprock and eroded canyon rim',
+  );
+  assert.ok(canyon.userData.aoExclude);
+  assert.equal(
+    canyon.material.uniforms.weathering.value,
+    environment.group.getObjectByName(
+      'Saffron / continuous wind-carved terrain with route clearance',
+    ).material.saffronWeatheringNoise,
+  );
   const frame = {
     time: 3,
     settings: { quality: 'high', reducedMotion: false },
@@ -171,6 +202,7 @@ test('production asset loading, deterministic spectacle and repeated ownership d
   environment.dispose();
   environment.dispose();
   assert.equal(sourceDisposals, geometries.size);
+  assert.ok([...instances.values()].every((releases) => releases === 1));
   assert.equal(environment.group.children.length, 0);
 });
 
@@ -425,7 +457,7 @@ test('grazer follows its fixed world transect independently of the car and freez
   }
 });
 
-test('actual grazer stays low, implies most length underground and clears every route/camera corridor through its breach', async () => {
+test('the armored grazer exposes a broad flank, then dives below the sand without crossing the road', async () => {
   const track = createSaffronTrack(),
     survey = createLandformSurvey(track);
   const path = createGrazerPath(track, survey),
@@ -478,14 +510,26 @@ test('actual grazer stays low, implies most length underground and clears every 
         exposedMax = Math.max(exposedMax, vertex.z);
         for (const center of road)
           assert.ok(
-            (p.x - center.x) ** 2 + (p.z - center.z) ** 2 > 40 ** 2,
+            (p.x - center.x) ** 2 + (p.z - center.z) ** 2 > 120 ** 2,
             `grazer clears road and camera at age ${age}`,
           );
       }
+      const span = (exposedMax - exposedMin) * GRAZER_SCALE.z;
       assert.ok(
-        maximumHeight < 55,
-        `a low crest, never an upright cobra at age ${age}`,
+        maximumHeight < 140,
+        'the animal stays below its own body width',
       );
+      if (age === 8) {
+        assert.ok(
+          maximumHeight > 95,
+          'the crown clears the old low silhouette',
+        );
+        assert.ok(span > maximumHeight * 3, 'a long profile along the sand');
+      }
+      if (age === 4.5 || age === 12)
+        assert.ok(maximumHeight > 68, 'the shoulders follow the head');
+      if (age < 2 || age >= 18)
+        assert.ok(maximumHeight < 0, 'the crest starts and ends buried');
       assert.ok(
         exposedMax - exposedMin < (bounds.max.z - bounds.min.z) * 0.55,
         'most length remains implied beneath sand',
@@ -528,10 +572,7 @@ test('grazer sends broad sand ripples beyond its body, freezes while paused and 
     effects.update(frame);
     const first = positions.array.slice();
     const raised = outer.filter((p) => positions.getY(p.i) - p.base > 3);
-    assert.ok(
-      raised.length > 20,
-      'sand heaves well beyond the 156 m wide body',
-    );
+    assert.ok(raised.length > 20, 'sand heaves well beyond both flanks');
     assert.ok(
       raised.some((p) => p.cross < -180) && raised.some((p) => p.cross > 180),
       'waves span both sides of the surrounding sand',
@@ -694,8 +735,8 @@ test('the exposed production grazer has a sustained readable desktop grazing vie
             const readable =
               visible > 100 &&
               visible / exposed > 0.85 &&
-              size.x > 0.07 &&
-              size.y > 0.03 &&
+              size.x > 0.19 &&
+              size.y > 0.11 &&
               Math.abs(center.x) < 0.6 &&
               next.project(view.camera).x < head.project(view.camera).x - 0.03;
             if (sampleBurrower(age).phase === 'grazing' && readable) {

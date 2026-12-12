@@ -9,8 +9,10 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from level_models import export_glb
 sys.dont_write_bytecode=True
+from level_models import export_glb
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rostrum import build_jaw, erode_cortex
 ROOT=Path(__file__).resolve().parents[3]
 OUT=ROOT/'public/assets/levels/saffron'
 SRC=ROOT/'assets/levels/saffron'
@@ -22,7 +24,7 @@ def mat(n,c,r=.8,metal=0):
  m=bpy.data.materials.new(n); m.diffuse_color=(*c,1); m.use_nodes=True
  b=m.node_tree.nodes.get('Principled BSDF'); b.inputs['Base Color'].default_value=(*c,1); b.inputs['Roughness'].default_value=r; b.inputs['Metallic'].default_value=metal
  return m
-bone=mat('Saffron_pale_fossil',(.62,.49,.30)); chalk=mat('Saffron_chalk_edges',(.83,.73,.52)); seam=mat('Saffron_marrow_ochre',(.25,.14,.062)); sand=mat('Saffron_dune_saffron',(.62,.30,.075)); crust=mat('Saffron_mineral_bands',(.80,.49,.17)); shell=mat('Saffron_burrower_armor',(.25,.16,.088),.96); flank=mat('Saffron_burrower_flanks',(.31,.165,.048),.97); cavity=mat('Saffron_burrower_overlap',(.045,.024,.012),1); worn=mat('Saffron_burrower_worn_edges',(.63,.54,.39),.98)
+bone=mat('Saffron_pale_fossil',(.62,.49,.30)); chalk=mat('Saffron_chalk_edges',(.83,.73,.52)); seam=mat('Saffron_marrow_ochre',(.25,.14,.062)); sand=mat('Saffron_dune_saffron',(.62,.30,.075)); crust=mat('Saffron_mineral_bands',(.80,.49,.17)); shell=mat('Saffron_burrower_armor',(.18,.102,.061),.93); flank=mat('Saffron_burrower_flanks',(.27,.115,.043),.97); cavity=mat('Saffron_burrower_overlap',(.045,.024,.012),1); worn=mat('Saffron_burrower_worn_edges',(.63,.54,.39),.98)
 def mesh(name,verts,faces,material,parent):
  me=bpy.data.meshes.new(name); me.from_pydata([C(v) for v in verts],[],faces); me.update(); o=bpy.data.objects.new(name,me); bpy.context.collection.objects.link(o); o.data.materials.append(material); o.parent=parent
  for p in me.polygons:p.use_smooth=True
@@ -144,6 +146,10 @@ for layer in range(2):
 apertures=[(.29,.37,.175,.47),(.71,.31,.135,.42),(.34,2.77,.15,.52),(.73,2.85,.12,.45),(.51,1.57,.14,.53),(.88,1.61,.065,.55)]
 pores=[(.14,.98,.042,.16),(.18,2.10,.037,.13),(.76,.99,.042,.15),(.80,2.13,.035,.17),(.94,.55,.026,.13)]
 pores += [(.49,1.02,.095,.055),(.80,2.32,.066,.075)]
+pores += [(.071,.29,.032,.11),(.080,.64,.044,.13),(.068,1.24,.032,.10),
+          (.122,1.55,.058,.18),(.074,1.88,.032,.14),(.091,2.40,.045,.17),
+          (.091,2.79,.037,.116),(.258,1.77,.053,.136),(.293,1.12,.042,.105),
+          (.555,.57,.048,.16),(.54,2.43,.027,.117),(.687,1.49,.032,.196)]
 def aperture_radius(theta,seed):
  return 1+.10*math.sin(theta*3+seed*.8)+.055*math.cos(theta*5-seed*.37)
 def hole(j,i):
@@ -277,21 +283,7 @@ for side in [-1,1]:
  vv=[(side*(x+layer*(8+3*math.sin(z*.033))),y+(side-1)*2,z+side*3*math.sin(y*.025)) for layer in range(2) for x,y,z in outline]
  ff=[tuple(range(count-1,-1,-1)),tuple(range(count,count*2))]+[(i,(i+1)%count,(i+1)%count+count,i+count) for i in range(count)]
  mesh('Broken_temporal_cortical_blade',vv,ff,bone,sk)
- # Fewer, flattened hooked dental blades replace the identical cylindrical
- # pegs. Broad seated roots taper into unequal retained/broken enamel ends.
- for j in range(4):
-  z=4+j*20+(5 if side<0 else 0);x=side*(78+5*math.sin(j*.9));y=39+7*math.sin(j*.7)
-  length=[39,29,45,21][j if side>0 else 3-j]
-  vertices=[];faces=[];rings=7;segments=12
-  for k in range(rings):
-   t=k/(rings-1);width=(10.8*(1-t)**.64+.5)*(1+.10*math.sin(j*2+k))
-   for i in range(segments):
-    a=i*2*math.pi/segments
-    vertices.append((x-side*(6*t+4*t*t)+side*width*math.cos(a),y-length*t+width*.40*math.sin(a),z+12*t*t+width*.58*math.sin(a)))
-  for k in range(rings-1):
-   for i in range(segments):faces.append((k*segments+i,k*segments+(i+1)%segments,(k+1)*segments+(i+1)%segments,(k+1)*segments+i))
-  faces.extend([tuple(range(segments-1,-1,-1)),tuple((rings-1)*segments+i for i in range(segments))])
-  mesh('Hooked_dental_cortical_blade',vertices,faces,chalk,sk)
+build_jaw(sk,cranial_point,mesh,bone,chalk,seam)
 # Mineral-filled small fissures vary with position and don't form tunnel strobe ribs.
 for k in range(4):
  z=12+random.random()*276;a=random.uniform(0,math.pi); rx=84+25*math.sin(math.pi*z/300)**.6
@@ -365,7 +357,11 @@ def rib_blade(parent,variant,start,end):
     groove_center=.10+.13*math.sin(a*1.4)
     groove=(12+3*math.sin(a))*math.exp(-((radial-groove_center)/.46)**4)*math.sin(a)**.85
     shoulder=1+.08*math.cos(theta*2+.4)*midshaft+.035*radial*midshaft
-   q=center+normal*(width*radial*shoulder)+foreaft*((breadth-groove)*math.copysign(abs(edge)**.72,edge))
+   # Scalloped lateral crests on either side of the costal furrow.
+   crest=math.exp(-((abs(radial)-.73-.07*math.sin(t*13))/.18)**2)
+   breadth_factor=1+.19*crest+.09*math.cos(t*21+variant+theta)
+   shoulder+=.055*math.sin(a*10+theta*3+variant)+.15*math.cos(a*4+variant*2.1)*radial
+   q=center+normal*(width*radial*shoulder)+foreaft*((breadth*breadth_factor-groove)*math.copysign(abs(edge)**.72,edge))
    # Large torn cortical tabs are restricted to broken ends. The continuous
    # shaft keeps calm, broad anatomical surfaces and a readable silhouette.
    if (j==0 and start>0) or (j==rows and end<1):
@@ -527,11 +523,15 @@ for variant,ranges in enumerate([[(0,.61),(.90,1)],[(0,.28),(.41,1)]]):
 # broad planes and torn perimeter provide a different silhouette from arches.
 scapula=root('scapula');SC_N=48;SC_R=48
 scapula_fenestrae=[(-.43,.56,.20,.19),(.42,.69,.25,.135),(.04,.88,.15,.073)]
+scapula_fenestrae += [(-.72,.78,.12,.072),(-.22,.78,.073,.040),
+                      (.02,.50,.119,.074),(.66,.37,.118,.096),(.63,.88,.124,.043),
+                      (-.62,.25,.132,.060),(-.79,.50,.075,.081)]
 def scapula_point(u,t,layer):
  span=21+77*math.sin(t*math.pi*.65)**1.18
  center=-5+17*math.sin(t*2.4)-12*t*t
- x=center+span*u
+ x=center+span*u*(1-.13*math.sin(19*t+u*4)*t*t)
  broken=(7*math.sin(u*6+.5)+4*math.sin(u*12-1))*t**7
+ broken+=(5*math.sin(22*u)-32*math.exp(-((u+.45)/.105)**2)-19*math.exp(-((u-.39)/.095)**2))*t**9
  y=7+145*t-15*t**4*u+broken
  # A raised central spine forks into two broad saddles; deep lateral flutes
  # are sculpted into the cortex, not laid over it as decorative cylinders.
@@ -681,25 +681,29 @@ mesh('Continuous_muscular_shoulder_and_taper',v,[tuple(reversed(face)) for face 
 
 # Broad swept plates: planar crowns, asymmetric carinae and thick undercuts.
 # The discontinuous wear is exposed material at chips, not painted racing trim.
-shield_fronts=[17,-45,-108,-168,-235,-294,-356,-414,-456]
-shield_lengths=[91,87,89,86,80,78,66,59,47]
+shield_fronts=[17,-26,-72,-114,-160,-218,-287,-366,-443]
+shield_lengths=[65,68,66,74,85,101,107,103,62]
 # The front shoulder proof established the seated construction. Apply it to all
 # nine approved shields, preserving their analytic outer envelope and sweep.
 GRAZER_SEATED_SHIELDS=set(range(9))
 def armor_point(k,u,a,layer=0):
  z=shield_fronts[k]-shield_lengths[k]*u
  w,h,c=body_section(z)
- sweep=(31+12*math.sin(k*1.7))*abs(math.cos(a))**1.3+7*math.cos(a)*math.sin(k*2.1)
+ sweep=(24+9*math.sin(k*1.7))*abs(math.cos(a))**1.3+7*math.cos(a)*math.sin(k*2.1)
  zz=z-sweep+2.1*math.sin(a*9+k*2.3)*u**5
  # Low broad faces grow into unequal diagonal reinforcing ridges.
  carina=3.0*max(0,1-abs(a-(1.05+.13*math.sin(k)))/.34)*math.sin(u*math.pi)
  carina+=1.8*max(0,1-abs(a-2.15)/.39)*math.sin(u*math.pi+.2)
  # The last third bends upward as a rigid swept rim; broad faces stay planar.
- rim=max(0,(u-.60)/.40)
- relief=(1.3+10.4*rim**1.35)*(1-k*.037)+carina-layer*(7.2-1.4*math.sin(a))
+ rim=max(0,(u-.49)/.51)
+ # The overlap swells laterally into the sun, then rolls back under
+ # itself to cast a broken, dark seam across the preceding plate.
+ edge_roll=math.exp(-((u-.89)/.09)**2)
+ relief=(1.6+11.8*rim**1.45+edge_roll*1.8)*(1-k*.032)+carina-layer*(6.4-1.3*math.sin(a))
+ relief+=1.1*math.sin(11*a+2*u+k)*rim+.86*math.cos(17*a+3*u)*rim
  erosion=.7*math.sin(a*13+k)*rim**3
- x=(w+2+relief*.32)*math.cos(a)*(1+.028*math.sin(k*1.9+a*2))
- y=c+h*min(1,math.sin(a)*2.1)+relief*math.sin(a)**.50+erosion
+ x=(w+2+relief*.93)*math.cos(a)*(1+.028*math.sin(k*1.9+a*2))
+ y=c+h*math.sin(a)**.62+relief*math.sin(a)**.44+erosion
  return (x,y,zz)
 for k in range(9):
  seated=k in GRAZER_SEATED_SHIELDS
@@ -732,6 +736,14 @@ for k in range(9):
   # Wear belongs to the actual small cut corner faces, not bright offset quads
   # crossing the middle of an overlap. The flag survives material batching.
   wear=ob.data.attributes.new(name='Grazer_seated_corner',type='FLOAT',domain='CORNER')
+  for row in range(7,rows):
+   for col in range(across):
+    face=ob.data.polygons[(row*across+col)*2]
+    for loop in face.loop_indices:
+     vertex=ob.data.loops[loop].vertex_index
+     ridge=vertex//(across+1)
+     if ridge>=9:
+      wear.data[loop].value=(.45 if ridge==9 else 1.0)*(.8+.2*math.sin(col*2+k))
   for index in corner_faces:
    for loop in ob.data.polygons[index].loop_indices:wear.data[loop].value=1
   # The old plate widths were evaluated before their longitudinal sweep, so a
@@ -782,11 +794,16 @@ head_sections=[(-66,52,32),(-39,63,38),(-13,69,41),(17,76,38),(48,77,32),(74,73,
 N=32;verts=[];faces=[]
 def head_point(j,x,layer=0):
  z,w,h=head_sections[j];u=j/(len(head_sections)-1)
- camber=6.8*abs(x)**1.5
+ camber=8.2*abs(x)**1.6
  lobe=(3.0*math.exp(-((x-.40)/.22)**2)+4.1*math.exp(-((x+.43)/.28)**2))*math.sin(u*math.pi)
  y=h-camber+lobe+.5*math.sin(x*11+u*9)*math.sin(u*math.pi)
  zz=z-(8+28*u**3)*abs(x)**1.55-16*(1-u)**3*(1-abs(x))
- thickness=5.2+4.0*abs(x)**1.4+2.0*(1-u)
+ # Paired cranial keels and layered shell margins follow the shovel.
+ ridge=math.exp(-((abs(x)-(.53+.22*u))/.074)**2)
+ channel=math.exp(-((abs(x)-(.64+.22*u))/.068)**2)
+ y+=math.sin(u*math.pi)*(ridge*3.1-channel*2.4)+1.8*math.sin(34*x+u*2)*u**5
+ zz+=2.4*math.sin(19*x+5*u)*u**3
+ thickness=4.5+2.2*abs(x)**1.4+2.0*(1-u)
  return (x*w*(1+.025*math.sin(u*4+x)),y-layer*thickness,zz)
 for layer in range(2):
  for j in range(len(head_sections)):
@@ -942,6 +959,7 @@ cranial_spec=importlib.util.spec_from_file_location('saffron_cranial_webs',SRC/'
 cranial_module=importlib.util.module_from_spec(cranial_spec);cranial_spec.loader.exec_module(cranial_module)
 cranial_web_report=cranial_module.apply_cranial_web(sk,bone,seam)
 print('SAFFRON CRANIAL STRUCTURAL WEB',json.dumps(cranial_web_report))
+erode_cortex([sk,ve,*vertebra_variants,ri,*variants,scapula])
 # Geometry-derived cortical cavity light: the full anatomical module casts into
 # a bounded cosine-weighted hemisphere around each actual mesh vertex. Keeping
 # all material parts in one BVH includes the deep orbit walls, joint saddles and
@@ -950,7 +968,7 @@ CORTICAL_AO_SAMPLES=16
 CORTICAL_AO_RADIUS=36.0
 CORTICAL_AO_OFFSET=.22
 def cortical_cavity_visibility(rt):
- cortical_materials={bone.name,chalk.name,seam.name}
+ cortical_materials={bone.name,chalk.name,seam.name,shell.name,flank.name,cavity.name,worn.name}
  objects=[ob for ob in rt.children if ob.type=='MESH' and any(material.name in cortical_materials for material in ob.data.materials)]
  inverse_root=rt.matrix_world.inverted()
  vertices=[];polygons=[];transforms={}
@@ -983,7 +1001,7 @@ def cortical_cavity_visibility(rt):
     if hit is not None:
      occluded+=max(0,1-(distance/CORTICAL_AO_RADIUS)**2)
     rays+=1
-   values.append(max(.5,1-.60*occluded/CORTICAL_AO_SAMPLES))
+   values.append(max(.30,1-.82*occluded/CORTICAL_AO_SAMPLES))
   # Calm finite-ray transitions over connected cortex, retaining real holes
   # and material boundaries. This adds no smoothing across empty space.
   neighbors=[set() for _ in ob.data.vertices]
@@ -1009,13 +1027,14 @@ for rt in [sk,ve,*vertebra_variants,ri,*variants,scapula,sf]:
     vertex_index=ob.data.loops[loop].vertex_index
     q=ob.data.vertices[vertex_index].co;z=-q.y;y=q.z
     mineral=noise.noise(Vector((q.x*.044,z*.030,y*.075)),noise_basis='PERLIN_ORIGINAL')
-    shade=.91+.22*mineral+.025*math.sin(y*.20+mineral*4)
+    shade=.94+.37*mineral+.025*math.sin(y*.20+mineral*4)
     if rt==sk:
      t=max(0,min(1,z/300));rx=82+25*math.sin(math.pi*t)**.6;ry=75+10*math.sin(math.pi*t)
      if math.sqrt((q.x/rx)**2+((y-24)/ry)**2)<1.04:shade*=.72
     shade*=cavity_visibility[ob.name][vertex_index]
     colors.data[loop].color=(shade,shade*(.96-.04*mineral),shade*(.90-.09*mineral),1)
-# Baked matte plate wear and overlap occlusion, no new runtime texture family.
+# Include contact at the underside of each shield and between recessed filters.
+grazer_visibility=cortical_cavity_visibility(bu)
 for ob in bu.children:
  if ob.type!='MESH':continue
  colors=ob.data.color_attributes.new(name='Grazer_mineral_wear',type='FLOAT_COLOR',domain='CORNER')
@@ -1027,10 +1046,11 @@ for ob in bu.children:
    fine=noise.noise(Vector((q.x*.15,z*.11,q.z*.21)),noise_basis='PERLIN_ORIGINAL')
    mineral=max(0,min(1,(broad-.06)*3.2))
    shade=min(1,max(.22,.54+broad*.50+fine*.16))
-   if seated_corner:shade*=1+.45*seated_corner.data[loop].value
+   shade*=grazer_visibility[ob.name][ob.data.loops[loop].vertex_index]
+   if seated_corner:shade*=1+1.45*seated_corner.data[loop].value
    colors.data[loop].color=(shade*(1+.36*mineral),shade*(.92+.38*mineral),shade*(.79+.26*mineral),1)
 scene=bpy.context.scene
-scene['reference']='Fossils: scene-reference.png (2026-09-29). Living dune grazer: dune-grazer-approved-concept-v1.png, approved 2026-10-03 in chat 01a0fbba-9c8b-77f2-87e5-a9f79c300da0'
+scene['reference']='Fossils: scene-reference.png and leviathan-study.png. Living dune grazer: dune-grazer-approved-concept-v1.png, approved 2026-10-03 in chat 01a0fbba-9c8b-77f2-87e5-a9f79c300da0'
 reference=bpy.data.images.load(str(SRC/'dune-grazer-approved-concept-v1.png'));reference.pack()
 scene['grazer_motion']='Low +Z forward breach along a fixed Vista transect; delayed body emergence/dive, tail buried; once-per-lap runtime timestamp'
 scene['authoring']='CPU modeled actual apertures, varied anatomical components, dune displacement, armor modules; animation is deterministic level-owned transform/deformation'
@@ -1045,10 +1065,10 @@ bounds={}
 for rt in modules:
  points=[(v.co.x,v.co.z,-v.co.y) for ob in rt.children if ob.type=='MESH' for v in ob.data.vertices]
  bounds[rt.name]={'origin':'module authoring origin','boundsGame':{'min':[min(p[a] for p in points) for a in range(3)],'max':[max(p[a] for p in points) for a in range(3)]}}
-bounds['skull'].update({'origin':'mouth floor center','clearHalfWidth':50,'overheadMinimum':70})
+bounds['skull'].update({'origin':'mouth floor center','clearHalfWidth':50,'overheadMinimum':42})
 bounds['sandfall']['origin']='top fossil shelf'
 bounds['burrower'].update({'origin':'shoulder root; head leads +Z, tail follows -Z','forward':'+Z','shieldCount':9,'reference':'assets/levels/saffron/dune-grazer-approved-concept-v1.png'})
-files=[SRC/'dune-grazer-approved-concept-v1.png',SRC/'build_saffron.py',SRC/'vertebral_webs.py',SRC/'cranial_webs.py',SRC/'leviathan-kit.blend',SRC/'scene-reference.png',SRC/'sky-prompt-v2.txt',OUT/'leviathan-kit.glb.gz',OUT/'saffron-sky-v2.png']
+files=[SRC/'rostrum.py',SRC/'leviathan-study.png',SRC/'leviathan-study-prompt.txt',SRC/'dune-grazer-approved-concept-v1.png',SRC/'build_saffron.py',SRC/'vertebral_webs.py',SRC/'cranial_webs.py',SRC/'leviathan-kit.blend',SRC/'scene-reference.png',SRC/'sky-prompt-v2.txt',OUT/'leviathan-kit.glb.gz',OUT/'saffron-sky-v2.png']
 # Retain all provenance and future baker metadata when regenerating the kit.
 manifest_path=SRC/'asset-manifest.json'
 manifest=json.loads(manifest_path.read_text()) if manifest_path.exists() else {}

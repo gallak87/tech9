@@ -106,6 +106,13 @@ export function sectionRange(track, pattern, fallback) {
     : fallback.map((value) => value * track.length);
 }
 
+// Instance matrices have a GPU lifetime separate from the shared geometry.
+export function disposeInstances(group) {
+  group.traverse((mesh) => {
+    if (mesh.isInstancedMesh) mesh.dispose();
+  });
+}
+
 export function instanced(group, name, geometry, material, transforms) {
   if (!transforms.length) return null;
   const mesh = new T.InstancedMesh(geometry, material, transforms.length);

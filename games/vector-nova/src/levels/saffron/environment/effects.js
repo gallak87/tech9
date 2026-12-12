@@ -1,10 +1,15 @@
+import { cranialDustLight } from './sunlight.js';
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import * as T from 'three';
 import { sandfallAnchors } from './fossils.js';
 import { horizontalFrame, randomSequence, UP } from './geometry.js';
 
 import { sampleBurrower, GRAZER_DURATION } from '../grazer.js';
-import { createGrazerPath } from './grazer-path.js';
+import {
+  createGrazerPath,
+  GRAZER_SCALE,
+  grazerRootHeight,
+} from './grazer-path.js';
 import { createTerrainColorSampler } from './terrain.js';
 export { sampleBurrower } from '../grazer.js';
 
@@ -16,7 +21,7 @@ function sandDisplacement(distance, cross, age, travel, breach, motion) {
   if (!settling) return 0;
   const head = Math.exp(-(((distance - travel - 30) / 65) ** 2));
   const tail = Math.exp(-(((distance - travel + 130) / 190) ** 2)) * 0.55;
-  const core = Math.max(0, 1 - (cross / 100) ** 2) ** 2;
+  const core = Math.max(0, 1 - (cross / 123) ** 2) ** 2;
   const passed =
     T.MathUtils.smoothstep(travel - distance, 50, 140) *
     T.MathUtils.smoothstep(distance, -60, 80);
@@ -26,7 +31,7 @@ function sandDisplacement(distance, cross, age, travel, breach, motion) {
   // Unequal deposited shoulders imply a settling furrow between them. This
   // overlay only lifts sand; the physical terrain never becomes a depression.
   const berm =
-    Math.exp(-(((shoulder - 108) / 31) ** 2)) *
+    Math.exp(-(((shoulder - 119) / 31) ** 2)) *
     passed *
     (3.5 + Math.sin(distance * 0.026 + cross * 0.006));
   const wakeDistance = distance - travel;
@@ -54,7 +59,7 @@ function sandDisplacement(distance, cross, age, travel, breach, motion) {
     reach *
     (2 + emergence * 6 + dive * 4);
   return (
-    settling * (core * (head + tail) * 19 * (1 - breach * 0.65) + berm + ripple)
+    settling * (core * (head + tail) * 27 * (1 - breach * 0.65) + berm + ripple)
   );
 }
 
@@ -193,7 +198,7 @@ export function createDesertEffects(
   const group = new T.Group();
   group.name = 'Saffron / living moving ridge and bone sandfalls';
   const path = createGrazerPath(track, survey);
-  const ridgeStart = -620;
+  const ridgeStart = path.minimum;
   const ridgeEnd = path.length + 320;
   const ridgeGeometry = resources.geometry(new T.BufferGeometry());
   const source = survey.meshData;
@@ -371,14 +376,15 @@ export function createDesertEffects(
       transparent: true,
       depthWrite: false,
       uniforms: { time: { value: 0 }, strength: { value: 0.5 } },
-      vertexShader: `attribute float kind; attribute float phase; attribute float drop; uniform float time; uniform float strength; varying float opacity; varying float grainKind; void main(){ float age=fract(phase+time*.064); vec3 p=position; p.y-=age*age*drop; p.x+=sin(phase*31.+age*3.)*age*2.;if(kind>.5){p=position+vec3(0.,sin(age*3.14159)*(1.+drop*3.),0.);} vec4 v=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=clamp(850./max(-v.z,1.),.65,1.8); opacity=sin(age*3.14159)*strength*.75;grainKind=kind;if(kind>.5){gl_PointSize=clamp(7200.*(.55+age*.75)/max(-v.z,1.),4.,32.);opacity*=.14;} }`,
-      fragmentShader: `varying float opacity; varying float grainKind; void main(){float r=length(gl_PointCoord-.5)*2.;vec3 sandColor=mix(vec3(.34,.22,.105),vec3(.42,.31,.18),grainKind);gl_FragColor=vec4(sandColor,exp(-r*r*3.8)*opacity);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
+      vertexShader: `attribute float kind; attribute float phase; attribute float drop; uniform float time; uniform float strength; varying float opacity; varying float grainKind; void main(){ float age=fract(phase+time*.17); vec3 p=position; p.y-=age*age*drop; p.x+=sin(phase*31.+age*3.)*age*2.;if(kind>.5){p=position+vec3(0.,sin(age*3.14159)*(1.+drop*3.),0.);} vec4 v=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*v; gl_PointSize=clamp(1100./max(-v.z,1.),.7,2.8); opacity=sin(age*3.14159)*strength*.75;grainKind=kind;if(kind>.5){gl_PointSize=clamp(7200.*(.55+age*.75)/max(-v.z,1.),4.,32.);opacity*=.29;} }`,
+      fragmentShader: `varying float opacity; varying float grainKind; void main(){float r=length(gl_PointCoord-.5)*2.;vec3 sandColor=mix(vec3(.34,.22,.105),vec3(.72,.47,.20),grainKind);gl_FragColor=vec4(sandColor,exp(-r*r*3.8)*opacity);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
     }),
   );
   const grains = new T.Points(grainsGeometry, grainsMaterial);
   grains.name = 'Saffron / slow gold grains falling through fossil apertures';
   grains.frustumCulled = false;
-  group.add(grains);
+  const shafts = cranialDustLight(track, resources);
+  group.add(grains, shafts);
   const disturbanceGeometry = resources.geometry(new T.BufferGeometry());
   const disturbanceSeeds = new Float32Array(320 * 3);
   for (let i = 0; i < disturbanceSeeds.length; i++)
@@ -407,11 +413,11 @@ export function createDesertEffects(
           float grain=step(.44,seed.z)*(1.-broad);
           vec4 v=modelViewMatrix*vec4(position,1.);
           gl_Position=projectionMatrix*v;
-          float dustSize=mix(clamp(18000./max(1.,-v.z),5.,34.),clamp(29000./max(1.,-v.z),8.,44.),broad);
+          float dustSize=mix(clamp(33000./max(1.,-v.z),5.,75.),clamp(49000./max(1.,-v.z),8.,92.),broad);
           gl_PointSize=mix(dustSize,clamp(1350./max(1.,-v.z),.7,2.),grain);
-          alpha=strength*sin(age*3.14159)*mix(mix(.075,.18,grain),.085,broad);
+          alpha=strength*sin(age*3.14159)*mix(mix(.155,.49,grain),.135,broad);
         }`,
-      fragmentShader: `varying float alpha;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.52,.35,.17,alpha*exp(-r*r*3.6));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
+      fragmentShader: `varying float alpha;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(.89,.54,.25,alpha*exp(-r*r*3.6));\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
     }),
   );
   const disturbance = new T.Points(disturbanceGeometry, disturbanceMaterial);
@@ -471,9 +477,9 @@ export function createDesertEffects(
       lastMotion = motionAmount;
     }
     const groundHeight = path.heightAt(travel);
-    burrower.scale.setScalar(1);
+    burrower.scale.copy(GRAZER_SCALE);
     burrower.position.copy(path.start).addScaledVector(path.forward, travel);
-    burrower.position.y = groundHeight - 58 + event.breach * 60;
+    burrower.position.y = grazerRootHeight(groundHeight, event.breach);
     burrower.quaternion.copy(path.quaternion);
     burrower.userData.setPose?.(time, {
       age,
@@ -499,15 +505,15 @@ export function createDesertEffects(
         const phase = (sy + age * 0.31) % 1;
         const side = sx > 0.5 ? 1 : -1;
         const broad = sz >= 0.76;
-        const trail = sz * 180;
+        const trail = (sz + sy * 0.45) * 367;
         const x =
-          side * (broad ? 70 + phase * 70 : 48 + phase * 27 - trail * 0.06);
+          side * (broad ? 104 + phase * 76 : 96 + phase * 53 - trail * 0.045);
         const z = broad
-          ? -80 - trail * 0.9 - phase * 45
-          : 45 - trail - phase * 24;
+          ? -36 - trail * 0.55 - phase * 41
+          : 112 - trail - phase * 34;
         const lift = broad
-          ? phase * (4 + sx * 8)
-          : Math.sin(phase * Math.PI) * (2 + sx * 7);
+          ? phase * (5 + sx * 13)
+          : Math.sin(phase * Math.PI) * (3 + sx * 10);
         const worldX =
           path.start.x + path.forward.x * (travel + z) + path.right.x * x;
         const worldZ =
@@ -561,7 +567,9 @@ export function createDesertEffects(
       pointsLow: 430,
     }),
     dispose() {
+      if (disposed) return;
       disposed = true;
+      shafts.dispose();
       group.clear();
     },
   };

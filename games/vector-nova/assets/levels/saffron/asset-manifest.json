@@ -5,59 +5,59 @@
     "skull": {
       "origin": "mouth floor center",
       "boundsGame": {
-        "min": [-176.99346923828125, -74.06000518798828, -32.58181381225586],
-        "max": [181.63937377929688, 165.41920471191406, 313.6619873046875]
+        "min": [-176.516357421875, -74.06000518798828, -35.99928283691406],
+        "max": [183.0157470703125, 167.8970947265625, 313.6619873046875]
       },
       "clearHalfWidth": 50,
-      "overheadMinimum": 70
+      "overheadMinimum": 42
     },
     "vertebra": {
       "origin": "module authoring origin",
       "boundsGame": {
         "min": [-99.10200500488281, -41.79976272583008, -33.56280517578125],
-        "max": [98.72428894042969, 125.34158325195312, 28.13678741455078]
+        "max": [98.72428894042969, 125.0224380493164, 28.414833068847656]
       }
     },
     "vertebra_1": {
       "origin": "module authoring origin",
       "boundsGame": {
         "min": [-96.3651123046875, -39.046871185302734, -38.91777420043945],
-        "max": [98.20542907714844, 63.29261016845703, 35.70681381225586]
+        "max": [98.20542907714844, 65.45209503173828, 34.38581085205078]
       }
     },
     "vertebra_2": {
       "origin": "module authoring origin",
       "boundsGame": {
         "min": [-105.30229949951172, -47.02826690673828, -39.16779327392578],
-        "max": [104.26445007324219, 91.80828094482422, 28.64287757873535]
+        "max": [104.26445007324219, 91.71174621582031, 27.69061851501465]
       }
     },
     "rib": {
       "origin": "module authoring origin",
       "boundsGame": {
-        "min": [-118.71540832519531, -44.70000076293945, -27.99946403503418],
-        "max": [101.88069152832031, 127.13279724121094, 58.920326232910156]
+        "min": [-118.71540832519531, -44.70000076293945, -27.99957847595215],
+        "max": [101.88069152832031, 130.29615783691406, 60.42814636230469]
       }
     },
     "rib_1": {
       "origin": "module authoring origin",
       "boundsGame": {
-        "min": [-118.71540832519531, -44.70000076293945, -30.780059814453125],
-        "max": [101.88069152832031, 125.40103149414062, 53.41155242919922]
+        "min": [-118.71540832519531, -44.70000076293945, -32.906620025634766],
+        "max": [101.88069152832031, 127.9274673461914, 56.30824279785156]
       }
     },
     "rib_2": {
       "origin": "module authoring origin",
       "boundsGame": {
-        "min": [-118.71540832519531, -44.70000076293945, -34.77909851074219],
-        "max": [101.88069152832031, 126.65483093261719, 60.11572265625]
+        "min": [-118.71540832519531, -44.70000076293945, -36.762447357177734],
+        "max": [101.88069152832031, 126.35945892333984, 60.445011138916016]
       }
     },
     "scapula": {
       "origin": "module authoring origin",
       "boundsGame": {
-        "min": [-95.40633392333984, -18.875, -23.0],
-        "max": [103.1363296508789, 175.62185668945312, 25.320796966552734]
+        "min": [-102.13045501708984, -18.875, -23.0],
+        "max": [110.31722259521484, 178.5396728515625, 26.120882034301758]
       }
     },
     "dune": {
@@ -77,8 +77,8 @@
     "sandfall": {
       "origin": "top fossil shelf",
       "boundsGame": {
-        "min": [-60.43852615356445, -92.12000274658203, -11.935615539550781],
-        "max": [50.54043960571289, 17.189680099487305, 44.71697235107422]
+        "min": [-62.19521713256836, -92.12000274658203, -11.935615539550781],
+        "max": [50.7666015625, 19.772092819213867, 45.56381607055664]
       }
     },
     "outcrop": {
@@ -98,8 +98,8 @@
     "burrower": {
       "origin": "shoulder root; head leads +Z, tail follows -Z",
       "boundsGame": {
-        "min": [-78.84730529785156, -20.524999618530273, -549.0325927734375],
-        "max": [76.78739929199219, 45.85686492919922, 111.0]
+        "min": [-78.84730529785156, -20.524999618530273, -541.4627075195312],
+        "max": [78.19893646240234, 50.79460525512695, 111.69603729248047]
       },
       "forward": "+Z",
       "shieldCount": 9,
@@ -107,14 +107,14 @@
     }
   },
   "polygonCounts": {
-    "skull": 43170,
+    "skull": 54083,
     "vertebra": 5005,
     "vertebra_1": 4054,
     "vertebra_2": 4751,
-    "rib": 3588,
-    "rib_1": 7361,
-    "rib_2": 3735,
-    "scapula": 5058,
+    "rib": 3709,
+    "rib_1": 7716,
+    "rib_2": 3877,
+    "scapula": 4846,
     "dune": 1728,
     "dune_1": 1728,
     "sandfall": 3182,
@@ -124,18 +124,21 @@
   },
   "runtime": "/assets/levels/saffron/leviathan-kit.glb.gz",
   "sha256": {
-    "assets/levels/saffron/build_saffron.py": "bf083f4c3272806d3f31f7e9afcf0627588631af0f7bb803ac789de2a6c5b22f",
-    "assets/levels/saffron/leviathan-kit.blend": "9bd693539e67d73fb4d04e955f6c7ef59f08ff58473c289361339c8809ac8881",
+    "assets/levels/saffron/build_saffron.py": "1ddc70387b6972c35d95a657cd4c11a7cf525134f5dec57179e3b42a5f018a30",
+    "assets/levels/saffron/leviathan-kit.blend": "05af2ffcc865cf25047f8cdf3f799b69d50543f94978e3ca1983d6e08f8f802a",
     "assets/levels/saffron/scene-reference.png": "cd7a3799d7fe2ac8beaea380fcdae1d317209f86f806cd5d99fd43b421e5abdb",
     "assets/levels/saffron/sky-prompt-v2.txt": "76e616e5f6d3d433762b75b7d324f6febb2e2618f0cd1f2fecdba7116795e544",
-    "public/assets/levels/saffron/leviathan-kit.glb.gz": "cb4e169039e13ec6e49a7e442e223f4d337e97d77120878768fbe01e7d6b92cb",
+    "public/assets/levels/saffron/leviathan-kit.glb.gz": "f81750733a64999154517812c5a729a48f09422365cc5ab4a6aed271eb90df3c",
     "public/assets/levels/saffron/saffron-sky-v2.png": "1ecef87b93df2325b2528105a783807d3fd06b449f3f0a8c2087ddc7b24c07bf",
     "assets/levels/saffron/bake_weathering.mjs": "83879b5f1afbe6b64dd8532612a0cd235044f046eb401f6909c28e2d461a1264",
     "public/assets/levels/saffron/weathering-noise-v1.r8": "4141da2f9dafb3d334f1a6b1199a5099e277f0ae064680e1dc9acb346028f807",
     "assets/levels/saffron/dune-grazer-approved-concept-v1.png": "acb77e541a261068c43e79775fb6f65042dee07cd39ed6d7543f3753f4eec398",
     "public/assets/levels/shatterline/limestone-v1.png": "75bd7d822c1910eeaac67b88a49dae5805707efc167f6801c58a328c41b2e0ba",
     "assets/levels/saffron/vertebral_webs.py": "8d3148624ab96ecea936828ef6d7f124db40bb10fcd797490422da9ce74d38e4",
-    "assets/levels/saffron/cranial_webs.py": "e94f71d73e221a5d51eb6d2901822689219abb4c2fc5af2bf77ae3cd391dd99c"
+    "assets/levels/saffron/cranial_webs.py": "e94f71d73e221a5d51eb6d2901822689219abb4c2fc5af2bf77ae3cd391dd99c",
+    "assets/levels/saffron/rostrum.py": "68072668aca6537116b806fc6d743317cccc53ea58235a2a7e4d8bbf8debe83c",
+    "assets/levels/saffron/leviathan-study.png": "0df7729da4427b5d0638ae730cbab5af1060b2a7b724ff8d1636bea672f16a4d",
+    "assets/levels/saffron/leviathan-study-prompt.txt": "c15502c37b398d81a81ed5b8776a4bd5302cd471cafcc4d2af98a2690de5a5e5"
   },
   "weatheringVolume": {
     "runtime": "public/assets/levels/saffron/weathering-noise-v1.r8",
@@ -147,6 +150,6 @@
   "mineralSurface": {
     "runtime": "public/assets/levels/shatterline/limestone-v1.png",
     "provenanceRecord": "assets/levels/shatterline/rock-provenance-v1.json",
-    "mapping": "Shared world triplanar finish; cortical shell 32m, chalk edges 24m, marrow fractures 16m, bedrock 54m. Sand, grazer and road excluded."
+    "mapping": "Shared world triplanar finish; cortical shell 32m, chalk edges 24m, marrow fractures 16m, bedrock 54m. Chitin uses 54m triplanar mapping in bind space. Sand and road are excluded."
   }
 }

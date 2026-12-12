@@ -14,6 +14,7 @@ const positionTolerance = 0.001;
 
 function triangles(geometry) {
   const p = geometry.getAttribute('position');
+  const normal = geometry.getAttribute('normal');
   const uv = geometry.getAttribute('roadCoord');
   const index = geometry.index;
   const result = [];
@@ -22,6 +23,7 @@ function triangles(geometry) {
       const vertex = index ? index.getX(i + offset) : i + offset;
       return {
         point: new T.Vector3().fromBufferAttribute(p, vertex),
+        normal: new T.Vector3().fromBufferAttribute(normal, vertex),
         coordinate: new T.Vector3(uv.getX(vertex), uv.getY(vertex), 0),
       };
     });
@@ -64,7 +66,14 @@ for (const id of ['sandfall', 'return']) {
       const end = section.end - 0.927;
       assert.ok(Math.abs(track.sample((start + end) / 2).bank) > 0.4);
       const source = surfaces.flatMap((surface) => triangles(surface.geometry));
-      skin = deckSkinGeometry(surfaces, track, start, end, halfWidth, lift);
+      skin = deckSkinGeometry(
+        surfaces,
+        track,
+        start,
+        end,
+        [-halfWidth, halfWidth],
+        lift,
+      );
       const patches = triangles(skin);
       assert.ok(patches.length > 100, 'check a substantial banked stretch');
       const reached = { start: false, end: false, left: false, right: false };
@@ -109,6 +118,14 @@ for (const id of ['sandfall', 'return']) {
           assert.ok(
             expected.distanceTo(unlifted) < positionTolerance,
             `skin departed from its source plane at ${distance.toFixed(3)} m`,
+          );
+          const expectedNormal = new T.Vector3()
+            .addScaledVector(original.vertices[0].normal, barycentric.x)
+            .addScaledVector(original.vertices[1].normal, barycentric.y)
+            .addScaledVector(original.vertices[2].normal, barycentric.z);
+          assert.ok(
+            expectedNormal.distanceTo(vertex.normal) < 0.0001,
+            'clipping must preserve the slab reflection through bank diagonals',
           );
         }
 

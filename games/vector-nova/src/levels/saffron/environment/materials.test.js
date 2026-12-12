@@ -7,6 +7,7 @@ import { createResources } from './geometry.js';
 import {
   createSaffronMaterials,
   applyFossilWeathering,
+  applyCreatureWeathering,
   SAFFRON_WEATHERING_SIZE,
 } from './materials.js';
 
@@ -88,7 +89,7 @@ test('corrupt baked detail rejects loading and shape review stays asset-free', a
   shapeResources.dispose();
 });
 
-test('mineral surface readiness and ownership are shared by bone and bedrock only', async () => {
+test('bone, bedrock and chitin share one mineral surface while sand stays matte', async () => {
   let resolveSurface;
   const pending = new Promise((resolve) => {
     resolveSurface = resolve;
@@ -127,8 +128,19 @@ test('mineral surface readiness and ownership are shared by bone and bedrock onl
     materials.weatheringTexture,
     materials.mineralSurface,
   );
+  const armor = resources.material(
+    new T.MeshStandardMaterial({
+      name: 'Saffron_burrower_armor',
+    }),
+  );
+  applyCreatureWeathering(
+    armor,
+    materials.weatheringTexture,
+    materials.mineralSurface,
+  );
   for (const material of [
     shell,
+    armor,
     materials.bone,
     materials.bedrock,
     materials.sand,
@@ -140,7 +152,9 @@ test('mineral surface readiness and ownership are shared by bone and bedrock onl
       fragmentShader: T.ShaderLib.standard.fragmentShader,
     };
     material.onBeforeCompile(shader);
-    const mineral = [shell, materials.bone, materials.bedrock].includes(
+    if (material === armor)
+      assert.match(shader.vertexShader, /vSaffronWorld=position;/);
+    const mineral = [shell, armor, materials.bone, materials.bedrock].includes(
       material,
     );
     assert.equal(

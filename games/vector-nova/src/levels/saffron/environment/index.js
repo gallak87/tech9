@@ -1,11 +1,19 @@
+import { createCanyons } from './canyons.js';
+import { fadeSaffronShadows } from '../shadow.js';
 import { createSaffronDust, sampleSaffronAtmosphere } from '../atmosphere.js';
 import * as T from 'three';
-import { createResources, countResources, routePosition } from './geometry.js';
+import {
+  createResources,
+  countResources,
+  routePosition,
+  disposeInstances,
+} from './geometry.js';
 import { createSaffronMaterials } from './materials.js';
 import { createLandformSurvey, createTerrain } from './terrain.js';
 import { createFossils } from './fossils.js';
 import { createSurveyStation } from './station.js';
 import { createDesertEffects } from './effects.js';
+import { createSandSpray } from './sand-spray.js';
 
 export function createSaffronEnvironment(
   { track, settings = {}, view, road },
@@ -22,6 +30,8 @@ export function createSaffronEnvironment(
   });
   const survey = createLandformSurvey(track);
   const terrain = createTerrain(track, survey, materials, resources, shape);
+  if (!shape)
+    terrain.group.add(createCanyons(resources, materials.weatheringTexture));
   const fossils = createFossils(track, survey, resources, {
     shape,
     loadAsset,
@@ -37,13 +47,17 @@ export function createSaffronEnvironment(
     fossils.burrower,
   );
   const dust = createSaffronDust(track, resources);
+  const spray = shape
+    ? null
+    : createSandSpray(resources, materials.weatheringTexture);
+  if (spray) group.add(spray.mesh);
   group.add(terrain.group, fossils.group, station, effects.group, dust.group);
   station.visible = !shape;
   effects.group.visible = !shape;
   const lightAnchors = [
-    [track.landmarks.skullStart + 44, -40, 10, '#f7cb80', 2300],
-    [track.landmarks.skullCenter, 42, 12, '#ffe0a4', 2800],
-    [track.landmarks.skullEnd - 28, -36, 10, '#edbe73', 2400],
+    [track.landmarks.skullStart + 44, -40, 10, '#ffc371', 3850],
+    [track.landmarks.skullCenter, 42, 12, '#ffcb8b', 4600],
+    [track.landmarks.skullEnd - 28, -36, 10, '#ffa94f', 3250],
     [track.landmarks.sandfall + 22, -42, 14, '#f4c779', 1250],
   ];
   const lights = lightAnchors.map(([s, lateral, height, color, intensity]) => {
@@ -74,6 +88,7 @@ export function createSaffronEnvironment(
     ...fossils.getPresentation(),
     ...effects.getPresentation(),
     atmosphere: dust.getPresentation(),
+    sandSpray: spray?.getPresentation(),
     quality,
     reducedMotion,
   });
@@ -81,6 +96,7 @@ export function createSaffronEnvironment(
   function dispose() {
     if (disposed) return;
     disposed = true;
+    disposeInstances(terrain.group);
     fossils.dispose();
     effects.dispose();
     for (const { light, intensity } of borrowedLights)
@@ -93,6 +109,7 @@ export function createSaffronEnvironment(
   const ready = Promise.all([fossils.ready, materials.ready])
     .then(([loaded]) => {
       if (disposed) return false;
+      if (!shape) fadeSaffronShadows(group);
       road?.anchorToFossils?.(fossils.group);
       Object.assign(metrics, countResources(group), {
         modelLoaded: loaded,
@@ -132,11 +149,11 @@ export function createSaffronEnvironment(
             (1 -
               shelter *
                 (light.isHemisphereLight
-                  ? 0.65
+                  ? 0.78
                   : light.castShadow
-                    ? 0.72
+                    ? 0.8
                     : 0.48));
-        scene.environmentIntensity = borrowedEnvironment * (1 - shelter * 0.48);
+        scene.environmentIntensity = borrowedEnvironment * (1 - shelter * 0.59);
       }
       terrain.group.visible = !overview;
       fossils.group.visible = !overview;
@@ -146,9 +163,11 @@ export function createSaffronEnvironment(
       if (!shape) {
         effects.update(frame);
         dust.update(frame);
+        spray.update(frame);
       }
     },
     reset() {
+      spray?.reset();
       if (!disposed && !shape)
         effects.update({
           time: 0,

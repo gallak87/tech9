@@ -1,6 +1,11 @@
 import * as T from 'three';
 import scarpKit from '../../../../assets/levels/saffron/scarps-meshes.json' with { type: 'json' };
-import { horizontalFrame, instanced, matrixAt } from './geometry.js';
+import {
+  horizontalFrame,
+  instanced,
+  matrixAt,
+  randomSequence,
+} from './geometry.js';
 
 import { buildFossilPlacements } from './placements.js';
 
@@ -63,6 +68,7 @@ export function buildDesertScarpPlacements(track, survey) {
         if (corridor.intersectsTriangle(triangle)) return null;
       }
     }
+    if (!points.some((p) => p.y > survey.heightAt(p.x, p.z))) return null;
     families[family].push(matrix);
     return matrix;
   }
@@ -179,6 +185,18 @@ export function buildDesertScarpPlacements(track, survey) {
   return families;
 }
 
+function createRockGeometry(resources, source) {
+  const geometry = resources.geometry(new T.BufferGeometry());
+  for (const [attribute, values] of [
+    ['position', source.positions],
+    ['normal', source.normals],
+    ['color', source.colors],
+  ])
+    geometry.setAttribute(attribute, new T.Float32BufferAttribute(values, 3));
+  geometry.setIndex(source.indices);
+  return geometry;
+}
+
 export function createDesertScarps(track, survey, materials, resources) {
   const group = new T.Group();
   group.name =
@@ -188,22 +206,98 @@ export function createDesertScarps(track, survey, materials, resources) {
     survey,
   ).entries()) {
     const source = scarpKit.families[family];
-    const geometry = resources.geometry(new T.BufferGeometry());
-    for (const [attribute, values] of [
-      ['position', source.positions],
-      ['normal', source.normals],
-      ['color', source.colors],
-    ])
-      geometry.setAttribute(attribute, new T.Float32BufferAttribute(values, 3));
-    geometry.setIndex(source.indices);
     const mesh = instanced(
       group,
       `Saffron / authored fractured escarpment ${family}`,
-      geometry,
+      createRockGeometry(resources, source),
       materials.bedrock,
       transforms,
     );
     if (mesh) mesh.castShadow = true;
   }
   return group;
+}
+
+// Each spur sheds a handful of companion slabs, then a much finer fan of
+// scree. All sizes use the scarp kit's same mineral and fractured planes.
+export function createTalus(group, banks, survey, materials, resources) {
+  const random = randomSequence(0xbe27);
+  const batches = scarpKit.talus.map((source) => {
+    const feet = new Map();
+    let radius = 0;
+    for (let i = 0; i < source.positions.length; i += 3) {
+      const vertex = new T.Vector3().fromArray(source.positions, i);
+      radius = Math.max(radius, Math.hypot(vertex.x, vertex.z));
+      if (vertex.y === -1) feet.set(`${vertex.x},${vertex.z}`, vertex);
+    }
+    return {
+      source,
+      feet: [...feet.values()],
+      radius,
+      transforms: [],
+      colors: [],
+    };
+  });
+  for (const { position, forward, outward, height, length } of banks) {
+    const strike = Math.atan2(forward.x, forward.z) + (random() - 0.5);
+    const breadth = Math.min(height, 20);
+    const stain = 0.68 + random() * 0.38;
+    function piece(family, along, cross, size) {
+      const batch = batches[family];
+      const origin = position
+        .clone()
+        .addScaledVector(forward, along)
+        .addScaledVector(outward, cross);
+      const scale = new T.Vector3(
+        size * (0.54 + random() * 0.46),
+        size * (0.5 + random() * 0.9),
+        size * (0.74 + random() * 0.61),
+      );
+      const radius = batch.radius * Math.max(scale.x, scale.z);
+      if (!survey.clears(origin, radius)) return;
+      const yaw = strike + (random() - 0.5) * [0.54, 1.5, 6.28][family];
+      const rotation = new T.Quaternion().setFromAxisAngle(UP, yaw);
+      origin.y = survey.heightAt(origin.x, origin.z) - 0.13 * scale.y;
+      for (const foot of batch.feet) {
+        const point = foot.clone().multiply(scale).applyQuaternion(rotation);
+        const ground = survey.heightAt(origin.x + point.x, origin.z + point.z);
+        origin.y = Math.min(origin.y, ground - point.y * 0.85);
+      }
+      batch.transforms.push(matrixAt(origin, scale, rotation));
+      batch.colors.push(
+        new T.Color().setScalar(stain * (0.69 + random() * 0.53)),
+      );
+    }
+    piece(0, -length * 0.19, 0, height * 1.07);
+    piece(0, -length * 0.06, -breadth * 0.36, height * 0.78);
+    for (let j = 0; j < 8; j++) {
+      const along = (random() - 0.58) * length * 0.71;
+      const cross = (random() - 0.75) * breadth * 2.2;
+      piece(1, along, cross, breadth * (0.15 + random() * 0.42));
+      for (let k = 0; k < 8; k++) {
+        const spread = 0.18 + random() ** 2;
+        piece(
+          2,
+          along + (random() - 0.5) * spread * 52,
+          cross + (random() - 0.82) * spread * 29,
+          (0.3 + random() ** 2 * 2.6) * (1.15 - spread * 0.64),
+        );
+      }
+    }
+  }
+  let count = 0;
+  for (const { source, transforms, colors } of batches) {
+    const mesh = instanced(
+      group,
+      'Saffron / fractured sediment ' + source.name,
+      createRockGeometry(resources, source),
+      materials.bedrock,
+      transforms,
+    );
+    if (!mesh) continue;
+    for (const [i, color] of colors.entries()) mesh.setColorAt(i, color);
+    mesh.castShadow = true;
+    count += transforms.length;
+  }
+  return count;
 }

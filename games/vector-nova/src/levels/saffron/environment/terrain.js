@@ -1,12 +1,7 @@
 import * as T from 'three';
 import { grazerTransect } from './grazer-path.js';
-import { createDesertScarps } from './geology.js';
-import {
-  horizontalFrame,
-  instanced,
-  matrixAt,
-  randomSequence,
-} from './geometry.js';
+import { createDesertScarps, createTalus } from './geology.js';
+import { horizontalFrame, randomSequence } from './geometry.js';
 
 /** A CPU-only survey shared by terrain and authored-asset placement. */
 const surveys = new WeakMap();
@@ -151,7 +146,7 @@ export function createLandformSurvey(track) {
           grazer.length + 180,
           grazer.length + 360,
         )) *
-      (1 - T.MathUtils.smoothstep(cross, 100, 220));
+      (1 - T.MathUtils.smoothstep(cross, 126, 362));
     if (!corridor) return natural;
     const local = nearest(x, z);
     const weight = corridor * T.MathUtils.smoothstep(local.distance, 120, 240);
@@ -162,7 +157,14 @@ export function createLandformSurvey(track) {
       grazer.start.z + grazer.forward.z * along,
     );
     return Math.min(
-      T.MathUtils.lerp(natural, centerHeight, weight),
+      T.MathUtils.lerp(
+        natural,
+        // The Vista faces a broad windward dune. Seat the creature on a
+        // continuous shelf visible over the guard rail, with level shoulders.
+        T.MathUtils.lerp(centerHeight, grazer.start.y - 34, 0.88) +
+          7 * Math.sin(along * 0.009 + 0.4),
+        weight,
+      ),
       local.clearanceY,
     );
   }
@@ -236,23 +238,23 @@ export function createLandformSurvey(track) {
     nearest,
     heightAt,
     clears,
-    meshData: { positions, indices },
+    meshData: { positions, indices, grid, width, depth },
   };
   surveys.set(track, survey);
   return survey;
 }
 
 export function createTerrainColorSampler(shape = false) {
-  const ochre = new T.Color(shape ? '#a6a19a' : '#c99a59');
-  const highSand = new T.Color(shape ? '#c0bbb3' : '#e0bb78');
-  const lowSilt = new T.Color(shape ? '#807e79' : '#9c7664');
+  const ochre = new T.Color(shape ? '#a6a19a' : '#d48d50');
+  const highSand = new T.Color(shape ? '#c0bbb3' : '#f5c482');
+  const lowSilt = new T.Color(shape ? '#807e79' : '#954d3a');
   const shade = new T.Color();
   return (x, z) => {
     const wave =
       0.5 + 0.5 * Math.sin(x * 0.009 + z * 0.005 + Math.sin(z * 0.003));
     return shade
       .copy(ochre)
-      .lerp(highSand, wave * 0.7)
+      .lerp(highSand, wave * 0.78)
       .lerp(lowSilt, Math.max(0, 0.5 - wave) * 0.7);
   };
 }
@@ -283,105 +285,181 @@ export function createTerrain(track, survey, materials, resources, shape) {
   group.add(land);
   group.add(createDesertScarps(track, survey, materials, resources));
 
-  const random = randomSequence();
-  const stoneTransforms = [];
-  const crustTransforms = [];
-  const fanTransforms = [];
-  const boneTransforms = [];
-  for (let s = 25; s < track.length; s += 51) {
-    const frame = horizontalFrame(track, s);
-    for (const side of [-1, 1]) {
-      const distance = side * (38 + random() * 28);
-      const position = frame.position
-        .clone()
-        .addScaledVector(frame.right, distance);
-      const radius = 3 + random() * 6;
-      if (!survey.clears(position, radius, -Infinity, frame.position.y + 9))
-        continue;
-      position.y = survey.heightAt(position.x, position.z) + 0.6;
-      const yaw = frame.quaternion
-        .clone()
-        .multiply(
-          new T.Quaternion().setFromAxisAngle(
-            new T.Vector3(0, 1, 0),
-            random() * 3,
-          ),
+  const banks = duneBanks(track);
+  group.add(createDrifts(banks, survey, materials, resources, geometry));
+  const nearPropCount = createTalus(group, banks, survey, materials, resources);
+  return { group, terrain: land, nearPropCount };
+}
+
+// Interrupt the shoulders at bends, leaving long stretches of unbroken sand.
+// Positive lateral is screen left. Leave the Vista and skull approach open.
+function duneBanks(track) {
+  // Station, signed lateral distance, exposed height (m), drift length (m).
+  const banks = [
+    [145, -74, 19, 155],
+    [184, 69, 17, 142],
+    [272, -109, 16, 215],
+    [461, 92, 27, 225],
+    [576, -92, 19, 124],
+    [732, 104, 16, 183],
+    [869, -72, 7, 141],
+    [932, 105, 21, 186],
+    [1060, -85, 15, 157],
+    [1100, 68, 8, 106],
+    [1240, 82, 15, 203],
+    [1380, -109, 28, 170],
+    [1620, 125, 35, 243],
+    [1890, 166, 23, 230],
+    [2130, 85, 35, 183],
+    [2280, -108, 19, 203],
+    [2780, 144, 26, 192],
+    [3010, -125, 31, 235],
+    [3170, 89, 18, 141],
+    [3370, 112, 32, 208],
+    [3540, -101, 27, 244],
+    [3690, 72, 14, 158],
+    [3810, -94, 19, 140],
+    [3930, 78, 11, 148],
+    [4050, -104, 29, 211],
+    [4250, 109, 25, 192],
+    [4440, -87, 33, 167],
+    [4600, 122, 27, 225],
+    [4840, -125, 29, 161],
+    [5020, 138, 22, 223],
+    // Crumbling aprons below the return rib and Sandfall Gallery.
+    [4992, -150, 24, 166],
+    [1210, 100, 13, 114],
+    [1270, 74, 10, 128],
+  ];
+  const random = randomSequence(0x556c);
+  return banks.map(([station, lateral, height, length]) => {
+    const { position, right, forward } = horizontalFrame(track, station);
+    const side = Math.sign(lateral);
+    return {
+      position: position.addScaledVector(right, lateral),
+      forward,
+      outward: right.multiplyScalar(side),
+      lean: random() - 0.5,
+      height,
+      length,
+    };
+  });
+}
+
+// Wind piles a long slope of sand against the outcrops. A curved crest
+// rolls over into a shorter slip face on the lee side.
+function driftHeight(bank, x, z) {
+  const { position, forward, outward, height, length, lean } = bank;
+  const dx = x - position.x;
+  const dz = z - position.z;
+  const u = ((dx * forward.x + dz * forward.z) / length - 0.18) * 2;
+  if (Math.abs(u) >= 1) return 0;
+  const bend = u * lean - u * u * 0.35 + 0.08 * Math.sin(u * 5);
+  const cross = (dx * outward.x + dz * outward.z) / (height * 2.9) - 0.3 - bend;
+  const t = Math.min(1, cross < 0 ? -cross : cross * 1.8);
+  return height * 0.68 * (1 - u * u) ** 2 * (1 - t * t * (3 - 2 * t));
+}
+
+// Subdivide only the occupied patches of the surveyed grid. Keeping the
+// survey's diagonal and interpolating its normals, colors and heights makes
+// the edges disappear into the sand, including on sharply sloping terrain.
+function createDrifts(banks, survey, materials, resources, base) {
+  const { grid, width, depth } = survey.meshData;
+  const divisions = 4;
+  const stride = grid * divisions + 1;
+  const stepX = width / (stride - 1);
+  const stepZ = depth / (stride - 1);
+  const x0 = survey.center.x - width / 2;
+  const z0 = survey.center.z - depth / 2;
+  const lifts = new Map();
+  const cells = new Set();
+  for (const bank of banks) {
+    const { position, length } = bank;
+    const col = (position.x - x0) / stepX;
+    const row = (position.z - z0) / stepZ;
+    const span = Math.ceil(length / Math.min(stepX, stepZ));
+    for (let j = Math.floor(row) - span; j <= row + span; j++) {
+      for (let i = Math.floor(col) - span; i <= col + span; i++) {
+        const x = x0 + i * stepX,
+          z = z0 + j * stepZ;
+        const lift = driftHeight(bank, x, z);
+        if (lift < 0.1) continue;
+        // All active cells, including the buried perimeter, clear the road.
+        const fade = T.MathUtils.smoothstep(
+          survey.nearest(x, z).distance,
+          55,
+          80,
         );
-      stoneTransforms.push(
-        matrixAt(
-          position,
-          new T.Vector3(radius, 1.2 + random() * 3, radius * (0.5 + random())),
-          yaw,
-        ),
-      );
-      const crust = position.clone().addScaledVector(frame.right, side * 12);
-      crust.y = survey.heightAt(crust.x, crust.z) + 0.4;
-      crustTransforms.push(
-        matrixAt(
-          crust,
-          new T.Vector3(8 + random() * 9, 0.4, 4 + random() * 7),
-          yaw,
-        ),
-      );
-      if (s < track.length * 0.14 || s > track.length * 0.81) {
-        const fan = position.clone().addScaledVector(frame.forward, 12);
-        fan.y = survey.heightAt(fan.x, fan.z) + 1.3;
-        fanTransforms.push(
-          matrixAt(
-            fan,
-            new T.Vector3(2 + random() * 2, 3 + random() * 3, 0.7),
-            yaw,
-          ),
-        );
-      }
-      if (Math.floor(s / 51) % 3 === 0) {
-        const bone = position.clone().addScaledVector(frame.right, side * 16);
-        bone.y = survey.heightAt(bone.x, bone.z) + 1.2;
-        boneTransforms.push(
-          matrixAt(
-            bone,
-            new T.Vector3(2 + random() * 2, 1.7, 7 + random() * 9),
-            yaw,
-          ),
-        );
+        if (!fade) continue;
+        const key = j * stride + i;
+        lifts.set(key, Math.max(lifts.get(key) ?? 0, lift * fade));
+        for (const cell of [key, key - 1, key - stride, key - stride - 1])
+          cells.add(cell);
       }
     }
   }
-  instanced(
-    group,
-    'Saffron / broken mineral faces',
-    resources.geometry(new T.IcosahedronGeometry(1, 0)),
-    materials.mineral,
-    stoneTransforms,
-  );
-  instanced(
-    group,
-    'Saffron / exposed sediment crust',
-    resources.geometry(new T.IcosahedronGeometry(1, 1)),
-    materials.sand,
-    crustTransforms,
-  );
-  instanced(
-    group,
-    'Saffron / fan-shaped mineral growth',
-    resources.geometry(new T.ConeGeometry(1, 1, 4, 1).rotateZ(0.33)),
-    materials.boneDark,
-    fanTransforms,
-  );
-  instanced(
-    group,
-    'Saffron / bone splinters embedded in dune skirts',
-    resources.geometry(new T.CapsuleGeometry(1, 1, 3, 6).rotateX(Math.PI / 2)),
-    materials.bone,
-    boneTransforms,
-  );
-  return {
-    group,
-    terrain: land,
-    nearPropCount:
-      stoneTransforms.length +
-      crustTransforms.length +
-      fanTransforms.length +
-      boneTransforms.length,
-  };
+  const positions = [],
+    colors = [],
+    normals = [],
+    indices = [];
+  const vertices = new Map();
+  const { normal, color } = base.attributes;
+  const blended = new T.Vector3(),
+    corner = new T.Vector3();
+  function vertex(key) {
+    if (vertices.has(key)) return vertices.get(key);
+    const i = key % stride,
+      j = Math.floor(key / stride);
+    const x = x0 + i * stepX,
+      z = z0 + j * stepZ;
+    const lift = lifts.get(key) ?? 0;
+    const index = positions.length / 3;
+    vertices.set(key, index);
+    positions.push(x, survey.heightAt(x, z) + lift - 0.08, z);
+    const a =
+      Math.floor(j / divisions) * (grid + 1) + Math.floor(i / divisions);
+    const u = (i % divisions) / divisions,
+      v = (j % divisions) / divisions;
+    const low = u + v <= 1;
+    for (const attribute of [normal, color]) {
+      blended
+        .fromBufferAttribute(attribute, low ? a : a + grid + 2)
+        .multiplyScalar(Math.abs(1 - u - v))
+        .addScaledVector(
+          corner.fromBufferAttribute(attribute, a + 1),
+          low ? u : 1 - v,
+        )
+        .addScaledVector(
+          corner.fromBufferAttribute(attribute, a + grid + 1),
+          low ? v : 1 - u,
+        );
+      if (attribute === color) blended.toArray(colors, index * 3);
+      else normals.push(blended.clone());
+    }
+    return index;
+  }
+  for (const key of cells) {
+    const a = vertex(key),
+      b = vertex(key + stride);
+    const c = vertex(key + 1),
+      d = vertex(key + stride + 1);
+    indices.push(a, b, c, b, d, c);
+  }
+  const geometry = resources.geometry(new T.BufferGeometry());
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const output = geometry.attributes.normal;
+  for (const [key, i] of vertices) {
+    const mix = T.MathUtils.smoothstep(lifts.get(key) ?? 0, 0, 2.2);
+    const n = normals[i]
+      .lerp(corner.fromBufferAttribute(output, i), mix)
+      .normalize();
+    output.setXYZ(i, n.x, n.y, n.z);
+  }
+  const mesh = new T.Mesh(geometry, materials.terrain);
+  mesh.name = 'Saffron / lee drifts and curved slip faces';
+  mesh.receiveShadow = true;
+  return mesh;
 }

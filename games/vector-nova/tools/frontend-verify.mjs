@@ -203,6 +203,36 @@ const fleetCheck = (name, fn, viewport, settings, deviceScaleFactor) =>
 const endgameCheck = (name, fn, viewport, settings, deviceScaleFactor) =>
   check(name, fn, viewport, settings, deviceScaleFactor, endgameSeed);
 
+async function assertLitViews(page, views) {
+  const samples = await page.evaluate(async (views) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 160;
+    canvas.height = 100;
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    // Invalid HDR samples can also zero alpha. Source-over would keep the
+    // previous good frame visible underneath a transparent blackout.
+    context.globalCompositeOperation = 'copy';
+    const samples = [];
+    for (const [position, target] of views) {
+      window.__VN.setFlyView({ position, target, fov: 64 });
+      await new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      );
+      context.drawImage(document.querySelector('#world'), 0, 0, 160, 100);
+      const { data } = context.getImageData(0, 0, 160, 100);
+      let lit = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i] + data[i + 1] + data[i + 2] > 45) lit++;
+      }
+      samples.push(lit / (160 * 100));
+    }
+    return samples;
+  }, views);
+  samples.forEach((lit, i) =>
+    assert.ok(lit > 0.8, `view ${i} lost the rendered scene (${lit})`),
+  );
+}
+
 async function assertHeaderResume(page, name, { wrapped, tunes = false } = {}) {
   const resume = page.getByRole('button', { name });
   assert.equal(await page.locator('[data-action="resume-session"]').count(), 1);
@@ -4518,63 +4548,61 @@ try {
       async (page) => {
         await page.goto(url('artPass=1&level=orbital&music=0'));
         await booted(page);
-        const samples = await page.evaluate(async () => {
-          const views = [
-            [
-              [512.0843, 177.6554, 328.0377],
-              [509.2743, 79.5723, 308.7551],
-            ],
-            [
-              [511.6117, 161.1578, 324.7944],
-              [508.8017, 63.0747, 305.5118],
-            ],
-            [
-              [509.7307, 95.501, 311.8866],
-              [501.221, 6.2661, 267.5614],
-            ],
-            [
-              [510.8642, 107.3871, 317.7907],
-              [502.3545, 18.1522, 273.4655],
-            ],
-          ];
-          const [position, target] = views.at(-1);
-          for (let i = 0; i < 24; i++) {
-            views.push([
-              position.map((v, axis) => v + (axis === 1 ? Math.sin(i) * 8 : 0)),
-              target.map((v, axis) => v + (axis === 0 ? Math.cos(i) * 4 : 0)),
-            ]);
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = 160;
-          canvas.height = 100;
-          const context = canvas.getContext('2d', { willReadFrequently: true });
-          const samples = [];
-          for (const [position, target] of views) {
-            window.__VN.setFlyView({ position, target, fov: 64 });
-            await new Promise((resolve) =>
-              requestAnimationFrame(() => requestAnimationFrame(resolve)),
-            );
-            context.drawImage(document.querySelector('#world'), 0, 0, 160, 100);
-            const { data } = context.getImageData(0, 0, 160, 100);
-            let lit = 0;
-            for (let i = 0; i < data.length; i += 4) {
-              if (data[i] + data[i + 1] + data[i + 2] > 45) lit++;
-            }
-            samples.push(lit / (160 * 100));
-          }
-          return samples;
-        });
-        samples.forEach((lit, i) =>
-          assert.ok(
-            lit > 0.8,
-            `downward view ${i} lost the rendered scene (${lit})`,
-          ),
-        );
+        const views = [
+          [
+            [512.0843, 177.6554, 328.0377],
+            [509.2743, 79.5723, 308.7551],
+          ],
+          [
+            [511.6117, 161.1578, 324.7944],
+            [508.8017, 63.0747, 305.5118],
+          ],
+          [
+            [509.7307, 95.501, 311.8866],
+            [501.221, 6.2661, 267.5614],
+          ],
+          [
+            [510.8642, 107.3871, 317.7907],
+            [502.3545, 18.1522, 273.4655],
+          ],
+        ];
+        const [position, target] = views.at(-1);
+        for (let i = 0; i < 24; i++) {
+          views.push([
+            position.map((v, axis) => v + (axis === 1 ? Math.sin(i) * 8 : 0)),
+            target.map((v, axis) => v + (axis === 0 ? Math.cos(i) * 4 : 0)),
+          ]);
+        }
+        await assertLitViews(page, views);
       },
       // A one-pixel change can miss the near-parallel normal/view alignment.
       { width: 1529, height: 906 },
       { quality: 'high', reducedMotion: false },
       2,
+    );
+    await check(
+      'Saffron fossil edges stay visible through HDR bloom',
+      async (page) => {
+        await page.goto(url('artPass=1&level=saffron&music=0'));
+        await booted(page);
+        // At 537 m one subpixel rib bevel produced a zero surface gradient.
+        // Preserve the exact eye offset and framebuffer size of the failure.
+        const views = await page.evaluate(() => {
+          const track = window.__VN.getTrack();
+          return [375, 438.6, 461, 492, 536, 537, 538].map((distance) => {
+            const frame = track.sample(distance);
+            const eye = frame.position
+              .clone()
+              .addScaledVector(frame.right, 10)
+              .addScaledVector(frame.up, 10.71);
+            const target = eye.clone().addScaledVector(frame.tangent, 100);
+            return [eye.toArray(), target.toArray()];
+          });
+        });
+        await assertLitViews(page, views);
+      },
+      { width: 1280, height: 720 },
+      { quality: 'high', reducedMotion: false },
     );
     await check(
       'race loader can cancel at a simulation checkpoint',

@@ -1,5 +1,6 @@
-"""09 • twin sponsons, segmented cage and an overhead torque annunciator."""
+"""09 • twin sponsons, bronze side decks and a recessed power indicator."""
 import workshop as w
+import enclosure as e
 
 colors=('bf651d','633619','ffaf49')
 
@@ -10,51 +11,32 @@ def build():
     metal['Base Color'].default_value=(.271,.143,.052,1)
     metal['Roughness'].default_value=.415
     metal['Coat Weight'].default_value=.094
-    roof=[(0,.308,.196),(.18,.311,.193),(.291,.33,.188),(.329,.352,.169),(.35,.384,.125),(.38,.425,.013),(.414,.474,-.152)]
-    w.canopy(roof,'Bronze',.025)
-    pivot=(0,.416,-.293)
+    hood=e.Hood('bastion',(.758,.049),{
+        'Long narrow sponson skeleton':'Graphite','Chisel leading shroud':'Ceramic',
+        'Bow service shroud':'Ceramic','Front locked collar':'Lacquer',
+        'Rear collar land':'Ceramic','Split exchanger surround':'Ceramic',
+        'Inner wall of exchanger':'Seal','Exchanger outlet shroud':'Ceramic',
+        'Chisel nose bezel':'Steel','Open channel cross bridge':'Steel',
+        'Wing box inner shoulder':'Steel','Open channel diagonal':'Carbon',
+        'Bridge bearing flange':'Bronze'})
+    hood.seal('Steel',skirt=.195)
+    e.scuttle([(0,.68,-.13),(.171,.641,-.139),(.215,.582,-.15),(.285,.434,-.139),(.34,.353,-.136)])
+    pivot=(0,.324,-.234)
     w.column(pivot)
-    w.block('Cage beam','Carbon',(0,.324,.201),(.655,.068,.052),.011,.022)
-    with w.local((0,.299,.169),(.477,0,0)):
-        w.block('Pressure light housing','Steel',(0,0,0),(.229,.056,.058),.009,.019)
-        w.block('Bronze inset','Bronze',(0,-.026,0),(.215,.014,.046),.004,.013)
-        w.block('Glare recess','Seal',(0,-.032,0),(.207,.013,.038),.003,.011)
-        w.revs(.006,.011,-.039,-.006)
-        for s in [-1,1]:
-            w.screw(s*.094,-.039,0,.004)
     w.block('Control shelf','Carbon',(0,.769,-.304),(.778,.155,.215),.018,.052)
     for s in [-1,1]:
-        deck=[(.489,.609,-.269,.148,.084),(.552,.857,-.237,.18,.096),(.675,1.268,-.295,.198,.087),(.735,1.79,-.34,.189,.08),(.774,2.25,-.378,.14,.078),(.774,2.486,-.429,.112,.052)]
-        w.shell('Float','Graphite',deck,[(-1,-.99),(-1,.48),(-.86,.876),(.838,.876),(1,.29),(1,-1)],s)
-        w.shell('Ceramic float cover','Ceramic',deck,[(-.948,.61),(-.807,1.025),(.732,1.025),(.938,.614)],s)
-        w.shell('Copper cheat line','Lacquer',deck,[(-.712,1.002),(-.709,1.047),(-.417,1.047),(-.419,1.003)],s)
-        for i in range(5):
-            with w.local((s*(.557+.012*i),.91+.055*i,-.147-.009*i),(-.17,0,-s*.262)):
-                w.block('Cowl slot','Seal',(0,0,0),(.159,.024,.014),.003)
+        # Paired inset service strips follow each ceramic shell.
+        for sign in (-1,1):
+            rows=[]
+            for d in (2.144,2.425,2.667,2.824):
+                width,h,_=hood.tool['section'](hood.tool['SECTIONS'],d)
+                rows.append([hood.relative((s*(1.28+sign*x*width),h-.044*x*x*width+v,d))
+                             for x,v in [(.286,.002),(.413,.002),(.413,-.003),(.286,-.003)]])
+            w.loft('Float index','Lacquer',rows,reverse=s*sign<0)
         side=[(.367,-.264,-.083,.064,.069),(.402,-.033,-.143,.072,.065),(.427,.289,-.176,.068,.068),(.433,.512,-.18,.054,.059),(.388,.702,-.219,.086,.065),(.259,.832,-.262,.165,.087)]
         w.shell('Armoured return','Graphite',side,[(-1,-1),(-1,.645),(-.684,1),(.66,1),(1,.37),(1,-1)],s)
         w.shell('Traverse band','Bronze',side[:3]+[(.436,.363,-.183,.061,.059)],[(-1.02,.65),(-.695,1.034),(-.515,1.034),(-.967,.429)],s)
-        w.tube('A post collar','Bronze',[(s*x,d-.024,z) for x,d,z in roof[2:]],.007,4,8)
-        with w.local((s*.394,.44,-.058),(.281,-s*.199,-s*.37)):
-            w.block('Post cover','Inlay',(0,0,.004),(.052,.055,.134),.006,.01)
-            w.block('Shoulder','Steel',(0,-.024,0),(.045,.013,.124),.004,.006)
-            for z in (-.046,.046):
-                w.screw(0,-.032,z,.006)
-            for h in (-.018,-.006,.006):
-                w.block('Safety witness','Bronze',(0,-.032,h),(.037,.002,.006),.0006)
-        with w.local((s*.412,.454,-.133)):
-            w.block('Recessed shoe','Carbon',(0,.004,-.005),(.104,.176,.086),.009,.016)
-            w.block('Clamp','Graphite',(0,0,.029),(.08,.087,.045),.009,.009)
-            w.block('Gusset flange','Steel',(0,-.084,0),(.092,.012,.055),.003,.009)
-            w.block('Rail receiver','Graphite',(-s*.022,-.09,-.001),(.061,.039,.049),.004,.008)
-            w.block('Rubber boot','Seal',(-s*.025,-.106,0),(.054,.019,.045),.003,.006)
-            w.screw(s*.027,-.091,0,.007)
-        with w.local((s*.317,.318,.165),(.12,s*.345,-s*.47)):
-            w.block('Header gusset','Steel',(0,0,0),(.074,.058,.102),.008,.018)
-            w.block('Insulator','Graphite',(0,-.027,0),(.061,.017,.088),.004,.013)
-            for h in [-.026,.026]:
-                w.screw(0,-.036,h,.0065)
-        with w.local((s*.326,.54,-.245),(-.386,0,-s*.516)):
+        with w.local((s*.261,.403,-.185),(-.495,0,-s*.607),scale=.691):
             def outline(points):
                 return [(s*x,h) for x,h in points]
             base=[(-.134,.031),(-.071,.079),(.079,.092),(.129,.046),(.13,-.078),(.088,-.132),(-.109,-.122)]
@@ -64,8 +46,8 @@ def build():
             w.block('Flow register','Seal',(0,-.053,.035),(.181,.019,.058),.004,.012)
             for j in range(9):
                 with w.local((s*(j-4)*.018,-.064,.035),(0,s*.27,0)):
-                    w.block('Cooling slot','Steel',(0,0,0),(.01,.011,.036),.002)
-                    w.block('Guide','PilotLight' if j==1 else 'Inlay',(0,-.006,0),(.006,.003,.023),.001)
+                    w.block('Cooling slot','Steel',(0,0,0),(.01,.011,.036),.0015).modifiers[0].segments=1
+                    w.block('Guide','PilotLight' if j==1 else 'Inlay',(0,-.006,0),(.006,.003,.023),0)
             for i in range(3):
                 w.guard(s*(.072-.038*i),-.056,-.043,'Lacquer' if i<2 else 'Steel')
             w.encoder(-s*.057,-.055,-.043,.023)
@@ -80,10 +62,13 @@ def build():
             w.block(name,mat,(0,depth,0),(width,thick,height),.006,.034 if width>.4 else .013)
         with w.local((0,-.072,0)):
             w.display(.362,.121)
+        w.block('Bronze recess','Bronze',(0,-.057,.09),(.304,.015,.022),.003,.006)
+        w.block('Lamp sockets','Seal',(0,-.066,.09),(.296,.006,.016),.002,.005)
+        w.revs(.009,.018,-.069,.09)
         for s in [-1,1]:
             for z in [-.053,.053]:
                 w.screw(s*.21,-.057,z,.006)
-    with w.steering(pivot):
+    with w.steering(pivot), w.local((0,0,0),scale=.71):
         w.block('Yoke boss','Steel',(0,0,0),(.134,.068,.076),.011,.017)
         w.block('Inset','Carbon',(0,-.033,0),(.118,.016,.064),.004,.012)
         w.badge(-.042,0,'Bronze')
@@ -99,7 +84,7 @@ def build():
                 for j in range(6):
                     w.block('Tread','Rubber',(0,-.027,j*.013-.032),(.034,.005,.006),.002)
             with w.local((s*.184,-.012,.046),(0,-s*.28,0)):
-                w.block('Thumb panel','Inlay',(0,0,0),(.082,.059,.127),.009,.023)
+                w.block('Thumb panel','Inlay',(0,0,0),(.082,.059,.127),.009,.023).modifiers[0].segments=5
                 w.block('Inner rail','Steel',(0,-.031,0),(.067,.014,.111),.005,.018)
                 w.encoder(0,-.038,.029,.017)
                 w.key(0,-.038,-.013,.013,'Lacquer')

@@ -57,6 +57,52 @@ function createLamps(mesh, accent, lifetime) {
   };
 }
 
+// Smoke in the crown of the actual bubble. Its clear central band keeps
+// the racing line readable. The existing circuit probe supplies highlights.
+function bondGlass(material, accent) {
+  material.depthWrite = false;
+  material.transparent = true;
+  material.forceSinglePass = true;
+  material.opacity = 0.035;
+  material.metalness = 0.89;
+  material.roughness = 0.118;
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.sill = { value: new T.Color(accent) };
+    shader.vertexShader =
+      'varying vec2 canopy;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\ncanopy=uv;',
+      );
+    shader.fragmentShader =
+      'varying vec2 canopy; uniform vec3 sill;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      vec3 ray = normalize(-vViewPosition);
+      float crown = smoothstep(.10, .51, ray.y);
+      float side = smoothstep(.39, .89, abs(ray.x));
+      float edge = max(crown, side);
+      float incidence = 1.0 - abs(dot(ray, normal));
+      // Reflection falls off quickly towards the centre of the track.
+      float grazing = incidence * incidence;
+      // Gently deepen the tint toward the roof without a windshield seam.
+      float overhead = smoothstep(.04, .54, 1.0 - canopy.y);
+      float coating = overhead * (.76 * crown + .32 * side);
+      float rim = abs(2.0*canopy.x-1.0);
+      float reflection = abs(rim + ray.y*.21 - .61 - .052*incidence);
+      float wash = (1.0-smoothstep(.0,.135,reflection)) * side * (1.0-smoothstep(.76,.88,abs(ray.x)));
+      float gleam = (1.0-smoothstep(.001,.016,reflection)) * wash;
+      diffuseColor.a = min(.86,opacity+.082*grazing+.176*edge+.5*coating+.154*wash);
+      outgoingLight *= mix(vec3(.65, .74, .82), vec3(.145,.218,.263), coating);
+      outgoingLight += vec3(.008,.019,.029) * (edge + grazing);
+      outgoingLight += sill*wash*.123 + vec3(.106,.092,.076)*gleam;
+      #include <opaque_fragment>
+    `,
+      );
+  };
+}
+
 // This instance owns one exported interior. The circuit probe belongs to
 // the renderer. Register file resources before binding the live displays.
 export function createCockpit(spec, reflection, model) {
@@ -70,14 +116,7 @@ export function createCockpit(spec, reflection, model) {
       lifetime.defer(() => texture.image?.close?.());
     }
     for (const material of materials) {
-      if (material.name === 'Glass') {
-        material.depthWrite = false;
-        material.transparent = true;
-        material.forceSinglePass = true;
-        material.opacity = 0.04;
-        material.metalness = 0.94;
-        material.roughness = 0.103;
-      }
+      if (material.name === 'Glass') bondGlass(material, spec.liveryAccent);
     }
     const yoke = model.getObjectByName('Yoke');
     const screen = model.getObjectByName('DashScreen');
@@ -118,7 +157,12 @@ export function createCockpit(spec, reflection, model) {
           camera.fov = fov;
           camera.updateProjectionMatrix();
         }
-        camera.position.set(0.022 * steer, 0, 0.018 * speed + 0.06 * portrait);
+        // Bastion has less clearance between the eye and the glass.
+        const rise =
+          spec.id === 'bastion'
+            ? 0.006 * speed + 0.012 * portrait
+            : 0.018 * speed + 0.04 * portrait;
+        camera.position.set(0.022 * steer, 0, rise);
         camera.rotation.set(-0.056 - 0.035 * portrait, -0.03 * steer, 0, 'YXZ');
         yoke.rotation.z = -steer * 0.205;
         local.copy(eye.quaternion).invert().premultiply(camera.quaternion);

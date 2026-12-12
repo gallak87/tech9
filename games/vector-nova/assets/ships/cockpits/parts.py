@@ -50,8 +50,9 @@ def palette(accent, trim, light):
 
 
 @contextmanager
-def local(origin, angles=(0,0,0)):
-    transforms.append(transforms[-1]@Matrix.Translation(origin)@Euler(angles).to_matrix().to_4x4())
+def local(origin, angles=(0,0,0),scale=1):
+    placement=Matrix.Translation(origin)@Euler(angles).to_matrix().to_4x4()
+    transforms.append(transforms[-1]@placement@Matrix.Scale(scale,4))
     try:
         yield
     finally:

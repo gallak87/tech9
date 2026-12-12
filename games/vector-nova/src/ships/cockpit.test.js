@@ -5,6 +5,7 @@ import {
   Box3,
   Color,
   DirectionalLight,
+  Group,
   Mesh,
   PerspectiveCamera,
   Raycaster,
@@ -12,18 +13,19 @@ import {
   Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createPilotView } from '../camera/cockpit.js';
 import { SHIPS } from './catalog.js';
 import { resourcesFor } from './index.js';
 import { createCockpit } from './cockpit/index.js';
 
-async function readCabin(id) {
+async function readModel(id, name) {
   const bytes = await readFile(
-    new URL(`../../public/assets/ships/${id}/cockpit.glb`, import.meta.url),
+    new URL(`../../public/assets/ships/${id}/${name}.glb`, import.meta.url),
   );
   const loader = new GLTFLoader();
   // Use the real scene, materials and geometry without a DOM image decoder.
   loader.register(() => ({
-    name: 'test-images',
+    name: 'KHR_texture_basisu',
     loadTexture: async () => new Texture(),
   }));
   const { scene, parser } = await loader.parseAsync(
@@ -61,6 +63,44 @@ function resources(model) {
   return [...geometries, ...materials, ...textures];
 }
 
+function glassVertices(model) {
+  const vertices = [];
+  model.updateMatrixWorld();
+  model.traverse((mesh) => {
+    if (!mesh.isMesh || !/glass$/i.test(mesh.material.name)) return;
+    const positions = mesh.geometry.attributes.position;
+    for (let i = 0; i < positions.count; i++)
+      vertices.push(
+        new Vector3()
+          .fromBufferAttribute(positions, i)
+          .applyMatrix4(mesh.matrixWorld),
+      );
+  });
+  return vertices;
+}
+
+async function checkGlassAlignment(id, model, seat) {
+  const hull = await readModel(id, id);
+  const outside = glassVertices(hull);
+  const inside = glassVertices(model);
+  assert.ok(outside.length > 0);
+  assert.equal(inside.length, outside.length, 'matching canopy vertex count');
+  // The hull faces +Z, and the cockpit stores the same stations relative
+  // to the eye along -Z. Match each vertex once regardless of export order.
+  for (const point of inside) {
+    point.z *= -1;
+    point.add(seat);
+    const match = outside.findIndex((v) => v.distanceToSquared(point) < 1e-8);
+    assert.notEqual(
+      match,
+      -1,
+      `No exterior glass match within 0.1 mm of ${point.toArray()}`,
+    );
+    outside.splice(match, 1);
+  }
+  for (const resource of resources(hull)) resource.dispose();
+}
+
 function checkReadout(model, screen, eye, steer) {
   const { position, uv } = screen.geometry.attributes;
   const ray = new Raycaster();
@@ -94,9 +134,91 @@ function checkReadout(model, screen, eye, steer) {
   }
 }
 
+function checkForwardClearance(model) {
+  // The exported eye is the origin and looks along -Z. Catch even thin
+  // rails between sampled rays, excluding the outboard engine housings.
+  const point = new Vector3();
+  model.updateMatrixWorld();
+  model.traverse((mesh) => {
+    if (!mesh.isMesh || mesh.material.transparent) return;
+    const positions = mesh.geometry.attributes.position;
+    for (let i = 0; i < positions.count; ++i) {
+      point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
+      if (point.z < 0 && point.y > 0 && Math.abs(point.x) < 0.5)
+        assert.fail(
+          `${mesh.name} above the forward eye line at ${point.toArray()}`,
+        );
+    }
+  });
+}
+
+function checkEnclosure(model, eye, steer) {
+  eye.updateMatrixWorld();
+  const ray = new Raycaster();
+  ray.near = eye.near;
+  const where = `aspect ${eye.aspect}, steer ${steer}`;
+  function sightline(label) {
+    const hits = ray.intersectObject(model);
+    // A distant foreplane seen through a gap does not seal the cabin.
+    const first = hits[0];
+    assert.ok(
+      first && (first.object.material.name === 'Glass' || first.distance < 1.1),
+      `Open canopy at ${label}, ${where}`,
+    );
+    return hits;
+  }
+  function clearPane(label) {
+    for (const hit of sightline(label)) {
+      assert.ok(
+        hit.object.material.name === 'Glass' && hit.uv,
+        `${hit.object.name} obstructs ${label}, ${where}`,
+      );
+    }
+  }
+  for (const x of [-0.2, 0, 0.2]) {
+    ray.setFromCamera({ x, y: 0.08 }, eye);
+    clearPane('road ' + x);
+  }
+  // Require uninterrupted glazing from the horizon to the top corners, even
+  // with the eye displaced at full steering lock on ultrawide screens.
+  for (const x of [-0.97, -0.52, -0.2, 0, 0.2, 0.52, 0.97]) {
+    for (const y of [0.1, 0.4, 0.7, 0.97]) {
+      ray.setFromCamera({ x, y }, eye);
+      clearPane(`windshield (${x}, ${y})`);
+    }
+  }
+  for (const side of [-1, 0, 1]) {
+    // Look beyond the forward frustum at the side panes and overhead.
+    const direction = new Vector3(side, side ? 0.14 : 1, -0.27);
+    ray.set(
+      eye.position,
+      direction.normalize().applyQuaternion(eye.quaternion),
+    );
+    clearPane('glazing ' + side);
+  }
+  // The lower flanks may meet a sill or a console.
+  for (const side of [-1, 1]) {
+    for (const [x, y] of [
+      [0.73, -0.1],
+      [0.46, -0.26],
+    ]) {
+      ray.setFromCamera({ x: side * x, y }, eye);
+      sightline(`(${side * x}, ${y})`);
+    }
+    ray.setFromCamera({ x: side * 0.97, y: -0.75 }, eye);
+    const sill = sightline('sill ' + side);
+    assert.ok(
+      sill.some(
+        (hit) => hit.distance < 1.1 && !hit.object.material.transparent,
+      ),
+      `Missing lower sill ${side}, ${where}`,
+    );
+  }
+}
+
 for (const spec of SHIPS) {
-  test(`${spec.id} cockpit keeps its authored dimensions, drives its controls and releases its resources`, async (t) => {
-    const model = await readCabin(spec.id);
+  test(`${spec.id} cockpit matches its canopy, encloses the pilot, drives its controls and releases its resources`, async (t) => {
+    const model = await readModel(spec.id, 'cockpit');
     const bounds = new Box3().setFromObject(model);
     assert.ok(bounds.min.z < -0.7 && bounds.max.z > 0.2, 'full-depth cell');
     assert.ok(bounds.min.y < -0.5 && bounds.max.y > 0, 'footwell and canopy');
@@ -152,7 +274,13 @@ for (const spec of SHIPS) {
         eye = lens;
       },
     };
-    const state = { speed: 100, energy: 71, steer: 0.6, boosting: true };
+    const state = {
+      shipId: spec.id,
+      speed: 100,
+      energy: 71,
+      steer: 0.6,
+      boosting: true,
+    };
     const frame = {
       camera,
       state,
@@ -193,13 +321,22 @@ for (const spec of SHIPS) {
     assert.equal(lampColors().size, 1, 'idle turns off both banks');
     assert.ok(labels.includes('50%'));
     assert.ok(labels.some((label) => label.includes('VECTOR')));
-    camera.aspect = 16 / 9;
     frame.settings.reducedMotion = false;
-    for (const steer of [0, -1, 1]) {
-      state.steer = steer;
-      state.speed = steer ? 100 : 0;
-      cabin.render(renderer, frame, sun);
-      checkReadout(model, screen, eye, steer);
+    const subject = new Group();
+    const pilotView = createPilotView(camera);
+    pilotView(subject, state);
+    await checkGlassAlignment(spec.id, model, camera.position);
+    checkForwardClearance(model);
+    for (const aspect of [16 / 9, 21 / 9]) {
+      camera.aspect = aspect;
+      for (const steer of [0, -1, 1]) {
+        state.steer = steer;
+        state.speed = steer ? 100 : 0;
+        pilotView(subject, state);
+        cabin.render(renderer, frame, sun);
+        if (aspect === 16 / 9) checkReadout(model, screen, eye, steer);
+        checkEnclosure(model, eye, steer);
+      }
     }
     for (const object of owned)
       object.addEventListener('dispose', () => assert.ok(owned.delete(object)));

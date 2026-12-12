@@ -8,18 +8,17 @@ def safety_cell():
         (0,-.48,-.408,.312,.398),(0,-.35,-.413,.392,.39),(0,.06,-.499,.466,.356),
         (0,.432,-.496,.475,.343),(0,.712,-.51,.432,.335),(0,.958,-.532,.324,.317)],tub)
     block('Forward bulkhead','Graphite',(0,.908,-.511),(.682,.098,.629),.032,.082)
-    block('Harness bulkhead','Graphite',(0,-.412,-.328),(.653,.115,.882),.034,.125)
-    block('Shell seat bolsters','Carbon',(0,-.288,-.296),(.501,.094,.808),.034,.085)
-    block('Head restraint','Rubber',(0,-.216,-.027),(.29,.116,.211),.034,.036)
+    block('Harness bulkhead','Graphite',(0,-.412,-.447),(.514,.115,.642),.033,.086)
+    block('Shell seat bolsters','Carbon',(0,-.288,-.37),(.455,.094,.676),.034,.078)
+    block('Head restraint','Rubber',(0,-.216,-.061),(.242,.116,.184),.034,.036)
     block('Rear comfort insert','Rubber',(0,-.2,-.373),(.358,.125,.456),.041,.069)
     block('Bucket squab','Rubber',(0,.005,-.636),(.422,.528,.126),.043,.04)
     block('Lap buckle','Steel',(0,-.024,-.548),(.093,.078,.062),.011,.012)
     key(0,-.063,-.549,.019)
     for s in [-1,1]:
-        tube('Back support','Carbon',[(s*.17,-.283,.041),(s*.202,-.193,-.153),(s*.224,-.179,-.407),(s*.249,.014,-.584),(s*.241,.238,-.65)],.052)
+        tube('Back support','Carbon',[(s*.144,-.283,-.064),(s*.202,-.193,-.153),(s*.224,-.179,-.407),(s*.249,.014,-.584),(s*.241,.238,-.65)],.052)
         tube('Five point restraint','Lacquer',[(s*.133,-.273,-.14),(s*.132,-.132,-.159),(s*.123,-.106,-.331),(s*.074,-.039,-.51),(s*.026,-.025,-.548)],.028,3,8,.205)
         block('Belt cam','Steel',(s*.125,-.112,-.271),(.075,.027,.054),.005)
-        tube('Roll hoop','Graphite',[(s*.357,-.264,-.201),(s*.313,-.268,.069),(s*.171,-.285,.194),(0,-.29,.213)],.033)
         tube('Cable conduit','Steel',[(s*.304,-.202,-.441),(s*.321,.284,-.453),(s*.261,.701,-.536),(s*.152,.851,-.712)],.021)
         block('Foot rest','Graphite',(s*.132,.799,-.693),(.115,.116,.212),.018,.022)
         for i in range(5):
@@ -37,59 +36,6 @@ def column(pivot):
         for j in range(3):
             cap('Column lock','Steel',0,.046+j*.024,0,.046,.008,32)
     block('Wheel support','Carbon',(x,.716,z-.235),(.184,.266,.225),.022,.037)
-
-
-def canopy(arch, trim='Lacquer', radius=.022, inset=False):
-    """Arch from centreline to latch. Separate seal, gasket and crown brace."""
-    curve=[(-x,d,z) for x,d,z in arch[:0:-1]]+arch
-    tube('Formed bows','Carbon',curve,radius,4,14,.93)
-    inner=[]
-    outer=[]
-    for i,point in enumerate(curve):
-        a=V(curve[max(0,i-1)])
-        b=V(curve[min(i+1,len(curve)-1)])
-        lateral=V((b.z-a.z,0,a.x-b.x)).normalized()
-        inner.append(V(point)+lateral*radius+V((0,-radius*.31,0)))
-        outer.append(V(point)-lateral*radius*.45+V((0,-radius*.825,0)))
-    tube('Laminated seal','Seal',inner,radius*.277,4,8)
-    tube('Rebate','Alloy',[p+V((0,-radius*.34,0)) for p in inner],radius*.114,4,8)
-    tube('Exterior bead',trim,outer,radius*.264,4,8)
-    for s in [-1,1]:
-        sill=(arch[-1],(.424,.136,-.137),(.388,-.151,-.096),(.311,-.26,.01))
-        if inset:
-            sill=((.39,.467,-.186),(.419,.28,-.172),(.392,-.069,-.123),(.311,-.26,.01))
-        tube('Hood rail','Carbon',[(s*x,d,z) for x,d,z in sill],.024 if inset else .032)
-    # Compound windscreen spanning the arch down to the front scuttle.
-    # The outer flange is embedded in the frame.
-    cols=[]
-    # Follow the actual bow section. The glass rolls down into the side
-    # rail and meets the scuttle on an elliptical lower seal.
-    rim=[]
-    for i,(a,b) in enumerate(zip(curve,curve[1:])):
-        p,q=V(a),V(b)
-        m=V(curve[max(0,i-1)])
-        n=V(curve[min(i+2,len(curve)-1)])
-        for j in range(4):
-            u=j/4
-            rim.append(.5*(2*p+(-m+q)*u+(2*m-5*p+4*q-n)*u*u+(-m+3*p-3*q+n)*u**3))
-    rim.append(V(curve[-1]))
-    for t in np.linspace(0,1,19):
-        row=[]
-        for j,(x,y,z) in enumerate(rim):
-            f=abs(x/arch[-1][0])
-            if inset:
-                # At a reentrant corner X is no longer monotonic. Unroll
-                # the frame onto its lower seat in order along the bow.
-                u=2*j/(len(rim)-1)-1
-                f=abs(u)
-                x=x*(1-t)+.359*math.sin(.5*pi*u)*t
-            h=.084*math.sin(t*pi)*(1-f**2)
-            row.append((x*(1-.115*t),y*(1-t)+(.892-.293*f**3)*t+h*.46,
-                        z*(1-t)+((-.226 if inset else -.184)+.035*f*f)*t+h))
-        cols.append(row)
-    loft('Optical hood','Glass',cols,closed=False,reverse=True)
-    if not inset:
-        tube('Lower screen seal','Seal',cols[-1],.005,1,8)
 
 
 def texture(name):

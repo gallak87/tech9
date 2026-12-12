@@ -9,10 +9,10 @@ export function nextDrivingCamera(mode) {
 // Look through the windscreen along the interpolated ship axis. The road's
 // world-up vector cannot describe banked surfaces, inverted tubes or flight.
 const seats = {
-  kestrel: [0, 0.86, 0.22],
-  bastion: [0, 0.734, 0.1],
-  shrike: [0, 0.75, 0.145],
-  needle: [0, 0.841, 0.11],
+  kestrel: [0, 0.816, 0.205],
+  bastion: [0, 0.758, 0.049],
+  shrike: [0, 0.743, 0.079],
+  needle: [0, 0.866, 0.11],
 };
 
 export function createPilotView(camera) {

@@ -1,33 +1,33 @@
 """07 • twin runners and paddle wheel in a continuous rolled red coaming."""
 import workshop as w
+import enclosure as e
+
 
 colors=('b50c12','782027','ff5c29')
 
 
 def build():
-    arch=[(0,.258,.164),(.157,.269,.153),(.296,.317,.129),(.381,.359,.089),(.427,.408,.031),(.448,.451,-.039),(.447,.473,-.151)]
-    w.canopy(arch,radius=.023)
-    pivot=(0,.409,-.275)
+    hood=e.Hood('kestrel',(.816,.205))
+    hood.seal()
+    e.scuttle([(0,.663,-.136),(.146,.651,-.137),(.208,.612,-.142),
+                (.282,.521,-.146),(.341,.451,-.135),(.417,.362,-.12)])
+    pivot=(0,.405,-.283)
     w.column(pivot)
+    w.block('Brow vents','Seal',(0,.684,-.151),(.237,.045,.014),.006,.006)
+    for i in range(-8,9):
+        w.block('Demister vane','Steel',(i*.013,.685,-.144),(.003,.038,.005),.001)
     w.block('Cowl carrier','Carbon',(0,.744,-.289),(.796,.173,.226),.036,.051)
     for s in (-1,1):
-        # The tips are almost two metres beyond the instrument hood.
-        deck=[(.389,.61,-.241,.162,.086),(.444,.892,-.26,.194,.077),(.496,1.391,-.317,.193,.084),(.526,1.952,-.393,.151,.092),(.555,2.423,-.473,.091,.062),(.547,2.752,-.536,.021,.021)]
-        w.shell('Runner top skin','Lacquer',deck,[(-1,-1),(-.94,.019),(-.71,.612),(-.429,.98),(-.21,1),(.571,.44),(.884,.21),(1,-.22),(.924,-1.05)],s)
-        w.shell('Ceramic blade stripe','Ceramic',deck,[(.18,.597),(.181,.745),(.368,.611),(.367,.472)],s)
-        rim=[(.397,-.253,-.11,.049,.066),(.433,-.037,-.166,.061,.069),(.445,.292,-.185,.060,.070),(.452,.488,-.175,.053,.059),(.393,.631,-.175,.084,.050),(.292,.777,-.213,.122,.054),(.121,.894,-.257,.126,.086)]
+        foreplane(hood,s)
+        # The undertray spans the inboard edges of both wing roots.
+        w.shell('Wing root web','Graphite',[(.351,.444,-.304,.107,.063),
+                (.522,.746,-.278,.244,.061),(.492,.865,-.284,.241,.032)],
+                [(-1,-1),(-.84,.86),(.6,1),(1,.38),(.92,-1)],s)
+        rim=[(.397,-.253,-.11,.049,.066),(.433,-.037,-.166,.061,.069),(.445,.292,-.185,.060,.070),(.451,.488,-.217,.053,.047),(.387,.631,-.259,.072,.043),(.292,.777,-.286,.122,.054),(.121,.894,-.331,.126,.086)]
         w.shell('Red wing return','Lacquer',rim,[(-1,-.41),(-.963,.211),(-.745,.782),(-.451,.971),(.43,.995),(.841,.809),(1,.38),(.982,-1),(-.91,-1)],s)
         w.tube('Seal at shoulder','Seal',[(s*(x-.758*a),d,z+.76*b) for x,d,z,a,b in rim],.006)
         w.tube('Topline','Alloy',[(s*(x-.805*a),d,z+.71*b) for x,d,z,a,b in rim],.0022,3,8)
-        for x,d,z in arch[2:]:
-            w.screw(s*x,d-.022,z,.006)
-        with w.local((s*.433,.448,-.124),(.1,0,-s*.571)):
-            w.block('Arch shoe','Graphite',(0,0,0),(.044,.039,.079),.011,.015)
-            w.cap("Lock ring","Steel",0,-.018,.018,.014,.005,24)
-            w.screw(0,-.024,.018,.008)
-            for h in [-.019]:
-                w.screw(0,-.019,h,.006)
-        with w.local((s*.335,.549,-.247),(-.491,0,-s*.46)):
+        with w.local((s*.323,.551,-.253),(-.491,0,-s*.46)):
             w.block('Side drum','Carbon',(0,.042,-.064),(.211,.173,.248),.028,.028)
             w.block('Side console rim','Steel',(0,-.051,.009),(.197,.034,.111),.009,.022)
             w.block('Selector well','Graphite',(0,-.068,.009),(.184,.011,.099),.004,.019)
@@ -46,7 +46,7 @@ def build():
         for i in range(4):
             w.block('Louvers','Graphite',(s*.3,.425,-.35+.013*i),(.105,.013,.006),.002)
         w.tube('Console support','Steel',[(s*.22,.691,-.312),(s*.285,.503,-.351),(s*.32,.221,-.458)],.021)
-    with w.local((0,.64,-.233),(-.335,0,0)):
+    with w.local((0,.633,-.246),(-.335,0,0)):
         w.block('Instrument hood','Carbon',(0,.104,-.009),(.494,.233,.247),.021,.047)
         w.block('Billet fascia','Steel',(0,-.018,0),(.467,.031,.218),.008,.039)
         w.block('Cluster carrier','Graphite',(0,-.034,0),(.457,.018,.208),.007,.036)
@@ -75,3 +75,24 @@ def build():
             w.encoder(s*.119,-.036,.022,.011)
             for z in [-.014,.014]:
                 w.screw(s*.03,-.038,z,.0045)
+
+
+def foreplane(hood,s):
+    # Same control sections, centreline gap and 3.697 m nose datum as the hull.
+    def point(u,z,h=0):
+        x,y,d=hood.tool['wing'](u,z,h)
+        return hood.relative((s*x,y,d))
+    span=[0,.032,.108,.225,.37,.53,.68,.752,.868,1]
+    stations=[.876,1.119,1.416,1.708,2.051,2.37,2.616,2.78,3.06,3.38,3.63,3.697]
+    w.loft('Split prow carrier','Graphite',[
+        [point(u,z,-.019) for u in span]+[point(u,z,-.104) for u in (1,.57,.02)] for z in stations], reverse=s<0)
+    for i,(a,b) in enumerate(zip([.89,1.588,2.647,3.63],[1.58,2.639,3.624,3.697])):
+        rings=[]
+        for t in w.np.linspace(0,1,6):
+            z=a+(b-a)*t
+            rings.append([point(u,z) for u in span]+[point(u,z,-.031) for u in span[::-1]])
+        w.loft('Split prow cover','Ceramic' if i<3 else 'Alloy',rings,reverse=s<0)
+        if i<3:
+            w.loft('Vermilion pinstripe','Lacquer',[
+                [point(u,z,h) for u,h in [(.26,.004),(.295+.066*(3.63-z),.004),(.295+.066*(3.63-z),-.002),(.26,-.002)]]
+                for z in w.np.linspace(a,b,6)], reverse=s<0)

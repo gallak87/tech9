@@ -1,27 +1,35 @@
-"""08 • open crescent yoke, flying nacelles and a tall split canopy."""
+"""08 • open crescent yoke, flying nacelles and a tall bubble canopy."""
 import workshop as w
+import enclosure as e
 
 colors=('006b70','163a44','4ff9dc')
 
 
 def build():
-    arch=[(0,.179,.281),(.161,.24,.246),(.284,.314,.162),(.356,.373,.085),(.401,.422,-.007),(.429,.464,-.138)]
-    w.canopy(arch,'Ceramic',.0195)
-    pivot=(0,.402,-.297)
+    hood=e.Hood('shrike',(.743,.079),{
+        'Ceramic prow':'Ceramic','Prow centre channel':'Graphite','Prow ferrule':'Alloy',
+        'Crescent leading lip':'Ceramic','Scalloped shoulder':'Lacquer',
+        'Leading composite return':'Graphite','Swept main skin':'Ceramic',
+        'Race plate':'Ceramic','Crescent ceramic wing skin1':'Graphite',
+        'Crescent ceramic wing skin-1':'Graphite','Crescent trailing edge':'Graphite',
+        'Outboard blade':'Ceramic','Teal swept band':'Lacquer','Outboard crown':'Ceramic',
+        'Nose slit':'PilotLight','Reflector bezel':'Steel'})
+    hood.seal()
+    e.scuttle([(0,.664,-.17),(.141,.627,-.166),(.213,.584,-.16),
+                (.29,.507,-.167),(.344,.445,-.147)])
+    pivot=(0,.402,-.305)
     w.column(pivot)
-    deck=[(0,.702,-.271,.366,.084),(0,.85,-.23,.30,.073),(0,1.109,-.286,.213,.057),(0,1.494,-.389,.121,.061),(0,1.78,-.489,.019,.023)]
-    w.shell('Crescent prow','Lacquer',deck,[(-1,-1),(-1,.3),(-.76,.67),(-.43,.926),(0,1),(.43,.926),(.76,.67),(1,.3),(1,-1)])
-    w.shell('Prow spine','Ceramic',deck,[(-.14,.915),(-.126,1.035),(.126,1.035),(.14,.915)])
-    w.block('Plenum','Carbon',(0,.736,-.305),(.722,.235,.187),.043,.055)
-    for s in [-1,1]:
-        w.tube('Canopy spline','Lacquer',[(s*x,d-.017,z) for x,d,z in arch],.0075,4,10,.74)
-        w.tube('Quarter light frame','Carbon',[(s*.38,.404,.05),(s*.407,.332,.113),(s*.391,.183,.166),(s*.295,-.095,.189),(s*.144,-.275,.197)],.013,5,12)
-        w.tube('Gusset','Inlay',[(s*.384,.402,.041),(s*.396,.374,.073),(s*.402,.352,.096)],[.019,.018,.013],3,10)
-        with w.local((s*.385,.379,.04),(-.31,s*-.36,-s*.54)):
-            w.block('Scarf joint','Steel',(0,0,0),(.041,.054,.093),.007,.012)
-            for z in (-.026,.026):
-                w.screw(0,-.028,z)
-            w.block("Joint insert","Inlay",(0,-.027,0),(.016,.003,.027),.0015)
+    for s in (-1,1):
+        crest=[hood.point(s*.997,z) for z in [.79,.915,1.08,1.21,1.36,1.46,1.56]]
+        w.loft('Painted forward shoulder','Lacquer',[
+            [(p.x+s*dx,p.y,p.z+h) for dx,h in [(.008,-.002),(.013,.004),(.061,.002),(.084,-.022),(.012,-.025)]]
+            for p in crest],reverse=s<0)
+        w.tube('Seam line','Alloy',[p+w.V((s*.058,0,.002)) for p in crest],.003,2,8)
+        w.shell('Wing land','Graphite',[(.382,.43,-.256,.07,.091),(.433,.848,-.269,.113,.072),(.346,1.61,-.249,.068,.045)],
+                 [(-1,-1),(-1,.32),(-.62,.779),(.56,.814),(1,.38),(1,-.71)],s)
+        w.loft('Spear inlay','Lacquer',[[hood.relative(hood.tool['nose'](s*t,z,h))
+            for t,h in [(.326,.003),(.683,.003),(.683,-.002),(.326,-.002)]]
+            for z in w.np.linspace(1.821,3.096,13)],reverse=s<0)
         shell=[(.363,-.207,-.104,.063,.063),(.42,.058,-.143,.068,.07),(.439,.327,-.156,.064,.057),(.428,.484,-.157,.067,.057),(.37,.647,-.185,.083,.052),(.231,.855,-.245,.119,.072)]
         profile=[(-.991,-.72),(-1,.14),(-.87,.51),(-.62,.828),(-.31,.965),(.08,1),(.44,.927),(.787,.665),(.966,.289),(1,-.014),(.89,-1)]
         w.shell('Ceramic nacelle','Ceramic',shell,profile,s)
@@ -64,7 +72,7 @@ def build():
             w.key(-s*.015,-.045,-.067,.009,'Lacquer')
             w.screw(s*.065,-.046,-.043)
             w.screw(-s*.088,-.046,-.047)
-    with w.local((0,.655,-.25),(-.362,0,0)):
+    with w.local((0,.655,-.264),(-.362,0,0)):
         for name,mat,y,a,b,t,c in [
             ('Binocular hood','Carbon',.046,.489,.228,.204,.062),
             ('Anodised edge','Lacquer',-.05,.472,.21,.039,.053),

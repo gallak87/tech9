@@ -263,14 +263,14 @@ def apply_finish(collection, materials, directory):
                             shader.inputs['Roughness'].default_value),directory)
 
 
-def contact_shadows(collection):
+def contact_shadows(collection, *, finish_limits=None):
     """Bake indirect contact separately from the reusable stock maps.
 
     Local hemisphere visibility is stored at corners, so vertical and top
     faces on a shared crease can receive different bounce. Exclude glazing.
     """
     objects=[ob for ob in collection.objects if ob.type=='MESH'
-             and ob.data.materials[0].name!='Kestrel_Glass']
+             and not ob.data.materials[0].name.endswith('_Glass')]
     coords,faces=[],[]
     for obj in objects:
         base=len(coords)
@@ -301,5 +301,7 @@ def contact_shadows(collection):
                 # broad dent on an otherwise smooth skin. Limit that surface's
                 # attenuation. Deep cavities still receive full contact.
                 limit=.84 if obj.name.startswith(('Shoulder bridge','Tapered wing','Outer shoulder')) else .095
+                if finish_limits:
+                    limit=finish_limits.get(obj.data.materials[0].name, limit)
                 cache[key]=max(limit,1-1.42*loss/len(rays))
             layer.data[i].color=(cache[key],)*3+(1,)

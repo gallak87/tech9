@@ -1605,7 +1605,7 @@
       "id": "player-fleet-additions",
       "source": "assets/ships/ and src/ships/",
       "creator": "VECTOR//NOVA project contributors and built-in imagegen",
-      "provenance": "Original Shrike, Bastion and Needle Blender chassis, generated design concepts and project-authored baked PBR maps embedded in runtime GLBs. Finish targets are generated from actual runtime screenshots; exact prompts, dimensions and hashes are retained in the existing provenance records. All four player ships share clean coated ceramic, resin composite and machined alloy graphs, with folded intake profiles and smooth projected livery. The geometry-aware bake retains 2048px main ceramic maps and 512px secondary maps; clearcoat reuses the existing normal images. Runtime maps are mipmapped UASTC KTX2; original baked PNGs remain in source control. Matching shared Basis decoder has its own licence entry.",
+      "provenance": "Original Blender rebuilds of Shrike, Bastion and Needle. Individual airframes and fitted cockpits share the fleet drive generator and Kestrel material helpers. Metre-registered stencils, service ceramic, alloy and composite maps are authored as twenty PNGs per hull and packed into fifteen mipmapped UASTC KTX2 images. The editable models, Python sources and generated design references retain their per-ship records. Concept images are for design reference only.",
       "rights": "Project-authored/generated; no third-party artwork or meshes",
       "runtimeDependencies": ["three"],
       "runtimeAssets": [

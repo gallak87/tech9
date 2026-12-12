@@ -100,7 +100,7 @@ export function createInstruments(screen, spec, lifetime) {
       ctx.fillStyle = '#364554';
       for (const x of [195, 550]) ctx.fillRect(x, 18, 3, 220);
       label('BASTION', 99, 65, 41, accent, 'center', 800);
-      label('09', 99, 154, 96, white, 'center', 800);
+      label('09', 99, 142, 82, white, 'center', 800);
       label(
         digits,
         372,
@@ -110,13 +110,13 @@ export function createInstruments(screen, spec, lifetime) {
         'center',
         800,
       );
-      label('KM/H', 270, 209, 30, muted);
-      label(status, 431, 209, 32, drive, 'center', 700);
-      label('RESERVE', 680, 58, 27, muted);
-      label(reserve + '%', 682, 146, 54, energy, 'center', 700);
+      label('KM/H', 274, 195, 30, muted);
+      label(status, 431, 195, 32, drive, 'center', 700);
+      label('RESERVE', 678, 68, 26, muted);
+      label(reserve + '%', 678, 137, 56, energy, 'center', 700);
       for (let i = 0; i < 12; i++) {
         ctx.fillStyle = i / 12 < reserve / 100 ? energy : '#334557';
-        ctx.fillRect(574, 222 - i * 17, 33, 11);
+        ctx.fillRect(569, 217 - i * 17, 24, 10);
       }
     } else if (spec.id === 'needle') {
       for (let i = 0; i < 19; i++) {

@@ -4,7 +4,7 @@ import bpy
 import bmesh
 import enclosure as e
 import workshop as w
-import kestrel_optics
+import optics
 
 colors=('ae1018','4b161a','ff8b32')
 EYE=(.844,.052)   # height and longitudinal station, metres
@@ -68,7 +68,7 @@ def build():
     # The steering pivot is a separate animated node, relative to the eye.
     with w.steering((0,PIVOT[1]-EYE[1],PIVOT[2]-EYE[0])):
         yoke()
-    kestrel_optics.bake(bubble)
+    optics.bake(bubble)
 
 
 def cell(hull):

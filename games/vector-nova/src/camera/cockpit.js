@@ -10,14 +10,21 @@ export function nextDrivingCamera(mode) {
 // world-up vector cannot describe banked surfaces, inverted tubes or flight.
 const seats = {
   kestrel: [0, 0.844, 0.052],
-  bastion: [0, 0.758, 0.049],
+  bastion: [0, 0.766, 0.049],
   shrike: [0, 0.743, 0.079],
   needle: [0, 0.866, 0.11],
 };
 
+const pitches = {
+  kestrel: -0.171,
+  shrike: -0.143,
+  bastion: -0.039,
+  needle: -0.163,
+};
+
 // Both the world lens and the near-field cabin look along the same axis.
 export function pilotPitch(id) {
-  return id === 'kestrel' ? -0.171 : -0.056;
+  return pitches[id];
 }
 
 export function createPilotView(camera) {

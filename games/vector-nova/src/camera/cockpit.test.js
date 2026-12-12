@@ -35,7 +35,12 @@ test('each pilot sits inside its canopy and rolls with the interpolated ship', (
     );
     eyes.add(eye.y.toFixed(3));
     // Check the downward sightline in ship space even when the track is inverted.
-    const pitch = shipId === 'kestrel' ? -0.171 : -0.056;
+    const pitch = {
+      kestrel: -0.171,
+      shrike: -0.143,
+      bastion: -0.039,
+      needle: -0.163,
+    }[shipId];
     const axis = new Vector3(
       0,
       Math.sin(pitch),

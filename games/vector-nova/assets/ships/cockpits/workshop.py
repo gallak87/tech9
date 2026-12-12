@@ -1,34 +1,6 @@
 from parts import *
 
 
-# The bucket, restraints, inner wall and keel form one common safety cell.
-def safety_cell():
-    tub=[(-1,1),(-.89,1),(-.79,.09),(-.64,-.77),(-.48,-.88),(.48,-.88),(.64,-.77),(.79,.09),(.89,1),(1,1),(.84,-.44),(.708,-.92),(.55,-1),(-.55,-1),(-.708,-.92),(-.84,-.44)]
-    shell('Monocoque lower tub','Carbon',[
-        (0,-.48,-.408,.312,.398),(0,-.35,-.413,.392,.39),(0,.06,-.499,.466,.356),
-        (0,.432,-.496,.475,.343),(0,.712,-.51,.432,.335),(0,.958,-.532,.324,.317)],tub)
-    block('Forward bulkhead','Graphite',(0,.908,-.511),(.682,.098,.629),.032,.082)
-    block('Harness bulkhead','Graphite',(0,-.412,-.447),(.514,.115,.642),.033,.086)
-    block('Shell seat bolsters','Carbon',(0,-.288,-.37),(.455,.094,.676),.034,.078)
-    block('Head restraint','Rubber',(0,-.216,-.061),(.242,.116,.184),.034,.036)
-    block('Rear comfort insert','Rubber',(0,-.2,-.373),(.358,.125,.456),.041,.069)
-    block('Bucket squab','Rubber',(0,.005,-.636),(.422,.528,.126),.043,.04)
-    block('Lap buckle','Steel',(0,-.024,-.548),(.093,.078,.062),.011,.012)
-    key(0,-.063,-.549,.019)
-    for s in [-1,1]:
-        tube('Back support','Carbon',[(s*.144,-.283,-.064),(s*.202,-.193,-.153),(s*.224,-.179,-.407),(s*.249,.014,-.584),(s*.241,.238,-.65)],.052)
-        tube('Five point restraint','Lacquer',[(s*.133,-.273,-.14),(s*.132,-.132,-.159),(s*.123,-.106,-.331),(s*.074,-.039,-.51),(s*.026,-.025,-.548)],.028,3,8,.205)
-        block('Belt cam','Steel',(s*.125,-.112,-.271),(.075,.027,.054),.005)
-        tube('Cable conduit','Steel',[(s*.304,-.202,-.441),(s*.321,.284,-.453),(s*.261,.701,-.536),(s*.152,.851,-.712)],.021)
-        block('Foot rest','Graphite',(s*.132,.799,-.693),(.115,.116,.212),.018,.022)
-        for i in range(5):
-            block('Pedal pad','Rubber',(s*.132,.739,-.751+.031*i),(.095,.017,.02),.003)
-        block('Keel bracket','Graphite',(s*.243,.349,-.768),(.096,.135,.104),.013,.016)
-        block('Stiffener shoe','Steel',(s*.247,.35,-.721),(.076,.091,.025),.006,.009)
-        tube('Clamp','Graphite',[(s*.317,.523,-.478),(s*.324,.563,-.416)],.032)
-        tube('Cowl stiffener','Steel',[(s*.248,.342,-.784),(s*.328,.576,-.405),(s*.279,.723,-.256)],.022)
-
-
 def column(pivot):
     x,y,z=pivot
     with local(pivot,(-.68,0,0)):
@@ -36,6 +8,43 @@ def column(pivot):
         for j in range(3):
             cap('Column lock','Steel',0,.046+j*.024,0,.046,.008,32)
     block('Wheel support','Carbon',(x,.716,z-.235),(.184,.266,.225),.022,.037)
+
+
+def footwell(height,front,width):
+    """Fit the pedals, driver bulkhead and inner floor under the steering shaft."""
+    z=-height
+    shell('Heel pan','Carbon',[(0,y,z+.053,width*k,.056) for y,k in
+          [(.201,.86),(.548,1),(.81,.94),(front,.81)]],
+          [(-1,.89),(-.9,.96),(-.89,.31),(.89,.31),(.9,.96),(1,.89),(.94,-1),(-.94,-1)])
+    block('Front bulkhead','Graphite',(0,front,z+.219),(width*1.66,.066,.332),.022,.033)
+    for s in (-1,1):
+        with local((s*width*.39,front-.119,z+.153),(-.37,0,0)):
+            block('Pedal shoe','Steel',(0,0,0),(.089,.018,.128),.005,.012)
+            for i in range(-2,3):
+                block('Pedal tread','Rubber',(0,-.01,i*.021),(.075,.005,.01),.001)
+            block('Actuator','Graphite',(0,.061,0),(.043,.107,.049),.003)
+
+
+def plate(text,origin,angles,scale=1):
+    """Laser-cut type on a brushed insert, following the hull race numbers."""
+    import runpy
+    font=runpy.run_path(str(ROOT/'assets/ships/kestrel/finish.py'))['GLYPHS']
+    font.update(B='00063645433303033342413000',D='00062645412000')
+    font.update({'8':'13040516364544331302011030414233','9':'133344453616050413/343120'})
+    width=len(text)*.0086+.031
+    with local(origin,angles,scale):
+        block('Serial recess','Seal',(0,.004,0),(width+.005,.012,.027),.002,.005)
+        block('Identification','Alloy',(0,-.002,0),(width,.004,.022),.001,.004)
+        for s in [-1,1]:
+            screw(s*(width*.5-.008),-.004,0,.003)
+        for i,c in enumerate(text):
+            for line in font[c].split('/'):
+                strokes=[V(((i-(len(text)-1)*.5)*.0086+(int(x)-2)*.00142,-.0042,(int(h)-3)*.00169))
+                         for x,h in zip(line[::2],line[1::2])]
+                for p,q in zip(strokes,strokes[1:]):
+                    a=(q-p).normalized()*.00081
+                    b=V((a.z,0,-a.x))
+                    mesh('Etching','Seal',[p-a-b,p-a+b,q+a+b,q+a-b],[(0,1,2,3)])
 
 
 def texture(name):
@@ -73,7 +82,7 @@ def texture(name):
     mat.node_tree.links.new(tex.outputs[0],bs.inputs['Base Color'])
 
 
-def projection(geom,key,name):
+def projection(geom,key):
     uv=geom.uv_layers.active or geom.uv_layers.new(name='UVMap')
     n=len(geom.loops)
     points=np.empty((len(geom.vertices),3),dtype=np.float32)
@@ -88,11 +97,6 @@ def projection(geom,key,name):
     axes=np.repeat(np.argmax(np.abs(normals),axis=1),counts)
     u=np.where(axes==0,p[:,1],p[:,0])
     v=np.where(axes==2,p[:,1],p[:,2])
-    if key=='Bronze':
-        if name.startswith('A post'):
-            u,v=p[:,2],np.where(axes==0,p[:,1],p[:,0])
-        elif name.startswith('Traverse'):
-            u,v=p[:,1],np.where(axes==0,p[:,2],p[:,0])
     uv.data.foreach_set('uv',np.stack((u,v),axis=1).ravel()/dict(Carbon=.035,Rubber=.043,Alloy=.079,Bronze=.054,Steel=.058)[key])
 
 
@@ -100,9 +104,8 @@ def export(ship,study):
     from mathutils.bvhtree import BVHTree
     import time
     start=time.time()
-    textured=['Carbon','Rubber','Alloy']
-    if ship=='kestrel':
-        textured.append('Steel')
+    textured=['Carbon','Rubber','Alloy','Steel']
+    prefix='Kestrel_' if ship=='kestrel' else ship+'_'
     if any(part.active_material.name=='Bronze' for part in pieces):
         textured.append('Bronze')
     for name in textured:
@@ -113,7 +116,7 @@ def export(ship,study):
         for obj in pieces:
             key=obj.active_material.name
             if key in textured:
-                projection(obj.data,key,obj.name)
+                projection(obj.data,key)
         bpy.context.preferences.filepaths.save_version=0
         bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'assets/ships'/ship/'cockpit.blend'),compress=True)
     # Keep the exterior UVs and contact colours. Only the material slots
@@ -122,7 +125,7 @@ def export(ship,study):
     hull_slots={}
     for part in pieces:
         source=part.active_material
-        if source.name.startswith('Kestrel_'):
+        if source.name.startswith(prefix):
             name=source.name
             source.name='Source '+name
             slot=bpy.data.materials.new(name)
@@ -140,7 +143,7 @@ def export(ship,study):
         part.data=g
         key=g.materials[0].name
         if key in textured:
-            projection(g,key,part.name)
+            projection(g,key)
         groups.setdefault((part.parent,key),[]).append(part)
     batches=[]
     bpy.ops.object.select_all(action='DESELECT')
@@ -173,7 +176,7 @@ def export(ship,study):
     for obj in batches:
         g=obj.data
         mat=obj.active_material
-        if mat.name.startswith('Kestrel_') or mat.name in ['Display','Glass','LED','Cold','PilotLight']:
+        if mat.name.startswith(prefix) or mat.name in ['Display','Glass','LED','Cold','PilotLight']:
             continue
         layer=g.color_attributes.new(name='Contact',type='BYTE_COLOR',domain='POINT')
         g.color_attributes.active_color=layer

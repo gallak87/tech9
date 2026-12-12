@@ -1,11 +1,12 @@
 # VECTOR//NOVA roadmap
 
-Current direction updated on **2026-11-13**. Remaining work covers release integration, specific device faults, code maintenance and presentation. Completed art and critic campaigns remain closed.
+Current direction updated on **2026-12-11**. Remaining work covers release integration, specific device faults, code maintenance and presentation. Completed art and critic campaigns remain closed.
 
 ## Current baseline
 
 - Track Workshop supports direct 3D editing, seeded circuits and downhill courses up to 20 km, jumps, scenery presets, pickups and test drives. Saved tracks are playable in Quick Race, Practice and Time Trial. Time Trial keeps course-specific personal records.
 
+- All four player ships have 3D cockpits with live telemetry. C or a right-stick click cycles the driving cameras.
 - Main has seventeen racing courses, four original championships plus the unlockable Encore Cup, four playable ships and a ten-racer field. Quick Race, Practice, continuous circuit Time Trials, sprint trials, saved bests and personal ghosts are implemented. Course details and shared rules live in [architecture](ARCHITECTURE.md) and the [level API](docs/LEVEL_API.md).
 - The career collection has **37 unlocks: 28 rewards plus nine mode-course unlocks**. Six enhancement tracks, six equipped abilities, Quad Core, the live Garage, physical combat/contact and demo-to-full save transfer are implemented. Completing the collection opens the original Oriel, Ravel and Nomad Procession courses, Encore Cup and the Shatterline completion cinematic. Browser developer modes require `showcase=1` to preview that cinematic. The manual title screen, three named career slots, top-level navigation and shared audio controls are described in [entry and careers](docs/intro-and-profiles.md).
 - Eight songs, local music/SFX generation, browser publishing and offline Electron demo/full packages exist. Startup selects Blue Hour and honors the saved startup-pause preference. See [audio](docs/audio/README.md), [desktop builds](docs/steam/desktop.md) and the [release checklist](docs/steam/release.md).
@@ -23,6 +24,7 @@ Current direction updated on **2026-11-13**. Remaining work covers release integ
 
 ### Controller ergonomics
 
+- [ ] Rework the racing controller button layout across presets. Keep steering, boost, airbrakes, equipment and camera switching reachable during cornering. Test simultaneous inputs on a physical controller and update the in-game prompts and control guide to match.
 - [ ] Compare D-pad left/right with the bumpers for equipment slots 3–4. Reaching for the D-pad can take the left thumb off the steering stick mid-corner. The Standard Gamepad layout includes both bumpers, and the Shoulders preset already uses them for airbrake and boost. Test both layouts through Steam Input on representative controllers and check whether bumper use conflicts with braking or boosting before choosing a layout. [Standard Gamepad mapping](https://www.w3.org/TR/gamepad/#remapping)
 
 ### Worlds, effects and presentation
@@ -53,10 +55,11 @@ See the [track editor roadmap](track-editor-roadmap.md) for mixed biomes, cross-
 
 ### Optional systems and content
 
+Story, open-world and manual-aiming directions remain separate proposals.
+
 - [ ] Consider briefings and a dedicated podium presentation, or a field larger than ten racers after measuring performance and independent finishes.
 - [ ] Consider badges, cosmetics, titles, difficulty milestones and build/loadout codes. Further offensive devices, side attacks, destructive ship damage, online systems, procedural campaign tracks and a consumable economy each need separate scope.
 - [ ] Consider bronze/silver/gold mastery targets and clearer sector improvement. Prototype perceived speed through camera/FOV, nearby geometry, audio and frame pacing before propulsion changes; preserve approved handling and 0.3 assistance outside an assigned experiment.
-- [ ] Optionally prove a forward/cockpit view with real-state instruments on one ship, checking banks, inversions, flight, clipping and motion comfort before interiors. Story, open-world and manual-aiming directions remain separate proposals.
 - [ ] Revisit the Umbra gravity-lens arrow that can imply steering toward the pull when the player must counter-steer.
 
 ### Audio, authoring and tools

@@ -1,4 +1,4 @@
-"""Trace a single soft reflection of the real Kestrel cabin in its canopy."""
+"""Trace a single soft reflection of the actual cabin in its canopy."""
 import bpy
 import numpy as np
 from mathutils import Vector
@@ -6,7 +6,7 @@ from mathutils.bvhtree import BVHTree
 from parts import pieces,paint
 
 
-def bake(bubble):
+def bake(bubble, trim=None):
     # The eye at rest is the origin. Exclude moving controls and animated
     # instruments so their reflections never disagree with the race.
     bpy.context.view_layer.update()
@@ -17,12 +17,15 @@ def bake(bubble):
     hues={'Lacquer':(.93,.036,.016),'Alloy':(.41,.44,.49),
           'Steel':(.124,.137,.165),'PilotLight':(1.,.38,.055),
           'Kestrel_MachinedLip':(.39,.42,.47),'Kestrel_CeramicService':(.21,.23,.26)}
+    if trim is not None:
+        hues['Lacquer']=trim
+        hues['PilotLight']=tuple(paint['PilotLight'].diffuse_color[:3])
     for part in pieces:
         key=part.active_material.name
         if part.parent or key in {'Glass','LED','Display'}:
             continue
         # Only include geometry inside the pilot cell.
-        if key.startswith('Kestrel_') and key not in hues:
+        if '_' in key and key not in hues:
             continue
         obj=part.evaluated_get(dg)
         g=obj.data

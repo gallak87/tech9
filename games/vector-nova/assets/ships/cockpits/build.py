@@ -16,7 +16,5 @@ opts=args.parse_args(sys.argv[sys.argv.index('--')+1:])
 bpy.ops.wm.read_factory_settings(use_empty=True)
 model=import_module(opts.ship)
 w.palette(*model.colors)
-if opts.ship != 'kestrel':
-    w.safety_cell()
 model.build()
 w.export(opts.ship,opts.study)

@@ -1,25 +1,16 @@
 """Generate the pilot-side glazing directly from the shipbuilder's canopy mesh."""
 from parts import *
 import runpy
-import bmesh
+import bpy
 
 
 class Hood:
     """Use the exterior's vertices from tip to tail. Change axes at the eye."""
-    def __init__(self,ship,eye,panels=None):
+    def __init__(self,ship,eye):
         self.eye=eye
         self.tool=runpy.run_path(str(ROOT/'assets/ships'/ship/'airframe.py'))
         # The hull generators all pass an ordered grid into their mesh factory.
         def read(name,vertices,faces,finish,*args,**kw):
-            if panels and name in panels:
-                plate=mesh(name,panels[name],[self.relative(v) for v in vertices],faces,
-                           smooth=kw.get('smooth',args[1] if len(args)>1 else True))
-                # The hull builder mirrors faces before it orients their normals.
-                bm=bmesh.new()
-                bm.from_mesh(plate.data)
-                bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces))
-                bm.to_mesh(plate.data)
-                bm.free()
             if finish!='glass':
                 return
             width=faces[0][-1]
@@ -28,7 +19,6 @@ class Hood:
         self.tool['build_airframe'](read)
         rows=self.rows
         assert len(rows)>10 and all(len(row)==len(rows[0]) for row in rows)
-        self.sections=[row[0].y for row in rows]
         glass=loft('Bonded bubble','Glass',rows,closed=False,reverse=True)
         self.glass=glass.data
 
@@ -36,54 +26,40 @@ class Hood:
         x,h,z=p
         return V((x,z-self.eye[1],h-self.eye[0]))
 
-    def point(self,u,d):
-        """u goes from the left sill (-1) over the roof to the right sill (+1)."""
-        zs=self.sections
-        d=max(zs[-1],min(zs[0],d))
-        j=next(k for k in range(len(zs)-1) if zs[k+1]<=d)
-        t=(d-zs[j])/(zs[j+1]-zs[j])
-        x=(u+1)*.5*(len(self.rows[0])-1)
-        i=min(int(x),len(self.rows[0])-2)
-        def sample(row):
-            return row[i].lerp(row[i+1],x-i)
-        return sample(self.rows[j]).lerp(sample(self.rows[j+1]),t)
+    def install(self,ship,names):
+        """Place the exterior master around the neutral eye. Preserve its UVs,
+        winding, modifiers and baked contact colours. No duplicate glass."""
+        self.glass.uv_layers.new(name='UVMap')
+        with bpy.data.libraries.load(str(ROOT/'assets/ships'/ship/(ship+'.blend'))) as (src,dst):
+            missing=names.difference(src.objects)
+            if missing:
+                raise ValueError(f'{ship} hull components missing: {missing}')
+            dst.objects=[name for name in src.objects if name.split('.')[0] in names]
+        collection=bpy.data.collections.new('Airframe | '+ship.title())
+        bpy.context.scene.collection.children.link(collection)
+        placement=Matrix.Diagonal((-1,-1,1,1))
+        placement.translation=(0,-self.eye[1],-self.eye[0])
+        for obj in dst.objects:
+            if max(-p[1] for p in obj.bound_box)<-.54:
+                continue
+            collection.objects.link(obj)
+            obj.matrix_world=placement @ obj.matrix_world
+            pieces.append(obj)
 
-    def seal(self,rail='Alloy',skirt=1):
-        """Bond the uninterrupted glass to the perimeter of the hull."""
-        # Map width and length of the bubble for a smooth solar coating.
-        uv=self.glass.uv_layers.new(name='UVMap')
-        for loop in self.glass.loops:
-            j,i=divmod(loop.vertex_index,len(self.rows[0]))
-            uv.data[loop.index].uv=(i/(len(self.rows[0])-1),j/(len(self.rows)-1))
-        # The rubber bed continues around the entire side glass. The formed
-        # skirt carries the exposed edge into the monocoque below the console.
-        for s in (-1,1):
-            edge=[row[0 if s<0 else -1] for row in self.rows]
-            tube('Bonding flange','Seal',edge,.009,1,8)
-            tube('Sill bead',rail,[p+V((-s*.009,0,-.004)) for p in edge],.005,1,8)
-            rings=[[(p.x+s*dx*k,p.y,p.z+dh*k*skirt) for dx,dh in
-                    [(-.018,-.154),(-.017,-.012),(-.009,0),(.009,.002),(.038,-.012),(.047,-.166)]]
-                   for p in edge for k in [max(.16,min(1,(1.07-p.y)*3.25))]]
-            loft('Glazing seat','Carbon',rings,reverse=s>0)
+    def lining(self,trim):
+        """Continuous rubber seat under the glass and a turned inner flange.
+        Follow the ship's own belt line as it converges toward the toe."""
+        for side in [-1,1]:
+            edge=[row[0 if side<0 else -1] for row in self.rows]
+            tube('Glass bedding','Seal',edge,.006,1,8)
+            def roll(name,finish,profile):
+                loft(name,finish,[[p+V((side*x*k,0,z)) for x,z in profile]
+                     for p in edge for k in [min(1,abs(p.x)*4)]],reverse=side<0)
+            roll('Inner sill','Carbon',[(.015,-.009),(-.006,-.001),(-.026,-.005),
+                 (-.034,-.017),(-.036,-.109),(-.043,-.284),(.022,-.282)])
+            roll('Edge return',trim,[(-.009,-.002),(-.017,0),(-.025,-.002),
+                 (-.032,-.008),(-.031,-.015),(-.012,-.01)])
+            roll('Rolled fillet','Alloy',[(-.029,-.005),(-.031,-.005),
+                 (-.034,-.009),(-.033,-.013),(-.028,-.012)])
         for row in (self.rows[0],self.rows[-1]):
-            tube('End seal','Seal',row,.012,1,8)
-
-
-def scuttle(front,depth=.013):
-    edge=[V((.375*t,.792-.296*t*t,-.234+.055*t*t)) for t in np.linspace(-1,1,35)]
-
-    rings=[]
-    curve=[(-x,y,z) for x,y,z in front[:0:-1]]+front
-    profile=np.array(curve)
-    for j,p in enumerate(edge):
-        x=p.x*front[-1][0]/edge[-1].x
-        q=V((x,*[np.interp(x,profile[:,0],profile[:,k]) for k in (1,2)]))
-        v=p-q
-        v.y=max(v.y,.016)
-        rings.append([q+v*t+V((0,dy,h)) for t,dy,h in [
-            (0,0,-depth),(0,-.002,-.008),(.009,-.004,-.005),(.064,0,.001),
-            (.236,0,.004),(.667,0,.003),(.926,0,.002),(1,.003,-.003),
-            (1,.011,-depth),(.72,0,-depth)]])
-    loft('Continuous coaming','Carbon',rings,reverse=True)
-    tube('Cowl piping','Seal',[row[2] for row in rings],.0038,1,8)
-    return rings
+            tube('End seal','Seal',row,.009,1,8)

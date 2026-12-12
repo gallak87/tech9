@@ -106,11 +106,12 @@ function checkGlassAlignment(hull, model, seat) {
 
 function wingSamples(model, material, seat) {
   const samples = [];
+  const painted = material.endsWith('_Ceramic');
   model.updateMatrixWorld();
   model.traverse((mesh) => {
     if (!mesh.isMesh || mesh.material.name !== material) return;
     const { position, uv } = mesh.geometry.attributes;
-    if (material === 'Kestrel_Ceramic') assert.ok(uv, 'missing livery UVs');
+    if (painted) assert.ok(uv, 'missing livery UVs');
     for (let i = 0; i < position.count; ++i) {
       const point = new Vector3()
         .fromBufferAttribute(position, i)
@@ -118,10 +119,7 @@ function wingSamples(model, material, seat) {
       if (seat) hullPoint(point, seat);
       samples.push({
         point,
-        paint:
-          material === 'Kestrel_Ceramic'
-            ? new Vector2().fromBufferAttribute(uv, i)
-            : null,
+        paint: painted ? new Vector2().fromBufferAttribute(uv, i) : null,
       });
     }
   });
@@ -152,46 +150,64 @@ function checkSamples(expected, actual, label) {
   }
 }
 
-function checkKestrelWings(hull, model, seat) {
-  const paint = 'Kestrel_Ceramic';
+// Material and forward station of the existing prow fittings in hull metres.
+// Each fitting reaches the leading extremity of the corresponding airframe.
+const prows = {
+  kestrel: { finish: 'Titanium', start: 3.6 },
+  shrike: { finish: 'metal', start: 3.14 },
+  // Between the 3.298 m return and 3.300 m bezel, clear of float rounding.
+  bastion: { finish: 'darkmetal', start: 3.299 },
+  needle: { finish: 'machined', start: 3.33 },
+};
+
+function checkForebody(id, prefix, hull, model, seat) {
+  const paint = prefix + 'Ceramic';
   const outside = wingSamples(hull, paint);
   const inside = wingSamples(model, paint, seat);
+  assert.ok(inside.length && outside.length, 'missing ' + paint);
   // The cockpit omits the tail. Every painted vertex it does carry, including
   // the root panels, must reproduce the exterior's position and atlas address.
-  checkSamples(inside, outside, 'Kestrel paint');
+  checkSamples(inside, outside, paint + ' paint');
   checkSamples(
     outside.filter(({ point }) => point.z > 0.6),
     inside,
-    'Kestrel forward wing',
+    id + ' forward wing',
   );
-  const tips = wingSamples(hull, 'Kestrel_Titanium').filter(
-    ({ point }) => point.z > 3.6,
+  const { finish, start } = prows[id];
+  const tips = wingSamples(hull, prefix + finish).filter(
+    ({ point }) => point.z > start,
   );
-  const shoes = wingSamples(model, 'Kestrel_Titanium', seat).filter(
-    ({ point }) => point.z > 3.6,
+  const shoes = wingSamples(model, prefix + finish, seat).filter(
+    ({ point }) => point.z > start,
   );
+  const frontZ = new Box3().setFromObject(hull, true).max.z;
   for (const side of [-1, 1]) {
     assert.ok(
-      inside.some(
-        ({ point }) =>
-          point.x * side > 0.45 && point.x * side < 0.75 && point.z < 0.2,
-      ),
-      'missing wing root ' + side,
+      inside.some(({ point }) => {
+        const x = point.x * side;
+        if (id === 'kestrel') return x > 0.45 && x < 0.75 && point.z < 0.2;
+        if (id === 'shrike') return x > 2.1 && point.z > 1;
+        if (id === 'bastion') return x > 1 && point.z > 3.2;
+        return x > 0 && x < 0.08 && point.z > 3.3;
+      }),
+      'missing ' + id + ' outer panel or prow ' + side,
     );
     assert.ok(
-      tips.some(({ point }) => point.x * side > 0 && point.z > 3.69),
+      tips.some(
+        ({ point }) => point.x * side > 0 && point.z >= frontZ - 0.0001,
+      ),
       'missing exterior tip ' + side,
     );
   }
-  checkSamples(tips, shoes, 'Kestrel titanium tips');
-  checkSamples(shoes, tips, 'Kestrel titanium tips');
+  checkSamples(tips, shoes, id + ' tips');
+  checkSamples(shoes, tips, id + ' tips');
 }
 
 function checkReadout(model, screen, eye, steer) {
   const { position, uv } = screen.geometry.attributes;
   const ray = new Raycaster();
   eye.updateMatrixWorld();
-  for (const u of [0.2, 0.5, 0.8]) {
+  for (const u of [0.1, 0.2, 0.5, 0.8, 0.9]) {
     for (const v of [0.24, 0.5, 0.76]) {
       // Interpolate the four UV corners on the tilted display.
       const point = new Vector3();
@@ -334,7 +350,7 @@ for (const spec of SHIPS) {
     const reflection = new Texture();
     reflection.addEventListener('dispose', () => assert.fail('borrowed probe'));
     const original = resources(model);
-    const kestrel = spec.id === 'kestrel';
+    const prefix = spec.id === 'kestrel' ? 'Kestrel_' : spec.id + '_';
     const borrowedDisposals = [];
     const owned = new Set();
     const track = (resource) => {
@@ -345,28 +361,28 @@ for (const spec of SHIPS) {
     };
     // The imported placeholder materials may be released at binding time.
     for (const resource of original) track(resource);
-    if (kestrel) {
-      for (const resource of borrowed)
-        resource.addEventListener('dispose', () =>
-          borrowedDisposals.push(resource.name),
-        );
-    }
+    for (const resource of borrowed)
+      resource.addEventListener('dispose', () =>
+        borrowedDisposals.push(resource.name),
+      );
     const cabin = createCockpit(spec, reflection, model);
     cabin.fitHull(hull);
     for (const resource of resources(model)) {
-      if (
-        kestrel &&
-        resource.isMaterial &&
-        resource.name.startsWith('Kestrel_')
-      ) {
+      if (resource.isMaterial && resource.name.startsWith(prefix)) {
         const source = [...borrowed].find(
           (m) => m.isMaterial && m.name === resource.name,
         );
-        assert.ok(source);
+        assert.ok(source, 'missing hull finish ' + resource.name);
         assert.notEqual(source, resource);
+        if (resource.name === prefix + 'Ceramic')
+          assert.ok(resource.map?.isTexture, 'missing hull livery map');
         for (const property of Object.keys(source))
           if (source[property]?.isTexture)
-            assert.equal(source[property], resource[property], property);
+            assert.equal(
+              resource[property],
+              source[property],
+              resource.name + '.' + property,
+            );
       }
       if (!borrowed.has(resource) && !owned.has(resource)) track(resource);
     }
@@ -374,6 +390,8 @@ for (const spec of SHIPS) {
       (resource) => resource.isMaterial && resource.name === 'Glass',
     );
     assert.ok(glass.transparent && glass.opacity <= 0.05 && !glass.depthWrite);
+    assert.ok(glass.emissiveMap?.isTexture, 'missing canopy reflection map');
+    assert.ok(owned.has(glass.emissiveMap), 'cockpit owns its reflection map');
     assert.equal(cabin.scene.environment, reflection);
     const yoke = model.getObjectByName('Yoke');
     const screen = model.getObjectByName('DashScreen');
@@ -451,7 +469,7 @@ for (const spec of SHIPS) {
     const pilotView = createPilotView(camera);
     pilotView(subject, state);
     checkGlassAlignment(hull, model, camera.position);
-    if (kestrel) checkKestrelWings(hull, model, camera.position);
+    checkForebody(spec.id, prefix, hull, model, camera.position);
     checkForwardClearance(model);
     for (const aspect of [16 / 9, 21 / 9]) {
       camera.aspect = aspect;
@@ -460,7 +478,7 @@ for (const spec of SHIPS) {
         state.speed = steer ? 100 : 0;
         pilotView(subject, state);
         cabin.render(renderer, frame, sun);
-        if (aspect === 16 / 9) checkReadout(model, screen, eye, steer);
+        checkReadout(model, screen, eye, steer);
         checkEnclosure(model, eye, steer);
       }
     }
@@ -479,4 +497,23 @@ test('rejects an incomplete cockpit and releases its model', () => {
   });
   assert.throws(() => createCockpit(SHIPS[0], null, model), /missing/);
   assert.ok(disposed);
+});
+
+test('rejects a substitute or obsolete cockpit instead of drawing unpainted panels', async () => {
+  const spec = SHIPS.find(({ id }) => id === 'shrike');
+  const other = await readModel('needle', 'cockpit');
+  assert.throws(
+    () => createCockpit(spec, null, other),
+    /missing its glass or painted airframe/,
+  );
+  const model = await readModel(spec.id, 'cockpit');
+  const glass = [...resourcesFor(model).materials].find(
+    (material) => material.name === 'Glass',
+  );
+  glass.emissiveMap.dispose();
+  glass.emissiveMap = null;
+  assert.throws(
+    () => createCockpit(spec, null, model),
+    /Missing cockpit reflection/,
+  );
 });

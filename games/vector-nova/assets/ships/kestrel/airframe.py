@@ -205,37 +205,46 @@ def wings(sign, side):
         a,b = .322+u*.365, .013+.974*v
         return skin(a,lerp(cut(3,a),cut(4,a),b),dy)
 
+    # A rolled lip wraps around the rounded corners and beds in the opening.
+    # Dent the outer flange into the skin so the shadow sits below the deck.
     def bezel(name, mat, rows):
         loops = []
         for a,b,h in rows:
-            loop = [(.052+a,b),(.948-a,b),(1-a,b+.024),(1-a,.50),
-                    (1-a,.976-b),(.948-a,1-b),(.052+a,1-b),
-                    (a,.976-b),(a,.50),(a,.024+b)]
+            corner = [(.121+a,b),(.041+a,.009+b),(a,.034+b)]
+            loop = corner + [(a,.5)] + [(u,1-v) for u,v in reversed(corner)]
+            loop += [(1-u,v) for u,v in reversed(loop)]
             loops.append([duct(u,v,h) for u,v in loop])
-        loft(name+' '+side,mat,loops,closed=True,smooth=False)
-    bezel('Inlet landing','darkmetal',[(-.055,-.023,-.039),(-.049,-.022,-.010),
-                                        (-.016,-.012,.002),(.028,.003,.003),
-                                        (.051,.008,-.009),(.069,.011,-.112)])
-    bezel('Inlet reveal','machined',[(.02,.002,.004),(.042,.007,.001),
-                                     (.056,.009,-.013),(.042,.009,-.013)])
-    bezel('Intake shroud','vent',[(.056,.007,-.015),(.089,.020,-.038),
-                                 (.123,.039,-.142),(.04,.002,-.16)])
+        loft(name+' '+side,mat,loops,closed=True)
+    bezel('Ceramic bellmouth','pearl',[
+        (-.060,-.022,-.028),(-.049,-.018,-.005),(-.033,-.011,.007),
+        (.001,.001,.015),(.043,.014,.016),(.072,.024,.006),
+        (.088,.029,-.015),(.083,.030,-.026),(.032,.004,-.043)])
+    bezel('Inlet reveal','darkmetal',[(.066,.022,-.025),(.092,.03,-.012),
+                                      (.105,.034,-.021),(.094,.03,-.041)])
+    bezel('Intake shroud','carbon',[(.084,.030,-.025),(.124,.046,-.053),
+                                     (.168,.061,-.143),(.045,.004,-.148)])
     extrude('Inlet radiator '+side,'vent',
             [duct(u,v,-.134) for u,v in [(0,0),(1,0),(1,1),(0,1)]],(0,-.032,0))
-    for i in range(9):
-        t = .074+i*.105
-        strips = []
-        for u in (.062,.129,.47,.86,.94):
-            j = t-.012*sin(pi*u)
-            strips.append([duct(u,j+v,h+.008*sin(pi*u)) for v,h in
-                           [(-.025,-.045),(-.021,-.035),(.006,-.032),(.026,-.038),
-                            (.069,-.076),(.086,-.105),(.08,-.110),(.017,-.052)]])
-        loft('Cambered intake blade '+side,'edge',strips)
-        strut('Inlet blade edge','darkmetal',duct(.099,t-.023,-.034),
-              duct(.904,t-.023,-.034),.007,.006)
-    for u in [.29,.50,.71]:
-        strut('Radiator rib','carbon',duct(u,.013,-.099),
-              duct(u,.98,-.108),.012,.036)
+    for i in range(7):
+        t = .111+i*.121
+        # Sweep the strike strip and the blade over the same crown. Each
+        # rolled leading edge ends inside the curved throat.
+        vane, leading = [], []
+        for u in (.077,.235,.50,.765,.923):
+            camber = sin(pi*u)
+            j = t-.039*camber
+            def section(path):
+                return [duct(u,j+v,h+.019*camber) for v,h in path]
+            vane.append(section([(-.021,-.072),(-.018,-.058),(-.004,-.048),
+                                 (.023,-.047),(.066,-.082),(.097,-.132),
+                                 (.09,-.137),(.005,-.072)]))
+            leading.append(section([(-.018,-.056),(-.006,-.046),
+                                    (.007,-.045),(.009,-.051),(-.012,-.059)]))
+        loft('Cambered intake blade '+side,'edge',vane)
+        loft('Inlet strike strip '+side,'darkmetal',leading)
+    for u in [.285,.50,.715]:
+        strut('Radiator rib','vent',duct(u,.029,-.118),
+              duct(u,.94,-.123),.014,.026)
 
     # Solid titanium shoes lap over the ends of the split prow. The leading
     # chamfer is carried around the bottom and seated onto the composite.
@@ -369,7 +378,7 @@ def body():
         for z,x,w,h in [(1.853,.326,.375,.27),(.993,.386,.574,.31),
                         (-.045,.389,.804,.34),(-.89,.383,1.058,.33),
                         (-1.627,.287,1.113,.356)]:
-            strut('Transom','carbon',(s*x,h,z),(s*w,h+.116,z-.135),.224,.171,.018)
+            strut('Transom','carbon',(s*x,h,z),(s*w,h+.116,z-.135),.224,.171)
         strut('Keel service rail','darkmetal',(s*.231,.089,1.372),
               (s*.327,.062,-1.581),.077,.062,.009)
     # Serrated diffuser between the drives. A central lamp sits in the
@@ -415,14 +424,29 @@ def body():
                 [(-.025,-.013),(-.014,.008),(.015,.009),(.026,-.004),(.02,-.038)]]
             for x,y,z in [(.222,.775,-1.381),(.207,.705,-1.686),(.172,.576,-2.036),
                           (.121,.472,-2.291)]])
-    for i in range(8):
-        z = -1.384-.083*i
-        h = .761-.0226*i
-        w = .191-.007*i
-        loft('Backbone radiator vane','darkmetal',
-             [[(s*w,h+dy,z+dz) for dy,dz in [(-.044,.032),(-.008,.026),
-               (.003,.009),(.003,-.005),(-.008,-.006),(-.049,.015)]]
-              for s in (-1,1)],.002)
+    # The spine slopes more steeply as it runs aft. The radiused
+    # end castings and folded vanes all reference that same slope.
+    radiator = [(-1.349,.183,.786),(-1.67,.166,.711),(-2.04,.132,.596)]
+    def bed(u,z,offset):
+        w,y = profile(radiator,z)
+        return (u*w,y+offset,z)
+    for side in [-1,1]:
+        loft('Radiator carrier','darkmetal',[
+            [bed(side*u,z,h) for u,h in [(.814,-.078),(.821,-.024),(.889,-.006),
+                 (.974,.003),(1.039,-.002),(1.01,-.048)]]
+            for z in (-1.348,-1.41,-1.64,-1.924,-2.045)])
+    for z,direction in [(-1.35,-1),(-2.042,1)]:
+        loft('Radiator sill','carbon',[
+            [bed(u,z+direction*t,h) for t,h in [(-.022,-.052),(-.017,-.012),
+              (.004,.002),(.028,-.011),(.043,-.069)]]
+            for u in (-1.004,-.71,.71,1.004)])
+    for i in range(6):
+        z = -1.423-.098*i
+        loft('Backbone radiator vane','darkmetal',[
+            [bed(u,z+dz-.016*(1-u*u),dy+.008*(1-u*u))
+             for dz,dy in [(.032,-.070),(.043,-.056),(.022,-.019),(.004,-.009),
+                           (-.012,-.009),(-.018,-.016),(-.016,-.024),(.014,-.067)]]
+            for u in (-.90,-.65,0,.65,.90)])
     strut('Rear marker','dimcyan',(-.136,.196,-3.018),(.136,.196,-3.018),.009,.014)
 
 
@@ -475,6 +499,18 @@ def cockpit():
                           (-.68,-.194),(.68,-.194),(.875,-.09),(.985,0),
                           (1.06,0),(1.13,-.046),(.822,-.223),(-.822,-.223)]])
     loft('Canopy structural seat','edge',sections)
+    # Anti-glare liner. Run the brow under the display, drop into the
+    # footwell, then kick up to a transverse bulkhead behind the headrest.
+    well = []
+    for z,floor,side in [(1.962,.438,.435),(1.69,.472,.459),(1.28,.517,.493),
+                         (.912,.548,.505),(.715,.519,.499),(.548,.435,.509),
+                         (.134,.427,.542),(-.296,.442,.560),(-.480,.579,.578),
+                         (-.643,.657,.598),(-.977,.641,.596)]:
+        w = profile(GLAZING,z)[0]
+        well.append([(u*w,h,z) for u,h in
+                     [(-1,side),(-.887,side-.008),(-.648,floor-.018),(0,floor),
+                      (.648,floor-.018),(.887,side-.008),(1,side),(1,.348),(-1,.348)]])
+    loft('Cockpit antiglare liner','vent',well)
     for s in [-1,1]:
         for name,mat,start,stop,shape in [
             ('Ceramic coaming','pearl2',1.884,-1.176,

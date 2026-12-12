@@ -5,9 +5,9 @@ This rebuild follows the approved split prow, swept planform, canted fins and tw
 ## Editable source
 
 - [kestrel.blend](kestrel.blend) contains individually editable components, bevel modifiers, mapped materials and a separate review studio. Keep [textures/](textures/) beside it.
-- [airframe.py](airframe.py) lofts the wing skins and open ducts, fits the intake blades and builds the cockpit under tinted glazing.
+- [airframe.py](airframe.py) lofts the wing skins and open ducts, fits the curved blades into rolled ceramic inlets and builds a lined cockpit under tinted glazing.
 - [drives.py](drives.py) builds the paired nacelles, overlapping titanium petals, machined lips, stators and recessed emitters.
-- [finish.py](finish.py) registers the vermilion graphics and original 07 stencil across removable panels on a 2048 px ceramic atlas. Graphite twill, steel and heat-tinted titanium use 512 px maps. The generator stores local contact shading in mesh corner colors and packs occlusion with roughness on export.
+- [finish.py](finish.py) registers the vermilion graphics and original 07 stencil across removable panels on a 2048 px ceramic atlas. Graphite twill, steel and heat-tinted titanium use 512 px maps. The emitter rings read a power ramp from a free corner of the ceramic atlas. The generator stores local contact shading in mesh corner colors and packs occlusion with roughness on export.
 - [build_kestrel.py](build_kestrel.py) assembles the source, saves it and joins export copies by material. The [manifest](asset-manifest.json) records bounds, anchors, budgets and export hashes. See [provenance](provenance.json) for reference images and authorship.
 
 ## Rebuild

@@ -23,7 +23,7 @@
     "rebuilt": "2026-12-11",
     "tool": "Blender 5.2.3 LTS, stock glTF 2.0 exporter and Khronos KTX-Software 4.4.2",
     "authorship": "New project-authored component geometry, cross sections, UVs and mapped surfaces. No imported meshes, photographic textures or fonts.",
-    "construction": "Crescent wing shells over composite carriers with rolled teal tips, recessed intake scoops, a compact prow, swept fins and paired drives.",
+    "construction": "Crescent wing shells over composite carriers with rolled teal tips, recessed wing slots, swept scoop lips with turning vanes, a compact prow, a framed heat exchanger, swept fins and paired drives.",
     "materials": "Pearl and service ceramic, registered livery, graphite twill, brushed alloy, heat-tinted titanium and a glazed cockpit. Per-corner contact shading complements the twenty color, roughness, tangent-normal and occlusion PNGs.",
     "runtimeTextures": "Fifteen mipmapped UASTC KTX2 images. Encoding settings, measurements and GLB hashes are in asset-manifest.json.",
     "direction": "Rebuild the original design from scratch to match the new Kestrel while keeping its approved shape and gameplay dimensions.",

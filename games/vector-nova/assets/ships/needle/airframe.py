@@ -87,7 +87,7 @@ def build_airframe(mesh):
         if n.y < 0:
             n.negate()
         b = n.cross(a)
-        loop = [a*cos(i*pi/4) + b*sin(i*pi/4) for i in range(8)]
+        loop = [a*cos(i*pi/3) + b*sin(i*pi/3) for i in range(6)]
         for mat, rings in [('edge', [(1,-.004), (1,.002), (.82,.003)]),
                            ('metal', [(.74,.001), (.74,.004), (.35,.004), (.3,.002)])]:
             loft('Recessed quarter turn', mat, [[p+n*h+d*radius*r for d in loop]
@@ -165,26 +165,30 @@ def build_airframe(mesh):
                 rings.append([intake(a,b,h) for a,b in border])
             loft(name, mat, rings, loop=True)
 
-        rim('Intake stepped bezel', 'darkmetal',
-            [(-.026,-.009,-.059), (-.019,-.004,-.005), (.012,.008,.003),
-             (.051,.022,.003), (.072,.027,-.009), (.084,.035,-.075)])
-        rim('Air trumpet', 'vent',
-            [(.067,.024,-.018), (.079,.032,-.028), (.121,.046,-.067),
-             (.141,.055,-.162), (.027,.014,-.166)])
+        rim('Intake bellmouth', 'pearl',
+            [(-.062,-.027,-.036),(-.041,-.016,-.005),(-.009,-.004,.011),
+             (.042,.015,.018),(.084,.027,.012),(.106,.039,-.003),
+             (.103,.039,-.035),(.011,.017,-.066)])
+        rim('Air trumpet', 'carbon',
+            [(.084,.026,-.021), (.107,.041,-.013), (.136,.048,-.026),
+             (.165,.071,-.129), (.027,.014,-.156)])
         floor = [(0,0), (1,0), (1,1), (0,1)]
         loft('Intake dark well', 'vent', [[intake(u,v,h) for u,v in floor]
-                                          for h in (-.15,-.179)])
-        for i in range(8):
-            v = .116 + i*.1085
-            rows = []
-            for u in [.086, .21, .53, .804, .916]:
-                rows.append([intake(u,v+dv-.028*sin(pi*u),h+.008*sin(pi*u))
-                             for dv,h in [(-.039,-.056), (-.034,-.044),
-                                          (-.021,-.033), (.014,-.031), (.051,-.055),
-                                          (.085,-.094), (.075,-.102), (.003,-.048)]])
+                                          for h in (-.131,-.157)])
+        for i in range(6):
+            v = .155 + i*.137
+            rows, lip = [],[]
+            for u in [.09,.274,.5,.726,.91]:
+                bow = sin(pi*u)
+                def blade(path):
+                    return [intake(u,v+dv-.055*bow,h+.017*bow) for dv,h in path]
+                rows.append(blade([(-.039,-.078),(-.033,-.055),(-.017,-.047),
+                                   (.011,-.043),(.041,-.052),(.089,-.121),
+                                   (.078,-.132),(.009,-.066)]))
+                lip.append(blade([(-.036,-.063),(-.029,-.051),(-.009,-.043),
+                                  (.014,-.041),(.005,-.051)]))
             loft('Intake curved vane', 'edge', rows)
-            line('Titanium vane nose', 'darkmetal', intake(.104,v-.032,-.039),
-                 intake(.90,v-.041,-.038), .009,.012)
+            loft('Intake vane nose', 'darkmetal', lip)
         for u,z in [(.65,1.501), (.31,.827), (.789,.096), (.156,-.566),
                     (.79,-.808), (.12,-1.23), (.77,-1.552)]:
             fastener(foil(u,z), foil(u+.01,z), foil(u,z+.01))
@@ -202,9 +206,13 @@ def build_airframe(mesh):
     loft('Prow wear cap', 'machined', nose[:5])
     loft('Thermal nose joint', 'darkmetal', nose[4:])
     bridge = []
-    for z in [3.36, 3.24, 2.70, 2.31, 2.04, 1.76, 1.628, 1.51, 1.245]:
+    for z in [3.36, 3.24, 2.70, 2.31, 2.04, 1.76, 1.628, 1.55, 1.493, 1.42, 1.325, 1.245]:
         x, y, _ = deck(1, 0, z)
-        bridge.append([(u*x, y+v*min(1,x/.14), z) for u,v in
+        # Return the stiffener under the cowl. The outer lands stay flush
+        # with the ceramic skins while the centre clears the windscreen.
+        def crown_drop(u):
+            return .094*min(1,max(0,(1.57-z-.23*abs(u)**2)/.105))
+        bridge.append([(u*x, y+v*min(1,x/.14)-crown_drop(u), z) for u,v in
                        [(-1.17,-.046),(-.92,-.008),(-.58,.006),(0,.013),
                         (.58,.006),(.92,-.008),(1.17,-.046),(.78,-.121),(-.78,-.121)]])
     loft('Axial nose stiffener', 'carbon', bridge)
@@ -243,6 +251,22 @@ def build_airframe(mesh):
     mesh('Low smoked flight canopy', [glazing(u,z) for z in zs for u in us],
          [(j,j+1,j+1+n,j+n) for i in range(len(zs)-1)
           for j in range(n*i,n*i+n-1)], 'glass', smooth=True)
+    # A curled rubber shoe cups the rounded leading tip of the glazing.
+    # Roll it down into the main channel as the cockpit opens up.
+    shoe = []
+    for z in [1.598,1.582,1.568]+zs[:9]:
+        w,sill,_ = section(canopy,z)
+        h = sill + .034 - .015*max(0,(1.396-z)/.37)
+        w += .012
+        if z>1.559:
+            w *= 1-(z-1.559)*19
+            h -= (z-1.559)*.64
+        shoe.append([(w*u,h+dy,z) for u,dy in [
+            (-1.11,-.059),(-1.07,-.011),(-1,-.002),(-.91,0),
+            (-.82,-.011),(-.70,-.021),(0,-.018),(.70,-.021),
+            (.82,-.011),(.91,0),(1,-.002),(1.07,-.011),(1.11,-.059),
+            (.89,-.124),(-.89,-.124)]])
+    loft('Windscreen bedding','vent',shoe)
     for s in (-1, 1):
         seat = []
         seal = []
@@ -279,6 +303,18 @@ def build_airframe(mesh):
             [glazing(s*(.744+u),z,h) for u,h in
              [(-.022,-.005),(-.021,.004),(.011,.004),(.024,-.011)]]
             for z in zs[1:]])
+    # A matte tray isolates the glazing from polished structural surfaces.
+    # Wrap the sides up behind the harness and below the edge of each console.
+    well = []
+    for z,floor in [(1.552,.585),(1.49,.612),(1.426,.623),(1.275,.64),(1.063,.644),
+                    (.868,.635),(.698,.611),(.571,.522),(.328,.495),
+                    (.069,.485),(-.205,.516),(-.408,.596),(-.54,.714),
+                    (-.717,.752),(-.953,.734)]:
+        w,sill,_ = section(canopy,z)
+        well.append([(u*w,y,z) for u,y in [
+            (-1,sill),(-.9,sill-.016),(-.64,floor-.014),(0,floor),
+            (.64,floor-.014),(.9,sill-.016),(1,sill),(.978,.399),(-.978,.399)]])
+    loft('Anti-glare cockpit well','vent',well)
     # Reclined driver's shell, rolled side pads and shoulder harness.
     loft('Reclining seat shell', 'edge', [
         [(w*u, h+v, z) for u,v in [(-1,.059),(-.96,.091),(-.77,.085),(-.6,.024),
@@ -294,7 +330,7 @@ def build_airframe(mesh):
             [(s*(x+u),h+v,z) for u,v in [(-.022,-.012),(-.021,.012),(.022,.012),(.022,-.012)]]
             for z,x,h in [(.060,.073,.531),(-.164,.092,.598),(-.329,.097,.689),
                           (-.383,.094,.771),(-.454,.094,.780)]])
-        loft('Auxiliary side switch panel','darkmetal', [
+        loft('Auxiliary side switch panel','edge', [
             [(s*(x+u),h+v,z) for u,v in [(-.044,-.044),(-.041,.002),(.024,.018),
                                           (.055,.001),(.043,-.055)]]
             for z,x,h in [(.64,.246,.578),(.398,.262,.589),(-.02,.27,.579),(-.31,.225,.553)]])

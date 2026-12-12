@@ -23,7 +23,7 @@
     "tool": "Blender 5.2.3 LTS, stock glTF 2.0 exporter and Khronos KTX-Software 4.4.2",
     "authorship": "New project-authored cross sections, component meshes, UVs, graphics and surface maps. No imported geometry, photographic textures or fonts.",
     "userDirection": "Build a new photorealistic Kestrel from scratch, preserving the original shape.",
-    "construction": "Fitted pearl skins over open composite ducts, cockpit under smoked glazing, swept fins and layered octagonal drives. The preceding Kestrel supplied the silhouette, envelope and exhaust coordinates.",
+    "construction": "Fitted pearl skins over open composite ducts, recessed intake blades under rolled ceramic lips, a lined cockpit, swept fins and layered octagonal drives with graduated light guides. The preceding Kestrel supplied the silhouette, envelope and exhaust coordinates.",
     "materials": "Registered ceramic livery and stencil atlas, carbon twill, machined steel and axially heat-tinted titanium. Contact shading is stored per face corner. Color, roughness, occlusion and tangent normals are generated in Blender using NumPy.",
     "textureSources": "assets/ships/kestrel/textures/",
     "runtimeTextures": "Twelve mipmapped UASTC KTX2 images. Encoding settings and GLB hashes are in asset-manifest.json.",

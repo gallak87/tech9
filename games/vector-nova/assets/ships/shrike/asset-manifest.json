@@ -6,7 +6,7 @@
     "max": [2.140000104904175, 1.5168068408966064, 3.200000047683716]
   },
   "dimensions": [4.28000020980835, 1.5050651747733355, 6.140000104904175],
-  "triangles": 47454,
+  "triangles": 51848,
   "meshes": 12,
   "materials": 12,
   "anchors": {
@@ -14,18 +14,18 @@
     "Exhaust_R": [1.15, 0.56, -2.955]
   },
   "primitives": 12,
-  "sourceComponents": 530,
-  "glbBytes": 8248492,
+  "sourceComponents": 540,
+  "glbBytes": 8416136,
   "textures": "Embedded mipmapped UASTC KTX2 color, packed roughness/cavity occlusion and RGB tangent normals; original PNG maps and editable Blender materials retained.",
   "textureCount": 20,
-  "artPassRevision": 10,
+  "artPassRevision": 11,
   "compression": {
     "encoder": "Khronos KTX-Software toktx 4.4.2",
     "tool": "assets/ships/compress_textures.py",
     "settings": "UASTC quality 3, Zstd 18, full mip chain, upper-left orientation; sRGB color/emissive, linear data; RGB normal normalization without swizzle",
-    "losslessGlbBytes": 12524936,
-    "losslessGlbSha256": "bc6b8568fd78542524cea7ce138da50fbf4d222939feac3378fb3fa5fc39e777",
-    "runtimeGlbSha256": "f2a246d62670c81d8518111b573d9e9ed26184293e1439997c77d0eecfa50437",
+    "losslessGlbBytes": 12692580,
+    "losslessGlbSha256": "b7f7115f4aadcf9afdf44d3f2d495305e96caaf02679a5d011399d531eaf6758",
+    "runtimeGlbSha256": "131bf4bd116d1cd264b4f7450fc3da5c123f9fd96e9afc2b99fa88f6b5714f35",
     "runtimeImages": 15
   }
 }

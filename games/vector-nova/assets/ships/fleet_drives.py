@@ -116,9 +116,21 @@ def build_drives(mesh, hull, anchors):
         ring('Exit seat','darkmetal',
              [(.126,lip-.014),(.073,lip+.014),(.053,lip+.017),(.014,lip-.008),
               (.004,lip-.046),(.022,lip-.102),(.127,lip-.122)])
-        ring('Turned nozzle lip','machined',
-             [(.043,lip+.005),(.022,lip+.019),(.009,lip+.012),(0,lip-.015),
-              (0,lip-.082),(.017,lip-.105),(.042,lip-.104)])
+        if hull == 'needle':
+            # The larger outlet has a separate burnished contact ring
+            # recessed behind the rolled, heat-tinted retaining edge.
+            ring('Nozzle retainer','metal',[
+                 (.047,lip+.012),(.026,lip+.023),(.015,lip+.017),
+                 (.003,lip-.012),(0,lip-.034),(.004,lip-.05),
+                 (.016,lip-.061),(.019,lip-.092),(.01,lip-.101),
+                 (.017,lip-.111),(.045,lip-.108)])
+            ring('Turned inner lip','darkmetal',[
+                 (.018,lip-.052),(.011,lip-.058),(.011,lip-.071),
+                 (.018,lip-.081),(.025,lip-.085)])
+        else:
+            ring('Turned nozzle lip','machined',
+                 [(.043,lip+.005),(.022,lip+.019),(.009,lip+.012),(0,lip-.015),
+                  (0,lip-.082),(.017,lip-.105),(.042,lip-.104)])
         ring('Ceramic throat','vent',
              [(.017,lip-.104),(.092,lip-.132),(.226,.617),(.521,.47),(.568,.758),(.042,lip-.078)])
         ring('Aperture seat','metal',
@@ -136,16 +148,27 @@ def build_drives(mesh, hull, anchors):
                   offset=.972,depth=.072,roll=.008)
         ring('Guide inner return','darkmetal',
              [(.134,lip-.20),(.159,lip-.23),(.195,.608),(.16,.688)],clipped=False)
+        if hull == 'needle':
+            # Trap the leading edges of the stators inside a separate race.
+            # Both returns end in front of the recessed inner light guide.
+            ring('Stator bearing race','darkmetal',[
+                (.294,.61),(.288,.563),(.293,.536),(.309,.508),
+                (.328,.503),(.341,.523),(.345,.591)],clipped=False)
         for i in range(8):
-            for u in (.21,.53,.81):
-                blade('Vortex stator','darkmetal',i,[(.195,.630,.038),
-                      (.339,.576,.067),(.39,.562,.048)],u,.014,.075)
+            for u in ((.288,.711) if hull=='needle' else (.21,.53,.81)):
+                if hull=='needle':
+                    blade('Axial guide vane','metal',i,[(.198,.64,.029),
+                          (.232,.628,.043),(.282,.603,.048),(.319,.592,.036)],
+                          u,.011,.066,crown=.006)
+                else:
+                    blade('Vortex stator','darkmetal',i,[(.195,.630,.038),
+                          (.339,.576,.067),(.39,.562,.048)],u,.014,.075)
             if i in (0,3,5):
                 blade('Core support','darkmetal',i,
                       [(.288,.538,.041),(.355,.557,.13),(.47,.552,.14)],
                       depth=.388)
         ring('Diffuser','metal',[(.335,.574),(.317,.503),(.363,.461),(.492,.569)],clipped=False)
-        ring('Inner ion return','dimcyan',[(.396,.513),(.412,.478),(.432,.445),(.49,.567)],clipped=False)
+        ring('Inner ion return','cyan' if hull=='needle' else 'dimcyan',[(.396,.513),(.412,.478),(.432,.445),(.49,.567)],clipped=False)
         ring('Refractory rim','darkmetal',[(.438,.467),(.421,.395),
              (.446,.377),(.512,.398),(.493,.474)])
         ring('Deep pressure cup','vent',[(.501,.534),(.53,.41),(.537,.18)],False,False)

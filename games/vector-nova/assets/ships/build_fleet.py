@@ -196,6 +196,9 @@ def panel(name, vertices, faces, mat, bevel=0, smooth=False, segments=1):
 def palette(id):
     accent = {'shrike': (.002,.329,.34), 'bastion': (.755,.186,.014),
               'needle': (.26,.032,.61)}[id]
+    tint = {'shrike': (.008,.034,.044), 'bastion': (.018,.031,.043),
+            'needle': (.015,.027,.054)}[id]
+    glass_roughness = {'shrike': .153, 'bastion': .148, 'needle': .158}[id]
     # Linear RGB. The lacquer coat shares the underlying tangent normals.
     M = {
         'pearl': material(id+'_Ceramic', (.471,.488,.498), .24, .258),
@@ -206,18 +209,18 @@ def palette(id):
         'metal': material(id+'_metal', (.47,.396,.32), .91, .323),
         'darkmetal': material(id+'_darkmetal', (.18,.218,.255), .80, .32),
         'machined': material(id+'_machined', (.66,.71,.74), .94, .205),
-        'glass': material(id+'_Glass', (.005,.015,.024), .07, .104),
+        'glass': material(id+'_Glass', tint, .07, glass_roughness),
         'accent': material(id+'_accent', accent, .10, .245),
         'cyan': material(id+'_Power', (.02,.20,.24), .28, .23, ((.093,.53,1.),2.87)),
         'dimcyan': material(id+'_Standby', (.025,.090,.13), .24, .24, ((.042,.318,.657),1.174)),
     }
     for key, weight, roughness in [('pearl',.446,.16), ('carbon',.31,.20), ('accent',.50,.15),
-                                   ('pearl2',.35,.19), ('glass',.59,.064)]:
+                                   ('pearl2',.35,.19), ('glass',.38,.128)]:
         shader = M[key].node_tree.nodes.get('Principled BSDF')
         shader.inputs['Coat Weight'].default_value = weight
         shader.inputs['Coat Roughness'].default_value = roughness
     M['glass'].surface_render_method = 'BLENDED'
-    M['glass'].node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value = .795
+    M['glass'].node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value = .644
 
 
     for mat in M.values():
@@ -329,7 +332,7 @@ def export_ship(id):
         'primitives':sum(len(item['primitives']) for item in gltf['meshes']),
         'sourceComponents':len(components),'glbBytes':(output/(id+'.glb')).stat().st_size,
         'textures':'Embedded original base color, roughness, tangent normal and short-range cavity occlusion maps; editable mapped Blender materials',
-        'textureCount':20, 'artPassRevision':10}
+        'textureCount':20, 'artPassRevision':11}
     if compression:
         compression['runtimeImages']=len(gltf.get('images',[]))
         report['compression']=compression

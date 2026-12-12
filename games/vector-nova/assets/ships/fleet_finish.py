@@ -4,7 +4,7 @@ The top panels use a common projected datum per hull. Fins occupy unused
 corners of the sheet. Keep oxide bands relative to each engine's exit plane.
 """
 import numpy as np
-from kestrel.finish import GLYPHS, stock, textures, weave, alloy, contact_shadows
+from kestrel.finish import GLYPHS, stock, textures, weave, alloy, contact_shadows, bind_emission
 
 
 # Finish sheet dimensions and paint centres, in flight-frame metres.
@@ -125,26 +125,30 @@ def guide_profile(collection, material, sheet):
         data = obj.data
         uv = data.uv_layers.new(name='Guide')
         arc = obj.name.startswith('Arc guide')
+        inner = obj.name.startswith('Inner ion return')
         for i,loop in enumerate(data.loops):
             pos = (.29,.044)
+            if inner:
+                # The inner ring is hidden behind the large axial guide vanes.
+                # Carry the cobalt return back into the shadow of the cone.
+                v = (.033,.017,.025,.034)[loop.vertex_index//8]
+                pos = (.29,.044+v)
             if arc:
                 row,index = divmod(loop.vertex_index,6)
                 u = (-1,-1,-.97,.97,1,1)[index]
                 v = (-1.18,.75,1,1,.75,-1.18)[index] - row*.19
                 pos = (.29+.139*u, .044+.020*v)
             uv.data[i].uv = pos
-    tree=material.node_tree
-    profile=tree.nodes.new('ShaderNodeTexImage')
-    profile.location=(-630,-170)
-    profile.image=next(n.image for n in sheet.node_tree.nodes
-                       if n.type=='TEX_IMAGE' and n.image.name.endswith('_color'))
-    bsdf=tree.nodes.get('Principled BSDF')
-    tree.links.new(profile.outputs['Color'],bsdf.inputs['Emission Color'])
+    bind_emission(material, sheet)
 
 
 def turbine_alloy(id, color, rough):
     """Brush marks follow the tool path. Oxidation peaks near the petal ends."""
     m = alloy(color,rough,True)
+    if id=='needle':
+        # Keep the tool marks fine enough for the larger diameter.
+        m.height *= .51
+        m.roughness = rough + .53*(m.roughness-rough)
     # A high-output central drive has a wider blue-violet region. The lower
     # continuous heat load of the paired drives leaves more bare alloy.
     tint, heat = {

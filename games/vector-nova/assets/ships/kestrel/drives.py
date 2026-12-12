@@ -144,7 +144,8 @@ def build_drives(mesh):
              [(3.128, .278), (3.114, .267), (3.082, .244), (3.011, .240),
               (3.011, .265)])
         ring('Plasma annulus', 'cyan',
-             [(3.113, .269), (3.110, .244), (3.082, .244), (3.077, .268)])
+             [(3.113, .269), (3.119, .262), (3.118, .249),
+              (3.110, .244), (3.082, .244), (3.077, .268)])
         ring('Annulus backing', 'metal',
              [(3.077, .25), (3.077, .236), (3.058, .236), (3.042, .249)],
              clipped=False)
@@ -153,8 +154,9 @@ def build_drives(mesh):
               (2.95, .242), (3.035, .251)], clipped=False)
         for i in range(8):
             tile('Emitter divider', 'darkmetal', i,
-                 [(3.044, .252, .028, .026), (3.108, .270, .03, .038),
-                  (3.16, .289, .018, .019)], crown=0, shift=.39)
+                 [(3.047, .258, .029, .033), (3.113, .274, .038, .048),
+                  (3.139, .282, .031, .043), (3.16, .289, .018, .019)],
+                 crown=0, shift=.441)
             for shift in (-.22, .18):
                 tile('Stator blade', 'darkmetal', i,
                      [(2.877, .226, .042, .040), (3.014, .245, .029, .030)],
@@ -162,7 +164,7 @@ def build_drives(mesh):
         ring('Diffuser vane cuff', 'machined',
              [(2.937, .223), (2.941, .2), (2.927, .199), (2.914, .224)],
              clipped=False)
-        ring('Reactor diffuser', 'dimcyan',
+        ring('Reactor diffuser', 'cyan',
              [(2.72, .223), (2.832, .211), (2.867, .166), (2.837, .128),
               (2.805, .070)], solid=True, clipped=False)
         ring('Exciter', 'metal',

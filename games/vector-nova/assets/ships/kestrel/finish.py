@@ -138,6 +138,11 @@ def porcelain(rgb, rough):
     m.color[void]=rgb
     m.roughness[void]=rough
     m.height[void]=0
+    # A linear light ramp in the unused area outboard of the starboard tip.
+    ramp = np.s_[1920:2048, 1490:2000]
+    power = np.clip((m.u[ramp]-.742)/.216,0,1)
+    m.color[ramp] = np.stack((.172*power**5, .011+.725*power**2.55,
+                              .035+.965*power),axis=-1)
     return m
 
 
@@ -170,6 +175,19 @@ def alloy(rgb, rough, hot):
                                     [.369,.319,.208,.275,.353,.338]]):
             oxide = np.interp(m.v+.003*strokes,[0,.55,.677,.849,.933,1],shades)
             m.color[:,:,k] = oxide*(1+.044*strokes)
+    return m
+
+
+def nacelle_alloy(color, rough):
+    # The narrow contact band is burnished. The heat-affected ends of
+    # the shields have a wider satin reflection and a violet oxide fringe.
+    m = alloy(color,rough,True)
+    m.height *= .48
+    m.roughness = rough + .49*(m.roughness-rough)
+    m.roughness += .058*np.exp(-((m.v-.842)/.103)**2)
+    m.roughness -= .048*np.exp(-((m.v-.525)/.038)**2)
+    fringe = np.exp(-((m.v-.882-.002*m.grain)/.043)**2)
+    m.color *= 1+fringe[:,:,None]*np.array([-.20,.04,.21],np.float32)
     return m
 
 
@@ -248,11 +266,40 @@ def map_uv(obj, key):
             uv.data[i].uv=value
 
 
+def bind_emission(material, sheet):
+    tree = material.node_tree
+    node = tree.nodes.new('ShaderNodeTexImage')
+    node.location = (-630,-170)
+    node.image = next(n.image for n in sheet.node_tree.nodes
+                      if n.type=='TEX_IMAGE' and n.image.name.endswith('_color'))
+    shader = tree.nodes.get('Principled BSDF')
+    tree.links.new(node.outputs['Color'], shader.inputs['Emission Color'])
+
+
+def light_guides(collection, materials):
+    # Power at each turned step, from the outer lip to the deep return.
+    # The annulus has two points per flat, its inner rings have one.
+    profiles = {'Plasma annulus': (16, (.14,.64,1,.51,.23,.06)),
+                'Reactor diffuser': (8, (.08,.28,.69,.26,.08)),
+                'Emitter halo': (8, (.12,.78,.92,.39)),
+                'Ion source': (8, (.33,1))}
+    for obj in collection.objects:
+        if obj.type != 'MESH' or obj.data.materials[0] != materials['cyan']:
+            continue
+        stride, levels = profiles[obj.name.rsplit(' ',1)[0]]
+        assert len(obj.data.vertices) == len(levels)*stride
+        uv = obj.data.uv_layers.new(name='Power')
+        for i, loop in enumerate(obj.data.loops):
+            power = levels[loop.vertex_index//stride]
+            uv.data[i].uv = (.742+.216*power,.966)
+    bind_emission(materials['cyan'], materials['pearl'])
+
+
 def apply_finish(collection, materials, directory):
     directory.mkdir(exist_ok=True)
     contact_shadows(collection)
     recipes={'pearl':porcelain,'carbon':weave,
-             'metal':lambda c,r:alloy(c,r,True),'darkmetal':lambda c,r:alloy(c,r,False)}
+             'metal':nacelle_alloy,'darkmetal':lambda c,r:alloy(c,r,False)}
     for key,recipe in recipes.items():
         mat=materials[key]
         for obj in collection.objects:
@@ -261,6 +308,7 @@ def apply_finish(collection, materials, directory):
         shader=mat.node_tree.nodes.get('Principled BSDF')
         textures(mat,recipe(tuple(shader.inputs['Base Color'].default_value[:3]),
                             shader.inputs['Roughness'].default_value),directory)
+    light_guides(collection, materials)
 
 
 def contact_shadows(collection, *, finish_limits=None):

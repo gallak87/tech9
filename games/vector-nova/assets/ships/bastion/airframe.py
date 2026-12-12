@@ -62,7 +62,7 @@ def sponson(mesh, s):
     # A deep, narrow section carries the induction shoes. The shell is wider
     # than this spine to leave room for the lateral coolers and skirt returns.
     rings=[]
-    for z in spacing(3.295,-2.34,25):
+    for z in spacing(3.295,-2.34,16):
         w,h,k=section(SECTIONS,z)
         rings.append([(w*u,blend(k,h,t),z) for u,t in [
             (-.8,.685),(-.71,.787),(.71,.787),(.8,.685),(.781,.235),
@@ -70,7 +70,7 @@ def sponson(mesh, s):
     body('Long narrow sponson skeleton','carbon',rings)
     for q in (-1,1):
         rings=[]
-        for z in spacing(3.24,-2.11,23):
+        for z in spacing(3.24,-2.11,16):
             w,h,k=section(SECTIONS,z)
             rings.append([(q*w*u,blend(k,h,t),z) for u,t in [
                 (.49,.216),(.827,.236),(.924,.187),(.976,.119),
@@ -126,13 +126,22 @@ def sponson(mesh, s):
     body('Recessed driving lamp','vent',[
         [(u*w,.354+(y-.354)*.85,z) for u,y in lamp]
         for w,z in [(.232,3.259),(.213,3.302)]])
-    for name,mat,w,y,d,z in [
-        ('High intensity light pipe','dimcyan',.145,.385,.011,3.319),
-        ('Lamp lower separator','metal',.148,.353,.007,3.312),
-        ('Split lower valance','carbon',.133,.307,.028,3.316)]:
-        body(name,mat,[[(u*w,y+d*v,t) for u,v in [
-            (-1,0),(-.94,1),(.94,1),(1,0),(.94,-1),(-.94,-1)]]
-            for t in (3.274,z)],.002)
+    # Seat the optical cassette in the dark cavity behind the cut-off.
+    # Each end of the guide returns into the recessed reflector.
+    aperture = [(-.84,1),(.84,1),(1,.46),(1,-.36),(.854,-1),
+                (-.854,-1),(-1,-.36),(-1,.46)]
+    def bezel(name,mat,rings,closed=False):
+        body(name,mat,[[(u*w,y+v*h,z) for u,v in aperture]
+                       for z,w,y,h in rings],closed=closed)
+    bezel('Sealed lamp cassette','edge',[(3.282,.164,.368,.066),
+          (3.305,.163,.368,.058),(3.317,.151,.365,.053)])
+    bezel('Reflector chamfer','metal',[(3.307,.152,.376,.037),
+          (3.32,.158,.376,.035),(3.326,.15,.376,.028),(3.326,.144,.376,.023),
+          (3.312,.134,.376,.019)],True)
+    bezel('High intensity light pipe','dimcyan',[(3.313,.136,.377,.015),
+          (3.319,.138,.377,.014),(3.322,.126,.377,.009)])
+    bezel('Split lower valance','carbon',[(3.287,.144,.303,.029),
+          (3.31,.14,.302,.022),(3.317,.123,.302,.014)])
     # A lower flange continues beneath the face of the lamp into the
     # folded vent jambs, sealing the cut ends of the induction chines.
     for q in (-1,1):
@@ -153,34 +162,39 @@ def sponson(mesh, s):
         return blend(.086,.213,(z-.537)/1.291)
     panel('Split exchanger surround','pearl',1.828,.537,8,.685,throat)
     rings=[]
-    for z in spacing(1.827,.532,7):
+    for z in spacing(1.827,.532,4):
         w,h,k=section(SECTIONS,z)
         t=throat(z)
         rings.append([(u*(t+.012),h+v,z) for u,v in [
              (-1,-.012),(-.942,-.012),(-.88,-.127),(.88,-.127),
              (.942,-.012),(1,-.012),(.976,-.154),(-.976,-.154)]])
     body('Inner wall of exchanger','vent',rings)
-    for q in (-1,1):
-        body('Collector rebate','darkmetal',[
-             [(q*(throat(z)+u),section(SECTIONS,z)[1]+v,z) for u,v in
-              [(-.011,-.052),(-.011,-.022),(-.005,-.011),(.006,-.011),
-               (.014,-.022),(.006,-.061)]]
-             for z in spacing(1.827,.532,6)])
-    for i in range(10):
-        z0=1.765-.118*i
-        body('Swept exchanger lamina','metal' if i in (0,9) else 'darkmetal',[
-            [(u*(throat(z0+dz)-.006),section(SECTIONS,z0)[1]+dy-.012*u*u,
-              z0+dz-.013*u*u) for dz,dy in [
-             (.027,-.083),(.013,-.045),(.004,-.037),(-.007,-.042),
-             (-.041,-.114),(-.029,-.12),(-.003,-.071),(.01,-.067)]]
-             for u in (-1,0,1)],smooth=False)
+    # The rolled collar returns under the two side shells. The front
+    # corners have a larger radius than the taper at the trailing edge.
+    profiles=[]
+    for dx,dz,height in [(.017,.006,-.039),(.014,.011,-.003),(.006,.016,.009),
+                         (-.011,.023,.014),(-.024,.038,.005),
+                         (-.029,.044,-.015),(-.027,.042,-.101),(.011,.019,-.123)]:
+        f,b=1.836-dz,.525+dz
+        profile=[(f,.719),(f-.018,.928),(f-.045,1),(1.32,1),
+                 (.948,1),(b+.043,1),(b+.012,.889),(b,.71)]
+        profiles.append([(q*u*(throat(z)+dx),section(SECTIONS,z)[1]+height,z)
+                         for q in (-1,1) for z,u in (profile if q==1 else profile[::-1])])
+    body('Sponson inlet bell','pearl2',profiles,closed=True)
+    for i in range(8):
+        z0=1.695-.143*i
+        body('Swept exchanger lamina','darkmetal',[
+            [(u*(throat(z0+dz)-.013),section(SECTIONS,z0)[1]+dy-.012*u*u,
+              z0+dz-.021*u*u) for dz,dy in [
+             (.039,-.081),(.026,-.038),(.016,-.025),(-.004,-.022),
+             (-.021,-.029),(-.065,-.108),(-.056,-.116),(-.012,-.054)]]
+             for u in (-1,0,1)])
     for z,t,sign in [(1.831,.215,-1),(.534,.089,1)]:
-        # Front and aft end plates close the open space beneath the duct.
-        body('Collector end plate','darkmetal',[
+        body('Collector end plate','vent',[
             [(u*t,section(SECTIONS,z)[1]+h,z+dz*sign) for dz,h in [
-                 (-.015,-.014),(.011,-.009),(.032,-.031),(.025,-.125),
+                 (-.015,-.028),(.011,-.024),(.032,-.048),(.025,-.125),
                  (-.012,-.129)]]
-            for u in (-1,1)],.002)
+            for u in (-1,1)])
     # Aft skins are individual pressings. Vary the depth of the returns
     # so that the outer thermal vents are contained inside the planform.
     panel('Exchanger outlet shroud','pearl',.525,.217,2,.26)
@@ -217,22 +231,24 @@ def sponson(mesh, s):
                 # Staggered inner passages run behind the lateral foils.
                 # The return face catches the cool light between the blades.
                 for t in (.389,.507):
-                    body('Heat exchanger core rail','darkmetal',[
+                    body('Heat exchanger core rail','edge',[
                         [(q*w*u,blend(k,h,t+dh),z) for u,dh in [
-                            (.824,-.029),(.889,-.026),(.909,-.012),(.91,.005),
-                            (.881,.029),(.831,.029)]]
+                            (.793,-.022),(.848,-.021),(.875,-.011),(.881,.002),
+                            (.861,.024),(.816,.029)]]
                         for z in spacing(front-.015,back+.015,3)
                         for w,h,k in [section(SECTIONS,z)]],smooth=False)
-            blades=6 if front>2 else 10 if front>0 else 5
+            blades=5 if front>2 else 8 if front>0 else 4
             for z in spacing(front-.082,back+.079,blades-1):
                 if q<0 and (.526<z<.95 or -1.674<z<-1.25):
                     continue
+                # Fold the nose back on itself. The shallow crown catches
+                # a narrow highlight, leaving the return in shadow.
                 body('Canted side cooling foil','darkmetal',[
-                     [(q*section(SECTIONS,z+offset)[0]*u,blend(section(SECTIONS,z)[2],
-                        section(SECTIONS,z)[1],t),z+offset+v) for u,v in [
-                        (.812,-.02),(.948,-.021),(.969,-.009),(.971,.002),
-                        (.95,.018),(.814,.011)]]
-                     for offset,t in [(-.079,.183),(.064,.674)]],smooth=False)
+                    [(q*w*u,blend(k,h,t),z+offset+v) for u,v in [
+                      (.829,-.061),(.947,-.029),(.975,-.016),(.983,.007),
+                      (.974,.022),(.939,.023),(.894,.009),(.823,-.026)]]
+                    for offset,t in [(-.063,.169),(.026,.431),(.067,.669 if front>0 else .61)]
+                    for w,h,k in [section(SECTIONS,z+offset)]])
     for z in (.73,-1.46):
         # Mount the cross braces to a solid bearing plate, clear of the fins.
         body('Spar socket','darkmetal',[
@@ -394,6 +410,15 @@ def bridges(mesh,s):
             (.561,.334,-.052),(.636,.316,-.079)],[
             (.014,.121),(.074,.114),(.104,.068),(.107,-.019),
             (.061,-.132),(-.036,-.134),(-.088,-.074),(-.087,.079)])
+        # Swaged cuff around the inboard socket with a polished bevel.
+        rail('Bridge socket','darkmetal',[
+            (.398,.335,-.018),(.429,.341,-.021),(.472,.337,-.032),(.49,.334,-.037)],[
+            (.064,.139),(.108,.111),(.128,.052),(.119,-.075),
+            (.049,-.147),(-.06,-.143),(-.102,-.074),(-.098,.103)])
+        rail('Socket shoulder','metal',[
+            (.456,.338,-.026),(.463,.337,-.030),(.481,.335,-.035)],[
+            (.066,.14),(.111,.112),(.128,.054),(.12,-.077),
+            (.053,-.147),(-.025,-.142),(-.034,.125)])
         rail('Bearing sleeve','carbon',[
             (.538,.302,-.053),(.651,.305,-.073),(.741,.298,-.099),(.804,.28,-.12)],[
             (.072,.119),(.114,.054),(.114,-.032),(.075,-.115),
@@ -402,7 +427,7 @@ def bridges(mesh,s):
             ('metal',[(.389,.096),(.429,.101),(.438,.091),(.438,.068),(.39,.06)]),
             ('darkmetal',[(.41,.08),(.443,.054),(.444,.034),(.417,.031)])]:
             sweep(mesh,'Trunnion seat',mat,[
-                [(s*(.687+r*cos(t*pi/8)),y,z-.087+r*sin(t*pi/8)) for t in range(16)]
+                [(s*(.687+r*cos(t*pi/6)),y,z-.087+r*sin(t*pi/6)) for t in range(12)]
                 for y,r in rows],closed=True,smooth=False)
         for x,y,offset in [(.441,.297,-.025),(.758,.294,-.103)]:
             rail('Spar ferrule','edge',[(x+dx,y,offset-dx*.24) for dx in (-.026,.026)],
@@ -428,34 +453,44 @@ def capsule(mesh):
           [(-.942,.83),(-.727,.984),(-.56,1),(.56,1),(.727,.984),(.942,.83),
            (.98,.72),(.888,.167),(.72,.028),(.575,0),(-.575,0),(-.72,.028),
            (-.888,.167),(-.98,.72)],[
-        (1.385,.264,.375,.126),(1.148,.365,.4,.097),(.81,.428,.411,.086),
+        (1.333,.224,.357,.139),(1.148,.355,.4,.097),(.81,.428,.411,.086),
         (.31,.455,.395,.08),(-.375,.449,.397,.08),(-.807,.414,.457,.086),
         (-1.158,.369,.584,.097),(-1.664,.336,.487,.102),
         (-2.261,.292,.394,.118),(-2.788,.252,.37,.128)])
+    # The prow is a duct. Its composite lip turns back under the
+    # ceramic hood and into the keel on either side of the opening.
+    chin = [(-.74,1),(.74,1),(.918,.91),(1,.69),(.899,.204),
+            (.724,.021),(.569,0),(-.569,0),(-.724,.021),(-.899,.204),
+            (-1,.69),(-.918,.91)]
+    sweep(mesh,'Prow diffuser','carbon',[
+        [(x*w,blend(bottom,top,y),z+.024*y) for x,y in chin]
+        for z,w,top,bottom in [(1.217,.32,.407,.118),(1.313,.266,.391,.121),
+            (1.376,.237,.387,.133),(1.402,.226,.378,.149),
+            (1.406,.212,.359,.168),(1.376,.201,.351,.187),
+            (1.327,.192,.333,.196)]],closed=True)
     shell('Ceramic cockpit brow','pearl',
-          [(-1,.44),(-.95,.74),(-.72,.948),(-.616,.996),(0,1),(.616,.996),
-           (.72,.948),(.95,.74),(1,.44),(.883,.02),(-.883,.02)],[
-        (1.388,.264,.404,.302),(1.319,.307,.442,.305),
-        (1.084,.372,.509,.335),(1.011,.38,.523,.336)],.006)
-    shell('Recessed center prow','edge',
-          [(-.87,1),(.87,1),(1,.75),(.803,.02),(-.803,.02),(-1,.75)],[
-        (1.391,.205,.364,.178),(1.35,.231,.371,.168)],.011)
-
+          [(-1,.42),(-.953,.72),(-.648,.918),(-.544,.972),(0,1),(.544,.972),
+           (.648,.918),(.953,.72),(1,.42),(.883,.004),(-.883,.004)],[
+        (1.346,.218,.402,.374),(1.313,.246,.417,.361),
+        (1.206,.305,.463,.347),(1.084,.366,.508,.339),(1.011,.38,.523,.336)],.004)
+    shell('Recessed center prow','vent',chin,[
+        (1.353,.217,.367,.158),(1.295,.227,.373,.159)])
     for q in (-1,1):
         sweep(mesh,'Prow cheek','pearl2',[
-            [(q*(w+u),y+v,z) for u,v in [(-.07,-.066),(-.006,-.064),(.027,-.04),
-                                         (.037,.027),(.013,.059),(-.047,.046)]]
-            for z,w,y in [(1.38,.206,.295),(1.276,.28,.309),(1.135,.337,.341),
-                          (.911,.392,.363)]])
+            [(q*(w+u),y+v,z) for u,v in [(-.07,-.087),(-.006,-.064),(.016,-.04),
+                                         (.021,.024),(-.009,.053),(-.047,.046)]]
+            for z,w,y in [(1.304,.252,.313),(1.23,.306,.325),(1.135,.337,.341),
+                          (1.011,.366,.367),(.932,.384,.372)]])
     sweep(mesh,'Machined chin frame','darkmetal',[
-        [(x*r,.27+dy*r,z) for x,dy in [
-            (-.172,.083),(.172,.083),(.194,.048),(.161,-.084),
-            (-.161,-.084),(-.194,.048)]]
-        for z,r in [(1.37,1.04),(1.401,1.03),(1.412,.995),(1.412,.867),(1.384,.853)]],
-        closed=True,smooth=False)
-    for y in (.223,.268,.311):
-        shell('Prow return','darkmetal',[(-1,.56),(-.9,1),(.9,1),(1,.56),(.921,0),(-.921,0)],
-            [(1.383,.158,y+.009,y-.012),(1.398,.151,y+.009,y-.004)])
+        [(x*w,blend(b,h,y),z+.024*y) for x,y in chin]
+        for z,w,b,h in [(1.359,.206,.168,.36),(1.389,.21,.174,.355),
+                        (1.393,.201,.182,.349),(1.381,.19,.194,.34)]],closed=True)
+    for i,y in enumerate((.209,.25,.291,.332)):
+        w=.162+.011*i
+        sweep(mesh,'Prow return','darkmetal',[
+            [(u*w,y+h,z+.009*(1-u*u)) for z,h in
+             [(1.341,.014),(1.377,.009),(1.383,.004),(1.38,-.004),
+              (1.352,-.012),(1.339,-.008)]] for u in (-1,0,1)])
 
     def glass(t,z,dy=0):
         w,b,h=section(GLASS,z)
@@ -552,19 +587,23 @@ def capsule(mesh):
                 (.548,-.163),(.548,-.008),(.605,0),(.745,-.015),
                 (.967,-.071),(.998,-.113),(.877,-.172)]]
             for z,w in [(-1.473,.34),(-2.197,.292),(-2.565,.263)]])
-    for z in spacing(-1.539,-2.496,11):
-        w=.198+.029*(z+1.46)
+    # The heat outlet flares smoothly into the two longitudinal rails.
+    def flare(z):
+        return .183+.039*(z+1.47)
+    rows=[]
+    for dx,dt,h in [(.024,.006,-.076),(.017,.011,-.008),(.004,.017,.007),
+                    (-.017,.031,.008),(-.034,.041,-.010),(-.04,.045,-.065)]:
+        f,b=-1.463-dt,-2.57+dt
+        profile=[(f,.748),(f-.013,.926),(f-.047,1),(b+.044,1),(b+.015,.937),(b,.74)]
+        rows.append([(s*u*(flare(z)+dx),radiator(z)+h,z)
+                     for s in (-1,1) for z,u in (profile if s==1 else profile[::-1])])
+    sweep(mesh,'Spine rolled surround','pearl2',rows,closed=True)
+    for z in spacing(-1.57,-2.452,8):
         sweep(mesh,'Tail radiator foil','darkmetal',[
-            [(s*w,radiator(z)+dy,z+v) for v,dy in [
-                (.031,-.062),(.014,-.021),(-.015,-.006),(-.022,-.011),
-                (-.028,-.023),(.004,-.072)]]
-            for s in (-1,1)],smooth=False)
-        # The aft face of the pressed blade has a narrow rolled return.
-        sweep(mesh,'Rolled radiator edge','metal',[
-            [(s*(w-.003),radiator(z)+dy,z+v) for v,dy in [
-                (-.004,-.018),(-.007,-.007),(-.015,-.002),(-.025,-.004),
-                (-.031,-.013),(-.029,-.024),(-.021,-.029)]]
-            for s in (-1,1)],smooth=False)
+            [(u*(flare(z)-.018),radiator(z)+dy-.008*u*u,z+v-.018*u*u)
+             for v,dy in [(.052,-.069),(.034,-.037),(.014,-.022),(-.014,-.017),
+                          (-.032,-.021),(-.038,-.031),(-.024,-.043),(.019,-.077)]]
+            for u in (-1,0,1)])
     shell('Radiator closure','darkmetal',crown,[
         (-2.564,.262,.428,.216),(-2.692,.256,.414,.187),(-2.791,.234,.395,.175)],.007)
     sweep(mesh,'Tail light bezel','metal',[

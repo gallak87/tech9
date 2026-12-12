@@ -85,18 +85,18 @@ M = {
     'metal': material('Kestrel_Titanium', (.47,.396,.32), .89, .29),
     'darkmetal': material('Kestrel_Mechanism', (.18,.218,.255), .80, .32),
     'machined': material('Kestrel_MachinedLip', (.66,.71,.74), .94, .205),
-    'glass': material('Kestrel_Glass', (.006,.016,.023), .06, .121),
+    'glass': material('Kestrel_Glass', (.012,.041,.056), .055, .153),
     'red': material('Kestrel_Vermilion', (.74,.039,.009), .10, .245),
-    'cyan': material('Kestrel_Power', (.02,.20,.24), .28, .23, ((.17,.76,1.),3.6)),
+    'cyan': material('Kestrel_Power', (.02,.20,.24), .28, .23, ((.038,.363,1.),2.55)),
     'dimcyan': material('Kestrel_Standby', (.025,.090,.13), .24, .24, ((.30,.81,1.),1.65)),
 }
 for key, weight, roughness in [('pearl',.53,.143), ('carbon',.31,.20), ('red',.50,.15),
-                               ('pearl2',.35,.19), ('glass',.64,.076)]:
+                               ('pearl2',.35,.19), ('glass',.30,.143)]:
     shader = M[key].node_tree.nodes.get('Principled BSDF')
     shader.inputs['Coat Weight'].default_value = weight
     shader.inputs['Coat Roughness'].default_value = roughness
 M['glass'].surface_render_method = 'BLENDED'
-M['glass'].node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value = .795
+M['glass'].node_tree.nodes.get('Principled BSDF').inputs['Alpha'].default_value = .598
 
 
 def mesh(name, vertices, faces, mat, bevel=0, smooth=False, segments=1):
@@ -230,7 +230,7 @@ if opts.toktx and not opts.preview:
 verts=[obj.matrix_world@v.co for obj in joined for v in obj.data.vertices]
 game=[(v.x,v.z,-v.y) for v in verts]
 bounds={'min':[min(v[k] for v in game) for k in range(3)],'max':[max(v[k] for v in game) for k in range(3)]}
-report={'asset':'Kestrel Concept 01','revision':13,'blender':bpy.app.version_string,'axes':'+Z forward, +Y up','bounds':bounds,'dimensions':[bounds['max'][k]-bounds['min'][k] for k in range(3)],'triangles':sum(len(o.data.loop_triangles) for o in joined),'meshes':len(joined),'materials':len(groups),'glbBytes':(OUTPUT/'kestrel.glb').stat().st_size,'anchors':{'Exhaust_L':[-.955,.448,-3.23],'Exhaust_R':[.955,.448,-3.23]},'sourceComponents':len(source_objects),'textureCount':16,'textures':'Embedded original base color, roughness, tangent normal and short-range cavity occlusion maps; editable mapped Blender materials','renderViews':opts.views.split(',') if opts.render else []}
+report={'asset':'Kestrel Concept 01','revision':14,'blender':bpy.app.version_string,'axes':'+Z forward, +Y up','bounds':bounds,'dimensions':[bounds['max'][k]-bounds['min'][k] for k in range(3)],'triangles':sum(len(o.data.loop_triangles) for o in joined),'meshes':len(joined),'materials':len(groups),'glbBytes':(OUTPUT/'kestrel.glb').stat().st_size,'anchors':{'Exhaust_L':[-.955,.448,-3.23],'Exhaust_R':[.955,.448,-3.23]},'sourceComponents':len(source_objects),'textureCount':16,'textures':'Embedded original base color, roughness, tangent normal and short-range cavity occlusion maps; editable mapped Blender materials','renderViews':opts.views.split(',') if opts.render else []}
 if compression:
     report['compression']=compression
     report['textures']='Embedded mipmapped UASTC KTX2 color, packed roughness/cavity occlusion and RGB tangent normals; original PNG maps and editable Blender materials retained.'

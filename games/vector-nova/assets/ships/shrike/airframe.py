@@ -175,24 +175,28 @@ def crescent(body, sign):
                    mix(upper[0][2],upper[-1][2],t)) for t in [1,.96,.68,.30,.018,0]]
         return upper+bottom
     body.sweep('Titanium tip guard','darkmetal',[tip(x) for x in [2.124,2.131,2.137,2.14]])
-    # Two nested rounded rectangles cut into the shared plenum.
-    def throat(x,t,y):
-        return deck(x,t,y)
-    frame=[]
-    for dx,dt,dh in [(.006,.001,-.017),(.006,.001,-.002),(.014,.005,0),
-                     (.029,.010,-.007),(.036,.013,-.096),(.005,.001,-.097)]:
+    # Flare the wing slots along the sweep of the deck. The internal
+    # lip slopes down to the apertures in the lower composite pan.
+    def frame(dx,dt,h):
         u,v=.721+dx,1.112-dx
         s,t=.102+dt,.216-dt
-        frame.append([throat(x,a,dh) for x,a in [(u,s+.009),(u+.025,s),(.802,s),
-                      (.892,s),(.99,s),(v-.026,s),(v,s+.01),(v,t-.01),(v-.028,t),
-                      (.99,t),(.892,t),(.802,t),(u+.025,t),(u,t-.01)]])
-    body.sweep('Wing inlet rebate','darkmetal',frame,cyclic=True)
-    for i in range(5):
-        slot=.122+i*.019
-        body.sweep('Wing bleed vanes','carbon',
-                   [[throat(x,slot+t,y) for t,y in [(-.006,-.031),(-.004,-.027),
-                     (.003,-.031),(.009,-.045),(.009,-.058),(-.004,-.036)]]
-                    for x in stations(.75,1.08,5)])
+        return [deck(x,a,h) for x,a in [(u,s+.011),(u+.027,s),(.802,s),
+                 (.892,s),(.99,s),(v-.026,s),(v,s+.011),(v,t-.011),(v-.028,t),
+                 (.99,t),(.892,t),(.802,t),(u+.026,t),(u,t-.011)]]
+    body.sweep('Rolled bleed intake','pearl',
+               [frame(*q) for q in [(-.014,-.006,-.025),(-.012,-.004,-.004),
+                (-.003,-.001,.011),(.011,.004,.016),(.023,.008,.012),
+                (.033,.012,-.005),(.035,.013,-.031),(.008,.003,-.037)]],cyclic=True)
+    body.sweep('Inlet shadow line','carbon',[frame(*q) for q in
+               [(.028,.011,-.013),(.039,.014,-.014),(.052,.02,-.085),
+                (.018,.006,-.105)]],cyclic=True)
+    for i in range(4):
+        slot=.132+i*.019
+        body.sweep('Wing bleed vanes','darkmetal',
+                   [[deck(x,slot+t-.005*sin(pi*(x-.745)/.342),y)
+                     for t,y in [(-.006,-.046),(-.004,-.030),(.000,-.024),
+                        (.004,-.023),(.008,-.033),(.015,-.065),(.01,-.064)]]
+                    for x in stations(.745,1.087,5)])
     mouth_x=stations(.66,1.18,8)
     for i in range(3):
         row=[]
@@ -438,44 +442,67 @@ def cockpit(body):
 def nacelle(body, sign):
     # Hollow scoop. The lower half sits inside the wing and feeds a small
     # plenum ahead of the drive casing. The crown carries two service skins.
+    # The bell sweeps back towards the outside. Its upper edge laps
+    # underneath the removable cowl while the sill meets the wing skin.
     def section(z,w,h,b):
-        return [(sign*(1.15+u*w),mix(b,h,t)+max(0,1.1+z)*.069,z) for u,t in
-                [(-.62,1),(.62,1),(.89,.843),(1,.66),(1,.28),(.71,0),
-                 (-.71,0),(-1,.28),(-1,.66),(-.89,.843)]]
+        half = [(0,1),(.555,.989),(.757,.937),(.903,.824),(.983,.651),
+                (1,.464),(.974,.212),(.862,.056),(.682,0)]
+        shape = half+[(-u,v) for u,v in reversed(half[1:])]
+        return [(sign*(1.15+u*w),mix(b,h,t),z-.036*u+.048*t) for u,t in shape]
     body.sweep('Cold inlet bell','carbon',
-               [section(*row) for row in
-                [(-.247,.271,.875,.604),(-.199,.244,.869,.603),
-                 (-.173,.220,.852,.615),(-.176,.193,.829,.632),
-                 (-.223,.176,.819,.644),(-.52,.156,.807,.661),
-                 (-.532,.240,.840,.623)]],cyclic=True)
-    body.sweep('Inlet flange','darkmetal',
-               [section(*row) for row in [(-.203,.244,.866,.605),(-.179,.233,.865,.607),
-                (-.165,.218,.857,.617),(-.172,.207,.842,.622),(-.215,.225,.845,.616)]],
-               cyclic=True)
-    body.sweep('Plenum','vent',[section(-.436,.221,.852,.623),
-               section(-.712,.25,.854,.531)])
-    for k in range(4):
-        body.sweep('Duct guide','machined',
-                   [[(sign*(1.15+u),.744+.028*k+dy,-.291-z)
-                    for dy,z in [(0,-.029),(.005,-.028),(.008,-.023),(.009,-.014),
-                                  (.004,.007),(-.005,.074),(-.009,.074),(-.003,-.025)]]
-                    for u in [-.18,.18]])
-    for i in range(-5,6):
-        body.sweep('Duct separator','edge',
-                   [[(sign*(1.15+i*.03+u),y,z) for u,z in
-                     [(-.003,-.282),(.003,-.282),(.003,-.417),(-.003,-.417)]]
-                    for y in [.705,.856]])
-    body.sweep('Plenum floor','vent',
-               [[(sign*(1.15+u*w),h-d,z) for u,d in
-                 [(-1,.016),(-.903,.003),(-.3,.0),(.3,.0),(.903,.003),(1,.016),(.859,.048),(-.85,.048)]]
-                for z,w,h in [(-.475,.214,.735),(-.218,.215,.736),(-.174,.19,.736),(-.153,.174,.737)]])
-    body.sweep('Lower inlet sill','darkmetal',
-               [[(sign*(1.15+u),h-d,z) for d,z in
-                 [(.012,-.184),(.005,-.164),(.0,-.14),(.008,-.127),(.021,-.124),(.033,-.166)]]
-                for u,h in [(-.21,.766),(-.183,.744),(-.135,.741),(.13,.741),(.18,.744),(.207,.763)]])
-    body.sweep('Inlet status','dimcyan', [[(sign*(1.15+u),y,z)
-               for y,z in [(.838,-.229),(.851,-.229),(.855,-.267),(.842,-.267)]]
-               for u in [-.105,.105]])
+               [section(*row) for row in [
+                (-.422,.286,.913,.631),(-.301,.267,.923,.633),(-.217,.268,.927,.659),
+                (-.188,.241,.901,.682),(-.218,.214,.877,.704),
+                (-.372,.173,.846,.730),(-.571,.17,.836,.717),
+                (-.581,.231,.88,.658)]],cyclic=True)
+    body.sweep('Inlet flange','pearl2',
+               [section(*row) for row in [
+                (-.226,.270,.927,.656),(-.210,.274,.931,.661),(-.187,.261,.920,.674),
+                (-.175,.249,.909,.677),(-.17,.236,.894,.681),
+                (-.183,.224,.882,.691),(-.211,.218,.877,.702)]],cyclic=True)
+    body.sweep('Rolled scoop return','machined',
+               [section(*row) for row in [
+                (-.19,.226,.883,.689),(-.183,.224,.88,.692),
+                (-.188,.218,.874,.699),(-.214,.216,.87,.705)]],cyclic=True)
+    body.sweep('Plenum','vent',[section(-.471,.221,.871,.645),
+                                 section(-.712,.25,.854,.531)])
+    # Staggered turning vanes curve away from the light, each with a
+    # pressed nose. The outer pair terminates against the radiused bell.
+    for i in range(-3,4):
+        blade, edge = [],[]
+        for t in (0,1):
+            x = .053*i+.035*(t-.42)
+            z = -.203-.033*i/3+.028*(1-t)-.002*abs(i)
+            blade.append([(sign*(1.15+x+u),.706+t*.167,z+d) for u,d in
+                          [(-.017,-.117),(-.013,-.042),(-.006,-.003),
+                           (.001,.004),(.008,-.002),(.006,-.019),
+                           (.002,-.048),(.004,-.129)]])
+            edge.append([(sign*(1.15+x+u),.721+t*.139,z+d) for u,d in
+                         [(-.008,-.008),(-.006,.003),(-.002,.006),
+                          (.005,.005),(.009,-.002),(.004,-.010)]])
+        body.sweep('Plenum turning vane','darkmetal',blade)
+        body.sweep('Turning vane nose','machined',edge)
+    body.sweep('Plenum tray','edge',
+               [[(sign*(1.15+u*w),h+d,z-.036*u) for u,d in
+                 [(-1,.018),(-.89,.004),(-.3,-.007),(.3,-.007),(.89,.004),
+                  (1,.018),(.86,-.065),(-.85,-.065)]]
+                for z,w,h in [(-.51,.244,.733),(-.331,.226,.738),(-.194,.209,.743)]])
+    # The status lens sits in a narrow reveal above the lower return.
+    sections_sill = [(-.229,.766,-.061),(-.205,.762,-.03),(-.181,.757,-.012),
+                     (-.136,.753,0),(0,.751,.009),(.136,.753,0),
+                     (.181,.757,-.012),(.205,.762,-.03),(.229,.766,-.061)]
+    for name, mat, cross, span in [
+        ('Lower inlet sill','edge',[(-.017,-.256),(-.004,-.199),(.005,-.152),
+         (.002,-.136),(-.011,-.129),(-.038,-.134),(-.069,-.19),(-.053,-.241)],.24),
+        ('Inlet threshold','vent',[(-.006,-.223),(.007,-.173),(.006,-.145),
+                                       (.001,-.137),(-.006,-.139)],.211),
+        ('Inlet lens seat','edge',[(.000,-.144),(-.004,-.129),
+                                  (-.027,-.128),(-.033,-.145)],.193),
+        ('Inlet status','dimcyan',[(-.009,-.135),(-.012,-.126),(-.016,-.125),
+                                   (-.020,-.128),(-.021,-.134)],.154)]:
+        body.sweep(name, mat,
+            [[(sign*(1.15+u),h+d,z+dz-.036*u/.256) for d,z in cross]
+             for u,h,dz in sections_sill if abs(u)<span])
     body.sweep('Cooling manifold','edge',[section(*row) for row in
                [(-.49,.291,.852,.497),(-.835,.34,.879,.465),(-1.27,.376,.89,.44),
                 (-1.585,.37,.882,.421),(-2.048,.349,.866,.46)]])
@@ -494,14 +521,23 @@ def nacelle(body, sign):
             z=b+.056
             w,h=sections(cowl,z)
             body.latch((sign*(1.15+u*w),h-.002,z),(1,0,0),(0,0,1))
+    # The edge bearer follows the same stations as the swept skirt.
+    # A continuous dark reveal separates the two pressings.
+    hem = [(z,*sections(cowl,z)) for a,b in
+           [(-.244,-.753),(-.765,-1.429),(-1.442,-2.064)] for z in stations(a,b,5)]
     for side in [-1,1]:
-        body.sweep('Shroud rail','darkmetal',
+        body.sweep('Shroud rail','edge',
                    [[(sign*(1.15+side*(w+x)),h-d,z) for x,d in
-                     [(-.04,.155),(.002,.193),(.001,.217),(-.052,.249),(-.056,.198)]]
-                    for z,w,h in cowl])
+                     [(-.046,.161),(-.011,.18),(-.005,.201),(-.005,.219),
+                      (-.033,.239),(-.05,.214)]] for z,w,h in hem])
+        body.sweep('Cowling lower return','pearl2',
+                   [[(sign*(1.15+side*(w+dx)),h-d,z) for dx,d in
+                     [(-.051,.234),(-.019,.211),(-.005,.211),(.003,.221),
+                      (-.003,.239),(-.041,.281),(-.102,.343),(-.127,.329)]]
+                    for z,w,h in hem])
         body.sweep('Intake cheek','carbon',
                    [[(sign*(1.15+side*w*x),h-d,z) for x,d in
-                     [(.92,.137),(1.038,.181),(1.015,.244),(.838,.338),(.692,.263)]]
+                     [(.92,.137),(.99,.193),(.995,.227),(.944,.264),(.817,.336),(.692,.263)]]
                     for z,w,h in cowl])
     # Leading and trailing edges of the thin foil converge toward the painted cap.
     def foil(t):
@@ -562,26 +598,49 @@ def tail(body):
     body.sweep('Spine collar','carbon',
                [[(u*w,h-d,z) for u,d in [(-1,.163),(-.937,.082),(-.529,.008),
                  (0,0),(.529,.008),(.937,.082),(1,.163),(.59,.215),(-.59,.215)]]
-                for z,w,h in [(-.677,.273,.591),(-.932,.338,.659),(-1.127,.328,.655),
-                 (-1.832,.249,.503),(-2.34,.193,.432),(-2.65,.127,.393),(-2.78,.095,.358)]])
+                for z,w,h in [(-.677,.273,.591),(-.932,.338,.659),(-1.127,.328,.590),
+                 (-1.832,.249,.465),(-2.34,.193,.432),(-2.65,.127,.393),(-2.78,.095,.358)]])
     for sign in [-1,1]:
         body.sweep('Heat exchanger cheek','pearl2',
                    [[(sign*(.142+x*w),y-d,z) for x,d in [(0,.095),(0,.006),
                      (.11,.001),(.44,.006),(.95,.088),(.78,.141)]]
                     for z,w,y in [(-.966,.194,.655),(-1.208,.193,.662),
                          (-1.69,.134,.59),(-1.887,.119,.547),(-2.203,.055,.503)]])
-    for k in range(8):
-        z=-1.128-.104*k
-        y=.68-.0175*k
+    slope = [(-1.967,.539),(-1.887,.547),(-1.69,.59),
+             (-1.208,.662),(-1.07,.659),(-.974,.655)]
+    def slot(x,z,d):
+        return (x,sections(slope,z)[0]+d,z)
+    def rim(name,mat,rows):
+        rings=[]
+        for w,f,b,h in rows:
+            loop = [(.098,f),(w-.009,f-.017),(w,f-.037),(w,-1.227),
+                    (w,-1.49),(w,-1.7),(w,b+.059),(w-.01,b+.018),(.096,b)]
+            rings.append([slot(x,z,h) for x,z in loop+[(-x,z) for x,z in reversed(loop)]])
+        body.sweep(name,mat,rings,cyclic=True)
+    rim('Spine extractor frame','pearl2',
+        [(.168,-1.005,-1.946,-.055),(.159,-1.028,-1.929,.002),
+         (.144,-1.046,-1.914,.013),(.126,-1.065,-1.894,.011),
+         (.118,-1.077,-1.886,-.004),(.121,-1.077,-1.886,-.035)])
+    rim('Recessed vent tray','edge',
+        [(.132,-1.072,-1.891,-.027),(.119,-1.083,-1.877,-.011),
+         (.111,-1.093,-1.863,-.024),(.105,-1.096,-1.851,-.093)])
+    for k in range(7):
+        z=-1.151-.103*k
         body.sweep('Spine radiator vane','darkmetal',
-                   [[(x,y-d,z+u) for u,d in [(.034,.019),(.021,0),(.009,-.001),
-                     (-.039,.017),(-.044,.022),(.007,.012)]]
-                    for x in [-.148,.148]])
+                   [[slot(x,z+u-.013*(1-(x/.119)**2),d)
+                     for u,d in [(-.046,-.054),(-.014,-.025),(.012,-.013),
+                         (.029,-.013),(.033,-.023),(.016,-.028),(-.034,-.062)]]
+                    for x in (-.121,-.067,0,.067,.121)])
     body.sweep('Tail shroud','edge',
                [[(u*w,h-d,z) for u,d in [(-1,.099),(-.735,.012),(0,0),(.735,.012),
                     (1,.099),(.88,.131),(-.88,.131)]]
                 for z,w,h in [(-1.904,.144,.557),(-2.16,.201,.524),(-2.338,.220,.495),
                  (-2.672,.17,.444),(-2.855,.134,.403),(-2.901,.097,.365)]])
+    body.sweep('Tail shoulder gasket','carbon',[
+        [(x*w,y-h,z) for x,h in [(-1,.082),(-.93,.059),(-.82,.052),
+          (.82,.052),(.93,.059),(1,.082),(.867,.114),(-.867,.114)]]
+        for z,w,y in [(-1.913,.149,.566),(-2.105,.178,.552),(-2.294,.217,.531),
+                      (-2.472,.205,.505),(-2.695,.171,.465),(-2.783,.154,.448)]])
     body.sweep('Tail fairing','pearl2',
                [[(w*u,h-d,z) for u,d in [(-1,.078),(-.925,.043),(-.79,.019),(-.57,.006),
                   (0,0),(.57,.006),(.79,.019),(.925,.043),(1,.078),(.74,.09),(-.74,.09)]]

@@ -1,4 +1,5 @@
 import { Vector3 } from 'three';
+import { portraitFraming } from '../camera/cockpit.js';
 
 // Filter projected motion, not the ship: road bumps and camera movement should
 // not make a small text label vibrate. No per-frame allocations or world lag.
@@ -28,7 +29,8 @@ export function createReadoutAnchor() {
       if (camera.userData.cockpit) {
         reset();
         position.x = width / 2;
-        position.y = height * 0.58;
+        // The device stack grows upward from just above the shift lights.
+        position.y = height * (0.564 - 0.05 * portraitFraming(width / height));
         return position;
       }
       // Runtime presentation runs before renderer.render(), which would

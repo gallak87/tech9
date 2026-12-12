@@ -34,7 +34,10 @@ test('pilot readout stays above the dash and hands back to hull projection on ex
   ship.position.z = 15;
   const position = update();
   assert.equal(position.x, 500);
-  assert.ok(position.y > 500 && position.y < 650);
+  assert.ok(position.y > 500 && position.y < 570);
+  const phone = update({ width: 390, height: 844 });
+  assert.equal(phone.x, 195);
+  assert.ok(phone.y > 422 && phone.y < 440);
   ship.position.z = 0;
   camera.userData.cockpit = false;
   assert.deepEqual(update(), chase);

@@ -27,6 +27,11 @@ export function pilotPitch(id) {
   return pitches[id];
 }
 
+// The instrument hood rises in the frame as the pilot lens widens.
+export function portraitFraming(aspect) {
+  return 1 - MathUtils.smoothstep(aspect, 0.57, 1);
+}
+
 export function createPilotView(camera) {
   const forward = new Quaternion(0, 1, 0, 0);
   const tilt = new Euler();

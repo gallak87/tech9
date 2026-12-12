@@ -70,9 +70,9 @@ def panel():
         for s in (-1,1):
             for z in (-.04,.04):
                 w.screw(s*.165,-.038,z,.0059)
-            for i in range(6):
-                w.block('Cooling slot','Seal',(s*(.07+i*.012),-.038,-.065),(.006,.004,.012),.001)
-        w.plate('BASTION 09',(0,-.04,-.065),(0,0,0),.78)
+        for i in range(6):
+            w.block('Cooling slot','Seal',(.077+i*.012,-.038,-.065),(.006,.004,.012),.001)
+        w.plate('BASTION 09',(-.107,-.04,-.065),(0,0,0),.58)
 
 
 def console(s):

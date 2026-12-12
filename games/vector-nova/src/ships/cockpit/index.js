@@ -3,7 +3,7 @@ import { assetURL } from '../../assets/url.js';
 import { createLifetime } from '../../core/lifecycle.js';
 import { resourcesFor } from '../index.js';
 import { loadFleetGLTF } from '../texture-loader.js';
-import { pilotPitch } from '../../camera/cockpit.js';
+import { pilotPitch, portraitFraming } from '../../camera/cockpit.js';
 import { createInstruments } from './instruments.js';
 import { fitPilot } from './driver.js';
 import { bindAirframe } from './airframe.js';
@@ -199,7 +199,7 @@ export function createCockpit(spec, reflection, model, optics) {
           : T.MathUtils.smoothstep(state.speed, 0, 150);
         // The asset is in metres, with its eye at the origin. Reframe the
         // lens on tall screens, keeping every structural dimension unchanged.
-        const portrait = 1 - T.MathUtils.smoothstep(eye.aspect, 0.57, 1);
+        const portrait = portraitFraming(eye.aspect);
         const fov = T.MathUtils.clamp(eye.fov, 66, 70 + 25 * portrait);
         if (camera.aspect !== eye.aspect || camera.fov !== fov) {
           camera.aspect = eye.aspect;
@@ -231,7 +231,7 @@ export function createCockpit(spec, reflection, model, optics) {
         const power =
           state.speed / (frame.boostSpeed ?? spec.handling.boostSpeed);
         updateLamps(power);
-        updateScreen(frame, power);
+        updateScreen(frame);
         const clear = renderer.autoClear;
         try {
           renderer.autoClear = false;

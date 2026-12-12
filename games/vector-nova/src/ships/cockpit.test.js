@@ -11,14 +11,17 @@ import {
   Group,
   Mesh,
   PerspectiveCamera,
+  Plane,
   Raycaster,
   ShaderLib,
   Texture,
+  Triangle,
   Vector2,
   Vector3,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createPilotView } from '../camera/cockpit.js';
+import { updateBoostState } from '../physics/index.js';
 import { createShipHeatEffects } from '../effects/ship-heat.js';
 import { readCindercoilHeatFeedback } from '../levels/cindercoil/ship-heat.js';
 import { createHitFeedback } from '../pickups/hit-feedback.js';
@@ -27,6 +30,8 @@ import { DEVICE_COLORS } from '../pickups/theme.js';
 import { SHIPS } from './catalog.js';
 import { resourcesFor } from './index.js';
 import { createCockpit, readPilotOptics } from './cockpit/index.js';
+import { createInstruments } from './cockpit/instruments.js';
+import { createLifetime } from '../core/lifecycle.js';
 
 async function readModel(id, name) {
   const bytes = await readFile(
@@ -71,14 +76,26 @@ function mountHull(hull) {
 
 function captureInstruments(t) {
   const labels = [];
+  const bars = [];
+  const sweeps = [];
   const ctx = {
     createLinearGradient: () => ({ addColorStop() {} }),
-    fillRect() {},
+    createRadialGradient: () => ({ addColorStop() {} }),
+    scale() {},
+    fillRect(x, y, width, height) {
+      if (height > 0) bars.push({ x, y, color: this.fillStyle });
+    },
     beginPath() {},
-    arc() {},
+    moveTo() {},
+    lineTo() {},
+    arc(x, y, radius, from, to) {
+      if (to - from < 2 * Math.PI) sweeps.push(to - from);
+    },
+    fill() {},
     stroke() {},
     fillText(value) {
       labels.push(value);
+      if (value.endsWith('%')) this.reserveColor = this.fillStyle;
     },
   };
   const previous = globalThis.document;
@@ -87,8 +104,49 @@ function captureInstruments(t) {
     if (previous) globalThis.document = previous;
     else delete globalThis.document;
   });
-  return labels;
+  return { labels, bars, sweeps, ctx };
 }
+
+test('the pod fills both rails from the bottom and stops the needle without capping the digits', (t) => {
+  const { labels, bars, sweeps, ctx } = captureInstruments(t);
+  const lifetime = createLifetime();
+  t.after(() => lifetime.dispose());
+  const screen = {};
+  const display = createInstruments(screen, SHIPS[0], lifetime);
+  function render(kmh, energy) {
+    labels.length = bars.length = sweeps.length = 0;
+    display({ state: { speed: kmh / 3.6, energy } });
+    // Only count lit segments matching the reserve percentage.
+    return bars.filter((bar) => bar.color === ctx.reserveColor);
+  }
+  const low = render(400, 10);
+  assert.equal(low.length, 2);
+  assert.ok(low.every(({ y }) => y > 240));
+  assert.ok(low[0].x < 384 && low[1].x > 384);
+  assert.ok(labels.includes('LOW'));
+  assert.deepEqual(sweeps, [1.5 * Math.PI, 0.75 * Math.PI]);
+
+  // Check the warning against the simulation even when both values read 12%.
+  function startsBoost(energy) {
+    return updateBoostState(
+      { speed: 100, energy },
+      { throttle: 1, boost: true },
+      [],
+    );
+  }
+  const amber = render(400, 12.1);
+  const red = render(400, 12);
+  assert.ok(startsBoost(12.1) && !startsBoost(12));
+  assert.notEqual(
+    amber[0].color,
+    red[0].color,
+    'threshold within one rounded percentage',
+  );
+  const full = render(1040, 100);
+  assert.equal(full.length, 20);
+  assert.ok(labels.includes('1040') && labels.includes('CORE'));
+  assert.deepEqual(sweeps, [1.5 * Math.PI, 1.5 * Math.PI]);
+});
 
 function resources(model) {
   const { geometries, materials, textures } = resourcesFor(model);
@@ -244,36 +302,65 @@ function checkForebody(id, prefix, hull, model, seat) {
 }
 
 function checkReadout(model, screen, eye, steer) {
-  const { position, uv } = screen.geometry.attributes;
+  // The two wings and the raised dial share an atlas, but lie on different
+  // planes. Locate each pixel on the actual exported triangles.
+  const { index, attributes } = screen.geometry;
+  const { position, uv } = attributes;
+  const faces = [];
+  for (let i = 0; i < (index?.count ?? position.count); i += 3) {
+    const ids = [i, i + 1, i + 2].map((j) => index?.getX(j) ?? j);
+    const pixels = ids.map(
+      (j) => new Vector3(768 * uv.getX(j), 320 * uv.getY(j), 0),
+    );
+    const points = ids.map((j) =>
+      screen.localToWorld(new Vector3().fromBufferAttribute(position, j)),
+    );
+    faces.push({ triangle: new Triangle(...pixels), points });
+  }
   const ray = new Raycaster();
   eye.updateMatrixWorld();
-  for (const u of [0.1, 0.2, 0.5, 0.8, 0.9]) {
-    for (const v of [0.24, 0.5, 0.76]) {
-      // Interpolate the four UV corners on the tilted display.
-      const point = new Vector3();
-      for (let i = 0; i < position.count; i++) {
-        const weight = (uv.getX(i) ? u : 1 - u) * (uv.getY(i) ? v : 1 - v);
-        point.addScaledVector(
-          new Vector3().fromBufferAttribute(position, i),
-          weight,
-        );
-      }
-      const ndc = screen.localToWorld(point).project(eye);
-      const sample = `Display (${u}, ${v}) at steer ${steer}`;
-      assert.ok(
-        Math.max(Math.abs(ndc.x), Math.abs(ndc.y), Math.abs(ndc.z)) <= 1,
-        sample + ' clipped',
-      );
-      ray.setFromCamera(ndc, eye);
-      const hit = ray
-        .intersectObject(model)
-        .find(({ object }) => !object.material.transparent);
-      assert.ok(
-        hit?.object === screen,
-        sample + ' obscured by ' + hit?.object.name,
-      );
-    }
+  function sample(x, y) {
+    const label = `Display (${x}, ${y}) at steer ${steer}`;
+    const pixel = new Vector3(x + 0.5, y + 0.5, 0);
+    const face = faces.find(({ triangle }) => triangle.containsPoint(pixel));
+    assert.ok(face, label + ' unmapped');
+    const point = face.triangle.getInterpolation(
+      pixel,
+      ...face.points,
+      new Vector3(),
+    );
+    const ndc = point.clone().project(eye);
+    assert.ok(
+      Math.max(Math.abs(ndc.x), Math.abs(ndc.y), Math.abs(ndc.z)) <= 1,
+      label + ' clipped',
+    );
+    ray.setFromCamera(ndc, eye);
+    const hit = ray
+      .intersectObject(model)
+      .find(({ object }) => !object.material.transparent);
+    assert.ok(
+      hit?.object === screen && hit.point.distanceTo(point) < 0.0001,
+      label + ' obscured by ' + hit?.object.name,
+    );
+    return point;
   }
+
+  const [left, right] = [false, true].map((mirror) =>
+    [
+      [32, 68],
+      [50, 160],
+      [72, 266],
+    ].map(([x, y]) => sample(mirror ? 768 - x : x, y)),
+  );
+  const wings = new Plane().setFromCoplanarPoints(left[0], left[2], right[0]);
+  for (const x of [153, 615]) {
+    sample(x, 120);
+    sample(x, 181);
+  }
+  assert.ok(wings.distanceToPoint(sample(384, 160)) >= 0.005, 'raised dial');
+  sample(384, 216);
+  sample(384, 34);
+  for (const x of [258, 510]) sample(x, 160);
 }
 
 function checkForwardClearance(model) {
@@ -598,7 +685,7 @@ for (const spec of SHIPS) {
     t.after(() => {
       for (const resource of borrowed) resource.dispose();
     });
-    const labels = captureInstruments(t);
+    const { labels } = captureInstruments(t);
     const reflection = new Texture();
     reflection.addEventListener('dispose', () => assert.fail('borrowed probe'));
     const { glass } = optics;
@@ -691,11 +778,7 @@ for (const spec of SHIPS) {
     assert.ok(yoke.rotation.z < 0);
     assert.ok(lamps.version > 0);
     assert.equal(lampColors().size, 2, 'partial power lights the inner LEDs');
-    for (const label of [spec.name.toUpperCase(), '360', '71%', 'AIR BOOST'])
-      assert.ok(
-        labels.some((value) => value.includes(label)),
-        label,
-      );
+    assert.deepEqual(labels, ['360', 'KM/H', 'AIR BOOST', 'CORE', '71%']);
 
     const previous = lamps.version;
     labels.length = 0;

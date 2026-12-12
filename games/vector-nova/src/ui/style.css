@@ -1110,8 +1110,7 @@ body {
   transform-origin: left center;
 }
 :where(#app) .speed {
-  --speed-gauge-start: -135deg;
-  --speed-gauge-sweep: 270deg;
+  --speed-gauge-start: calc(var(--speed-gauge-sweep) * -0.5);
   --speed-gauge-angle: calc(
     var(--speed-progress, 0) * var(--speed-gauge-sweep)
   );

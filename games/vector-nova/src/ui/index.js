@@ -16,6 +16,12 @@ import { RACE_FIELD_SIZE } from '../race/roster.js';
 import { halcyonGraphicsDefaults } from '../progression/index.js';
 import { deviceCSSColor } from '../pickups/theme.js';
 import { classificationColors } from './race-classification.js';
+import {
+  LOW_RESERVE,
+  SPEED_SWEEP,
+  SPEED_TICKS,
+  speedProgress,
+} from '../presentation/telemetry.js';
 
 const RESERVE_SEGMENT_COUNT = 10;
 const reserveSegments = Array.from(
@@ -44,13 +50,10 @@ function rosterGap(entry) {
   return entry.finished ? 'FINISHED' : '—';
 }
 
-const SPEED_GAUGE_LIMIT = 800;
-const speedGaugeScale = Array.from({ length: 17 }, (_, index) => {
-  const progress = index / 16;
-  const major = index % 4 === 0;
+const speedGaugeScale = SPEED_TICKS.map(({ progress, major }) => {
   return `<span${major ? ' class="speed-gauge-major"' : ''} style="--tick-position: ${progress}"></span>`;
 }).join('');
-const speedGaugeMarkup = `<div class="speed" role="group" aria-label="Speedometer">
+const speedGaugeMarkup = `<div class="speed" role="group" aria-label="Speedometer" style="--speed-gauge-sweep: ${SPEED_SWEEP}deg">
   <div class="speed-gauge-face" aria-hidden="true">
     <div class="speed-gauge-track"></div>
     <div class="speed-gauge-progress"></div>
@@ -862,7 +865,7 @@ export function createUI(
         speedGauge.classList.toggle('has-four-digits', digits.length > 3);
         speedGauge.style.setProperty(
           '--speed-progress',
-          String(Math.min(1, Math.max(0, speed / SPEED_GAUGE_LIMIT))),
+          String(speedProgress(speed)),
         );
       }
       $('time').textContent = fmt(r.elapsed);
@@ -871,7 +874,7 @@ export function createUI(
         : competition?.enabled && !competition.playerFinished
           ? `${Math.min(r.lap, 2)} / 2`
           : String(r.lap).padStart(2, '0');
-      const lowReserve = s.energy < 25;
+      const lowReserve = s.energy < LOW_RESERVE;
       const reserveValue = String(Math.round(s.energy));
       const reserveText = `${reserveValue}% remaining${lowReserve ? ', low reserve' : ''}`;
       reserveMeter.style.setProperty('--reserve-level', String(s.energy / 100));

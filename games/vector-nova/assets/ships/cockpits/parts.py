@@ -198,11 +198,42 @@ def guard(x,y,z,mat='Amber'):
 
 
 def display(width,height):
-    u,v=width/2,height/2
-    obj=mesh('DashScreen','Display',[(-u,0,-v),(u,0,-v),(u,0,v),(-u,0,v)],[(0,1,2,3)])
+    """One display batch, with a raised speedometer between two flush screens."""
+    # Turned lip, recessed dial and compressed rubber seat. Size the assembly
+    # from the existing LCD aperture to clear each ship's shift lights.
+    n=64
+    with local((0,0,-.11*height),scale=height):
+        lathe('Pod seat','Seal',(0,0,0),
+              [(-.069,.62),(-.055,.646),(-.039,.655),(.025,.655)],n)
+        lathe('Instrument bezel','Steel',(0,0,0),
+              [(-.043,.565),(-.106,.565),(-.132,.58),(-.137,.594),
+               (-.137,.614),(-.128,.629),(-.103,.64),(-.045,.64)],n,loop=True)
+
+    # All three faces use the 768 x 320 coordinates in cockpit/instruments.js.
+    # Continue just the dark inner edge of each wing under the pod.
+    verts=[]
+    pixels=[]
+    faces=[]
+    for side in (-1,1):
+        start=len(verts)
+        for x,u in [(width/2,0),(width*160/768,224),(.06*height,225)]:
+            for z,v in [(-.5,288),(.5,32)]:
+                verts.append((side*x,0,z*height))
+                pixels.append((u if side<0 else 768-u,v))
+        for i in (start,start+2):
+            face=(i,i+2,i+3,i+1)
+            faces.append(face if side<0 else face[::-1])
+    start=len(verts)
+    for i in range(n):
+        x,z=cos(tau*i/n),sin(tau*i/n)
+        verts.append((.568*x*height,-.10*height,(.568*z-.11)*height))
+        pixels.append((384+150*x,160-150*z))
+    faces.append(tuple(range(start,start+n)))
+    obj=mesh('DashScreen','Display',verts,faces)
     uv=obj.data.uv_layers.new(name='UVMap')
-    for loop,coord in zip(uv.data,[(0,0),(1,0),(1,1),(0,1)]):
-        loop.uv=coord
+    for loop in obj.data.loops:
+        u,v=pixels[loop.vertex_index]
+        uv.data[loop.index].uv=(u/768,1-v/320)
 
 
 def revs(x0,step,y,z,dz=0,round_lamp=False):

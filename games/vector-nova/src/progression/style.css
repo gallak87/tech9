@@ -1266,8 +1266,19 @@
   line-height: 1.35;
 }
 
-.equipment-hud.in-cockpit {
-  bottom: 29%;
+/* Keep the centre clear for the instrument pod and the full steering arc. */
+@media (orientation: landscape) and (height > 570px) {
+  .equipment-hud.in-cockpit {
+    left: var(--hud-side);
+    bottom: max(10vh, env(safe-area-inset-bottom));
+    transform: none;
+    grid-template-columns: 1fr;
+  }
+  @media (pointer: coarse), (max-width: 760px) {
+    .equipment-hud.in-cockpit {
+      bottom: calc(max(16px, env(safe-area-inset-bottom)) + 92px);
+    }
+  }
 }
 @media (orientation: portrait) {
   .equipment-hud.in-cockpit {
@@ -1296,9 +1307,16 @@
     overflow-wrap: anywhere;
   }
 }
-@media (max-height: 569px) and (orientation: landscape) {
+@media (max-height: 570px) and (orientation: landscape) {
   .equipment-hud.in-cockpit {
-    bottom: 26%;
+    /* Centre the row between the 144px steering and 100px power controls. */
+    left: calc(max(3vw, env(safe-area-inset-left)) + 152px);
+    right: calc(max(3vw, env(safe-area-inset-right)) + 108px);
+    bottom: max(16px, env(safe-area-inset-bottom));
+    width: auto;
+    max-width: max-content;
+    margin-inline: auto;
+    transform: none;
     grid-template-columns: repeat(var(--equipment-count), minmax(0, 1fr));
   }
   .equipment-hud.in-cockpit .equipment-hud-slot {

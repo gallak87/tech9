@@ -38,7 +38,7 @@ Build the production hull first, including final texture compression. Follow the
 
 The [pilot model](../../src/ships/cockpit/driver.js) fits both gloves and jacket sleeves to the exported `Yoke` at runtime. Set each grip centre and thumb contact in millimetres in Three.js yoke space, with +Z toward the pilot. The [arm rig](../../src/ships/cockpit/arm-rig.js) keeps the wrists attached through the full steering arc. Leave room for the curled fingers between each grip and its fixed console.
 
-Keep the `Yoke` pivot, UV-mapped `DashScreen`, paired eight-lamp `ShiftLamps` banks and `Glass` finish. The [cockpit test](../../src/ships/cockpit.test.js) loads the production GLBs and checks glazing and forebody alignment within 0.1 mm, paint coordinates, sightlines, scale, control animation, hand contact, arm lengths, displays, resource lifetime and mesh budgets. Check display clearance at both steering limits in the game as well.
+Keep the `Yoke` pivot, UV-mapped `DashScreen`, paired eight-lamp `ShiftLamps` banks and `Glass` finish. The [instrument pod](cockpits/parts.py) places a circular speedometer forward of the two side displays. All three surfaces share one draw and a [live atlas](../../src/ships/cockpit/instruments.js) with a 768 × 320 coordinate system. Check the lower end of each reserve rail against the moving grip. The [cockpit test](../../src/ships/cockpit.test.js) loads the production GLBs and checks glazing and forebody alignment within 0.1 mm, paint coordinates, sightlines, scale, control animation, hand contact, arm lengths, displays, resource lifetime and mesh budgets. Check display clearance at both steering limits in the game as well.
 
 ## Visual improvement workflow
 

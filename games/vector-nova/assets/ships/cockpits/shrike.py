@@ -42,7 +42,7 @@ def build():
 
 
 def cluster():
-    # A curved brow like the wing's leading edge, rolling over the two gauges.
+    # A curved brow like the wing's leading edge over the instrument pod.
     with w.local((0,.521,-.206),(-.354,0,0),.936):
         outline=[(-.181,-.038),(-.173,.034),(-.152,.065),(-.119,.08),
                  (-.075,.079),(-.052,.086),(.052,.086),(.075,.079),
@@ -60,8 +60,8 @@ def cluster():
         w.revs(.007,.014,-.027,.064)
         for s in [-1,1]:
             w.screw(.16*s,-.024,0,.0047)
-            w.screw(.126*s,-.024,-.061,.004)
-    w.plate('SHRIKE 08',(0,.477,-.255),(-.354,0,0),.788)
+        w.screw(.126,-.024,-.061,.004)
+        w.plate('SHRIKE 08',(-.106,-.024,-.063),(0,0,0),.59)
 
 
 def console(s):

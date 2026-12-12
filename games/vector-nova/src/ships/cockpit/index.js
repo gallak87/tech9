@@ -211,14 +211,13 @@ export function createCockpit(spec, reflection, model, optics) {
           spec.id === 'bastion'
             ? 0.006 * speed + 0.012 * portrait
             : 0.018 * speed + 0.04 * portrait;
-        camera.position.set(0.022 * steer, 0, rise);
-        camera.rotation.set(
-          pilotPitch(spec.id) - 0.035 * portrait,
-          -0.03 * steer,
-          0,
-          'YXZ',
-        );
-        yoke.rotation.z = -steer * 0.205;
+        camera.position.set(0, 0, rise);
+        if (!settings.reducedMotion && frame.pilotOffset)
+          camera.position.add(frame.pilotOffset);
+        camera.rotation.x = pilotPitch(spec.id) - 0.035 * portrait;
+        // Ease the last degrees of lock so the outside glove stays clear of
+        // the reserve rail when cornering moves the pilot toward that side.
+        yoke.rotation.z = -steer * (0.205 - 0.05 * steer * steer);
         updatePilot();
         local.copy(eye.quaternion).invert().premultiply(camera.quaternion);
         scene.environmentRotation.setFromQuaternion(local);

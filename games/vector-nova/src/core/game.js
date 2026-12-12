@@ -1737,6 +1737,8 @@ export async function createGame({
           next.reducedMotion !== appliedMotion;
         if (next.cameraMode !== settings.cameraMode)
           changeDrivingCamera(next.cameraMode);
+        if (cameraMode === 'cockpit' && next.reducedMotion !== appliedMotion)
+          rig.reset();
         Object.assign(settings, next);
         if (graphicsChanged) {
           view.apply();
@@ -1913,7 +1915,7 @@ export async function createGame({
           ? () => 0
           : road.userData.surfaceCoverage,
       );
-      return worldPose;
+      return { worldPose, roadFrame: f };
     }
     function render(now) {
       if (!active) return;
@@ -2023,12 +2025,13 @@ export async function createGame({
       }
       ship.group.visible = mode !== 'fly';
       const motionFeedback = readRuntimeFrame(runtime) ?? {};
+      const catapulting = motionFeedback.vectorActive === true;
       const thermal = motionFeedback.motion ?? motionFeedback;
       let feedback = raceFeedback.update({
         state: s,
         mode,
         reducedMotion: settings.reducedMotion,
-        catapulting: motionFeedback.vectorActive === true,
+        catapulting,
         heat:
           thermal.heat !== undefined
             ? thermal.heat / 100
@@ -2048,7 +2051,7 @@ export async function createGame({
           mode,
         });
       camera.clearViewOffset();
-      const worldPose = pose(s, alpha, feedback);
+      const { worldPose, roadFrame } = pose(s, alpha, feedback);
       {
         const reviewing = mode === 'overview' || (blockout && mode === 'title');
         if (mode === 'fly') {
@@ -2108,6 +2111,8 @@ export async function createGame({
             reducedMotion: settings.reducedMotion,
             time,
             worldPose,
+            roadFrame,
+            catapulting,
             subject: ship.group,
             paused: mode === 'paused',
             feedback,
@@ -2135,6 +2140,7 @@ export async function createGame({
         state: s,
         boostSpeed: pace.boostSpeed,
         cockpit,
+        pilotOffset: rig.pilotOffset,
         dt:
           mode === 'racing' ||
           (mode === 'results' && !freestyle && !eliminator && !interceptor)
@@ -2188,7 +2194,6 @@ export async function createGame({
         cameraPosition: camera.position,
       });
       interceptorEffects?.update(frame);
-      const catapulting = motionFeedback.vectorActive === true;
       const airborne = worldPose?.grounded === false;
       const glideBoost = catapulting
         ? 1

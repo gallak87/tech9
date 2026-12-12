@@ -27,7 +27,7 @@ export function portraitFraming(aspect) {
   return 1 - MathUtils.smoothstep(aspect, 0.57, 1);
 }
 
-export function createPilotView(camera) {
+export function createPilotView(camera, pilotOffset) {
   const forward = new Quaternion(0, 1, 0, 0);
   const tilt = new Euler();
   const adjustment = new Quaternion();
@@ -40,6 +40,10 @@ export function createPilotView(camera) {
       .applyQuaternion(subject.quaternion)
       .add(subject.position);
     camera.quaternion.copy(subject.quaternion).multiply(forward);
+    if (pilotOffset && !reducedMotion)
+      camera.position.add(
+        offset.copy(pilotOffset).applyQuaternion(camera.quaternion),
+      );
     if (motion?.position) {
       camera.position.add(
         offset

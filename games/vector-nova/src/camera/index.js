@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { createSafeFrame } from './safe-frame.js';
 import { createPilotView } from './cockpit.js';
+import { createPilotMotion } from './pilot-motion.js';
 import { createCrashView } from './crash-view.js';
 export function createCameraRig(
   camera,
@@ -36,7 +37,8 @@ export function createCameraRig(
             top: frame.top - safeFrameInset,
           };
         }, subjectBounds);
-  const pilotView = createPilotView(camera);
+  const pilotMotion = createPilotMotion();
+  const pilotView = createPilotView(camera, pilotMotion.offset);
   let initialized = false;
   const previousAnchor = new T.Vector3();
   const previousFrame = new T.Quaternion();
@@ -58,7 +60,9 @@ export function createCameraRig(
   const feedbackEuler = new T.Euler();
   let feedbackApplied = false;
   return {
+    pilotOffset: pilotMotion.offset,
     reset() {
+      pilotMotion.reset();
       initialized = false;
       flightView = null;
       landingView = null;
@@ -73,6 +77,8 @@ export function createCameraRig(
         mode = 'chase',
         reducedMotion = false,
         worldPose = null,
+        roadFrame = null,
+        catapulting = false,
         subject = null,
         paused = false,
         finish = 0,
@@ -81,6 +87,8 @@ export function createCameraRig(
     ) {
       if (paused && initialized) return;
       if (mode === 'cockpit') {
+        if (reducedMotion) pilotMotion.reset();
+        else pilotMotion.update(state, roadFrame, worldPose, catapulting);
         pilotView(subject, state, feedback, reducedMotion);
         initialized = true;
         return;

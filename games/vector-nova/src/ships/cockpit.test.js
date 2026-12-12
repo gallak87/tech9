@@ -774,7 +774,9 @@ for (const spec of SHIPS) {
     draw(() => {
       assembly = checkCell(model);
     });
-    assert.ok(eye.position.x > 0 && eye.position.z > 0 && eye.rotation.y < 0);
+    assert.equal(eye.position.x, 0, 'steering alone does not move the eye');
+    assert.equal(eye.rotation.y, 0);
+    assert.ok(eye.position.z > 0);
     assert.ok(yoke.rotation.z < 0);
     assert.ok(lamps.version > 0);
     assert.equal(lampColors().size, 2, 'partial power lights the inner LEDs');
@@ -814,19 +816,31 @@ for (const spec of SHIPS) {
       checkForebody(spec.id, prefix, exterior, model, camera.position);
       checkForwardClearance(model);
     });
+    frame.pilotOffset = new Vector3();
     for (const aspect of [16 / 9, 21 / 9]) {
       camera.aspect = aspect;
-      for (const steer of [0, -1, 1]) {
+      // Test the full travel envelope with the gloves on the moving yoke.
+      for (const [steer, speed, y, z] of [
+        [0, 0, 0, 0],
+        [-1, 150, -0.006, 0.03],
+        [1, 150, -0.006, 0.03],
+        [-1, 5, 0.003, -0.02],
+        [1, 5, 0.003, -0.02],
+      ]) {
         state.steer = steer;
-        state.speed = steer ? 100 : 0;
+        state.speed = speed;
+        frame.pilotOffset.set(-steer * 0.018, y, z);
         pilotView(subject, state);
         draw(() => {
+          assert.ok(eye.position.x === frame.pilotOffset.x);
+          assert.equal(eye.position.y, y);
           checkReadout(model, screen, eye, steer);
           checkEnclosure(model, eye, steer);
           if (!steer) checkGlassContour(model, eye, glass);
         });
       }
     }
+    frame.pilotOffset.setScalar(0);
     await t.test('lava, impacts and Aegis survive a cockpit cut', (t) =>
       checkSharedEffects(t, shared, camera, draw),
     );

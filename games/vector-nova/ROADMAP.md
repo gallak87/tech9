@@ -1,6 +1,6 @@
 # VECTOR//NOVA roadmap
 
-Current direction updated on **2026-12-11**. Remaining work covers release integration, specific device faults, code maintenance and presentation. Completed art and critic campaigns remain closed.
+Current direction updated on **2026-12-12**. Remaining work covers release integration, specific device faults, code maintenance and presentation. Completed art and critic campaigns remain closed.
 
 ## Current baseline
 
@@ -29,6 +29,7 @@ Current direction updated on **2026-12-11**. Remaining work covers release integ
 
 ### Worlds, effects and presentation
 
+- [ ] Playtest the cockpit changes across all four ships. Review boost kick, braking, cornering and crest motion for comfort at race speed. Check road visibility, gauge readability and glove clearance at full steering lock, then compare with Reduced Motion enabled.
 - [ ] Refactor pickup placement on the remaining built-in courses, using Halcyon Speedway and Nacre Tempest as the completed references. Pace combat around launch traffic, jumps and track landmarks. Pair offensive gates with readable Aegis routes where appropriate, preserve useful boost strips and mode-specific mechanics, and playtest each layout before committing it.
 - [ ] Broaden static collision coverage where driving reveals missing scenery contacts outside current deck/jump corridors. Add sparks for actual contacts and consider bounded scrape marks; the shared physical racer-contact system already exists.
 - [ ] **Worldkit weather/VFX unification:** consolidate the reusable parts of [Glasswake's local snow/gust layers](src/levels/glasswake/weather/index.js) and [Nomad's wheel-salt wakes](src/levels/nomad/dust.js) with the public [Worldkit weather package](../../worldkit/modules/weather/README.md). Share seeded GPU particles, wind/turbulence, fading/culling, quality budgets and resource ownership through public APIs; keep wheel-contact history, moving/stacked surfaces and racing exclusions level-owned. Match High/Low appearance, pause/seek behavior and frame cost before migrating either consumer; the current static precipitation/cover field is not a direct moving-wheel emitter.

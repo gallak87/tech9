@@ -1,0 +1,56 @@
+import { Euler, MathUtils, Quaternion, Vector3 } from 'three';
+
+export function nextDrivingCamera(mode) {
+  if (mode === 'chase') return 'cockpit';
+  return mode === 'cockpit' ? 'vista' : 'chase';
+}
+
+// Eyes in the sloping canopy, in the same +Z-forward metres as the hull.
+// Look through the windscreen along the interpolated ship axis. The road's
+// world-up vector cannot describe banked surfaces, inverted tubes or flight.
+const seats = {
+  kestrel: [0, 0.86, 0.22],
+  bastion: [0, 0.734, 0.1],
+  shrike: [0, 0.75, 0.145],
+  needle: [0, 0.841, 0.11],
+};
+
+export function createPilotView(camera) {
+  const forward = new Quaternion(0, 1, 0, 0);
+  const tilt = new Euler();
+  const adjustment = new Quaternion();
+  const offset = new Vector3();
+  return (subject, state, feedback, reducedMotion) => {
+    const motion = reducedMotion ? null : feedback;
+    const eye = seats[state.shipId];
+    camera.position
+      .fromArray(eye)
+      .applyQuaternion(subject.quaternion)
+      .add(subject.position);
+    camera.quaternion.copy(subject.quaternion).multiply(forward);
+    if (motion?.position) {
+      camera.position.add(
+        offset
+          .fromArray(motion.position)
+          .multiplyScalar(0.32)
+          .applyQuaternion(camera.quaternion),
+      );
+    }
+    const rotation = motion?.rotation;
+    tilt.set(
+      -0.056 + (rotation?.[0] ?? 0),
+      rotation?.[1] ?? 0,
+      rotation?.[2] ?? 0,
+    );
+    camera.quaternion.multiply(adjustment.setFromEuler(tilt));
+    camera.up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    camera.fov =
+      66 +
+      MathUtils.clamp(1.24 - camera.aspect, 0, 0.85) * 28 +
+      (reducedMotion
+        ? 0
+        : MathUtils.smoothstep(state.speed, 0, 150) * 4 + (motion?.fov ?? 0));
+    camera.updateProjectionMatrix();
+    camera.updateMatrixWorld();
+  };
+}

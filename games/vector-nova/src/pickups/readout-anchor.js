@@ -25,6 +25,12 @@ export function createReadoutAnchor() {
   return {
     reset,
     update({ ship, camera, width, height, dt }) {
+      if (camera.userData.cockpit) {
+        reset();
+        position.x = width / 2;
+        position.y = height * 0.58;
+        return position;
+      }
       // Runtime presentation runs before renderer.render(), which would
       // otherwise leave projection using the previous camera transform.
       camera.updateWorldMatrix(true, false);

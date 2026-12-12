@@ -27,6 +27,19 @@ test('readout projects the current camera and hull transforms before rendering',
   assert.ok(Math.abs(position.y - 513) < 1e-9);
 });
 
+test('pilot readout stays above the dash and hands back to hull projection on exit', () => {
+  const { ship, camera, update } = fixture();
+  const chase = { ...update() };
+  camera.userData.cockpit = true;
+  ship.position.z = 15;
+  const position = update();
+  assert.equal(position.x, 500);
+  assert.ok(position.y > 500 && position.y < 650);
+  ship.position.z = 0;
+  camera.userData.cockpit = false;
+  assert.deepEqual(update(), chase);
+});
+
 test('readout suppresses repeated road-height jitter at 30, 60 and 120 fps', () => {
   for (const fps of [30, 60, 120]) {
     const { ship, update } = fixture();

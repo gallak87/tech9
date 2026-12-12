@@ -140,6 +140,7 @@ export async function createShip({
 
   let disposed = false;
   function update({
+    cockpit = false,
     speed = 0,
     boost = false,
     time = 0,
@@ -147,6 +148,9 @@ export async function createShip({
     reducedMotion = false,
   } = {}) {
     if (disposed) return;
+    // Keep the light set constant across camera cuts. Removing the nozzle
+    // lights recompiles every lit world material on the first switch.
+    hull.visible = !cockpit;
     const velocity = THREE.MathUtils.clamp(
       Number.isFinite(speed) ? speed / 150 : 0,
       0,
@@ -189,6 +193,7 @@ export async function createShip({
         THREE.MathUtils.lerp(0.95 + velocity * 0.42, 1.5, thrust) *
         (1 + pressure * 0.32) *
         pulse;
+      plumes[index].visible = !cockpit;
       plumes[index].scale.set(
         width * specification.plumeWidth,
         width * specification.plumeWidth,

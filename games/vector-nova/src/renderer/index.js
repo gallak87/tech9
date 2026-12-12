@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -11,6 +12,7 @@ import { waitForLoadPaint } from '../core/load-yield.js';
 import { ExhaustHeatPass } from '../ships/exhaust-heat-pass.js';
 import { configureShipTextures } from '../ships/texture-loader.js';
 import { textureMemory } from './texture-memory.js';
+import { createCockpit } from '../ships/cockpit/index.js';
 import { createContactShadow } from './contact-shadow.js';
 import { attachWorldPass } from './world-pass.js';
 import { drawUnculledScene } from './warm-scene.js';
@@ -209,6 +211,16 @@ export async function createRenderer(
     let blurTarget = 0,
       catapultBlur = false;
     const worldPasses = new Set();
+    // Composite the pilot's cabin into the existing colour buffer after all
+    // world effects, before the output transform and edge antialiasing.
+    const cabin = lifetime.own(new Pass());
+    cabin.needsSwap = false;
+    cabin.enabled = false;
+    cabin.render = (gl, _write, read) => {
+      gl.setRenderTarget(read);
+      cockpit.render(gl, frame, sun);
+    };
+    composer.addPass(cabin);
     const output = lifetime.own(new OutputPass());
     composer.addPass(output);
     const antialias = lifetime.own(new SMAAPass());
@@ -218,6 +230,28 @@ export async function createRenderer(
     let maxima = { calls: 0, triangles: 0 };
     let elapsed = 0;
     let cityReflection = null;
+    let cockpit;
+    function prepareCabin() {
+      if (cockpit?.id === frame.ship.selected.id) return;
+      cockpit?.dispose();
+      cockpit = createCockpit(
+        frame.ship.selected,
+        cityReflection?.texture ?? scene.environment,
+      );
+    }
+    function warmCabin() {
+      if (!frame.ship?.selected || mobileGraphics() || shape) return;
+      // Upload only this pilot's controls during loading or a ship swap.
+      prepareCabin();
+      const target = renderer.getRenderTarget();
+      try {
+        if (composed) renderer.setRenderTarget(composer.readBuffer);
+        cockpit.render(renderer, frame, sun);
+      } finally {
+        renderer.setRenderTarget(target);
+      }
+    }
+    lifetime.defer(() => cockpit?.dispose());
     let composed = false;
     lifetime.defer(() => cityReflection?.dispose());
     lifetime.defer(() => sun.shadow.map?.dispose());
@@ -284,7 +318,10 @@ export async function createRenderer(
       },
       // The level owns its pass; the renderer only borrows it before tone mapping.
       attachWorldPass(pass) {
-        const detach = attachWorldPass(composer, pass, { beauty, output });
+        const detach = attachWorldPass(composer, pass, {
+          beauty,
+          output: cabin,
+        });
         worldPasses.add(pass);
         apply();
         return () => {
@@ -336,7 +373,9 @@ export async function createRenderer(
             Math.sqrt(courseScale)
           : 0;
         racingBlur.uniforms.time.value = time;
-        if (subjectPosition) {
+        if (camera.userData.cockpit) {
+          racingBlur.uniforms.craftCenter.value.set(0.5, 0.5);
+        } else if (subjectPosition) {
           camera.updateMatrixWorld();
           projectedCraft.copy(subjectPosition).project(camera);
           racingBlur.uniforms.craftCenter.value.set(
@@ -431,12 +470,16 @@ export async function createRenderer(
         racingBlur.enabled =
           settings.quality === 'high' &&
           racingBlur.uniforms.strength.value > 0.0001;
+        cabin.enabled = Boolean(frame.cockpit);
+        if (cabin.enabled) prepareCabin();
         const withComposition = needsComposition || racingBlur.enabled;
         if (staticSunShadows?.available)
           staticSunShadows.draw(useStaticSunShadows(), () =>
             drawBeauty(dt, withComposition),
           );
         else drawBeauty(dt, withComposition);
+        if (cabin.enabled && !withComposition)
+          cockpit.render(renderer, frame, sun);
         maxima.calls = Math.max(maxima.calls, renderer.info.render.calls);
         maxima.triangles = Math.max(
           maxima.triangles,
@@ -447,9 +490,11 @@ export async function createRenderer(
         renderer.info.reset();
         renderer.render(otherScene, camera);
       },
+      warmCabin,
       async warm() {
         graphics.check();
         textureBudget.apply(scene, budget);
+        warmCabin();
         if (mobileGraphics() || budget.low) {
           // Full-scene warmup forces every hidden/off-camera mesh onto the GPU
           // in one burst. On phones, warm only the actual starting view and its
@@ -547,7 +592,7 @@ export async function createRenderer(
         };
         for (const texture of backdrop?.ownedTextures ?? [])
           countTexture(texture);
-        scene.traverse((o) => {
+        const countObject = (o) => {
           for (const texture of o.userData.getOwnedTextures?.() ?? [])
             countTexture(texture);
           if (o.geometry && !gs.has(o.geometry)) {
@@ -558,7 +603,9 @@ export async function createRenderer(
           }
           for (const m of Array.isArray(o.material) ? o.material : [o.material])
             if (m) for (const v of Object.values(m)) countTexture(v);
-        });
+        };
+        scene.traverse(countObject);
+        cockpit?.scene.traverse(countObject);
         const ratio = renderer.getPixelRatio();
         // Sampleable depth replaces each composer's existing depth buffer;
         // only the half-resolution RGBA16F refraction field adds storage.

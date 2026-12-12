@@ -30,11 +30,16 @@ export function sampleUmbraLens(track, frame, width, height) {
   if (!local) return hidden;
   const minimum = new T.Vector3(...local.min);
   const maximum = new T.Vector3(...local.max);
-  const centerWorld = minimum
-    .clone()
-    .add(maximum)
-    .multiplyScalar(0.5)
-    .applyMatrix4(ship.group.matrixWorld);
+  // Within the hull its bounds straddle the eye. Project the same force
+  // into the open area of the windscreen instead of behind the pilot.
+  const inCabin = camera.userData.cockpit;
+  const centerWorld = inCabin
+    ? new T.Vector3(0, -2, -12).applyMatrix4(camera.matrixWorld)
+    : minimum
+        .clone()
+        .add(maximum)
+        .multiplyScalar(0.5)
+        .applyMatrix4(ship.group.matrixWorld);
   const center = centerWorld.clone().project(camera);
   if (center.z < -1 || center.z > 1) return hidden;
   const toward = centerWorld
@@ -47,21 +52,22 @@ export function sampleUmbraLens(track, frame, width, height) {
   );
   if (direction.lengthSq() < 0.001) return hidden;
   direction.normalize();
-  let extent = 0;
-  for (const x of [minimum.x, maximum.x])
-    for (const y of [minimum.y, maximum.y])
-      for (const z of [minimum.z, maximum.z]) {
-        const corner = new T.Vector3(x, y, z)
-          .applyMatrix4(ship.group.matrixWorld)
-          .project(camera);
-        extent = Math.max(
-          extent,
-          Math.hypot(
-            ((corner.x - center.x) * width) / 2,
-            ((corner.y - center.y) * height) / 2,
-          ),
-        );
-      }
+  let extent = inCabin ? height * 0.11 : 0;
+  if (!inCabin)
+    for (const x of [minimum.x, maximum.x])
+      for (const y of [minimum.y, maximum.y])
+        for (const z of [minimum.z, maximum.z]) {
+          const corner = new T.Vector3(x, y, z)
+            .applyMatrix4(ship.group.matrixWorld)
+            .project(camera);
+          extent = Math.max(
+            extent,
+            Math.hypot(
+              ((corner.x - center.x) * width) / 2,
+              ((corner.y - center.y) * height) / 2,
+            ),
+          );
+        }
   const radius = T.MathUtils.clamp(extent * 1.2, height * 0.065, height * 0.19);
   const intensity = Math.pow(T.MathUtils.clamp(magnitude, 0, 1), 0.65);
   return {

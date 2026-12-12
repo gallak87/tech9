@@ -68,7 +68,7 @@ export function settingsView(
         ['Space', freestyle ? 'Airbrake / rotation brake' : 'Airbrake'],
         ['Esc', 'Pause / resume'],
         ['R', 'Recover / retry'],
-        ['C', 'Change camera'],
+        ['C', 'Chase / Cockpit / Vista'],
       ],
     ],
     [

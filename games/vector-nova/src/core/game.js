@@ -52,6 +52,7 @@ import { createPersonalGhost } from '../race/ghost.js';
 import { courseIdentity } from '../race/course.js';
 import { createFinishMarker } from '../race/finish-marker.js';
 import { createInput } from '../input/index.js';
+import { nextDrivingCamera } from '../camera/cockpit.js';
 import { createCameraRig } from '../camera/index.js';
 import { createAudio } from '../audio/index.js';
 import { fleetUpgradeCue } from '../audio/sample-cues.js';
@@ -1606,6 +1607,7 @@ export async function createGame({
         events.length = 0;
         saveShipSelection(ship.selected.id);
         view.apply();
+        view.warmCabin();
         await graphics.compile(ship.group.parent ?? scene, camera);
         return true;
       } catch {
@@ -1755,7 +1757,7 @@ export async function createGame({
             else if (mode !== 'racing') start();
           }
           if (command === 'camera') {
-            cameraMode = cameraMode === 'chase' ? 'vista' : 'chase';
+            cameraMode = nextDrivingCamera(cameraMode);
             rig.reset();
           }
         },
@@ -1863,6 +1865,7 @@ export async function createGame({
         ship.group.rotateZ(feedback.hullRoll);
       }
       ship.update({
+        cockpit: camera.userData.cockpit,
         speed: s.speed,
         boost: s.boosting,
         steer: s.steer,
@@ -1971,6 +1974,15 @@ export async function createGame({
               heading: T.MathUtils.lerp(prev.heading, state.heading, alpha),
             }
           : state;
+      const cockpit =
+        cameraMode === 'cockpit' &&
+        !finishing &&
+        (mode === 'racing' || mode === 'countdown' || mode === 'paused');
+      if (camera.userData.cockpit !== cockpit) {
+        camera.userData.cockpit = cockpit;
+        ui.root.classList.toggle('cockpit', cockpit);
+        rig.reset();
+      }
       ship.group.visible = mode !== 'fly';
       const motionFeedback = readRuntimeFrame(runtime) ?? {};
       const thermal = motionFeedback.motion ?? motionFeedback;
@@ -2054,7 +2066,7 @@ export async function createGame({
           view.follow(body.position);
         } else
           rig.update(track, s, dt, {
-            mode: cameraMode,
+            mode: !cockpit && cameraMode === 'cockpit' ? 'chase' : cameraMode,
             reducedMotion: settings.reducedMotion,
             time,
             worldPose,
@@ -2079,8 +2091,12 @@ export async function createGame({
           camera.updateProjectionMatrix();
         }
       }
+      const handling = vehicleHandling(s);
+      const pace = getVehiclePace(s.shipId, track.pace, handling) ?? handling;
       const frame = {
         state: s,
+        boostSpeed: pace.boostSpeed,
+        cockpit,
         dt:
           mode === 'racing' ||
           (mode === 'results' && !freestyle && !eliminator && !interceptor)
@@ -2111,6 +2127,7 @@ export async function createGame({
       eventPresentation?.update(frame);
       equipmentPresentation.update({
         equipment: runtime.equipment?.(),
+        cockpit,
         pose: runtime.pose(alpha),
         mode,
         suspended,
@@ -2141,9 +2158,7 @@ export async function createGame({
       view.setRacingFeedback?.({
         mode,
         speed: s.speed,
-        cruiseSpeed:
-          getVehiclePace(s.shipId, track.pace, vehicleHandling(s))
-            ?.cruiseSpeed ?? vehicleHandling(s).cruiseSpeed,
+        cruiseSpeed: pace.cruiseSpeed,
         boosting: s.boosting,
         catapulting,
         enabled: racingEnabled,

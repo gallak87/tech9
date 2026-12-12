@@ -1161,7 +1161,8 @@ try {
         const camera = (await snapshot()).camera.mode;
         await button(11, 1);
         const changed = (await snapshot()).camera.mode;
-        assert.notEqual(changed, camera);
+        assert.equal(camera, 'chase');
+        assert.equal(changed, 'cockpit');
         await page.waitForTimeout(300);
         assert.equal(
           (await snapshot()).camera.mode,
@@ -1169,6 +1170,8 @@ try {
           'held right-stick click changes camera once',
         );
         await button(11, 0);
+        await tap(11);
+        assert.equal((await snapshot()).camera.mode, 'vista');
         await tap(11);
         assert.equal((await snapshot()).camera.mode, camera);
         console.log(

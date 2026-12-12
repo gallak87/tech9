@@ -49,13 +49,13 @@ Ordinary racing controls:
 | WASD / arrow keys                      | Accelerate, brake and steer                        |
 | Shift / Space                          | Manual boost / airbrake                            |
 | Q / E / 1 / 4 or J / K / L / `;`       | Equipped slots 1–4. Slots 3–4 require Quad Core    |
-| C                                      | Alternate race camera                              |
+| C                                      | Cycle Chase → Cockpit → Vista                      |
 | R                                      | Manual recovery; invalidates the current timed run |
 | Escape                                 | Pause/back; resume through the pause menu          |
 | Tab / Shift-Tab, arrows, Enter / Space | Menu navigation and activation                     |
 | M, comma / period, slash               | Music play/pause, previous/next, expand/collapse   |
 
-Controllers use left-stick steering, right-stick click for camera, X/Y for equipment slots 1/2, D-pad left/right for slots 3/4, Menu/Start to pause and View/Select for music. In menus, D-pad/stick navigates, A confirms and B returns; Y opens career rename where available.
+Controllers use left-stick steering, right-stick click (R3) to cycle Chase → Cockpit → Vista, X/Y for equipment slots 1/2, D-pad left/right for slots 3/4, Menu/Start to pause and View/Select for music. In menus, D-pad/stick navigates, A confirms and B returns; Y opens career rename where available.
 
 **Freestyle only:** WASD keeps driving, arrows pitch/roll and Q/E flat-spin; Space damps rotation and Shift boosts. On controller, right stick pitches/rolls and X/Y flat-spin while left-stick driving and configured boost/airbrake stay unchanged. Equipment is disabled in this mode.
 

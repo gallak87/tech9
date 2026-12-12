@@ -320,9 +320,11 @@ try {
       await page.exposeFunction(`writeCapture_${shot.id}`, (chunk) =>
         appendFile(raw, Buffer.from(chunk, 'base64')),
       );
-      await page.exposeFunction(`cameraCapture_${shot.id}`, () =>
-        page.keyboard.press('c'),
-      );
+      const selectVista = async () => {
+        await page.keyboard.press('c');
+        await page.keyboard.press('c');
+      };
+      await page.exposeFunction(`cameraCapture_${shot.id}`, selectVista);
       await page.goto(
         new URL(
           `/?dev=2&ship=${shot.ship ?? 'kestrel'}&exotic=${shot.exotic ?? 'shrike'}&equipment=${shot.equipment?.join(',') ?? 'jump,injector'}&upgrades=${shot.upgrades ?? 0}&level=${shot.level ?? shot.id}&music=0`,
@@ -851,7 +853,7 @@ try {
         );
       await page.evaluate(() => window.__VN_MARKETING_RECORDING.start());
       if (shot.driver?.camera === 'vista') {
-        await page.keyboard.press('c');
+        await selectVista();
         const cameraMode = await page.evaluate(
           () => window.__VN.getSnapshot().camera.mode,
         );

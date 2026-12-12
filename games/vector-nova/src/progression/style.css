@@ -1265,3 +1265,48 @@
   font-size: 10px;
   line-height: 1.35;
 }
+
+.equipment-hud.in-cockpit {
+  bottom: 29%;
+}
+@media (orientation: portrait) {
+  .equipment-hud.in-cockpit {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 90px);
+    left: max(14px, env(safe-area-inset-left));
+    max-width: calc(100% - 159px);
+    transform: none;
+    grid-template-columns: repeat(var(--equipment-count), minmax(0, 1fr));
+    gap: 3px;
+  }
+  .equipment-hud.in-cockpit .equipment-hud-slot {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 50px;
+    padding: 3px;
+    text-align: center;
+  }
+  .equipment-hud.in-cockpit .equipment-hud-state {
+    justify-content: center;
+  }
+  .equipment-hud.in-cockpit :is(.reward-icon, kbd) {
+    display: none;
+  }
+  .equipment-hud.in-cockpit .equipment-hud-copy strong {
+    font-size: clamp(9px, 2.5vw, 11px);
+    letter-spacing: 0;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-height: 569px) and (orientation: landscape) {
+  .equipment-hud.in-cockpit {
+    bottom: 26%;
+    grid-template-columns: repeat(var(--equipment-count), minmax(0, 1fr));
+  }
+  .equipment-hud.in-cockpit .equipment-hud-slot {
+    min-height: 36px;
+    padding-block: 2px;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .equipment-hud.in-cockpit .equipment-hud-slot .reward-icon {
+    display: none;
+  }
+}

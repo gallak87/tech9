@@ -159,7 +159,20 @@ test('every exported chassis fits the shared collision hull and owns its correct
       );
     }
     if (spec.id === 'needle') assert.equal(plumes[0].position.x, 0);
+    const hull = craft.group.getObjectByName(spec.exhausts[0]);
+    const visible = () => {
+      const objects = new Set();
+      craft.group.traverseVisible((o) => objects.add(o));
+      return objects;
+    };
+    const lights = [...visible()].filter((o) => o.isPointLight);
+    craft.update({ cockpit: true, speed: 100, boost: true, energy: 1 });
+    const cabin = visible();
+    assert.ok(!cabin.has(hull) && plumes.every((p) => !cabin.has(p)));
+    assert.ok(lights.length && lights.every((light) => cabin.has(light)));
     craft.update({ speed: 100, boost: false, energy: 1 });
+    const exterior = visible();
+    assert.ok(exterior.has(hull) && plumes.every((p) => exterior.has(p)));
     const cruise = plumes[0].scale.z;
     craft.update({ speed: 100, boost: true, energy: 1 });
     assert.ok(plumes[0].scale.z > cruise * 1.5);

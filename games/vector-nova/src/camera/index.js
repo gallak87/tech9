@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { createSafeFrame } from './safe-frame.js';
+import { createPilotView } from './cockpit.js';
 import { createCrashView } from './crash-view.js';
 export function createCameraRig(
   camera,
@@ -35,6 +36,7 @@ export function createCameraRig(
             top: frame.top - safeFrameInset,
           };
         }, subjectBounds);
+  const pilotView = createPilotView(camera);
   let initialized = false;
   const previousAnchor = new T.Vector3();
   const previousFrame = new T.Quaternion();
@@ -78,6 +80,11 @@ export function createCameraRig(
       } = {},
     ) {
       if (paused && initialized) return;
+      if (mode === 'cockpit') {
+        pilotView(subject, state, feedback, reducedMotion);
+        initialized = true;
+        return;
+      }
       if (feedbackApplied) {
         camera.position.copy(cleanPosition);
         camera.quaternion.copy(cleanRotation);

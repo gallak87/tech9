@@ -25,6 +25,7 @@ export function createEquipmentPresentation({ host, scene, activate }) {
     },
     update({
       equipment,
+      cockpit,
       pose,
       mode,
       suspended,
@@ -40,6 +41,7 @@ export function createEquipmentPresentation({ host, scene, activate }) {
         (mode === 'racing' || mode === 'countdown') &&
         slots.some(Boolean);
       hud.hidden = !visible;
+      hud.classList.toggle('in-cockpit', Boolean(cockpit));
       const next = slots.map((slot) => slot?.id ?? '').join(',');
       if (key !== next) {
         key = next;
@@ -90,7 +92,7 @@ export function createEquipmentPresentation({ host, scene, activate }) {
       });
       effects.update({
         equipment,
-        pose,
+        pose: cockpit ? null : pose,
         mode,
         suspended,
         reducedMotion,

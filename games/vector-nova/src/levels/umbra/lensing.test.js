@@ -79,6 +79,19 @@ test('Umbra lens tracks the projected physical pull through banking and camera r
     }
 });
 
+test('Umbra pull stays ahead of the eye inside the ship', () => {
+  const zone = track.tidalZones[0];
+  const frame = context((zone.start + zone.end) / 2);
+  const chase = sampleUmbraLens(track, frame, 1440, 900);
+  frame.camera.position.copy(frame.ship.group.position);
+  frame.camera.userData.cockpit = true;
+  const pilot = sampleUmbraLens(track, frame, 1440, 900);
+  assert.ok(pilot.active);
+  assert.ok(pilot.center.every((v) => v > 0.2 && v < 0.8));
+  assert.deepEqual(pilot.force, chase.force);
+  assert.ok(pilot.radius > 0 && pilot.radius < 900 * 0.19);
+});
+
 test('Umbra lens uses each flight field and removes distortion for reduced motion', () => {
   for (const jump of track.jumps) {
     const frame = context(jump.takeoff);

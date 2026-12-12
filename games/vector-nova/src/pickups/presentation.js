@@ -356,6 +356,10 @@ export function createPickupPresentation({
         time: flowTime,
         settings: currentSettings,
       });
+      if (camera?.userData?.cockpit) {
+        feedback.group.visible = false;
+        if (hitFeedback) hitFeedback.group.visible = false;
+      }
       const vector = effects.vectorActive === true;
       const aegis = Math.max(0, effects.aegisRemaining || 0);
       hud.classList.toggle('has-vector', vector);

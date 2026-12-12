@@ -238,3 +238,10 @@
     #b0b2b44f
   );
 }
+
+/* The pilot reads live instruments on the dash. Keep the original meter
+   and status in the accessibility tree and suppress duplicate artwork. */
+:where(#app) #interface.cockpit :is(.telemetry, #legend) {
+  opacity: 0;
+  pointer-events: none;
+}

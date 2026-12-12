@@ -6,17 +6,17 @@ Standalone Vite + Three.js ES modules, WebGL2, PBR/ACES and sRGB output. The opt
 
 The locally owned ESLint/Prettier/lint-staged/Husky configuration was adapted from Chronoforge Echo at the user's request.
 
-| Module                 | Responsibility                                                                            |
-| ---------------------- | ----------------------------------------------------------------------------------------- |
-| levels                 | Validated discovery, per-level factories, metadata and presentation adapters              |
-| core                   | Boot/readiness, fixed-step session, replay, mode changes and teardown                     |
-| track                  | Optional route-frame, sweep and geometry mechanics                                        |
-| environment / renderer | Optional placement mechanics; shared rendering, lighting and resource metrics             |
-| ships / camera         | Selectable async fleet assets and local presentation; road-frame chase/inspection cameras |
-| physics / race         | Vehicle motion and rail response; checkpoint/lap validation                               |
-| input / ui             | Normalized controls, focus/visibility cleanup, menus/HUD/settings                         |
-| audio / effects        | Event-driven presentation; failure must not stop simulation                               |
-| pickups                | Shared automatic devices and owned visual/audio presentation                              |
+| Module                 | Responsibility                                                                  |
+| ---------------------- | ------------------------------------------------------------------------------- |
+| levels                 | Validated discovery, per-level factories, metadata and presentation adapters    |
+| core                   | Boot/readiness, fixed-step session, replay, mode changes and teardown           |
+| track                  | Optional route-frame, sweep and geometry mechanics                              |
+| environment / renderer | Optional placement mechanics; shared rendering, lighting and resource metrics   |
+| ships / camera         | Selectable fleet assets, live cockpits, road-frame chase and inspection cameras |
+| physics / race         | Vehicle motion and rail response; checkpoint/lap validation                     |
+| input / ui             | Normalized controls, focus/visibility cleanup, menus/HUD/settings               |
+| audio / effects        | Event-driven presentation; failure must not stop simulation                     |
+| pickups                | Shared automatic devices and owned visual/audio presentation                    |
 
 `src/levels/<slug>/track/`, `environment/` and `backdrop/` own each circuit’s route, construction, materials, scenery and sky; Nacre also owns its overlay and flight presentation adapter. Shared directories contain reusable mechanics, never a default world style. Asset URLs follow stable level/ship folders; replay identities are independent of asset filenames.
 
@@ -267,6 +267,8 @@ Phones default to Low when no graphics choice has been saved. Coarse-pointer det
 Sky PMREM and a static scene probe approximate reflections; these are not realtime reflections. Renderer-owned reflection textures are borrowed by ship/environment materials and must not be disposed by borrowers. Road coverage masks the analytic contact footprint over real apertures.
 
 Camera damping follows transport through the road frame, with quaternion rotation and local road clearance to handle inverted decks and steep crests. Inspection fits the loaded ship's bounds to the available UI region. Pooled road lights use continuous fades; thin road details must follow the tessellated surface to avoid flicker.
+
+C and right-stick click cycle Chase → Cockpit → Vista in a driving session. The pilot camera uses a per-ship seat and the interpolated hull orientation, including rolls. Only the player hull and exhaust surfaces disappear. The light set stays constant across the cut. The renderer owns one cabin from `src/ships/cockpit/` and borrows the circuit reflection. It draws the canopy, animated controls and live instrument texture after world effects, before output conversion and antialiasing, or directly over the Low frame. Cabin geometry and instruments never feed back into simulation.
 
 `effects/race-feedback.js` translates player events into bounded, simulation-time camera impulses: light pickup/shot/confirmed-hit responses, stronger received hits and directional wall/racer bumps, and restrained heat tremor. Speed, boost and Vector widen FOV progressively. The chase rig removes its previous offset before advancing, preventing drift; resets/recovery clear impulses. Pause holds the response, while reduced motion suppresses all added movement. Feedback never changes handling, damage or replay state.
 

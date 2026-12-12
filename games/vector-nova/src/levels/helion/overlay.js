@@ -151,7 +151,7 @@ export function createHelionOverlay(host, telemetry) {
       fill.style.background = power < 1 ? '#ff8542' : '#83d6ce';
       let hull = null;
       const bounds = ship?.group?.userData.bounds;
-      if (camera && bounds) {
+      if (camera && bounds && !camera.userData?.cockpit) {
         camera.updateMatrixWorld();
         ship.group.updateWorldMatrix(true, false);
         hull = {

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, PerspectiveCamera, Vector3 } from 'three';
 import { SHIPS } from '../ships/catalog.js';
-import { nextDrivingCamera } from './cockpit.js';
+import { nextDrivingCamera } from './modes.js';
 import { createCameraRig } from './index.js';
 
 test('one camera command visits the cockpit before the existing vista and chase', () => {

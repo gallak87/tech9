@@ -56,7 +56,7 @@ import { createPersonalGhost } from '../race/ghost.js';
 import { courseIdentity } from '../race/course.js';
 import { createFinishMarker } from '../race/finish-marker.js';
 import { createInput } from '../input/index.js';
-import { nextDrivingCamera } from '../camera/cockpit.js';
+import { nextDrivingCamera } from '../camera/modes.js';
 import { createCameraRig } from '../camera/index.js';
 import { createAudio } from '../audio/index.js';
 import { fleetUpgradeCue } from '../audio/sample-cues.js';
@@ -406,7 +406,7 @@ export async function createGame({
       prev = { ...state },
       race,
       mode = 'title',
-      cameraMode = 'chase',
+      cameraMode = settings.cameraMode,
       scenario = 'staging',
       seed = 7,
       tick = 0,
@@ -1237,7 +1237,7 @@ export async function createGame({
         view.resetMetrics();
       }
       mode = 'racing';
-      cameraMode = 'chase';
+      cameraMode = settings.cameraMode;
       accumulator = 0;
       rig.reset();
       audio.unlock().catch(() => {});
@@ -1337,7 +1337,7 @@ export async function createGame({
         ? captureInitial(state, runtime, dynamics)
         : null;
       mode = 'racing';
-      cameraMode = 'chase';
+      cameraMode = settings.cameraMode;
       accumulator = 0;
       tick = 0;
       input.clear();
@@ -1511,7 +1511,7 @@ export async function createGame({
       inputLog.length = 0;
       events.length = 0;
       prev = { ...state };
-      cameraMode = 'chase';
+      cameraMode = settings.cameraMode;
       input.clear();
       rig.reset();
       ui.setMode(mode);
@@ -1525,6 +1525,13 @@ export async function createGame({
       input.clear();
       ui.setMode(mode);
       onResults?.(lastResults);
+    }
+    // A player changing the view must leave the countdown, pause state and
+    // focus intact. The developer setCamera action also starts driving.
+    function changeDrivingCamera(preset) {
+      if (cameraMode === preset) return;
+      cameraMode = preset;
+      rig.reset();
     }
     function setCamera(preset) {
       if (preset === 'fly') {
@@ -1686,8 +1693,8 @@ export async function createGame({
                   artPassURL(location.href, metadata.id, flyCamera.getView()),
               }
             : {}),
-          settings: () => {
-            saveSettings(settings);
+          settings: (changes = settings) => {
+            saveSettings(changes);
           },
           difficulty(value) {
             if (
@@ -1728,6 +1735,8 @@ export async function createGame({
         const graphicsChanged =
           next.quality !== appliedQuality ||
           next.reducedMotion !== appliedMotion;
+        if (next.cameraMode !== settings.cameraMode)
+          changeDrivingCamera(next.cameraMode);
         Object.assign(settings, next);
         if (graphicsChanged) {
           view.apply();
@@ -1780,8 +1789,8 @@ export async function createGame({
             else if (mode !== 'racing') start();
           }
           if (command === 'camera') {
-            cameraMode = nextDrivingCamera(cameraMode);
-            rig.reset();
+            changeDrivingCamera(nextDrivingCamera(cameraMode));
+            saveSettings({ cameraMode });
           }
         },
         pause,

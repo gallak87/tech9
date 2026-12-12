@@ -698,7 +698,7 @@ body {
   }
 }
 #pause-panel .choice-switcher {
-  width: min(132px, 44%);
+  width: clamp(110px, 44%, 132px);
   min-height: 0;
   border: 0;
   background: transparent;
@@ -855,7 +855,7 @@ body {
     font-size: 16px;
   }
 }
-@media (min-width: 600px) and (max-height: 570px) {
+@media (min-width: 600px) and (max-height: 850px) {
   :where(#app)
     #interface:not(.jump-playtest)
     #pause-panel:not(
@@ -868,7 +868,7 @@ body {
       'settings resume'
       'settings actions'
       'settings restart';
-    width: min(680px, calc(100vw - 32px));
+    width: min(720px, calc(100vw - 32px));
     padding: 18px;
     gap: 10px 22px;
     align-items: start;

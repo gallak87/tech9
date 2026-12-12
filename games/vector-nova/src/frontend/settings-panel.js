@@ -2,6 +2,7 @@ import { CONTROLLER_DEFAULTS } from '../input/gamepad.js';
 import { EQUIPMENT_CONTROLS } from '../equipment/controls.js';
 import {
   bindChoiceSwitchers,
+  cameraSwitcher,
   choiceSwitcher,
   graphicsChoices,
   setChoiceValue,
@@ -38,7 +39,15 @@ export function settingsView(
     settings.quality,
     { setting: 'quality' },
   );
-  return `<div class="settings-layout"><section class="settings-form"><div class="settings-preferences menu-card" role="group" aria-label="Preferences"><div class="settings-choice-row"><span>Graphics</span>${graphics}</div>${audio}<label><span>Reduced motion</span><input data-setting="reducedMotion" type="checkbox" ${settings.reducedMotion ? 'checked' : ''}></label></div>${controllerSettingsView(settings, { freestyle })}</section><section class="keyboard-guide" aria-label="Keyboard shortcuts"><h2>Keyboard</h2>${[
+  return `<div class="settings-layout"><section class="settings-form">
+    <div class="settings-preferences menu-card" role="group" aria-label="Preferences">
+      <div class="settings-choice-row"><span>Graphics</span>${graphics}</div>
+      <div class="settings-choice-row"><span>Camera</span>${cameraSwitcher(settings.cameraMode, { setting: 'cameraMode' })}</div>
+      ${audio}
+      <label><span>Reduced motion</span><input data-setting="reducedMotion" type="checkbox" ${settings.reducedMotion ? 'checked' : ''}></label>
+    </div>
+    ${controllerSettingsView(settings, { freestyle })}
+  </section><section class="keyboard-guide" aria-label="Keyboard shortcuts"><h2>Keyboard</h2>${[
     [
       freestyle ? 'Freestyle' : 'Driving',
       [

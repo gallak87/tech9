@@ -4,6 +4,7 @@ import { createDevTools } from './dev-tools.js';
 import { createFinishFlag } from './finish-flag.js';
 import {
   bindChoiceSwitchers,
+  cameraSwitcher,
   choiceSwitcher,
   graphicsChoices,
   setChoiceValue,
@@ -112,6 +113,7 @@ export function createUI(
   <section class="pause-quick-settings pause-quick-settings--main" aria-labelledby="pause-quick-heading">
    <h3 id="pause-quick-heading">Quick settings</h3>
    <div class="pause-setting-row"><span>Graphics</span>${graphics}</div>
+   <div class="pause-setting-row"><span>Camera</span>${cameraSwitcher(settings.cameraMode, { id: 'pause-camera' })}</div>
    <label>Game SFX <input id="volume" type="range" min="0" max="1" step=".05" value="${settings.volume}"></label>
    <label>Reduced motion <input id="motion" type="checkbox" ${settings.reducedMotion ? 'checked' : ''}></label>
    ${import.meta.env?.VN_DESKTOP ? fullscreenSetting() : ''}
@@ -616,6 +618,9 @@ export function createUI(
     signal: listeners.signal,
   });
   const qualityControl = $('quality');
+  const cameraControl = $('pause-camera');
+  cameraControl.onchange = () =>
+    actions.settings({ cameraMode: cameraControl.dataset.value });
   for (const id of ['volume', 'quality', 'motion'])
     $(id).onchange = () => {
       settings.volume = volumeControl.valueAsNumber;
@@ -696,6 +701,7 @@ export function createUI(
       volumeControl.value = next.volume;
       paintPauseVolume();
       setChoiceValue(qualityControl, next.quality);
+      setChoiceValue(cameraControl, next.cameraMode);
       $('motion').checked = next.reducedMotion;
       if (difficultyControl) setChoiceValue(difficultyControl, next.difficulty);
       for (const control of root.querySelectorAll('[data-setting]')) {

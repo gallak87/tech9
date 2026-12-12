@@ -187,7 +187,8 @@ body {
   outline: 2px solid #e8e8e8;
   outline-offset: -3px;
 }
-:where(#app) #front-shell h1:focus-visible {
+:where(#app) #front-shell h1:focus-visible,
+:where(#app) #front-shell .choice-switcher [data-choice]:focus-visible {
   outline: none;
 }
 :where(#app) #front-shell svg path {

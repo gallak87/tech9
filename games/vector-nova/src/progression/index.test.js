@@ -78,6 +78,29 @@ test('settings stay synchronized between menu/runtime and survive unavailable st
   }
 });
 
+test('only driving cameras persist, with Chase for old or invalid preferences', async (t) => {
+  let saved = JSON.stringify({ quality: 'low' });
+  globalThis.localStorage = {
+    getItem: () => saved,
+    setItem: (_key, value) => {
+      saved = value;
+    },
+  };
+  t.after(() => {
+    delete globalThis.localStorage;
+  });
+  const store = await import('./index.js?camera');
+  assert.equal(store.loadSettings().cameraMode, 'chase');
+  for (const cameraMode of ['cockpit', 'vista', 'chase']) {
+    store.saveSettings({ cameraMode });
+    const reloaded = await import(`./index.js?camera=${cameraMode}`);
+    assert.equal(reloaded.loadSettings().cameraMode, cameraMode);
+    assert.equal(reloaded.loadSettings().quality, 'low');
+  }
+  store.saveSettings({ cameraMode: 'fly' });
+  assert.equal(store.loadSettings().cameraMode, 'chase');
+});
+
 test('controller preferences migrate old saves, persist, validate and reset independently', async () => {
   let saved = JSON.stringify({ volume: 0.4 });
   globalThis.localStorage = {

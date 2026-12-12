@@ -2658,6 +2658,7 @@ try {
             .getAttribute('data-value'),
           'high',
         );
+        await press('Tab', '[data-setting="cameraMode"]');
         await press('Tab', '[data-setting="masterVolume"]');
         await press('ArrowLeft');
         assert.equal(
@@ -3041,6 +3042,7 @@ try {
         await page.keyboard.press('Escape');
         const paused = await snapshot(page);
         await assertArrow('#quality');
+        await assertArrow('#pause-camera');
         await assertArrow('#pause-difficulty');
         assert.equal(
           await page
@@ -3145,6 +3147,7 @@ try {
         const resumeHeight = (await resume.boundingBox()).height;
         await page.locator('[data-action="settings"]').click();
         await assertArrow('[data-setting="quality"]');
+        await assertArrow('[data-setting="cameraMode"]');
         await assertArrow('[data-setting="controllerPreset"]');
         assert.equal((await nav.boundingBox()).height, navHeight);
         assert.equal((await resume.boundingBox()).height, resumeHeight);

@@ -1,10 +1,20 @@
 import { escapeHTML as escape } from './html.js';
+import { DRIVING_CAMERAS } from '../camera/modes.js';
 import './choice-switcher.css';
 
 export const graphicsChoices = [
   ['high', 'High'],
   ['low', 'Low'],
 ];
+
+const cameraChoices = DRIVING_CAMERAS.map((mode) => [
+  mode,
+  mode[0].toUpperCase() + mode.slice(1),
+]);
+
+export function cameraSwitcher(value, options) {
+  return choiceSwitcher('Camera', cameraChoices, value, options);
+}
 
 export function choiceSwitcher(
   label,

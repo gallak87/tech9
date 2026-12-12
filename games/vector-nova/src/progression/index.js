@@ -1,4 +1,5 @@
 import { CONTROLLER_DEFAULTS, controllerSettings } from '../input/gamepad.js';
+import { DRIVING_CAMERAS } from '../camera/modes.js';
 import { mobileGraphics } from '../renderer/device.js';
 
 export const halcyonGraphicsDefaults = {
@@ -11,6 +12,7 @@ export const defaults = {
   volume: 0.35,
   musicVolume: 0.4,
   quality: 'high',
+  cameraMode: 'chase',
   reducedMotion: false,
   difficulty: 'easy',
   ...halcyonGraphicsDefaults,
@@ -44,6 +46,9 @@ function normalize(saved = {}) {
       : mobileGraphics()
         ? 'low'
         : defaults.quality,
+    cameraMode: DRIVING_CAMERAS.includes(saved.cameraMode)
+      ? saved.cameraMode
+      : defaults.cameraMode,
     reducedMotion:
       typeof saved.reducedMotion === 'boolean'
         ? saved.reducedMotion

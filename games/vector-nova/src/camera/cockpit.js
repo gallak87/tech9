@@ -1,10 +1,5 @@
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three';
 
-export function nextDrivingCamera(mode) {
-  if (mode === 'chase') return 'cockpit';
-  return mode === 'cockpit' ? 'vista' : 'chase';
-}
-
 // Eyes in the sloping canopy, in the same +Z-forward metres as the hull.
 // Look through the windscreen along the interpolated ship axis. The road's
 // world-up vector cannot describe banked surfaces, inverted tubes or flight.

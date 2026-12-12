@@ -189,6 +189,30 @@ try {
     await page.locator('[data-action="launch"]').click();
     await waitMode('racing');
     const focused = () => page.evaluate(() => document.activeElement.id);
+    const cameraSetting = '[data-setting="cameraMode"]';
+    const checkCamera = async (mode, tick) => {
+      const current = await snapshot();
+      assert.equal(current.mode, 'paused');
+      assert.equal(
+        current.tick,
+        tick,
+        'camera changes must not advance the race',
+      );
+      assert.equal(current.camera.mode, mode);
+      assert.equal(current.settings.cameraMode, mode);
+      assert.equal(
+        await page.locator('#pause-camera').getAttribute('data-value'),
+        mode,
+      );
+      assert.equal(
+        await page.evaluate(
+          () =>
+            JSON.parse(localStorage.getItem('vector-nova.settings')).cameraMode,
+        ),
+        mode,
+        'the selected camera is saved',
+      );
+    };
     const drivingFocus = await focused();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Shift+Tab');
@@ -199,9 +223,17 @@ try {
     await page.keyboard.press('ArrowDown');
     assert.equal(await focused(), 'quality');
     await page.keyboard.press('ArrowDown');
+    assert.equal(await focused(), 'pause-camera');
+    const keyboardTick = (await snapshot()).tick;
+    await page.keyboard.press('ArrowRight');
+    await checkCamera('cockpit', keyboardTick);
+    await page.keyboard.press('ArrowDown');
     assert.equal(await focused(), 'volume');
     await page.keyboard.press('Escape');
     await waitMode('racing');
+    assert.equal((await snapshot()).camera.mode, 'cockpit');
+    await page.keyboard.press('c');
+    assert.equal((await snapshot()).camera.mode, 'vista');
     await page.mouse.click(2, 2);
     await tap(9);
     await waitMode('paused');
@@ -218,6 +250,12 @@ try {
         .evaluate((el) => getComputedStyle(el).outlineStyle),
       'none',
     );
+    await tap(13);
+    assert.equal(await focused(), 'pause-camera');
+    const controllerTick = (await snapshot()).tick;
+    await checkCamera('vista', controllerTick);
+    await tap(14);
+    await checkCamera('cockpit', controllerTick);
     await tap(13);
     assert.equal(await focused(), 'volume');
     await tap(1);
@@ -248,10 +286,27 @@ try {
     assert.equal(await focused(), 'restart');
     await page.keyboard.press('ArrowUp');
     assert.equal(await focused(), 'pause-settings');
+    const settingsTick = (await snapshot()).tick;
     await page.keyboard.press('Enter');
     await page.locator('[data-action="settings-back"]').waitFor();
+    await page.keyboard.press('Tab'); // Graphics
+    await page.keyboard.press('Tab');
+    const camera = page.locator(cameraSetting);
+    assert.ok(await camera.evaluate((el) => el === document.activeElement));
+    assert.equal(await camera.getAttribute('aria-valuetext'), 'Cockpit');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await camera.getAttribute('aria-valuetext'), 'Vista');
+    await checkCamera('vista', settingsTick);
     await page.keyboard.press('Escape');
     assert.equal(await focused(), 'pause-settings');
+    await tap(0);
+    await navigate(cameraSetting);
+    assert.equal(await camera.getAttribute('aria-valuetext'), 'Vista');
+    await tap(14);
+    assert.equal(await camera.getAttribute('aria-valuetext'), 'Cockpit');
+    await tap(1);
+    assert.equal(await focused(), 'pause-settings');
+    await checkCamera('cockpit', settingsTick);
     await navigate('#home');
     await tap(0);
     await page.locator('[data-action="resume-session"]').waitFor();
@@ -318,7 +373,7 @@ try {
       'home',
     );
     console.log(
-      'PASS race pause and sprint finish keyboard/controller navigation, settings, restart confirmation, focus return and Tab lock',
+      'PASS race pause and sprint finish keyboard/controller navigation, synced camera selection, settings, restart confirmation, focus return and Tab lock',
     );
   } else if (audioSettings) {
     const approximate = (actual, expected, message) =>
@@ -1000,6 +1055,7 @@ try {
       ]) {
         await page.setViewportSize(viewport);
         for (const selector of [
+          '[data-setting="cameraMode"]',
           '[data-setting="controllerPreset"]',
           '[data-setting="steeringDeadZone"]',
           '[data-action="controller-reset"]',

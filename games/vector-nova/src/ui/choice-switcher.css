@@ -3,7 +3,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   flex: 0 0 auto;
-  width: clamp(120px, 14vw, 166px);
+  width: clamp(128px, 14vw, 166px);
   min-height: 40px;
   border: 1px solid #ffffff36;
   border-radius: 4px;

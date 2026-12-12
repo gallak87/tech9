@@ -1,4 +1,4 @@
-import { Group } from 'three';
+import { Group, Vector2 } from 'three';
 
 // The Blender exporter records the visible triangle runs in each finish.
 // Partition the *owned* chassis index once, keeping every vertex and triangle.
@@ -63,13 +63,20 @@ export function bindAirframe(model, { airframe, hull }, { glass, uv }) {
     throw new Error('Cockpit selection does not match the live hull');
   pane.geometry.setAttribute('uv', uv);
   const exteriorGlass = pane.material;
+  const { max } = pane.geometry.boundingBox;
+  const canopyScale = new Vector2(1 / max.x, 1 / (max.z - eye[2]));
   let world;
 
   // Borrow the live branch only for this draw. Simulation, ghost capture,
   // weather and the world renderer all see a normal, intact ship between
   // draws. The cockpit's own lights use the same probe rotated into eye space.
   return {
-    worldToHull: mount.matrixWorld.clone().invert(),
+    pilot: {
+      canopyScale,
+      worldToHull: mount.matrixWorld.clone().invert(),
+      // Expanded hit envelopes need millimetres of separation at the eye.
+      hullExpansion: 0.035,
+    },
     enter() {
       world = airframe.parent;
       mount.add(airframe);

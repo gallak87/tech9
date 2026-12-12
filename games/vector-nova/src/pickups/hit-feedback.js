@@ -7,6 +7,11 @@ import {
   Mesh,
   ShaderMaterial,
 } from 'three';
+import {
+  canopyScale,
+  projectCanopy,
+  hullCoverage,
+} from '../effects/hull-coverage.js';
 import { DEVICE_COLORS, LANCE_COLOR } from './theme.js';
 import { createQualityPresentation } from './quality.js';
 import { createLowHitFeedback } from './low-feedback.js';
@@ -55,15 +60,18 @@ function createDetailedHitFeedback(ship, hull) {
       strength: { value: 0 },
       expansion: { value: 0.055 },
       viewScale: { value: 1 },
+      canopyScale: { value: null },
       interference: { value: 0 },
       time: { value: 0 },
       worldToHull: { value: new Matrix4() },
     },
     vertexShader: `
+      ${projectCanopy}
       varying vec3 vNormal, vView, vHull;
       uniform float expansion, viewScale;
       uniform mat4 worldToHull;
       void main() {
+        projectCanopy();
         vec4 p = modelViewMatrix * vec4(position + normal * expansion * viewScale, 1.);
         vNormal = normalize(normalMatrix * normal);
         vView = -p.xyz;
@@ -71,6 +79,7 @@ function createDetailedHitFeedback(ship, hull) {
         gl_Position = projectionMatrix * p;
       }`,
     fragmentShader: `
+      ${hullCoverage}
       varying vec3 vNormal, vView, vHull;
       uniform vec3 color;
       uniform float strength, interference, time;
@@ -79,7 +88,7 @@ function createDetailedHitFeedback(ship, hull) {
         float opacity = gl_FrontFacing ? .18 + rim * .3 : .75;
         float band = pow(.5 + .5 * sin(vHull.z * 1.5 + vHull.x * .55 - time * 4.), 3.);
         opacity *= mix(1., .3 + band * .7, interference);
-        gl_FragColor = vec4(color, opacity * strength);
+        gl_FragColor = vec4(color, opacity * strength * hullCoverage());
       }`,
   });
   // A wider additive rim complements the detailed hull outline.
@@ -89,13 +98,14 @@ function createDetailedHitFeedback(ship, hull) {
   glow.uniforms.expansion.value = 0.2;
   glow.uniforms.color.value.multiplyScalar(1.8);
   glow.fragmentShader = `
+    ${hullCoverage}
     varying vec3 vNormal, vView, vHull;
     uniform vec3 color;
     uniform float strength, interference, time;
     void main() {
       float rim = pow(1. - abs(dot(normalize(vNormal), normalize(vView))), 2.);
       float band = pow(.5 + .5 * sin(vHull.z * 1.5 + vHull.x * .55 - time * 4.), 3.);
-      gl_FragColor = vec4(color, rim * .32 * strength * mix(1., .3 + band * .7, interference));
+      gl_FragColor = vec4(color, rim * .32 * strength * hullCoverage() * mix(1., .3 + band * .7, interference));
     }`;
   // Both views draw the same surfaces. Resolve the hull frame after
   // mounting so sustained interference stays registered across a cut.
@@ -104,6 +114,7 @@ function createDetailedHitFeedback(ship, hull) {
     _scene,
     camera,
   ) {
+    this.uniforms.canopyScale.value = canopyScale(camera);
     this.uniforms.viewScale.value = camera.userData.pilot?.hullExpansion ?? 1;
     this.uniforms.worldToHull.value =
       camera.userData.pilot?.worldToHull ?? inverse;

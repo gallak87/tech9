@@ -51,6 +51,24 @@ async function readModel(id, name) {
   };
 }
 
+async function readCabin(spec) {
+  const { scene: model, parser } = await readModel(spec.id, 'cockpit');
+  const optics = await readPilotOptics(model, parser);
+  assert.ok(optics, 'missing pilot optics for ' + spec.id);
+  return { model, optics };
+}
+
+function mountHull(hull) {
+  const group = new Group();
+  const airframe = new Group();
+  group.visible = false;
+  group.position.set(5, 2, 6);
+  group.add(airframe);
+  airframe.add(hull);
+  group.updateMatrixWorld();
+  return { group, airframe, hull };
+}
+
 function captureInstruments(t) {
   const labels = [];
   const ctx = {
@@ -437,24 +455,20 @@ function checkCell(model) {
   return bounds;
 }
 
-function checkSharedHull(model, hull, optics, reflection) {
+function checkSharedHull(model, hull, optics, reflection, prefix) {
   const { ranges } = model.userData.pilotHull;
-  assert.ok(optics.uv.itemSize === 2 && optics.uv.count === 1075);
+  assert.equal(optics.uv.itemSize, 2);
   assert.ok(optics.uv.array.every(Number.isFinite));
   for (const m of resourcesFor(model).materials)
     assert.ok(
-      m.name !== 'Glass' && !m.name.startsWith('Kestrel_'),
+      m.name !== 'Glass' && !m.name.startsWith(prefix),
       'duplicated ' + m.name,
     );
 
-  const group = new Group();
-  const airframe = new Group();
-  group.visible = false;
-  group.position.set(5, 2, 6);
-  group.add(airframe);
-  airframe.add(hull);
-  group.updateMatrixWorld();
+  const ship = mountHull(hull);
+  const { group, airframe } = ship;
   const checks = [];
+  let nose;
   hull.traverse((mesh) => {
     if (!mesh.isMesh) return;
     const { geometry, material, visible } = mesh;
@@ -470,10 +484,17 @@ function checkSharedHull(model, hull, optics, reflection) {
       mask.fill(1, runs[i], runs[i] + runs[i + 1]);
     const selected = index.array.filter((_, i) => mask[i]);
     const rest = index.array.filter((_, i) => !mask[i]);
-    const pane = material.name === 'Kestrel_Glass';
-    if (material.name === 'Kestrel_Ceramic') assert.ok(material.map?.isTexture);
+    const pane = material.name === prefix + 'Glass';
+    if (pane) {
+      assert.equal(optics.uv.count, position.count);
+      assert.equal(selected.length, index.count, 'incomplete canopy');
+    }
+    if (material.name === prefix + 'Ceramic') {
+      assert.ok(material.map?.isTexture, 'missing hull livery map');
+      nose = mesh;
+    }
     // A nondefault world draw range must survive even a failed cockpit draw.
-    if (material.name === 'Kestrel_Power') geometry.setDrawRange(3, 12);
+    if (material.name === prefix + 'Power') geometry.setDrawRange(3, 12);
     const full = { ...geometry.drawRange };
     checks.push((mounted) => {
       assert.equal(mesh.geometry, geometry);
@@ -493,7 +514,8 @@ function checkSharedHull(model, hull, optics, reflection) {
     });
   });
   return {
-    ship: { group, airframe, hull },
+    ship,
+    nose,
     verify(mounted) {
       assert.equal(
         mounted ? airframe.parent.parent : airframe.parent,
@@ -506,8 +528,8 @@ function checkSharedHull(model, hull, optics, reflection) {
   };
 }
 
-function checkSharedEffects(t, ship, camera, draw) {
-  const { airframe, hull } = ship;
+function checkSharedEffects(t, { ship, nose }, camera, draw) {
+  const { airframe } = ship;
   const hit = createHitFeedback(airframe);
   const heat = createShipHeatEffects(readCindercoilHeatFeedback);
   const field = createShipFeedbackPresentation();
@@ -516,7 +538,6 @@ function checkSharedEffects(t, ship, camera, draw) {
   field.update({ effects: { aegisRemaining: 2 } });
   heat.update({ ship, camera, mode: 'racing', motion: { contactId: 'spill' } });
 
-  const nose = hull.getObjectByName('Kestrel_Ceramic_Geometry');
   const lava = airframe.getObjectByName('Thermal edge / ' + nose.name);
   const impact = hit.group.getObjectByName('Combat hit / ' + nose.name);
   const shield = field.group.getObjectByName(
@@ -545,6 +566,14 @@ function checkSharedEffects(t, ship, camera, draw) {
       assert.ok(
         u.worldToHull.value.equals(airframe.matrixWorld.clone().invert()),
       );
+      const canopy = u.canopyScale.value;
+      assert.equal(canopy, lava.material.uniforms.canopyScale.value);
+      if (inside) {
+        const pane = new Box3().setFromPoints(glassVertices(root));
+        // The ellipse spans the glass from the fixed eye to the forward tip.
+        assert.ok(Math.abs(canopy.x * pane.max.x - 1) < 1e-5);
+        assert.ok(Math.abs(canopy.y * pane.min.z + 1) < 1e-5);
+      } else assert.equal(canopy.lengthSq(), 0);
       const scale = u.viewScale.value;
       assert.ok(inside ? scale > 0 && scale < 1 : scale === 1);
       assert.equal(lava.material.uniforms.expansion.value, expansion * scale);
@@ -560,15 +589,11 @@ function checkSharedEffects(t, ship, camera, draw) {
 
 for (const spec of SHIPS) {
   test(`${spec.id} cockpit matches its canopy, encloses the pilot, drives its controls and releases its resources`, async (t) => {
-    const { scene: model, parser } = await readModel(spec.id, 'cockpit');
+    const { model, optics } = await readCabin(spec);
     const { scene: hull, sha256 } = await readModel(spec.id, spec.id);
-    const optics = await readPilotOptics(model, parser);
-    if (spec.id === 'kestrel') {
-      assert.ok(optics);
-      assert.equal(model.userData.pilotHull.sha256, sha256);
-    } else assert.equal(optics, null);
+    assert.equal(model.userData.pilotHull.sha256, sha256);
     // Snapshot the unmounted pose for the same exterior alignment checks.
-    const exterior = optics ? hull.clone() : hull;
+    const exterior = hull.clone();
     const borrowed = new Set(resources(hull));
     t.after(() => {
       for (const resource of borrowed) resource.dispose();
@@ -576,8 +601,7 @@ for (const spec of SHIPS) {
     const labels = captureInstruments(t);
     const reflection = new Texture();
     reflection.addEventListener('dispose', () => assert.fail('borrowed probe'));
-    const original = resources(model);
-    if (optics) original.push(optics.glass, optics.glass.emissiveMap);
+    const { glass } = optics;
     const prefix = spec.id === 'kestrel' ? 'Kestrel_' : spec.id + '_';
     const borrowedDisposals = [];
     const owned = new Set();
@@ -587,38 +611,20 @@ for (const spec of SHIPS) {
         assert.ok(owned.delete(resource)),
       );
     };
-    // The imported placeholder materials may be released at binding time.
-    for (const resource of original) track(resource);
+    for (const resource of [...resources(model), glass, glass.emissiveMap])
+      track(resource);
     for (const resource of borrowed)
       resource.addEventListener('dispose', () =>
         borrowedDisposals.push(resource.name),
       );
-    const shared = optics && checkSharedHull(model, hull, optics, reflection);
+    const shared = checkSharedHull(model, hull, optics, reflection, prefix);
     const cabin = createCockpit(spec, reflection, model, optics);
-    cabin.fitHull(shared?.ship ?? { group: hull });
-    for (const resource of resources(model)) {
-      if (resource.isMaterial && resource.name.startsWith(prefix)) {
-        const source = [...borrowed].find(
-          (m) => m.isMaterial && m.name === resource.name,
-        );
-        assert.ok(source, 'missing hull finish ' + resource.name);
-        assert.notEqual(source, resource);
-        if (resource.name === prefix + 'Ceramic')
-          assert.ok(resource.map?.isTexture, 'missing hull livery map');
-        for (const property of Object.keys(source))
-          if (source[property]?.isTexture)
-            assert.equal(
-              resource[property],
-              source[property],
-              resource.name + '.' + property,
-            );
-      }
+    assert.throws(() => cabin.render(), /Fit the cockpit before drawing/);
+    cabin.fitHull(shared.ship);
+    assert.throws(() => cabin.fitHull(shared.ship), /already fitted/);
+    for (const resource of resources(model))
       if (!borrowed.has(resource) && !owned.has(resource)) track(resource);
-    }
     const bounds = new Box3().setFromObject(model);
-    const glass = original.find(
-      (resource) => resource.isMaterial && resource.name === 'Glass',
-    );
     assert.ok(glass.transparent && glass.opacity <= 0.05 && !glass.depthWrite);
     assert.ok(glass.emissiveMap?.isTexture, 'missing canopy reflection map');
     assert.ok(owned.has(glass.emissiveMap), 'cockpit owns its reflection map');
@@ -649,7 +655,7 @@ for (const spec of SHIPS) {
         assert.equal(lens.aspect, camera.aspect);
         scene.updateMatrixWorld();
         checkPilot();
-        shared?.verify(true);
+        shared.verify(true);
         eye = lens;
         this.inspect?.(scene, lens);
       },
@@ -674,7 +680,7 @@ for (const spec of SHIPS) {
         cabin.render(renderer, frame, sun);
       } finally {
         assert.ok(renderer.autoClear);
-        shared?.verify(false);
+        shared.verify(false);
       }
     }
     let assembly;
@@ -720,11 +726,7 @@ for (const spec of SHIPS) {
     const pilotView = createPilotView(camera);
     pilotView(subject, state);
     draw(() => {
-      if (optics)
-        assert.deepEqual(
-          model.userData.pilotHull.eye,
-          camera.position.toArray(),
-        );
+      assert.deepEqual(model.userData.pilotHull.eye, camera.position.toArray());
       checkGlassAlignment(exterior, model, camera.position);
       checkForebody(spec.id, prefix, exterior, model, camera.position);
       checkForwardClearance(model);
@@ -742,16 +744,13 @@ for (const spec of SHIPS) {
         });
       }
     }
-    if (shared) {
-      await t.test(
-        'Kestrel carries lava, impacts and Aegis through a cockpit cut',
-        (t) => checkSharedEffects(t, shared.ship, camera, draw),
-      );
-      const interrupt = () => {
-        throw new Error('interrupted draw');
-      };
-      assert.throws(() => draw(interrupt), /interrupted draw/);
-    }
+    await t.test('lava, impacts and Aegis survive a cockpit cut', (t) =>
+      checkSharedEffects(t, shared, camera, draw),
+    );
+    const interrupt = () => {
+      throw new Error('interrupted draw');
+    };
+    assert.throws(() => draw(interrupt), /interrupted draw/);
     cabin.dispose();
     cabin.dispose();
     assert.equal(pilot.skeleton.boneTexture, null);
@@ -770,21 +769,30 @@ test('rejects an incomplete cockpit and releases its model', () => {
   assert.ok(disposed);
 });
 
-test('rejects a substitute or obsolete cockpit instead of drawing unpainted panels', async () => {
-  const spec = SHIPS.find(({ id }) => id === 'shrike');
-  const { scene: other } = await readModel('needle', 'cockpit');
+test('rejects a cockpit fitted to a different ship', async (t) => {
+  const [spec, other] = SHIPS;
+  const { model, optics } = await readCabin(spec);
+  const { scene: hull } = await readModel(other.id, other.id);
+  captureInstruments(t);
+  const cabin = createCockpit(spec, null, model, optics);
+  t.after(() => {
+    cabin.dispose();
+    for (const resource of resources(hull)) resource.dispose();
+  });
+  const ship = mountHull(hull);
   assert.throws(
-    () => createCockpit(spec, null, other),
-    /missing its glass or painted airframe/,
+    () => cabin.fitHull(ship),
+    /Cockpit selection does not match the live hull/,
   );
-  const { scene: model } = await readModel(spec.id, 'cockpit');
-  const glass = [...resourcesFor(model).materials].find(
-    (material) => material.name === 'Glass',
-  );
-  glass.emissiveMap.dispose();
-  glass.emissiveMap = null;
+});
+
+test('rejects a cockpit without a baked reflection', async () => {
+  const spec = SHIPS[0];
+  const { model, optics } = await readCabin(spec);
+  optics.glass.emissiveMap.dispose();
+  optics.glass.emissiveMap = null;
   assert.throws(
-    () => createCockpit(spec, null, model),
+    () => createCockpit(spec, null, model, optics),
     /Missing cockpit reflection/,
   );
 });

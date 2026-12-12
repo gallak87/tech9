@@ -738,12 +738,12 @@
     },
     {
       "id": "player-ship-interiors",
-      "source": "assets/ships/cockpits/, assets/ships/<ship>/airframe.py, assets/ships/<ship>/cockpit.blend, assets/ships/<ship>/<ship>.blend, assets/ships/<ship>/textures/, assets/ships/kestrel/finish.py, public/assets/ships/kestrel/kestrel.glb and src/ships/cockpit/",
+      "source": "assets/ships/cockpits/, assets/ships/<ship>/airframe.py, assets/ships/<ship>/cockpit.blend, assets/ships/<ship>/<ship>.blend, assets/ships/<ship>/textures/, assets/ships/kestrel/finish.py, public/assets/ships/<ship>/<ship>.glb and src/ships/cockpit/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Four original Blender interiors with dedicated controls, dashboards and consoles. Kestrel uses triangle ranges and reflection UVs derived from its production hull to draw the live forebody and canopy. Shrike, Bastion and Needle use fitted copies of their forward panels and glass with shared paint maps. The generators bake contact shading, microfinish textures and reflections of the fixed controls. The game generates skinned racing gloves, jacket sleeves and woven fabric maps, and supplies live instrument data with its existing typefaces. Concept images informed the designs only.",
+      "provenance": "Four original Blender interiors with dedicated controls, dashboards and consoles. Each cockpit stores triangle ranges and reflection UVs derived from its production hull. Both cameras draw the same hull, canopy and attached effects. The generators bake contact shading, microfinish textures and reflections of the fixed controls. The game generates skinned racing gloves, jacket sleeves and woven fabric maps, and supplies live instrument data with its existing typefaces. Concept images informed the designs only.",
       "rights": "Project-authored geometry and surfaces, no third-party model or texture dependencies",
-      "runtimeDependencies": [
-        "three",
+      "runtimeDependencies": ["three"],
+      "runtimeAssets": [
         "public/assets/ships/kestrel/cockpit.glb",
         "public/assets/ships/shrike/cockpit.glb",
         "public/assets/ships/bastion/cockpit.glb",

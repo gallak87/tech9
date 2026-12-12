@@ -143,30 +143,21 @@ export function createCockpit(spec, reflection, model, optics) {
   const lifetime = createLifetime();
   try {
     const { geometries, materials, textures } = resourcesFor(model);
-    if (optics) {
-      materials.add(optics.glass);
-      if (optics.glass.emissiveMap) textures.add(optics.glass.emissiveMap);
-    }
+    const glass = optics?.glass;
+    if (glass) materials.add(glass);
+    if (glass?.emissiveMap) textures.add(glass.emissiveMap);
     for (const resource of [...geometries, ...materials, ...textures])
       lifetime.own(resource);
     for (const texture of textures) {
       texture.anisotropy = 4;
       lifetime.defer(() => texture.image?.close?.());
     }
-    const prefix = spec.id + '_';
-    let airframe;
-    const glass = [...materials].find((material) => material.name === 'Glass');
-    if (
-      !glass ||
-      (spec.id === 'kestrel'
-        ? !optics || !model.userData.pilotHull
-        : ![...materials].some(
-            (material) => material.name === prefix + 'Ceramic',
-          ))
-    )
+    const selection = model.userData.pilotHull;
+    if (!glass || !optics.uv || !selection?.ranges || !selection.eye)
       throw new Error(
-        `${spec.name} cockpit is missing its glass or painted airframe.`,
+        `${spec.name} cockpit is missing its glass or hull selection.`,
       );
+    let airframe;
     bondGlass(glass, spec.id);
     const yoke = model.getObjectByName('Yoke');
     const screen = model.getObjectByName('DashScreen');
@@ -182,8 +173,6 @@ export function createCockpit(spec, reflection, model, optics) {
     scene.environment = reflection;
     scene.environmentIntensity = 1.12;
     const camera = new T.PerspectiveCamera(66, 16 / 9, 0.015, 8);
-    // Expanded hit envelopes need millimetres of separation at the eye.
-    camera.userData.pilot = { hullExpansion: 0.035 };
     const sky = new T.HemisphereLight(0xd7e7ff, 0x737d8c, 1.12);
     const key = new T.DirectionalLight();
     const rim = new T.DirectionalLight(0xddebff, 1.36);
@@ -195,30 +184,14 @@ export function createCockpit(spec, reflection, model, optics) {
     return {
       scene,
       id: spec.id,
-      // Bind the candidate chassis before warmup. Kestrel uses the live
-      // airframe. The other three cabins have authored exterior surfaces
-      // with local material wrappers and use their ship's existing maps.
+      // Each cabin binds once, before the chassis is accepted for racing.
       fitHull(ship) {
-        if (optics) {
-          airframe = bindAirframe(model, ship, optics);
-          camera.userData.pilot.worldToHull = airframe.worldToHull;
-          return;
-        }
-        const hull = ship.group;
-        const finishes = new Map();
-        hull.traverse((part) => {
-          if (part.isMesh) finishes.set(part.material.name, part.material);
-        });
-        model.traverse((part) => {
-          if (!part.isMesh || !part.material.name.startsWith(prefix)) return;
-          const finish = finishes.get(part.material.name);
-          if (!finish)
-            throw new Error('Missing hull finish ' + part.material.name);
-          part.material = lifetime.own(finish.clone());
-          part.material.envMap = null;
-        });
+        if (airframe) throw new Error('Cockpit already fitted');
+        airframe = bindAirframe(model, ship, optics);
+        camera.userData.pilot = airframe.pilot;
       },
       render(renderer, frame, sun) {
+        if (!airframe) throw new Error('Fit the cockpit before drawing');
         const { camera: eye, state, settings } = frame;
         const steer = settings.reducedMotion ? 0 : state.steer;
         const speed = settings.reducedMotion
@@ -262,12 +235,12 @@ export function createCockpit(spec, reflection, model, optics) {
         const clear = renderer.autoClear;
         try {
           renderer.autoClear = false;
-          airframe?.enter();
+          airframe.enter();
           renderer.clearDepth();
           renderer.render(scene, camera);
         } finally {
           renderer.autoClear = clear;
-          airframe?.leave();
+          airframe.leave();
         }
       },
       dispose() {

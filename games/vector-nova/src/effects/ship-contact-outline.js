@@ -1,5 +1,7 @@
 import { Color, DoubleSide, Group, Matrix4, Mesh, ShaderMaterial } from 'three';
 
+import { canopyScale, projectCanopy, hullCoverage } from './hull-coverage.js';
+
 const clamp = (value) => Math.max(0, Math.min(1, value));
 export function contactOutlineStrength(
   { contact = 0, envelope = 0 } = {},
@@ -35,29 +37,34 @@ export function createShipContactOutline({ color = '#ff4020', label } = {}) {
     uniforms: {
       strength: { value: 0 },
       expansion: { value: 0.16 },
+      canopyScale: { value: null },
       color: { value: new Color(color) },
     },
     vertexShader: `
+      ${projectCanopy}
       varying vec3 hullNormal, hullView;
       uniform float expansion;
       void main() {
+        projectCanopy();
         vec4 p = modelViewMatrix * vec4(position + normal * expansion, 1.);
         hullNormal = normalize(normalMatrix * normal);
         hullView = -p.xyz;
         gl_Position = projectionMatrix * p;
       }`,
     fragmentShader: `
+      ${hullCoverage}
       uniform vec3 color;
       uniform float strength;
       varying vec3 hullNormal, hullView;
       void main() {
         float rim = pow(clamp(1. - abs(dot(normalize(hullNormal), normalize(hullView))), 0., 1.), 1.6);
         float coverage = gl_FrontFacing ? .24 + rim * .52 : .85;
-        gl_FragColor = vec4(color, coverage * strength);
+        gl_FragColor = vec4(color, coverage * strength * hullCoverage());
         #include <colorspace_fragment>
       }`,
   });
   material.onBeforeRender = (_renderer, _scene, camera) => {
+    material.uniforms.canopyScale.value = canopyScale(camera);
     material.uniforms.expansion.value =
       0.16 * (camera.userData.pilot?.hullExpansion ?? 1);
   };

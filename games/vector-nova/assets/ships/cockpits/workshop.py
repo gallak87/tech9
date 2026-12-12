@@ -119,9 +119,8 @@ def export(ship,study,eye):
                 projection(obj.data,key)
         bpy.context.preferences.filepaths.save_version=0
         bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'assets/ships'/ship/'cockpit.blend'),compress=True)
-    # Keep the exterior UVs and contact colours. Only the material slots
-    # travel in the GLB. The paint maps already belong to the ship cache.
-    # Leave the Blender source fully shaded.
+    # Keep the editable Blender source fully shaded. Temporary finish
+    # slots identify hull triangles without exporting the paint maps.
     hull_slots={}
     for part in pieces:
         source=part.active_material
@@ -194,14 +193,13 @@ def export(ship,study,eye):
     def export_cell(path):
         bpy.ops.export_scene.gltf(filepath=str(path),export_format='GLB',export_yup=True,
             export_vertex_color='ACTIVE',export_all_vertex_colors=True,export_cameras=False,export_lights=False,export_extras=False)
-    if ship=='kestrel':
-        from tempfile import TemporaryDirectory
-        import pilot_hull
-        hull=ROOT/'public/assets/ships'/ship/(ship+'.glb')
-        with TemporaryDirectory() as temp:
-            source=Path(temp)/'cell.glb'
-            export_cell(source)
-            pilot_hull.pack(source,hull,out/'cockpit.glb',(0,*eye),prefix)
-    else:
-        export_cell(out/'cockpit.glb')
+    # Store the seat and visible ranges against the shipping chassis.
+    # The temporary fit model is never shipped or loaded by the game.
+    from tempfile import TemporaryDirectory
+    import pilot_hull
+    hull=ROOT/'public/assets/ships'/ship/(ship+'.glb')
+    with TemporaryDirectory() as temp:
+        source=Path(temp)/'cell.glb'
+        export_cell(source)
+        pilot_hull.pack(source,hull,out/'cockpit.glb',(0,*eye),prefix)
     print(ship,'objects',len(pieces),'batches',len(batches),'seconds',time.time()-start)

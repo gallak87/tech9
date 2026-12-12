@@ -1,4 +1,9 @@
 import * as T from 'three';
+import {
+  canopyScale,
+  projectCanopy,
+  hullCoverage,
+} from '../../effects/hull-coverage.js';
 import { replaceShader } from '../../renderer/shader-patch.js';
 
 /** Borrow the current opaque hull skin; only the lower, patchy wet coat is drawn. */
@@ -10,6 +15,7 @@ export function createSapHullFilm() {
   const inverse = new T.Matrix4();
   const uniforms = {
     sapHullInverse: { value: inverse },
+    canopyScale: { value: null },
     sapLower: { value: -0.12 },
     sapHeight: { value: 1.92 },
     sapFilmTime: { value: 0 },
@@ -32,23 +38,25 @@ export function createSapHullFilm() {
   });
   // The hull can change coordinate frames between update and draw.
   material.onBeforeRender = (_renderer, _scene, camera) => {
+    uniforms.canopyScale.value = canopyScale(camera);
     uniforms.sapHullInverse.value =
       camera.userData.pilot?.worldToHull ?? inverse;
   };
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader =
-      `uniform mat4 sapHullInverse; varying vec3 sapHullLocal;\n` +
+      `${projectCanopy}\nuniform mat4 sapHullInverse; varying vec3 sapHullLocal;\n` +
       replaceShader(
         shader.vertexShader,
         '#include <begin_vertex>',
         `
         #include <begin_vertex>
+        projectCanopy();
         sapHullLocal=(sapHullInverse*modelMatrix*vec4(position,1.)).xyz;
         transformed+=normal*.025;`,
       );
     shader.fragmentShader =
-      `uniform float sapLower,sapHeight,sapFilmTime;
+      `${hullCoverage}\nuniform float sapLower,sapHeight,sapFilmTime;
       varying vec3 sapHullLocal;
       float sapHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
       float sapNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sapHash(i),sapHash(i+vec2(1.,0.)),f.x),mix(sapHash(i+vec2(0.,1.)),sapHash(i+vec2(1.)),f.x),f.y);}\n` +
@@ -63,7 +71,7 @@ export function createSapHullFilm() {
         float hem=.24+wetPatch*.21+rivulet*.12;
         float coverage=1.-smoothstep(hem,hem+.12,height);
         coverage*=smoothstep(.18,.42,wetPatch+rivulet*.25);
-        diffuseColor.a*=coverage;
+        diffuseColor.a*=coverage*hullCoverage();
         if(diffuseColor.a<.025)discard;
         diffuseColor.rgb*=.65+wetPatch*.45;
         diffuseColor.rgb+=vec3(.025,.006,.001)*rivulet;

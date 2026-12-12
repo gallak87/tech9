@@ -46,7 +46,7 @@ export async function createFleetShip({ id = 'kestrel', ...options } = {}) {
       // Validate the incoming pair before retiring the current chassis.
       // The airframe stays in the world until a pilot draw borrows it.
       try {
-        fitHull?.({ group: loaded.group, hull: loaded.hull, airframe });
+        fitHull?.({ hull: loaded.hull, airframe });
       } catch (error) {
         loaded.dispose();
         throw error;

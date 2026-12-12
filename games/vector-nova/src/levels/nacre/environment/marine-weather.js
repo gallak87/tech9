@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { seededRandom } from './geometry.js';
-import { nacreSeabedHeight } from './seabed.js';
+import { tidalPierLayout } from '../track/structure.js';
 
 const WIND = new T.Vector2(0.94, 0.342).normalize();
 const RAIN_HIGH = 960;
@@ -15,33 +15,19 @@ export function sampleNacreWeather(cameraY, waterY = 0) {
 export function nacreSupportSprayAnchors(track) {
   const anchors = [];
   const waterY = track.waterY ?? 0;
-  for (let distance = 45; distance < track.length; distance += 104) {
+  for (const { distance, frame, side, root, top, knee } of tidalPierLayout(
+    track,
+  )) {
     if (
-      track.isGap(distance) ||
-      track.jumps.some(
-        (jump) =>
-          distance > jump.takeoff - 7 && distance < jump.landingStart + 7,
-      )
+      frame.position.y < waterY + 30 ||
+      top.y <= waterY + 24 ||
+      knee.y < waterY
     )
       continue;
-    const frame = track.sample(distance);
-    if (frame.position.y < waterY + 30) continue;
-    for (const side of [-1, 1]) {
-      const top = frame.position
-        .clone()
-        .addScaledVector(frame.right, side * 10)
-        .addScaledVector(frame.up, -3.5);
-      const root = frame.position
-        .clone()
-        .addScaledVector(frame.right, side * 20)
-        .addScaledVector(frame.up, -28);
-      root.y = nacreSeabedHeight(track, root.x, root.z) - 4;
-      if (top.y <= waterY + 24) continue;
-      const contact = root
-        .clone()
-        .lerp(top, (waterY - root.y) / (top.y - root.y));
-      anchors.push({ position: contact, distance, side, deckY: top.y });
-    }
+    const contact = root
+      .clone()
+      .lerp(knee, (waterY - root.y) / (knee.y - root.y));
+    anchors.push({ position: contact, distance, side, deckY: top.y });
   }
   return anchors;
 }

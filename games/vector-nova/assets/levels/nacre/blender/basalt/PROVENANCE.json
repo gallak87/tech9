@@ -1,0 +1,18 @@
+{
+  "name": "Nacre Tempest / volcanic coast",
+  "origin": "Original VECTOR//NOVA models with no external mesh or image inputs",
+  "method": "Staggered joint blocks with eroded lips and oblique fractures. A 32-ray visibility bake modulates linear mineral tint. Ground and water placement are applied at runtime.",
+  "blender": "5.2.3 LTS",
+  "rebuild": "blender --background --threads 4 --python-exit-code 1 --python build.py",
+  "reexport": "blender --background nacre-basalt.blend --threads 4 --python-exit-code 1 --python build.py -- --export",
+  "runtime": "src/levels/nacre/environment/basalt.js",
+  "triangles": {
+    "Stack": 1254,
+    "Ridge": 904
+  },
+  "sha256": {
+    "build.py": "f8792b980411d8ccc7fc90efd98f1b9c13592f7b2d9904c1ea49d81966abe0f8",
+    "nacre-basalt.blend": "884fecba8fdd7c139745a0f339163aa292f4d02b09bd05590eac03088b96c16a",
+    "basalt-meshes.json": "acc7c1a5b21d8d8f1f72ab18539d8cf1712f12a3b558fcb725fac1b3cef2ee31"
+  }
+}

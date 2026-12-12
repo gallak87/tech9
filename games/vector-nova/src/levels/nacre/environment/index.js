@@ -15,11 +15,15 @@ import {
   NACRE_SEABED_SIZE,
   NACRE_SEABED_SEGMENTS,
 } from './seabed.js';
+import { createTrenchLight } from './light-shafts.js';
 import { createNacreWorld } from './world.js';
 import { createNacreWater, createNacreParticles } from './water.js';
 import { createNacreWaterCrossingEffects } from './water-crossings.js';
 import { createNacreLeviathan } from './leviathan/index.js';
-import { createNacreMarineWeather } from './marine-weather.js';
+import {
+  createNacreMarineWeather,
+  nacreSupportSprayAnchors,
+} from './marine-weather.js';
 
 function selectReefLightAnchors(anchors, cameraPosition) {
   return anchors
@@ -71,10 +75,26 @@ export function createNacreEnvironment(
     mineralSurface,
   });
   const clearance = createNacreClearance(track);
-  const water = createNacreWater(oceanSize, waterY, { skyTexture, track });
+  const world = createNacreWorld(track, materials, clearance, random, seabedY);
+  const contacts = nacreSupportSprayAnchors(track).map(({ position }) => ({
+    x: position.x,
+    z: position.z,
+    radius: 5.5,
+  }));
+  for (const site of world.placements) {
+    if (site.kind !== 'basalt-spire' || site.maxY <= waterY) continue;
+    // The reservation includes the outermost fins. The main talus meets
+    // the water at roughly three fifths of that radius.
+    contacts.push({ x: site.x, z: site.z, radius: site.radius * 0.58 });
+  }
+  const water = createNacreWater(oceanSize, waterY, {
+    skyTexture,
+    track,
+    contacts,
+  });
   water.position.x = center.x;
   water.position.z = center.z;
-  const world = createNacreWorld(track, materials, clearance, random, seabedY);
+  const shafts = createTrenchLight(track, timeUniform);
   const weather = createNacreMarineWeather(track, world.placements);
   const particles = createNacreParticles(track, random);
   const waterCrossings = createNacreWaterCrossingEffects(track);
@@ -120,6 +140,7 @@ export function createNacreEnvironment(
     seabed,
     world.group,
     weather.group,
+    shafts,
     particles,
     waterCrossings.group,
     leviathan.group,
@@ -147,6 +168,7 @@ export function createNacreEnvironment(
   };
   group.userData.setOverview = (active) => {
     overview = Boolean(active);
+    shafts.visible = !overview && shafts.material.uniforms.immersion.value > 0;
     for (const object of [
       water,
       seabed,
@@ -177,6 +199,9 @@ export function createNacreEnvironment(
     const state = sampleNacreWater(cameraPosition.y, waterY);
     const motionTime = reducedMotion ? 0 : time;
     timeUniform.value = motionTime;
+    shafts.material.uniforms.immersion.value = state.submerged;
+    shafts.visible = !overview && state.submerged > 0;
+    water.material.uniforms.trenchDensity.value = state.fogDensity;
     water.material.uniforms.time.value = reducedMotion ? 0 : oceanTime;
     water.material.uniforms.wetness.value = state.submerged;
     water.material.uniforms.nearSurface.value = nacreWaterCrossingBlend(
@@ -232,13 +257,14 @@ export function createNacreEnvironment(
     ...world.group.userData.metrics,
     meshCount:
       world.group.userData.metrics.meshCount +
-      2 +
+      3 +
       waterCrossings.metrics.meshCount +
       weather.metrics.meshCount +
       leviathan.metrics.meshCount,
     triangleCount:
       world.group.userData.metrics.triangleCount +
       groundGeometry.index.count / 3 +
+      shafts.geometry.index.count / 3 +
       water.userData.getPresentation().highTriangles +
       waterCrossings.metrics.triangleCount +
       weather.metrics.triangleCount +

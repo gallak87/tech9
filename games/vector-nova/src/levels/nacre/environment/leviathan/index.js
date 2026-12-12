@@ -1,3 +1,4 @@
+import { replaceShader } from '../../../../renderer/shader-patch.js';
 import { assetURL } from '../../../../assets/url.js';
 import * as T from 'three';
 import { loadLevelModel } from '../../../../assets/level-model.js';
@@ -16,6 +17,54 @@ const ASSET_URL = assetURL(
 const POINT_COUNT = LEVIATHAN_SPRAY_COUNT;
 const BODY_STATIONS = Math.ceil(NACRE_LEVIATHAN.length) + 6;
 
+// Use the very same undeformed coordinates as the swimming pose. Moving
+// highlights follow the camera, while pigment stays on each plate and flank.
+function wetLeviathan(geometry, material, rest) {
+  if (material.name === 'Cyan living photophores') {
+    material.emissiveIntensity *= 2.4;
+    return;
+  }
+  const shield = material.name === 'Nacre / overlapping dorsal shields';
+  if (!shield && material.name !== 'Living deep teal / wet hide') return;
+  geometry.setAttribute('restCoord', new T.BufferAttribute(rest, 3));
+  material.roughness = shield ? 0.28 : 0.32;
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'attribute vec3 restCoord; varying vec3 vHide;\n' +
+      replaceShader(
+        shader.vertexShader,
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n vHide=restCoord;',
+      );
+    shader.fragmentShader =
+      'varying vec3 vHide;\n' +
+      replaceShader(
+        shader.fragmentShader,
+        '#include <opaque_fragment>',
+        `
+      float eddy=sin(vHide.x*.47+sin(vHide.z*.83))*.61 + sin(vHide.y*1.64+vHide.x*.7)*.33;
+      float rim=1.-clamp(abs(dot(normal,normalize(vViewPosition))),0.,1.);
+      float grain=1.-smoothstep(.7,2.8,length(fwidth(vHide)));
+      outgoingLight *= 1. + .16*eddy*grain;
+      ${
+        shield
+          ? `
+      outgoingLight+=mix(vec3(.063,.09,.11),vec3(.27,.34,.36),rim*rim);
+      `
+          : `
+      float seam=1.-smoothstep(.06,.39,abs(vHide.y+.19*eddy));
+      float flank=smoothstep(3.,9.,abs(vHide.z));
+      outgoingLight+=vec3(.016,.38,.49)*flank*seam;
+      outgoingLight+=vec3(.016,.119,.16)*rim*rim;
+      `
+      }
+      #include <opaque_fragment>`,
+      );
+  };
+  material.customProgramCacheKey = () =>
+    shield ? 'nacre-dorsal-v1' : 'nacre-flank-v1';
+}
+
 function waterEffects(path) {
   const group = new T.Group();
   group.name = 'Leviathan / entry and dive foam';
@@ -28,6 +77,7 @@ function waterEffects(path) {
       uniforms: {
         ...T.UniformsUtils.clone(T.UniformsLib.fog),
         age: { value: -1 },
+        wakeSide: { value: contact.side },
       },
       vertexShader: `
         varying vec2 waterUv;
@@ -39,7 +89,7 @@ function waterEffects(path) {
           #include <fog_vertex>
         }`,
       fragmentShader: `
-        uniform float age; varying vec2 waterUv;
+        uniform float age; uniform float wakeSide; varying vec2 waterUv;
         #include <fog_pars_fragment>
         float foamHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         float foamNoise(vec2 p){
@@ -51,15 +101,21 @@ function waterEffects(path) {
           vec2 uv=(waterUv-.5)*2.;
           float r=length(uv);
           float t=max(age,0.);
-          float fade=smoothstep(0.,.3,t)*(1.-smoothstep(2.5,4.7,t));
-          vec2 drift=uv*8.-vec2(t*.13,t*.045);
+          float fade=smoothstep(0.,.15,t)*(1.-smoothstep(2.5,4.7,t));
+          vec2 drift=uv*8.-vec2(t*.26,t*.57);
           float broad=foamNoise(drift), grain=foamNoise(drift*3.1+vec2(2.7,-1.8));
-          float rim=exp(-pow((r-(.27+t*.075)+(broad-.5)*.065)/.073,2.));
-          float churn=exp(-pow((r-.3)/.24,2.));
-          float islands=smoothstep(.30,.73,broad*.72+grain*.28);
-          float ragged=.35+.65*smoothstep(.16,.74,grain);
-          float aeration=(rim*.44+churn*.32*islands)*ragged;
-          vec3 color=mix(vec3(.20,.43,.45),vec3(.68,.82,.81),islands*.55+rim*.45);
+          float offset=r+(broad-.5)*.15+(grain-.5)*.05;
+          float front=(offset-(.26+t*.10))/.095;
+          float rim=exp(-front*front);
+          float core=(offset-.26)/.26;
+          float churn=exp(-core*core);
+          float wake=uv.y*wakeSide;
+          float flank=(abs(uv.x)-.14-.38*wake+.16*(grain-.5))/.15;
+          float wash=exp(-flank*flank)*smoothstep(-.1,.35,wake)*(1.-smoothstep(.16,.74,wake-t*.21));
+          float islands=smoothstep(.21,.78,broad*.58+grain*.42);
+          float ragged=.38+.62*smoothstep(.18,.70,grain);
+          float aeration=min(.95,(rim*.77+churn*.86*islands+wash*.7)*ragged);
+          vec3 color=mix(vec3(.11,.37,.46),vec3(.84,.95,1.),islands*.57+rim*.43);
           gl_FragColor=vec4(color,aeration*fade*(1.-smoothstep(.83,1.,r)));
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
@@ -71,6 +127,7 @@ function waterEffects(path) {
       material,
     );
     mesh.position.copy(contact.position);
+    mesh.rotation.y = Math.atan2(-path.cross.x, -path.cross.z);
     mesh.name =
       contact.side < 0
         ? 'Leviathan / eruption foam'
@@ -105,18 +162,27 @@ function waterEffects(path) {
       #include <fog_pars_vertex>
       void main(){
         float t=age-birth;
-        vec3 p=position+velocity*max(t,0.); p.y-=15.*max(t,0.)*max(t,0.);
+        // Water takes the fin's momentum, then slows as the sheet breaks.
+        // The contact plume remains ballistic. See sampleLeviathanSpray.
+        particleAge=max(t,0.);
+        float drag=1./(1.+.83*kind*particleAge);
+        vec3 p=position+velocity*particleAge*drag;
+        p.y-=15.*particleAge*particleAge;
         vec4 mvPosition=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mvPosition;
-        vec3 falling=velocity-vec3(0.,30.*max(t,0.),0.);
+        vec3 falling=velocity*drag*drag-vec3(0.,30.*particleAge,0.);
+        // Individual rivulets hang under gravity as the sheet travels
+        // forward. Keep their long axis separate from the plume's arc.
+        vec3 runoff=vec3(falling.x*.17,-24.-16.*particleAge,falling.z*.17);
+        falling=mix(falling,runoff,kind);
         vec4 direction=projectionMatrix*modelViewMatrix*vec4(falling,0.);
         vec2 projected=direction.xy*gl_Position.w-gl_Position.xy*direction.w;
         flowDirection=length(projected)>.0001?normalize(projected):vec2(0.,-1.);
         spraySeed=fract(sin(dot(position.xz,vec2(.052,.173))+birth*.91)*43758.5453);
-        particleAge=max(t,0.);
-        float stretch=mix(1.,(1.15+min(particleAge*.18,.35))*(.8+.35*spraySeed),kind);
-        gl_PointSize=clamp(1800.*size/max(1.,-mvPosition.z)*stretch,1.5,mix(28.,36.,kind));
         trail=kind;
-        alpha=step(0.,t)*smoothstep(0.,.13,t)*(1.-smoothstep(life*.64,life,t))*step(.02,p.y)*strength*(1.-.55*smoothstep(.3,2.1,t)*kind);
+        float stretch=mix(1.,(1.15+min(particleAge*.18,.35))*(.8+.35*spraySeed),trail);
+        gl_PointSize=clamp(1800.*size/max(1.,-mvPosition.z)*stretch,1.5,mix(42.,62.,trail));
+        alpha=smoothstep(0.,.06,t)*(1.-smoothstep(life*.64,life,t))*step(.02,p.y)*strength*(1.-.55*smoothstep(.3,2.1,t)*kind);
+        if(alpha<.006) gl_Position=vec4(2.,2.,2.,1.);
         #include <fog_vertex>
       }`,
     fragmentShader: `
@@ -134,19 +200,25 @@ function waterEffects(path) {
         vec2 direction=normalize(vec2(flowDirection.x,-flowDirection.y));
         vec2 q=vec2(dot(uv,vec2(-direction.y,direction.x)),dot(uv,direction));
         float r=length(q*vec2(1.,1.12));
-        float grain=sprayNoise(q*3.1+spraySeed*19.7-vec2(0.,particleAge*.15));
+        float grain=sprayNoise(q*mix(vec2(3.1),vec2(12.,2.7),trail)+spraySeed*19.7-vec2(0.,particleAge*.18));
         float grainFade=1.-smoothstep(.13,.35,length(fwidth(q)));
         grain=mix(.5,grain,grainFade);
-        float cloud=exp(-r*r*3.8)*(1.-smoothstep(.85,1.,r))*(.35+.65*grain);
-        float taper=.055+.025*(1.-smoothstep(-.8,.8,q.y));
-        float wander=sin(q.y*4.+spraySeed*6.283)*.022;
-        float streak=exp(-pow((q.x-wander)/taper,2.));
-        streak+=.12*exp(-pow((q.x+.10+wander)/.04,2.));
-        streak*=exp(-q.y*q.y*1.5)*(1.-smoothstep(.72,1.,abs(q.y)))*(.55+.45*grain);
-        float coverage=mix(cloud*.56,streak*.38*(.65+.35*spraySeed),trail);
+        float cloud=exp(-r*r*3.1)*(1.-smoothstep(.70,1.,r))*(.13+.87*grain);
+        float breakup=smoothstep(.22,1.7,particleAge);
+        float taper=mix(.048,.018,breakup)*(.45+.55*grain);
+        float wander=sin(q.y*3.+spraySeed*6.283)*(.017+.019*breakup);
+        vec2 filaments=vec2((q.x-wander)/taper,(q.x+.05+.13*spraySeed+wander)/.021);
+        float streak=dot(exp(-filaments*filaments),vec2(1.,.37));
+        float veil=exp(-q.x*q.x*25.)*grain*(.23-.16*breakup);
+        float stream=veil+streak*(.22+.61*grain)*(.5+.5*spraySeed);
+        stream*=(1.-smoothstep(.2,.99,abs(q.y)))*(.48+.52*smoothstep(.2,.54,grain));
+        // A fresh stream starts at the fin. Reveal the upper half only
+        // after the drop has cleared it, keeping streaks off the back.
+        stream*=smoothstep(-.13,.22,q.y+1.2*smoothstep(.04,.52,particleAge));
+        float coverage=mix(cloud*.76,stream,trail);
         float a=coverage*alpha;
         if(a<.006) discard;
-        gl_FragColor=vec4(mix(vec3(.65,.80,.82),vec3(.66,.82,.85),trail),a);
+        gl_FragColor=vec4(mix(vec3(.51,.78,.87),vec3(1.09,1.25,1.31),grain),a);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
         #include <fog_fragment>
@@ -257,11 +329,13 @@ export function createNacreLeviathan(track, { loadAsset } = {}) {
       mesh.receiveShadow = true;
       mesh.userData.aoExclude = true;
       material.side = T.DoubleSide;
+      const rest = new Float32Array(position.array);
+      wetLeviathan(geometry, material, rest);
       meshes.push({
         mesh,
         position,
         normal,
-        rest: new Float32Array(position.array),
+        rest,
         restNormal: new Float32Array(normal.array),
       });
       position.setUsage(T.DynamicDrawUsage);

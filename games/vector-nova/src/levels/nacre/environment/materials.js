@@ -1,3 +1,4 @@
+import { nacreTransmission } from './transmission.js';
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import * as T from 'three';
 
@@ -14,7 +15,8 @@ vec3 nacreMineralFrame(vec3 face,vec3 dx,vec3 dy,vec2 uvDx,vec2 uvDy,vec3 mapped
 }
 `;
 const mineralColor = `        vec3 mineralDx=dFdx(nacreWorld),mineralDy=dFdy(nacreWorld);
-        vec3 mineralFace=normalize(cross(mineralDx,mineralDy));
+        vec3 area=cross(mineralDx,mineralDy);
+        vec3 mineralFace=dot(area,area)>1.e-20 ? normalize(area) : vec3(0.,1.,0.);
         vec3 mineralWeights=pow(abs(mineralFace),vec3(4.));
         mineralWeights/=max(.0001,mineralWeights.x+mineralWeights.y+mineralWeights.z);
         // One tile every16m: photographed fracture and fine grain stay below
@@ -30,11 +32,11 @@ const mineralColor = `        vec3 mineralDx=dFdx(nacreWorld),mineralDy=dFdy(nac
           +textureGrad(nacreMineralColor,mineralUVZ,mineralUz,mineralVz).rgb*mineralWeights.z;
         float mineralLuma=dot(mineralColor,vec3(.2126,.7152,.0722));
         float mineralVisibility=1.-smoothstep(.035,.18,footprint/16.);
-        float mineralTone=clamp(.43+mineralLuma*2.8,.70,1.30);
+        float mineralTone=clamp(.19+mineralLuma*4.15,.40,1.66);
         diffuseColor.rgb*=mix(1.,mineralTone,.75*mineralVisibility);
-        vec3 mineralNX=mix(vec3(0.,0.,1.),textureGrad(nacreMineralNormal,mineralUVX,mineralUx,mineralVx).rgb*2.-1.,.28*mineralVisibility);
-        vec3 mineralNY=mix(vec3(0.,0.,1.),textureGrad(nacreMineralNormal,mineralUVY,mineralUy,mineralVy).rgb*2.-1.,.28*mineralVisibility);
-        vec3 mineralNZ=mix(vec3(0.,0.,1.),textureGrad(nacreMineralNormal,mineralUVZ,mineralUz,mineralVz).rgb*2.-1.,.28*mineralVisibility);
+        vec3 mineralNX=mix(vec3(0.,0.,1.),textureGrad(nacreMineralNormal,mineralUVX,mineralUx,mineralVx).rgb*2.-1.,.52*mineralVisibility);
+        vec3 mineralNY=mix(vec3(0.,0.,1.),textureGrad(nacreMineralNormal,mineralUVY,mineralUy,mineralVy).rgb*2.-1.,.52*mineralVisibility);
+        vec3 mineralNZ=mix(vec3(0.,0.,1.),textureGrad(nacreMineralNormal,mineralUVZ,mineralUz,mineralVz).rgb*2.-1.,.52*mineralVisibility);
 `;
 const mineralNormal = `        mineralFace*=faceDirection;
         vec3 mineralWorldNormal=nacreMineralFrame(mineralFace,mineralDx,mineralDy,mineralUx,mineralVx,mineralNX)*mineralWeights.x
@@ -118,6 +120,7 @@ export function createNacreMaterials(
       shader.fragmentShader =
         'varying vec3 nacreWorld; uniform float nacreTime; uniform float nacreWaterY;\n' +
         organicNoise +
+        nacreTransmission +
         (mineral ? mineralShader : '') +
         (calcareous ? 'varying float nacreTissueTone;\n' : '') +
         shader.fragmentShader;
@@ -227,18 +230,41 @@ export function createNacreMaterials(
         '#include <opaque_fragment>',
         `
         float submerged=1.-smoothstep(nacreWaterY-8.,nacreWaterY+1.,nacreWorld.y);
-        vec3 drift=nacreWorld*.095+vec3(nacreTime*.045,0.,-nacreTime*.029);
+        vec3 drift=nacreWorld*.134+vec3(nacreTime*.051,0.,-nacreTime*.035);
         float mineralVariation=nacreNoise(drift);
-        float detail=nacreNoise(drift*1.73+vec3(mineralVariation*.8,2.,mineralVariation));
-        float caustic=smoothstep(.53,.76,mineralVariation*.6+detail*.4);
-        float causticFade=1.-smoothstep(2.,12.,length(fwidth(nacreWorld)));
-        outgoingLight+=vec3(.004,.017,.019)*caustic*submerged*causticFade;
+        vec2 sun=nacreTransmittedLight(nacreWorld,nacreTime);
+        sun *= .46+mineralVariation*.97;
+        float incidence=max(0.,dot(normal,mat3(viewMatrix)*vec3(.35,.9,-.24)));
+        vec3 lift=vec3(.024,.146,.19)*sun.x+vec3(.19,.52,.63)*sun.y;
+        outgoingLight *= mix(vec3(1.),vec3(.46,.79,1.06)*(.74+.7*sun.x),submerged);
+        outgoingLight += lift*(.055+.945*incidence)*submerged;
+        ${
+          rock
+            ? `
+        // Rust-red sponges cling to broken, sun-facing ledges in pockets.
+        float sponge=nacreNoise(nacreWorld*1.18+mineral*2.);
+        float pocket=smoothstep(.57,.87,.36*broad+.42*mineral+.22*sponge);
+        float lip=smoothstep(.34,.75,incidence);
+        vec3 tissue=mix(vec3(.21,.038,.018),vec3(.95,.49,.135),sponge*sponge);
+        outgoingLight+=tissue*pocket*lip*mineralFade*deepWater*(.54+sun.x);
+        `
+            : ''
+        }
+        ${
+          name === 'thin living sea fans'
+            ? `
+        // A little backscatter through the translucent tips keeps their
+        // pigment legible on the shadow side of the banks.
+        outgoingLight += diffuseColor.rgb*(.66 + .83*sun.x)*submerged;
+        `
+            : ''
+        }
         #include <opaque_fragment>
       `,
       );
     };
     material.customProgramCacheKey = () =>
-      'nacre-organic-wet-v5-' +
+      'nacre-organic-wet-v6-' +
       name +
       '-' +
       Boolean(rock && mineralSurface?.color && mineralSurface?.normal);
@@ -268,16 +294,6 @@ export function createNacreMaterials(
       emissive: '#20372f',
       emissiveIntensity: 0.045,
     }),
-    fanEdge: surface('cyan living membrane margins', {
-      color: '#8acfbf',
-      emissive: '#27b79f',
-      emissiveIntensity: 1.25,
-      roughness: 0.45,
-      side: T.DoubleSide,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    }),
     ribbon: surface('violet photosynthetic ribbons', {
       color: '#7d6592',
       emissive: '#432260',
@@ -292,11 +308,11 @@ export function createNacreMaterials(
       roughness: 0.65,
     }),
     fan: surface('thin living sea fans', {
-      color: '#82b6ac',
+      color: '#fff3e7',
       roughness: 0.88,
       side: T.DoubleSide,
       vertexColors: true,
-      emissive: '#1a5543',
+      emissive: '#36211c',
       emissiveIntensity: 0.2,
     }),
     kelp: surface('blue-green reef fronds', {

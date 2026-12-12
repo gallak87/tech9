@@ -8,6 +8,12 @@ import {
 } from '../../../track/geometry.js';
 import { nacreSeabedHeight } from '../environment/seabed.js';
 import { applyNacreSurfaceFinish } from './surface-finish.js';
+import {
+  createTidalPiers,
+  createReceiver,
+  createReceiverLenses,
+  createBeacon,
+} from './structure.js';
 import { createCeramicMaps } from './ceramic-maps.js';
 
 const point = (frame, x, y, z = 0) =>
@@ -132,7 +138,7 @@ function ceramicPanels(track, runs) {
           membrane && column === 1 ? 'membrane' : glazed ? 'glaze' : 'ceramic';
         const color = new THREE.Color(
           channel === 'membrane'
-            ? 0x568f91
+            ? 0x9cbac9
             : channel === 'glaze'
               ? section.id === 'ascent'
                 ? 0x375e73
@@ -143,7 +149,7 @@ function ceramicPanels(track, runs) {
                   ? 0x526963
                   : section.id === 'return'
                     ? 0x8b99ad
-                    : 0xc8b999,
+                    : 0xc6c0ad,
         );
         color.multiplyScalar(
           0.88 + ((column * 7 + Math.floor(a / 20) * 3) % 5) * 0.035,
@@ -268,73 +274,58 @@ function ceramicPanels(track, runs) {
   );
 }
 
-function sculptedGill(height, breadth) {
+// The perimeter and the lip of the open vent share stations (z, y).
+// Roll the pearl skin around the opening and darken the return inside it.
+// The origin is the centre of the rail shoe, not the middle of the sail.
+function sculptedGill() {
+  const stations = [
+    [-3.0, -0.09, -1.72, 0.83],
+    [-1.3, -0.09, -0.9, 0.68],
+    [1.27, -0.09, 0.12, 0.82],
+    [1.52, 0.43, 0.86, 1.24],
+    [2.31, 1.48, 1.75, 1.94],
+    [3.35, 2.62, 2.61, 2.86],
+    [5.18, 4.01, 3.43, 3.5],
+    [7.52, 5.32, 3.96, 3.94],
+    [7.73, 5.51, 3.98, 4.13],
+    [6.92, 5.43, 3.46, 4.08],
+    [4.77, 4.94, 2.12, 3.67],
+    [2.15, 4.07, 0.66, 3.09],
+    [-0.14, 3.08, -0.71, 2.41],
+    [-1.93, 2.07, -1.59, 1.8],
+    [-2.91, 1.31, -1.95, 1.33],
+    [-3.24, 0.7, -1.98, 1.05],
+  ];
+  const section = [
+    [0, 0, 0xa8bfd0],
+    [0.14, 0.48, 0xfff7e4],
+    [0.81, 0.39, 0xe2edea],
+    [1, 0, 0x324a61],
+    [0.81, -0.39, 0xe2edea],
+    [0.14, -0.48, 0xfff7e4],
+  ];
   const positions = [],
     colors = [],
     uvs = [],
     indices = [];
-  const rows = 8,
-    columns = 4;
-  for (const side of [-1, 1])
-    for (let v = 0; v <= rows; v += 1)
-      for (let u = 0; u <= columns; u += 1) {
-        const t = v / rows,
-          across = u / columns;
-        const width = 0.25 + breadth * Math.pow(Math.sin(Math.PI * t), 0.7);
-        const thickness =
-          0.18 + Math.sin(Math.PI * across) * Math.sin(Math.PI * t) * 0.86;
-        positions.push(
-          side * thickness,
-          height * t,
-          -4.5 +
-            8.5 * t -
-            2.2 * Math.sin(Math.PI * t) +
-            width * (across * 2 - 1),
-        );
-        const shade = 0.46 + Math.sin(Math.PI * across) * 0.42 + t * 0.08;
-        const color = new THREE.Color().setRGB(
-          shade * (0.96 + t * 0.15),
-          shade,
-          shade * (1.04 - t * 0.13),
-        );
-        colors.push(color.r, color.g, color.b);
-        uvs.push(across, t);
-      }
-  const faceVertices = (rows + 1) * (columns + 1);
-  for (let face = 0; face < 2; face += 1)
-    for (let v = 0; v < rows; v += 1)
-      for (let u = 0; u < columns; u += 1) {
-        const a = face * faceVertices + v * (columns + 1) + u,
-          b = a + columns + 1;
-        if (face === 0) indices.push(a, a + 1, b, a + 1, b + 1, b);
-        else indices.push(a, b, a + 1, a + 1, b, b + 1);
-      }
-  // Close the two thin leading/trailing edges and foot/tip without flat caps.
-  for (let v = 0; v < rows; v += 1)
-    for (const u of [0, columns]) {
-      const a = v * (columns + 1) + u,
-        b = a + columns + 1;
-      indices.push(
-        a,
-        a + faceVertices,
-        b,
-        b,
-        a + faceVertices,
-        b + faceVertices,
+  const n = section.length;
+  stations.forEach(([z, y, iz, iy], i) => {
+    section.forEach(([t, x, color], j) => {
+      const h = THREE.MathUtils.lerp(y, iy, t);
+      const length = THREE.MathUtils.lerp(z, iz, t);
+      positions.push(x * (1.2 - h * 0.18), h, length);
+      colors.push(
+        ...new THREE.Color(color)
+          .multiplyScalar(0.5 + 0.5 * THREE.MathUtils.smoothstep(h, 0, 0.64))
+          .toArray(),
       );
-    }
-  for (const v of [0, rows])
-    for (let u = 0; u < columns; u += 1) {
-      const a = v * (columns + 1) + u;
-      indices.push(
-        a,
-        a + 1,
-        a + faceVertices,
-        a + 1,
-        a + faceVertices + 1,
-        a + faceVertices,
-      );
-    }
+      uvs.push(length * 0.21, h * 0.21);
+      const a = i * n,
+        b = ((i + 1) % stations.length) * n,
+        k = (j + 1) % n;
+      indices.push(a + j, a + k, b + j, b + j, a + k, b + k);
+    });
+  });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute(
     'position',
@@ -344,8 +335,29 @@ function sculptedGill(height, breadth) {
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
-  geometry.computeBoundingSphere();
   return geometry;
+}
+
+function railShoe() {
+  // A gasket extends down through the sloping fairing. The machined cap
+  // carries the full root, with room along the inboard face for a lamp.
+  const seat = new THREE.BoxGeometry(1.84, 0.6, 6.35).translate(
+    0,
+    -0.42,
+    -0.61,
+  );
+  const cap = new THREE.CylinderGeometry(
+    0.82,
+    1,
+    8 / 25,
+    8,
+    1,
+    false,
+    Math.PI / 8,
+  )
+    .scale(1.01, 1, 4.04)
+    .translate(0, -0.13, -0.64);
+  return mergeGeometries([seat, cap]);
 }
 
 export function buildNacreTrack(track, renderer) {
@@ -416,8 +428,10 @@ export function buildNacreTrack(track, renderer) {
     metalness: 0.1,
     roughness: 0.22,
     transparent: true,
-    opacity: 0.55,
-    depthWrite: false,
+    opacity: 0.76,
+    // The path doubles back in view on the bank before emergence. Retain
+    // the front window's depth so distant panels cannot paint over it.
+    depthWrite: true,
     emissive: 0x24544f,
     emissiveIntensity: 0.2,
     side: THREE.DoubleSide,
@@ -436,6 +450,13 @@ export function buildNacreTrack(track, renderer) {
     emissiveIntensity: 0.27,
     metalness: 0.32,
     roughness: 0.33,
+  });
+  const trim = material({
+    color: 0xb5ced5,
+    roughness: 0.27,
+    metalness: 0.57,
+    emissive: 0x224456,
+    emissiveIntensity: 0.48,
   });
   const cyan = material({
     color: 0x71a9a0,
@@ -470,9 +491,11 @@ export function buildNacreTrack(track, renderer) {
     true,
   );
   const ceramicMaps = createCeramicMaps(renderer, ceramic);
-  applyNacreSurfaceFinish(ceramic, 'ceramic');
-  applyNacreSurfaceFinish(pressureGlass, 'glaze');
-  applyNacreSurfaceFinish(membraneMaterial, 'membrane');
+  const finishTime = { value: 0 };
+  group.userData.finishTime = finishTime;
+  applyNacreSurfaceFinish(ceramic, 'ceramic', finishTime);
+  applyNacreSurfaceFinish(pressureGlass, 'glaze', finishTime);
+  applyNacreSurfaceFinish(membraneMaterial, 'membrane', finishTime);
   // Borrow the existing above-water district capture for exposed coated panels.
   // Submerged membranes keep the backdrop response; no reflected dry dock there.
   group.userData.setReflection = (texture) => {
@@ -598,15 +621,26 @@ export function buildNacreTrack(track, renderer) {
     keel,
   );
   for (const side of [-1, 1]) {
+    // Both inboard faces need an upward normal even through the 55° bank.
+    const mirror = (profile) => (side === 1 ? profile : profile.reverse());
     sweep(
       'Sculpted fin footing',
-      [
+      mirror([
         [side * 14.7, 0.04],
         [side * 15.8, 0.9],
         [side * 16.8, 0.5],
         [side * 16.7, -1.3],
-      ],
+      ]),
       deepTeal,
+    );
+    sweep(
+      'Undercut pressure rail lip',
+      mirror([
+        [side * 14.94, 0.29],
+        [side * 14.99, 0.425],
+        [side * 15.27, 0.53],
+      ]),
+      trim,
     );
     sweep(
       'Continuous readable pearl curb',
@@ -664,17 +698,11 @@ export function buildNacreTrack(track, renderer) {
     group.add(mesh);
     return mesh;
   };
-  // Rounded shell gills have a convex nacre skin and a recessed dark spine.
-  // Paired thin ribs alternate with broader sails by district.
-  const finGeometry = sculptedGill(7.8, 3.4);
   const fins = [],
-    finInlays = [],
-    openRibs = [],
+    shoes = [],
+    lamps = [],
     membraneRibs = [],
-    pressurePorts = [],
-    braces = [],
-    pillars = [],
-    pads = [];
+    pressurePorts = [];
   for (let distance = 14; distance < track.length; distance += 23) {
     if (
       track.isGap(distance) ||
@@ -689,35 +717,14 @@ export function buildNacreTrack(track, renderer) {
     const section = track.sections.find(
       (entry) => distance >= entry.start && distance < entry.end,
     );
-    const useOpenRibs = ['breaker', 'trench', 'ascent'].includes(section.id);
+    const exposed = ['breaker', 'storm', 'ascent'].includes(section.id);
+    const height =
+      (submerged ? 0.91 : exposed ? 0.62 : 0.8) * (fins.length % 6 ? 0.8 : 1);
     for (const side of [-1, 1]) {
-      if (useOpenRibs) {
-        for (const offset of [-5, 5])
-          openRibs.push({
-            distance: distance + offset,
-            x: side * (half + 1.5),
-            y: 0.45,
-            scale: [1, submerged ? 0.8 : 0.65, 1.1],
-          });
-      } else
-        fins.push({
-          distance,
-          x: side * (half + 1.5),
-          y: 0.45,
-          scale: [
-            1,
-            section.id === 'storm' ? 0.6 : 1,
-            section.id === 'storm' ? 1.4 : 1,
-          ],
-        });
-      if (!useOpenRibs)
-        finInlays.push({
-          distance,
-          x: side * (half + 1.46),
-          y: submerged ? 4.6 : 5.5,
-          z: -0.5,
-          scale: [0.87, 0.16, 2.4],
-        });
+      const root = { distance, x: side * (half + 0.86), y: 1.04 };
+      fins.push({ ...root, scale: [1, height, 1] });
+      shoes.push(root);
+      lamps.push({ distance, x: side * (half - 0.06), y: 0.75, z: -0.75 });
       pressurePorts.push({
         distance,
         x: side * 11,
@@ -730,50 +737,27 @@ export function buildNacreTrack(track, renderer) {
     for (let distance = start + 8; distance < end - 8; distance += 18) {
       membraneRibs.push({ distance, y: -0.58, scale: [26, 0.13, 0.32] });
     }
-  for (let distance = 45; distance < track.length; distance += 104) {
-    if (
-      track.isGap(distance) ||
-      track.jumps.some(
-        (jump) =>
-          distance > jump.takeoff - 7 && distance < jump.landingStart + 7,
-      )
-    )
-      continue;
-    const frame = track.sample(distance);
-    for (const side of [-1, 1]) {
-      const top = point(frame, side * 10, -3.5);
-      const root = point(frame, side * 20, -28);
-      root.y = nacreSeabedHeight(track, root.x, root.z) - 4;
-      const knee = top.clone().lerp(root, 0.2);
-      braces.push({ from: top, to: knee, width: 3.6, depth: 5.2 });
-      pillars.push({ from: knee, to: root, width: 4.5, depth: 7.4 });
-      pads.push({
-        from: root.clone().add(new THREE.Vector3(0, -3, 0)),
-        to: root.clone().add(new THREE.Vector3(0, 3, 0)),
-        width: 13,
-        depth: 15,
-      });
-    }
-  }
-  instance('Swept pearl gill containment fins', finGeometry, gillShell, fins);
-  const ribGeometry = sculptedGill(9.2, 1.25);
   instance(
-    'Alternating open swept gill ribs',
-    ribGeometry,
+    'Swept pearl gill containment fins',
+    sculptedGill(),
     gillShell,
-    openRibs,
-  );
-  const spineCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-0.72, 0.25, -4.1),
-    new THREE.Vector3(-0.96, 2, -4.4),
-    new THREE.Vector3(-0.72, 4.5, -3.2),
-    new THREE.Vector3(-0.32, 6.9, 0.1),
-  ]);
-  instance(
-    'Recessed structural gill spines',
-    new THREE.TubeGeometry(spineCurve, 9, 0.22, 5, false),
-    deepTeal,
     fins,
+  );
+  instance(
+    'Titanium gill rail shoes',
+    railShoe(),
+    material({
+      color: 0x527280,
+      roughness: 0.31,
+      metalness: 0.61,
+    }),
+    shoes,
+  );
+  instance(
+    'Recessed pressure markers',
+    new THREE.BoxGeometry(0.12, 0.13, 3.84),
+    material({ color: 0x95faff, emissive: 0x38cfff, emissiveIntensity: 1.75 }),
+    lamps,
   );
   instance(
     'Visible pressure membrane under-ribs',
@@ -782,38 +766,21 @@ export function buildNacreTrack(track, renderer) {
     membraneRibs,
   );
   instance(
-    'Muted fin-tip pressure emitters',
-    new THREE.BoxGeometry(1, 1, 1),
-    cyan,
-    finInlays,
-  );
-  instance(
     'Dark pressure service ports',
     new THREE.BoxGeometry(1, 1, 1),
     deepTeal,
     pressurePorts,
   );
-  instance(
-    'Wave-cut support shoulders',
-    new THREE.BoxGeometry(1, 1, 1),
-    pearl,
-    braces,
-  );
-  instance(
-    'Splayed tidal support stems',
-    new THREE.LatheGeometry(
-      [
-        new THREE.Vector2(0.5, -0.5),
-        new THREE.Vector2(0.37, -0.3),
-        new THREE.Vector2(0.29, 0.05),
-        new THREE.Vector2(0.38, 0.3),
-        new THREE.Vector2(0.5, 0.5),
-      ],
-      10,
-    ),
-    deepTeal,
-    pillars,
-  );
+  const metalwork = material({
+    color: 0xffffff,
+    vertexColors: true,
+    metalness: 0.36,
+    roughness: 0.38,
+    emissive: 0x133347,
+    emissiveIntensity: 0.28,
+  });
+  const { geometry: piers, pads, landings } = createTidalPiers(track);
+  add('Splayed tidal supports and forked ceramic shoulders', piers, metalwork);
   instance(
     'Seabed pressure foundations',
     new THREE.BoxGeometry(1, 1, 1),
@@ -825,33 +792,24 @@ export function buildNacreTrack(track, renderer) {
   const ends = [],
     beacons = [],
     warnings = [],
-    arrows = [],
-    landings = [];
+    arrows = [];
   for (const jump of track.jumps) {
     for (const [distance, inward] of [
       [jump.takeoff - 1.5, -1],
       [jump.landingStart + 1.5, 1],
     ]) {
-      const frame = track.sample(distance);
-      ends.push({ distance, y: -2.6, scale: [track.width + 2, 4.7, 1.8] });
+      ends.push({ distance, rotation: inward < 0 ? Math.PI : 0 });
       for (const side of [-1, 1]) {
-        const rootFrame = track.sample(distance + inward * 23);
-        landings.push({
-          from: point(frame, side * 12, -4),
-          to: point(rootFrame, side * 11, -15),
-          width: 2.6,
-          depth: 3.1,
-        });
         beacons.push({
           distance: distance + inward * 3,
           x: side * 16.3,
-          y: 3.7,
+          y: 0.36,
           scale: [1.35, 7.2, 1.35],
         });
         beacons.push({
           distance: distance + inward * 8,
           x: side * 16.3,
-          y: 2.2,
+          y: 0.36,
           scale: [1, 4.2, 1],
         });
       }
@@ -862,37 +820,39 @@ export function buildNacreTrack(track, renderer) {
         warnings.push({
           distance,
           x: side * 12.5,
-          y: 0.1,
-          scale: [2.2, 0.06, 1.6 + i * 0.2],
+          y: 0.045,
+          scale: [2.2, 0.025, 1.6 + i * 0.2],
           rotation: side * 0.32,
         });
       arrows.push({
         distance,
         x: -0.7,
-        y: 0.08,
-        scale: [0.32, 0.06, 2.1],
-        rotation: -0.5,
+        y: 0.045,
+        scale: [0.32, 0.025, 2.1],
+        rotation: 0.5,
       });
       arrows.push({
         distance,
         x: 0.7,
-        y: 0.08,
-        scale: [0.32, 0.06, 2.1],
-        rotation: 0.5,
+        y: 0.045,
+        scale: [0.32, 0.025, 2.1],
+        rotation: -0.5,
       });
     }
-    for (const distance of [
-      jump.landingStart + 8,
-      jump.landingEnd - 8,
-      jump.recovery,
-    ])
+    for (const distance of [jump.landingEnd - 8, jump.recovery])
       for (const side of [-1, 1])
-        beacons.push({ distance, x: side * 16.5, y: 1.8, scale: [1, 3.4, 1] });
+        beacons.push({ distance, x: side * 16.5, y: 0.36, scale: [1, 3.4, 1] });
   }
   instance(
     'Authored takeoff and landing end diaphragms',
-    new THREE.BoxGeometry(1, 1, 1),
-    deepTeal,
+    createReceiver(),
+    metalwork,
+    ends,
+  );
+  instance(
+    'Recessed pressure seal lights',
+    createReceiverLenses(),
+    material({ color: 0xb2fff1, emissive: 0x62eee3, emissiveIntensity: 1.65 }),
     ends,
   );
   instance(
@@ -915,8 +875,14 @@ export function buildNacreTrack(track, renderer) {
   );
   instance(
     'Landing and recovery pearl beacons',
-    new THREE.BoxGeometry(1, 1, 1),
-    amber,
+    createBeacon(),
+    metalwork,
+    beacons,
+  );
+  instance(
+    'Amber pressure marker cells',
+    createBeacon(true),
+    material({ color: 0xffbd59, emissive: 0xff7f0b, emissiveIntensity: 1.85 }),
     beacons,
   );
   group.userData.surfaceCoverage = track.surfaceCoverage;
@@ -952,7 +918,7 @@ export function buildNacreTrack(track, renderer) {
     group.userData.sourceBudgets.parts += object.count ?? 1;
   });
   group.userData.provenance =
-    'Original source-authored ceramic geometry, coated Physical pearl, metric fitted rims, CC0 ambientCG mineral-composite PBR maps and growth tint, gill fins, pressure windows, support engineering and one deterministic 128px gill normal map; convex sculpted shell gills, stepped pressure-joint reveals and broad smoked-glass running bays. Road finish combines source-authored shaders, licensed Terrazzo019S maps and the borrowed district reflection; provenance is retained in assets/levels/nacre/ceramic.';
+    'Original source-authored ceramic geometry, coated Physical pearl, metric fitted rims, CC0 ambientCG mineral-composite PBR maps and growth tint, gill fins, pressure windows, support engineering and one deterministic 128px gill normal map; vented swept hydrofoils in titanium rail shoes, stepped pressure-joint reveals and broad smoked-glass running bays. Road finish combines source-authored shaders, licensed Terrazzo019S maps and the borrowed district reflection; provenance is retained in assets/levels/nacre/ceramic.';
   group.userData.ready = ceramicMaps.ready.then(() => {
     group.userData.sourceBudgets.textures += ceramicMaps.count;
     group.userData.sourceBudgets.textureBytes += ceramicMaps.bytes;

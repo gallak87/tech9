@@ -272,6 +272,12 @@ try {
           target.set(0, 1100, 1200);
           camera.fov = 74;
         }
+        if (id === 'nacre') {
+          // Look across the first jump, leaving the full arch against the sky.
+          camera.position.set(515, 88, 349);
+          target.set(755, 99, 472);
+          camera.fov = 51;
+        }
         camera.lookAt(target);
         camera.updateProjectionMatrix();
         // Let ordinary world updates relocate sky/weather around the free
@@ -280,6 +286,34 @@ try {
           requestAnimationFrame(() => requestAnimationFrame(done)),
         );
         game.setSuspended(true);
+        if (id === 'nacre') {
+          // Stage the real encounter in this one frozen frame. Advance the
+          // scenery clock from the trigger through its authored hero pose.
+          const world = scene.getObjectByName(
+            'Nacre / ocean planet and living reef canyon',
+          ).userData;
+          const { heroDistance, heroAge } = world.getLeviathanPresentation();
+          const speed = 112;
+          const steps = Math.ceil(heroAge / 0.25);
+          for (let i = -1; i <= steps; i++) {
+            const time = (heroAge * i) / steps;
+            const distance = heroDistance - speed * (heroAge - time);
+            const { position, quaternion } = track.sample(distance);
+            world.updateVehicle({
+              position,
+              quaternion,
+              speed,
+              distance,
+              time,
+              reset: i === -1,
+            });
+          }
+          world.updateScene(scene, camera.position, heroAge, {
+            quality: 'low',
+          });
+          if (!world.getLeviathanPresentation().visible)
+            throw new Error('Nacre preview missed the first breach');
+        }
         // Preserve the ordinary composer result for owned water/cloud passes
         // and the mission worlds’ authored presentation.
         if (

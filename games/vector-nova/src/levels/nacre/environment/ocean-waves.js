@@ -148,8 +148,8 @@ NacreOcean nacreOcean(vec2 p,float t,vec3 shelter,vec3 resolution) {
         float envelope=groupEnvelope*band;
         vec2 envelopeSlope=groupSlope*band+groupEnvelope*bandDerivative*resolution.yz;
         float s=sin(phase),c=cos(phase);
-        float height=${number(wave.amplitude)}*(s-${number(wave.sharpness)}*cos(2.*phase));
-        float heightSlope=${number(wave.amplitude * wave.k)}*(c+${number(2 * wave.sharpness)}*sin(2.*phase));
+        float height=${number(wave.amplitude)}*(s-${number(wave.sharpness)}*(c*c-s*s));
+        float heightSlope=${number(wave.amplitude * wave.k)}*(c+${number(2 * wave.sharpness)}*(2.*s*c));
         vec2 horizontalSlope=${number(wave.amplitude * wave.steepness)}*(envelopeSlope*c-envelope*${number(wave.k)}*s*direction);
         displacement+=envelope*vec3(${number(wave.amplitude * wave.steepness)}*c*direction.x,height,${number(wave.amplitude * wave.steepness)}*c*direction.y);
         tangentX+=vec3(horizontalSlope.x*direction.x,envelope*heightSlope*direction.x+envelopeSlope.x*height,horizontalSlope.x*direction.y);
@@ -259,11 +259,34 @@ function axisCoordinates(extent, detailedExtent, spacing, extended) {
   ];
 }
 
+// Stamp only the grid cells near each physical contact, once at construction.
+// One normalized byte per vertex is enough for the broken fringe of foam.
+function contactField(xs, zs, center, contacts) {
+  const field = new Uint8Array(xs.length * zs.length);
+  for (const site of contacts) {
+    const x = site.x - center.x;
+    const z = site.z - center.z;
+    const reach = site.radius + 16;
+    const left = xs.findIndex((v) => v >= x - reach);
+    const top = zs.findIndex((v) => v >= z - reach);
+    if (left < 0 || top < 0) continue;
+    for (let j = top; j < zs.length && zs[j] <= z + reach; j++)
+      for (let i = left; i < xs.length && xs[i] <= x + reach; i++) {
+        const distance = Math.hypot(xs[i] - x, zs[j] - z);
+        const weight = 1 - T.MathUtils.smoothstep(distance, site.radius, reach);
+        const index = j * xs.length + i;
+        field[index] = Math.max(field[index], Math.round(255 * weight));
+      }
+  }
+  return new T.BufferAttribute(field, 1, true);
+}
+
 export function createNacreOceanGeometry(
   size,
   track,
   quality = 'high',
   horizon = size,
+  contacts = [],
 ) {
   const center = track?.bounds.getCenter(new T.Vector3()) ?? new T.Vector3();
   const span =
@@ -337,6 +360,8 @@ export function createNacreOceanGeometry(
       indices.push(a, c, b, b, c, d);
     }
   const geometry = new T.BufferGeometry();
+  if (contacts.length)
+    geometry.setAttribute('seaContact', contactField(xs, zs, center, contacts));
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
   geometry.setAttribute(
     'waveShelter',

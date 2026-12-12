@@ -13,7 +13,19 @@ export function createLeviathanSpray(path) {
   const lives = new Float32Array(count);
   const kinds = new Float32Array(count);
   const strengths = new Float32Array(count);
-  const drains = [80, 112, 145, 177, 209, 237];
+  // Rest-space anchors measured from the v2 GLB. Alternating belly and
+  // near/far fin margins keep the water attached to the tapered animal.
+  // Metres back from the nose, below the spine and across the body.
+  const drains = [
+    [46, 13.6, 0],
+    [75, 8.1, -14.8],
+    [87, 7.9, 14.9],
+    [117, 10.5, 0],
+    [151, 6.6, -10.5],
+    [167, 5.8, 10],
+    [194, 6.2, 0],
+    [228, 5.3, 6.3],
+  ];
   const contactTime = NACRE_LEVIATHAN.length / NACRE_LEVIATHAN.speed;
   let seed = 371;
   const random = () => {
@@ -34,50 +46,61 @@ export function createLeviathanSpray(path) {
         ],
         i * 3,
       );
-      const push = 5 + random() * 14;
+      // A low rolling skirt follows the impact. Faster droplets burst
+      // through it, trailing the eruption and leading the dive.
+      const jet = i % 5 === 0;
+      const push = jet ? 4 + random() * 10 : 10 + random() * 14;
+      const wake = contact.side * (4 + random() * 12);
       velocity.set(
-        [Math.cos(angle) * push, 34 + random() * 32, Math.sin(angle) * push],
+        [
+          Math.cos(angle) * push + path.cross.x * wake,
+          jet ? 35 + random() * 29 : 12 + random() * 26,
+          Math.sin(angle) * push + path.cross.z * wake,
+        ],
         i * 3,
       );
-      births[i] =
-        contact.age + random() * contactTime * (i % 5 === 0 ? 0.72 : 1);
-      sizes[i] = 1.8 + random() * 2.1;
-      strengths[i] = i % 5 === 0 ? 0.85 : 0.5;
-      lives[i] = 3.4;
+      births[i] = contact.age + random() ** (jet ? 1.6 : 1) * contactTime;
+      sizes[i] = (jet ? 2.4 : 5.2) + random() * 3.8;
+      strengths[i] = jet ? 0.88 : 0.62;
+      lives[i] = Math.min(3.4, path.duration - births[i]);
     } else {
-      const grouped = i % 5 !== 4;
-      const drain = Math.floor(i / 5) % drains.length;
-      const station = grouped
-        ? drains[drain] + (random() - 0.5) * 3
-        : 16 + random() * (NACRE_LEVIATHAN.length - 50);
+      // Stagger births along the whole arc so each stream connects to
+      // its fin as it moves. Low retains every other release per drain.
+      const index = Math.floor(i / 5) * 3 + (i % 5) - 2;
+      const [anchor, depth, side] = drains[index % drains.length];
+      const station = anchor + (random() - 0.5) * 3;
+      const releases = (count * 3) / (5 * drains.length);
+      const slot = Math.floor(index / drains.length);
+      const phase = (slot * 2 + Math.floor((2 * slot) / releases)) % releases;
+      const mist = random() < 0.32;
       const delay = station / NACRE_LEVIATHAN.speed;
+      // Unequal pulses of runoff, denser near the shoulders. The ends
+      // stay pinned at the original breach and dive bounds.
+      const u = (phase + random()) / releases;
+      const pulse = Math.sin(u * (23 + anchor * 0.039) + anchor * 0.7);
       const birth = T.MathUtils.lerp(
         path.contacts[0].age + delay + 0.3,
         path.contacts[1].age + delay - 0.3,
-        grouped
-          ? 0.24 + Math.floor(random() * 3) * 0.27 + (random() - 0.5) * 0.045
-          : random(),
+        u + 0.14 * u * (1 - u) * pulse,
       );
       const frame = path.sample(path.headArc(birth) - station);
-      const angle = grouped
-        ? (drain % 2 ? -0.68 : 0.68) + (random() - 0.5) * 0.08
-        : (random() - 0.5) * 1.7;
-      const radius = 1 + 8 * (1 - (station / NACRE_LEVIATHAN.length) ** 1.5);
       const position = frame.position
         .clone()
-        .addScaledVector(frame.up, -radius * Math.cos(angle))
-        .addScaledVector(frame.side, radius * Math.sin(angle));
+        .addScaledVector(frame.up, -depth)
+        .addScaledVector(frame.side, side + (random() - 0.5) * 1.2);
       const drift = frame.back
         .clone()
-        .multiplyScalar(grouped ? -15 : -8 - random() * 12)
-        .addScaledVector(frame.side, (random() - 0.5) * (grouped ? 1.3 : 7));
-      drift.y = -2 - random() * 5;
+        .multiplyScalar(-NACRE_LEVIATHAN.speed * (0.62 + random() * 0.15))
+        .addScaledVector(frame.side, (random() - 0.5) * (mist ? 12 : 3));
+      drift.y = T.MathUtils.clamp(drift.y * 0.8, -52, 36) - 5 - random() * 5;
       positions.set(position.toArray(), i * 3);
       velocity.set(drift.toArray(), i * 3);
       births[i] = birth;
-      sizes[i] = grouped ? 1.1 + random() * 1.2 : 0.45 + random() * 0.6;
-      strengths[i] = grouped ? 0.88 : 0.32;
-      lives[i] = 3.6;
+      sizes[i] = mist ? 1.3 + random() * 2.1 : 3.1 + random() * 4.2;
+      strengths[i] = mist
+        ? 0.32
+        : (0.56 + random() * 0.42) * (1 - anchor * 0.001);
+      lives[i] = 1.65 + random() * 1.1;
       kinds[i] = 1;
     }
   }
@@ -91,16 +114,17 @@ export function sampleLeviathanSpray(pool, age) {
     const t = age - pool.births[i],
       life = pool.lives[i];
     if (t < 0 || t > life) continue;
+    const travel = t / (1 + 0.83 * pool.kinds[i] * t);
     const offset = i * 3;
     const p = [0, 1, 2].map(
       (axis) =>
         pool.positions[offset + axis] +
-        pool.velocity[offset + axis] * t -
+        pool.velocity[offset + axis] * travel -
         (axis === 1 ? 15 * t * t : 0),
     );
     if (p[1] < 0.02) continue;
     const alpha =
-      T.MathUtils.smoothstep(t, 0, 0.13) *
+      T.MathUtils.smoothstep(t, 0, 0.06) *
       (1 - T.MathUtils.smoothstep(t, life * 0.64, life)) *
       pool.strengths[i] *
       (1 - 0.55 * T.MathUtils.smoothstep(t, 0.3, 2.1) * pool.kinds[i]);

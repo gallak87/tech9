@@ -17,6 +17,7 @@ release/
 # Blender-exported geometry data keeps the exporter's numeric formatting.
 assets/levels/shatterline/asset-manifest.json
 assets/levels/shatterline/collision-kit.json
+assets/levels/nacre/blender/basalt/basalt-meshes.json
 assets/levels/saffron/baffles-meshes.json
 assets/levels/saffron/scarps-meshes.json
 src/levels/zephyr/environment/geometry/aqueduct-bay.js

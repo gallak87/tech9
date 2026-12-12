@@ -2,10 +2,14 @@ import { createDeviceLayout } from '../../pickups/layout.js';
 
 // Circuit-owned metres; attack gates are optional lanes on settled road.
 // Preserve launch help and leave flight/recovery and major roll transitions clear.
+// A grazing view up the launch ramps reduces sub-metre marks to single
+// pixels on Low. Keep five solid gold chevrons on each 54 m deck.
+const vectorMarkings = { lowChevronSpacing: 8, lowChevronWidth: 1.55 };
 const PLAN = [
   {
     id: 'tide-vector',
     type: 'vector',
+    ...vectorMarkings,
     distance: 70,
     lateral: 0,
     width: 14,
@@ -33,6 +37,7 @@ const PLAN = [
   {
     id: 'breaker-vector',
     type: 'vector',
+    ...vectorMarkings,
     distance: 780,
     lateral: 0,
     width: 14,
@@ -61,6 +66,7 @@ const PLAN = [
   {
     id: 'trench-vector',
     type: 'vector',
+    ...vectorMarkings,
     distance: 2070,
     lateral: 0,
     width: 14,
@@ -107,6 +113,7 @@ const PLAN = [
   {
     id: 'abyss-vector',
     type: 'vector',
+    ...vectorMarkings,
     distance: 3020,
     lateral: 0,
     width: 14,

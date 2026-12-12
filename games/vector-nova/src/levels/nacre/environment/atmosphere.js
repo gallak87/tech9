@@ -1,7 +1,7 @@
 import * as T from 'three';
 
-export const NACRE_AIR_COLOR = new T.Color('#81959a');
-export const NACRE_WATER_COLOR = new T.Color('#174957');
+export const NACRE_AIR_COLOR = new T.Color('#72899a');
+export const NACRE_WATER_COLOR = new T.Color('#0b4568');
 export const NACRE_HORIZON_COLOR = new T.Color(0.07, 0.115, 0.145);
 // The generated panorama's pearl eye is at u=.81; share its azimuth alignment
 // between direct sky radiance and the ocean's borrowed reflection sampler.

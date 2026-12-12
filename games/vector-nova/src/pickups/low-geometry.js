@@ -102,7 +102,7 @@ export function createLowDeviceGeometry(
           [0, offset + rise],
           [reach, offset - rise],
         ],
-        w > 8 ? 0.65 : 0.45,
+        device.lowChevronWidth ?? (w > 8 ? 0.65 : 0.45),
       );
   } else if (device.type === 'arc') {
     path(

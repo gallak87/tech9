@@ -1,7 +1,14 @@
 {
   "level": "Nacre Tempest",
-  "version": "nacre-stormfront-v5",
+  "version": "nacre-stormfront-v6",
   "source": "Original source-native geometry and shader code authored for VECTOR//NOVA; one original generated storm radiance image supplied as an optional production sky texture",
+  "designStudy": {
+    "projectAsset": "assets/levels/nacre/trench-study.png",
+    "prompt": "assets/levels/nacre/trench-study-prompt.txt",
+    "sha256": "6852b77fe41aa9c0e1eae732222190b2558942031d7c68bb734b66e9cb4da227",
+    "dimensions": [1672, 941],
+    "method": "Original OpenAI built-in image generation for VECTOR//NOVA. The design reference informed open fins, shelf growth and light shafts. It is absent from the runtime package."
+  },
   "externalAssets": [
     {
       "asset": "Terrazzo019S",
@@ -37,7 +44,7 @@
     {
       "id": "ocean",
       "source": "src/levels/nacre/environment/water.js, ocean-waves.js, ocean-profile.json, ocean-normals.js, ocean-reflection.js",
-      "method": "Twelve wind-biased grouped Gerstner waves spanning 60\u2013251 metres with horizontal displacement and exact sheltered normals. The full field remains active around both sides of the circuit; distance band limits preserve resolvable long swells at the horizon. Narrow protection follows actual banked deck clearance and local leviathan contacts. A shared profile drives the live Three.js shader and editable Blender study. Compression and crest activation select wind-torn crest ribbons; directional chop and mipmapped procedural wind ripples separate small highlights from geometric swells. Ocean-only pre-race phase carries into simulation-time animation at green, preserving creature/event timing; manual pause and reduced motion freeze the waves. Underwater optics use inward geometric-swell normals, finite Fresnel/transmission and total-internal-reflection handling, with filtered sky radiance and a bounded depth reflection approximation. Bounded camera-to-ceiling Beer absorption reduces distant ceiling contrast without another scene reflection pass.",
+      "method": "Twelve wind-biased grouped Gerstner waves spanning 60\u2013251 metres with horizontal displacement and exact sheltered normals. The full field remains active around both sides of the circuit; distance band limits preserve resolvable long swells at the horizon. Narrow protection follows actual banked deck clearance and local leviathan contacts. A shared profile drives the live Three.js shader and editable Blender study. Compression and crest activation select wind-torn crest ribbons; directional chop and mipmapped procedural wind ripples separate small highlights from geometric swells. Ocean-only pre-race phase carries into simulation-time animation at green, preserving creature/event timing; manual pause and reduced motion freeze the waves. Underwater optics use inward geometric-swell normals, finite Fresnel/transmission and total-internal-reflection handling, with filtered sky radiance and a bounded depth reflection approximation. The normal map holds a foam lattice and density field in BA. A normalized byte per campaign grid vertex localizes wash at pier and spire contacts. Filtered transmission, path absorption and matched far fog join the submerged surface to the horizon.",
       "passes": 1,
       "borrowedMaps": 1,
       "newMapAllocations": 1,
@@ -66,13 +73,15 @@
     },
     {
       "id": "archipelago-and-reef",
-      "source": "src/levels/nacre/environment/world.js, organic.js, geometry.js, observatory.js",
-      "method": "Deterministic instanced fractured stacks and closed volcanic shelves, rooted thick cavity colonies, open branching fans and fronds, plus apertured nacre observatory piers and fitted roof petals. Growth samples actual transformed triangles; route and explicit flight corridors remain reserved."
+      "source": "src/levels/nacre/environment/world.js, organic.js, geometry.js, observatory.js, trench.js, basalt.js",
+      "basalt": "assets/levels/nacre/blender/basalt/PROVENANCE.json",
+      "colonySites": 77,
+      "method": "Original Blender coastal stacks with chipped clefts and baked visibility, closed volcanic shelves, rooted cavity colonies and branching fans. Colony holdfasts sample transformed stone triangles. Placement leaves both flight corridors and the diagonal return swim clear."
     },
     {
       "id": "material-caustics",
-      "source": "src/levels/nacre/environment/materials.js",
-      "method": "Subtle derivative-filtered stochastic caustic patches and mineral mottling on submerged source geometry; no periodic grid, extra pass or projected texture. Irregular dark splash zones, restrained mineral residue, filtered basalt relief and damp pearl/titanium roughness share the existing mean sea level."
+      "source": "src/levels/nacre/environment/materials.js, transmission.js, light-shafts.js and src/levels/nacre/track/surface-finish.js",
+      "method": "Analytic refracted wave folds project across the submerged road and reef. A depth-tested additive batch draws broken shafts along the same light direction. Irregular dark splash zones, restrained mineral residue, filtered basalt relief and damp pearl/titanium roughness share the existing mean sea level."
     },
     {
       "id": "marine-snow",
@@ -119,7 +128,7 @@
         "src/levels/nacre/environment/leviathan/",
         "public/assets/levels/nacre/leviathan/nacre-leviathan-v2.glb.gz"
       ],
-      "method": "Original 280m Blender sea worm with a low wedge head, closed seated nacre crown, graded shields, closed flowing fins, photophores and vertex color variation. One loaded body supplies a curved first-jump breach and a submerged diagonal crossing with fixed world-space heading and speed-scaled timing. The existing two foam planes use advected irregular froth, while the unchanged spray pool uses quieter granular particles and velocity-projected tapered drain streaks, all borrowing scene fog. Pause/reset, reduced motion, loading failure and owned disposal are supported.",
+      "method": "Original 280m Blender sea worm with a low wedge head, closed seated nacre crown, graded shields, closed flowing fins, photophores and vertex color variation. One loaded body supplies a curved first-jump breach and a submerged diagonal crossing with fixed world-space heading and speed-scaled timing. Pigment and plate sheen use the undeformed coordinates of the pose buffer. Two foam planes use advected froth. The shared spray pool sheds tapered rivulets from surveyed fin and belly stations under drag and gravity. Pause/reset, reduced motion, loading failure and owned disposal are supported.",
       "concept": "assets/levels/nacre/blender/leviathan/concept-v1.png",
       "conceptProvenance": "assets/levels/nacre/blender/leviathan/concept-v1.json",
       "animalCount": 1,
@@ -139,11 +148,12 @@
     },
     {
       "id": "pressure-causeway-finish",
-      "source": "src/levels/nacre/track/production.js, src/levels/nacre/track/surface-finish.js",
-      "method": "Original panel-local rim relief and inset seals with licensed ambientCG Terrazzo019S mineral-composite PBR maps beneath a continuous physical clearcoat. Clearer pressure-insert centres retain denser grazing edges. Ceramic and exposed glazing borrow the district probe; membranes retain backdrop response. Positions, contact coordinates, gap lips and landing geometry are unchanged.",
+      "source": "src/levels/nacre/track/production.js, structure.js and surface-finish.js",
+      "method": "Open swept pearl gills in machined sockets, forked marine piers, cased receiver beacons, panel-local rim relief and inset seals with licensed ambientCG Terrazzo019S mineral-composite PBR maps beneath a continuous physical clearcoat. Clearer pressure-insert centres retain denser grazing edges. Ceramic and exposed glazing borrow the district probe; membranes retain backdrop response. The flush running skin, contact coordinates and flight gaps are unchanged.",
       "newTextures": 3,
       "newRenderPasses": 0,
-      "newDraws": 0,
+      "sourceDraws": 32,
+      "sourceTriangles": 291372,
       "ownership": "Road owns panel attributes, materials and the three asynchronously loaded ceramic maps. The district reflection is borrowed and never disposed by the road.",
       "textureProvenance": "assets/levels/nacre/ceramic/provenance.json"
     },
@@ -186,9 +196,9 @@
     "reflectionTargetsLowActive": 0
   },
   "sourceMetrics": {
-    "environmentMeshes": 58,
-    "environmentTriangles": 653880,
-    "environmentPrimitives": 2469,
+    "environmentMeshes": 56,
+    "environmentTriangles": 658844,
+    "environmentPrimitives": 995,
     "skyMeshes": 1,
     "skyTriangles": 960,
     "marineSnowHigh": 1600,
@@ -207,8 +217,8 @@
     "leviathanSprayHigh": 960,
     "leviathanSprayLow": 480,
     "weatherDraws": 3,
-    "weatherTrianglesHigh": 2550,
-    "weatherTrianglesLow": 1134
+    "weatherTrianglesHigh": 2562,
+    "weatherTrianglesLow": 1140
   },
   "runtimeMapScope": "Environment/backdrop maps; the three road ceramic maps are counted separately."
 }

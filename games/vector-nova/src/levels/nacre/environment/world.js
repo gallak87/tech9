@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { groundFrame } from '../../../environment/placement.js';
-import { createBatches } from './geometry.js';
+import { plantTrench } from './trench.js';
+import { createBatches, seededRandom } from './geometry.js';
 import { createReefSponge } from './organic.js';
 import { addObservatory } from './observatory.js';
 import { nacreSeabedHeight } from './seabed.js';
@@ -32,6 +33,28 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
     const frame = groundFrame(track, s);
     return frame.position.clone().addScaledVector(frame.right, side * 230);
   });
+  // A common submerged plinth carries each wave-cut foot down to the
+  // surveyed floor. Varying bathymetry must not stretch the ledges above it.
+  function coast(profile, p, rootY, top, width, depth, yaw, color) {
+    const height = (top - waterY) / 0.68;
+    const joint = waterY - height * 0.14;
+    batches.add(
+      'reefRoot',
+      materials.basalt,
+      [p.x, (rootY + joint) / 2, p.z],
+      [width * 0.85, joint - rootY, depth * 0.77],
+      [0, yaw, 0],
+      '#758486',
+    );
+    batches.add(
+      profile,
+      materials.basalt,
+      [p.x, top - height / 2, p.z],
+      [width, height, depth],
+      [0, yaw, 0],
+      color,
+    );
+  }
   // Weathered asymmetric pinnacles rise out of broad, irregular talus feet.
   for (let i = 0; i < 32; i += 1) {
     const distance = (track.length * (i + 0.3)) / 32;
@@ -60,8 +83,21 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
       placements.pop();
       continue;
     }
+    if (top > waterY) {
+      coast(
+        i % 4 === 0 ? 'basaltB' : 'basaltA',
+        p,
+        rootY,
+        top,
+        radius + 13,
+        radius + 5,
+        spireYaw,
+        color.multiplyScalar(1.35),
+      );
+      continue;
+    }
     batches.add(
-      i % 2 ? 'basaltA' : 'basaltB',
+      'reefSpire',
       materials.basalt,
       [p.x, rootY + height / 2, p.z],
       [radius * 0.9, height, radius * 0.82],
@@ -76,7 +112,7 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
     const shoulderRoot = nacreSeabedHeight(track, shoulderX, shoulderZ) - 14;
     const shoulderHeight = height * (0.54 + (i % 3) * 0.045);
     batches.add(
-      i % 2 ? 'basaltB' : 'basaltA',
+      'reefSpire',
       materials.basalt,
       [shoulderX, shoulderRoot + shoulderHeight / 2, shoulderZ],
       [radius * 0.7, shoulderHeight, radius * 0.66],
@@ -134,13 +170,26 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
     const height = top - rootY;
     const yaw =
       Math.atan2(frame.tangent.x, frame.tangent.z) + 0.3 * Math.sin(index * 2);
+    if (exposed) {
+      coast(
+        'basaltB',
+        p,
+        rootY,
+        top,
+        radius,
+        radius * 0.93,
+        yaw + Math.PI / 2,
+        '#a1adaa',
+      );
+      continue;
+    }
     batches.add(
-      exposed ? 'shoreShelf' : 'reefShelf',
+      'reefShelf',
       materials.basalt,
       [p.x, rootY + height / 2, p.z],
       [radius * 0.84, height, radius],
       [0, yaw, 0],
-      exposed ? '#72898b' : '#71918b',
+      '#71918b',
     );
     // Attached lower talus follows the same bedding and never floats above the
     // surveyed seabed. Its extent remains within the reserved site envelope.
@@ -150,7 +199,7 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
       [p.x, rootY + height * 0.26, p.z],
       [radius, height * 0.52, radius * 0.91],
       [0, yaw + 0.16, 0],
-      exposed ? '#61797d' : '#667e79',
+      '#667e79',
     );
     if (living) {
       const shelfPosition = [p.x, rootY + height / 2, p.z];
@@ -213,155 +262,15 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
       placements.at(-1).growthTop = growthTop;
     }
   }
-  // Reefs grow as asymmetric branches, thin fans and encrusting boulder coral.
-  // Local depth bands and longitudinal jitter avoid pairs of repeated planters.
-  for (
-    let distance = 90;
-    distance < track.length;
-    distance += 68 + random() * 48
-  ) {
-    const frame = track.sample(distance);
-    if (frame.position.y > waterY - 13) continue;
-    for (const side of [-1, 1]) {
-      if (random() < 0.1) continue;
-      const depthBand = Math.floor(random() * 3);
-      const radius = 30 + random() * 10;
-      const floor = Math.max(
-        seabedY + 20,
-        frame.position.y - 35 - depthBand * 24 - random() * 14,
-      );
-      const top = Math.min(waterY - 10, floor + 48);
-      const p = place(
-        distance,
-        side,
-        68 + depthBand * 64 + random() * 35,
-        radius,
-        seabedY - 40,
-        top,
-        'reef-colony',
-      );
-      if (!p) continue;
-      const rootY = nacreSeabedHeight(track, p.x, p.z) - 12;
-      const baseHeight = floor + 10 - rootY;
-      batches.add(
-        'reefRockA',
-        materials.basalt,
-        [p.x, rootY + baseHeight / 2, p.z],
-        [radius * 0.91, baseHeight * 0.58, radius * 0.83],
-        [0, distance * 0.013, 0],
-        '#879c92',
-      );
-      for (let b = 0; b < 3; b += 1) {
-        const angle = random() * Math.PI * 2;
-        const bx = p.x + Math.cos(angle) * radius * 0.4;
-        const bz = p.z + Math.sin(angle) * radius * 0.35;
-        batches.add(
-          'reefRockB',
-          materials.basalt,
-          [bx, floor - 6 + random() * 8, bz],
-          [9 + random() * 8, 7 + random() * 9, 8 + random() * 7],
-          [0, angle, 0.15],
-          '#7c9991',
-        );
-      }
-      const species = Math.floor(random() * 3);
-      placements.at(-1).species = [
-        'branching-antler',
-        'sea-fan',
-        'encrusting-boulder',
-      ][species];
-      const count = 4 + Math.floor(random() * 5);
-      for (let plant = 0; plant < count; plant += 1) {
-        const angle = random() * Math.PI * 2;
-        const radiusFromCenter = 5 + random() * 14;
-        const x = p.x + Math.cos(angle) * radiusFromCenter;
-        const z = p.z + Math.sin(angle) * radiusFromCenter;
-        const height = Math.min(12 + random() * 22, top - floor - 12);
-        const leanX = Math.cos(angle + 0.7) * 4;
-        const leanZ = Math.sin(angle + 0.7) * 4;
-        if (species === 2) {
-          const size = 4 + random() * 4;
-          batches.add(
-            'reefRockB',
-            materials.coral,
-            [x, floor + size * 0.55, z],
-            [size, size * 0.7, size * 0.8],
-            [0, angle, 0.2],
-          );
-          for (let tip = 0; tip < 3; tip += 1) {
-            const ta = angle + tip * 2.1;
-            batches.beam(
-              materials.glow,
-              [
-                x + Math.cos(ta) * size * 0.5,
-                floor + size * 0.7,
-                z + Math.sin(ta) * size * 0.4,
-              ],
-              [
-                x + Math.cos(ta) * size * 0.8,
-                floor + size + 1,
-                z + Math.sin(ta) * size * 0.7,
-              ],
-              0.32,
-              null,
-              'twig',
-            );
-          }
-          continue;
-        }
-        const root = [x, floor + 2, z];
-        const fork = [x + leanX * 0.5, floor + height * 0.52, z + leanZ * 0.5];
-        const tip = [x + leanX, floor + height, z + leanZ];
-        batches.beam(materials.kelp, root, fork, 1.0, null, 'twig');
-        batches.beam(materials.coral, fork, tip, 0.7, null, 'twig');
-        if (species === 1) {
-          batches.add(
-            'fan',
-            materials.fan,
-            [tip[0], fork[1], tip[2]],
-            [5 + random() * 3, height * (0.58 + random() * 0.12), 3],
-            [0.15, angle, -0.2 + random() * 0.4],
-          );
-          batches.beam(
-            materials.glow,
-            [tip[0], tip[1] - 2, tip[2]],
-            tip,
-            0.28,
-            null,
-            'twig',
-          );
-        } else {
-          for (let branch = 0; branch < 3; branch += 1) {
-            const a = angle + branch * 2.15;
-            const branchRoot = [
-              fork[0],
-              fork[1] + branch * height * 0.07,
-              fork[2],
-            ];
-            const elbow = [
-              fork[0] + Math.cos(a) * 5,
-              fork[1] + height * (0.18 + branch * 0.06),
-              fork[2] + Math.sin(a) * 5,
-            ];
-            const end = [
-              elbow[0] + Math.cos(a + 0.3) * 2,
-              elbow[1] + 4,
-              elbow[2] + Math.sin(a + 0.3) * 2,
-            ];
-            batches.beam(
-              materials.coral,
-              branchRoot,
-              elbow,
-              0.63,
-              null,
-              'twig',
-            );
-            batches.beam(materials.glow, elbow, end, 0.34, null, 'twig');
-          }
-        }
-      }
-    }
-  }
+  plantTrench({
+    track,
+    batches,
+    materials,
+    place,
+    placements,
+    seabedY,
+    random: seededRandom(84102),
+  });
   // Two close reef outcrops carry living tissue at the driver's horizon. Their
   // broad accreted caps intersect the rooted geology rather than perching on tips.
   const rootGeometry = createReefSponge(),
@@ -573,41 +482,30 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
       const a = index * 0.9 + fan * 1.5;
       const x = p.x + Math.cos(a) * 19,
         z = p.z + Math.sin(a) * 16;
-      const crownY = floor + 6 + (fan % 2) * 7;
-      const size = [25 + fan * 2, Math.min(44 + fan * 2, top - crownY - 3), 9];
-      const rotation = [0.12, facing + (fan - 1.5) * 0.32, -0.16 + fan * 0.08];
-      batches.beam(
-        materials.kelp,
-        [x, floor - 2, z],
-        [x, crownY + 2, z],
-        1.8,
-        null,
-        'twig',
+      const y = batches.surface(
+        'reefRockB',
+        [p.x, (rootY + floor) / 2, p.z],
+        [57, height * 0.64, 49],
+        [0, index * 0.81, 0],
+        x,
+        z,
       );
-      batches.add('canopyFan', materials.fan, [x, crownY, z], size, rotation);
+      if (y === null)
+        throw new Error('The canopy root missed its basalt shelf');
+      const crownY = y - 1.25;
+      const size = [26 + fan * 3, Math.min(top - crownY, 54 + fan * 3), 23];
+      const rotation = [0.05, facing + (fan - 1.5) * 0.69, -0.26 + fan * 0.14];
+      const tint = ['#ee782e', '#edb970', '#e6d1b5', '#b35649'][
+        (index + fan) % 4
+      ];
       batches.add(
-        'fanEdge',
-        fan === 2 ? materials.amber : materials.fanEdge,
+        'canopyFan',
+        materials.fan,
         [x, crownY, z],
         size,
         rotation,
+        tint,
       );
-      // Visible radial ribs give the large membrane construction and self-scale.
-      for (const spread of [-0.64, 0, 0.64]) {
-        const localTip = new T.Vector3(
-          Math.sin(spread) * size[0] * 0.88,
-          Math.cos(spread) * size[1] * 0.86,
-          0,
-        ).applyEuler(new T.Euler(...rotation));
-        batches.beam(
-          materials.coral,
-          [x, crownY, z],
-          [x + localTip.x, crownY + localTip.y, z + localTip.z],
-          0.34,
-          null,
-          'twig',
-        );
-      }
     }
     for (let ribbon = 0; ribbon < 9; ribbon += 1) {
       const a = index + ribbon * 2.37;
@@ -631,15 +529,20 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
     placements.at(-1).roadHeight = frame.position.y;
     placements.at(-1).growthTop = top;
   }
+  // Keep the skyline independent of how many branches are in the trench.
+  const skyline = seededRandom(1080341652);
   // Distant volcanic islands give the ocean a horizon at more than one scale.
   const center = track.bounds.getCenter(new T.Vector3());
   for (let i = 0; i < 9; i += 1) {
-    const angle = (i * Math.PI * 2) / 9 + 0.3;
-    const distance = 2050 + random() * 350;
+    // Keep a break in the skyline directly beyond the eastern jump.
+    const angle = (i * Math.PI * 2) / 9 + (i === 0 ? 0.56 : 0.3);
+    const distance = 2050 + skyline() * 350;
     const x = center.x + Math.cos(angle) * distance,
       z = center.z + Math.sin(angle) * distance;
-    const radius = 170 + random() * 130,
-      top = 190 + random() * 250;
+    // Long island chains run across the horizon. Alternate the exposed
+    // spur, shoulder and saddle to avoid a row of identical tower silhouettes.
+    const radius = 365 + skyline() * 295,
+      top = (190 + skyline() * 250) * (0.8 + 0.2 * Math.sin(i * 2.1));
     if (!clearance.clears(x, z, radius, seabedY - 40, top)) continue;
     const islandBaseY = nacreSeabedHeight(track, x, z) - 8;
     placements.push({
@@ -651,20 +554,12 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
       maxY: top,
     });
     batches.add(
-      'reefRockB',
-      materials.basalt,
-      [x, islandBaseY + (top - islandBaseY) * 0.26, z],
-      [radius, (top - islandBaseY) * 0.27, radius * 0.7],
-      [0, angle, 0],
-      '#3c565e',
-    );
-    batches.add(
-      'basaltB',
+      i % 3 === 1 ? 'basaltA' : 'basaltB',
       materials.basalt,
       [x, (top + islandBaseY) / 2, z],
-      [radius * 0.72, top - islandBaseY, radius * 0.62],
-      [0, angle, 0],
-      '#53737a',
+      [radius, top - islandBaseY, radius * 0.72],
+      [0, ((i % 2 ? 1 : -1) * Math.PI) / 2 - angle + Math.sin(i * 4) * 0.46, 0],
+      '#819292',
     );
   }
   // Distinct off-road sonar lenses sit beyond each landing, leaving the target clear.

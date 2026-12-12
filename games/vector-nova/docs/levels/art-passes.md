@@ -13,6 +13,10 @@ The user subsequently assigned a new Saffron-only pass using the game-local art-
 
 Completed eight independent review rounds on the [new fossil and grazer study](../../assets/levels/saffron/leviathan-study.png) and the resulting High and Low gameplay views. The [current score](../ART_SCORES.json) covers the full course. This finishes the assigned art work and leaves human acceptance open.
 
+## December 2026 Nacre revision
+
+Completed eight independent reviews of gameplay, cockpit and free-camera views, including the storm crossing and both jump approaches. The [trench study](../../assets/levels/nacre/trench-study.png) informed the open rails, living shelves and underwater light. The [current score](../ART_SCORES.json) reflects the High presentation. Human acceptance remains open.
+
 ## Prescribed pass
 
 Use an independent, brutal AAA environment-art critic with matched normal-driving and free-camera views covering the whole course. Allow **up to ten broad-strokes improvement/review rounds**, moving to detail early if broad strokes earns **9/10**. Then allow **up to six detail improvement/review rounds**, stopping at **9/10** or the detail cap. The total cap is sixteen completed improvement/review rounds; baseline inspection is separate. Include lighting, composition, large/medium forms, material response and ordinary connectors. Redesign weak scenery and use Blender where useful; Saffron may use larger bone props. Preserve approved routes, handling, jumps and gameplay readability.

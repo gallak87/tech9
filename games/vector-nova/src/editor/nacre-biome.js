@@ -89,7 +89,6 @@ function nacreSource(context, waterY) {
   });
   for (const key of [
     'fan',
-    'fanEdge',
     'ribbon',
     'kelp',
     'glow',

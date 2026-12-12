@@ -56,12 +56,13 @@ export default function createLevel({ shape }) {
         };
       return track;
     },
-    createRoad: ({ track, view }) =>
-      legacyPart(
-        shape
-          ? buildLevel3Blockout(track)
-          : buildNacreTrack(track, view?.renderer),
-      ),
+    createRoad({ track, view }) {
+      if (shape) return legacyPart(buildLevel3Blockout(track));
+      const road = buildNacreTrack(track, view?.renderer);
+      return legacyPart(road, ({ time, settings }) => {
+        road.userData.finishTime.value = settings?.reducedMotion ? 0 : time;
+      });
+    },
     createEnvironment({ track, view }) {
       const group = createNacreEnvironment(track, {
         blockout: shape,

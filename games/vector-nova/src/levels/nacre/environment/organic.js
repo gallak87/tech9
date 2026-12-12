@@ -2,13 +2,15 @@ import * as T from 'three';
 
 // Irregular unit meshes are shared by instances; silhouettes, not texture grids,
 // carry the natural forms. Shapes fit the same conservative unit envelopes.
-export function createBasaltSpire(variant = 0) {
+export function createReefSpire() {
   const vertices = [],
     colors = [];
-  const sides = 24;
+  // Entirely submerged beyond the living reef. Retain the stepped profile
+  // while spending most of the basalt budget on the exposed shoreline.
+  const sides = 10;
+  const variant = 1.9;
   const levels = [
     [0, 1],
-    [0.11, 0.96],
     [0.19, 0.86],
     [0.37, 0.85],
     [0.45, 0.73],
@@ -19,7 +21,9 @@ export function createBasaltSpire(variant = 0) {
   ];
   function point(row, side) {
     const [t, profile] = levels[row];
-    const a = (side / sides) * Math.PI * 2 + Math.sin(t * 7 + variant) * 0.085;
+    const a =
+      ((side % sides) / sides) * Math.PI * 2 +
+      Math.sin(t * 7 + variant) * 0.085;
     const lobe =
       0.81 +
       0.08 * Math.cos(a * 3 + variant) +
@@ -322,128 +326,6 @@ export function createReefSponge() {
   geometry.computeVertexNormals();
   geometry.computeBoundingBox();
   geometry.userData.unitEnvelope = { min: [-1, -0.08, -1], max: [1, 1, 1] };
-  return geometry;
-}
-
-// Unequal branching veins make a living lattice with actual open cells.
-export function createSeaFan(rays = 12, steps = 4) {
-  const positions = [],
-    normals = [],
-    colors = [];
-  const branches = Math.min(
-    9,
-    Math.max(5, Math.round(rays / 3) + (steps >= 4 ? 1 : 0)),
-  );
-  const rootColor = new T.Color('#6c9684'),
-    tipColor = new T.Color('#b3ceaf');
-  const point = (angle, radius) =>
-    new T.Vector3(
-      Math.sin(angle) * radius * 0.94,
-      0.08 + Math.cos(angle) * radius,
-      Math.sin(angle * 2.4) * radius * 0.1 +
-        Math.sin(radius * 3 + angle) * 0.025,
-    );
-  function branch(start, end, r0, r1) {
-    const axis = end.clone().sub(start).normalize();
-    const side = axis
-      .clone()
-      .cross(new T.Vector3(0, 0, 1))
-      .normalize();
-    const normal = axis.clone().cross(side).normalize();
-    const ring = (p, r) =>
-      Array.from({ length: 3 }, (_, i) =>
-        p
-          .clone()
-          .addScaledVector(side, Math.cos((i * Math.PI * 2) / 3) * r)
-          .addScaledVector(normal, Math.sin((i * Math.PI * 2) / 3) * r * 0.85),
-      );
-    const vertices = [...ring(start, r0), ...ring(end, r1)];
-    const faces = [
-      [0, 2, 1],
-      [3, 4, 5],
-      [0, 1, 4],
-      [0, 4, 3],
-      [1, 2, 5],
-      [1, 5, 4],
-      [2, 0, 3],
-      [2, 3, 5],
-    ];
-    for (const [faceIndex, face] of faces.entries())
-      for (const index of face) {
-        const p = vertices[index];
-        positions.push(p.x, Math.max(0, p.y), p.z);
-        const n =
-          faceIndex < 2
-            ? axis.clone().multiplyScalar(faceIndex ? 1 : -1)
-            : p
-                .clone()
-                .sub(index < 3 ? start : end)
-                .normalize();
-        normals.push(n.x, n.y, n.z);
-        rootColor
-          .clone()
-          .lerp(tipColor, T.MathUtils.clamp(p.y * 0.9, 0, 1))
-          .toArray(colors, colors.length);
-      }
-  }
-  const fork = new T.Vector3(0, 0.2, 0),
-    mids = [],
-    shoulders = [];
-  branch(new T.Vector3(0, 0.015, 0), fork, 0.065, 0.055);
-  for (let i = 0; i < branches; i++) {
-    const angle =
-      -1.13 + (2.26 * i) / (branches - 1) + Math.sin(i * 2.3) * 0.035;
-    const radius = 0.9 + Math.sin(i * 2.1) * 0.065 + Math.cos(i * 0.77) * 0.025;
-    const middle = point(
-      angle + Math.sin(i) * 0.06,
-      0.43 + Math.sin(i * 1.7) * 0.035,
-    );
-    const tip = point(angle, radius);
-    mids.push(middle);
-    shoulders.push(middle.clone().lerp(tip, 0.57));
-    branch(fork, middle, 0.06, 0.05);
-    branch(middle, tip, 0.05, 0.023);
-    if (i < branches - 1 && i % 2 === 0) {
-      const split = point(angle + (i % 2 ? -0.16 : 0.17), radius * 0.88);
-      branch(middle.clone().lerp(tip, 0.46), split, 0.033, 0.014);
-    }
-  }
-  for (let i = 0; i < branches - 1; i++) {
-    branch(mids[i], mids[i + 1], 0.039, 0.033);
-    if (i % 2 === 1) branch(shoulders[i], shoulders[i + 1], 0.028, 0.023);
-  }
-  const geometry = new T.BufferGeometry();
-  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
-  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-  return geometry;
-}
-
-// Three terminal polyps replace the uninterrupted luminous paper perimeter.
-export function createFanEdge() {
-  const positions = [];
-  for (const i of [0, 4, 8]) {
-    const angle = -1.13 + (2.26 * i) / 8 + Math.sin(i * 2.3) * 0.035;
-    const radius = 0.9 + Math.sin(i * 2.1) * 0.065 + Math.cos(i * 0.77) * 0.025;
-    const center = new T.Vector3(
-      Math.sin(angle) * radius * 0.94,
-      0.08 + Math.cos(angle) * radius,
-      Math.sin(angle * 2.4) * radius * 0.1 +
-        Math.sin(radius * 3 + angle) * 0.025,
-    );
-    const polyp = new T.OctahedronGeometry(0.019, 0);
-    const p = polyp.attributes.position;
-    for (let j = 0; j < p.count; j++)
-      positions.push(
-        p.getX(j) + center.x,
-        p.getY(j) + center.y,
-        p.getZ(j) + center.z,
-      );
-    polyp.dispose();
-  }
-  const geometry = new T.BufferGeometry();
-  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-  geometry.computeVertexNormals();
   return geometry;
 }
 

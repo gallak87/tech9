@@ -1,14 +1,14 @@
 import * as T from 'three';
 import { createRouteClearance } from '../../../environment/placement.js';
+import { createTrenchWall, createGorgonian } from './trench.js';
+import { createCoastalBasalt } from './basalt.js';
 import { createObservatoryPier, createObservatoryRoof } from './observatory.js';
 import {
-  createBasaltSpire,
+  createReefSpire,
   createBasaltShelf,
   createReefRoot,
   createReefRock,
   createReefSponge,
-  createSeaFan,
-  createFanEdge,
   createReefRibbon,
 } from './organic.js';
 
@@ -59,8 +59,9 @@ export function createBatches() {
   const group = new T.Group();
   const batches = new Map();
   const geometries = {
-    basaltA: createBasaltSpire(0),
-    basaltB: createBasaltSpire(1.9),
+    basaltA: createCoastalBasalt('Stack'),
+    basaltB: createCoastalBasalt('Ridge'),
+    reefSpire: createReefSpire(),
     shoreShelf: createBasaltShelf(0.7),
     reefShelf: createBasaltShelf(2.1),
     reefRoot: createReefRoot(),
@@ -70,9 +71,9 @@ export function createBatches() {
     observatoryPier: createObservatoryPier(),
     observatoryRoof: createObservatoryRoof(),
     observatoryRim: new T.TorusGeometry(1, 0.018, 4, 48),
-    fan: createSeaFan(),
-    canopyFan: createSeaFan(24, 6),
-    fanEdge: createFanEdge(),
+    trenchWall: createTrenchWall(),
+    fan: createGorgonian(),
+    canopyFan: createGorgonian(true),
     ribbon: createReefRibbon(),
     twig: new T.CylinderGeometry(0.4, 1, 1, 5),
     column: new T.CylinderGeometry(0.64, 1, 1, 7, 2),

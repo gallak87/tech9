@@ -3,6 +3,7 @@ import {
   sampleNacreWater,
   NACRE_SKY_YAW,
   NACRE_HORIZON_COLOR,
+  NACRE_WATER_COLOR,
 } from '../environment/atmosphere.js';
 import { createNacreBackdrop as createShapeBackdrop } from './shape.js';
 
@@ -39,6 +40,7 @@ export function createNacreBackdrop({
       stormSky: { value: skyTexture },
       skyYaw: { value: skyYaw },
       seaHaze: { value: NACRE_HORIZON_COLOR },
+      trenchHaze: { value: NACRE_WATER_COLOR },
       wetness: { value: 0 },
       time: { value: 0 },
       lightning: { value: 0 },
@@ -58,6 +60,7 @@ export function createNacreBackdrop({
       uniform sampler2D stormSky;
       uniform float skyYaw;
       uniform vec3 seaHaze;
+      uniform vec3 trenchHaze;
       uniform float wetness;
       uniform float time;
       uniform float lightning;
@@ -67,6 +70,7 @@ export function createNacreBackdrop({
         vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
         return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
       }
+      float gaussian(float x){return exp(-x*x);}
       float boltSegment(vec2 p,vec2 a,vec2 b) {
         vec2 ab=b-a;
         return length(p-a-ab*clamp(dot(p-a,ab)/dot(ab,ab),0.,1.));
@@ -119,14 +123,14 @@ export function createNacreBackdrop({
         // lighting hierarchy; the noise only breaks their silhouettes.
         float stormAngle=atan(sin(azimuth-.35),cos(azimuth-.35));
         float stormArc=1.-smoothstep(.85,1.95,abs(stormAngle));
-        float crest=.12+.22*exp(-pow((stormAngle+.55)/.31,2.))
-          +.34*exp(-pow((stormAngle-.08)/.30,2.))
-          +.18*exp(-pow((stormAngle-.78)/.26,2.));
+        float crest=.12+.22*gaussian((stormAngle+.55)/.31)
+          +.34*gaussian((stormAngle-.08)/.30)
+          +.18*gaussian((stormAngle-.78)/.26);
         crest+=(broad-.5)*.055+(detail-.35)*.035;
         float stormHeight=1.-smoothstep(crest-.025,crest+.035,ray.y);
         float stormMask=stormArc*stormHeight*smoothstep(-.065,.025,ray.y);
         vec3 stormColor=mix(vec3(.018,.038,.055),vec3(.074,.116,.139),lightEdge*.7+detail*.3);
-        float silverEdge=exp(-pow((ray.y-crest)/.023,2.))*stormArc;
+        float silverEdge=gaussian((ray.y-crest)/.023)*stormArc;
         sky=mix(sky,stormColor,stormMask*.94);
         sky+=vec3(.056,.069,.066)*silverEdge*(.25+alignment*.75);
 
@@ -138,13 +142,15 @@ export function createNacreBackdrop({
         float boltDistance=branchedBolt(vec2(delta,ray.y));
         float boltCore=1.-smoothstep(.0014,.0038,boltDistance);
         float boltGlow=exp(-boltDistance/.014);
-        float cloudFlash=exp(-pow(delta/.39,2.))*exp(-pow((ray.y-.33)/.27,2.));
+        float cloudFlash=gaussian(delta/.39)*gaussian((ray.y-.33)/.27);
         sky+=vec3(.72,.86,1.)*lightning*(cloudFlash*1.5+boltGlow*4.+boltCore*24.);
         sky+=vec3(.29,.39,.48)*lightning*.16*smoothstep(-.04,.18,ray.y);
-        vec3 underwater=mix(vec3(.007,.038,.052),vec3(.028,.095,.115),smoothstep(-.5,1.,ray.y));
-        gl_FragColor=vec4(mix(sky,underwater,wetness),1.);
+        gl_FragColor=vec4(sky,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
+        // Beyond the finite ocean and seabed the gap inherits the same
+        // far colour as the fogged rock, including during a crossing.
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,linearToOutputTexel(vec4(trenchHaze,1.)).rgb,wetness);
       }
     `,
   });

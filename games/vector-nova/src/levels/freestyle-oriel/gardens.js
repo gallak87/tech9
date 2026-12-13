@@ -38,9 +38,6 @@ export function createSunvaultGardens({
   forest.materials.leaf.color.set('#b4c3a8');
   forest.materials.leaf.roughness = 0.82;
   forest.materials.leaf.emissiveIntensity = 0;
-  // The HDR composer target does not supply hardware MSAA coverage. Preserve
-  // real alpha-tested cutouts instead of writing fractional fringe RGB.
-  forest.materials.leaf.alphaToCoverage = false;
   const water = lifetime.own(
     new T.MeshPhysicalMaterial({
       name: 'Sunvault / turquoise civic reservoir water',

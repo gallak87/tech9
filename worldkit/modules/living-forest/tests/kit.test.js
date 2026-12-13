@@ -193,6 +193,8 @@ test('kit owns each generated resource exactly once and never disposes borrowed 
   assert.equal(kit.materials.wood.map, borrowed);
   assert.equal(kit.materials.leaf.map, leafMap);
   assert.equal(kit.materials.leaf.alphaTest, 0.5);
+  assert.equal(kit.materials.leaf.alphaToCoverage, false);
+  assert.equal(kit.materials.leaf.transparent, false);
   assert.equal(kit.materials.leaf.depthWrite, true);
   assert.equal(kit.materials.leaf.side, T.DoubleSide);
   assert.equal(kit.materials.wood.normalMap, normal);

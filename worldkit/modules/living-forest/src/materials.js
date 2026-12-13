@@ -34,8 +34,9 @@ export function createLivingForestMaterials({ textures = {} } = {}) {
     roughness: 0.8,
     side: T.DoubleSide,
     vertexColors: true,
+    // Keep surviving pixels opaque. Alpha-to-coverage needs an MSAA target
+    // or the leaf edges write full RGB with fractional alpha and sparkle.
     alphaTest: 0.5,
-    alphaToCoverage: true,
     transparent: false,
     depthWrite: true,
   });

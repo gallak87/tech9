@@ -83,7 +83,6 @@ export function finishSunvaultShell(group, lifetime, civicKit, maps) {
     if (material.userData.orielFoliage) {
       material.color.set('#74916a');
       material.emissiveIntensity = 0.015;
-      material.alphaToCoverage = false;
       material.needsUpdate = true;
     }
     if (material.name === 'Oriel / deep teal formed endcap shutters')

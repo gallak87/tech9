@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Texture } from 'three';
-import { createRouteClearance } from '../../environment/placement.js';
-import { createHelionBreachTrack } from './track/model.js';
-import { createBreachArchitecture } from './architecture.js';
+import { createRouteClearance } from '../../../environment/placement.js';
+import { createHelionTrack } from '../track/model.js';
+import { createHelionArchitecture } from './architecture.js';
 
-test('Breach infrastructure clears the full tilted route and owns only its geometry/materials', () => {
-  const track = createHelionBreachTrack();
-  const owner = createBreachArchitecture({ track });
+test('Helion infrastructure clears the full tilted route and owns only its geometry/materials', () => {
+  const track = createHelionTrack();
+  const owner = createHelionArchitecture({ track });
   const clearance = createRouteClearance(track, {
     localVertical: [-15, 30],
     sidePadding: 13,

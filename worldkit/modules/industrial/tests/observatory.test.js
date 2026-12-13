@@ -1,7 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { createSolarLookout } from '@worldkit/environment/industrial';
+import {
+  createSolarLookout,
+  createThermalFootprint,
+} from '@worldkit/environment/industrial';
 
 test('lookout height moves the foundation while retaining the radiator pivot and inhabited drum', (t) => {
   for (const mastHeight of [190, 420]) {
@@ -36,4 +39,25 @@ test('lookout height moves the foundation while retaining the radiator pivot and
     );
   }
   assert.throws(() => createSolarLookout({ mastHeight: 0 }), RangeError);
+});
+
+test('adjacent thermal films retain independent contact and animation state', (t) => {
+  const hot = createThermalFootprint({ span: 36, cooling: false });
+  const cool = createThermalFootprint({ span: 48, cooling: true });
+  t.after(() => {
+    hot.dispose();
+    cool.dispose();
+  });
+  for (const film of [hot, cool]) {
+    assert.ok(film.transparent);
+    assert.equal(film.depthWrite, false);
+    assert.equal(film.forceSinglePass, true);
+  }
+  hot.uniforms.strength.value = 1;
+  hot.uniforms.flow.value = 5;
+  assert.equal(cool.uniforms.flow.value, 0);
+  assert.equal(cool.uniforms.strength.value, 0);
+  assert.equal(cool.uniforms.span.value, 48);
+  assert.ok(cool.uniforms.cooling.value);
+  assert.equal(hot.uniforms.cooling.value, false);
 });

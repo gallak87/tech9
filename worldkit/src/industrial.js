@@ -76,6 +76,7 @@ export { createSolarLookout } from '../modules/industrial/src/observatory.js';
 
 export {
   bindThermalDeck,
+  createThermalFootprint,
   createRadiatorFeather,
 } from '../modules/industrial/src/thermal-deck.js';
 export { createStormLantern } from '../modules/industrial/src/works-machinery.js';

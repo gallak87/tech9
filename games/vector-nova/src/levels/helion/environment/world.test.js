@@ -42,7 +42,17 @@ test('Helion modeled world stays bounded, deterministic across presets, and rele
   );
   assert.ok(world.metrics.meshCount < 130, JSON.stringify(world.metrics));
   assert.ok(world.metrics.triangles < 900000);
-  assert.equal(world.metrics.modelPlacements, 24);
+  // Grounded lookout assemblies replace redundant standalone models.
+  const inventory = {};
+  for (const { name } of world.metrics.placements)
+    inventory[name] = (inventory[name] ?? 0) + 1;
+  assert.deepEqual(inventory, {
+    Sunshield: 5,
+    RadiatorFan: 6,
+    InstrumentTower: 2,
+    ProminenceCrown: 1,
+    ProminenceRibbon: 1,
+  });
   world.group.updateMatrixWorld(true);
   const ray = new T.Raycaster();
   ray.near = 0;

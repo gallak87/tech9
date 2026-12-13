@@ -38,6 +38,7 @@ The public industrial entry also supports a fleet crossing a graded salt plain. 
 - `createSolarLookout({ mastHeight })` supplies six caller-owned geometry batches. Set the fan hinge at the origin, with the shoe at −mastHeight on Y, leaves opening towards +X and a receiver facing −Z. Supply shell, graphite, copper, alloy, window and amber finishes.
 - `createRadiatorFeather(curveSegments)` returns one copper panel with the hinge at the origin and local +X outboard.
 - `bindThermalDeck(material, { halfWidth, pitch })` adds ceramic wear, vent recesses and light pools to an existing mapped tile material. Use `roadCoord` in metres along and across the deck, with lights starting 10 m along the run. The caller owns the material and maps.
+- `createThermalFootprint({ span, cooling })` returns a caller-owned material for a hot or coolant film. Map UVs from 0 to 1 across and along the contact area. Supply its length in metres and drive `strength` from 0 to 1 and `flow` in seconds.
 
 ## Hydroelectric works
 

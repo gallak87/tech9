@@ -117,7 +117,7 @@
       "id": "interceptor-mission-worlds",
       "source": "src/levels/interceptor/, src/levels/interceptor-helion/ and src/levels/interceptor-nightweir/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original mission-local process districts, connected observatory infrastructure and closed hydroelectric basin city. Dispatch composes the Colossus quarry, mountains, production halls and sky with Worldkit’s shared Works kit, deck and coatings. The rail lamps, feed lines, busways, exchanger crown, recovery stacks and procedural vapour use project-authored geometry and shaders from worldkit/modules/industrial. Breach retains the registered Helion observatory, sky and ceramic maps. Project-authored Worldkit solar lookouts, radiator feathers and thermal deck finish extend that kit. Its vault contact faces use the same truss geometry as the visible supports. Lockdown composes the municipal road, machinery and water from the registered Nightweir finishes, sky and rock textures. The project-authored Worldkit industrial module supplies its sluice bridges, generating bays, intake hoist, terraced wards, lanterns and rain finish. No new external models or generated runtime images.",
+      "provenance": "Original process districts, shared solar observatory and closed hydroelectric basin city. Dispatch composes the Colossus quarry, mountains, production halls and sky with Worldkit’s shared Works kit, deck and coatings. The rail lamps, feed lines, busways, exchanger crown, recovery stacks and procedural vapour use project-authored geometry and shaders from worldkit/modules/industrial. Breach uses the complete helion-observatory circuit with a mission-specific pursuit path, roster and pickups. Lockdown composes the municipal road, machinery and water from the registered Nightweir finishes, sky and rock textures. The project-authored Worldkit industrial module supplies its sluice bridges, generating bays, intake hoist, terraced wards, lanterns and rain finish. No new external models or generated runtime images.",
       "rights": "Project-authored geometry and shaders; borrowed project imagery and CC0 sources retain their registered provenance.",
       "runtimeDependencies": ["three", "@worldkit/environment"],
       "borrowedAssets": [
@@ -1732,9 +1732,9 @@
       "id": "helion-observatory",
       "source": "assets/levels/helion/ and src/levels/helion/",
       "creator": "VECTOR//NOVA project contributors and built-in imagegen",
-      "provenance": "Original scene-guided Blender shields, radiators, instrument towers, canopies and prominence meshes; authored road, thermal shaders and contact effects. Original scene, selected sky, exact prompts, generator and editable source are retained. Road finish maps are separately registered as helion-heat-ceramic.",
+      "provenance": "Original scene-guided Blender shields, radiators, instrument towers, canopies and prominence meshes; authored road, thermal shaders and contact effects. Original scene, selected sky, exact prompts, generator and editable source are retained. Road finish maps are separately registered as helion-heat-ceramic. Helion Flare and its Breach pursuit share the same course and visible vault supports with matching contact faces. Worldkit’s project-authored industrial module supplies solar lookouts, radiator feathers, ceramic deck shading and thermal films.",
       "rights": "Project-authored/generated kit and sky; third-party road finish rights are recorded separately",
-      "runtimeDependencies": ["three"],
+      "runtimeDependencies": ["three", "@worldkit/environment"],
       "runtimeAssets": [
         "public/assets/levels/helion/thermal-observatory.glb.gz",
         "public/assets/levels/helion/helion-sky-v2.png"

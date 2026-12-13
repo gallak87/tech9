@@ -1,4 +1,9 @@
-import { createRadiatorFeather } from '@worldkit/environment/industrial';
+import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
+import {
+  createRadiatorFeather,
+  bindThermalDeck,
+  createWorksRailLamp,
+} from '@worldkit/environment/industrial';
 import * as THREE from 'three';
 import {
   createHelionCeramicMaps,
@@ -18,13 +23,7 @@ export { createHelionTrack } from './model.js';
 // Environment owns the large modeled shields, canopies and thermal markings.
 export function buildHelionRoad(
   track,
-  {
-    shape = false,
-    settings = {},
-    renderer = null,
-    featherSegments,
-    finishPanels,
-  } = {},
+  { shape = false, settings = {}, renderer = null } = {},
 ) {
   const group = new THREE.Group();
   group.name = 'Helion / heat-tile decks and copper radiator edges';
@@ -128,7 +127,12 @@ export function buildHelionRoad(
   );
   const warning = makeMaterial('Warm braking markers', 0xe0b467, 0.62, 0.12);
   const shaded = makeMaterial('Charcoal service panels', 0x454b4d, 0.84, 0.17);
-  finishPanels?.({ ceramicMaterials, graphite, copperEdge, copper });
+  const pitch = 14;
+  if (!shape) {
+    for (const material of ceramicMaterials)
+      bindThermalDeck(material, { halfWidth: track.width / 2, pitch });
+    copper.roughness = 0.33;
+  }
   const add = (name, geometry, material) => {
     geometries.add(geometry);
     if (!shape && ceramicMaterials.has(material))
@@ -363,7 +367,7 @@ export function buildHelionRoad(
       transform.scale,
     );
   };
-  const feather = createRadiatorFeather(featherSegments);
+  const feather = createRadiatorFeather(3);
   geometries.add(feather);
   const reverse = new THREE.Quaternion().setFromAxisAngle(
     new THREE.Vector3(0, 1, 0),
@@ -819,6 +823,51 @@ export function buildHelionRoad(
     mesh.computeBoundingSphere();
     mesh.receiveShadow = true;
     group.add(mesh);
+  }
+  if (!shape) {
+    const lens = new THREE.MeshStandardMaterial({
+      color: 0xffe0a0,
+      emissive: 0xffb151,
+      emissiveIntensity: 2.45,
+    });
+    materials.add(lens);
+    const fittings = { dark: graphite, steel: copperEdge, fixture: lens };
+    group.userData.finishDevice = (_device, { dark }) => {
+      if (dark) {
+        dark.metalness = 0.19;
+        dark.roughness = 0.76;
+      }
+    };
+    const matrices = [];
+    const socket = new THREE.Object3D();
+    for (let s = 10; s < track.length; s += pitch) {
+      const frame = track.sample(s);
+      for (const side of [-1, 1]) {
+        if (track.gapAt(s) && side === 1) continue;
+        socket.position
+          .copy(frame.position)
+          .addScaledVector(frame.right, side * (track.width / 2 + 0.11))
+          .addScaledVector(frame.up, -0.035);
+        socket.quaternion.copy(frame.quaternion);
+        if (side < 0) socket.rotateY(Math.PI);
+        socket.scale.set(0.95, 0.72, 1.12);
+        socket.updateMatrix();
+        matrices.push(socket.matrix.clone());
+      }
+    }
+    const lamps = createWorksRailLamp();
+    for (const { kind, geometry } of lamps) {
+      const row = new THREE.InstancedMesh(
+        geometry,
+        fittings[kind],
+        matrices.length,
+      );
+      row.name = 'Helion / recessed thermal shield ' + kind;
+      matrices.forEach((matrix, i) => row.setMatrixAt(i, matrix));
+      geometries.add(geometry);
+      group.add(row);
+    }
+    fadeSunShadowEdges(group);
   }
   let disposed = false;
   const dispose = () => {

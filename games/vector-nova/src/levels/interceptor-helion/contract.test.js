@@ -69,7 +69,13 @@ test('Helion Breach owns a Wraith mission while preserving every thermal and fli
     world.triangles.filter((t) => t.kind === 'deck').map((t) => t.points);
   assert.deepEqual(deck(missionWorld), deck(baseWorld));
   const canopy = missionWorld.triangles.filter((t) =>
-    t.id.startsWith('breach-'),
+    t.id.startsWith('helion-canopy-'),
+  );
+  assert.equal(level.createCollisionWorld, base.createCollisionWorld);
+  assert.deepEqual(level.renderer, base.renderer);
+  assert.deepEqual(
+    canopy,
+    baseWorld.triangles.filter((t) => t.id.startsWith('helion-canopy-')),
   );
   assert.ok(canopy.length > 0);
   assert.ok(canopy.every((t) => t.kind === 'structure'));

@@ -103,3 +103,63 @@ export function createRadiatorFeather(curveSegments = 6) {
   feather.translate(0, 0, -4.4);
   return feather;
 }
+
+// Flow across the physical contact footprint. Keep the cool strip and the
+// incandescent edge legible on pale tile as well as dark shield cassettes.
+export function createThermalFootprint({ span, cooling }) {
+  return new THREE.ShaderMaterial({
+    name: cooling ? 'Coolant / vent discharge' : 'Thermal deck / active plasma',
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    forceSinglePass: true,
+    uniforms: {
+      flow: { value: 0 },
+      strength: { value: 0 },
+      span: { value: span },
+      cooling: { value: cooling },
+    },
+    vertexShader: `varying vec2 thermalUv;
+      void main(){thermalUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+    fragmentShader: `varying vec2 thermalUv;
+      uniform float span,flow,strength;
+      uniform bool cooling;
+      float hotHash(vec2 p){
+        vec3 q=fract(p.xyx*vec3(.1031,.11369,.13787));
+        q+=dot(q,q.yzx+19.19);
+        return fract((q.x+q.y)*q.z);
+      }
+      float hotNoise(vec2 p){
+        vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+        return mix(mix(hotHash(i),hotHash(i+vec2(1,0)),f.x),mix(hotHash(i+vec2(0,1)),hotHash(i+1.),f.x),f.y);
+      }
+      void main(){
+        vec2 p=thermalUv;
+        float d=min(p.x,1.-p.x);
+        float edge=1.-smoothstep(.006,.024+fwidth(d),d);
+        vec2 m=vec2(p.x*11.,p.y*span);
+        float blend=1.-smoothstep(.15,.8,fwidth(m.y));
+        float vapour=hotNoise(m*vec2(.59,.32)-vec2(0.,flow*.38));
+        float standing=hotNoise(m*vec2(1.36,.43)+vapour);
+        float ripple=mix(.5,hotNoise(m*vec2(3.6,1.27)+standing-vec2(0.,flow*1.2)),blend);
+        float contact=clamp(.51*standing+.37*vapour+.28*ripple,0.,1.);
+        float seam=1.-smoothstep(.02,.14,abs(contact-.61));
+        vec3 ember=mix(vec3(.115,.012,.009),vec3(1.25,.105,.006),smoothstep(.45,.89,contact));
+        ember+=vec3(1.35,.33,.021)*seam*seam*blend;
+        vec3 glow=ember+edge*vec3(1.3,.38,.033);
+        float alpha=strength*(.54+.17*ripple+edge*.24);
+        if(cooling){
+          glow=vec3(.007,.31,.36)*(.6+.5*vapour)+vec3(.12,.87,.86)*edge;
+          alpha=strength*(.36+.28*edge);
+        }
+        // Break up the leading and trailing fronts inside the contact zone.
+        // The side markers still reach the exact start and end of the strip.
+        float endDistance=min(p.y,1.-p.y)*span;
+        float fringe=smoothstep(0.,min(span*.22,1.7+3.2*vapour),endDistance);
+        alpha*=mix(fringe,1.,edge);
+        gl_FragColor=vec4(glow,alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}

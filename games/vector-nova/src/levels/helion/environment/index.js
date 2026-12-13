@@ -1,3 +1,5 @@
+import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
+import { createHelionArchitecture } from './architecture.js';
 import * as T from 'three';
 import { assetURL } from '../../../assets/url.js';
 import { loadLevelModel } from '../../../assets/level-model.js';
@@ -60,7 +62,7 @@ function flareMaterial(core = false, cloud = false) {
  * is discarded for low quality; only small distant service details are reduced. */
 export async function createHelionEnvironment(
   { track, view, settings = {} },
-  { loadAsset, sitePlan, districtCellSize } = {},
+  { loadAsset } = {},
 ) {
   const group = new T.Group();
   group.name = 'Helion / working thermal observatory';
@@ -169,17 +171,16 @@ export async function createHelionEnvironment(
     });
     return object;
   }
+  let observatory;
   try {
     const L = track.length;
     // A repeated family with different joints/scale makes the ordinary road a
     // working facility, with gaps preserving long braking and star sightlines.
-    const architecture = sitePlan ?? [
+    const architecture = [
       ...[
         [0.04, 135, 1.08, 1.57],
         [0.19, -150, 1.12, 1.4],
         [0.29, -180, 1.9, 1.57],
-        [0.43, 135, 1.28, 1.5],
-        [0.62, 185, 1.6, 1.65],
         [0.79, -160, 1.25, 1.4],
         [0.94, 145, 1.0, 1.6],
       ].map(([fraction, lateral, scale, yaw]) => ({
@@ -191,13 +192,9 @@ export async function createHelionEnvironment(
         yaw,
       })),
       ...[
-        [0.085, 112, 0.8, -0.4],
         [0.14, 132, 1.1, 0.3],
         [0.21, 140, 1.35, -0.6],
         [0.37, -115, 0.72, -0.3],
-        [0.51, 125, 0.94, 0.8],
-        [0.59, -120, 1.2, 0.45],
-        [0.7, 148, 0.85, -0.7],
         [0.83, 125, 0.7, 0.3],
         [0.91, -130, 0.8, -0.4],
       ].map(([fraction, lateral, scale, yaw]) => ({
@@ -218,37 +215,14 @@ export async function createHelionEnvironment(
       },
       {
         name: 'InstrumentTower',
-        fraction: 0.47,
-        lateral: -180,
-        lift: -55,
-        scale: 1.4,
-        yaw: 0,
-      },
-      {
-        name: 'InstrumentTower',
         fraction: 0.9,
         lateral: 145,
         lift: -38,
         scale: 0.65,
         yaw: 0.4,
       },
-      // Distant massing sits below/behind complete near assemblies.
-      {
-        name: 'Sunshield',
-        fraction: 0.31,
-        lateral: -860,
-        lift: -210,
-        scale: 3.5,
-        yaw: 1.2,
-      },
-      {
-        name: 'Sunshield',
-        fraction: 0.72,
-        lateral: 900,
-        lift: -240,
-        scale: 3,
-        yaw: 1.75,
-      },
+      // One distant fan leaves a clear solar horizon. The nearer lookouts
+      // occupy the spaces between shields and replace the isolated arrays.
       {
         name: 'RadiatorFan',
         fraction: 0.52,
@@ -498,27 +472,26 @@ export async function createHelionEnvironment(
       group.add(light);
       bodies.push({ ...definition, body, light, spill, materials, volume });
     }
+    observatory = createHelionArchitecture({ track });
   } catch (error) {
     for (const volume of volumes) volume.dispose();
     release(asset.scene, group);
     if (!group.getObjectByProperty('geometry', geometry)) geometry.dispose();
     throw error;
   }
-  // Batch all static architecture by material in four broad map quadrants.
-  // This preserves full modeled forms while bounding draw calls even in overview.
+  // Group whole parts so the chase and shadow cameras can independently
+  // cull sections of the facility without splitting a single instrument.
+  const districtCellSize = 620;
   group.updateMatrixWorld(true);
   const batches = new Map();
   const removed = [];
   group.traverse((object) => {
     if (!object.isMesh || object.material.isShaderMaterial) return;
     const center = new T.Vector3().setFromMatrixPosition(object.matrixWorld);
-    // Keep whole parts together. Smaller districts along Breach let both
-    // the chase and the shadow cameras cull distant observatory sections.
-    const quadrant = districtCellSize
-      ? Math.floor(center.x / districtCellSize) +
-        ':' +
-        Math.floor(center.z / districtCellSize)
-      : `${center.x < -180 ? 0 : 1}:${center.z < -260 ? 0 : 1}`;
+    const quadrant =
+      Math.floor(center.x / districtCellSize) +
+      ':' +
+      Math.floor(center.z / districtCellSize);
     const key = `${object.material.uuid}:${quadrant}`;
     if (!batches.has(key))
       batches.set(key, { material: object.material, geometries: [] });
@@ -563,7 +536,9 @@ export async function createHelionEnvironment(
         );
       }
     });
-  const baseSun = view?.sun?.intensity ?? 3.0;
+  group.add(observatory.group);
+  fadeSunShadowEdges(group);
+  const baseSun = view?.sun?.intensity ?? 2.8;
   let disposed = false;
   let time = 0;
   let currentSun = baseSun;
@@ -587,6 +562,9 @@ export async function createHelionEnvironment(
   return {
     group,
     metrics,
+    setReflection(texture) {
+      observatory.setReflection(texture);
+    },
     update(frame = {}) {
       time = frame.time ?? time;
       const current = frame.settings ?? settings;
@@ -658,6 +636,8 @@ export async function createHelionEnvironment(
       if (disposed) return;
       disposed = true;
       if (view?.sun) view.sun.intensity = baseSun;
+      observatory.group.removeFromParent();
+      observatory.dispose();
       thermal.dispose();
       for (const volume of volumes) volume.dispose();
       thermal.group.removeFromParent();

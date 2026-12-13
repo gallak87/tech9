@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { connectCanopies } from './canopy.js';
-import { createBreachLookouts } from './lookouts.js';
+import { createHelionLookouts } from './lookouts.js';
 import { beveledBoxGeometry } from '@worldkit/environment/industrial';
 import {
   mergeGeometries,
@@ -9,17 +9,17 @@ import {
 import {
   createRouteClearance,
   groundFrame,
-} from '../../environment/placement.js';
-import { finishThermalMaterial } from '../helion/environment/materials.js';
+} from '../../../environment/placement.js';
+import { finishThermalMaterial } from './materials.js';
 
-// Mission-owned infrastructure. The original thermal world and its cover remain
-// authoritative; these outboard assemblies never add a driving surface.
-export function createBreachArchitecture({ track }) {
+// Outboard observatory buildings attach to the service decks. None adds
+// a driving surface. Vault contacts come from the shared canopy geometry.
+export function createHelionArchitecture({ track }) {
   const group = new T.Group();
-  group.name = 'Helion Breach / connected observatory infrastructure';
+  group.name = 'Helion / connected observatory infrastructure';
   const materials = {
     shell: new T.MeshPhysicalMaterial({
-      name: 'Breach / fired ceramic shell',
+      name: 'Helion / fired ceramic shell',
       color: '#c2c7bb',
       roughness: 0.29,
       metalness: 0.08,
@@ -27,25 +27,25 @@ export function createBreachArchitecture({ track }) {
       clearcoatRoughness: 0.17,
     }),
     graphite: new T.MeshStandardMaterial({
-      name: 'Breach / deep structural graphite',
+      name: 'Helion / deep structural graphite',
       color: '#23333e',
       roughness: 0.58,
       metalness: 0.5,
     }),
     alloy: new T.MeshStandardMaterial({
-      name: 'Breach / cold pressure collars',
+      name: 'Helion / cold pressure collars',
       color: '#7e9aa6',
       roughness: 0.3,
       metalness: 0.86,
     }),
     copper: new T.MeshStandardMaterial({
-      name: 'Breach / heat exchange copper',
+      name: 'Helion / heat exchange copper',
       color: '#b07848',
       roughness: 0.4,
       metalness: 0.74,
     }),
     window: new T.MeshPhysicalMaterial({
-      name: 'Breach / recessed control glazing',
+      name: 'Helion / recessed control glazing',
       color: '#102831',
       emissive: '#284653',
       emissiveIntensity: 0.04,
@@ -59,7 +59,7 @@ export function createBreachArchitecture({ track }) {
       depthWrite: false,
     }),
     amber: new T.MeshStandardMaterial({
-      name: 'Breach / seated service light',
+      name: 'Helion / seated service light',
       color: '#e3b57a',
       emissive: '#e8a75c',
       emissiveIntensity: 0.8,
@@ -140,7 +140,7 @@ export function createBreachArchitecture({ track }) {
     mesh(
       parent,
       name,
-      new T.TubeGeometry(curve, points.length * 8, radius, 20, false),
+      new T.TubeGeometry(curve, points.length * 7, radius, 16, false),
       material,
     );
     for (const t of [0.035, 0.965]) {
@@ -149,7 +149,7 @@ export function createBreachArchitecture({ track }) {
       const cuff = mesh(
         parent,
         'Seated pressure-line retaining flange',
-        new T.TorusGeometry(radius * 1.2, radius * 0.13, 8, 32),
+        new T.TorusGeometry(radius * 1.2, radius * 0.13, 6, 24),
         'alloy',
         position.toArray(),
       );
@@ -157,7 +157,7 @@ export function createBreachArchitecture({ track }) {
       const seal = mesh(
         parent,
         'Pressure flange recessed thermal gasket',
-        new T.TorusGeometry(radius * 1.08, radius * 0.08, 8, 32),
+        new T.TorusGeometry(radius * 1.08, radius * 0.08, 6, 24),
         'graphite',
         position
           .clone()
@@ -328,12 +328,12 @@ export function createBreachArchitecture({ track }) {
       }
     }
     throw new Error(
-      `Helion Breach infrastructure cannot clear the route: ${assembly.name}`,
+      `Helion infrastructure cannot clear the route: ${assembly.name}`,
     );
   }
   function hub(fraction, side, scale = 1) {
     const assembly = new T.Group();
-    assembly.name = 'Breach / thermal instrument and pressure hub';
+    assembly.name = 'Helion / thermal instrument and pressure hub';
     vault(assembly, 0, 72, 74);
     vault(assembly, 108, 48, 52);
     box(
@@ -484,7 +484,7 @@ export function createBreachArchitecture({ track }) {
   }
   function receiver(fraction, side) {
     const assembly = new T.Group();
-    assembly.name = 'Breach / radiometric receiver and inhabited control drum';
+    assembly.name = 'Helion / radiometric receiver and inhabited control drum';
     box(
       assembly,
       'Receiver lower structural plinth',
@@ -861,7 +861,7 @@ export function createBreachArchitecture({ track }) {
   }
   function shieldStation(fraction, side) {
     const assembly = new T.Group();
-    assembly.name = 'Breach / primary thermal control station';
+    assembly.name = 'Helion / primary thermal control station';
     box(
       assembly,
       'Deep joined control-station raft',
@@ -1285,16 +1285,15 @@ export function createBreachArchitecture({ track }) {
   for (const { material, geometries: pieces } of parts.values()) {
     const geometry = mergeGeometries(pieces);
     pieces.forEach((piece) => piece.dispose());
-    if (!geometry)
-      throw new Error('Helion Breach infrastructure batching failed');
+    if (!geometry) throw new Error('Helion infrastructure batching failed');
     geometries.push(geometry);
     const object = new T.Mesh(geometry, material);
-    object.name = `Breach / connected hub / ${material.name}`;
+    object.name = `Helion / connected hub / ${material.name}`;
     object.castShadow = material !== materials.window;
     object.receiveShadow = true;
     group.add(object);
   }
-  const lookouts = createBreachLookouts({ track, materials });
+  const lookouts = createHelionLookouts({ track, materials });
   group.add(lookouts.group);
   let disposed = false;
   const metrics = {

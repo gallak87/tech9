@@ -420,6 +420,7 @@ export function createHelionTrack() {
   return {
     id: 'helion-flare-v1',
     name: 'Helion Flare',
+    deviceProjection: 'raised-panels',
     geometryVersion: 'helion-route-v1',
     width: WIDTH,
     length,

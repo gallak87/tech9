@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { beveledBoxGeometry } from '@worldkit/environment/industrial';
-import { indexedTriangles } from '../../physics/collision-world.js';
+import { indexedTriangles } from '../../../physics/collision-world.js';
 
 // Match the individual JumpCanopy centres in Helion's environment. On a
 // bank the shade is up to 78 m from the road axis, so the spacing of its
@@ -20,10 +20,92 @@ export function connectCanopies({ track, group, box, vaultsOnly = false }) {
     );
     member.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize());
   };
+  // The coolant takeoff shares the knee of the lower return. Fold the pipes
+  // over the forward face into the saddle, clear of the inboard guide lamps.
+  function servicePost(root, pier, x, y, sign, deep) {
+    for (const offset of [-0.84, 0.84]) {
+      box(
+        root,
+        'Shield coolant riser',
+        [0.95, y + 10, 1.12],
+        [pier + offset, (y - 10) / 2, -2.35],
+        'copper',
+        0.15,
+      );
+    }
+    box(root, 'Coolant takeoff', [5.5, 4.6, 6.3], [pier, -10, 0], 'alloy');
+    box(root, 'Saddle manifold', [5.5, 4.9, 6.4], [pier, y, 0], 'graphite');
+    box(
+      root,
+      'Saddle supply',
+      [Math.abs(pier - x), 1.14, 1.32],
+      [(pier + x) / 2, y, -2.13],
+      'copper',
+    );
+    // The lipped casting, gasket and recessed diffuser all face the course.
+    for (const h of [4, 16]) {
+      box(root, 'Riser clamp', [6.5, 1.8, 6.4], [pier, h, 0], 'alloy');
+    }
+    box(
+      root,
+      'Service lantern body',
+      [1.3, 11, 4.8],
+      [pier - sign * 2.36, 10, 0],
+      'copper',
+    );
+    box(
+      root,
+      'Lantern gasket',
+      [0.5, 9.2, 3.6],
+      [pier - sign * 3, 10, 0],
+      'graphite',
+    );
+    box(
+      root,
+      'Recessed running light',
+      [0.36, 7.2, 1.32],
+      [pier - sign * 3.21, 10, 0],
+      'amber',
+    );
+    box(root, 'Header flange', [5.8, 1.15, 6.75], [pier, y - 1.1, 0], 'alloy');
+    box(
+      root,
+      'Saddle inspection housing',
+      [5.8, 1.3, 3.85],
+      [sign * 30.6, y - 2, 0],
+      'graphite',
+    );
+    box(
+      root,
+      'Saddle downlight',
+      [4.5, 0.5, 1.6],
+      [sign * 30.6, y - 2.69, 0],
+      'amber',
+    );
+    if (deep) {
+      box(
+        root,
+        'Marker socket',
+        [4.5, 2.6, 0.5],
+        [pier, 29.7, -2.92],
+        'graphite',
+      );
+      box(root, 'Stay pressure joint', [5.8, 4.7, 6.1], [pier, 51, 0], 'alloy');
+      box(root, 'Stay joint seal', [6.1, 1.8, 6.4], [pier, 51, 0], 'graphite');
+    }
+  }
   function span(
     start,
     end,
-    { height, edge, pitch, refuge = false, suspended = false, stagger = false },
+    {
+      height,
+      edge,
+      pitch,
+      refuge = false,
+      suspended = false,
+      stagger = false,
+      vault = false,
+    },
   ) {
     const count = Math.ceil((end - start) / pitch);
     const step = (end - start) / count;
@@ -45,6 +127,7 @@ export function connectCanopies({ track, group, box, vaultsOnly = false }) {
         const x = edge * sign,
           y = height - 1;
         const seat = point(x, y);
+        const returnPipe = deep ? point(x + sign * 1.65, y - 1.15) : null;
         const last = previous.get(sign);
         if (last) {
           beam(group, 'Continuous shield sill', last.seat, seat, 3, 'alloy');
@@ -60,9 +143,17 @@ export function connectCanopies({ track, group, box, vaultsOnly = false }) {
               'graphite',
             );
             beam(group, 'Shield diagonal', last.seat, upper, 1.55, 'copper');
+            beam(
+              group,
+              'Truss return pipe',
+              last.returnPipe,
+              returnPipe,
+              1.12,
+              'copper',
+            );
           }
         }
-        previous.set(sign, { seat, upper: point(x, y + 8) });
+        previous.set(sign, { seat, upper: point(x, y + 8), returnPipe });
         box(root, 'Shield shoe', [5.2, 4, 6], [x, y, 0], 'graphite');
         // Offset the final portal pair to leave the view toward the
         // prominence lookout open at the end of the heated detour.
@@ -90,6 +181,9 @@ export function connectCanopies({ track, group, box, vaultsOnly = false }) {
         // An offset bracket carries the narrow flare refuge from the
         // negative side only. Both sides of the actual vault stay open.
         const pier = sign * 36;
+        // Vault supports and drop rods must stay identical to their rigid
+        // contact geometry, including any missed-jump trajectory.
+        if (!vault) servicePost(root, pier, x, y, sign, deep);
         beam(root, 'Shield saddle', [x, y, 0], [pier, y, 0], 3.5, 'alloy');
         beam(
           root,
@@ -158,6 +252,7 @@ export function connectCanopies({ track, group, box, vaultsOnly = false }) {
   }
   for (const jump of track.jumps)
     span(jump.takeoff - 60, jump.landingEnd + 40, {
+      vault: true,
       pitch: 34,
       height: 36.4,
       edge: 18.7,
@@ -223,7 +318,7 @@ export function connectCanopies({ track, group, box, vaultsOnly = false }) {
 // Only the supports in the two airborne corridors need rigid contact.
 // Use the same transforms and casting profiles as the render pass and
 // never grant magnetic support to the structural faces.
-export function createBreachCanopySolids(track) {
+export function createHelionCanopySolids(track) {
   const group = new T.Group();
   connectCanopies({
     track,
@@ -249,7 +344,7 @@ export function createBreachCanopySolids(track) {
       Math.min(radius, ...size.map((d) => d * 0.16)),
     );
     const p = g.attributes.position;
-    const id = 'breach-' + part.name.toLowerCase().replaceAll(' ', '-');
+    const id = 'helion-canopy-' + part.name.toLowerCase().replaceAll(' ', '-');
     triangles.push(
       ...indexedTriangles(
         p.array,

@@ -222,11 +222,18 @@ try {
             .addScaledVector(frame.up, 12);
           camera.fov = 57;
         }
-        if (id === 'interceptor' || id === 'interceptor-helion') {
+        if (
+          id === 'interceptor' ||
+          id === 'interceptor-helion' ||
+          id === 'helion'
+        ) {
           // The generic rear overview sits inside Dispatch's new galleries.
           // Keep a clear road approach; Helion's exposed vault exit reveals
           // its defining stellar limb instead of a near shield's back face.
-          const station = track.length * (id === 'interceptor' ? 0.04 : 0.15);
+          const station =
+            id === 'helion'
+              ? 950
+              : track.length * (id === 'interceptor' ? 0.04 : 0.15);
           const frame = track.sample(station);
           camera.position
             .copy(frame.position)
@@ -348,6 +355,7 @@ try {
             'worldspire',
             'vesper-forest',
             'interceptor',
+            'helion',
             'interceptor-helion',
             'interceptor-nightweir',
             'freestyle-oriel',

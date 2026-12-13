@@ -9,10 +9,7 @@ import { createHelionOverlay } from './overlay.js';
 import { withShipHeatEffects, readHelionHeatFeedback } from './ship-heat.js';
 import { createHazardContactAudio } from '../../audio/hazard-contact.js';
 
-export default function createLevel({
-  shape = false,
-  environmentOptions,
-} = {}) {
+export default function createLevel({ shape = false } = {}) {
   const telemetry = {};
   return {
     version: '0.7.0-helion-racing',
@@ -40,6 +37,9 @@ export default function createLevel({
       bloomThreshold: 1.4,
       fillHeight: 220,
       reflectionFar: 42000,
+      sunShadowExtent: 310,
+      sunShadowSize: 2048,
+      sunShadowNormalBias: 0.08,
       contact: shape ? undefined : { surfaceStep: 4, opacity: 0.46 },
     },
     camera: {
@@ -60,8 +60,7 @@ export default function createLevel({
         shape
           ? { group: new T.Group(), dispose() {} }
           : await createHelionEnvironment(context, {
-              ...environmentOptions,
-              loadAsset: environmentOptions?.loadAsset ?? context.loadAsset,
+              loadAsset: context.loadAsset,
             }),
         telemetry,
       ),

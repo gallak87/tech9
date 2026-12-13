@@ -1,22 +1,17 @@
+import { createHelionCanopySolids } from './environment/canopy.js';
 import { collectProductionSolids } from '../../physics/production-solids.js';
 import { buildHelionRoad } from './track/index.js';
 
-export function createHelionCollisionWorld({
-  track,
-  additionalTriangles = [],
-}) {
+export function createHelionCollisionWorld({ track }) {
   return collectProductionSolids({
     track,
     id: 'helion-jump-solids',
-    geometryId: additionalTriangles.length
-      ? 'production-corridors-with-canopies-v1'
-      : 'production-corridors-v1',
-    additionalTriangles,
+    geometryId: 'production-corridors-with-canopies-v1',
+    additionalTriangles: createHelionCanopySolids(track),
     road: buildHelionRoad(track),
     uvScale: 16,
     select(object) {
       if (
-        additionalTriangles.length &&
         /vault ceramic shoulder marker|vault amber marker crown/i.test(
           object.name,
         )

@@ -39,6 +39,8 @@ export async function createHelionBackdrop({
   texture.anisotropy = 4;
   const group = new T.Group();
   group.name = 'Helion / immense structured stellar limb';
+  // Let the opaque decks reject covered fragments of the stellar surface.
+  group.renderOrder = 1;
   group.userData.spaceBackdrop = true;
   group.userData.aoExclude = true;
   const uniforms = { time: { value: 0 }, activity: { value: 0.4 } };
@@ -176,13 +178,13 @@ export async function createHelionBackdrop({
   return {
     group,
     sunDirection: HELION_SUN_DIRECTION.clone(),
-    sunColor: '#ffdbac',
-    sunIntensity: 3.0,
-    ambientSky: '#bac5d6',
-    ambientGround: '#40201c',
-    ambientIntensity: 0.78,
-    fillColor: '#b2c3df',
-    fillIntensity: 0.48,
+    sunColor: '#ffe4c7',
+    sunIntensity: 2.8,
+    ambientSky: '#a6c7e4',
+    ambientGround: '#29202a',
+    ambientIntensity: 0.85,
+    fillColor: '#8cb6db',
+    fillIntensity: 0.87,
     environmentIntensity: 0.64,
     far: 45000,
     ownedTextures: [texture],

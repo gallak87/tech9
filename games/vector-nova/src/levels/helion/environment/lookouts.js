@@ -10,9 +10,9 @@ const sights = [
   { distance: 3180, lateral: -109, raise: 1, yaw: 4.17, scale: 1.06 },
 ];
 
-export function createBreachLookouts({ track, materials }) {
+export function createHelionLookouts({ track, materials }) {
   const group = new T.Group();
-  group.name = 'Breach / solar lookout arrays';
+  group.name = 'Helion / solar lookout arrays';
   const batches = new Map();
   function add(kind, geometry) {
     if (!batches.has(kind)) batches.set(kind, []);
@@ -74,7 +74,7 @@ export function createBreachLookouts({ track, materials }) {
     for (const piece of pieces) piece.dispose();
     geometry.computeBoundingSphere();
     const mesh = new T.Mesh(geometry, materials[kind]);
-    mesh.name = 'Breach / lookout ' + kind;
+    mesh.name = 'Helion / lookout ' + kind;
     mesh.castShadow = kind !== 'window' && kind !== 'amber';
     mesh.receiveShadow = true;
     group.add(mesh);

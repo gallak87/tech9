@@ -1,5 +1,9 @@
 import { ShaderChunk } from 'three';
-import { appendShaderPatch, replaceShader } from './shader-patch.js';
+import {
+  appendShaderPatch,
+  boundPointLightWork,
+  replaceShader,
+} from './shader-patch.js';
 
 // A moving orthographic sun map cuts a hard line across long shadow
 // receivers. Fade its last band in light space without changing the
@@ -14,18 +18,22 @@ const lights = replaceShader(
     ))),`,
 );
 
+const boundedLights = boundPointLightWork(lights);
 const finished = new WeakSet();
-export function fadeSunShadowEdges(group) {
+export function fadeSunShadowEdges(group, { boundPointLights = false } = {}) {
+  const key = boundPointLights
+    ? '/sun-shadow-edge-v1/bounded-lights-v1'
+    : '/sun-shadow-edge-v1';
   group.traverse((object) => {
-    if (!object.receiveShadow) return;
+    if (!object.receiveShadow && !boundPointLights) return;
     for (const material of [object.material].flat()) {
       if (!material?.isMeshStandardMaterial || finished.has(material)) continue;
       finished.add(material);
-      appendShaderPatch(material, '/sun-shadow-edge-v1', (shader) => {
+      appendShaderPatch(material, key, (shader) => {
         shader.fragmentShader = replaceShader(
           shader.fragmentShader,
           '#include <lights_fragment_begin>',
-          lights,
+          boundPointLights ? boundedLights : lights,
         );
       });
     }

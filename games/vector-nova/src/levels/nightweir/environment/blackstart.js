@@ -8,6 +8,7 @@ export function createNightweirBlackstart(track, kit) {
   const group = new T.Group();
   group.name = 'Nightweir / Blackstart generating machinery';
   const front = { value: track.sample(0).position.z },
+    wardFront = { value: 0 },
     distance = { value: 0 };
   const envelope = [];
   let reach = -Infinity;
@@ -87,6 +88,16 @@ export function createNightweirBlackstart(track, kit) {
       envelope[index] +
       (envelope[Math.min(index + 1, envelope.length - 1)] - envelope[index]) *
         (ahead - index);
+    // The road turns back at the quay. Continue the supply line to the
+    // far-bank galleries without advancing the original gate light cues.
+    wardFront.value =
+      front.value +
+      820 *
+        T.MathUtils.smoothstep(
+          s,
+          track.finishDistance - 1650,
+          track.finishDistance - 350,
+        );
     group.userData.front = front.value;
     group.userData.power = s / track.finishDistance;
     const time = frame.settings?.reducedMotion ? 0 : (frame.time ?? 0);
@@ -127,7 +138,7 @@ export function createNightweirBlackstart(track, kit) {
   if (blades.boundingSphere) blades.boundingSphere.radius += 50;
   return {
     group,
-    uniforms: { front, distance },
+    uniforms: { front, wardFront, distance },
     update,
     setReflection(texture) {
       metal.envMap = texture;
@@ -151,7 +162,11 @@ export function createNightweirBlackstart(track, kit) {
 
 // Each glazed opening owns normalized local UVs authored in Blender. The view-
 // dependent interior sits behind reflected glass; masonry remains real geometry.
-export function finishNightweirWindows(material, uniforms) {
+export function finishNightweirWindows(
+  material,
+  uniforms,
+  { luminance = 1 } = {},
+) {
   const occupied = !/recessed blue glass/.test(material.name);
   const pale = /occupied pale rooms/.test(material.name);
   material.roughness = 0.3;
@@ -159,6 +174,7 @@ export function finishNightweirWindows(material, uniforms) {
   material.envMapIntensity = 0.6;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.nwPowerFront = uniforms.front;
+    shader.uniforms.roomLight = { value: luminance };
     shader.vertexShader =
       'varying vec2 nwPane;varying vec3 nwWindowPoint;varying vec3 nwWindowNormal;\n' +
       replaceShader(
@@ -167,7 +183,7 @@ export function finishNightweirWindows(material, uniforms) {
         '#include <begin_vertex>\nnwPane=vec2(uv.x,1.-uv.y);nwWindowPoint=(modelMatrix*vec4(position,1.)).xyz;nwWindowNormal=normalize(mat3(modelMatrix)*normal);',
       );
     shader.fragmentShader =
-      'varying vec2 nwPane;varying vec3 nwWindowPoint;varying vec3 nwWindowNormal;uniform float nwPowerFront;\n' +
+      'varying vec2 nwPane;varying vec3 nwWindowPoint;varying vec3 nwWindowNormal;uniform float nwPowerFront,roomLight;\n' +
       replaceShader(
         replaceShader(
           shader.fragmentShader,
@@ -196,9 +212,12 @@ export function finishNightweirWindows(material, uniforms) {
         ),
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-        totalEmissiveRadiance=${occupied ? 'roomColor*room*(.04+power*.72)*habitation*(1.-curtain*.25)' : 'roomColor*room*.012'};
+        totalEmissiveRadiance=${occupied ? 'roomLight*roomColor*room*(.04+power*.72)*habitation*(1.-curtain*.25)' : 'roomColor*room*.012'};
         #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
           totalEmissiveRadiance *= vColor.rgb;
+          // Preserve the unlit glazing and the variation in the baked rooms.
+          float occupiedGlow=smoothstep(1.,4.,roomLight);
+          totalEmissiveRadiance*=mix(vec3(1.),vec3(1.,.73,.46),occupiedGlow);
         #endif
       `,
       );

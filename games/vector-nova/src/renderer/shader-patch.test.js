@@ -8,6 +8,7 @@ import {
   replaceShaderAll,
 } from './shader-patch.js';
 import { fadeSunShadowEdges } from './sun-shadow-edge.js';
+import { finishZephyrLighting } from '../levels/zephyr/environment/lighting.js';
 import createZephyr from '../levels/zephyr/index.js';
 import { createZephyrWater } from '../levels/zephyr/environment/water.js';
 import { createNacreMaterials } from '../levels/nacre/environment/materials.js';
@@ -93,6 +94,55 @@ test('shared sun receivers fade once without changing other lights', () => {
   assert.ok(shader.fragmentShader.includes('spotLightShadow.shadowIntensity,'));
   receiver.geometry.dispose();
   material.dispose();
+});
+
+test('bounded point lights compose with shadow fading and preserve Zephyr’s lighting', (t) => {
+  const guard = 'if ( directLight.visible ) RE_Direct( directLight,';
+  const compile = (finish) => {
+    const material = new T.MeshStandardMaterial();
+    const mesh = new T.Mesh(undefined, material);
+    t.after(() => {
+      mesh.geometry.dispose();
+      material.dispose();
+    });
+    mesh.receiveShadow = true;
+    finish(mesh);
+    finish(mesh);
+    const shader = program(material);
+    material.onBeforeCompile(shader, {});
+    return {
+      code: shader.fragmentShader,
+      key: material.customProgramCacheKey(),
+    };
+  };
+  const faded = compile(fadeSunShadowEdges);
+  const combined = compile((group) =>
+    fadeSunShadowEdges(group, { boundPointLights: true }),
+  );
+  const zephyr = compile(finishZephyrLighting);
+
+  assert.notEqual(faded.key, combined.key);
+  assert.ok(!faded.code.includes(guard));
+  for (const { code } of [combined, zephyr]) {
+    const light = code.indexOf(guard);
+    assert.ok(light > code.indexOf('getPointLightInfo( pointLight,'));
+    assert.ok(light < code.indexOf('#if ( NUM_SPOT_LIGHTS'));
+    assert.equal(code.lastIndexOf(guard), light);
+  }
+  // Only the point-light branch differs from the stock sun fade.
+  assert.equal(
+    combined.code.replace(guard, 'RE_Direct( directLight,'),
+    faded.code,
+  );
+  const stock = T.ShaderLib.standard.fragmentShader;
+  assert.equal(
+    zephyr.code.replace(guard, 'RE_Direct( directLight,'),
+    stock.replace(
+      '#include <lights_fragment_begin>',
+      T.ShaderChunk.lights_fragment_begin,
+    ),
+  );
+  assert.ok(zephyr.key.endsWith(':zephyr-bounded-lights-v1'));
 });
 
 test('checked shader replacement keeps native first-match, global and replacement-token behavior', () => {

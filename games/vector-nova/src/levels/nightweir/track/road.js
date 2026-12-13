@@ -1,4 +1,8 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
+import {
+  bindRainCauseway,
+  createStormLantern,
+} from '@worldkit/environment/industrial';
+import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { sweepGeometry } from '../../../track/geometry.js';
@@ -21,8 +25,6 @@ export function createNightweirRoad({
   shape = false,
   renderer = null,
   collectSolid = null,
-  finishAsphalt,
-  lantern,
 }) {
   const group = new T.Group();
   group.name = 'Nightweir / wet municipal causeway';
@@ -34,6 +36,12 @@ export function createNightweirRoad({
     materials.add(m);
     return m;
   };
+  // Each seventh grate carries a paired lantern. Keep the post cap, throw
+  // and reflected streak in the local road frame, even through a full roll.
+  const pitch = 84,
+    first = 78,
+    height = 8.3,
+    offset = half + 3.8;
   const asphalt =
     !shape && !collectSolid && renderer
       ? createAsphalt(renderer, track.width, {
@@ -48,56 +56,17 @@ export function createNightweirRoad({
       color: '#455057',
       roughness: 0.75,
     });
-  if (asphalt && finishAsphalt) finishAsphalt(deck);
-  else if (asphalt) {
-    deck.color.set('#d7e1e5');
-    deck.normalScale.set(1.6, 1.6);
-    // Rain-darkened mineral aggregate stays readable under the low storm sun.
-    // The inherited maps remain metre-scaled; only this city's damp finish is
-    // lifted above mirror-like puddle roughness.
-    const finish = deck.onBeforeCompile;
-    deck.onBeforeCompile = (shader) => {
-      finish(shader);
-      shader.fragmentShader = replaceShader(
-        replaceShader(
-          replaceShader(
-            shader.fragmentShader,
-            'float asphaltWet = clamp(roadMoisture * (.38 + .85 * smoothstep(.25,.75,asphaltMacro)),0.,1.);',
-            `float edgeDistance=min(roadMetres.x,${track.width.toFixed(1)}-roadMetres.x);
-         float drainage=(1.-smoothstep(1.2,4.8,edgeDistance))
-           *smoothstep(.34,.72,asphaltNoise(roadMetres*vec2(.7,.045)));
-         float asphaltWet=max(smoothstep(.62,.83,asphaltMacro)*.78,drainage*.94)
-           *clamp(roadMoisture*2.5,0.,1.);`,
-          ),
-          '#include <color_fragment>',
-          `#include <color_fragment>
-        // Unequal resurfaced strips give metre-scale construction to the
-        // municipal road while retaining the licensed fine aggregate below.
-        vec2 repairCell=floor(roadMetres/vec2(5.5,67.));
-        float repairSeed=asphaltHash(repairCell+vec2(31.,7.));
-        vec2 repairLocal=mod(roadMetres,vec2(5.5,67.));
-        float repairStart=8.+repairSeed*14.;
-        float repairEnd=repairStart+22.+asphaltHash(repairCell+19.)*19.;
-        float repairEdge=min(min(repairLocal.x-.35,5.15-repairLocal.x),min(repairLocal.y-repairStart,repairEnd-repairLocal.y));
-        repairEdge+=(asphaltNoise(roadMetres*2.7)-.5)*.13;
-        float footprint=max(fwidth(repairEdge),.015);
-        float repair=smoothstep(-footprint,footprint,repairEdge)*step(.58,repairSeed);
-        float seal=(1.-smoothstep(.06,.13+footprint,abs(repairEdge)))*step(-.3,repairEdge)*step(.58,repairSeed);
-        diffuseColor.rgb*=1.-repair*.055-seal*.055;
-        float laneSpacing=${((track.width - 4) / 8).toFixed(2)};
-        float laneEdge=abs(mod(roadMetres.x-2.+laneSpacing*.5,laneSpacing)-laneSpacing*.5);
-        float laneDash=abs(mod(roadMetres.y,14.)-7.);
-        float lanePaint=(1.-smoothstep(.075,.075+fwidth(laneEdge),laneEdge))
-          *(1.-smoothstep(1.9,2.0+fwidth(laneDash),laneDash));
-        lanePaint*=step(2.+laneSpacing*.5,roadMetres.x)*step(roadMetres.x,${(track.width - 2).toFixed(1)}-laneSpacing*.5);
-        lanePaint*=mix(.28,.62,smoothstep(.2,.7,asphaltMacro));
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.47,.43),lanePaint);`,
-        ),
-        '#include <metalnessmap_fragment>',
-        '#include <metalnessmap_fragment>\nroughnessFactor=max(roughnessFactor,mix(.88,.30,asphaltWet));roughnessFactor=clamp(roughnessFactor+repair*.035-seal*.025,.28,.88);roughnessFactor=mix(roughnessFactor,.82,lanePaint);',
-      );
-    };
-    deck.customProgramCacheKey = () => 'nightweir-damp-asphalt-v6';
+  if (asphalt) {
+    deck.normalScale.set(0.58, 0.58);
+    bindRainCauseway(deck, {
+      width: track.width,
+      lanes: 3,
+      first,
+      pitch,
+      height,
+      offset,
+      bounded: !track.closed,
+    });
   }
 
   const concrete = mat('Nightweir / damp precast curb', {
@@ -111,18 +80,14 @@ export function createNightweirRoad({
     metalness: 0.76,
   });
   const rust = mat('Nightweir / oxide bridge steel', {
-    color: '#694533',
+    color: '#853824',
     roughness: 0.57,
     metalness: 0.6,
   });
-  const paint = mat('Nightweir / weathered ivory line paint', {
-    color: '#d0d0b6',
-    roughness: 0.74,
-  });
   const lamp = mat('Nightweir / warm road lantern glass', {
-    color: '#ffd7a1',
-    emissive: '#ffb568',
-    emissiveIntensity: 1.2,
+    color: '#e9b474',
+    emissive: '#ffac4c',
+    emissiveIntensity: 3.9,
     roughness: 0.36,
   });
   const drainWater = mat('Nightweir / retained gutter water', {
@@ -140,7 +105,18 @@ export function createNightweirRoad({
     !shape && !collectSolid
       ? createHelionCeramicMaps(renderer, [concrete])
       : null;
-  const add = (name, g, m, info) => {
+  const add = (name, g, m, info, side = 1) => {
+    // The outward profiles mirror across the road. Restore front faces on
+    // the mirrored render sheet without changing any collision triangles.
+    if (side < 0 && !collectSolid) {
+      const index = g.index.array;
+      for (let i = 0; i < index.length; i += 3) {
+        const firstVertex = index[i];
+        index[i] = index[i + 1];
+        index[i + 1] = firstVertex;
+      }
+      g.computeVertexNormals();
+    }
     geometries.add(g);
     const mesh = new T.Mesh(g, m);
     mesh.name = name;
@@ -158,7 +134,7 @@ export function createNightweirRoad({
     const twisting = track.inversions.some(
       (roll) => roll.start < run.end && roll.end > run.start,
     );
-    add(
+    const sheet = add(
       'Asphalt deck ' + i,
       sweepGeometry(
         track,
@@ -177,6 +153,22 @@ export function createNightweirRoad({
       deck,
       { kind: 'deck', ...route },
     );
+    if (!track.closed && !shape && !collectSolid) {
+      // No lamp exists over an open gap, or on the start extension. Bound
+      // the projected pool of light by the actual posts on this deck.
+      // Mark only the takeoff and receiving edges of physical gaps.
+      const limits = new T.Float32BufferAttribute(
+        sheet.geometry.attributes.position.count * 4,
+        4,
+      );
+      const from = Math.max(0, Math.ceil((run.start - first) / pitch)),
+        to = Math.floor((run.end - first) / pitch);
+      const arrival = i === 0 ? run.start - 100 : run.start,
+        launch = i === track.jumps.length ? run.end + 100 : run.end;
+      for (let k = 0; k < limits.count; k++)
+        limits.setXYZW(k, from, to, arrival, launch);
+      sheet.geometry.setAttribute('postRange', limits);
+    }
     add(
       'Bridge steel soffit ' + i,
       sweepGeometry(
@@ -210,6 +202,7 @@ export function createNightweirRoad({
         ),
         concrete,
         { kind: 'rail', roadBoundary: true, ...route },
+        side,
       );
       // Precast carries its own physical substrate scale; asphalt retains its 2.05 m repeat.
       const uv = curb.geometry.attributes.uv,
@@ -230,18 +223,7 @@ export function createNightweirRoad({
         ),
         iron,
         { kind: 'structure', ...route },
-      );
-      add(
-        'Ivory shoulder line ' + i + ' ' + side,
-        sweepGeometry(
-          track,
-          [
-            [side * (half - 1.8), 0.025],
-            [side * (half - 1.45), 0.025],
-          ],
-          range,
-        ),
-        paint,
+        side,
       );
     }
     for (const s of [run.start, run.end]) {
@@ -254,10 +236,13 @@ export function createNightweirRoad({
           new T.Vector3(1, 1, 1),
         ),
       );
-      add('Finite bridge end ' + i + ' ' + s, g, iron, {
-        kind: 'structure',
-        ...route,
-      });
+      add(
+        'Finite bridge end ' + i + ' ' + s,
+        g,
+        iron,
+        { kind: 'structure', ...route },
+        s === run.start ? -1 : 1,
+      );
     }
   }
   const unit = new T.BoxGeometry(1, 1, 1),
@@ -306,7 +291,7 @@ export function createNightweirRoad({
           11.8,
         );
     }
-    if (Math.round(s / 12) % 7 === 0) {
+    if (s >= first && (s - first) % pitch === 0) {
       if (f.up.y > 0.75) {
         for (const side of [-1, 1]) {
           for (const dz of [-2, 2])
@@ -334,16 +319,11 @@ export function createNightweirRoad({
         }
       }
       for (const side of [-1, 1]) {
-        place(lists.posts, f, side * (half + 3.8), 4.1, 0, 0.6, 8.2, 0.7);
-        place(lists.hoods, f, side * (half + 3.8), 8.3, 0, 3.4, 0.9, 2.5);
-        place(lists.glass, f, side * (half + 3.8), 7.85, 0, 2.6, 0.14, 1.8);
-        fixtures.push(
-          framePoint(
-            f,
-            side * (half + (lantern ? 0.15 : 3.5)),
-            lantern ? 6.75 : 7.65,
-          ),
-        );
+        place(lists.posts, f, side * offset, 4.1, 0, 0.6, 8.2, 0.7);
+        place(lists.hoods, f, side * offset, height, 0, 3.4, 0.9, 2.5);
+        place(lists.glass, f, side * offset, height - 0.45, 0, 2.6, 0.14, 1.8);
+        // Aim the warm fill just inside the rail to light the apron.
+        fixtures.push(framePoint(f, side * (half + 0.15), height - 1.55));
       }
       place(lists.underframes, f, 0, -6.8, 0, track.width + 10, 2.6, 3.5);
     }
@@ -362,17 +342,7 @@ export function createNightweirRoad({
     const list = lists[id],
       // Drain gratings and thin channel water are below the parapet.
       // A bevel on every single bar costs more than the entire deck.
-      profile =
-        lantern &&
-        [
-          'grates',
-          'channelWater',
-          'catchFrames',
-          'markers',
-          'drainPipes',
-        ].includes(id)
-          ? unit
-          : formed,
+      profile = ['hoods', 'glass'].includes(id) ? formed : unit,
       mesh = new T.InstancedMesh(profile, material, list.length);
     mesh.name = 'Nightweir / ' + id;
     list.forEach((m, i) => mesh.setMatrixAt(i, m));
@@ -394,12 +364,12 @@ export function createNightweirRoad({
         }),
       );
   }
-  if (lantern && !shape && !collectSolid) {
-    const fittings = lantern({ iron, rust, lamp });
+  if (!shape && !collectSolid) {
+    const finishes = { steel: rust, paint: rust, fixture: lamp, dark: iron };
     const transform = new T.Matrix4();
-    for (const { kind, geometry, material } of fittings) {
+    for (const { kind, geometry } of createStormLantern()) {
+      const material = finishes[kind];
       geometries.add(geometry);
-      materials.add(material);
       const row = new T.InstancedMesh(geometry, material, lists.hoods.length);
       row.name = 'Nightweir / inspection lantern ' + kind;
       lists.hoods.forEach((matrix, i) =>
@@ -411,6 +381,7 @@ export function createNightweirRoad({
       group.add(row);
     }
   }
+  fadeSunShadowEdges(group, { boundPointLights: true });
   const lamps = Array.from({ length: 6 }, () => {
     const l = new T.PointLight('#ffe1b7', 0, 90, 2);
     group.add(l);
@@ -435,7 +406,7 @@ export function createNightweirRoad({
       lamps.forEach((l, i) => {
         const f = near[i];
         // Preserve the warmed shader's light count as fixtures enter/leave range.
-        l.intensity = f && f.d < 180 * 180 ? (lantern ? 108 : 300) : 0;
+        l.intensity = f && f.d < 180 * 180 ? 108 : 0;
         if (f) l.position.copy(f.p);
       });
     },

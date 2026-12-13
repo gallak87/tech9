@@ -1,3 +1,4 @@
+import { createWorksSolids } from './environment/works.js';
 import {
   createCollisionWorld,
   indexedTriangles,
@@ -36,6 +37,7 @@ export function createNightweirCollisionWorld({ track }) {
     },
   });
   road.dispose();
+  for (const t of createWorksSolids(track, targets)) triangles.push(t);
   for (const triangle of indexedTriangles(
     mineral.positions.flat(),
     mineral.indices,
@@ -67,8 +69,8 @@ export function createNightweirCollisionWorld({ track }) {
   });
   const world = createCollisionWorld({
     id: 'nightweir-sprint-solids',
-    version: 3,
-    geometryId: track.geometryVersion + ':blender-v3',
+    version: 4,
+    geometryId: track.geometryVersion + ':blender-v3-works-v1',
     triangles,
   });
   const owner = {

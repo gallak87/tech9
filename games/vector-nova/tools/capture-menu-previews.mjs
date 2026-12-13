@@ -111,6 +111,7 @@ try {
           };
           game.loadScenario('__calvingPreview');
         }
+        if (id === 'nightweir') game.loadScenario('spillway-leap-approach');
         if (game.getSnapshot().mode !== 'fly') game.fly();
         const start = track.sample(0);
         const center = start.position.clone().set(0, 0, 0);
@@ -197,16 +198,17 @@ try {
           target.set(0, track.spireHeight - 1450, 0);
         }
         if (id === 'nightweir') {
-          const station = track.curtains[2].s - 190;
-          const frame = track.sample(station);
+          // Look down between the overflow towers into the restored city.
+          const jump = track.jumps.find((j) => j.id === 'spillway-leap');
+          const frame = track.sample(jump.takeoff);
           camera.position
             .copy(frame.position)
-            .addScaledVector(frame.tangent, -35)
-            .addScaledVector(frame.up, 16);
-          target
-            .copy(track.sample(station + 130).position)
-            .addScaledVector(frame.up, 18);
-          camera.fov = 60;
+            .addScaledVector(frame.tangent, -74)
+            .addScaledVector(frame.right, -24);
+          camera.position.y += 35;
+          target.copy(track.sample(jump.landingStart).position);
+          target.y += 145;
+          camera.fov = 62;
           scene.getObjectByName(
             'Nightweir / the floodgates',
           ).userData.phaseOverride = 1;

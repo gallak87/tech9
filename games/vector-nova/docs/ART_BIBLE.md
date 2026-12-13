@@ -190,6 +190,8 @@ Wet municipal asphalt follows Halcyon’s physical scan discipline. Retain aggre
 
 Blackstart restores district lighting ahead of the driver and spools heavy hydroelectric rotors. Gate hoists and pressure machinery remain connected to actual infrastructure. Off-road spillways feed stepped basins with aerated flow and plunge foam; falling curtains no longer cross the racing line. Water motion remains subordinate to route visibility at both quality presets. The 13.58 km race has eight jumps, three rolls, sustained downhill reversals and a safe 650 m quay runout. The two 440 m hero gaps and the 300 m turbine gap need clear receivers and genuinely open airspace.
 
+Keep the distant ridges a muted storm blue. Leave the brightest amber for local lamps and their broken reflections on the lane. The launch edge carries amber blocks and the receiver carries ivory. Frame the first long drop with paired overflow piers, the turbine descent with red pressure risers and the last flight with lattice cranes. The final wave of light continues across the harbor as the road turns back.
+
 ## UI and feedback
 
 Track challenge groups use fine labelled dividers in dim green (Warm-up/Easy), pale yellow (Medium) and soft red (Hard), without enclosing boxes or fills. Track names stay on one line with no subtitle. Neutral outlined Circuit/Sprint badges sit in each card’s upper-right corner and appear larger in the preview image’s upper-right corner; the route outline remains separate. Groups never scroll independently.

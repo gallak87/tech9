@@ -6,6 +6,8 @@ export function createDevices(track) {
     id: j.id + '-vector',
     type: 'vector',
     signalScale: 0.45,
+    lowChevronSpacing: 8,
+    lowChevronWidth: 1.55,
     distance: j.takeoff - 105,
     lateral: 0,
     width: 26,

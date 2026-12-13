@@ -1,7 +1,9 @@
+import { createGorgeHorizon } from '@worldkit/environment/industrial';
 import * as T from 'three';
 import { assetURL } from '../../../assets/url.js';
 export async function createNightweirBackdrop({
   shape = false,
+  gorge = false,
   loadTexture = (u) => new T.TextureLoader().loadAsync(u),
 } = {}) {
   const texture = shape
@@ -15,23 +17,32 @@ export async function createNightweirBackdrop({
   const group = new T.Group();
   group.name = 'Nightweir / storm dusk above the harbor';
   group.userData.aoExclude = true;
+  const horizon = gorge && !shape ? createGorgeHorizon() : null;
   const material = new T.ShaderMaterial({
     name: 'Nightweir / distant sky radiance',
     side: T.BackSide,
     depthWrite: false,
     uniforms: {
       panorama: { value: texture },
-      valleyHaze: { value: new T.Color('#657682') },
+      range: { value: horizon },
+      valleyHaze: { value: new T.Color(gorge ? '#465f75' : '#657682') },
     },
     vertexShader:
       'varying vec3 ray; void main(){ray=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
-    fragmentShader: `varying vec3 ray;uniform sampler2D panorama;uniform vec3 valleyHaze;
+    defines: horizon ? { GORGE: 1 } : {},
+    fragmentShader: `uniform sampler2D range; varying vec3 ray;uniform sampler2D panorama;uniform vec3 valleyHaze;
       void main(){vec3 d=normalize(ray);float u=fract(atan(d.z,d.x)/6.2831853+.15);float v=asin(clamp(d.y,-1.,1.))/3.14159265+.5;
       vec3 color=texture2D(panorama,vec2(u*.96,v)).rgb;
       if(u<.042)color=mix(texture2D(panorama,vec2(.96+u*.96,v)).rgb,color,smoothstep(0.,.042,u));
       vec3 pole=vec3(.015,.025,.045);if(d.y<0.)pole=vec3(.025,.045,.065);
       color=mix(color,pole,smoothstep(.95,1.,abs(d.y)));
       color=mix(color,valleyHaze,(1.-smoothstep(-.24,.025,d.y))*.94);
+      #ifdef GORGE
+        // Distant ridges soften into the same haze as the real gorge walls.
+        vec4 ridge=texture2D(range,vec2(u,clamp(d.y+.55,0.,1.)));
+        color=mix(color*vec3(.51,.66,.86),ridge.rgb,ridge.a);
+        color=mix(color,valleyHaze,1.-smoothstep(-.32,-.05,d.y));
+      #endif
       gl_FragColor=vec4(color,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -40,21 +51,22 @@ export async function createNightweirBackdrop({
   const geometry = new T.SphereGeometry(20000, 48, 32),
     sky = new T.Mesh(geometry, material);
   sky.frustumCulled = false;
-  sky.renderOrder = -1000;
+  // Let the opaque city reject covered sky fragments.
+  group.renderOrder = 1;
   group.add(sky);
   let disposed = false;
   return {
     group,
-    ownedTextures: [texture],
+    ownedTextures: horizon ? [texture, horizon] : [texture],
     sunDirection: new T.Vector3(-0.65, 0.42, -0.6).normalize(),
-    sunColor: '#c9d8e1',
-    sunIntensity: 2.2,
-    ambientSky: '#a7c2d0',
-    ambientGround: '#52666d',
-    ambientIntensity: 1.04,
-    fillColor: '#85a5bb',
-    fillIntensity: 0.5,
-    environmentIntensity: 0.8,
+    sunColor: gorge ? '#e8edfa' : '#c9d8e1',
+    sunIntensity: gorge ? 2.46 : 2.2,
+    ambientSky: gorge ? '#a9cfff' : '#a7c2d0',
+    ambientGround: gorge ? '#596b80' : '#52666d',
+    ambientIntensity: gorge ? 1.52 : 1.04,
+    fillColor: gorge ? '#bbd7ee' : '#85a5bb',
+    fillIntensity: gorge ? 0.87 : 0.5,
+    environmentIntensity: gorge ? 0.96 : 0.8,
     far: 26000,
     update({ camera } = {}) {
       if (camera) group.position.copy(camera.position);
@@ -62,6 +74,7 @@ export async function createNightweirBackdrop({
     dispose() {
       if (disposed) return;
       disposed = true;
+      horizon?.dispose();
       texture.dispose();
       geometry.dispose();
       material.dispose();

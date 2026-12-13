@@ -5,6 +5,9 @@ export {
 
 export {
   createGeneratingBay,
+  createDischargePier,
+  createQuayDerrick,
+  createSurgeColumn,
   createIntakeHoist,
   createSluiceBridge,
 } from '../modules/industrial/src/hydro-works.js';
@@ -83,3 +86,4 @@ export { createStormLantern } from '../modules/industrial/src/works-machinery.js
 export { bindRainCauseway } from '../modules/industrial/src/rain-causeway.js';
 export { createTerracedWard } from '../modules/industrial/src/works-machinery.js';
 export { bindWardWindows } from '../modules/industrial/src/ward-windows.js';
+export { createGorgeHorizon } from '../modules/industrial/src/gorge-horizon.js';

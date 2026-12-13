@@ -453,3 +453,177 @@ export function createIntakeHoist() {
     }
   });
 }
+
+// The zero datum is the operating platform. Extend each pier into the bed,
+// independent of freeboard. Structural faces are kept separate from fittings.
+export function createDischargePier({ depth }) {
+  if (!Number.isFinite(depth) || depth <= 0)
+    throw new RangeError('Foundation depth must be positive and finite');
+  return fabricate(({ box, walk, shaft }) => {
+    box('concrete', [65, depth, 54], [0, -depth / 2, 0], 1.6);
+    for (const side of [-1, 1]) {
+      box(
+        'concrete',
+        [11, depth + 12, 68],
+        [side * 28, -depth / 2 + 5, 0],
+        1.25,
+      );
+      box('iron', [8, depth, 5], [side * 28, -depth / 2, -35]);
+      for (let y = -46; y > -depth + 6; y -= 86)
+        box('stone', [10, 4, 9], [side * 28, y, -37], 0.32);
+      box('pressure', [8, 23, 66], [side * 28, 16, 0], 1.1);
+      box('alloy', [9, 2, 68], [side * 28, 25, 0], 0.22);
+      shaft(
+        'oxide',
+        3.45,
+        depth + 23,
+        [side * 34, 11.4 - depth * 0.5, -16],
+        12,
+        true,
+      );
+    }
+    box('seal', [46, 13, 60], [0, 6, 0]);
+    box('stone', [49, 4, 20], [0, 0, -25], 0.32);
+    box('iron', [49, 2, 20], [0, 1, -26]);
+    box('pressure', [54, 12, 61], [0, 18, 0], 0.44);
+    box('workLight', [44, 0.8, 1], [0, 12.4, -30.65]);
+    walk(65, 16, -32, 16);
+    box('stone', [68, 2, 70], [0, 27, 0], 0.32);
+    box('iron', [67, 2, 48], [0, 33, 7]);
+    box('gallery', [64, 5, 46], [0, 30, 7]);
+    for (let x = -30; x <= 30; x += 6)
+      box('iron', [0.65, 6, 1.8], [x, 30, -16]);
+  });
+}
+
+export function createSurgeColumn({ depth, height = 128 }) {
+  if (!Number.isFinite(depth) || depth <= 0)
+    throw new RangeError('Foundation depth must be positive and finite');
+  if (!Number.isFinite(height) || height <= 0)
+    throw new RangeError('Column height must be positive and finite');
+  return fabricate(({ box, shaft }) => {
+    const cylinder = (kind, r, y, h) => shaft(kind, r, h, [0, y, 0], 32, true);
+    cylinder('concrete', 32, -depth * 0.5, depth + 2);
+    // The painted downpipes socket into a steel ring. Cast access
+    // courses continue below it to keep the long drops in scale.
+    cylinder('iron', 36, -39, 8);
+    cylinder('alloy', 35, -43, 1.6);
+    for (let y = -108; y > -depth + 25; y -= 125) {
+      cylinder('iron', 33, y, 5);
+      cylinder('pressure', 33.5, y + 3, 1.4);
+    }
+    cylinder('iron', 35, -4, 8);
+    cylinder('pressure', 28, height * 0.5, height);
+    for (const y of [6, height * 0.33, height * 0.66, height - 5]) {
+      cylinder('iron', 29.2, y, 4.2);
+      cylinder('alloy', 29.5, y + 1, 1);
+    }
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      const x = Math.sin(a) * 30,
+        z = Math.cos(a) * 30;
+      shaft('oxide', 3.9, height + 38, [x, (height - 38) * 0.5, z], 12, true);
+      for (const y of [height - 6, height * 0.33, 2, -36])
+        shaft('iron', 4.4, 3.8, [x, y, z], 12, true);
+    }
+    cylinder('iron', 36, height, 5);
+    cylinder('workLight', 35, height - 2.65, 0.75);
+    cylinder('stone', 32, height + 7, 10);
+    cylinder('iron', 32.5, height + 13, 3);
+    cylinder('gallery', 31.4, height + 18, 8);
+    cylinder('iron', 35, height + 23, 3);
+    cylinder('pressure', 26, height + 27, 6);
+    for (let i = 0; i < 24; i++) {
+      const a = (i * Math.PI) / 12;
+      box(
+        'alloy',
+        [1.2, 9, 1.2],
+        [Math.sin(a) * 31.4, height + 18, Math.cos(a) * 31.4],
+      );
+    }
+    for (const x of [-20, 13]) {
+      const h = x < 0 ? 26 : 14;
+      shaft('iron', 0.78, h, [x, height + 30 + h / 2, 0], 10, true);
+      shaft('signal', 1.05, 2.1, [x, height + 30 + h, 0], 10, true);
+    }
+  });
+}
+
+// Folding ship-to-shore derrick. Local +X points down the boom.
+export function createQuayDerrick({ depth }) {
+  if (!Number.isFinite(depth) || depth <= 0)
+    throw new RangeError('Foundation depth must be positive and finite');
+  return fabricate(({ add, box, shaft }) => {
+    const beam = (a, b, w, kind = 'oxide') => {
+      const p = new T.Vector3(...a),
+        q = new T.Vector3(...b);
+      const d = q.clone().sub(p);
+      const g = new T.BoxGeometry(w, d.length(), w);
+      g.applyQuaternion(
+        new T.Quaternion().setFromUnitVectors(
+          new T.Vector3(0, 1, 0),
+          d.normalize(),
+        ),
+      );
+      add(kind, g, p.lerp(q, 0.5).toArray());
+    };
+    box('concrete', [63, depth, 67], [0, -depth / 2, 0], 1.45);
+    box('iron', [67, 5, 71], [0, -2, 0], 0.3);
+    // Fender piles, edge lights and the straddle rails are independent
+    // of the slewing ring and stay anchored to the deep-water quay.
+    box('pressure', [64, 15, 68], [0, -15, 0]);
+    box('stone', [65, 2.7, 71], [0, -23, 0], 0.26);
+    for (const sign of [-1, 1]) {
+      box('alloy', [61, 0.55, 1.6], [0, 0.68, sign * 18]);
+      for (const x of [-28, -14, 0, 14, 28]) {
+        box('iron', [3.6, 18, 3], [x, -12, sign * 35]);
+        box('oxide', [3.8, 3.4, 3.1], [x, -8.5, sign * 35]);
+        box('workLight', [2.3, 0.61, 0.81], [x, -7, sign * 36.66]);
+      }
+      for (let y = -72; y > -depth + 15; y -= 81)
+        box('iron', [61, 3, 3], [0, y, sign * 33.75]);
+    }
+
+    for (const z of [-18, 18]) {
+      for (const side of [-1, 1]) {
+        const x = 21 * side;
+        box('iron', [13, 9, 12], [x, 4, z], 0.63);
+        beam([x, 6, z], [8 * side, 62, z * 0.55], 6);
+        beam([x, 8, z], [-8 * side, 59, z * 0.55], 2, 'iron');
+        box('workLight', [6, 1, 2], [x, 7, z - 6]);
+        box('iron', [5, depth, 6], [x, -depth / 2, Math.sign(z) * 33]);
+      }
+      beam([-19, 21, z * 0.88], [19, 21, z * 0.88], 3);
+    }
+    box('iron', [41, 7, 38], [0, 62, 0], 0.64);
+    shaft('alloy', 16, 6, [0, 68, 0], 24, true);
+    box('oxide', [81, 7, 21], [-13, 73, 0], 0.8);
+    box('iron', [30, 18, 23], [-39, 83, 0], 0.85);
+    box('stone', [28, 4, 24], [-40, 91, 0], 0.24);
+    box('gallery', [21, 7, 23], [12, 81, 0]);
+    box('iron', [25, 1.7, 25], [12, 85, 0], 0.24);
+    for (const z of [-7, 7]) {
+      beam([-22, 74, z], [-6, 129, z], 3.6);
+      beam([16, 76, z], [-6, 129, z], 3.6);
+      beam([-47, 87, z], [-6, 129, z], 1, 'iron');
+      beam([-6, 129, z], [74, 115, z], 0.85, 'iron');
+      beam([-6, 129, z], [119, 132, z], 0.91, 'iron');
+      const point = (i, h) => [20 + 11 * i, 74 + i * 5.5 + h, z];
+      for (const h of [0, 10]) beam(point(0, h), point(9, h), 2.35);
+      for (let i = 0; i < 9; i++) {
+        beam(point(i, 0), point(i, 10), 1.32);
+        beam(point(i, i % 2 ? 10 : 0), point(i + 1, i % 2 ? 0 : 10), 1.25);
+        beam(point(i, 0), [20 + 11 * i, 74 + i * 5.5, 0], 1.25, 'iron');
+      }
+      beam(point(9, 0), point(9, 10), 2);
+      beam(point(7, 0), [97, 70, z], 0.46, 'iron');
+    }
+    box('iron', [13, 4, 19], [97, 69, 0], 0.25);
+    box('oxide', [23, 3, 20], [97, 66, 0]);
+    for (const x of [-6, 119]) {
+      box('iron', [6, 4, 19], [x, 130, 0]);
+      box('signal', [2, 2, 2], [x, 133, 0]);
+      box('workLight', [3, 0.85, 1], [x, 130, -9.6]);
+    }
+  });
+}

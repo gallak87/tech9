@@ -1,3 +1,5 @@
+import { createDistrictWorks } from './works.js';
+import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import * as T from 'three';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { loadLevelModel } from '../../../assets/level-model.js';
@@ -64,7 +66,7 @@ export async function createNightweirEnvironment({
           m.name,
         )
       )
-        finishNightweirWindows(m, blackstart.uniforms);
+        finishNightweirWindows(m, blackstart.uniforms, { luminance: 3.9 });
       if (/return contact deposits/i.test(m.name)) {
         finishNightweirDeposits(m);
         o.castShadow = false;
@@ -168,6 +170,7 @@ export async function createNightweirEnvironment({
       ? { cellSize: 240, minTriangles: 30_000 }
       : null,
   });
+  fadeSunShadowEdges(root, { boundPointLights: true });
   // Transparent falling water must blend in linear HDR before tone mapping on
   // both presets. This borrowed pipeline marker keeps Low's AO/bloom disabled;
   // it adds no draw, target or shader of its own.
@@ -177,6 +180,9 @@ export async function createNightweirEnvironment({
   const detachComposition = view?.attachWorldPass?.(linearWater);
   group.add(root);
   view?.registerStaticShadowCasters?.(root);
+  const works = createDistrictWorks(track, blackstart.uniforms.wardFront);
+  group.add(works.group);
+  view?.registerStaticShadowCasters?.(works.group);
   const water = createNightweirWater(track);
   group.add(water.group, blackstart.group);
   const gateLamps = Array.from({ length: 3 }, () => {
@@ -219,6 +225,7 @@ export async function createNightweirEnvironment({
   return {
     group,
     setReflection(texture) {
+      works.setReflection(texture);
       water.setReflection(texture);
       blackstart.setReflection(texture);
       root.traverse((o) => {
@@ -350,6 +357,7 @@ export async function createNightweirEnvironment({
       disposed = true;
       detachComposition?.();
       linearWater.dispose();
+      works.dispose();
       water.dispose();
       blackstart.dispose();
       maps.dispose();

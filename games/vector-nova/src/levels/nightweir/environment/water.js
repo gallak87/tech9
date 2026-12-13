@@ -1,3 +1,4 @@
+import { dischargeSources } from './works.js';
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -69,11 +70,11 @@ export function createNightweirWater(track) {
     indices = [];
   const foamCenters = [],
     impactFrames = [];
-  for (const source of kit.falls) {
+  for (const source of [...kit.falls, ...dischargeSources(track)]) {
     const fall = {
       ...source,
       height:
-        source.kind === 'crossing'
+        source.kind === 'crossing' || source.kind === 'spill'
           ? source.top[1] - bed(source.top[2]) - 4
           : source.height,
     };

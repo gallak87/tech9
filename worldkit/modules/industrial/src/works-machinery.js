@@ -679,7 +679,7 @@ export function createStormLantern() {
 
 // A terraced strip of housing above a service cut, downhill towards -Z.
 // The deep plinth beds into the ridge instead of resting on four corners.
-export function createTerracedWard(variant = 0) {
+export function createTerracedWard(variant = 0, { serviceWalk = false } = {}) {
   return fabricate(({ box }) => {
     const count = 3 + (variant % 2);
     const high = variant % 3 === 0;
@@ -688,6 +688,17 @@ export function createTerracedWard(variant = 0) {
     for (let x = -68; x <= 68; x += 34) {
       box('wall', [5, 175, 11], [x, -87, -41]);
       box('pipe', [3.2, 152, 3.6], [x, -78, -47]);
+    }
+    if (serviceWalk) {
+      // The inspection floor crosses the buttress heads and returns along
+      // one flank. Leave the weight of the foundation visible underneath.
+      const y = -14 - (variant % 3) * 9;
+      box('iron', [156, 3.2, 15], [0, y, -43]);
+      box('wall', [156, 3.5, 16], [0, y + 6, -42]);
+      box('gallery', [153, 4.7, 8], [0, y + 3, -44]);
+      for (let x = -68; x <= 68; x += 34)
+        box('iron', [5.8, 8.5, 5], [x, y + 3, -48]);
+      box('wall', [10, 4, 81], [76, y + 0.5, -7]);
     }
     const pitch = 148 / count;
     for (let i = 0; i < count; i++) {

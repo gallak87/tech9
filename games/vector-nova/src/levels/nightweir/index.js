@@ -28,11 +28,13 @@ export default function createLevel({ shape = false } = {}) {
     renderer: {
       world: 'nightweir',
       background: '#243a4a',
-      fog: { color: '#657682', density: 0.00038 },
-      bloomStrength: 0.07,
+      fog: { color: '#465f75', density: 0.00077 },
+      sunShadowSize: 2048,
+      sunShadowExtent: 250,
+      bloomStrength: 0.16,
       bloomThreshold: 1.15,
       reflectionFar: 22000,
-      fillHeight: 70,
+      fillHeight: 110,
       catapultBlurScale: 0.12,
       // The retained city already carries contact/sky visibility shading.
       // Avoid drawing its complete districts again for screen-space normals.
@@ -58,7 +60,8 @@ export default function createLevel({ shape = false } = {}) {
     createRoad: (c) =>
       createNightweirRoad({ ...c, shape, renderer: c.view?.renderer }),
     createEnvironment: (c) => createNightweirEnvironment({ ...c, shape }),
-    createBackdrop: (c) => createNightweirBackdrop({ ...c, shape }),
+    createBackdrop: (c) =>
+      createNightweirBackdrop({ ...c, shape, gorge: true }),
     createCollisionWorld: createNightweirCollisionWorld,
     async createDynamics({ collisionWorld }) {
       const { createRapierWorld } =

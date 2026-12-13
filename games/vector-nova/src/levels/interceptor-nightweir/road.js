@@ -1,8 +1,3 @@
-import {
-  bindRainCauseway,
-  createStormLantern,
-} from '@worldkit/environment/industrial';
-import { fadeSunShadowEdges } from '../../renderer/sun-shadow-edge.js';
 import * as T from 'three';
 import { createNightweirRoad } from '../nightweir/track/road.js';
 import {
@@ -47,28 +42,6 @@ export function createLockdownRoad({ track, collectSolid, ...context }) {
   const road = createNightweirRoad({
     ...context,
     track,
-    finishAsphalt(deck) {
-      deck.normalScale.set(0.58, 0.58);
-      bindRainCauseway(deck, {
-        width: track.width,
-        lanes: 3,
-        first: 78,
-        pitch: 84,
-        height: 8.3,
-        offset: track.width / 2 + 3.8,
-      });
-    },
-    lantern({ iron, rust, lamp }) {
-      lamp.color.set('#e9b474');
-      lamp.emissive.set('#ffac4c');
-      lamp.emissiveIntensity = 3.9;
-      rust.color.set('#853824');
-      const finishes = { steel: rust, paint: rust, fixture: lamp, dark: iron };
-      return createStormLantern().map((part) => ({
-        ...part,
-        material: finishes[part.kind],
-      }));
-    },
     collectSolid: collectSolid
       ? (solid) => {
           closeRoadStart(track, solid.geometry);
@@ -85,7 +58,6 @@ export function createLockdownRoad({ track, collectSolid, ...context }) {
       dark.roughness = 0.76;
     }
   };
-  fadeSunShadowEdges(road.group);
   return road;
 }
 export function createLockdownCollision({ track }) {

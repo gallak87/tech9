@@ -266,9 +266,9 @@ export function createLockdownWater(layout, view) {
   for (const [index, z] of layout.splits.entries()) {
     const top = [46, 77][index],
       bottom = [19, 46][index],
-      width = 185,
+      width = 211,
       height = top - bottom;
-    const g = new T.PlaneGeometry(width, height, 24, 8),
+    const g = new T.PlaneGeometry(width, height, 60, 14),
       p = g.attributes.position;
     const attrs = {
       sourcePhase: [],
@@ -282,6 +282,8 @@ export function createLockdownWater(layout, view) {
       const x = p.getX(i),
         y = p.getY(i);
       g.attributes.uv.setXY(i, x + width / 2, height / 2 - y);
+      // A shallow lip turns into a falling sheet clear of the solid wall.
+      p.setZ(i, -10 * Math.sqrt(Math.max(0, 0.5 - y / height)));
       attrs.sourcePhase.push(index + 0.7);
       attrs.crossed.push(0);
       attrs.releaseAt.push(0);
@@ -295,8 +297,16 @@ export function createLockdownWater(layout, view) {
         new T.Float32BufferAttribute(values, name === 'flowRight' ? 3 : 1),
       );
     geometries.add(g);
-    const mesh = new T.Mesh(g, falling);
+    g.computeVertexNormals();
+    const mesh = new T.Mesh(g, pressureFall);
     mesh.position.set(layout.riverX(z), (top + bottom) / 2, z - 0.6);
+    const spray = new T.PlaneGeometry(width + 12, 41);
+    spray.rotateX(-Math.PI / 2);
+    geometries.add(spray);
+    const apron = new T.Mesh(spray, foam);
+    apron.name = 'Lockdown / tailwater aeration ' + index;
+    apron.position.set(layout.riverX(z), bottom + 0.24, z - 25);
+    group.add(apron);
     mesh.name = `Lockdown / working weir fall ${index}`;
     group.add(mesh);
   }

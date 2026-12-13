@@ -659,3 +659,52 @@ export function createWorksBusway({ span }) {
     }
   });
 }
+
+// A shielded inspection lantern. Origin at the middle of the existing
+// post cap. The rain lip projects over the lens on both approaches.
+export function createStormLantern() {
+  return fabricate(({ box, beam }) => {
+    box('steel', [1.23, 1.43, 1.36], [0, -7.48, 0]);
+    box('paint', [1.02, 3.02, 1.03], [0, -5.35, 0]);
+    box('steel', [0.96, 1.35, 1.05], [0, -1.02, 0]);
+    box('dark', [3.95, 0.24, 3.18], [0, 0.43, 0]);
+    for (const sign of [-1, 1]) {
+      beam('paint', [0, -2.35, 0], [sign * 1.44, -0.47, 0], 0.29, 0.57);
+      box('fixture', [2.65, 0.54, 0.18], [0, -0.065, sign * 1.275]);
+      box('fixture', [0.115, 0.46, 1.89], [sign * 1.715, -0.085, 0]);
+      box('steel', [0.24, 0.91, 2.85], [sign * 1.46, -0.06, 0]);
+    }
+  });
+}
+
+// A terraced strip of housing above a service cut, downhill towards -Z.
+// The deep plinth beds into the ridge instead of resting on four corners.
+export function createTerracedWard(variant = 0) {
+  return fabricate(({ box }) => {
+    const count = 3 + (variant % 2);
+    const high = variant % 3 === 0;
+    box('wall', [154, 201, 76], [0, -100.5, 0]);
+    box('iron', [155, 3, 78], [0, -1, 0]);
+    for (let x = -68; x <= 68; x += 34) {
+      box('wall', [5, 175, 11], [x, -87, -41]);
+      box('pipe', [3.2, 152, 3.6], [x, -78, -47]);
+    }
+    const pitch = 148 / count;
+    for (let i = 0; i < count; i++) {
+      const x = (i - (count - 1) / 2) * pitch;
+      const h =
+        30 + ((variant * 13 + i * 5) % 9) * 9 + (high && i === 1 ? 62 : 0);
+      const front = -29 + ((variant + i) % 4) * 7;
+      const depth = 34 - front;
+      box('gallery', [pitch - 2, h, depth], [x, h / 2, 34 - depth * 0.5]);
+      box('roof', [pitch + 1, 2.8, depth + 3], [x, h + 0.65, 34 - depth * 0.5]);
+      for (let y = 12; y < h - 6; y += 20) {
+        box('wall', [pitch, 2.1, 7], [x, y, front - 2.5]);
+        if ((i + variant) % 3 === 0)
+          box('strip', [pitch * 0.53, 0.78, 1], [x, y - 1.45, front - 3]);
+      }
+      box('iron', [pitch * 0.48, 5, 16], [x, h + 3.5, 14]);
+      if (h > 80) box('gallery', [pitch * 0.64, 16, 31], [x, h + 10, 3]);
+    }
+  });
+}

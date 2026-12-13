@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import { createBulwarkTarget } from '../ships/bulwark-target.js';
 import { createBulwarkEffects } from './interceptor-bulwark-effects.js';
 import { createInterceptorEvent } from './interceptor.js';
 import { aimBulwarkSlab } from './interceptor-aim.js';
@@ -187,6 +188,53 @@ const transforms = (root) => {
   );
   return result;
 };
+
+test('Bulwark pressure ports sit on the real shield and both wake coils leave their drive throats clear', () => {
+  const ship = createBulwarkTarget({ quality: 'low' });
+  const boss = ship.group;
+  const effects = createBulwarkEffects({ scene: new T.Scene(), boss, track });
+  try {
+    const body = boss.getObjectByName('Bulwark / authored chassis');
+    const mount = boss.getObjectByName('Bulwark / breakwater hardware');
+    const ports = mount.children.filter(
+      (o) => o.name === 'Bulwark / shield-mounted pressure port',
+    );
+    boss.updateWorldMatrix(true, true);
+    for (const side of [-1, 1]) {
+      const port = ports.find((o) => Math.sign(o.position.x) === side);
+      const socket = new T.Box3().setFromObject(port);
+      const ray = new T.Raycaster(
+        new T.Vector3(4.7 * side, 2.25, 8.8),
+        new T.Vector3(0, 0, -1),
+      );
+      const seat = ray.intersectObject(body)[0].point;
+      assert.ok(
+        socket.containsPoint(seat),
+        'the firing socket must overlap its modeled shoulder, not hover in front of it',
+      );
+      const anchor = boss.getObjectByName(side < 0 ? 'Exhaust_L' : 'Exhaust_R');
+      const origin = anchor.position.clone();
+      origin.z -= 1;
+      ray.set(origin, new T.Vector3(0, 0, 1));
+      const hardware = mount.children.filter((o) =>
+        /wake emitter$/.test(o.name),
+      );
+      assert.ok(
+        !ray
+          .intersectObjects(hardware)
+          .some((hit) => !hit.object.material.transparent),
+      );
+      ray.ray.origin.y += 1.08;
+      assert.equal(
+        ray.intersectObjects(hardware)[0].object.name,
+        'Bulwark / breakwater charge slats',
+      );
+    }
+  } finally {
+    effects.dispose();
+    ship.dispose();
+  }
+});
 
 test('Bulwark hardware follows the one actual active shoulder and paused empty states own no borrowed state', () => {
   const h = fixture();

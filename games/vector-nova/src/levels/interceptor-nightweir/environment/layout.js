@@ -160,10 +160,17 @@ export function createLockdownLayout(track) {
     const grain =
       Math.sin(x * 0.009 + Math.sin(z * 0.006)) * 15 +
       Math.sin(z * 0.011 - x * 0.003) * 9;
+    // The water quarter ends in stepped cuts. Above them, fold the
+    // retaining benches into an irregular, higher gorge rim. Blend out
+    // the nearest road elevation to avoid cliffs at the cell boundaries.
+    const outer = T.MathUtils.smoothstep(road.distance, 265, 670);
+    const ridge =
+      Math.sin(x * 0.011 + z * 0.008) +
+      0.47 * Math.sin(z * 0.047 - x * 0.023) +
+      0.28 * Math.sin(x * 0.063 + z * 0.082);
     const rim =
-      T.MathUtils.smoothstep(road.distance, 230, 700) *
-      (95 + 55 * Math.sin(z * 0.003) ** 2);
-    let land = road.frame.position.y - 20 + grain + rim;
+      244 + ridge * 34 + Math.abs(Math.sin(x * 0.007 - z * 0.009)) * 91;
+    let land = T.MathUtils.lerp(road.frame.position.y - 20 + grain, rim, outer);
     const right = new T.Vector3(
         road.frame.right.x,
         0,

@@ -121,7 +121,10 @@ export function createBulwarkTarget(settings = {}) {
     parent = body,
   ) =>
     add(
-      createBeveledBossPart(boxPoints(...size), { radius }),
+      createBeveledBossPart(boxPoints(...size), {
+        radius,
+        segments: radius < 0.05 ? 2 : 3,
+      }),
       material,
       name,
       position,
@@ -132,7 +135,11 @@ export function createBulwarkTarget(settings = {}) {
     return mesh;
   };
   const repeatedBlocks = (size, transforms, material, name, radius = 0.025) => {
-    const geometry = createBeveledBossPart(boxPoints(...size), { radius });
+    // The small repeated vanes never need the full shield edge profile.
+    const geometry = createBeveledBossPart(boxPoints(...size), {
+      radius,
+      segments: 2,
+    });
     geometries.add(geometry);
     const mesh = new T.InstancedMesh(geometry, material, transforms.length),
       transform = new T.Object3D();
@@ -787,6 +794,8 @@ export function createBulwarkTarget(settings = {}) {
         : t <= 2 / 3
           ? T.MathUtils.lerp(3.66, 2.48, (t - 5 / 12) * 4)
           : T.MathUtils.lerp(2.48, 1.51, (t - 2 / 3) * 3);
+  const shieldPress = (a) =>
+    1 - T.MathUtils.smoothstep(Math.abs(a), 0.61, 0.82);
   function shieldHood(u0, u1, tStart = 0) {
     return formedSolid(
       (a, b, c) => {
@@ -800,8 +809,7 @@ export function createBulwarkTarget(settings = {}) {
         const x = (5.4 + 0.45 * t) * u;
         const front = 9.92 - 3.67 * u * u,
           rear = 3.8 + 0.08 * u * u;
-        const pressedWidth =
-          1 - T.MathUtils.smoothstep(Math.abs(a), 0.61, 0.82);
+        const pressedWidth = shieldPress(a);
         const pressedLength =
           T.MathUtils.smoothstep(t, 0.5, 0.58) *
           (1 - T.MathUtils.smoothstep(t, 0.86, 0.94));
@@ -947,8 +955,11 @@ export function createBulwarkTarget(settings = {}) {
         (a, b, c) => {
           const t = T.MathUtils.lerp(t0, t1, 0.5 + c * 0.5);
           const x = u + width * a;
+          const field =
+            Math.abs(x) < 0.37 ? x / 0.37 : (Math.abs(x) - 0.6875) / 0.2975;
           const seat =
             0.23 *
+            shieldPress(field) *
             T.MathUtils.smoothstep(t, 0.5, 0.58) *
             (1 - T.MathUtils.smoothstep(t, 0.86, 0.94));
           const top = shieldCrownHeight(t) + 0.14 - seat + height;
@@ -967,37 +978,75 @@ export function createBulwarkTarget(settings = {}) {
   }
   for (const side of [-1, 1]) {
     shieldInsert(
-      side * 0.684,
-      0.172,
-      0.56,
+      side * 0.594,
+      0.137,
+      0.546,
       0.883,
-      0.041,
+      0.056,
       carbon,
       'flank pressure shoe',
     );
     for (let i = 0; i < 5; i++) {
       const t = 0.59 + i * 0.055;
       shieldInsert(
-        side * 0.684,
-        0.155,
+        side * 0.594,
+        0.108,
         t,
         t + 0.033,
-        0.108,
+        0.119,
         cuff,
         'armored cheek louvre',
       );
     }
-    for (const u of [0.197, 0.858]) {
-      shieldInsert(
-        side * u,
-        0.019,
-        0.535,
-        0.897,
-        0.099,
-        brass,
-        'shield runner',
+    // The two shot origins are ahead of the swept cheeks. Carry each
+    // pressure port back through its louvres and into the lower shield.
+    const casing = (material, name, stations) => {
+      const points = stations.flatMap(([z, x, radius, bottom, top, bevel]) =>
+        [
+          [-radius + bevel, bottom],
+          [radius - bevel, bottom],
+          [radius, bottom + bevel],
+          [radius, top - bevel],
+          [radius - bevel, top],
+          [-radius + bevel, top],
+          [-radius, top - bevel],
+          [-radius, bottom + bevel],
+        ].flatMap(([dx, y]) => [side * (x + dx), y, z]),
       );
-    }
+      add(
+        createBeveledBossPart(points, { radius: 0.044, segments: 2 }),
+        material,
+        name,
+      );
+    };
+    casing(carbon, 'pressure port reaction frame', [
+      [5.68, 4.69, 0.86, 0.92, 3.47, 0.29],
+      [7.47, 4.72, 0.84, 1.21, 2.96, 0.24],
+      [8.62, 4.7, 0.68, 1.79, 2.69, 0.17],
+    ]);
+    casing(porcelain, 'lower shoe bonded to the shield foundation', [
+      [6.2, 4.74, 0.78, 0.78, 1.89, 0.2],
+      [7.48, 4.74, 0.84, 1.06, 1.93, 0.2],
+      [8.47, 4.7, 0.72, 1.68, 1.93, 0.075],
+    ]);
+    casing(ochre, 'armored upper port deflector', [
+      [5.47, 4.68, 0.82, 2.74, 3.62, 0.2],
+      [6.48, 4.74, 0.85, 2.64, 3.51, 0.24],
+      [8.48, 4.7, 0.75, 2.55, 2.81, 0.085],
+    ]);
+    casing(brass, 'recessed pressure port ferrule', [
+      [8.56, 4.7, 0.636, 1.86, 2.64, 0.131],
+      [8.745, 4.7, 0.589, 1.925, 2.575, 0.13],
+    ]);
+    shieldInsert(
+      side * 0.197,
+      0.019,
+      0.535,
+      0.897,
+      0.099,
+      brass,
+      'shield runner',
+    );
   }
   shieldInsert(0, 0.17, 0.574, 0.861, 0.067, chamber, 'shield crest backing');
   shieldInsert(0, 0.147, 0.589, 0.844, 0.108, service, 'keyed shield crest');
@@ -1642,9 +1691,9 @@ export function createBulwarkTarget(settings = {}) {
     shape.holes.push(hole);
     const cowl = new T.ExtrudeGeometry(shape, {
       depth: 1.65,
-      steps: 5,
+      steps: 4,
       bevelEnabled: true,
-      bevelSegments: 4,
+      bevelSegments: 3,
       bevelSize: 0.045,
       bevelThickness: 0.045,
       curveSegments: 24,
@@ -1821,7 +1870,7 @@ export function createBulwarkTarget(settings = {}) {
           radius,
           0.018,
           6,
-          settings.quality === 'low' ? 48 : 64,
+          settings.quality === 'low' ? 28 : 40,
         ),
         brass,
         `${side} seated chamber cooling band`,
@@ -1877,14 +1926,94 @@ export function createBulwarkTarget(settings = {}) {
       'stern recessed cooling intake',
       0.04,
     );
+    // Each heat sink is captured between an armored sill and a split
+    // yoke. The inclined vanes span the full width of the dark inlet.
     repeatedBlocks(
-      [0.12, 0.88, 0.23],
-      Array.from({ length: 6 }, (_, vane) => [
-        [side * (1.26 + vane * 0.26), 1.05, -9.66],
-        [0, side * 0.22, 0],
+      [1.74, 0.086, 0.274],
+      Array.from({ length: 5 }, (_, vane) => [
+        [side * (1.887 + vane * 0.038), 0.589 + vane * 0.204, -9.661],
+        [0.31, 0, 0],
       ]),
-      brass,
+      cuff,
       'stern folded cooling stators',
+    );
+    const frame = (material, name, front, back, outline) =>
+      add(
+        createBeveledBossPart(
+          [front, back].flatMap((z) =>
+            outline.flatMap(([x, y]) => [side * x, y, z]),
+          ),
+          { radius: 0.038, segments: 2 },
+        ),
+        material,
+        name,
+      );
+    frame(ochre, 'swept outer pressure yoke', -9.91, -9.25, [
+      [2.38, 0.34],
+      [2.838, 0.205],
+      [3.14, 0.594],
+      [3.12, 1.72],
+      [2.792, 2.05],
+      [2.604, 1.69],
+    ]);
+    frame(porcelain, 'stern porcelain pressure sill', -9.885, -9.38, [
+      [0.764, 0.286],
+      [0.962, 0.19],
+      [2.715, 0.099],
+      [2.948, 0.279],
+      [2.639, 0.463],
+      [1.05, 0.486],
+    ]);
+    frame(brass, 'upper thermal lock bar', -9.881, -9.536, [
+      [0.67, 1.649],
+      [1.16, 1.478],
+      [2.662, 1.478],
+      [2.84, 1.648],
+      [2.705, 1.767],
+      [0.876, 1.816],
+    ]);
+    frame(alloy, 'center drive diagonal key', -9.924, -9.617, [
+      [0.761, 0.324],
+      [0.967, 0.302],
+      [1.23, 1.628],
+      [0.946, 1.714],
+    ]);
+    // The outer drives carry a narrow ceramic cheek in line with the
+    // sponsons. A bronze clamp bridges the cuff joint on each side.
+    frame(service, 'cooler cheek return', -9.912, -9.173, [
+      [5.299, 0.241],
+      [5.579, 0.341],
+      [5.679, 1.874],
+      [5.338, 2.18],
+      [5.192, 1.889],
+    ]);
+    block(
+      [0.29, 0.72, 0.098],
+      [side * 5.466, 1.102, -9.917],
+      cuff,
+      'cheek clamp seat',
+      0.024,
+    );
+    block(
+      [0.143, 0.46, 0.105],
+      [side * 5.472, 1.102, -9.943],
+      brass,
+      'cheek clamp tang',
+      0.024,
+    );
+    block(
+      [0.19, 0.88, 0.352],
+      [side * 5.674, 1.036, -9.494],
+      brass,
+      'outer cuff clamp',
+      0.042,
+    );
+    block(
+      [0.178, 0.635, 0.374],
+      [side * 2.823, 1.186, -9.803],
+      brass,
+      'inner cuff clamp',
+      0.036,
     );
   }
   for (const [x, y, side] of [
@@ -1970,7 +2099,7 @@ export function createBulwarkTarget(settings = {}) {
     source: 'source-authored-bulwark-v2',
     hullSha256: BULWARK_HULL.hullSha256,
     blockout: false,
-    artStage: 'finished-pressed-shield-and-bonded-glazing-r10',
+    artStage: 'formed-pressure-shoes-and-breakwater-assembly-r11',
     concept: 'docs/art/bosses/bulwark-concept-v1.png',
     batching: { sourceMeshes, renderMeshes },
   };

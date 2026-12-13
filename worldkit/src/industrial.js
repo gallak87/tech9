@@ -4,6 +4,12 @@ export {
 } from '../modules/industrial/src/index.js';
 
 export {
+  createGeneratingBay,
+  createIntakeHoist,
+  createSluiceBridge,
+} from '../modules/industrial/src/hydro-works.js';
+
+export {
   createIndustrialFinish,
   industrialSteelURL,
 } from '../modules/industrial/src/finish.js';
@@ -72,3 +78,7 @@ export {
   bindThermalDeck,
   createRadiatorFeather,
 } from '../modules/industrial/src/thermal-deck.js';
+export { createStormLantern } from '../modules/industrial/src/works-machinery.js';
+export { bindRainCauseway } from '../modules/industrial/src/rain-causeway.js';
+export { createTerracedWard } from '../modules/industrial/src/works-machinery.js';
+export { bindWardWindows } from '../modules/industrial/src/ward-windows.js';

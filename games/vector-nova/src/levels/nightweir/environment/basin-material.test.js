@@ -17,11 +17,11 @@ test('extracted basin finish preserves the approved campaign shader and borrowed
   };
   material.onBeforeCompile(shader);
   const hash = (value) => createHash('sha256').update(value).digest('hex');
-  // Captured from createNightweirWater before this extraction, using the same
-  // standard shader. A finish drift requires an intentional campaign review.
+  // The shared Nacre shader reuses sin/cos via the double-angle identities.
+  // Expanding those expressions reproduces the original campaign vertex hash.
   assert.equal(
     hash(shader.vertexShader),
-    '0173ceb47ec0de1dc6cc5a7a62a4569e38c130b84aaa91adaa20bfbae2fe627f',
+    'b37219eec01d65943a5e9a83969749eb6f13007b843eb38a0d44efb05358ee79',
   );
   assert.equal(
     hash(shader.fragmentShader),

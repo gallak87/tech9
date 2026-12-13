@@ -12,6 +12,8 @@ const browser = await chromium.launch({
   args: ['--mute-audio'],
 });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+// Hold this deterministic mission on its starting build during dev-server edits.
+await page.routeWebSocket('**/*', () => {});
 await seedInterceptorCareer(page, 'interceptor-nightweir');
 const faults = [];
 page.on('pageerror', (error) => faults.push(error.message));
@@ -129,9 +131,13 @@ await page.route('**/src/core/game.js*', async (route) => {
     },
     presentBulwark(frames = 1) {
       cancelAnimationFrame(raf);
+      const startingMode = mode;
       for (let i = 0; i < Math.min(30, frames); i++) {
         render((last || performance.now()) + 50);
         cancelAnimationFrame(raf);
+        // Stop exactly at the end of the reward toast. A 30-frame batch
+        // can otherwise advance through all three pressure pulses.
+        if (mode !== startingMode) break;
       }
       return this.readBulwark();
     },
@@ -546,8 +552,9 @@ try {
     ),
     'the actual Bulwark disable finish cue is queued',
   );
-  assert.equal((await read()).cameraView?.enabled, true);
-  const rundown = await present(5);
+  // The first results frame starts the pulse clock. Sample 0.30 s later.
+  const rundown = await present(7);
+  assert.equal(rundown.cameraView?.enabled, true);
   assert.equal(
     rundown.boss.fans.length,
     3,

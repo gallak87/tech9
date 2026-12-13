@@ -21,6 +21,8 @@ export function createNightweirRoad({
   shape = false,
   renderer = null,
   collectSolid = null,
+  finishAsphalt,
+  lantern,
 }) {
   const group = new T.Group();
   group.name = 'Nightweir / wet municipal causeway';
@@ -46,7 +48,8 @@ export function createNightweirRoad({
       color: '#455057',
       roughness: 0.75,
     });
-  if (asphalt) {
+  if (asphalt && finishAsphalt) finishAsphalt(deck);
+  else if (asphalt) {
     deck.color.set('#d7e1e5');
     deck.normalScale.set(1.6, 1.6);
     // Rain-darkened mineral aggregate stays readable under the low storm sun.
@@ -334,7 +337,13 @@ export function createNightweirRoad({
         place(lists.posts, f, side * (half + 3.8), 4.1, 0, 0.6, 8.2, 0.7);
         place(lists.hoods, f, side * (half + 3.8), 8.3, 0, 3.4, 0.9, 2.5);
         place(lists.glass, f, side * (half + 3.8), 7.85, 0, 2.6, 0.14, 1.8);
-        fixtures.push(framePoint(f, side * (half + 3.5), 7.65));
+        fixtures.push(
+          framePoint(
+            f,
+            side * (half + (lantern ? 0.15 : 3.5)),
+            lantern ? 6.75 : 7.65,
+          ),
+        );
       }
       place(lists.underframes, f, 0, -6.8, 0, track.width + 10, 2.6, 3.5);
     }
@@ -351,7 +360,20 @@ export function createNightweirRoad({
     ['drainPipes', rust],
   ]) {
     const list = lists[id],
-      mesh = new T.InstancedMesh(formed, material, list.length);
+      // Drain gratings and thin channel water are below the parapet.
+      // A bevel on every single bar costs more than the entire deck.
+      profile =
+        lantern &&
+        [
+          'grates',
+          'channelWater',
+          'catchFrames',
+          'markers',
+          'drainPipes',
+        ].includes(id)
+          ? unit
+          : formed,
+      mesh = new T.InstancedMesh(profile, material, list.length);
     mesh.name = 'Nightweir / ' + id;
     list.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.castShadow = id !== 'glass';
@@ -371,6 +393,23 @@ export function createNightweirRoad({
           kind: 'structure',
         }),
       );
+  }
+  if (lantern && !shape && !collectSolid) {
+    const fittings = lantern({ iron, rust, lamp });
+    const transform = new T.Matrix4();
+    for (const { kind, geometry, material } of fittings) {
+      geometries.add(geometry);
+      materials.add(material);
+      const row = new T.InstancedMesh(geometry, material, lists.hoods.length);
+      row.name = 'Nightweir / inspection lantern ' + kind;
+      lists.hoods.forEach((matrix, i) =>
+        row.setMatrixAt(
+          i,
+          transform.extractRotation(matrix).copyPosition(matrix),
+        ),
+      );
+      group.add(row);
+    }
   }
   const lamps = Array.from({ length: 6 }, () => {
     const l = new T.PointLight('#ffe1b7', 0, 90, 2);
@@ -396,7 +435,7 @@ export function createNightweirRoad({
       lamps.forEach((l, i) => {
         const f = near[i];
         // Preserve the warmed shader's light count as fixtures enter/leave range.
-        l.intensity = f && f.d < 180 * 180 ? 300 : 0;
+        l.intensity = f && f.d < 180 * 180 ? (lantern ? 108 : 300) : 0;
         if (f) l.position.copy(f.p);
       });
     },

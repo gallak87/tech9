@@ -38,3 +38,9 @@ The public industrial entry also supports a fleet crossing a graded salt plain. 
 - `createSolarLookout({ mastHeight })` supplies six caller-owned geometry batches. Set the fan hinge at the origin, with the shoe at −mastHeight on Y, leaves opening towards +X and a receiver facing −Z. Supply shell, graphite, copper, alloy, window and amber finishes.
 - `createRadiatorFeather(curveSegments)` returns one copper panel with the hinge at the origin and local +X outboard.
 - `bindThermalDeck(material, { halfWidth, pitch })` adds ceramic wear, vent recesses and light pools to an existing mapped tile material. Use `roadCoord` in metres along and across the deck, with lights starting 10 m along the run. The caller owns the material and maps.
+
+## Hydroelectric works
+
+- `createSluiceBridge({ lift })`, `createGeneratingBay({ rotor })` and `createIntakeHoist()` return metre-scale parts grouped by finish. Inspection faces look toward −Z. Supply the rotor separately at the bay’s spindle.
+- `createTerracedWard(variant)` beds into a slope facing −Z. Use metre UVs with `bindWardWindows(material)` for the gallery finish.
+- `createStormLantern()` fits over a post cap. `bindRainCauseway(material, { width, lanes, first, pitch, height, offset })` uses the corresponding light positions to shade a wet road. The `roadCoord` attribute measures distance along the road and signed lateral position in metres. The caller owns all geometry and finishes.

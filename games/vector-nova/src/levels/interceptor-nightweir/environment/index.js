@@ -1,4 +1,12 @@
+import { basinTerraces } from './terraces.js';
 import * as T from 'three';
+import {
+  createTerracedWard,
+  bindWardWindows,
+  createGeneratingBay,
+  createIntakeHoist,
+  createSluiceBridge,
+} from '@worldkit/environment/industrial';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { assetURL } from '../../../assets/url.js';
@@ -146,14 +154,14 @@ export async function createLockdownEnvironment({
       metalness: 0.01,
     });
     const oxide = mat('oxide hydraulic machinery', {
-      color: '#725546',
+      color: '#973325',
       roughness: 0.55,
       metalness: 0.4,
     });
-    const rock = mat('wet gorge bedrock', { color: '#7b8888', roughness: 0.9 });
+    const rock = mat('wet gorge bedrock', { color: '#617280', roughness: 0.9 });
     const workLight = new T.MeshBasicMaterial({
       name: 'Nightweir / Lockdown shielded working light diffuser',
-      color: '#c7ab85',
+      color: new T.Color('#ffb970').multiplyScalar(2.6),
       toneMapped: true,
     });
     materials.add(workLight);
@@ -235,12 +243,12 @@ export async function createLockdownEnvironment({
         previousKey = material.customProgramCacheKey(),
         gain =
           material === workRooms
-            ? 1.15
+            ? 2.85
             : material === glass
               ? 1
               : material === pale
-                ? 0.7
-                : 0.58;
+                ? 1.14
+                : 1.7;
       material.userData.window = true;
       material.userData.windowGain = gain;
       material.roughness = material === glass ? 0.19 : 0.24;
@@ -428,7 +436,7 @@ export async function createLockdownEnvironment({
     }
     // One continuous carved gorge supports all districts. The racing envelope
     // is depressed below the road; banks then rise into occupied terraces.
-    const terrainBounds = layout.bounds.clone().expandByScalar(650),
+    const terrainBounds = layout.bounds.clone().expandByScalar(1060),
       width = terrainBounds.max.x - terrainBounds.min.x,
       depth = terrainBounds.max.z - terrainBounds.min.z;
     const terrain = new T.PlaneGeometry(
@@ -448,6 +456,25 @@ export async function createLockdownEnvironment({
       tp.setY(i, layout.terrainHeight(tp.getX(i), tp.getZ(i)));
     terrain.computeVertexNormals();
     add(metricUV(terrain), rock);
+    const ward = mat('wet masonry and inhabited galleries', {
+      color: '#46555d',
+      roughness: 0.62,
+    });
+    bindWardWindows(ward);
+    ward.userData.window = true;
+    const finishes = {
+      wall: stone,
+      roof,
+      iron,
+      gallery: ward,
+      pipe: oxide,
+      strip: workLight,
+    };
+    for (const { position, quaternion, variant } of basinTerraces(layout)) {
+      for (const { geometry, kind } of createTerracedWard(variant)) {
+        add(metricUV(geometry), finishes[kind], position, quaternion);
+      }
+    }
     function house(record) {
       const { width: w, depth: d, height: h, ground, position } = record,
         wall = record.style === 0 ? plaster : brick;
@@ -461,7 +488,7 @@ export async function createLockdownEnvironment({
           Math.min(
             ground,
             ...corners.map((p) => layout.terrainHeight(p.x, p.z)),
-          ) - 5,
+          ) - 14,
         footing = Math.max(4, position.y - bottom);
       if (record.urban) {
         const recess = 13,
@@ -766,22 +793,42 @@ export async function createLockdownEnvironment({
     }
     // Grounded piers reach the raised route. The inverted reach is carried by
     // its continuous bridge girder, leaving the driving envelope unobstructed.
-    for (let distance = 25; distance < track.length; distance += 84) {
-      if (track.sample(distance).up.y < 0.5) continue;
-      const groundFrame = layout.streetFrame(distance, 1),
-        f = {
-          ...groundFrame,
-          position: track.sample(distance).position,
-        };
+    for (let distance = 78; distance < track.length; distance += 84) {
+      const frame = track.sample(distance);
+      if (frame.up.y < 0.5) continue;
+      const { quaternion } = layout.streetFrame(distance, 1);
       for (const side of [-1, 1]) {
-        const p = f.position.clone().addScaledVector(f.out, side * 27),
-          ground = layout.terrainHeight(p.x, p.z),
-          top = f.position.y - 6.8;
-        if (top - ground < 5) continue;
-        const h = top - ground;
-        box([5.5, h, 7], [p.x, ground + h / 2, p.z], stone, f.quaternion);
-        box([10, 3.2, 11], [p.x, ground + 1.6, p.z], concrete, f.quaternion);
+        // Centre each plumb shaft on the banked steel crosshead.
+        const p = frame.position
+          .clone()
+          .addScaledVector(frame.right, side * 17)
+          .addScaledVector(frame.up, -6.8);
+        const ground = layout.terrainHeight(p.x, p.z),
+          h = p.y - ground;
+        if (h < 5) continue;
+        box([5.5, h, 7], [p.x, ground + h / 2, p.z], stone, quaternion);
+        box([10, 3.2, 11], [p.x, ground + 1.6, p.z], concrete, quaternion);
       }
+    }
+    function installWorks(record, parts) {
+      const finish = {
+        alloy,
+        concrete,
+        iron,
+        oxide,
+        pressure,
+        seal,
+        splash,
+        stone,
+        workLight,
+      };
+      for (const { kind, geometry } of parts)
+        add(
+          metricUV(geometry),
+          finish[kind],
+          record.position,
+          record.quaternion,
+        );
     }
     // The municipal street crosses the course, not along it: a full spandrel
     // carries the upper street and a rooted control wing seats against one pier.
@@ -793,28 +840,22 @@ export async function createLockdownEnvironment({
           new T.Matrix4().makeBasis(right, WORLD_UP, forward),
         ),
         record = { position: f.position, quaternion };
-      const shape = new T.Shape();
-      shape.moveTo(-60, 0);
-      shape.lineTo(-60, 68);
-      shape.lineTo(60, 68);
-      shape.lineTo(60, 0);
-      shape.lineTo(43.7, 0);
-      shape.lineTo(43.7, 39.7);
-      for (let i = 1; i <= 32; i++) {
-        const angle = (i / 32) * Math.PI;
-        shape.lineTo(Math.cos(angle) * 43.7, 39.7 + Math.sin(angle) * 17);
-      }
-      shape.lineTo(-43.7, 0);
-      shape.closePath();
-      const spandrel = new T.ExtrudeGeometry(shape, {
-        depth: 24,
-        steps: 1,
-        bevelEnabled: false,
-      });
-      spandrel.translate(0, 0, -12);
-      add(metricUV(spandrel), stone, record.position, quaternion);
-      localBox(record, [125, 4.5, 31], [0, 69.5, 0], concrete);
+      installWorks(
+        record,
+        createSluiceBridge({ lift: fraction < 0.2 ? 0.22 : 0.88 }),
+      );
       for (const side of [-1, 1]) {
+        workFixture(record, [side * 44.7, 41.2, -21.3], {
+          power: 940,
+          radius: 80,
+          width: 3,
+          color: '#ffac61',
+        });
+        workFixture(record, [side * 40, 25.3, -8], {
+          power: 320,
+          radius: 70,
+          width: 3,
+        });
         const footing = local(record, [side * 52, -16, 0]),
           ground = layout.terrainHeight(footing.x, footing.z),
           height = Math.max(5, f.position.y - ground);
@@ -844,16 +885,22 @@ export async function createLockdownEnvironment({
         pitchedRoof(watch, 45, 52, 7, 106);
       }
       localBox(record, [21, 4, 27], [-63, 48, 0], stone);
-      for (let rail = -54; rail <= 54; rail += 6)
-        localBox(record, [0.24, 3.4, 0.3], [rail, 73, -15], iron);
-      for (const side of [-1, 1])
-        localBox(record, [124, 0.3, 0.3], [0, 74.6, side * 15], iron);
     }
     for (const [index, z] of layout.splits.entries()) {
       const waterY = [46, 77][index],
         bottom = [19, 46][index],
         x = layout.riverX(z);
-      box([247, 11, 24], [x, waterY - 6, z + 8], stone);
+      // The two pier houses share the spillway's service walk. Seat the
+      // downstream face behind the nappe and run the abutments below water.
+      const drop = waterY - bottom;
+      box([251, drop + 8, 26], [x, waterY - drop * 0.5 - 4, z + 13.4], stone);
+      box([264, 4.5, 29], [x, waterY + 21, z + 3], iron);
+      for (let bay = -3; bay < 3; bay++) {
+        const mid = x + 35 * (bay + 0.5);
+        box([29, 12, 6], [mid, waterY + 13, z + 4], oxide);
+        box([29, 2.2, 8], [mid, waterY + 6.5, z + 4], iron);
+        box([12, 1.2, 1.6], [mid, waterY + 19, z - 10.7], workLight);
+      }
       for (let pier = -3; pier <= 3; pier++) {
         const px = x + pier * 35;
         box(
@@ -862,6 +909,8 @@ export async function createLockdownEnvironment({
           concrete,
         );
         box([13, 6, 19], [px, waterY + 27, z + 3], iron);
+        box([10, drop + 19, 14], [px, bottom + (drop + 3) / 2, z - 12], stone);
+        box([5, 26, 4], [px, waterY + 13, z - 10], oxide);
         box(
           [4, waterY - bottom - 2, 2],
           [px + 8, (waterY + bottom) / 2, z + 11],
@@ -875,6 +924,16 @@ export async function createLockdownEnvironment({
             position: new T.Vector3(x + side * 144, waterY + 20, z + 5),
             quaternion: q,
           };
+        const h =
+          waterY +
+          20 -
+          Math.min(
+            bottom,
+            layout.terrainHeight(record.position.x, record.position.z),
+          ) +
+          14;
+        localBox(record, [43, h, 46], [0, -h / 2, 0], stone);
+        localBox(record, [45, 3.4, 48], [0, -1.6, 0], concrete);
         localBox(record, [30, 24, 33], [0, 12, 0], brick);
         pitchedRoof(record, 34, 37, 7, 24);
         for (let col = 0; col < 3; col++)
@@ -1138,8 +1197,8 @@ export async function createLockdownEnvironment({
             .setY(f.position.y - 12),
           quaternion: f.quaternion,
         };
-      workFixture(record, [0, 45, -14], {
-        power: 2600,
+      workFixture(record, [0, 47, -22], {
+        power: 1650,
         radius: 150,
         width: 11,
       });
@@ -1227,8 +1286,8 @@ export async function createLockdownEnvironment({
         // Unequal tapered counterforts transfer the tall head to deep basin
         // footings. Capped returns step around the apertures, not across them.
         for (const [x, top, width] of [
-          [-34, 52, 10],
-          [33, 61, 12],
+          [-34, 52, 11.4],
+          [33, 61, 13.5],
         ]) {
           const section = new T.Shape(),
             profile = [
@@ -1261,8 +1320,11 @@ export async function createLockdownEnvironment({
           [28, 62, 24],
         ])
           localBox(end, [w, 2.4, 15], [x, y, -1], stone);
+        installWorks(end, createIntakeHoist());
+        for (let bay = 0; bay < 5; bay++)
+          pane(end, 3.8, 9, [-4.4 + bay * 4.2, 63, -8.19], workRooms);
         workFixture(end, [0, 42, 8], {
-          power: 4200,
+          power: 2200,
           radius: 160,
           width: 12,
           priority: true,
@@ -1288,10 +1350,9 @@ export async function createLockdownEnvironment({
           [(-2 + bay) * 9, roofHeight - 10, -5.2],
           bay % 2 ? amber : pale,
         );
-      localBox(record, [54, 1.3, 7], [0, 61, -28], iron);
-      for (let post = -24; post <= 24; post += 6)
-        localBox(record, [0.3, 3.2, 0.35], [post, 63, -31], iron);
-      if (Math.round(distance / 50) % 2 !== 0) {
+      const rotor = Math.round(distance / 50) % 2 === 0;
+      installWorks(record, createGeneratingBay({ rotor }));
+      if (!rotor) {
         maintenanceDoor(record, 16.5, 11, -6.5);
         localBox(record, [10, 0.5, 18], [13.5, 10.75, -15], iron);
         for (const x of [8.5, 18.5])
@@ -1321,23 +1382,9 @@ export async function createLockdownEnvironment({
             [13.5 + side * 1.6, 11, -48],
           );
       }
-      if (Math.round(distance / 50) % 2 === 0) {
+      if (rotor) {
         const center = local(record, [0, 25, -19]),
           axis = new T.Vector3(0, 0, -1).applyQuaternion(record.quaternion);
-        add(
-          new T.TorusGeometry(20.5, 2.2, 12, 56),
-          oxide,
-          center,
-          record.quaternion,
-        );
-        const back = new T.CircleGeometry(18.4, 48);
-        back.rotateY(Math.PI);
-        add(
-          back,
-          iron,
-          center.clone().addScaledVector(axis, -6),
-          record.quaternion,
-        );
         turbines.push({
           p: center.toArray(),
           axis: axis.toArray(),
@@ -1462,6 +1509,26 @@ export async function createLockdownEnvironment({
         pressureRun(points, 4);
         localBox(record, [11, 14, 13], [x, 70, -33], stone);
       }
+      // A service bracket bridges the exposed elbows. Place the light under
+      // the outer lip so it grazes both steel risers on the uphill approach.
+      for (const x of [-72, -46]) {
+        localBox(record, [2.4, 3, 38], [x, 56, -55], iron);
+        beam(
+          local(record, [x, 34, -39]),
+          local(record, [x, 56, -71]),
+          1.8,
+          oxide,
+        );
+        localBox(record, [3.4, 4.4, 4], [x, 56, -74], oxide);
+      }
+      localBox(record, [30, 2.4, 5], [-59, 56, -74], iron);
+      localBox(record, [24, 0.7, 0.6], [-59, 56, -76.6], alloy);
+      workFixture(record, [-59, 54.6, -75], {
+        power: 4800,
+        radius: 120,
+        width: 20,
+        color: '#ffb06b',
+      });
       localBox(record, [165, 2, 22], [0, 1, -54], concrete);
     }
     function courtRangeEarly(record, x0, x1, z0, z1, height) {

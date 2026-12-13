@@ -1,3 +1,11 @@
+import { collectRoadSurfaces } from '../../pickups/device-mount.js';
+import { createDeviceHardware } from '../../pickups/hardware.js';
+import { disposeGroup } from '../../pickups/geometry.js';
+import { createSurfaceProjector } from '../../pickups/surface-projector.js';
+import { DRIVER_PROFILES } from '../../race/ai-driver.js';
+import { previewCourse } from '../../race/ai-course.js';
+import { vehicleHandling } from '../../ships/catalog.js';
+import { getVehiclePace } from '../../physics/index.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
@@ -288,13 +296,26 @@ test('the generating corkscrew is a full supported road roll followed by a subst
       });
       runtime.reset({ state });
       let impacts = 0;
+      const handling = vehicleHandling(state);
+      const pace =
+        getVehiclePace(state.shipId, track.pace, handling) ?? handling;
       try {
         for (
           let tick = 0;
           tick < 120 * 24 && state.distance < plunge.end + 60;
           tick++
         ) {
+          // Exercise the physical centreline. Cancel the driver's intentional
+          // inside-corner racing line to retain the 1 m support tolerance.
+          const { lineOffset } = previewCourse(
+            track,
+            state,
+            handling,
+            pace,
+            DRIVER_PROFILES.medium,
+          );
           const control = getRacerControl(state, track, {
+            lane: -lineOffset,
             difficulty: 'medium',
           });
           control.boost = false;
@@ -318,5 +339,44 @@ test('the generating corkscrew is a full supported road roll followed by a subst
     }
   } finally {
     dynamics.dispose();
+  }
+});
+
+test('the inverted shield pickup follows the rolled deck on both presets', (t) => {
+  const track = createNightweirLockdownTrack(),
+    road = createLockdownRoad({ track });
+  t.after(() => road.dispose());
+  const surfaces = collectRoadSurfaces(road.group);
+  const projector = createSurfaceProjector(track, surfaces);
+  t.after(() => projector.dispose());
+  const gate = createLockdownDevices(track).find((d) => d.distance === 2615);
+  assert.ok(track.sample(gate.distance).up.y < -0.85);
+  for (const quality of ['high', 'low']) {
+    const [visual] = createDeviceHardware({
+      track,
+      surfaces,
+      devices: [gate],
+      quality,
+      finishDevice: road.group.userData.finishDevice,
+    });
+    t.after(() => disposeGroup(visual.group));
+    const { roadCoord, position } =
+      visual.group.children[0].geometry.attributes;
+    const plateHeight = quality === 'high' ? 0.063 : 0.07;
+    let top = 0;
+    for (let i = 0; i < position.count; i++) {
+      const station = roadCoord.getY(i);
+      const contact = projector.sample(station, roadCoord.getX(i));
+      const delta = new T.Vector3()
+        .fromBufferAttribute(position, i)
+        .sub(contact);
+      const lift = delta.dot(track.sample(station).up);
+      assert.ok(
+        lift > 0 && lift < plateHeight + 0.001,
+        quality + ' plate offset ' + lift,
+      );
+      if (lift > plateHeight - 0.001) top++;
+    }
+    assert.ok(top > 6);
   }
 });

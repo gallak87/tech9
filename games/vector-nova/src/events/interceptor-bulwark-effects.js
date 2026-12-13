@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { driveRing } from '../ships/boss-drive-trim.js';
 import { aimBulwarkSlab } from './interceptor-aim.js';
 
 // Diegetic signals follow the real drive, contact and projectile owners. The
@@ -49,11 +50,65 @@ export function createBulwarkEffects({ scene, boss, track, combat, racers }) {
     parent.add(o);
     return o;
   };
-  const dark = metal(0x293433),
-    brass = metal(0xa58b51),
-    porcelain = metal(0xcacbb7, 0.29);
-  const rim = geo(new T.TorusGeometry(1.07, 0.11, 6, 8));
-  const socket = geo(new T.TorusGeometry(1.13, 0.14, 6, 8));
+  const dark = metal(0x374346),
+    brass = metal(0xb49a67, 0.29);
+  // The wake coils lock into the flats of the real pressure cuffs. Keep the
+  // machined mouth exposed and the mint slats recessed inside eight shoes.
+  // Depth is measured forward from the breakwater emitter, behind the drives.
+  const socket = geo(
+    driveRing(1, [
+      [0.94, 0.12],
+      [0.966, -0.055],
+      [1.005, -0.092],
+      [1.19, -0.092],
+      [1.255, 0.041],
+      [1.226, 0.32],
+      [1.13, 0.36],
+    ]),
+  );
+  const shoes = geo(
+    driveRing(
+      1,
+      [
+        [0.955, -0.01],
+        [0.965, -0.151],
+        [0.998, -0.183],
+        [1.179, -0.183],
+        [1.227, -0.142],
+        [1.248, -0.029],
+        [1.203, 0.032],
+        [1.01, 0.04],
+      ],
+      8,
+      0.92,
+    ),
+  );
+  const gasket = geo(
+    driveRing(
+      1,
+      [
+        [0.982, -0.177],
+        [1, -0.201],
+        [1.169, -0.201],
+        [1.193, -0.177],
+      ],
+      8,
+      0.8,
+    ),
+  );
+  const slats = geo(
+    driveRing(
+      1,
+      [
+        [1, -0.2],
+        [1.016, -0.213],
+        [1.153, -0.213],
+        [1.169, -0.2],
+      ],
+      8,
+      0.742,
+    ),
+  );
   const ventGeometry = geo(new T.CylinderGeometry(0.03, 0.3, 2.2, 8, 1, true));
   const shoulders = [-1, 1].map((side) => {
     const g = new T.Group();
@@ -61,21 +116,14 @@ export function createBulwarkEffects({ scene, boss, track, combat, racers }) {
     g.position.set(side * 4.2, 1.1, -10.12);
     mount.add(g);
     mesh(g, socket, dark);
-    mesh(g, rim, brass, [0, 0, -0.08]);
     const signal = light(0xd3ffc4),
-      energy = mesh(g, rim, signal, [0, 0, -0.15], [0.87, 0.87, 1]);
-    const vanes = Array.from({ length: 8 }, (_, i) => {
-      const a = (i * Math.PI) / 4,
-        o = mesh(
-          g,
-          shell,
-          porcelain,
-          [Math.cos(a) * 1.14, Math.sin(a) * 1.14, -0.13],
-          [0.24, 0.1, 0.18],
-        );
-      o.rotation.z = a;
-      return { o, a };
-    });
+      vanes = [
+        mesh(g, shoes, brass),
+        mesh(g, gasket, dark),
+        mesh(g, slats, signal),
+      ];
+    signal.side = T.FrontSide;
+    vanes[2].name = 'Bulwark / breakwater charge slats';
     const ventMaterial = light(0xd5ecc4, 0);
     const vent = mesh(g, ventGeometry, ventMaterial, [side * 0.6, 0.35, -0.35]);
     vent.quaternion.setFromUnitVectors(
@@ -83,7 +131,7 @@ export function createBulwarkEffects({ scene, boss, track, combat, racers }) {
       new T.Vector3(side, 0.4, -0.5).normalize(),
     );
     vent.name = 'Bulwark / local pressure release';
-    return { g, side, signal, energy, vanes, vent, ventMaterial };
+    return { side, signal, vanes, vent, ventMaterial };
   });
   const muzzleLight = light(0xd9f7b9);
   for (const side of [-1, 1]) {
@@ -91,17 +139,17 @@ export function createBulwarkEffects({ scene, boss, track, combat, racers }) {
       mount,
       shell,
       dark,
-      [side * 4.7, 2.25, 8.33],
-      [1.15, 0.65, 0.8],
+      [side * 4.7, 2.25, 8.699],
+      [0.995, 0.456, 0.131],
     );
     socket.name = 'Bulwark / shield-mounted pressure port';
-    mesh(mount, shell, brass, [side * 4.7, 2.25, 8.72], [0.9, 0.42, 0.12]);
+    mesh(mount, shell, brass, [side * 4.7, 2.25, 8.755], [0.841, 0.28, 0.062]);
     mesh(
       mount,
       shell,
       muzzleLight,
       [side * 4.7, 2.25, 8.8],
-      [0.67, 0.13, 0.03],
+      [0.696, 0.142, 0.03],
     );
   }
   const slab = geo(new T.OctahedronGeometry(1, 0));
@@ -255,7 +303,7 @@ export function createBulwarkEffects({ scene, boss, track, combat, racers }) {
     const state = combat.view();
     const broken = !!water?.disabled,
       ruptureAge = broken ? data.elapsed - water.stoppedAt : Infinity;
-    shoulders.forEach(({ side, signal, energy, vanes, vent, ventMaterial }) => {
+    shoulders.forEach(({ side, signal, vanes, vent, ventMaterial }) => {
       const selected = water?.side === side && attack.phase !== 'idle';
       const energized = live && selected && water?.active && !broken;
       if (!won) signal.color.setHex(energized ? 0x89ffb5 : 0x6c6444);
@@ -270,7 +318,6 @@ export function createBulwarkEffects({ scene, boss, track, combat, racers }) {
             : selected && water?.opensIn > 0
               ? 0.25
               : 0.035;
-      energy.scale.setScalar(energized ? 1.02 : 0.87);
       vent.visible = !!(
         live &&
         selected &&
@@ -287,21 +334,16 @@ export function createBulwarkEffects({ scene, boss, track, combat, racers }) {
         reduced ? 0.4 : Math.min(1, (ruptureAge - 0.12) * 5),
         0.6,
       );
-      vanes.forEach(({ o, a }) => {
-        const settle =
-          selected && broken
-            ? Math.min(1, Math.max(0, ruptureAge) / 0.25)
-            : won
-              ? Math.min(1, defeatAge / 0.35)
-              : 0;
-        o.position.set(
-          Math.cos(a) * (1.14 + settle * 0.1),
-          Math.sin(a) * (1.14 + settle * 0.1),
-          -0.13 + settle * 0.13,
-        );
-        o.rotation.z = a + settle * 0.3;
-        o.material = energized ? signal : dark;
-      });
+      const settle =
+        selected && broken
+          ? Math.min(1, Math.max(0, ruptureAge) / 0.25)
+          : won
+            ? Math.min(1, defeatAge / 0.35)
+            : 0;
+      for (const vane of vanes) {
+        vane.position.z = settle * 0.078;
+        vane.rotation.z = side * settle * 0.3;
+      }
     });
     rundown.forEach(({ origin, index, object, material, lowMaterial }) => {
       const age = defeatAge - index * 0.12;

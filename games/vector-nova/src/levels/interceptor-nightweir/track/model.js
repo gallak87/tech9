@@ -136,6 +136,8 @@ export function createNightweirLockdownTrack() {
   return {
     ...track,
     id: 'nightweir-lockdown-pursuit-v2',
+    deviceProjection: 'rendered-surface',
+    deviceOutlineSkirts: true,
     geometryVersion: 'nightweir-basin-corkscrew-plunge-v2',
     inversions: track.routeMoments.filter(
       (moment) => moment.type === 'corkscrew',

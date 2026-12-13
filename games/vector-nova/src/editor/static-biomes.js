@@ -222,24 +222,7 @@ const descriptors = Object.freeze({
       mineral: assetURL('assets/levels/worldspire/fractured-obsidian-v1.png'),
     },
     finishMaterial(material, asset, textures, { plan } = {}) {
-      if (/bronze|pale portal/i.test(material.name))
-        finishZephyrMaterial(material);
-      if (
-        /mineral light inclusions|amber core inclusions/i.test(material.name)
-      ) {
-        const warm = /amber core/i.test(material.name);
-        material.map = material.emissiveMap = textures.exposure;
-        material.emissiveIntensity = warm ? 4.2 : 4.8;
-        material.color.set(warm ? '#e8b780' : '#9cd0c7');
-        material.roughness = 0.62;
-        material.metalness = 0.06;
-      }
-      if (
-        /obsidian|fracture|calm exposed|calm cavity|rough root|weathered mineral/i.test(
-          material.name,
-        )
-      )
-        finishWorldspireMineral(material, textures.mineral, textures.exposure);
+      finishWorldspireMineral(material, textures.mineral, textures.exposure);
       settleWorldspireInClouds(material, plan?.seaLevel ?? 0);
     },
   }),

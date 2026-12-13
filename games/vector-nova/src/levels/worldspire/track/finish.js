@@ -1,4 +1,3 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
 import * as T from 'three';
 import { createHelionCeramicMaps } from '../../helion/track/ceramic-maps.js';
 import { assetURL } from '../../../assets/url.js';
@@ -51,7 +50,7 @@ export function createWorldspireFinish(renderer, ceramic, mineral) {
     },
   };
 }
-export function setMetreUV(geometry) {
+export function setMetreUV(geometry, profileOffsets) {
   const road = geometry.getAttribute('roadCoord');
   if (!road) return;
   const uv = geometry.getAttribute('uv');
@@ -72,65 +71,8 @@ export function setMetreUV(geometry) {
       position.getY(last) - position.getY(first),
       position.getZ(last) - position.getZ(first),
     );
-    uv.setXY(i, road.getY(first) + uv.getX(i) * width, road.getX(i));
+    const offset = profileOffsets?.[face] ?? road.getY(first);
+    uv.setXY(i, offset + uv.getX(i) * width, road.getX(i));
   }
   uv.needsUpdate = true;
-}
-export function applySlabFinish(material) {
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = replaceShader(
-      replaceShader(
-        shader.vertexShader,
-        '#include <common>',
-        '#include <common>\nattribute vec2 roadCoord; varying vec2 roadMetres;',
-      ),
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\nroadMetres=roadCoord;',
-    );
-    shader.fragmentShader =
-      `varying vec2 roadMetres;
-      vec3 mineralReturn(vec3 n,vec3 p,float h,float signFace){
-        vec3 dx=dFdx(p),dy=dFdy(p),rx=cross(dy,n),ry=cross(n,dx);
-        float det=dot(dx,rx)*signFace;
-        return normalize(abs(det)*n-sign(det)*(dFdx(h)*rx+dFdy(h)*ry));
-      }\n` + shader.fragmentShader;
-    shader.fragmentShader = replaceShader(
-      replaceShader(
-        replaceShader(
-          replaceShader(
-            replaceShader(
-              shader.fragmentShader,
-              '#include <color_fragment>',
-              `#include <color_fragment>
-      // Long interlocked mineral plates; broad restrained tone variation is
-      // separate from the fine physical substrate and shallow sealed joints.
-      vec2 slab=vec2(roadMetres.y+25.,roadMetres.x);
-      slab.y+=mod(floor(slab.x/10.),2.)*6.;
-      vec2 bay=mod(slab,vec2(10.,18.));
-      vec2 edge=min(bay,vec2(10.,18.)-bay);
-      float boundary=max(0.,min(edge.x,edge.y));
-      float pixel=max(fwidth(boundary),.001);
-      float joint=1.-smoothstep(.013,.038+pixel,boundary);
-      float lipHeight=.012*smoothstep(.014,.12+pixel,boundary)*(1.-smoothstep(.08,.35,pixel));
-      float plate=sin(floor(slab.x/10.)*4.1+floor(slab.y/18.)*7.3);
-      diffuseColor.rgb*=1.+plate*.026;
-      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.10,.075,.056),joint*.38);
-      float shoulder=smoothstep(21.8,22.1,abs(roadMetres.y));
-      diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.64,.71,.69),shoulder*.32);
-    `,
-            ),
-            '#include <roughnessmap_fragment>',
-            '#include <roughnessmap_fragment>\nroughnessFactor=mix(clamp(roughnessFactor+plate*.055,.3,.95),.81,joint);',
-          ),
-          '#include <lights_physical_fragment>',
-          '#include <lights_physical_fragment>\nmaterial.clearcoatRoughness=clamp(material.clearcoatRoughness+plate*.045,.12,.32);',
-        ),
-        '#include <normal_fragment_maps>',
-        '#include <normal_fragment_maps>\nnormal=mineralReturn(normal,-vViewPosition,lipHeight,faceDirection);',
-      ),
-      '#include <clearcoat_normal_fragment_maps>',
-      '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal=mineralReturn(clearcoatNormal,-vViewPosition,lipHeight,faceDirection);',
-    );
-  };
-  material.customProgramCacheKey = () => 'worldspire-mineral-slabs-v3';
 }

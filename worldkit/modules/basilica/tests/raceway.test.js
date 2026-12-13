@@ -3,6 +3,8 @@ import test from 'node:test';
 import * as T from 'three';
 import {
   createBasilicaShoeGeometry,
+  createMineralBeacon,
+  finishMineralBridge,
   finishBasilicaRaceway,
 } from '@worldkit/environment/basilica';
 
@@ -62,4 +64,27 @@ test('bronze sockets face outwards and return into the outer curb', (t) => {
     const n = new T.Vector3().fromBufferAttribute(normal, i);
     assert.ok(n.dot(p.sub(centre)) > 0);
   }
+});
+
+test('mineral bridge sockets sit below the deck and the crystal sits within its crown', (t) => {
+  const { housing, lens } = createMineralBeacon();
+  for (const part of [housing, lens]) {
+    t.after(() => part.dispose());
+    part.computeBoundingBox();
+    assert.equal(part.attributes.color.count, part.attributes.position.count);
+  }
+  assert.ok(housing.boundingBox.min.y < -1);
+  assert.ok(lens.boundingBox.min.y > 0);
+  assert.ok(lens.boundingBox.max.y <= housing.boundingBox.max.y);
+  const deck = new T.MeshPhysicalMaterial(),
+    coping = new T.MeshPhysicalMaterial();
+  t.after(() => {
+    deck.dispose();
+    coping.dispose();
+  });
+  const previous = deck.onBeforeCompile;
+  assert.throws(() => finishMineralBridge({ deck, coping }), /halfWidth/);
+  assert.equal(deck.onBeforeCompile, previous);
+  finishMineralBridge({ deck, coping, halfWidth: 25 });
+  assert.notEqual(deck.customProgramCacheKey(), coping.customProgramCacheKey());
 });

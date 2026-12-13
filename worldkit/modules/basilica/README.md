@@ -10,6 +10,12 @@ Use `@worldkit/environment/basilica` for the editable Gothic architecture, suspe
 - `finishBasilicaStone` accepts the shared metric noise GLSL and a borrowed stone map. Apply `finishHangingRock` afterwards for the original strata and underside materials. `createHangingGarden(rock, {radiusX, radiusZ, depth})` samples the actual rock triangles. Use `createHangingGardenMaterial()` for its foliage.
 - `createBasilicaLods(geometries)` uses Three's MeshoptSimplifier for distant, static surfaces. The map retains the source when the error or topology test fails. Restore borrowed geometry before disposing the returned set.
 
+## Mineral bridge
+
+`finishMineralBridge({deck, coping, halfWidth})` layers staggered ivory plates, bronze shoulders and recessed guide lights over the caller's physical materials. Supply metre UVs with the deck centred at U = 0 and V increasing along the bridge. Unfold each 1.6 × 1.3 m rectangular coping around its perimeter starting at the top left corner, with U = 0, 1.6, 2.9, 4.5 and 5.8 m at the successive edges. Both materials borrow the caller's substrate maps.
+
+`createMineralBeacon()` returns separate vertex-coloured `housing` and `lens` geometries for instancing. Seat the socket at deck height, with 1.9 m of footing below it and 10 m of beacon above. `createBridgeClasp()` returns a unit casting with the long axis along X and two upper bevels. Scale instances to the depth of the outboard channel.
+
 ## Water
 
 `createSilverCascade({clock, ripple, width, height, streams, drift, clearRadius, runout})` returns geometry and a material. Each stream specifies lateral centre and span as fractions of the lip width and drop as a fraction of height. Use `createSilverCascadeMaterial` on fitted spills with metric UVs and strandU and strandEnd attributes. `createCascadeSpray` and `createCascadeFoam` return separate meshes. The caller manages clearance, motion and reduced motion. Clocks and textures are borrowed.

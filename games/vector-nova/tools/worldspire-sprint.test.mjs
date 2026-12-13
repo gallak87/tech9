@@ -164,6 +164,35 @@ test('full descent sustains alternating corners and distinct steep chutes', () =
 
 test('Blender scenery and radial supports clear the banked driving corridor', () => {
   const world = createLevel().createCollisionWorld({ track });
+  const installed = new Map(
+    world.targets
+      .filter(
+        ({ id }) =>
+          id.startsWith('worldspire-radial') ||
+          id.startsWith('worldspire-root-crown'),
+      )
+      .map((target) => [target.id, target]),
+  );
+  assert.equal(
+    [...installed.values()].filter(({ name }) => name.startsWith('Root crown'))
+      .length,
+    2,
+  );
+  // A launch inspector needs world-space targets including the instanced
+  // supports, whose local bounds alone would all land at the origin.
+  for (const triangle of world.triangles) {
+    const target = installed.get(triangle.id);
+    if (!target) continue;
+    assert.equal(triangle.kind, 'structure');
+    for (const point of triangle.points) {
+      assert.ok(
+        point.every(
+          (x, i) => x >= target.min[i] - 1e-4 && x <= target.max[i] + 1e-4,
+        ),
+        target.name,
+      );
+    }
+  }
   const scenery = createCollisionWorld({
     id: 'worldspire-clearance-regression',
     version: 1,
@@ -171,6 +200,7 @@ test('Blender scenery and radial supports clear the banked driving corridor', ()
     triangles: world.triangles.filter(
       (t) =>
         t.id === 'worldspire-monolith-and-heart' ||
+        t.id.startsWith('worldspire-root-crown') ||
         t.id.startsWith('worldspire-radial'),
     ),
   });

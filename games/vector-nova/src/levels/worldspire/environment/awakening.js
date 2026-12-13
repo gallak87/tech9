@@ -18,7 +18,10 @@ export function createAwakening(track, texture) {
     map: texture,
     bumpMap: texture,
     bumpScale: 0.18,
-    color: '#b2a1a8',
+    color: '#dfbac6',
+    emissive: '#8f5162',
+    emissiveMap: texture,
+    emissiveIntensity: 2.9,
     roughness: 0.58,
     metalness: 0.22,
     clearcoat: 0.15,
@@ -33,7 +36,7 @@ export function createAwakening(track, texture) {
     metalness: 0.12,
     vertexColors: true,
     emissive: '#ff792a',
-    emissiveIntensity: 5.2,
+    emissiveIntensity: 22,
   });
   inner.onBeforeCompile = (shader) => {
     shader.vertexShader =
@@ -57,7 +60,10 @@ export function createAwakening(track, texture) {
   const backing = new T.MeshStandardMaterial({
     name: 'Worldspire / valve roots',
     map: texture,
-    color: '#554849',
+    color: '#887577',
+    emissive: '#754858',
+    emissiveMap: texture,
+    emissiveIntensity: 2.2,
     roughness: 0.71,
     metalness: 0.12,
   });
@@ -67,6 +73,17 @@ export function createAwakening(track, texture) {
     new T.Float32BufferAttribute(valve.positions, 3),
   );
   geometry.setAttribute('uv', new T.Float32BufferAttribute(valve.uv, 2));
+  // The seated end remains full thickness. Narrow the exposed ends
+  // to chipped, raked tips, also on the core and its backing.
+  const points = geometry.attributes.position;
+  for (let i = 0; i < points.count; i++) {
+    const y = points.getY(i);
+    if (Math.abs(y) < 149) continue;
+    const x = points.getX(i),
+      z = points.getZ(i);
+    const rake = Math.sign(y) * (Math.abs(y) - 11 + x * 0.72 + z * 0.48);
+    points.setXYZ(i, x * 0.48, rake, z * 0.4);
+  }
   geometry.computeVertexNormals();
   // Blender exports seats on the actual fractured surface. Analytic cone
   // positions cannot stay attached after the silhouette or passages change.
@@ -82,11 +99,13 @@ export function createAwakening(track, texture) {
       q: new T.Quaternion().setFromRotationMatrix(
         new T.Matrix4().makeBasis(right, up, radial),
       ),
-      scale: anchor.scale,
+      // The steeply tilted seat above the root roll has a much
+      // shorter ledge. Keep the open leaf tips against that ledge.
+      scale: anchor.scale * (anchor.name === 'root-coil ridge -1' ? 0.58 : 1),
       y: anchor.y,
       distance: anchor.distance,
       hero: Boolean(anchor.hero),
-      // The Heart's warm cores stay local so daylight can describe the cleft.
+      // Keep the Heart's warm cores local to the cleft.
       lightStrength:
         heart && Math.abs(anchor.distance - heart.takeoff) < 1 ? 0.18 : 1,
     };

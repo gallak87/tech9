@@ -6,6 +6,7 @@ import {
   createWorldspireEnvironment,
   worldspireModel,
 } from './environment/index.js';
+import { finishSpireLighting } from './environment/lighting.js';
 import { createWorldspireBackdrop } from './backdrop/index.js';
 import { createWorldspireCollisionWorld } from './collision.js';
 // Large drops need a gentle camera pullback while the view still follows the
@@ -63,8 +64,16 @@ export default function createLevel({ shape = false } = {}) {
     },
     createTrack: createWorldspireTrack,
     preloadModels: [worldspireModel],
-    createRoad: (c) =>
-      createWorldspireRoad({ ...c, shape, renderer: c.view?.renderer }),
+    createRoad(c) {
+      const road = createWorldspireRoad({
+        ...c,
+        shape,
+        renderer: c.view?.renderer,
+      });
+      finishSpireLighting(road.group);
+      c.view?.registerStaticShadowCasters?.(road.group);
+      return road;
+    },
     createEnvironment: (c) => createWorldspireEnvironment({ ...c, shape }),
     createBackdrop: (c) => createWorldspireBackdrop({ ...c, shape }),
     createCollisionWorld: createWorldspireCollisionWorld,

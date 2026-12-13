@@ -1,10 +1,11 @@
 import * as T from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {
-  createWorldspireFinish,
-  setMetreUV,
-  applySlabFinish,
-} from './finish.js';
+  createBridgeClasp,
+  createMineralBeacon,
+  finishMineralBridge,
+} from '@worldkit/environment/basilica';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { createWorldspireFinish, setMetreUV } from './finish.js';
 import {
   sweepGeometry,
   boxProfile,
@@ -45,16 +46,15 @@ export function createWorldspireRoad({
     return m;
   };
   const ivory = mat('Worldspire / sealed mineral ceramic', {
-    color: shape ? '#a4abae' : '#dedfd5',
+    color: shape ? '#a4abae' : '#e4d7bf',
     roughness: 0.68,
     metalness: 0.035,
   });
   if (!shape && !collectSolid) {
-    ivory.clearcoat = 0.52;
-    ivory.clearcoatRoughness = 0.21;
+    ivory.clearcoat = 0.45;
+    ivory.clearcoatRoughness = 0.245;
     ivory.normalScale.set(0.48, 0.48);
     ivory.clearcoatNormalScale.set(0.18, 0.18);
-    applySlabFinish(ivory);
   }
   const bronze = mat('Worldspire / bronze folded carriers', {
     color: '#ac8057',
@@ -66,21 +66,22 @@ export function createWorldspireRoad({
     roughness: 0.62,
     metalness: 0.3,
   });
-  const edge = mat('Worldspire / pale formed coping', {
-    color: '#b5baac',
-    roughness: 0.9,
-    metalness: 0.04,
-  });
-  const amber = mat('Worldspire / recessed amber guidance', {
-    color: '#ffd89b',
-    emissive: '#ffc67c',
-    emissiveIntensity: 0.65,
+  const edge = mat('Worldspire / bronze formed coping', {
+    color: '#825d46',
     roughness: 0.5,
+    metalness: 0.6,
+  });
+  if (!shape && !collectSolid)
+    finishMineralBridge({ deck: ivory, coping: edge, halfWidth: half });
+  const socket = mat('Worldspire / cast bronze beacon socket', {
+    vertexColors: true,
+    metalness: 0.64,
+    roughness: 0.38,
   });
   const teal = mat('Worldspire / cool portal guidance', {
-    color: '#9be0d4',
+    vertexColors: true,
     emissive: '#6ecfc3',
-    emissiveIntensity: 0.55,
+    emissiveIntensity: 1.56,
     roughness: 0.5,
   });
   const mineral = mat('Worldspire / cleft obsidian', {
@@ -110,7 +111,9 @@ export function createWorldspireRoad({
   }
   const add = (name, geo, m, info) => {
     geometries.add(geo);
-    if (!shape && [ivory, edge, mineral].includes(m)) setMetreUV(geo);
+    if (!shape && [ivory, mineral].includes(m)) setMetreUV(geo);
+    // Unfold the four 1.6 x 1.3 m coping faces around the same perimeter.
+    if (!shape && m === edge) setMetreUV(geo, [0, 1.6, 2.9, 4.5]);
     const o = new T.Mesh(geo, m);
     o.name = name;
     o.castShadow = true;
@@ -201,18 +204,6 @@ export function createWorldspireRoad({
         ),
         bronze,
       );
-      add(
-        'Guidance ' + i + ' ' + side,
-        sweepGeometry(
-          track,
-          [
-            [side * (half - 0.2), 0.07],
-            [side * (half - 0.45), 0.07],
-          ],
-          range,
-        ),
-        amber,
-      );
     }
     for (const s of [run.start, run.end]) {
       const f = track.sample(s),
@@ -276,8 +267,13 @@ export function createWorldspireRoad({
     geometries.add(armSection);
     geometries.add(box);
     const transforms = [],
-      seats = [];
-    for (let s = 45; s < track.length; s += 90) {
+      seats = [],
+      collars = [],
+      trims = [];
+    const spacing = 90;
+    const buttress = track.jumps.find((j) => j.id === 'buttress-cut');
+    const mantle = track.sections.find((section) => section.id === 'mantle');
+    for (let s = spacing / 2; s < track.length; s += spacing) {
       if (
         track.isGap(s) ||
         track.inversions.some((r) => s > r.start - 130 && s < r.end + 130)
@@ -287,26 +283,91 @@ export function createWorldspireRoad({
         p = framePoint(f, 0, -14),
         r = Math.hypot(p.x, p.z);
       if (r < track.spireRadius(p.y) + 55) continue;
-      const anchor = p.clone().multiply(new T.Vector3(0.58, 1, 0.58));
-      // Steep radial struts stay below falling, banked road sections.
-      anchor.y = Math.max(-240, anchor.y - r * 0.65 - 100);
+      // Reach through the wider crown clefts to the buried mineral. At the
+      // Buttress Cut, seat both banks in the thin shelf above the Heart.
+      const upper = s < mantle.start;
+      const radius = upper ? 0.3 : 0.58;
+      const drop = upper ? r * 0.85 + 120 : r * 0.65 + 100;
+      const anchor = new T.Vector3(
+        p.x * radius,
+        Math.max(-240, p.y - drop),
+        p.z * radius,
+      );
+      if (s > track.inversion.end && s < buttress.takeoff)
+        anchor.set(p.x * 0.5, p.y - r * 0.5, p.z * 0.5);
+      else if (
+        s >= buttress.landingStart &&
+        s < buttress.landingEnd + spacing / 2
+      )
+        anchor.sub(p).setLength(130).add(p);
       const arm = beamTransform(anchor, p, 8, 14);
-      for (const end of [anchor, p])
-        seats.push(
-          new T.Matrix4().compose(
-            end,
+      // Bank the upper shoe with the keel and stop short of each jump lip.
+      const lip = track.jumps.find((j) => j.takeoff > s);
+      const depth = lip ? Math.min(20, 2 * (lip.takeoff - s - 0.5)) : 20;
+      seats.push(
+        new T.Matrix4().compose(
+          anchor,
+          arm.quaternion,
+          new T.Vector3(13, 4, 20),
+        ),
+        new T.Matrix4().compose(
+          framePoint(f, 0, -10.5),
+          f.quaternion,
+          new T.Vector3(15, 9, depth),
+        ),
+      );
+      // Dark inset joints and bright bronze lips wrap the whole girder.
+      // Each lip overlaps the central casting, leaving no shared end faces.
+      if (!collectSolid && !shape) {
+        const span = arm.scale.y;
+        const step = span / Math.ceil(span / 55);
+        for (let offset = 22; offset < span - 9; offset += step) {
+          const center = p.clone().lerp(anchor, offset / span);
+          collars.push(
+            new T.Matrix4().compose(
+              center,
+              arm.quaternion,
+              new T.Vector3(8.7, 3.7, 14.95),
+            ),
+          );
+          const axial = new T.Vector3(0, 1.94, 0).applyQuaternion(
             arm.quaternion,
-            new T.Vector3(13, 4, 20),
-          ),
-        );
+          );
+          for (const side of [-1, 1])
+            trims.push(
+              new T.Matrix4().compose(
+                center.clone().addScaledVector(axial, side),
+                arm.quaternion,
+                new T.Vector3(8.95, 0.65, 15.15),
+              ),
+            );
+        }
+      }
       transforms.push(
         new T.Matrix4().compose(arm.position, arm.quaternion, arm.scale),
       );
     }
+    if (collars.length) {
+      const collarMetal = mat('Worldspire / oxidised bronze', {
+        color: '#694c3c',
+        metalness: 0.54,
+        roughness: 0.55,
+      });
+      for (const [name, list, material] of [
+        ['splices', collars, collarMetal],
+        ['rims', trims, bronze],
+      ]) {
+        const parts = new T.InstancedMesh(box, material, list.length);
+        parts.name = 'Worldspire / carrier ' + name;
+        list.forEach((m, i) => parts.setMatrixAt(i, m));
+        parts.receiveShadow = true;
+        group.add(parts);
+      }
+    }
     const arms = new T.InstancedMesh(armSection, bronze, transforms.length);
     transforms.forEach((m, i) => arms.setMatrixAt(i, m));
     arms.name = 'Worldspire / radial bronze load arms';
-    arms.castShadow = true;
+    arms.castShadow = arms.receiveShadow = true;
     group.add(arms);
     const shoes = new T.InstancedMesh(formed, dark, seats.length);
     seats.forEach((m, i) => shoes.setMatrixAt(i, m));
@@ -334,6 +395,8 @@ export function createWorldspireRoad({
       );
     // Seated bronze bridge clasps cross the recessed mineral cleft. They remain
     // outside the coping and below its crown, so they never decorate the lane.
+    const clasp = createBridgeClasp();
+    geometries.add(clasp);
     const clasps = [],
       inclusions = [];
     for (let s = 10; s < track.length; s += 24) {
@@ -362,7 +425,7 @@ export function createWorldspireRoad({
       ['Worldspire / sub-surface jade', inclusions, jade],
     ]) {
       const detail = new T.InstancedMesh(
-        material === jade ? crystal : formed,
+        material === jade ? crystal : clasp,
         material,
         list.length,
       );
@@ -372,22 +435,32 @@ export function createWorldspireRoad({
       detail.receiveShadow = true;
       group.add(detail);
     }
-    const marks = [];
-    for (const j of track.jumps) {
-      for (const s of [j.takeoff - 22, j.landingStart + 12]) {
-        const f = track.sample(s);
-        for (const side of [-1, 1]) {
-          const p = framePoint(f, side * 28, 5);
-          marks.push(
-            new T.Matrix4().compose(p, f.quaternion, new T.Vector3(2, 10, 3)),
-          );
+    if (!collectSolid) {
+      const marks = [];
+      for (const j of track.jumps) {
+        for (const s of [j.takeoff - 22, j.landingStart + 12]) {
+          const f = track.sample(s);
+          for (const side of [-1, 1]) {
+            const p = framePoint(f, side * (half + 3), 0);
+            marks.push(
+              new T.Matrix4().compose(p, f.quaternion, new T.Vector3(1, 1, 1)),
+            );
+          }
         }
       }
+      const { housing, lens } = createMineralBeacon();
+      for (const [geometry, material, label] of [
+        [housing, socket, 'marker housings'],
+        [lens, teal, 'launch and landing markers'],
+      ]) {
+        geometries.add(geometry);
+        const set = new T.InstancedMesh(geometry, material, marks.length);
+        marks.forEach((m, i) => set.setMatrixAt(i, m));
+        set.name = 'Worldspire / ' + label;
+        set.receiveShadow = material === socket;
+        group.add(set);
+      }
     }
-    const beacons = new T.InstancedMesh(box, teal, marks.length);
-    marks.forEach((m, i) => beacons.setMatrixAt(i, m));
-    beacons.name = 'Worldspire / launch and landing markers';
-    group.add(beacons);
     const finish = track.sample(track.finishDistance);
     const line = new T.Mesh(new T.PlaneGeometry(track.width, 5), bronze);
     geometries.add(line.geometry);
@@ -411,7 +484,7 @@ export function createWorldspireRoad({
       }
     }),
     setReflection(texture) {
-      for (const m of [ivory, edge, bronze, mineral, jade]) {
+      for (const m of [ivory, edge, bronze, mineral, jade, socket]) {
         m.envMap = texture;
         m.envMapIntensity = 0.75;
         m.needsUpdate = true;

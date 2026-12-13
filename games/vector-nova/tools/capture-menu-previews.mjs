@@ -194,8 +194,10 @@ try {
           camera.fov = 53;
         }
         if (id === 'worldspire') {
-          camera.position.set(1400, track.spireHeight + 650, -2200);
-          target.set(0, track.spireHeight - 1450, 0);
+          // Look down the descending coil to the exposed Mantle transfer.
+          camera.position.set(954, 4102, 478);
+          target.set(406, 3411, 440);
+          camera.fov = 55;
         }
         if (id === 'nightweir') {
           // Look down between the overflow towers into the restored city.

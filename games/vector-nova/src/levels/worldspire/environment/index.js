@@ -1,3 +1,5 @@
+import { addRootCrown } from './root-crown.js';
+import { createHorizon } from './horizon.js';
 import * as T from 'three';
 import { loadLevelModel } from '../../../assets/level-model.js';
 import { assetURL } from '../../../assets/url.js';
@@ -6,7 +8,7 @@ import { createAwakening } from './awakening.js';
 import { finishWorldspireMineral } from './mineral-materials.js';
 import { createWorldspireClouds } from './clouds.js';
 import resonance from '../../../../assets/levels/worldspire/resonance-kit.json' with { type: 'json' };
-import { finishZephyrMaterial } from '../../zephyr/environment/materials.js';
+import { finishSpireLighting } from './lighting.js';
 export const worldspireModel = assetURL(
   'assets/levels/worldspire/worldspire-environment.glb.gz',
 );
@@ -76,36 +78,22 @@ export async function createWorldspireEnvironment({
   texture.colorSpace = T.SRGBColorSpace;
   texture.wrapS = texture.wrapT = T.RepeatWrapping;
   texture.anisotropy = 8;
+  const materials = new Set();
   root.traverse((o) => {
     if (!o.isMesh) return;
     o.castShadow = true;
     o.receiveShadow = true;
-    for (const m of [o.material].flat()) {
-      if (/bronze|pale portal/i.test(m.name)) finishZephyrMaterial(m);
-      if (/mineral light inclusions|amber core inclusions/i.test(m.name)) {
-        // Large exposed veins retain mineral detail under their own light.
-        // The adjacent practical supplies a broad wash, not a white point on a flat panel.
-        const warm = /amber core/i.test(m.name);
-        m.map = texture;
-        m.emissiveMap = texture;
-        m.emissiveIntensity = warm ? 4.2 : 4.8;
-        m.color.set(warm ? '#e8b780' : '#9cd0c7');
-        m.roughness = 0.62;
-        m.metalness = 0.06;
-        m.needsUpdate = true;
-      }
-      if (
-        /obsidian|fracture|calm exposed|calm cavity|rough root|weathered mineral/i.test(
-          m.name,
-        )
-      )
-        finishWorldspireMineral(m, substrate, texture);
-    }
+    for (const m of [o.material].flat()) materials.add(m);
   });
+  for (const material of materials)
+    finishWorldspireMineral(material, substrate, texture);
+  addRootCrown(root, track, substrate, texture);
   batchStaticWorld(root, { cellSize: 640 });
-  group.add(root);
+  group.add(root, createHorizon());
+  view?.registerStaticShadowCasters?.(root);
   const awakening = createAwakening(track, texture);
   group.add(awakening.group);
+  finishSpireLighting(group);
   group.userData.awakeningOverride = null;
   // A few nearest steady practical lights reveal the actual cavity walls.
   const lights = Array.from({ length: 4 }, () => {
@@ -119,9 +107,10 @@ export async function createWorldspireEnvironment({
     // mineral faces receive a broad wash instead of a small specular hotspot.
     position: new T.Vector3(...fixture.position).addScaledVector(
       new T.Vector3(...fixture.normal),
-      88,
+      fixture.kind === 'heart-recess' ? 32 : 12,
     ),
-    intensity: fixture.intensity * (fixture.kind === 'heart-recess' ? 3 : 2.4),
+    intensity:
+      fixture.intensity * (fixture.kind === 'heart-recess' ? 4.6 : 1.45),
     radius: 680,
   }));
   const clouds = createWorldspireClouds({

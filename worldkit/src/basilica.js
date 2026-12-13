@@ -6,3 +6,4 @@ export * from '../modules/basilica/src/masonry.js';
 export * from '../modules/basilica/src/lod.js';
 export * from '../modules/basilica/src/stone.js';
 export * from '../modules/basilica/src/halo.js';
+export * from '../modules/basilica/src/mineral-deck.js';

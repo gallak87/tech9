@@ -102,3 +102,9 @@ Weather **1.1.0** composes the terrain/fade/shadow hooks, applies shared wind to
 ## Running example
 
 From `_tech9`, run `./run exec -- vite --host 127.0.0.1 --strictPort --port 4500`, then open `/modules/landscape/examples/`. Ground/low/high buttons and Next region jump to representative views; drag to look, WASD move, Q/E change altitude, Shift accelerates travel. Clear/rain/winter buttons exercise material/shared-wind integration. The example supplies baseline lighting, moving 270 m shadows, 4× MSAA and terrain-relative atmosphere. `?test=1` exposes observations and relocation for focused checks. The [aircraft example](../aircraft/examples/) demonstrates both capabilities together without an airport or game rules.
+
+## Mineral ridges
+
+`createColumnarRidge({ seed, columns, crown })` builds a deterministic group of closed, faceted columns as one non-indexed geometry. Scale its local Y range of 0–1 from the buried foot to the summit. The optional `crown` sets the central column radius. Apply the same transform to the geometry used for collision.
+
+For distant ranges, use `createCloudRidgeMaterial({ sunDirection })` on separate, upright meshes. It uses local elevation and world height for the cloud fade. For close stone, `finishVeinedObsidian(material, grain, exposure, options)` applies world-space grain and larger mineral strata to a standard material. Supply two caller-owned, repeating sRGB textures. Vertex red carries baked occlusion. The options `jade`, `copper`, `weathered` and `sheltered` control the pigment, roughness and reflection response. Dispose the generated geometries and materials with their owning scene.

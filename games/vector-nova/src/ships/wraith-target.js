@@ -1,3 +1,4 @@
+import { driveRing } from './boss-drive-trim.js';
 import * as T from 'three';
 import { WRAITH_HULL } from './boss-hulls.js';
 import { createBossFinish } from './boss-art-materials.js';
@@ -428,6 +429,7 @@ export function createWraithTarget(settings = {}) {
     side: T.DoubleSide,
     roughnessMap: null,
   });
+  gasket.userData.unpainted = true;
   const cyan = surface('cyan bonded blade inlay', 'paint', {
     color: '#15b2d2',
     roughness: 0.23,
@@ -488,7 +490,7 @@ export function createWraithTarget(settings = {}) {
           low,
           high,
         })),
-        { radial: 32, steps: 6, power },
+        { radial: 32, steps: stations.length === 2 ? 1 : 6, power },
       ),
       material,
       name,
@@ -1636,7 +1638,7 @@ export function createWraithTarget(settings = {}) {
     ];
     // Each manufactured bend owns its normals. In particular, the broad aft
     // annulus is one true plane instead of averaging a distorted metal border.
-    const surfaces = [shell, alloy, alloy, shell, throat];
+    const surfaces = [shell, alloy, driveCeramic, shell, throat];
     for (let band = 0; band < rings.length - 1; band++)
       add(
         ductBand(rings[band], rings[band + 1]),
@@ -1644,6 +1646,71 @@ export function createWraithTarget(settings = {}) {
         `${side} collar surface ${band + 1}`,
         [x, y, 0],
       );
+    // Four breaks in the luminous guide echo the squared outside bell.
+    const collar = (section, m, name, n = 1, fill = 1) =>
+      add(driveRing(0.55, section, n, fill), m, side + ' ' + name, [x, y, -9]);
+    collar(
+      [
+        [0.75, 0.7],
+        [0.89, 0.43],
+        [1.05, 0.39],
+        [1.08, 0.9],
+        [0.79, 1],
+      ],
+      driveFrame,
+      'tapered liner',
+    );
+    collar(
+      [
+        [0.82, 0.46],
+        [0.9, 0.38],
+        [1.04, 0.37],
+        [1.05, 0.52],
+        [0.88, 0.6],
+      ],
+      alloy,
+      'floating shutter',
+      16,
+      0.85,
+    );
+    collar(
+      [
+        [0.755, 0.58],
+        [0.832, 0.48],
+        [0.862, 0.49],
+        [0.813, 0.64],
+        [0.756, 0.67],
+      ],
+      emitter,
+      'quarter arc guide',
+      4,
+      0.78,
+    );
+    for (const signY of [-1, 1]) {
+      add(
+        new T.BoxGeometry(0.84, 0.088, 0.014),
+        gasket,
+        side + ' inset light bed',
+        [x, y + signY * 0.69, -8.992],
+      );
+      for (const dx of [-0.199, 0.199]) {
+        add(
+          new T.BoxGeometry(0.34, 0.043, 0.016),
+          cyan,
+          side + ' recognition strip',
+          [x + dx, y + signY * 0.69, -8.992],
+        );
+      }
+      for (const dx of [-0.64, 0.64]) {
+        const lock = add(
+          new T.CylinderGeometry(0.058, 0.058, 0.018, 8),
+          shell,
+          side + ' face dog',
+          [x + dx, y + signY * 0.64, -8.99],
+        );
+        lock.rotation.x = Math.PI / 2;
+      }
+    }
     const sleeve = new T.CylinderGeometry(0.55, 0.5, 0.82, 40, 1, true);
     sleeve.rotateX(Math.PI / 2);
     add(sleeve, throat, `${side} open pressure sleeve`, [x, y, -8.19]);
@@ -1697,6 +1764,83 @@ export function createWraithTarget(settings = {}) {
   }
   drive(-2.4, 'L');
   drive(2.4, 'R');
+
+  // The rear coaming runs downhill into a louvred pressure vent. Keep
+  // its centreline below the command glass and clear of both engine bores.
+  loft(
+    'spine bleed plenum',
+    gasket,
+    [
+      [0, -6.96, 0.4, 0.62, 0.86],
+      [0, -6.2, 0.46, 0.9, 1.36],
+      [0, -5.56, 0.54, 1.02, 1.78],
+    ],
+    0.3,
+  );
+  for (let k = 0; k < 8; k++) {
+    const z = -6.9 + k * 0.163,
+      h = 0.97 + k * 0.108,
+      w = 0.385 + 0.015 * k;
+    loft(
+      'raked dorsal gill',
+      driveFrame,
+      [
+        [0, z, w, h - 0.23, h],
+        [0, z + 0.114, w, h - 0.16, h + 0.006],
+      ],
+      0.34,
+    );
+    add(
+      new T.BoxGeometry(1.89 * w, 0.026, 0.033),
+      service,
+      'machined vane lip',
+      [0, h - 0.016, z],
+    );
+  }
+  for (const side of [-1, 1]) {
+    loft(
+      'ceramic coaming strake',
+      silver,
+      [
+        [side * 0.37, -7.03, 0.063, 0.48, 0.87],
+        [side * 0.51, -6.24, 0.135, 0.86, 1.39],
+        [side * 0.67, -5.51, 0.165, 1.12, 1.81],
+        [side * 0.88, -4.68, 0.125, 1.31, 1.69],
+        [side * 0.98, -3.92, 0.036, 1.35, 1.56],
+      ],
+      0.48,
+    );
+    tube(
+      'bypass feed',
+      alloy,
+      [
+        [side * 1.34, 1.15, -8.55],
+        [side * 1.31, 1.31, -8.41],
+        [side * 1.29, 1.33, -7.45],
+        [side * 0.85, 1.26, -6.25],
+        [side * 0.67, 1.37, -5.69],
+      ],
+      0.064,
+    );
+    tube(
+      'auxiliary feed',
+      cyan,
+      [
+        [side * 1.5, 1.15, -8.39],
+        [side * 1.49, 1.29, -8.18],
+        [side * 1.47, 1.31, -7.36],
+        [side * 1.12, 1.18, -6.23],
+        [side * 0.8, 1.2, -5.74],
+      ],
+      0.035,
+    );
+    for (const z of [-8.22, -7.57])
+      add(new T.BoxGeometry(0.47, 0.21, 0.09), driveFrame, 'radiator stay', [
+        side * 1.36,
+        1.295,
+        z,
+      ]);
+  }
 
   // Bake only static fittings into material batches. Keep every authored
   // contact mass directly visible, and retain the existing UVs and normals.

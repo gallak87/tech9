@@ -1,5 +1,5 @@
 import createHelionLevel from '../helion/index.js';
-import { createBossTarget } from '../../ships/boss-targets.js';
+import { loadBossTarget } from '../../ships/boss-livery.js';
 import { createRivalPreview } from '../../ships/rivals.js';
 import { createHelionBreachTrack } from './track/model.js';
 import { createHelionBreachDevices } from './devices.js';
@@ -176,7 +176,7 @@ export default function createLevel() {
       createDevices: createHelionBreachDevices,
       loadRival: (id, { settings = {} } = {}) =>
         id === 'wraith'
-          ? createBossTarget(id, settings)
+          ? loadBossTarget(id, settings)
           : createRivalPreview(id, { settings }),
     },
   };

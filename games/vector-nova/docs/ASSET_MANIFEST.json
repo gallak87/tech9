@@ -140,6 +140,22 @@
       "provenanceRecord": "docs/art/bosses/provenance.json"
     },
     {
+      "id": "interceptor-hull-finishes",
+      "source": "tools/bake-boss-livery.mjs and tools/bake-boss-occlusion.mjs",
+      "creator": "VECTOR//NOVA project contributors",
+      "provenance": "Original hull markings drawn in local coordinates and contact shading baked from the project’s Goliath, Wraith and Bulwark render geometry. Each mission loads one RGBA map at the selected quality.",
+      "rights": "Project-owned geometry and materials",
+      "runtimeDependencies": ["three"],
+      "runtimeAssets": [
+        "assets/ships/bosses/goliath.png",
+        "assets/ships/bosses/goliath-low.png",
+        "assets/ships/bosses/wraith.png",
+        "assets/ships/bosses/wraith-low.png",
+        "assets/ships/bosses/bulwark.png",
+        "assets/ships/bosses/bulwark-low.png"
+      ]
+    },
+    {
       "id": "interceptor-specialist-bosses",
       "source": "src/ships/wraith-target.js, src/ships/bulwark-target.js, src/ships/boss-hulls.js and shared boss art helpers",
       "creator": "VECTOR//NOVA project contributors",

@@ -40,6 +40,12 @@ The [pilot model](../../src/ships/cockpit/driver.js) fits both gloves and jacket
 
 Keep the `Yoke` pivot, UV-mapped `DashScreen`, paired eight-lamp `ShiftLamps` banks and `Glass` finish. The [instrument pod](cockpits/parts.py) places a circular speedometer forward of the two side displays. All three surfaces share one draw and a [live atlas](../../src/ships/cockpit/instruments.js) with a 768 × 320 coordinate system. Check the lower end of each reserve rail against the moving grip. The [cockpit test](../../src/ships/cockpit.test.js) loads the production GLBs and checks glazing and forebody alignment within 0.1 mm, paint coordinates, sightlines, scale, control animation, hand contact, arm lengths, displays, resource lifetime and mesh budgets. Check display clearance at both steering limits in the game as well.
 
+## Interceptor hulls
+
+The three missions and the inspection studio use [loadBossTarget](../../src/ships/boss-livery.js). The synchronous [chassis factory](../../src/ships/boss-targets.js) supplies the geometry for the baker and collision tests. Keep the frozen hulls and exhaust anchors intact.
+
+After changing a chassis or its paint, run `node tools/bake-boss-livery.mjs goliath` from the game directory, substituting `wraith` or `bulwark` as needed. The tool writes High and Low maps in [bosses](bosses/). RGB weights blend the original finish, light markings and accent paint. Alpha stores ambient visibility from the high-detail chassis. Check both qualities in the studio and inspect a chase and a turn in the corresponding mission.
+
 ## Visual improvement workflow
 
 Ship finish work has previously plateaued during repeated procedural geometry/material tweaks and expensive full bakes. Treat that as an authoring and feedback-loop problem: more seams, scratches, roughness noise or critique rounds do not by themselves make simple surfaces look like manufactured parts.

@@ -40,13 +40,13 @@ export async function captureShipArt({ base, width, height, views, captures }) {
           { createInspectionStage },
           { createInspectionPipeline },
           { createShip, resourcesFor },
-          { createBossTarget },
+          { loadBossTarget },
           { configureShipTextures, loadFleetGLTF, disposeShipTextures },
         ] = await Promise.all([
           import('/src/ships/inspection-stage.js'),
           import('/src/ships/inspection-pipeline.js'),
           import('/src/ships/index.js'),
-          import('/src/ships/boss-targets.js'),
+          import('/src/ships/boss-livery.js'),
           import('/src/ships/texture-loader.js'),
         ]);
         // Keep the approved silhouettes as fixed metre-space framing references.
@@ -163,7 +163,7 @@ export async function captureShipArt({ base, width, height, views, captures }) {
             const player = playerIds.has(id);
             subject = await (player
               ? createShip({ id, model })
-              : createBossTarget(id, { quality, reducedMotion: true }));
+              : loadBossTarget(id, { quality, reducedMotion: true }));
             if (model && !player) {
               model.traverse((object) => {
                 if (object.isMesh)
@@ -301,7 +301,8 @@ export async function captureShipArt({ base, width, height, views, captures }) {
               materials: materials.size,
               geometries: geometries.size,
               subjectTriangles,
-              subjectTextures: textures.size,
+              subjectTextures:
+                textures.size + (subject.livery && !currentAsset ? 1 : 0),
               draws: renderer.info.render.calls,
               triangles: renderer.info.render.triangles,
               textures: renderer.info.memory.textures,

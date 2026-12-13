@@ -4,7 +4,7 @@ import { createLockdownEnvironment } from './environment/index.js';
 import { createNightweirBackdrop } from '../nightweir/backdrop/index.js';
 import { createLockdownDevices } from './devices.js';
 import { createMagneticRuntime } from '../../core/session-runtime.js';
-import { createBossTarget } from '../../ships/boss-targets.js';
+import { loadBossTarget } from '../../ships/boss-livery.js';
 import { createRivalPreview } from '../../ships/rivals.js';
 
 export default function createLevel({ shape = false } = {}) {
@@ -59,7 +59,7 @@ export default function createLevel({ shape = false } = {}) {
       createMotion: createMagneticRuntime,
       loadRival: (id, { settings = {} } = {}) =>
         id === 'bulwark'
-          ? createBossTarget(id, settings)
+          ? loadBossTarget(id, settings)
           : createRivalPreview(id, { settings }),
     },
     effects: { refinedSparks: true },

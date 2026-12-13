@@ -2,7 +2,7 @@ import createCrucibleLevel from '../crucible/base.js';
 import { createInterceptorTrack } from './track/model.js';
 import { createInterceptorDevices } from './devices.js';
 import { createInterceptorEnvironment } from './environment.js';
-import { createInterceptorTarget } from '../../ships/interceptor-target.js';
+import { loadBossTarget } from '../../ships/boss-livery.js';
 import { createRivalPreview } from '../../ships/rivals.js';
 
 export default function createLevel() {
@@ -39,7 +39,7 @@ export default function createLevel() {
       createDevices: createInterceptorDevices,
       loadRival: (id, { settings = {} } = {}) =>
         id === 'goliath'
-          ? createInterceptorTarget(settings)
+          ? loadBossTarget(id, settings)
           : createRivalPreview(id, { settings }),
     },
   };

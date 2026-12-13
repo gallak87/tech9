@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { driveRing } from '../ships/boss-drive-trim.js';
 import { createWraithEffects } from './interceptor-wraith-effects.js';
 import { createBulwarkEffects } from './interceptor-bulwark-effects.js';
 
@@ -106,23 +108,55 @@ export function createInterceptorEffects({
     bars = [],
     jets = [];
   if (bossId === 'goliath') {
-    const tube = geometry(new T.CylinderGeometry(0.9, 1.15, 3.8, 12, 1, true));
+    // Carry the courier's split ceramic and black trim through the
+    // animated shrouds. The signal and its animation remain independent.
+    const cover = geometry(
+      driveRing(
+        1,
+        [
+          [0.758, 0.32],
+          [0.825, 0.25],
+          [0.971, 0.31],
+          [1.062, 1.31],
+          [1.024, 1.4],
+          [1.032, 1.47],
+          [1.097, 1.53],
+          [1.15, 3.65],
+          [1.02, 3.82],
+          [0.72, 3.82],
+        ],
+        8,
+        0.957,
+      ),
+    );
+    const cuff = geometry(
+      driveRing(1, [
+        [0.604, 0.13],
+        [0.681, 0],
+        [0.844, 0],
+        [0.911, 0.053],
+        [0.939, 0.21],
+        [0.869, 0.27],
+        [0.907, 0.64],
+        [0.99, 2.93],
+        [0.99, 3.68],
+        [0.63, 3.68],
+      ]),
+    );
+    const saddle = geometry(new RoundedBoxGeometry(2.5, 0.65, 4.3, 2, 0.175));
     for (const side of [-1, 1]) {
       const barrel = new T.Group();
       barrel.position.set(side * 4.8, 1.6, 18.3);
       machinery.add(barrel);
       barrels.push(barrel);
-      const casing = mesh(barrel, tube, ceramic, [1, 1, 1], [0, 0, 0]);
-      casing.rotation.x = Math.PI / 2;
-      const lip = mesh(
-        barrel,
-        geometry(new T.RingGeometry(0.66, 0.95, 12)),
-        dark,
-        [1, 1, 1],
-        [0, 0, 1.93],
-      );
-      lip.rotation.y = Math.PI;
-      mesh(barrel, box, dark, [2.5, 0.65, 4.3], [0, -0.7, -0.6]);
+      for (const [shell, finish] of [
+        [cover, ceramic],
+        [cuff, dark],
+      ]) {
+        mesh(barrel, shell, finish, [1, 1, 1], [0, 0, 1.93]).rotation.y =
+          Math.PI;
+      }
+      mesh(barrel, saddle, dark, [1, 1, 1], [0, -0.7, -0.6]);
       mesh(barrel, box, pressure, [0.45, 0.45, 3.9], [0, 0, 0]);
       for (let i = 0; i < 7; i++)
         bars.push(

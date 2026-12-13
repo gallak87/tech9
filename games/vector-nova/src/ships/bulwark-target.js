@@ -1,3 +1,4 @@
+import { driveRing } from './boss-drive-trim.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createBeveledBossPart } from './boss-art-geometry.js';
@@ -87,6 +88,7 @@ export function createBulwarkTarget(settings = {}) {
     roughness: 0.43,
     clearcoat: 0.14,
   });
+  gasket.userData.unpainted = true;
   const ion = finish.material('Bulwark_Ion', 'service', {
     color: '#9cddf0',
     emissive: '#278fff',
@@ -749,6 +751,34 @@ export function createBulwarkTarget(settings = {}) {
     carbon,
     'forward shield thermal isolation seat',
   );
+  // A continuous rubbing strip follows the lower lip and ties the two
+  // dark corner shoes together. Its top seam sits beneath the shield.
+  function bowStrip(start, end, v0, v1, proud, material) {
+    add(
+      formedSolid(
+        (a, b, c) => {
+          const u = T.MathUtils.lerp(start, end, (a + 1) * 0.5);
+          const v = T.MathUtils.lerp(v0, v1, (b + 1) * 0.5);
+          const front =
+            10 - (2.2 * (v - 0.08)) / 0.92 - (3.8 - 1.4 * v) * u * u;
+          return [
+            (6 - 0.6 * v) * u,
+            0.1 + 3.7 * v,
+            front + proud + 0.09 * (c - 1),
+          ];
+        },
+        0.11,
+        [24, 4, 3],
+      ),
+      material,
+      'formed bow wear strip',
+    );
+  }
+  bowStrip(-0.686, 0.686, 0.127, 0.218, 0.064, carbon);
+  bowStrip(-0.672, 0.672, 0.183, 0.201, 0.088, brass);
+  for (const side of [-1, 1]) {
+    bowStrip(side * 0.347, side * 0.582, 0.143, 0.169, 0.092, alloy);
+  }
   const shieldCrownHeight = (t) =>
     t < 1 / 3
       ? 3.57 + 0.09 * Math.sin(t * 1.5 * Math.PI)
@@ -909,6 +939,69 @@ export function createBulwarkTarget(settings = {}) {
       );
     else integratedShieldSideHood(index === 0 ? -1 : 1);
   }
+  // Seat the forward pressure shoes in the pressed fields. The same
+  // parameterisation as the hood keeps the ribs tight to the curved bow.
+  function shieldInsert(u, width, t0, t1, height, material, name) {
+    add(
+      formedSolid(
+        (a, b, c) => {
+          const t = T.MathUtils.lerp(t0, t1, 0.5 + c * 0.5);
+          const x = u + width * a;
+          const seat =
+            0.23 *
+            T.MathUtils.smoothstep(t, 0.5, 0.58) *
+            (1 - T.MathUtils.smoothstep(t, 0.86, 0.94));
+          const top = shieldCrownHeight(t) + 0.14 - seat + height;
+          return [
+            (5.4 + 0.45 * t) * x,
+            top - (0.5 - 0.5 * b) * 0.17,
+            T.MathUtils.lerp(3.8 + 0.08 * x * x, 9.92 - 3.67 * x * x, t),
+          ];
+        },
+        0.14,
+        [6, 3, 8],
+      ),
+      material,
+      name,
+    );
+  }
+  for (const side of [-1, 1]) {
+    shieldInsert(
+      side * 0.684,
+      0.172,
+      0.56,
+      0.883,
+      0.041,
+      carbon,
+      'flank pressure shoe',
+    );
+    for (let i = 0; i < 5; i++) {
+      const t = 0.59 + i * 0.055;
+      shieldInsert(
+        side * 0.684,
+        0.155,
+        t,
+        t + 0.033,
+        0.108,
+        cuff,
+        'armored cheek louvre',
+      );
+    }
+    for (const u of [0.197, 0.858]) {
+      shieldInsert(
+        side * u,
+        0.019,
+        0.535,
+        0.897,
+        0.099,
+        brass,
+        'shield runner',
+      );
+    }
+  }
+  shieldInsert(0, 0.17, 0.574, 0.861, 0.067, chamber, 'shield crest backing');
+  shieldInsert(0, 0.147, 0.589, 0.844, 0.108, service, 'keyed shield crest');
+
   // A single formed bulkhead links the three shield hoods to their carrier.
   // The three through-cut bays are real apertures, with deep machinery behind.
   const bulkhead = new T.Shape();
@@ -1435,6 +1528,92 @@ export function createBulwarkTarget(settings = {}) {
     0.045,
   );
 
+  // Expose the two clamped returns over the stern pack. The centre
+  // chamber is set down between the two main service doors.
+  for (const side of [-1, 1]) {
+    const x = side * 1.42;
+    block(
+      [1.34, 0.145, 1.95],
+      [x, 2.22, -8.23],
+      chamber,
+      'pressure return bed',
+      0.05,
+    );
+    for (const offset of [-0.56, 0.56]) {
+      block(
+        [0.105, 0.134, 1.97],
+        [x + offset, 2.322, -8.23],
+        brass,
+        'return rail',
+        0.03,
+      );
+    }
+    for (let i = 0; i < 8; i++) {
+      const vane = add(
+        new T.BoxGeometry(1.02, 0.1, 0.134),
+        cuff,
+        'angled heat plate',
+        [x, 2.331, -9 + i * 0.216],
+      );
+      vane.rotation.x = -0.36;
+    }
+    const line = new T.CatmullRomCurve3([
+      new T.Vector3(side * 0.54, 1.97, -9.3),
+      new T.Vector3(side * 0.53, 2.41, -9.06),
+      new T.Vector3(side * 0.52, 2.43, -7.51),
+      new T.Vector3(side * 0.37, 2.27, -6.84),
+      new T.Vector3(side * 0.37, 2.12, -6.17),
+    ]);
+    add(new T.TubeGeometry(line, 24, 0.095, 10), brass, 'stern coolant line');
+    for (const z of [-8.87, -7.64]) {
+      block(
+        [0.32, 0.4, 0.15],
+        [side * 0.53, 2.35, z],
+        cuff,
+        'coolant saddle',
+        0.024,
+      );
+    }
+    for (const z of [-4.64, -2.39, 0.23, 3.02]) {
+      block(
+        [0.32, 0.69, 0.51],
+        [side * 5.69, 1.53, z],
+        carbon,
+        'recessed shoulder keeper',
+        0.06,
+      );
+      block(
+        [0.14, 0.39, 0.31],
+        [side * 5.84, 1.54, z],
+        brass,
+        'armored clasp',
+        0.04,
+      );
+    }
+  }
+  block(
+    [1.21, 0.225, 2.54],
+    [0, 2.279, -4.91],
+    cuff,
+    'citadel power trunk',
+    0.086,
+  );
+  block(
+    [0.95, 0.126, 2.34],
+    [0, 2.398, -4.91],
+    ochre,
+    'conduit pressure cap',
+    0.052,
+  );
+  for (const z of [-5.91, -4.01])
+    block(
+      [1.34, 0.312, 0.14],
+      [0, 2.333, z],
+      brass,
+      'pressure cap retainer',
+      0.025,
+    );
+
   function drive(x, y, side, scale = 1) {
     const assembly = new T.Group();
     assembly.name = `Bulwark / ${side} integrated drive assembly`;
@@ -1463,7 +1642,7 @@ export function createBulwarkTarget(settings = {}) {
     shape.holes.push(hole);
     const cowl = new T.ExtrudeGeometry(shape, {
       depth: 1.65,
-      steps: 8,
+      steps: 5,
       bevelEnabled: true,
       bevelSegments: 4,
       bevelSize: 0.045,
@@ -1585,9 +1764,58 @@ export function createBulwarkTarget(settings = {}) {
       `${side} deep tapered thermal chamber`,
       assembly,
     );
-    for (let band = 0; band < 5; band++) {
-      const depth = 0.63 + band * 0.32,
-        radius = 0.725 - band * 0.045;
+    // Short, broad lock shoes and a narrow ion ring remain legible behind
+    // the large octagonal collar without changing the exhaust opening.
+    const lip = (section, m, name, n, duty) =>
+      add(
+        driveRing(1, section, n, duty, Math.PI / 8),
+        m,
+        side + ' ' + name,
+        [0, 0, 0],
+        assembly,
+      );
+    lip(
+      [
+        [0.636, 0.32],
+        [0.731, 0.164],
+        [0.848, 0.13],
+        [0.765, 0.36],
+        [0.683, 0.48],
+      ],
+      cuff,
+      'bell lock',
+      8,
+      0.88,
+    );
+    lip(
+      [
+        [0.588, 0.496],
+        [0.615, 0.4],
+        [0.686, 0.4],
+        [0.708, 0.58],
+        [0.638, 0.58],
+      ],
+      ion,
+      'recessed ion guide',
+      8,
+      0.92,
+    );
+    lip(
+      [
+        [0.445, 0.99],
+        [0.598, 0.62],
+        [0.727, 0.59],
+        [0.691, 1.07],
+        [0.482, 1.13],
+      ],
+      brass,
+      'thermal baffles',
+      24,
+      0.44,
+    );
+    for (let band = 0; band < 3; band++) {
+      const depth = 1.27 + band * 0.32,
+        radius = 0.635 - band * 0.045;
       add(
         new T.TorusGeometry(
           radius,

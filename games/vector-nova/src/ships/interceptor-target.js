@@ -5,6 +5,7 @@ import { createRivalPropulsion } from './rival-propulsion.js';
 import { GOLIATH_HULL } from './interceptor-target-hull.js';
 import { createBeveledBossPart } from './boss-art-geometry.js';
 import { createBossFinish } from './boss-art-materials.js';
+import { driveRing } from './boss-drive-trim.js';
 import { createBossLoft } from './boss-art-loft.js';
 import { fitBossPropulsion } from './boss-propulsion.js';
 
@@ -26,6 +27,7 @@ export function createInterceptorTarget(settings = {}) {
     body = new T.Group();
   group.name = 'Goliath / armored AI courier';
   body.name = 'Goliath / manufactured chassis';
+  body.userData.role = 'boss-body';
   group.add(body);
   const materials = new Set(),
     originals = new Set(),
@@ -115,25 +117,25 @@ export function createInterceptorTarget(settings = {}) {
     clearcoatRoughness: 0.12,
   });
   finish.bind(ceramic, 'ceramic', {
-    color: '#bdc1b8',
+    color: '#ddd7c8',
     roughness: 0.235,
     clearcoat: 0.9,
     clearcoatRoughness: 0.075,
   });
   finish.bind(service, 'service', {
-    color: '#6d8795',
+    color: '#8698a3',
     roughness: 0.33,
     clearcoat: 0.42,
     clearcoatRoughness: 0.18,
   });
   finish.bind(graphite, 'carbon', {
-    color: '#1d2832',
+    color: '#283038',
     roughness: 0.34,
     clearcoat: 0.68,
     clearcoatRoughness: 0.12,
   });
   finish.bind(red, 'paint', {
-    color: '#b7382c',
+    color: '#d33b26',
     clearcoat: 0.55,
     clearcoatRoughness: 0.14,
   });
@@ -376,7 +378,7 @@ export function createInterceptorTarget(settings = {}) {
     const shape = roundedProfile(outline, 0.21);
     if (hole)
       shape.holes.push(
-        new T.Path(roundedProfile(hole, 0.16).getPoints(14).reverse()),
+        new T.Path(roundedProfile(hole, 0.16).getPoints(8).reverse()),
       );
     const geometry = new T.ExtrudeGeometry(shape, {
       depth,
@@ -384,7 +386,7 @@ export function createInterceptorTarget(settings = {}) {
       bevelThickness: bevel,
       bevelSize: bevel,
       bevelSegments: 3,
-      curveSegments: 16,
+      curveSegments: 8,
       steps: 1,
     });
     geometry.rotateX(Math.PI / 2);
@@ -488,7 +490,7 @@ export function createInterceptorTarget(settings = {}) {
         bevelThickness: bevel,
         bevelSize: bevel,
         bevelSegments: 3,
-        curveSegments: 16,
+        curveSegments: 8,
         steps: 2,
       });
       geometry = refineRakedProfile(geometry);
@@ -552,7 +554,7 @@ export function createInterceptorTarget(settings = {}) {
         2.4 + (y - 2.4) * factor,
       ]);
     shell.holes.push(
-      new T.Path(roundedProfile(pocket, 0.17).getPoints(14).reverse()),
+      new T.Path(roundedProfile(pocket, 0.17).getPoints(8).reverse()),
     );
     aftSkin(
       shell,
@@ -563,7 +565,7 @@ export function createInterceptorTarget(settings = {}) {
     );
     const liner = roundedProfile(inset(0.982), 0.13);
     liner.holes.push(
-      new T.Path(roundedProfile(inset(0.88), 0.1).getPoints(14).reverse()),
+      new T.Path(roundedProfile(inset(0.88), 0.1).getPoints(8).reverse()),
     );
     aftSkin(
       liner,
@@ -740,72 +742,6 @@ export function createInterceptorTarget(settings = {}) {
         'Side armor continuous lower carrier',
       );
     }
-    const stripePositions = [],
-      stripeIndices = [];
-    const cheekStations = [
-      { z: 2.8, x: 3.7, width: 1.9, low: 3.45, high: 4.7 },
-      { z: 6, x: 3.8, width: 1.85, low: 2.8, high: 4.95 },
-      { z: 10.5, x: 3.7, width: 1.65, low: 1.95, high: 4.65 },
-      { z: 14.5, x: 2.9, width: 1.25, low: 1.25, high: 3.7 },
-      { z: 17.9, x: 1.75, width: 1, low: 0.6, high: 2.1 },
-      { z: 19.94, x: 1.15, width: 1.15, low: 0.2, high: 1.15 },
-    ];
-    // Interpolate the identical authored curved skin, keeping the bonded mark
-    // seated across section changes instead of floating a horizontal decal.
-    const slope = (i, key) => {
-      const a = cheekStations[Math.max(0, i - 1)],
-        b = cheekStations[i],
-        c = cheekStations[Math.min(cheekStations.length - 1, i + 1)];
-      const p = a === b ? 0 : (b[key] - a[key]) / (b.z - a.z),
-        q = b === c ? 0 : (c[key] - b[key]) / (c.z - b.z);
-      return p * q > 0 ? (2 * p * q) / (p + q) : 0;
-    };
-    for (let row = 0; row <= 60; row++) {
-      const z = 5 + (row / 60) * 11;
-      const index = cheekStations.findIndex((p) => p.z >= z) - 1;
-      const a = cheekStations[index],
-        b = cheekStations[index + 1],
-        t = (z - a.z) / (b.z - a.z),
-        dz = b.z - a.z;
-      const value = (key) =>
-        (2 * t * t * t - 3 * t * t + 1) * a[key] +
-        (t * t * t - 2 * t * t + t) * dz * slope(index, key) +
-        (-2 * t * t * t + 3 * t * t) * b[key] +
-        (t * t * t - t * t) * dz * slope(index + 1, key);
-      for (const u of [-0.5, -0.5 + 0.32 * (1 - row / 66)]) {
-        const y =
-          (value('low') + value('high')) / 2 +
-          ((value('high') - value('low')) / 2) *
-            Math.pow(1 - Math.pow(Math.abs(u), 2 / 0.26), 0.26 / 2);
-        stripePositions.push(
-          side * (value('x') + value('width') * u),
-          y + 0.012,
-          z,
-        );
-      }
-      if (row < 60) {
-        const a = row * 2;
-        stripeIndices.push(
-          ...(side > 0
-            ? [a, a + 2, a + 3, a, a + 3, a + 1]
-            : [a, a + 1, a + 3, a, a + 3, a + 2]),
-        );
-      }
-    }
-    const stripeGeometry = new T.BufferGeometry();
-    stripeGeometry.setAttribute(
-      'position',
-      new T.Float32BufferAttribute(stripePositions, 3),
-    );
-    stripeGeometry.setIndex(stripeIndices);
-    stripeGeometry.computeVertexNormals();
-    add(
-      stripeGeometry,
-      red,
-      [0, 0, 0],
-      null,
-      'Bonded conforming courier identification',
-    );
   }
   // The side aperture is cut through the actual shaped cheek, not a vent
   // appliance attached to a complete loft. Its curved roof, swept end returns,
@@ -911,7 +847,7 @@ export function createInterceptorTarget(settings = {}) {
         bevelThickness: bevel,
         bevelSize: bevel,
         bevelSegments: 3,
-        curveSegments: 16,
+        curveSegments: 8,
         steps: 2,
       });
       geometry = refineRakedProfile(geometry);
@@ -1056,125 +992,154 @@ export function createInterceptorTarget(settings = {}) {
       0.02,
     );
   }
+  // A second ceramic return at each chine carries the forward runners.
   for (const side of [-1, 1]) {
-    const crownPatch = (name, surface, start, end, inner, outer, lift) => {
-      const positions = [],
-        indices = [],
-        rows = 24,
-        columns = 6;
-      for (let row = 0; row <= rows; row++) {
-        const t = row / rows,
-          z = T.MathUtils.lerp(start, end, t);
-        const trim = Math.min(t / 0.15, (1 - t) / 0.15, 1) * 0.08;
-        for (let column = 0; column <= columns; column++) {
-          const u = T.MathUtils.lerp(
-            inner + 0.08 - trim,
-            outer - 0.08 + trim,
-            column / columns,
-          );
-          const top = foreValue(z, 'high'),
-            width = foreValue(z, 'width');
-          const y =
-            top -
-            0.3 +
-            0.3 * Math.pow(1 - Math.pow(Math.abs(u), 2 / 0.26), 0.26 / 2);
-          positions.push(side * (foreValue(z, 'x') + width * u), y + lift, z);
-        }
-      }
-      for (let row = 0; row < rows; row++)
-        for (let column = 0; column < columns; column++) {
-          const a = row * (columns + 1) + column,
-            b = a + columns + 1;
-          indices.push(
-            ...(side > 0
-              ? [a, b, b + 1, a, b + 1, a + 1]
-              : [a, a + 1, b + 1, a, b + 1, b]),
-          );
-        }
-      const geometry = new T.BufferGeometry();
-      geometry.setAttribute(
-        'position',
-        new T.Float32BufferAttribute(positions, 3),
-      );
-      geometry.setIndex(indices);
-      geometry.computeVertexNormals();
-      add(geometry, surface, [0, 0, 0], null, name);
-    };
-    crownPatch(
-      'Bonded fore pressure-service identification field',
-      service,
-      3.9,
-      7.8,
-      0.22,
-      0.86,
-      0.014,
+    loft(
+      [
+        { z: 3.1, x: side * 4.17, width: 1.35, low: 0.44, high: 1.27 },
+        { z: 7.4, x: side * 4.14, width: 1.4, low: 0.36, high: 1.45 },
+        { z: 12.55, x: side * 3.56, width: 1.17, low: 0.33, high: 1.34 },
+        { z: 16.86, x: side * 2.37, width: 0.87, low: 0.12, high: 0.99 },
+        { z: 19.91, x: side * 1.45, width: 0.76, low: 0.07, high: 0.51 },
+      ],
+      heat,
+      'Forged lower chine',
+      0.38,
     );
-    crownPatch(
-      'Broad vermilion courier service identification',
+    loft(
+      [
+        { z: 4.2, x: side * 4.54, width: 0.78, low: 1.1, high: 1.52 },
+        { z: 8.9, x: side * 4.62, width: 0.94, low: 1.06, high: 1.59 },
+        { z: 12.14, x: side * 4.07, width: 0.72, low: 1.02, high: 1.48 },
+        { z: 17.72, x: side * 2.17, width: 0.43, low: 0.54, high: 0.82 },
+      ],
       red,
-      4.75,
-      6.9,
-      0.43,
-      0.67,
-      0.021,
+      'Bonded lower chine guard',
+      0.48,
     );
-    const glyphs = {
-      0: ['a', 'b', 'c', 'd', 'e', 'f'],
-      4: ['b', 'c', 'f', 'g'],
-    };
-    const segments = {
-      a: [0.1, 0.78, 0.4, 0.095],
-      b: [0.46, 0.44, 0.095, 0.4],
-      c: [0.46, 0.04, 0.095, 0.4],
-      d: [0.1, 0.0, 0.4, 0.095],
-      e: [0.04, 0.04, 0.095, 0.4],
-      f: [0.04, 0.44, 0.095, 0.4],
-      g: [0.1, 0.39, 0.4, 0.095],
-    };
-    for (const [index, glyph] of [...'04'].entries())
-      for (const segment of glyphs[glyph]) {
-        const [u, v, width, height] = segments[segment],
-          advance = index * 0.74;
-        const shape = roundedProfile(
-          [
-            [advance + u, 2.48 + v],
-            [advance + u + width, 2.48 + v],
-            [advance + u + width, 2.48 + v + height],
-            [advance + u, 2.48 + v + height],
-          ],
-          0.014,
+  }
+  // The centre drive sits in its own raised thermal saddle. The open
+  // channels either side carry real parallel pipework back to the cargo bed.
+  loft(
+    [
+      { z: -18.88, width: 1.55, low: 3.03, high: 3.82 },
+      { z: -17.6, width: 1.62, low: 3.1, high: 4.04 },
+      { z: -12.1, width: 1.77, low: 3.1, high: 4.33 },
+      { z: -10.23, width: 2.18, low: 3.05, high: 4.28 },
+    ],
+    ceramic,
+    'Ceramic tail saddle',
+    0.42,
+  );
+  deck(
+    [
+      [-1.31, -17.92],
+      [1.31, -17.92],
+      [1.47, -12.15],
+      [1.15, -11.83],
+      [-1.15, -11.83],
+      [-1.47, -12.15],
+    ],
+    null,
+    graphite,
+    4.42,
+    'Radiator channel body',
+    0.55,
+    0.045,
+  );
+  for (let row = 0; row < 19; row++) {
+    const blade = box(
+      [2.28 + row * 0.014, 0.16, 0.14],
+      [0, 4.455, -17.53 + row * 0.287],
+      heat,
+      0.024,
+      'Saddle radiator blade',
+    );
+    blade.rotation.x = -0.38;
+  }
+  for (const side of [-1, 1]) {
+    box(
+      [0.11, 0.17, 5.6],
+      [side * 1.31, 4.44, -14.82],
+      cold,
+      0.03,
+      'Saddle retaining edge',
+    );
+    box(
+      [0.78, 1.1, 7.1],
+      [side * 2.23, 1.92, -14.35],
+      graphite,
+      0.15,
+      'Tail load rail',
+    );
+    for (const x of [1.99, 2.49]) {
+      const line = new T.CylinderGeometry(0.17, 0.17, 6.6, 12);
+      line.rotateX(Math.PI / 2);
+      add(
+        line,
+        x < 2 ? cold : heat,
+        [side * x, 2.56, -14.35],
+        null,
+        'Armoured bypass supply',
+      );
+    }
+    for (const z of [-17.38, -15.7, -12.4, -11.3])
+      box(
+        [1.22, 0.48, 0.28],
+        [side * 2.35, 2.58, z],
+        heat,
+        0.035,
+        'Bypass yoke',
+      );
+    for (const z of [-8, -3, 2]) {
+      box(
+        [0.59, 0.31, 3.16],
+        [side * 3.59, 4.68, z],
+        cold,
+        0.072,
+        'Pressure hatch longitudinal hinge',
+      );
+      for (const end of [-1, 1])
+        box(
+          [0.7, 0.38, 0.43],
+          [side * 3.59, 4.73, z + end * 1.04],
+          heat,
+          0.045,
+          'Hatch hinge tension collar',
         );
-        const geometry = new T.ShapeGeometry(shape, 6),
-          positions = geometry.attributes.position;
-        for (let vertex = 0; vertex < positions.count; vertex++) {
-          const z =
-            side > 0
-              ? 5.8 - positions.getX(vertex)
-              : 4.0 + positions.getX(vertex);
-          positions.setXYZ(
-            vertex,
-            side * (outerX(z) + 0.014),
-            positions.getY(vertex),
-            z,
-          );
-        }
-        geometry.computeVertexNormals();
-        add(geometry, red, [0, 0, 0], null, 'Bonded courier fleet identity 04');
-      }
+    }
+    const centre = side * 5.4;
+    box(
+      [2.12, 0.18, 1.02],
+      [centre, 4.63, -18.97],
+      graphite,
+      0.042,
+      'Tail cassette extraction slot',
+    );
+    for (const z of [-19.29, -19.06, -18.83, -18.6])
+      box(
+        [1.76, 0.13, 0.094],
+        [centre, 4.736, z],
+        cold,
+        0.025,
+        'Tail extraction fin',
+      ).rotation.x = -0.4;
   }
   function nozzle(x, y, rear, radius, width, height, anchorName) {
-    const shape = new T.Shape();
-    for (let i = 0; i < 64; i++) {
-      const a = (i / 64) * Math.PI * 2;
-      const curve = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.24);
-      const p = new T.Vector2(
-        curve(Math.cos(a)) * width,
-        curve(Math.sin(a)) * height,
-      );
-      if (i === 0) shape.moveTo(p.x, p.y);
-      else shape.lineTo(p.x, p.y);
-    }
-    shape.closePath();
+    const chamfer = height * 0.31;
+    const shape = roundedProfile(
+      [
+        [-width + chamfer, -height],
+        [width - chamfer, -height],
+        [width, -height + chamfer],
+        [width, height - chamfer],
+        [width - chamfer, height],
+        [-width + chamfer, height],
+        [-width, height - chamfer],
+        [-width, -height + chamfer],
+      ],
+      0.12,
+    );
     const octagon = (r) => {
       const outline = new T.Shape();
       for (let index = 0; index < 8; index++) {
@@ -1189,7 +1154,7 @@ export function createInterceptorTarget(settings = {}) {
     };
     shape.holes.push(
       new T.Path(
-        octagon(radius * 1.31)
+        octagon(radius * 1.22)
           .getPoints()
           .reverse(),
       ),
@@ -1201,77 +1166,146 @@ export function createInterceptorTarget(settings = {}) {
         bevelThickness: 0.045,
         bevelSize: 0.025,
         bevelSegments: 3,
-        curveSegments: 48,
+        curveSegments: 8,
         steps: 1,
       }),
       ceramic,
-      [x, y, rear + 0.025],
+      [x, y, rear + 0.132],
       null,
       'Formed ceramic cold cowl around separate drive carrier',
     );
-    const positions = [],
-      indices = [],
-      radial = 96;
-    const profile = [
-      ['outer', 0.34],
-      ['outer-0.035', 0.305],
-      ['inner+0.04', 0.085],
-      ['inner', 0.12],
-      ['inner', 0.61],
-      ['outer', 0.61],
-    ];
-    for (const [ring, depth] of profile)
-      for (let index = 0; index < radial; index++) {
-        const angle = (index / radial) * Math.PI * 2;
-        const delta =
-          ((((angle + Math.PI / 8) % (Math.PI / 4)) + Math.PI / 4) %
-            (Math.PI / 4)) -
-          Math.PI / 8;
-        const outer = (radius * 1.27 * Math.cos(Math.PI / 8)) / Math.cos(delta),
-          inner = radius * 0.985;
-        const r =
-          ring === 'outer'
-            ? outer
-            : ring === 'outer-0.035'
-              ? outer - 0.035
-              : ring === 'inner+0.04'
-                ? inner + 0.04
-                : inner;
-        positions.push(Math.cos(angle) * r, Math.sin(angle) * r, depth);
-      }
-    for (let ring = 0; ring < profile.length; ring++)
-      for (let index = 0; index < radial; index++) {
-        const a = ring * radial + index,
-          b = ring * radial + ((index + 1) % radial);
-        const c = ((ring + 1) % profile.length) * radial + index,
-          d = ((ring + 1) % profile.length) * radial + ((index + 1) % radial);
-        indices.push(a, d, b, a, c, d);
-      }
-    const collar = new T.BufferGeometry();
-    collar.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
-    collar.setIndex(indices);
-    collar.computeVertexNormals();
-    add(
-      collar,
-      cold,
-      [x, y, rear],
-      null,
-      'Profiled faceted machined titanium pressure collar',
+    const band = (m, name, section, count, duty) =>
+      add(driveRing(radius, section, count, duty), m, [x, y, rear], null, name);
+    band(graphite, 'Rolled graphite drive isolation bed', [
+      [0.94, 0.16],
+      [1.18, 0.16],
+      [1.24, 0.28],
+      [1.24, 0.47],
+      [0.94, 0.47],
+    ]);
+    band(cold, 'Turned pressure lip with bright inner chamfer', [
+      [0.925, 0.095],
+      [0.966, 0.047],
+      [1.015, 0.047],
+      [1.045, 0.083],
+      [1.045, 0.23],
+      [0.94, 0.23],
+    ]);
+    band(
+      heat,
+      'Segmented outboard compression shoes',
+      [
+        [1.051, 0.091],
+        [1.068, 0.063],
+        [1.115, 0.063],
+        [1.131, 0.09],
+        [1.131, 0.19],
+        [1.051, 0.19],
+      ],
+      24,
+      0.89,
     );
-    for (let index = 0; index < 4; index++) {
-      const angle = (index / 4) * Math.PI * 2;
-      const clamp = box(
-        [radius * 0.27, radius * 0.12, 0.66],
-        [
-          x + Math.cos(angle) * radius * 1.145,
-          y + Math.sin(angle) * radius * 1.145,
-          rear + 0.48,
-        ],
+    band(
+      metal,
+      'Pressure lip locking tabs',
+      [
+        [1.058, 0.045],
+        [1.11, 0.045],
+        [1.11, 0.071],
+        [1.058, 0.071],
+      ],
+      12,
+      0.29,
+    );
+    band(heat, 'Recessed throat between the lip and chamber', [
+      [0.9, 0.17],
+      [0.93, 0.09],
+      [0.99, 0.09],
+      [0.99, 0.42],
+      [0.9, 0.42],
+    ]);
+    band(
+      cold,
+      'Folded turbine return vanes',
+      [
+        [0.77, 0.49],
+        [0.88, 0.27],
+        [0.93, 0.27],
+        [0.84, 0.67],
+      ],
+      32,
+      0.5,
+    );
+    band(
+      ion,
+      'Segmented ion guide inside the first compression stage',
+      [
+        [0.768, 0.54],
+        [0.783, 0.5],
+        [0.807, 0.5],
+        [0.807, 0.59],
+        [0.768, 0.59],
+      ],
+      12,
+      0.86,
+    );
+    for (const sx of [-1, 1])
+      for (const sy of [-1, 1]) {
+        const lug = box(
+          [radius * 0.32, radius * 0.11, 0.14],
+          [x + sx * width * 0.73, y + sy * height * 0.78, rear + 0.05],
+          heat,
+          0.026,
+          'Tail casting lock',
+        );
+        lug.rotation.z = -sx * sy * 0.72;
+        for (const offset of [-0.085, 0.085]) {
+          const socket = new T.CylinderGeometry(
+            radius * 0.033,
+            radius * 0.033,
+            0.08,
+            8,
+          );
+          socket.rotateX(Math.PI / 2);
+          add(
+            socket,
+            cold,
+            [
+              lug.position.x + offset * radius,
+              lug.position.y - offset * radius * sx * sy * 0.88,
+              rear + 0.023,
+            ],
+            null,
+            'Turned lock pin',
+          );
+        }
+      }
+    for (const sign of [-1, 1]) {
+      const edge = x + sign * (width - radius * 0.096);
+      box(
+        [radius * 0.146, height * 0.78, 0.28],
+        [edge, y, rear + 0.155],
         heat,
-        0.035,
-        'Cold-cuff structural radial keeper',
+        0.03,
+        'Recessed cowl side rail',
       );
-      clamp.rotation.z = angle;
+      for (const up of [-1, 1]) {
+        box(
+          [radius * 0.105, height * 0.22, 0.14],
+          [edge, y + up * height * 0.246, rear + 0.072],
+          red,
+          0.018,
+          'Lock slide identification',
+        );
+      }
+      for (const up of [-1, 0, 1])
+        box(
+          [radius * 0.108, height * 0.049, 0.08],
+          [edge, y + up * height * 0.075, rear + 0.043],
+          cold,
+          0.015,
+          'Actuator split line',
+        );
     }
     const turn = new T.Quaternion().setFromAxisAngle(axisX, Math.PI / 2);
     add(
@@ -1280,29 +1314,6 @@ export function createInterceptorTarget(settings = {}) {
       [x, y, rear + 1.64],
       turn,
       'Recessed pressure sleeve',
-    );
-    const coldCuff = new T.CylinderGeometry(
-      radius * 1.025,
-      radius * 1.025,
-      0.42,
-      64,
-      1,
-      true,
-    );
-    coldCuff.rotateX(Math.PI / 2);
-    add(
-      coldCuff,
-      metal,
-      [x, y, rear + 0.39],
-      null,
-      'Broad machined cold mounting cuff',
-    );
-    add(
-      new T.TorusGeometry(radius * 0.985, 0.095, 10, 64),
-      metal,
-      [x, y, rear + 0.41],
-      null,
-      'Nozzle machined inner lip',
     );
     add(
       new T.CircleGeometry(radius * 0.55, 64),
@@ -1346,7 +1357,7 @@ export function createInterceptorTarget(settings = {}) {
   nozzle(-5.4, 2.5, -19.98, 1.85, 2.575, 2.27, 'Exhaust_L');
   nozzle(5.4, 2.5, -19.98, 1.85, 2.575, 2.27, 'Exhaust_R');
   nozzle(0, 1.94, -18.98, 1.16, 1.58, 1.48, 'Exhaust_C');
-  // Consolidate only this model's scalar-material assemblies. Named exhaust
+  // Consolidate only this model's static assemblies. Named exhaust
   // anchors remain independent; contact and rendering retain identical scale.
   const batches = new Map();
   body.updateMatrixWorld(true);
@@ -1393,7 +1404,7 @@ export function createInterceptorTarget(settings = {}) {
     bounds: { min: bounds.min.toArray(), max: bounds.max.toArray() },
     source: 'source-authored-goliath-v2',
     concept: 'docs/art/bosses/goliath-concept-v1.png',
-    artVersion: 10,
+    artVersion: 11,
   };
   const propulsion = createRivalPropulsion(group, settings);
   const propulsionScale = new T.Vector3(3.8, 3.8, 2.4);

@@ -9,7 +9,7 @@ import { batchSkywellScenery } from './scenery-batches.js';
 import { createSkywellGardens } from './gardens.js';
 import { populateSkywellDistricts } from './districts.js';
 import { createSkywellWaterways } from './waterways.js';
-import { createSkywellSceneryLods } from './scenery-lod.js';
+import { createBasilicaLods } from '@worldkit/environment/basilica';
 import { createSkywellArrivalArt } from './arrival-art.js';
 import { populateSkywellPrecincts } from './precincts.js';
 import { finishSkywellGarden } from './garden-finish.js';
@@ -331,7 +331,7 @@ export async function createSkywellEnvironment({
       object.traverse((mesh) => {
         if (mesh.isMesh && mesh.visible) geometries.add(mesh.geometry);
       });
-    lods = await createSkywellSceneryLods(geometries);
+    lods = await createBasilicaLods(geometries);
     batches = batchSkywellScenery(placements, { farGeometries: lods.far });
     for (const object of placements) object.removeFromParent();
     group.add(batches.group, gardens.group);

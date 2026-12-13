@@ -1,3 +1,15 @@
+import {
+  createCragBindings,
+  createBasilicaLods,
+  createHaloDetails,
+  createHangingGarden,
+  createHangingGardenMaterial,
+  finishHangingRock,
+  createAbbeyUndercroft,
+  createAisleShoe,
+  finishLeadedGlass,
+  createRoseTracery,
+} from '@worldkit/environment/basilica';
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import * as T from 'three';
 import { assetURL } from '../../../assets/url.js';
@@ -108,11 +120,105 @@ export async function createZephyrEnvironment({
     if (/water|foam|silver/i.test(m.name)) {
       replacedMaterials.add(m);
       water.finishMesh(o, !!m.userData.crossingCurtain);
-    } else finishZephyrMaterial(m, { stoneTexture });
+    } else if (/rose glass/.test(m.name)) finishLeadedGlass(m);
+    else finishZephyrMaterial(m, { stoneTexture });
   });
+  const ferrule = new T.MeshStandardMaterial({
+    vertexColors: true,
+    metalness: 0.45,
+    roughness: 0.37,
+  });
+  const leaf = createHangingGardenMaterial();
+  const cliffs = new Set();
+  for (const [name, radiusX, radiusZ, depth] of [
+    ['grand', 143, 120, 215],
+    ['shard', 57, 41, 139],
+    ['terrace', 110, 78, 103],
+  ]) {
+    const island = library['island-' + name];
+    let rock;
+    island.traverse((o) => {
+      if (!o.isMesh) return;
+      if (/ancient grey strata/.test(o.material.name)) rock = o.geometry;
+      if (/strata|underside/i.test(o.material.name)) cliffs.add(o.material);
+    });
+    const growth = new T.Mesh(
+      createHangingGarden(rock, { radiusX, radiusZ, depth }),
+      leaf,
+    );
+    growth.name = 'Zephyr / hanging garden';
+    growth.userData.aoExclude = true;
+    const bands = new T.Mesh(createCragBindings(radiusX, radiusZ), ferrule);
+    bands.name = 'Zephyr / bolted bronze suspension caps';
+    island.add(growth, bands);
+  }
+  cliffs.forEach(finishHangingRock);
+  library['broken-halo'].add(createHaloDetails());
+  const tracery = new T.Mesh(
+    createRoseTracery(),
+    new T.MeshStandardMaterial({
+      vertexColors: true,
+      metalness: 0.42,
+      roughness: 0.32,
+    }),
+  );
+  tracery.name = 'Zephyr / gilt rose filigree';
+  tracery.receiveShadow = true;
+  library['cathedral-facade'].add(tracery);
+  // Close the joint between the belfry plinth and the first stone course.
+  const bearing = new T.Mesh(
+    new T.BoxGeometry(45, 4.4, 45),
+    new T.MeshStandardMaterial({
+      color: '#5e4534',
+      metalness: 0.31,
+      roughness: 0.52,
+    }),
+  );
+  bearing.position.y = 11.9;
+  bearing.name = 'Zephyr / bronze belfry footing';
+  library['falling-tower'].add(bearing);
   replacedMaterials.forEach((m) => m.dispose());
   group.add(water.group);
   const placed = [];
+  const dressed = new T.MeshStandardMaterial({
+    name: 'Zephyr / dressed foundations',
+    vertexColors: true,
+    roughness: 0.68,
+  });
+  finishZephyrMaterial(dressed, { stoneTexture });
+  const crypt = new T.Mesh(createAbbeyUndercroft(), dressed);
+  crypt.name = 'Zephyr / wing footings';
+  crypt.receiveShadow = true;
+  const shoe = new T.Mesh(createAisleShoe(), dressed);
+  shoe.name = 'Zephyr / fluted aisle abutment';
+  shoe.receiveShadow = true;
+  owners.add(crypt, shoe);
+  const collar = new T.Mesh(new T.BoxGeometry(11, 1.3, 17.9), tracery.material);
+  const shade = new T.Color('#a47244'),
+    rgb = [];
+  for (let i = 0; i < collar.geometry.attributes.position.count; i++)
+    rgb.push(shade.r, shade.g, shade.b);
+  collar.geometry.setAttribute('color', new T.Float32BufferAttribute(rgb, 3));
+  collar.name = 'Zephyr / aisle bearing';
+  owners.add(collar);
+  const pierClearance = createRouteClearance(track, {
+    sidePadding: 9,
+    localVertical: [-6, 25],
+  });
+  // Share the authored surface reductions with Skywell. Keep all moving
+  // water, glass, and the small relief work at their native resolution.
+  const surfaces = [];
+  owners.traverse((o) => {
+    if (
+      o.isMesh &&
+      !o.material.transparent &&
+      /limestone|stone|strata|recess|slate/.test(o.material.name)
+    )
+      surfaces.push(o.geometry);
+  });
+  const lods = await createBasilicaLods(surfaces);
+  const scenery = [];
+
   function place(
     name,
     s,
@@ -130,6 +236,48 @@ export async function createZephyrEnvironment({
     if (Array.isArray(scale)) object.scale.set(...scale);
     else object.scale.setScalar(scale);
     object.name = `Zephyr / ${name} / ${Math.round(s)}`;
+    if (name === 'abbey-quarter' && position) object.add(crypt.clone());
+    if (name === 'nave-bay') {
+      for (const x of [-49.58, 49.58])
+        for (const z of [-36, 36]) {
+          const p = object.localToWorld(new T.Vector3(x, 0, z));
+          if (
+            !pierClearance.clears(
+              p.x,
+              p.z,
+              20,
+              27,
+              p.y + 26,
+              object.rotation.y,
+              p.y - 54,
+            )
+          ) {
+            // The curved approach passes below this bay. Stay inside the
+            // existing pier's vertical envelope and bind its foot instead.
+            for (const y of [-13.8, -10.6, 11.9]) {
+              const band = collar.clone();
+              band.position.set(x, y, z);
+              object.add(band);
+            }
+            continue;
+          }
+          const support = shoe.clone();
+          support.position.set(x, 0, z);
+          object.add(support);
+        }
+    }
+    if (!name.startsWith('waterfall')) {
+      const sphere = new T.Box3()
+        .setFromObject(object)
+        .getBoundingSphere(new T.Sphere());
+      const parts = [];
+      object.traverse((mesh) => {
+        const near = mesh.geometry,
+          far = lods.far.get(near);
+        if (far && near !== far) parts.push({ mesh, near, far });
+      });
+      scenery.push({ object, sphere, parts, distant: false });
+    }
     group.add(object);
     placed.push({ name, s, lateral, height, scale });
     return object;
@@ -440,6 +588,10 @@ export async function createZephyrEnvironment({
   // Skyline districts give the upper ring and return a constructed destination.
   // Each district is a single deep abbey composition on a broad rooted terrace.
   for (const [x, y, z, scale, yaw] of [
+    [-1570, 42, 525, 1.03, -0.57],
+    [-1380, 118, 755, 0.74, 0.23],
+    [-988, 24, -1250, 1.14, 0.41],
+    [30, 18, -1580, 0.88, -0.42],
     [-760, 120, 1150, 1.45, 0.65],
     [-580, 80, -650, 1.65, -0.18],
     [780, -100, -820, 2.0, 0.4],
@@ -482,6 +634,7 @@ export async function createZephyrEnvironment({
       scale: 1,
     });
     curtains.push(curtainMesh);
+    curtainMesh.add(createFallSpray(water.clock, { crossing: true }));
     basin(curtain.s, 62);
     const sourceSide = curtain.id === 'falls-curtain' ? -210 : 135;
     basin(curtain.s - 55, 165, sourceSide);
@@ -646,6 +799,18 @@ export async function createZephyrEnvironment({
     setReflection: water.setReflection,
     update(frame) {
       if (disposed) return;
+      const eye = frame.camera?.position;
+      if (eye)
+        for (const cluster of scenery) {
+          const { object, sphere, parts } = cluster;
+          const distance = sphere.distanceToPoint(eye);
+          object.userData.aoExclude = distance > 145;
+          const distant = distance > (cluster.distant ? 455 : 540);
+          if (cluster.distant === distant) continue;
+          cluster.distant = distant;
+          for (const { mesh, near, far } of parts)
+            mesh.geometry = distant ? far : near;
+        }
       water.update(frame);
       detail.update({ ...frame, waterTime: water.clock.value });
       interior = frame.reviewing ? 0 : interiorAt(track, frame.state.distance);
@@ -784,6 +949,9 @@ export async function createZephyrEnvironment({
         if (o.isMesh && /gravity accelerated/.test(o.material?.name))
           o.material = [];
       });
+      for (const { parts } of scenery)
+        for (const { mesh, near } of parts) mesh.geometry = near;
+      lods.dispose();
       group.add(owners);
       release(group);
     },

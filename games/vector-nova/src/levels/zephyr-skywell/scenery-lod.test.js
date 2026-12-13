@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createSkywellSceneryLods } from './scenery-lod.js';
+import { createBasilicaLods } from '@worldkit/environment/basilica';
 
 test('far authored surfaces retain an actual opening, vertex colours and borrowed source identity', async () => {
   const source = new T.TorusGeometry(50, 8, 48, 160).toNonIndexed();
@@ -12,12 +12,12 @@ test('far authored surfaces retain an actual opening, vertex colours and borrowe
   const colors = new Uint8Array(source.attributes.position.count * 3);
   for (let i = 0; i < colors.length; i++) colors[i] = 64 + (i % 128);
   source.setAttribute('color', new T.Uint8BufferAttribute(colors, 3, true));
-  const lods = await createSkywellSceneryLods([source, source]);
+  const lods = await createBasilicaLods([source, source]);
   const far = lods.far.get(source);
   assert.equal(lods.far.size, 1);
   assert.notEqual(far, source);
   assert.ok(far.index.count < source.attributes.position.count * 0.3);
-  assert.ok(far.userData.skywellLod.error <= 0.025);
+  assert.ok(far.userData.basilicaLod.error <= 0.025);
   assert.deepEqual(source.attributes.position.array, positions);
   assert.equal(source.index, null);
   const normal = far.attributes.normal;
@@ -87,7 +87,7 @@ test('small meshes and specialised water attributes keep their original geometry
       1,
     ),
   );
-  const lods = await createSkywellSceneryLods([small, water]);
+  const lods = await createBasilicaLods([small, water]);
   assert.equal(lods.far.get(small), small);
   assert.equal(lods.far.get(water), water);
   lods.dispose();
@@ -111,7 +111,7 @@ test('the real cathedral facade reduces while its drive-through aperture remains
   gltf.scene.traverse((mesh) => {
     if (mesh.isMesh) sources.add(mesh.geometry);
   });
-  const lods = await createSkywellSceneryLods(sources);
+  const lods = await createBasilicaLods(sources);
   let originalCount = 0,
     coarseCount = 0;
   const coarse = gltf.scene.clone(true);
@@ -167,9 +167,7 @@ test('real fissured island surfaces simplify without losing the terrace top', as
   gltf.scene.traverse((mesh) => {
     if (mesh.isMesh) surfaces.push(mesh);
   });
-  const lods = await createSkywellSceneryLods(
-    surfaces.map((mesh) => mesh.geometry),
-  );
+  const lods = await createBasilicaLods(surfaces.map((mesh) => mesh.geometry));
   let originalCount = 0,
     coarseCount = 0;
   const far = gltf.scene.clone(true);

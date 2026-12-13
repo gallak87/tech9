@@ -83,10 +83,9 @@ export function createZephyrDetails({ track, stoneTexture }) {
         track.landmarks.cloudspire.position[2],
       );
     const end = f.position.clone().addScaledVector(f.up, -12);
-    const radial = end.clone().sub(center);
-    radial.y = 0;
-    radial.normalize();
-    const root = center.clone().addScaledVector(radial, 29);
+    // The needle tapers well inside the 29 m lower gallery at this height.
+    // Start both members in its solid core so no free ends show on the climb.
+    const root = center;
     let previous = root;
     for (let i = 1; i <= 8; i++) {
       const t = i / 8,

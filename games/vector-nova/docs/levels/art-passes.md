@@ -42,3 +42,7 @@ Completed eight independent reviews covering the salt basin, carrier wear, deck 
 ## December 2026 Oriel revision
 
 Eight independent reviews covered the inhabited cylinder, mineral deck, arcades, gardens, solar works, orchard banks, reservoir fleets and transfer gates. [Worldkit habitat](../../../../worldkit/modules/habitat/README.md) owns the shared recipes. Sunvault uses the same shell at five times the scale. The [current score](../ART_SCORES.json) covers the complete Oriel race on High. Player review remains open.
+
+## December 2026 Zephyr Basilica revision
+
+Eight independent reviews covered the rose and belfry, woven road, falls, structural contact, hanging gardens, broken halo, skyline and distance detail. The shared [Basilica kit](../../../../worldkit/modules/basilica/README.md) also serves Skywell. The [current score](../ART_SCORES.json) covers the complete Basilica lap on High. Player review remains open.

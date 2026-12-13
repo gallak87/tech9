@@ -83,3 +83,88 @@ test('Zephyr owns water resources once, preserves borrowed maps and keeps its fl
   stone.dispose();
   probe.dispose();
 });
+
+test('Zephyr leaves a viewing lane through both waterfall sides and preserves the shared clock for the moving wake', (t) => {
+  const water = createZephyrWater(createLevel().createTrack(), null);
+  t.after(() => water.dispose());
+  for (const crossing of [true, false]) {
+    const source = new T.BoxGeometry(68, 360, 2).translate(0, -180, 0);
+    const original = new T.MeshStandardMaterial({
+      name: 'Zephyr water deep volume',
+    });
+    const mesh = new T.Mesh(source, original);
+    water.finishMesh(mesh, crossing, { wake: !crossing });
+    t.after(() => {
+      mesh.geometry.dispose();
+      original.dispose();
+    });
+    const shader = { ...T.ShaderLib.physical, uniforms: {} };
+    mesh.material.onBeforeCompile(shader, null);
+    assert.equal(shader.uniforms.waterTime, water.clock);
+    assert.equal(
+      mesh.geometry.attributes.flowRight.count,
+      mesh.geometry.attributes.position.count,
+    );
+    assert.equal(mesh.castShadow, false);
+    if (crossing) {
+      const p = mesh.geometry.attributes.position;
+      const radius = shader.uniforms.clearRadius.value;
+      assert.ok(radius > 13);
+      for (let i = 0; i < p.count; i++)
+        if (p.getY(i) < -35 && p.getY(i) > -85)
+          assert.ok(Math.abs(p.getX(i)) > radius);
+    } else assert.ok(shader.uniforms.cascadeDrift.value > 0);
+  }
+});
+
+test('each fitted cistern spill uses one silver flow over the full outlet path', (t) => {
+  const water = createZephyrWater(createLevel().createTrack(), null);
+  t.after(() => water.dispose());
+  const outlets = [];
+  water.group.traverseVisible((mesh) => {
+    if (!mesh.isMesh) return;
+    assert.doesNotMatch(mesh.name, /thinning edge streams/);
+    if (mesh.name.endsWith('foamy tailrace')) outlets.push(mesh);
+  });
+  assert.equal(outlets.length, 2);
+  assert.equal(outlets[0].material, outlets[1].material);
+  for (const { geometry, material } of outlets) {
+    const { uv, position, hydroCoord, strandU, strandEnd } =
+      geometry.attributes;
+    assert.equal(uv, hydroCoord);
+    assert.equal(strandU.count, position.count);
+    assert.equal(strandEnd.count, position.count);
+    assert.ok(strandU.array.every(Number.isFinite));
+    assert.equal(uv.getY(0), 0);
+    assert.equal(uv.getY(uv.count - 1), strandEnd.getX(0));
+    const shader = { ...T.ShaderLib.physical, uniforms: {} };
+    material.onBeforeCompile(shader, null);
+    assert.equal(shader.uniforms.waterTime, water.clock);
+    assert.ok(shader.uniforms.cascadeNormal.value.isTexture);
+  }
+});
+
+test('a four-metre Skywell spill lip retains its channel geometry and editable flow lengths', (t) => {
+  const water = createZephyrWater(createLevel().createTrack(), null);
+  const geometry = new T.PlaneGeometry(17, 4).translate(0, -2, 0);
+  const material = new T.MeshStandardMaterial({
+    name: 'Skywell water surface scratch',
+  });
+  const mesh = new T.Mesh(geometry, material);
+  t.after(() => {
+    water.dispose();
+    geometry.dispose();
+    material.dispose();
+  });
+  water.finishMesh(mesh);
+  assert.equal(mesh.geometry, geometry);
+  for (const key of ['sheetHeight', 'strandEnd', 'flowRight', 'strandU', 'uv'])
+    assert.equal(
+      geometry.attributes[key].count,
+      geometry.attributes.position.count,
+    );
+  const shader = { ...T.ShaderLib.physical, uniforms: {} };
+  mesh.material.onBeforeCompile(shader, null);
+  assert.equal(shader.uniforms.waterTime, water.clock);
+  assert.match(shader.vertexShader, /vStrandEnd=strandEnd/);
+});

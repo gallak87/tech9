@@ -1,4 +1,9 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
+import { finishHabitatSignal } from '@worldkit/environment/habitat';
+import {
+  createZephyrWeave,
+  finishBasilicaRaceway,
+  createBasilicaShoeGeometry,
+} from '@worldkit/environment/basilica';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
@@ -6,12 +11,8 @@ import {
   beamTransform,
   sweepGeometry,
 } from '../../../track/geometry.js';
-import {
-  finishZephyrMaterial,
-  zephyrNoiseGLSL,
-} from '../environment/materials.js';
+import { finishZephyrMaterial } from '../environment/materials.js';
 import { framePoint } from '../../../track/frames.js';
-import { createZephyrWeave } from './weave.js';
 import { finishZephyrLighting } from '../environment/lighting.js';
 export { createZephyrTrack } from './model.js';
 
@@ -39,6 +40,11 @@ export function zephyrSupportedRanges(track) {
 // already beyond ±20m. The road and its visible bronze structure end at each lip.
 export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
   const group = new THREE.Group();
+  if (!shape)
+    group.userData.finishDevice = (device, materials) => {
+      if (device.id === 'halo-exit-ion')
+        for (const m of Object.values(materials)) finishHabitatSignal(m);
+    };
   group.name = shape
     ? 'Zephyr / route massing'
     : 'Zephyr / woven bridges and bronze keels';
@@ -54,7 +60,7 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
   maps.forEach((texture) => textures.add(texture));
   const graphite = material({
     name: 'Zephyr / coated structural graphite twill',
-    color: shape ? 0x52636b : 0x859198,
+    color: shape ? 0x52636b : 0xa4a8aa,
     roughness: shape ? 0.52 : 0.5,
     metalness: shape ? 0.44 : 0.22,
     map: maps[0] ?? null,
@@ -64,12 +70,12 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
     envMapIntensity: 1,
   });
   const induction = material({
-    color: shape ? 0x6f858b : 0x667d81,
+    color: shape ? 0x6f858b : 0x455e64,
     roughness: 0.62,
     metalness: 0.45,
   });
   const bronze = material({
-    color: shape ? 0x7f8c91 : 0x9a7250,
+    color: shape ? 0x7f8c91 : 0xb38456,
     roughness: 0.56,
     metalness: 0.67,
   });
@@ -84,7 +90,7 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
     metalness: 0.08,
   });
   const silk = material({
-    color: shape ? 0x8f9b9f : 0xb9c3b5,
+    color: shape ? 0x8f9b9f : 0xd6c9aa,
     roughness: 0.95,
     metalness: 0.04,
     side: THREE.DoubleSide,
@@ -101,74 +107,16 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
     pale.name = 'Zephyr worn bridge limestone';
     for (const surface of [bronze, bronzeDark, pale])
       finishZephyrMaterial(surface);
-    silk.onBeforeCompile = (shader) => {
-      shader.vertexShader =
-        'varying vec3 clothPosition;\n' +
-        replaceShader(
-          shader.vertexShader,
-          '#include <begin_vertex>',
-          '#include <begin_vertex>\nclothPosition=position;',
-        );
-      shader.fragmentShader =
-        'varying vec3 clothPosition;\n' +
-        replaceShader(
-          shader.fragmentShader,
-          '#include <color_fragment>',
-          '#include <color_fragment>\nfloat thread=.5+.5*sin(clothPosition.y*18.);diffuseColor.rgb*=.88+thread*.12;',
-        );
-    };
-    silk.customProgramCacheKey = () => 'zephyr-tension-fabric-v2';
+    finishBasilicaRaceway({
+      graphite,
+      induction,
+      silk,
+      halo: track.sections.find((s) => s.id === 'halo'),
+      ascent: track.sections.find((s) => s.id === 'cloudspire'),
+      curtains: (track.curtains ?? []).map((c) => c.s),
+      takeoffs: track.jumps.map((jump) => jump.takeoff),
+    });
   }
-  const haloZone = track.sections.find((s) => s.id === 'halo');
-  const ascentZone = track.sections.find((s) => s.id === 'cloudspire');
-  if (!shape)
-    for (const surface of [graphite, induction]) {
-      surface.onBeforeCompile = (shader) => {
-        shader.vertexShader =
-          'varying float zephyrRoadS;varying float zephyrRoadU;\n' +
-          replaceShader(
-            shader.vertexShader,
-            '#include <begin_vertex>',
-            '#include <begin_vertex>\nzephyrRoadS=uv.y*2.5;zephyrRoadU=uv.x;',
-          );
-        shader.fragmentShader =
-          'varying float zephyrRoadS;varying float zephyrRoadU;\n' +
-          zephyrNoiseGLSL +
-          replaceShader(
-            replaceShader(
-              shader.fragmentShader,
-              '#include <color_fragment>',
-              `#include <color_fragment>
- float zx=abs((zephyrRoadU-.5)*32.);
- float edging=max(1.-smoothstep(.02,.13,abs(zx-3.5)),1.-smoothstep(.02,.13,abs(zx-5.15)));
- float bay=mod(zephyrRoadS,38.);
- float outerPanel=smoothstep(5.8,6.,zx)*(1.-smoothstep(12.8,13.,zx))*smoothstep(2.,2.3,bay)*(1.-smoothstep(29.7,30.,bay));
- float haloDistrict=smoothstep(${haloZone.start.toFixed(3)},${(haloZone.start + 15).toFixed(3)},zephyrRoadS)*(1.-smoothstep(${(haloZone.end - 15).toFixed(3)},${haloZone.end.toFixed(3)},zephyrRoadS));
- float ascentDistrict=smoothstep(${ascentZone.start.toFixed(3)},${(ascentZone.start + 15).toFixed(3)},zephyrRoadS)*(1.-smoothstep(${(ascentZone.end - 15).toFixed(3)},${ascentZone.end.toFixed(3)},zephyrRoadS));
- diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(2.0,1.86,1.54),outerPanel*haloDistrict*.55);
- diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.5,.88,.51),outerPanel*ascentDistrict*.48);
- float panel=mod(floor(zephyrRoadS/18.)+floor(zx/3.),3.);
- diffuseColor.rgb*=.95+panel*.035;
- float rivetS=mod(zephyrRoadS+1.,18.);
- float rivet=(1.-smoothstep(.08,.14,length(vec2(abs(zx-12.8),min(rivetS,18.-rivetS)))));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.24,.14,.065),rivet*.75);
- float joint=1.-smoothstep(.035,.12,min(mod(zephyrRoadS,14.),14.-mod(zephyrRoadS,14.)));
- diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.19,.105,.045),edging*.75);
- diffuseColor.rgb*=1.-joint*.16;
- `,
-            ),
-            '#include <roughnessmap_fragment>',
-            `#include <roughnessmap_fragment>
-        float zw=0.;
-        ${(track.curtains ?? []).map((c) => `zw=max(zw,1.-smoothstep(4.,38.,abs(zephyrRoadS-${c.s.toFixed(3)})));`).join('')}
-        float wear=zephyrNoise(vec3(zephyrRoadU*32.,0.,zephyrRoadS)*.24);
-        roughnessFactor=clamp(roughnessFactor+wear*.12-.025,.28,.86);
-        // Local water film fills the shallow weave; the dry circuit stays satin.
-        roughnessFactor=mix(roughnessFactor,.16,zw*.9);`,
-          );
-      };
-      surface.customProgramCacheKey = () => 'zephyr-metric-twill-wet-road-v5';
-    }
   const buckets = new Map();
   function addGeometry(name, geometry, surface, data = {}) {
     const key = `${name}:${surface.uuid}`;
@@ -248,6 +196,15 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
       [16, 0],
     ].map(([x, y]) => [side * x, y]);
     if (side < 0) curbProfile.reverse();
+    // The 3 m deck and the 5.2 m curb are independent collision skins.
+    // A folded return below both closes sightlines through banked joints.
+    const lip = [
+      [15.63, -0.13],
+      [16.42, -0.13],
+      [16.42, 0.37],
+    ].map(([x, y]) => [x * side, y]);
+    if (side < 0) lip.reverse();
+    strip('Bronze curb flashing', lip, bronzeDark, {}, 5.2);
     strip('Continuous pale compact curb', curbProfile, pale, {}, 5.2);
     strip(
       'Bronze curb cap',
@@ -276,17 +233,6 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
     const frame = track.sample(s);
     for (const side of [-1, 1]) {
       addBox(
-        'Bronze panel ferrules',
-        frame,
-        side * 11,
-        0.09,
-        0,
-        2.5,
-        0.16,
-        0.35,
-        bronze,
-      );
-      addBox(
         'Articulated curb saddles',
         frame,
         side * 17.1,
@@ -308,6 +254,18 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
         );
     }
   }
+  const shoe = createBasilicaShoeGeometry();
+  const addShoe = (frame, side, width = 1) => {
+    const part = shoe.clone().translate(-16, 0, 0).scale(width, 1, 1);
+    if (side < 0) part.rotateY(Math.PI);
+    matrix.makeRotationFromQuaternion(frame.quaternion);
+    matrix.setPosition(framePoint(frame, side * 16, 0));
+    addGeometry(
+      'Cast bronze bridge sockets',
+      part.applyMatrix4(matrix),
+      bronze,
+    );
+  };
   const sailSpacing = settings.quality === 'low' ? 112 : 84;
   const sailEnvelope = [];
   for (let s = 40; s < track.length; s += sailSpacing) {
@@ -318,7 +276,6 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
       )
     )
       continue;
-    const frame = track.sample(s);
     // Cathedral windows need open architecture views. Interior curbs remain.
     if (
       s > track.landmarks.roseWindow.s - 60 &&
@@ -333,7 +290,12 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
       )
         continue;
       const offset = side > 0 ? 0 : 19;
-      if (track.isGap(s + offset)) continue;
+      const station = s + offset;
+      if (track.isGap(station)) continue;
+      const frame = track.sample(station);
+      // Each foot has its own station. A rigid 20 m tangent made the
+      // trailing pin float above, and sometimes inside, the banked curb.
+      for (const z of [-9, 11]) addShoe(track.sample(station + z), side);
       const points = [
         [18.1, 0.3, -9],
         [20.2, 3.3, -9],
@@ -341,12 +303,13 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
         [30, 15, 5],
         [26.5, 4, 11],
         [18.1, 0.3, 11],
-      ].map(([x, y, z]) => framePoint(frame, side * x, y, z + offset));
+      ].map(([x, y, z]) => framePoint(track.sample(station + z), side * x, y));
       // Curved stitched gores leave the lower edge and alternate frames open.
       // Each transverse slice bows outward; no fabric enters the chase tube.
       const fullPanel = Math.floor(s / sailSpacing) % 3 !== 1;
       if (!shape && fullPanel) {
         const vertices = [],
+          uv = [],
           indices = [];
         for (let row = 0; row <= 12; row++) {
           const t = row / 12;
@@ -365,6 +328,7 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
                 side * Math.sin(t * Math.PI) * Math.sin(u * Math.PI) * 1.8,
               );
             vertices.push(...p.toArray());
+            uv.push(t, u);
           }
         }
         for (let row = 0; row < 12; row++)
@@ -377,36 +341,10 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
           'position',
           new THREE.Float32BufferAttribute(vertices, 3),
         );
+        panel.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
         panel.setIndex(indices);
         panel.computeVertexNormals();
         addGeometry('Curved stitched sailcloth gores', panel, silk);
-        for (const t of [0.25, 0.5, 0.75]) {
-          const a = points[1].clone().lerp(points[5], t),
-            b = points[2]
-              .clone()
-              .lerp(points[3], Math.min(1, t * 2))
-              .lerp(points[4], Math.max(0, t * 2 - 1));
-          let previous = a;
-          for (let i = 1; i <= 3; i++) {
-            const u = i / 3;
-            const p = a
-              .clone()
-              .lerp(b, u)
-              .addScaledVector(
-                frame.right,
-                side * Math.sin(t * Math.PI) * Math.sin(u * Math.PI) * 1.8,
-              );
-            addBeam(
-              'Sewn sailcloth battens',
-              previous,
-              p,
-              0.12,
-              0.16,
-              bronzeDark,
-            );
-            previous = p;
-          }
-        }
       }
       for (const [a, b] of [
         [0, 1],
@@ -416,11 +354,13 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
         [4, 5],
       ])
         addBeam('Bronze sail spars', points[a], points[b], 0.44, 0.55, bronze);
-      for (const [a, b] of [
-        [1, 4],
-        [0, 3],
-        [2, 5],
-      ])
+      for (const [a, b] of fullPanel && !shape
+        ? [[1, 5]]
+        : [
+            [1, 4],
+            [0, 3],
+            [2, 5],
+          ])
         addBeam(
           'Sail tension cables',
           points[a],
@@ -459,6 +399,36 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
         pale,
       );
       for (const side of [-1, 1]) {
+        addShoe(frame, side, 1.45);
+        for (const [height, w, h, d] of [
+          [0.76, 2.3, 1.14, 2.62],
+          [1.56, 2.12, 0.61, 2.43],
+          [5.9, 2.08, 0.54, 2.65],
+          [9.02, 2.13, 0.36, 2.71],
+        ])
+          addBox(
+            'Cast bronze lantern frames',
+            frame,
+            side * 18.8,
+            height,
+            0,
+            w,
+            h,
+            d,
+            bronze,
+          );
+        for (const dx of [-0.72, 0.72])
+          addBox(
+            'Cast bronze lantern frames',
+            frame,
+            side * 18.8 + dx,
+            5.35,
+            -1.23,
+            0.22,
+            7.27,
+            0.37,
+            bronze,
+          );
         addBox(
           'Landing direction pillar',
           frame,
@@ -483,6 +453,8 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
         );
       }
     }
+    // Only the unshaded route study needs separate jump marks.
+    if (!shape) continue;
     for (let s = jump.takeoff - 105; s < jump.takeoff - 12; s += 22) {
       const frame = track.sample(s);
       for (const side of [-1, 1]) {
@@ -495,7 +467,7 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
             ),
           );
         matrix.compose(
-          framePoint(frame, side * 6.8, 0.09),
+          framePoint(frame, side * 10.3, 0.09),
           quaternion,
           new THREE.Vector3(0.75, 0.14, 6.2),
         );
@@ -508,6 +480,7 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
     }
   }
   box.dispose();
+  shoe.dispose();
   for (const bucket of buckets.values()) {
     const geometry = mergeGeometries(bucket.geometries, false);
     for (const part of bucket.geometries) part.dispose();
@@ -531,7 +504,7 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
       if (disposed || shape) return;
       for (const surface of [graphite, induction]) {
         surface.envMap = texture;
-        surface.envMapIntensity = surface === graphite ? 1 : 0.8;
+        surface.envMapIntensity = surface === graphite ? 1.3 : 1.1;
         surface.needsUpdate = true;
       }
     },

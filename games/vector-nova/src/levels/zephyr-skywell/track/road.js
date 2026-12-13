@@ -2,7 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sweepGeometry } from '../../../track/geometry.js';
 import { disposeGroup } from '../../../pickups/geometry.js';
-import { createZephyrWeave } from '../../zephyr/track/weave.js';
+import { createZephyrWeave } from '@worldkit/environment/basilica';
 import { finishZephyrMaterial } from '../../zephyr/environment/materials.js';
 import { finishSkywellDeck, finishSkywellThroat } from './finish.js';
 import {

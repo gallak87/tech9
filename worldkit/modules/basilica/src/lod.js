@@ -15,7 +15,7 @@ const SUPPORTED_ATTRIBUTES = new Set([
 
 // Far scenery retains the authored surfaces, openings and vertex-colour bake.
 // Near meshes and their canonical Zephyr geometry remain completely borrowed.
-export async function createSkywellSceneryLods(geometries) {
+export async function createBasilicaLods(geometries) {
   const sources = [...new Set(geometries)].filter(
     (geometry) => geometry?.isBufferGeometry,
   );
@@ -140,7 +140,7 @@ export async function createSkywellSceneryLods(geometries) {
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
     geometry.name = `${source.name || 'Zephyr scenery'} / distant authored surface`;
-    geometry.userData.skywellLod = {
+    geometry.userData.basilicaLod = {
       source: source.uuid,
       sourceTriangles: indexCount / 3,
       triangles: reduced.length / 3,

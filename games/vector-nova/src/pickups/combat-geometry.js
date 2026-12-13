@@ -150,6 +150,7 @@ export function createCombatDeviceGeometry(
   let available = true;
   return {
     group,
+    materials: { dark, signal, white },
     updateCamera() {},
     activate: edgeLight.activate,
     reset: edgeLight.reset,

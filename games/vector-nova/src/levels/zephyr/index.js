@@ -30,7 +30,7 @@ export default function createLevel({ shape = false } = {}) {
     renderer: {
       world: shape ? 'zephyr-shape' : 'zephyr-basilica',
       background: '#a18eac',
-      fog: shape ? null : { color: '#a9b0c6', density: 0.00046 },
+      fog: shape ? null : { color: '#b5b0c5', density: 0.00048 },
       bloomStrength: 0.045,
       catapultBlurScale: 0.2,
       bloomThreshold: 1.65,

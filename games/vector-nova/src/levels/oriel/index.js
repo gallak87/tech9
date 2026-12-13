@@ -27,6 +27,9 @@ export default function createLevel({ shape = false } = {}) {
     racing: { createDevices, createMotion: createOrielRuntime },
     renderer: {
       world: shape ? 'oriel-shape' : 'oriel-inward-world',
+      // At the opposite wall (2 km), a 24-bit depth step is now 12 cm
+      // instead of 1.2 m. The cockpit has its own close-range camera.
+      near: 2,
       background: '#b5c7bc',
       fog: { color: '#b7d1e3', density: 0.000354 },
       bloomStrength: 0.045,

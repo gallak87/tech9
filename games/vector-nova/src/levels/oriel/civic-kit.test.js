@@ -5,6 +5,8 @@ import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createCivicKit } from './environment/civic-kit.js';
+import createLevel from './index.js';
+import { ORIEL_HABITAT } from './track/model.js';
 import manifest from '../../../assets/levels/oriel/blender/civic-kit-manifest.json' with { type: 'json' };
 
 const live = [
@@ -85,6 +87,37 @@ test('Oriel civic export contains only the final live prototypes and matching pr
     kit.dispose();
   }
   assert.ok([...resources.values()].every((count) => count === 1));
+});
+
+test('Oriel separates terrace caps across the cylinder without pulling close fittings through walls', async () => {
+  const { near } = createLevel().renderer;
+  const diameter = 2 * ORIEL_HABITAT.radius;
+  // Conservative D24 step at the far wall vs. the smallest waterfront cap.
+  assert.ok(diameter ** 2 / (near * 2 ** 24) < 0.25 * 0.72);
+
+  const kit = await createCivicKit({ loadAsset: parse });
+  const roof = (category) =>
+    kit.prototypes[category].find(({ material }) =>
+      /patinated titanium roof/.test(material.name),
+    ).material;
+  let releases = 0;
+  try {
+    const cap = roof('gardenCourtFar');
+    cap.addEventListener('dispose', () => releases++);
+    assert.equal(roof('waterfrontFar'), cap);
+    assert.ok(cap.polygonOffset && cap.polygonOffsetUnits < 0);
+    for (const category of [
+      'gardenCourt',
+      'waterfront',
+      'towerFar',
+      'sunBracket',
+    ])
+      assert.equal(roof(category).polygonOffset, false);
+  } finally {
+    kit.dispose();
+    kit.dispose();
+  }
+  assert.equal(releases, 1);
 });
 
 test('Oriel missing live civic prototype releases decoded and cloned resources', async () => {

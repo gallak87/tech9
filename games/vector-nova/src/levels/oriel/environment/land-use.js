@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { CIVIC_OVERLAY_DEPTH } from './civic-kit.js';
 import {
   HABITAT,
   TOWN_CORES,
@@ -187,6 +188,7 @@ export function createHabitatLandUse({
       finishHabitatMaterial(
         new T.MeshStandardMaterial({
           name: 'Oriel / honed civic courts and contour spines',
+          ...CIVIC_OVERLAY_DEPTH,
           vertexColors: true,
           roughness: 0.94,
           side: T.DoubleSide,

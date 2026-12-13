@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { CIVIC_OVERLAY_DEPTH } from './civic-kit.js';
 import {
   HABITAT,
   TAU,
@@ -121,6 +122,7 @@ export function createDistrictPaths(
       finishHabitatMaterial(
         new T.MeshStandardMaterial({
           name: 'Oriel / quiet honed pedestrian stone',
+          ...CIVIC_OVERLAY_DEPTH,
           color: '#aaa58f',
           roughness: 0.91,
           metalness: 0,

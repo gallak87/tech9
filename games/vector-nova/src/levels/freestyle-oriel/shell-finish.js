@@ -6,7 +6,7 @@ export function finishSunvaultShell(group, lifetime, civicKit, maps) {
   const materials = new Set(),
     farMaterials = new Map();
   function farMaterial(original) {
-    if (farMaterials.has(original.name)) return farMaterials.get(original.name);
+    if (farMaterials.has(original)) return farMaterials.get(original);
     const material = lifetime.own(original.clone());
     if (/limestone/.test(material.name)) {
       maps.apply(material);
@@ -19,7 +19,7 @@ export function finishSunvaultShell(group, lifetime, civicKit, maps) {
     }
     finishHabitatMaterial(material, { bounce: 0.1 });
     material.envMapIntensity = 0.14;
-    farMaterials.set(original.name, material);
+    farMaterials.set(original, material);
     return material;
   }
   group.traverse((object) => {

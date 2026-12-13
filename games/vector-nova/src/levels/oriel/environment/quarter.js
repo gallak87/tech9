@@ -1,8 +1,43 @@
+import { finishArcadeGlazing } from '@worldkit/environment/habitat';
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import * as T from 'three';
 import { loadLevelModel } from '../../../assets/level-model.js';
 import { createLifetime } from '../../../core/lifecycle.js';
 import { finishHabitatMaterial } from './habitat.js';
+
+// The quarter meshes are already bent around the habitat. Both exporters
+// retain the four private corners of each window face as two triangles.
+// Reconstruct a local metre grid from the actual sill and jambs so bronze
+// divisions stay upright in their stone arches even on a banked street.
+function fitGalleryWindows(geometry) {
+  const { position, color } = geometry.attributes;
+  const indices = geometry.index.array;
+  const uv = new T.BufferAttribute(new Float32Array(position.count * 2), 2);
+  const up = new T.Vector3();
+  for (let i = 0; i < indices.length; i += 6) {
+    if (color.getX(indices[i]) >= 0.5) continue;
+    const corners = [...new Set(indices.subarray(i, i + 6))].map((id) => ({
+      id,
+      p: new T.Vector3().fromBufferAttribute(position, id),
+    }));
+    const { x, y } = corners[0].p;
+    up.set(-x, 1000 - y, 0);
+    corners.sort((a, b) => a.p.dot(up) - b.p.dot(up));
+    let [a, b, c, d] = corners;
+    const length = (s, t) => s.p.distanceTo(t.p);
+    if (length(a, c) + length(b, d) > length(a, d) + length(b, c))
+      [c, d] = [d, c];
+    const w = (length(a, b) + length(c, d)) / 2;
+    const h = (length(a, c) + length(b, d)) / 2;
+    // Offset by complete panes, so each house gets different occupied rooms.
+    const left = (i % 97) * 2.75 - w / 2;
+    uv.setXY(a.id, left, 0);
+    uv.setXY(b.id, left + w, 0);
+    uv.setXY(c.id, left, h);
+    uv.setXY(d.id, left + w, h);
+  }
+  geometry.setAttribute('uv', uv);
+}
 
 function finishQuarterWater(material) {
   const base = material.onBeforeCompile;
@@ -126,10 +161,17 @@ export async function createQuarter(
     for (const material of materials) {
       finishHabitatMaterial(material, { bounce: 0.18 });
       if (/limestone|coping/.test(material.name)) stoneMaps?.apply(material);
-      if (/glazing and channel/.test(material.name))
+      if (/glazing and channel/.test(material.name)) {
         finishQuarterWater(material);
+        finishArcadeGlazing(material, {
+          preserveBrightFaces: true,
+          usePaneUV: true,
+        });
+      }
     }
     scene.traverse((mesh) => {
+      if (mesh.isMesh && /glazing and channel/.test(mesh.material.name))
+        fitGalleryWindows(mesh.geometry);
       if (mesh.isMesh && /limestone|coping/.test(mesh.material.name))
         stoneMaps?.coordinates(mesh.geometry, track);
     });

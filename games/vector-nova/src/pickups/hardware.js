@@ -26,7 +26,13 @@ export function deviceGeometryTrack(track) {
 }
 
 /** Build rigid road hardware in its reference pose, independent of live motion. */
-export function createDeviceHardware({ track, surfaces, devices, quality }) {
+export function createDeviceHardware({
+  track,
+  surfaces,
+  devices,
+  quality,
+  finishDevice,
+}) {
   const moving = typeof track.deviceMotionAt === 'function';
   const geometryTrack = deviceGeometryTrack(track);
   const hardware = [];
@@ -51,6 +57,7 @@ export function createDeviceHardware({ track, surfaces, devices, quality }) {
       });
       const record = { ...visual, device };
       hardware.push(record);
+      if (visual.materials) finishDevice?.(device, visual.materials);
       if (moving) {
         record.updateMotion = () => {
           const translation = track.deviceMotionAt(device.distance);

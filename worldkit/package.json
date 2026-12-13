@@ -5,7 +5,7 @@
   "description": "Composable Three.js environment systems and canonical forest art assets.",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/package.test.mjs modules/landscape/tests/*.test.js modules/island-ocean/tests/*.test.js modules/pond-water/tests/*.test.js modules/weather/tests/*.test.js modules/ice/tests/*.test.js modules/volcanic/tests/*.test.js modules/living-forest/tests/*.test.js modules/industrial/tests/*.test.js",
+    "test": "node --test tests/package.test.mjs modules/landscape/tests/*.test.js modules/island-ocean/tests/*.test.js modules/pond-water/tests/*.test.js modules/weather/tests/*.test.js modules/ice/tests/*.test.js modules/volcanic/tests/*.test.js modules/living-forest/tests/*.test.js modules/industrial/tests/*.test.js modules/habitat/tests/*.test.js",
     "build": "node tools/verify-package.mjs",
     "check": "npm test && npm run build",
     "lint": "eslint src tests/package.test.mjs tools/verify-package.mjs --max-warnings 0",
@@ -67,6 +67,7 @@
     "./living-forest": "./src/living-forest.js",
     "./living-forest/sapling": "./src/living-forest-sapling.js",
     "./living-forest/ancient-tree": "./src/living-forest-ancient-tree.js",
+    "./habitat": "./src/habitat.js",
     "./industrial": "./src/industrial.js"
   },
   "peerDependencies": {
@@ -132,6 +133,8 @@
     "modules/living-forest/art/ancient-oak/ancient-oak-v1.json",
     "modules/living-forest/art/ancient-oak/bark-source/asset.json",
     "modules/living-forest/art/ancient-oak/bark-source/prompt.txt",
+    "modules/habitat/src",
+    "modules/habitat/README.md",
     "modules/industrial/src",
     "modules/industrial/README.md",
     "modules/industrial/assets"

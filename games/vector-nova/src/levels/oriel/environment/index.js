@@ -1,4 +1,5 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
+import { createRegatta } from './regatta.js';
+import { createHabitatPlantings } from './plantings.js';
 import * as T from 'three';
 import { createLifetime } from '../../../core/lifecycle.js';
 import { createHabitatTerrain } from './habitat.js';
@@ -67,6 +68,17 @@ export async function createOrielEnvironment({
         stoneMaps,
         authoredDistrict,
       );
+      if (road)
+        group.add(
+          createRegatta(track, own),
+          createHabitatPlantings({
+            track,
+            own,
+            sector,
+            beds: promenades.beds,
+            reservations: authoredDistrict.reservations,
+          }),
+        );
       const districts = await createHabitatDistricts(
         track,
         lifetime,
@@ -80,28 +92,26 @@ export async function createOrielEnvironment({
         own,
         reservations: authoredDistrict.reservations,
       });
+      const boundStone = new Set();
       road?.group.traverse((object) => {
+        const material = object.material;
         if (
-          object.isMesh &&
-          object.material.name ===
-            'Oriel / satin mineral-composite running slab'
-        ) {
-          stoneMaps?.apply(object.material);
-          stoneMaps?.coordinates(object.geometry);
-          const material = object.material,
-            base = material.onBeforeCompile,
-            key = material.customProgramCacheKey();
-          material.onBeforeCompile = (shader, renderer) => {
-            base(shader, renderer);
-            shader.fragmentShader = replaceShader(
-              shader.fragmentShader,
-              '#include <roughnessmap_fragment>',
-              '#include <roughnessmap_fragment>\nroughnessFactor=max(roughnessFactor,.62);',
-            );
-          };
-          material.customProgramCacheKey = () =>
-            key + ':oriel-road-satin-minimum-v1';
+          !stoneMaps ||
+          !object.isMesh ||
+          material.name !== 'Oriel / satin mineral-composite running slab'
+        )
+          return;
+        if (!boundStone.has(material)) {
+          stoneMaps.apply(material);
+          material.normalScale.set(0.21, 0.21);
+          boundStone.add(material);
         }
+        stoneMaps.coordinates(object.geometry);
+        // Use a larger, square mineral cut on the deck without changing the
+        // shared repeat used by masonry around the habitat.
+        const uv = object.geometry.attributes.uv;
+        for (let i = 0; i < uv.count; i++)
+          uv.setXY(i, uv.getX(i) * 0.22, uv.getY(i) * 0.11);
       });
       group.add(
         terrain.group,
@@ -126,7 +136,7 @@ export async function createOrielEnvironment({
           // A fixed world-space sun would light the ceiling from below. This
           // level's real axial luminaire supplies the same raking key around
           // the entire inward-facing habitat, including the shadow camera.
-          view.sun.position.set(0, 1000, target.z - 480);
+          view.sun.position.set(0, 1000, target.z - 730);
           view.sun.target.position.copy(target);
           view.sun.shadow.camera.up.set(0, 0, 1);
           view.sun.target.updateMatrixWorld();

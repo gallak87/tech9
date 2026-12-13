@@ -1,4 +1,3 @@
-import { replaceShader } from '../../renderer/shader-patch.js';
 import { finishHabitatMaterial } from '../oriel/environment/habitat.js';
 
 /** This private copy borrows the inhabited world, not the old circuit's
@@ -89,33 +88,9 @@ export function finishSunvaultShell(group, lifetime, civicKit, maps) {
     }
     if (material.name === 'Oriel / deep teal formed endcap shutters')
       material.color.set('#25444b');
-    if (
-      material.name ===
-      'Oriel / planted inner landscape and reflecting reservoirs'
-    ) {
-      const compile = material.onBeforeCompile,
-        key = material.customProgramCacheKey();
-      material.onBeforeCompile = (shader, renderer) => {
-        compile(shader, renderer);
-        shader.fragmentShader = replaceShader(
-          shader.fragmentShader,
-          'vec3 planted=mix(vec3(.055,.17,.08),vec3(.18,.28,.13),crop*.78);',
-          'vec3 planted=mix(vec3(.024,.105,.052),vec3(.115,.225,.085),crop*.78);',
-        );
-        shader.fragmentShader = replaceShader(
-          shader.fragmentShader,
-          'vec3 shallow=vec3(.03,.32,.39),deep=vec3(.014,.18,.30);',
-          'vec3 shallow=vec3(.012,.29,.32),deep=vec3(.005,.105,.18);',
-        );
-        shader.fragmentShader = replaceShader(
-          shader.fragmentShader,
-          'planted=mix(planted,vec3(.13,.22,.14),smoothstep(.10,.32,settlement)*.15);',
-          'planted=mix(planted,vec3(.30,.29,.22),smoothstep(.10,.48,settlement)*.46);',
-        );
-      };
-      material.customProgramCacheKey = () =>
-        key + ':sunvault-landscape-value-v1';
-    }
+    // Keep the five-times enlarged shell cooler and quieter behind the courts.
+    if (material.userData.landscapeTint)
+      material.userData.landscapeTint.value.setRGB(0.74, 0.86, 0.89);
   }
   return {
     materials: [...farMaterials.values()],

@@ -1,3 +1,9 @@
+import {
+  createArcadeDetails,
+  createArcadeGateTrim,
+  finishArcadeGlazing,
+} from '@worldkit/environment/habitat';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import * as T from 'three';
 import { SimplifyModifier } from 'three/addons/modifiers/SimplifyModifier.js';
@@ -78,6 +84,104 @@ function finishCivicStone(material) {
   material.customProgramCacheKey = () => key + ':oriel-civic-cut-block-v1';
 }
 
+// The canopy anchors follow the existing Blender bay pitch and capitals.
+// Stay inside each retained foundation, even at the free edge of the cloth.
+function arcadeBays(own, materials) {
+  const brass = own(
+    finishHabitatMaterial(
+      new T.MeshStandardMaterial({
+        name: 'Oriel / promenade canvas and bronze fittings',
+        vertexColors: true,
+        side: T.DoubleSide,
+        roughness: 0.79,
+      }),
+      { bounce: 0.19 },
+    ),
+  );
+  materials.add(brass);
+  const cloth = (bays) => ({
+    geometry: own(createArcadeDetails(bays)),
+    material: brass,
+  });
+  const pitch = 142 / 11;
+  const banner = (origin, width, height, yaw = 0, color = '#9e3133') => ({
+    kind: 'banner',
+    origin,
+    width,
+    height,
+    yaw,
+    color,
+  });
+  const waterfront = cloth([
+    banner([59, 62.5, -5], 4.1, 13.15),
+    banner([-70.5, 48.7, -12], 4.2, 8.4, -Math.PI / 2),
+    ...[-1, 1].map((side) =>
+      banner([73 * side, 16.55, -9], 3.8, 10, (side * Math.PI) / 2),
+    ),
+    ...[-4, -3, 0, 2, 4].map((i, k) => ({
+      origin: [i * pitch, 10.35, 28.06],
+      width: pitch - 0.55,
+      depth: 4.2,
+      color: ['#b9684a', '#c78158', '#d5a875', '#477972', '#477972'][k],
+    })),
+  ]);
+  const gardenCourt = cloth([
+    ...[-1, 1].map((side) =>
+      banner([47.5 * side, side < 0 ? 21 : 15.6, 36], 3.45, 10, 0, '#176059'),
+    ),
+    ...[-1, 1].flatMap((side) =>
+      [-1.5, 0.5].map((i) => ({
+        origin: [side * 26.12, side < 0 ? 13.8 : 17.05, 4 + (i * 62) / 6],
+        yaw: (-side * Math.PI) / 2,
+        width: 9.85,
+        depth: 3.6,
+        color: side < 0 ? '#b66746' : '#dba875',
+      })),
+    ),
+    ...[-2, 0, 1].map((i) => ({
+      origin: [(i * 98) / 10, 5.95, -16.13],
+      width: 9.42,
+      depth: 3.8,
+      color: '#a45237',
+    })),
+  ]);
+  return { waterfront, gardenCourt };
+}
+
+function civicBlock(parts, distant, placements, category, group, own) {
+  // The camera can see the opposite side of the cylinder. Use the retained
+  // low-detail masses there and keep the actual arches on nearby streets.
+  const lod = new T.LOD();
+  const centre = new T.Box3()
+    .setFromPoints(
+      placements.map((m) => new T.Vector3().setFromMatrixPosition(m)),
+    )
+    .getCenter(lod.position);
+  const high = new T.Group(),
+    low = new T.Group();
+  high.position.copy(centre).negate();
+  low.position.copy(high.position);
+  batchParts(
+    parts,
+    placements,
+    'Oriel / ' + category + ' civic streets',
+    high,
+    own,
+    true,
+  );
+  batchParts(
+    distant,
+    placements,
+    'Oriel / ' + category + 'Far civic streets',
+    low,
+    own,
+  );
+  lod.addLevel(high, 0);
+  lod.addLevel(low, 1100, 0.08);
+  low.visible = false;
+  group.add(lod);
+}
+
 export async function createHabitatDistricts(
   track,
   lifetime,
@@ -124,6 +228,7 @@ export async function createHabitatDistricts(
   materials.forEach((material) => {
     finishHabitatMaterial(material, { bounce: 0.25 });
     finishCivicStone(material);
+    if (/glazing/.test(material.name)) finishArcadeGlazing(material);
   });
   for (const parts of Object.values(kit.prototypes))
     for (const part of parts) {
@@ -132,6 +237,26 @@ export async function createHabitatDistricts(
         stoneMaps?.coordinates(part.geometry);
       }
     }
+  const details = arcadeBays(own, materials);
+  const gateTrim = own(
+    finishHabitatMaterial(
+      new T.MeshStandardMaterial({
+        name: 'Oriel / carved Sunline capitals and gilded arch',
+        vertexColors: true,
+        roughness: 0.46,
+        metalness: 0.18,
+      }),
+      { bounce: 0.29 },
+    ),
+  );
+  materials.add(gateTrim);
+  const sunBracket = [
+    ...kit.prototypes.sunBracket,
+    {
+      geometry: own(createArcadeGateTrim()),
+      material: gateTrim,
+    },
+  ];
   const random = randomSource(83104);
   const clear = routeClearance(track);
   const samples = [];
@@ -300,16 +425,37 @@ export async function createHabitatDistricts(
       true,
     );
   }
+  const plinths = [];
   for (const z of [-2270, 2270])
     for (let i = 0; i < 12; i++) {
       const angle = ((i + 0.5) / 12) * TAU;
-      add(
-        'waterfrontFar',
-        shellMatrix(angle, z, 45, z > 0 ? Math.PI : 0, 1.5),
-        angle,
-        false,
-      );
+      const seat = shellMatrix(angle, z, 45, z > 0 ? Math.PI : 0, 1.5);
+      add('waterfrontFar', seat, angle, false);
+      plinths.push(seat);
     }
+  // Every high endcap terrace descends to the actual curved shell below.
+  // The footing crosses the lowest retained ground, including at the corners.
+  const stone = kit.prototypes.waterfront.find((part) =>
+    /limestone/.test(part.material.name),
+  ).material;
+  const courses = [
+    new T.BoxGeometry(147, 41, 66).translate(0, -22, 0),
+    new T.BoxGeometry(154, 2.5, 74).translate(0, -1.22, 0),
+    new T.BoxGeometry(150, 2, 70).translate(0, -7.6, 0),
+    ...Array.from({ length: 9 }, (_, i) =>
+      new T.BoxGeometry(4, 39, 71).translate((i - 4) * 17, -21, 0),
+    ),
+  ];
+  const foundation = own(mergeGeometries(courses));
+  for (const course of courses) course.dispose();
+  stoneMaps?.coordinates(foundation);
+  batchParts(
+    [{ geometry: foundation, material: stone }],
+    plinths,
+    'Oriel / seated endcap foundations',
+    group,
+    own,
+  );
   let placed = 0;
   const parcels = [];
   const occupiedBoroughs = new Set();
@@ -452,7 +598,20 @@ export async function createHabitatDistricts(
         ? treeParts
         : category === 'orchards'
           ? forest.shrubParts
-          : kit.prototypes[category];
+          : category === 'sunBracket'
+            ? sunBracket
+            : kit.prototypes[category];
+    if (near && details[category]) {
+      civicBlock(
+        [...parts, details[category]],
+        kit.prototypes[category + 'Far'],
+        placements,
+        category,
+        group,
+        own,
+      );
+      continue;
+    }
     batchParts(
       parts,
       placements,

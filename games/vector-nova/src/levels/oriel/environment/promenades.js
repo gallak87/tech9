@@ -1,3 +1,4 @@
+import { finishGardenPaving } from '@worldkit/environment/habitat';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sweepGeometry } from '../../../track/geometry.js';
@@ -65,6 +66,8 @@ export function createPromenadeTerraces(
       { bounce: 0.075 },
     ),
   );
+  finishGardenPaving(paving);
+  finishGardenPaving(stone);
   stoneMaps?.apply(stone);
   const buckets = new Map([
       [stone, []],
@@ -72,7 +75,8 @@ export function createPromenadeTerraces(
       [soil, []],
     ]),
     fronts = [],
-    trees = [];
+    trees = [],
+    beds = [];
   const frames = new Map();
   const frameAt = (s) => {
     if (!frames.has(s)) frames.set(s, track.sample(s));
@@ -81,6 +85,7 @@ export function createPromenadeTerraces(
   const sweep = (profile, range) => {
     const g = sweepGeometry(track, profile, { ...range, step: 5, uvScale: 1 });
     const coordinates = g.attributes.roadCoord,
+      gardenCoord = coordinates.clone(),
       p = g.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const s = coordinates.getX(i),
@@ -98,8 +103,14 @@ export function createPromenadeTerraces(
         Math.sign(x) * (32 + (Math.abs(x) - 32) * Math.max(0.04, fade));
       const point = framePoint(f, lateral, y);
       p.setXYZ(i, ...point.toArray());
+      // Unroll both retaining faces for the stone courses. A constant lateral
+      // on a vertical face collapses the masonry into thin vertical streaks.
       coordinates.setY(i, lateral);
+      const face = Math.floor(i / (p.count / (profile.length - 1)));
+      const wall = profile[face][1] !== profile[face + 1][1];
+      gardenCoord.setY(i, wall ? y - 90 : lateral);
     }
+    g.setAttribute('gardenCoord', gardenCoord);
     g.computeVertexNormals();
     return g;
   };
@@ -135,6 +146,7 @@ export function createPromenadeTerraces(
       if (interval.end - interval.start < 300) continue;
       for (const side of [-1, 1]) {
         for (const range of promenadeRanges(interval, side, reservations)) {
+          beds.push({ ...range, side });
           const profile = [
             [32, -42],
             [32, -10],
@@ -160,13 +172,20 @@ export function createPromenadeTerraces(
                   ),
               );
             const triangles = T.ShapeUtils.triangulateShape(contour, []),
-              pos = [];
+              pos = [],
+              pavingUV = [];
             for (const tri of triangles)
-              for (const i of s === range.start ? tri : [...tri].reverse())
+              for (const i of s === range.start ? tri : [...tri].reverse()) {
+                pavingUV.push(contour[i].x, contour[i].y - 90);
                 pos.push(
                   ...framePoint(f, contour[i].x, contour[i].y).toArray(),
                 );
+              }
             const cap = new T.BufferGeometry();
+            cap.setAttribute(
+              'gardenCoord',
+              new T.Float32BufferAttribute(pavingUV, 2),
+            );
             cap.userData.orielEndCap = true;
             cap.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
             cap.computeVertexNormals();
@@ -255,5 +274,5 @@ export function createPromenadeTerraces(
       mesh.castShadow = true;
       group.add(mesh);
     }
-  return { group, fronts, trees, materials: [stone, paving, soil] };
+  return { group, fronts, trees, beds, materials: [stone, paving, soil] };
 }

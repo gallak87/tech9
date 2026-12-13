@@ -28,7 +28,7 @@ export default function createLevel({ shape = false } = {}) {
     renderer: {
       world: shape ? 'oriel-shape' : 'oriel-inward-world',
       background: '#b5c7bc',
-      fog: { color: '#a5c6cf', density: 0.00026 },
+      fog: { color: '#b7d1e3', density: 0.000354 },
       bloomStrength: 0.045,
       bloomThreshold: 1.8,
       catapultBlurScale: 0.28,

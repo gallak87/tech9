@@ -256,10 +256,12 @@
       "runtimeDependencies": [
         "three",
         "@dimforge/rapier3d-compat",
-        "@worldkit/environment/living-forest"
+        "@worldkit/environment/living-forest",
+        "@worldkit/environment/habitat"
       ],
       "provenanceRecords": [
         "assets/levels/oriel/reference/provenance.json",
+        "../../worldkit/modules/habitat/README.md",
         "assets/levels/oriel/blender/civic-kit-manifest.json",
         "assets/levels/oriel/blender/ground/ground-provenance.json",
         "assets/levels/oriel/blender/garden-quarter/manifest.json",

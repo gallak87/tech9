@@ -156,6 +156,7 @@ try {
   await writeFile(
     path.join(consumer, 'main.js'),
     `
+    import * as habitat from '@worldkit/environment/habitat';
     import * as industrial from '@worldkit/environment/industrial';
     import * as worldkit from '@worldkit/environment';
     import * as forest from '@worldkit/environment/forest';
@@ -166,7 +167,7 @@ try {
     import * as ice from '@worldkit/environment/ice';
     import * as volcanic from '@worldkit/environment/volcanic';
     import * as ancientTree from '@worldkit/environment/living-forest/ancient-tree';
-    window.worldkitConsumer = { industrial, ancientTree, worldkit, forest, landscape, ocean, water, weather, ice, volcanic };
+    window.worldkitConsumer = { habitat, industrial, ancientTree, worldkit, forest, landscape, ocean, water, weather, ice, volcanic };
   `,
   );
   const result = await build({

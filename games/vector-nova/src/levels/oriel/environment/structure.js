@@ -1,3 +1,4 @@
+import { createSolarWorks } from '@worldkit/environment/habitat';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sweepGeometry, boxProfile } from '../../../track/geometry.js';
@@ -60,6 +61,24 @@ export function createHabitatStructure(own, track) {
       toneMapped: true,
     }),
   );
+  const collector = own(
+    finishHabitatMaterial(
+      new T.MeshStandardMaterial({
+        name: 'Oriel / azurite and gilded brass solar vanes',
+        vertexColors: true,
+        metalness: 0.26,
+        roughness: 0.45,
+      }),
+      { bounce: 0.46 },
+    ),
+  );
+  const vanes = new T.Mesh(
+    own(createSolarWorks({ centerY: 1000, halfLength: 2400 })),
+    collector,
+  );
+  vanes.name = collector.name;
+  vanes.userData.aoExclude = true;
+  group.add(vanes);
   const buckets = new Map();
   const add = (geometry, material, name) => {
     if (!buckets.has(material)) buckets.set(material, { geometries: [], name });
@@ -104,7 +123,7 @@ export function createHabitatStructure(own, track) {
     add(g, material, 'Oriel / connected habitat members');
   };
   // The long light source is physically present in the middle of the cylinder.
-  const sun = new T.CylinderGeometry(5.5, 5.5, 4600, 12, 1, true);
+  const sun = new T.CylinderGeometry(7.5, 7.5, 4750, 12, 1, true);
   sun.rotateX(Math.PI / 2);
   sun.translate(0, 1000, 0);
   add(sun, light, 'Oriel / axial sunline');
@@ -283,5 +302,5 @@ export function createHabitatStructure(own, track) {
     mesh.receiveShadow = true;
     group.add(mesh);
   }
-  return { group, materials: [limestone, bronze, dark, shutter] };
+  return { group, materials: [limestone, bronze, dark, shutter, collector] };
 }

@@ -38,3 +38,7 @@ Completed eight independent reviews of the resin deck, sap contact, carved climb
 ## December 2026 Nomad Procession revision
 
 Completed eight independent reviews covering the salt basin, carrier wear, deck and receiver construction, salt wakes, roof machinery and lighting in the working holds. [Worldkit industrial](../../../../worldkit/modules/industrial/README.md) supplies the shared assets and finishes. Nomad Last Convoy uses the same fleet. The [current score](../ART_SCORES.json) covers the full sprint on High. Player review remains open.
+
+## December 2026 Oriel revision
+
+Eight independent reviews covered the inhabited cylinder, mineral deck, arcades, gardens, solar works, orchard banks, reservoir fleets and transfer gates. [Worldkit habitat](../../../../worldkit/modules/habitat/README.md) owns the shared recipes. Sunvault uses the same shell at five times the scale. The [current score](../ART_SCORES.json) covers the complete Oriel race on High. Player review remains open.

@@ -1,4 +1,3 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
 import * as T from 'three';
 import {
   HABITAT,
@@ -130,37 +129,8 @@ export function createHabitatLandUse({
   cultivation.generateMipmaps = true;
   cultivation.anisotropy = 4;
   cultivation.needsUpdate = true;
-  if (terrainMaterial) {
-    const previous = terrainMaterial.onBeforeCompile;
-    const key = terrainMaterial.customProgramCacheKey();
-    terrainMaterial.onBeforeCompile = (shader, renderer) => {
-      previous(shader, renderer);
-      shader.uniforms.orielCultivation = { value: cultivation };
-      shader.fragmentShader =
-        'uniform sampler2D orielCultivation;\n' +
-        replaceShader(
-          shader.fragmentShader,
-          'diffuseColor.rgb*=surface;',
-          `vec2 parcelCoords=vec2(metres.x+metres.y*.16,metres.y);
-        vec2 parcelSize=vec2(190.,155.);
-        vec2 parcelCell=floor(parcelCoords/parcelSize);
-        vec2 parcelPhase=mod(parcelCoords,parcelSize);
-        vec2 parcelEdge=min(parcelPhase,parcelSize-parcelPhase);
-        float parcelFootprint=max(fwidth(parcelCoords.x),fwidth(parcelCoords.y));
-        float parcelLane=1.-smoothstep(4.5,6.+parcelFootprint,min(parcelEdge.x,parcelEdge.y));
-        float parcelCrop=fieldHash(parcelCell+vec2(17.,41.));
-        vec3 parcelColor=mix(vec3(.095,.19,.045),vec3(.25,.31,.095),parcelCrop);
-        float tillage=sin(parcelCoords.x*.85+parcelCrop*6.283)*.06;
-        parcelColor*=1.+tillage*(1.-smoothstep(1.2,3.,parcelFootprint));
-        parcelColor=mix(parcelColor,vec3(.31,.285,.19),parcelLane*.85);
-        float cultivation=texture2D(orielCultivation,habitatUV).r;
-        diffuseColor.rgb*=mix(surface,parcelColor,cultivation*(1.-orielLakeMask)*(1.-scarp));`,
-        );
-    };
-    terrainMaterial.customProgramCacheKey = () =>
-      key + ':oriel-terrain-cultivation-v2';
-    terrainMaterial.needsUpdate = true;
-  }
+  if (terrainMaterial)
+    terrainMaterial.userData.plantingPlan.value = cultivation;
   // Each civic pair shares a continuous pedestrian spine and a broad common
   // court. These surfaces follow the real hillside, joining the reused civic
   // wings into a place instead of leaving them as isolated repeated props.

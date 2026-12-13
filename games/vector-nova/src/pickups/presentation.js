@@ -108,7 +108,13 @@ export function createPickupPresentation({
   let hardware = [];
   function buildHardware() {
     for (const visual of hardware) disposeGroup(visual.group);
-    hardware = createDeviceHardware({ track, surfaces, devices, quality });
+    hardware = createDeviceHardware({
+      track,
+      surfaces,
+      devices,
+      quality,
+      finishDevice: road.userData.finishDevice,
+    });
     for (const visual of hardware) root.add(visual.group);
   }
   buildHardware();

@@ -18,20 +18,20 @@ export function createOrielBackdrop() {
   });
   const geometry = new T.SphereGeometry(15000, 24, 12);
   const sky = new T.Mesh(geometry, material);
-  sky.renderOrder = -1000;
+  sky.renderOrder = 1000;
   sky.frustumCulled = false;
   group.add(sky);
   let disposed = false;
   return {
     group,
     sunDirection: new T.Vector3(-0.48, 0.71, -0.33).normalize(),
-    sunColor: '#fff9ef',
-    sunIntensity: 2.8,
-    ambientSky: '#cbd6d5',
-    ambientGround: '#c5c2b4',
-    ambientIntensity: 0.28,
+    sunColor: '#ffdfb3',
+    sunIntensity: 3.25,
+    ambientSky: '#c8dfff',
+    ambientGround: '#ffdfbd',
+    ambientIntensity: 0.48,
     fillColor: '#b5d9d5',
-    fillIntensity: 0.18,
+    fillIntensity: 0.26,
     environmentIntensity: 0.4,
     far: 12000,
     update({ camera } = {}) {

@@ -1,4 +1,8 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
+import {
+  createHabitatRimGeometry,
+  finishHabitatRaceway,
+  finishHabitatSignal,
+} from '@worldkit/environment/habitat';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
@@ -26,38 +30,10 @@ export function createOrielRoad(track, { shape = false } = {}) {
     return material;
   };
   const limestone = make('Oriel / satin mineral-composite running slab', {
-    color: shape ? 0x9da8a7 : 0xc7c4ad,
-    roughness: 0.64,
-    metalness: 0.06,
+    color: shape ? 0x9da8a7 : 0xcac2c3,
+    roughness: 0.51,
+    metalness: 0.085,
   });
-  if (!shape) {
-    limestone.onBeforeCompile = (shader) => {
-      shader.vertexShader =
-        'attribute vec2 roadCoord; varying vec2 orielMetres;\n' +
-        replaceShader(
-          shader.vertexShader,
-          '#include <begin_vertex>',
-          '#include <begin_vertex>\norielMetres=roadCoord;',
-        );
-      shader.fragmentShader =
-        'varying vec2 orielMetres;\n' +
-        replaceShader(
-          shader.fragmentShader,
-          '#include <color_fragment>',
-          `#include <color_fragment>
-        float jointS=abs(mod(orielMetres.x+7.,14.)-7.);
-        float jointL=abs(mod(orielMetres.y+2.5,5.)-2.5);
-        float joint=min(jointS,jointL);
-        float edge=1.-smoothstep(.022,.085,joint);
-        float block=sin(floor(orielMetres.x/14.)*4.1+floor(orielMetres.y/5.)*7.3)*.022;
-        float mineral=sin(orielMetres.x*.84+sin(orielMetres.y*1.3))*sin(orielMetres.y*.49-orielMetres.x*.21)*.018;
-        diffuseColor.rgb*=1.+block+mineral;
-        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.56,edge*.68);
-        `,
-        );
-    };
-    limestone.customProgramCacheKey = () => 'oriel-metric-limestone-v1';
-  }
   const pale = make('Oriel / formed limestone parapet', {
     color: 0xe0d6ba,
     roughness: 0.7,
@@ -91,12 +67,38 @@ export function createOrielRoad(track, { shape = false } = {}) {
     color: shape ? 0x566865 : 0x425c42,
     roughness: 0.96,
   });
+  const islandFacing = make('Oriel / dressed stone island and launch pier', {
+    color: 0xd2c8bf,
+    roughness: 0.68,
+    metalness: 0.04,
+  });
+  const rail = make('Oriel / chamfered stone rim', {
+    color: 0xe1d0bb,
+    roughness: 0.57,
+    metalness: 0.04,
+  });
+  const inlay = make('Oriel / inset rim lens', {
+    color: 0x45bdbc,
+    emissive: 0x21e2da,
+    emissiveIntensity: shape ? 0 : 0.79,
+    roughness: 0.32,
+    metalness: 0.21,
+  });
   if (!shape) {
-    for (const material of materials) {
+    group.userData.finishDevice = (device, materials) => {
+      if (device.id !== 'oriel-sunline-launch-vector') return;
+      for (const material of Object.values(materials))
+        finishHabitatSignal(material);
+    };
+    finishHabitatRaceway({
+      stone: limestone,
+      inlay,
+      rail,
+      island: islandFacing,
+      guideCentre: 18.69,
+    });
+    for (const material of materials)
       finishHabitatMaterial(material, { bounce: 0.2 });
-      material.customProgramCacheKey = () =>
-        `oriel-road-radial-day-v1:0.2:${material === limestone ? 'metric-limestone-v1' : material.name}`;
-    }
   }
   const buckets = new Map();
   const add = (name, geometry, material, data = {}) => {
@@ -124,9 +126,9 @@ export function createOrielRoad(track, { shape = false } = {}) {
   // than floating above the road or fighting a coplanar underlying surface.
   for (const [a, b, material] of [
     [-20, -18.9, pale],
-    [-18.9, -18.48, turquoise],
+    [-18.9, -18.48, inlay],
     [-18.48, 18.48, limestone],
-    [18.48, 18.9, turquoise],
+    [18.48, 18.9, inlay],
     [18.9, 20, pale],
   ])
     strip(
@@ -164,22 +166,25 @@ export function createOrielRoad(track, { shape = false } = {}) {
     { step: 5 },
   );
   for (const side of [-1, 1]) {
-    strip(
-      'Formed limestone parapet',
-      boxProfile(side * 20.55, 0.62, 1.1, 1.24),
-      pale,
-    );
+    const profile = boxProfile(side * 20.55, 0.62, 1.1, 1.24);
+    for (const range of ranges) {
+      const rim = sweepGeometry(track, profile, {
+        ...range,
+        step: 3.5,
+        uvScale: 1,
+      });
+      // Each face has its own vertices. Retain the exact rail profile and
+      // encode its height across both windings for the recessed fittings.
+      const { rows } = rim.userData.sweep;
+      const uv = rim.attributes.uv;
+      for (let i = 0; i < uv.count; i++)
+        uv.setX(i, profile[Math.floor(i / (2 * rows)) + (i % 2)][1]);
+      add('Formed limestone parapet', rim, rail);
+    }
     strip(
       'Bronze parapet cap',
       boxProfile(side * 20.55, 1.28, 1.18, 0.16),
       bronze,
-    );
-    strip(
-      'Recessed turquoise parapet line',
-      boxProfile(side * 20.02, 0.68, 0.055, 0.23),
-      turquoise,
-      {},
-      { step: 4 },
     );
   }
   const box = new THREE.BoxGeometry(1, 1, 1);
@@ -199,20 +204,46 @@ export function createOrielRoad(track, { shape = false } = {}) {
   };
   for (const island of track.challenges) {
     const outer = island.side * 20.55;
+    const heights = [0, 1.8, 1.8, 0, 0];
+    const divider = orielIslandGeometry(track, island, (s) => {
+      const edge = orielIslandEdge(island, s);
+      return [
+        [edge, 0],
+        [edge, 1.8],
+        [outer, 1.8],
+        [outer, 0],
+        [edge, 0],
+      ];
+    });
+    const { uv, roadCoord } = divider.attributes;
+    const faceSize = uv.count / (heights.length - 1);
+    for (let i = 0; i < uv.count; i++) {
+      const height = heights[Math.floor(i / faceSize) + (i % 2)];
+      // The first face starts at the exact inner edge at every station.
+      const width = Math.abs(outer - roadCoord.getY((i % faceSize) - (i % 2)));
+      uv.setXY(i, height, island.kind === 'launch' ? width : 0);
+    }
     add(
       'Solid limestone civic chicane and launch divider',
+      divider,
+      islandFacing,
+      { challengeBarrier: true },
+    );
+    add(
+      'Civic-island bronze coping',
       orielIslandGeometry(track, island, (s) => {
         const edge = orielIslandEdge(island, s);
+        const width = Math.min(0.54, Math.abs(outer - edge) * 0.25);
+        const at = (fraction, y) => [edge + island.side * width * fraction, y];
         return [
-          [edge, 0],
-          [edge, 1.8],
-          [outer, 1.8],
-          [outer, 0],
-          [edge, 0],
+          at(0.03, 1.76),
+          at(0.03, 1.86),
+          at(0.21, 1.93),
+          at(0.89, 1.93),
+          at(1, 1.79),
         ];
       }),
-      pale,
-      { challengeBarrier: true },
+      bronze,
     );
     add(
       'Recessed amber civic-island guidance',
@@ -263,32 +294,20 @@ export function createOrielRoad(track, { shape = false } = {}) {
       soil,
     );
   }
+  const rimJoint = createHabitatRimGeometry();
   for (let s = 24; s < track.length; s += 78) {
     if (track.jumps.some((j) => s > j.takeoff - 8 && s < j.landingStart + 12))
       continue;
     const frame = track.sample(s);
     for (const side of [-1, 1]) {
-      addBox(
+      transform.makeRotationFromQuaternion(frame.quaternion);
+      transform.setPosition(framePoint(frame, side * 20, 0));
+      const joint = rimJoint.clone();
+      if (side < 0) joint.rotateY(Math.PI);
+      add(
         'Bronze parapet foundation joints',
-        frame,
-        side * 20.55,
-        -0.5,
-        0,
-        1.7,
-        2,
-        1.4,
+        joint.applyMatrix4(transform),
         bronze,
-      );
-      addBox(
-        'Inset slate maintenance hatch',
-        frame,
-        side * 15.8,
-        0.026,
-        0,
-        1.6,
-        0.04,
-        2.5,
-        slate,
       );
       beam(
         'Seated bronze load arm',
@@ -359,6 +378,47 @@ export function createOrielRoad(track, { shape = false } = {}) {
           3.6,
           pale,
         );
+        // The wider foot keys into the slate deck under the gap marker.
+        for (const [x, y, width, height, depth] of [
+          [22.1, -0.63, 5.42, 0.88, 4.08],
+          [23.2, 5.44, 3.06, 0.36, 3.91],
+          [23.2, 6.24, 2.36, 0.16, 2.86],
+        ])
+          addBox(
+            'Cast transfer beacon mounts',
+            f,
+            side * x,
+            y,
+            0,
+            width,
+            height,
+            depth,
+            bronze,
+          );
+        for (const end of [-1, 1]) {
+          addBox(
+            'Transfer beacon recess',
+            f,
+            side * 23.2,
+            2.72,
+            end * 1.8,
+            1.16,
+            4.22,
+            0.12,
+            slate,
+          );
+          addBox(
+            'Turquoise receiving beacon',
+            f,
+            side * 23.2,
+            2.72,
+            end * 1.88,
+            0.49,
+            3.61,
+            0.095,
+            turquoise,
+          );
+        }
         addBox(
           'Turquoise receiving beacon',
           f,
@@ -397,6 +457,7 @@ export function createOrielRoad(track, { shape = false } = {}) {
     }
   }
   box.dispose();
+  rimJoint.dispose();
   for (const bucket of buckets.values()) {
     const geometry = mergeGeometries(bucket.parts, false);
     for (const part of bucket.parts) part.dispose();
@@ -418,7 +479,8 @@ export function createOrielRoad(track, { shape = false } = {}) {
       if (disposed) return;
       for (const material of materials) {
         material.envMap = texture;
-        material.envMapIntensity = material === bronze ? 0.75 : 0.45;
+        material.envMapIntensity =
+          material === bronze ? 0.75 : material === limestone ? 0.96 : 0.45;
         material.needsUpdate = true;
       }
     },

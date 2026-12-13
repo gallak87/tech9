@@ -32,10 +32,13 @@ Use a separate, read-only AAA art critic. Give it the brief, references and matc
 - Keep reusable assets, editable sources and materials in [Worldkit](../../../../../worldkit/README.md). Import them through its public entries. Keep course composition, event timing and clearance in Vector Nova. Verify other consumers of changed kit assets.
 - Change the underlying cause. Model silhouettes, joints, bases and cutouts when scale or construction fails. Use editable Blender sources for bespoke forms and procedural Three.js geometry where the shape needs to follow the course. Use material and shader work for wetness, depth, reflected light, wear and movement. Let ordinary sections share the visual language of landmarks while keeping some stretches quiet.
 - Inspect the road at 100% zoom from a low angle on a banked turn. If reflections look blocky or seams break into dots, check reflection distortion and seam filtering before increasing texture resolution.
+- Pan slowly at 100% zoom on High and Low. If foliage sparkles, check that alpha-to-coverage is enabled only on multisampled render targets. If distant roofs or paths flicker, check surface separation and depth precision at that distance.
 - Prototype at the worst station. Check the neighboring views and an ordinary connector before spreading it. If two iterations merely shift the problem, isolate the cause with a temporary material substitution, visibility change or lighting comparison. Revisit the approach. Remove diagnostics. Spend the next round on the biggest remaining gain.
 - Broaden review after major changes. Recheck the other preset for differences in depth, transparency, fog, output colour, readability and geometry. Fix regressions and verify them in the affected views even after the last art round.
 
 ## Finish the circuit
+
+Where jumps expose scenery, [test deliberate misses](../../../tools/level-checks/launch-gauntlet.md) on both sides and beyond the landing at boost speed. Compare visible ground and structures with the registered solids. They should stop or deflect the hull without granting road grip. Recheck a clean landing and normal race recovery.
 
 Check actual transformed geometry, attachments, jump and vehicle clearance, moving encounters, hazard feedback where affected, reduced motion, quality switching and disposal. Preserve the desktop campaign scope. Run focused tests. Check the map’s provenance for derived collision, metadata or other assets that need rebuilding. Compare matched warm frame and GPU times, calls, triangles and estimated memory on both presets. Identify hardware and viewport. Distinguish headless samples from a foreground playtest. Spend the existing render budget before proposing another graphics tier.
 

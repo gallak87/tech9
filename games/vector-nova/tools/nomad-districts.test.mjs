@@ -51,7 +51,21 @@ test('Nomad carrier roles are materially batched, attached to their rigid owners
       new Set(districts.report.carriers.map((carrier) => carrier.role)).size,
       11,
     );
-    assert.ok(districts.report.assemblies >= 30);
+    assert.ok(districts.report.assemblies >= 39);
+    for (const [index, stations] of [
+      [2, ['axialIntake', 'exchangerStack']],
+      [3, ['accumulatorBank', 'exchangerStack']],
+      [6, ['exchangerStack', 'axialIntake', 'serviceCab']],
+      [10, ['serviceCab', 'accumulatorBank']],
+    ]) {
+      const district = districts.report.carriers[index];
+      for (const station of stations) {
+        const record = district.assemblies.find(({ name }) => name === station);
+        assert.ok(record, district.role + ' / ' + station);
+        assert.equal(record.min[1], 130, record.title);
+        assert.ok(record.min[0] > 110 || record.max[0] < -110, record.title);
+      }
+    }
     assert.ok(districts.report.triangles < 190000);
     for (const carrier of districts.report.carriers) {
       assert.ok(carrier.batches >= 4 && carrier.batches <= 6);

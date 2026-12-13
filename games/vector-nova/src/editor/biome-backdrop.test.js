@@ -1,4 +1,5 @@
 import { auroraSkyURL } from '@worldkit/environment/ice';
+import { saltSkyURL } from '@worldkit/environment/industrial';
 import { forestSkyURL } from '@worldkit/environment/living-forest/ancient-tree';
 import { ashSkyURL } from '@worldkit/environment/volcanic';
 import test from 'node:test';
@@ -23,6 +24,7 @@ test('all17 backdrops use existing registered assets, follow arbitrary cameras a
     glasswake: auroraSkyURL,
     cindercoil: ashSkyURL,
     'vesper-forest': forestSkyURL,
+    nomad: saltSkyURL,
   };
   for (const biome of EDITOR_BIOMES) {
     const loaded = [];
@@ -94,7 +96,13 @@ test('all17 backdrops use existing registered assets, follow arbitrary cameras a
 });
 
 test('late panorama loads are disposed on abort', async () => {
-  for (const biome of ['nightweir', 'vesper-forest', 'cindercoil', 'helion']) {
+  for (const biome of [
+    'nightweir',
+    'vesper-forest',
+    'cindercoil',
+    'helion',
+    'nomad',
+  ]) {
     const abort = new AbortController();
     let resolveMap, started;
     const waiting = new Promise((resolveStart) => {

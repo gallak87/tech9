@@ -1,10 +1,10 @@
-import {
-  replaceShader,
-  replaceShaderAll,
-} from '../../renderer/shader-patch.js';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createIndustrialKit } from '@worldkit/environment/industrial';
+import {
+  createIndustrialKit,
+  createConvoyMachinery,
+  bindConvoyMachinery,
+} from '@worldkit/environment/industrial';
 import { beamTransform } from '../../track/geometry.js';
 import { sampleCarrierMotion } from './motion.js';
 
@@ -52,6 +52,8 @@ export function createNomadDistricts({ track, finish = null, shape = false }) {
     };
 
   const kit = createIndustrialKit();
+  const machinery = createConvoyMachinery(kit.materials);
+  const prototypes = { ...kit.prototypes, ...machinery.prototypes };
   kit.materials.shell.color.set('#aca696');
   kit.materials.shell.roughness = 0.48;
   kit.materials.shell.clearcoat = 0.22;
@@ -59,36 +61,14 @@ export function createNomadDistricts({ track, finish = null, shape = false }) {
   kit.materials.dark.roughness = 0.7;
   // The kit's world-space finish is useful for buildings. Moving carrier
   // machinery instead retains its own assembly-local substrate and tool axes.
-  for (const parts of Object.values(kit.prototypes))
+  for (const parts of Object.values(prototypes))
     for (const part of parts)
       if (!part.geometry.attributes.industrialCoord)
         part.geometry.setAttribute(
           'industrialCoord',
           part.geometry.attributes.position.clone(),
         );
-  for (const kind of ['shell', 'steel', 'dark', 'cast', 'machined']) {
-    const material = kit.materials[kind];
-    finish?.bind(material, kind, 'part');
-    if (!finish || kind === 'machined') continue;
-    const compile = material.onBeforeCompile,
-      key = material.customProgramCacheKey();
-    material.onBeforeCompile = (shader, renderer) => {
-      compile.call(material, shader, renderer);
-      shader.fragmentShader = replaceShader(
-        shader.fragmentShader,
-        'texture2D(industrialDetail,vec2(industrialLocal.y,length(industrialLocal.xz))/3.).rgb',
-        '(texture2D(industrialDetail,industrialLocal.yz/7.).rgb*iw.x+texture2D(industrialDetail,industrialLocal.xz/7.).rgb*iw.y+texture2D(industrialDetail,industrialLocal.xy/7.).rgb*iw.z)',
-      );
-      if (kind === 'shell')
-        shader.fragmentShader = replaceShaderAll(
-          shader.fragmentShader,
-          'industrialPoint.xz*.015',
-          'industrialLocal.xz*.015',
-        );
-    };
-    material.customProgramCacheKey = () =>
-      key + '-nomad-working-district-local-v1';
-  }
+  bindConvoyMachinery(kit.materials, finish);
   const roots = new Map(),
     packed = [],
     owned = new Set(),
@@ -126,6 +106,9 @@ export function createNomadDistricts({ track, finish = null, shape = false }) {
     return boxCache.get(key);
   }
   const unitBox = boxGeometry([1, 1, 1]);
+  // Square rolled stock for the recessed support webs. The visible
+  // top deck and longitudinal bearings retain their formed lip profiles.
+  const webStock = ownGeometry(new T.BoxGeometry(1, 1, 1));
   function rootFor(carrier) {
     const root = new T.Group();
     root.name = `Nomad / ${carrier.name} working district`;
@@ -164,6 +147,7 @@ export function createNomadDistricts({ track, finish = null, shape = false }) {
     width = 1.8,
     depth = width,
     material = kit.materials.steel,
+    geometry = unitBox,
   ) {
     const pose = beamTransform(
       new T.Vector3(...from),
@@ -173,7 +157,7 @@ export function createNomadDistricts({ track, finish = null, shape = false }) {
     );
     put(
       district,
-      unitBox,
+      geometry,
       material,
       new T.Matrix4().compose(pose.position, pose.quaternion, pose.scale),
       'connected load-bed brace',
@@ -215,7 +199,7 @@ export function createNomadDistricts({ track, finish = null, shape = false }) {
       title = name,
     } = {},
   ) {
-    const parts = kit.prototypes[name];
+    const parts = prototypes[name];
     if (!parts) throw new Error('Unknown Nomad district assembly: ' + name);
     const q = new T.Quaternion().setFromAxisAngle(UP, yaw);
     const stretch = Array.isArray(scale) ? new T.Vector3(...scale) : scale;
@@ -282,6 +266,81 @@ export function createNomadDistricts({ track, finish = null, shape = false }) {
     }
     return 130;
   }
+  // Two triangulated webs transfer the load into the vertical outer wall.
+  // Source panels have their broad face at x=±90 from y=79 to 104.
+  // Keep each shoe on a solid panel, including on the portal carriers.
+  function cradle(district, x, z, width, depth, stations) {
+    const side = Math.sign(x);
+    const reach = width * 0.42;
+    for (const offset of [-reach, reach]) {
+      plate(
+        district,
+        [x + offset, 122.4, z],
+        [5.4, 10, depth],
+        kit.materials.cast,
+        'deep longitudinal bearer',
+      );
+      plate(
+        district,
+        [x + offset, 121, z],
+        [5.65, 1.65, depth - 0.6],
+        kit.materials.steel,
+        'wear flange',
+      );
+    }
+    for (const station of stations) {
+      plate(
+        district,
+        [side * 90, 95, station],
+        [4.5, 12, 7],
+        kit.materials.cast,
+        'shoulder load shoe',
+      );
+      const foot = [side * 91, 95, station];
+      const topZ = T.MathUtils.clamp(
+        station,
+        z - depth * 0.43,
+        z + depth * 0.43,
+      );
+      for (const offset of [-reach, reach]) {
+        beam(
+          district,
+          foot,
+          [x + offset, 123.5, topZ],
+          5.6,
+          4.2,
+          kit.materials.steel,
+          webStock,
+        );
+      }
+    }
+  }
+  function machine(district, name, x, z, stations, title, scale = 1) {
+    // Cancel the carrier's longitudinal stretch so the cast wheels and
+    // pressure vessels remain circular on every hull length.
+    const fit = (scale * district.carrier.scale.x) / district.carrier.scale.z;
+    const placed = assembly(district, name, {
+      x,
+      z,
+      scale: [scale, scale, fit],
+      plane: 130,
+      title,
+    });
+    const width = placed.max[0] - placed.min[0] + 4;
+    const depth = Math.max(
+      placed.max[2] - placed.min[2] + 6,
+      stations[1] - stations[0] + 8,
+    );
+    plate(
+      district,
+      [x, 128.4, z],
+      [width, 3.2, depth],
+      kit.materials.dark,
+      'seated machinery deck',
+    );
+    cradle(district, x, z, width, depth, stations);
+  }
+
   function roofCooling(
     district,
     side,
@@ -429,9 +488,44 @@ export function createNomadDistricts({ track, finish = null, shape = false }) {
           title: 'ascent drive heat exchanger',
         });
       } else if (carrier.index === 2) {
+        machine(
+          d,
+          'axialIntake',
+          -148,
+          -124,
+          [-145, -110],
+          'balcony paired intake',
+        );
+        machine(
+          d,
+          'exchangerStack',
+          156,
+          -58,
+          [-84, -32],
+          'balcony hot-air return',
+          0.86,
+        );
         roofCooling(d, -1, 80, 'balcony heat-exchanger bank');
         roofHydraulic(d, 1, 75, 'balcony circulation station');
       } else if (carrier.index === 3) {
+        machine(
+          d,
+          'accumulatorBank',
+          154,
+          -108,
+          [-130, -86],
+          'dive hydraulic pressure bank',
+          1.24,
+        );
+        machine(
+          d,
+          'exchangerStack',
+          -147,
+          -45,
+          [-65, -29],
+          'dive service radiator',
+          0.93,
+        );
         roofHydraulic(d, 1, 75, 'upper dive service workshop');
       } else if (carrier.index === 4) {
         rooftopHandling(
@@ -454,6 +548,36 @@ export function createNomadDistricts({ track, finish = null, shape = false }) {
           title: 'exposed overtake transmission wheel',
         });
       } else if (carrier.index === 6) {
+        machine(
+          d,
+          'exchangerStack',
+          -147,
+          -8,
+          [-16, 1],
+          'overtaking heat tower',
+          1.36,
+        );
+        machine(
+          d,
+          'axialIntake',
+          171,
+          -43,
+          [-62, -30],
+          'overtaking starboard intake',
+          1.1,
+        );
+        // The order desk sits beyond the outboard radiator. Keep the
+        // opposite shoulder open to the parallel convoy on the higher shelf.
+        machine(
+          d,
+          'serviceCab',
+          169,
+          163,
+          [128, 150],
+          'passing-deck watch cab',
+          0.86,
+        );
+        for (const x of [-147, 171]) cradle(d, x, 80, 34, 127, [28, 77, 113]);
         roofCooling(d, -1, 80, 'passing-deck port circulation bank');
         // Leave the powered diagonal arrival and its chase envelope open;
         // braces and feeds extend from the same real hull sockets.
@@ -496,6 +620,24 @@ export function createNomadDistricts({ track, finish = null, shape = false }) {
         // The final carrier receives on its roof now. Its service machinery
         // belongs beside that broad road, with both beds tied to real hull
         // sockets, rather than occupying the running skin or hiding below it.
+        machine(
+          d,
+          'serviceCab',
+          149,
+          -125,
+          [-145, -111],
+          'terminus dispatch bridge',
+          1.25,
+        );
+        machine(
+          d,
+          'accumulatorBank',
+          -148,
+          78,
+          [65, 95],
+          'terminus service cylinders',
+        );
+        cradle(d, -147, -60, 34, 127, [-114, -75, -45]);
         outrigger(d, -1, -60);
         assembly(d, 'serviceTower', {
           x: -146,
@@ -504,6 +646,7 @@ export function createNomadDistricts({ track, finish = null, shape = false }) {
           plane: 130,
           title: 'terminus outboard service mast',
         });
+        cradle(d, 147, 80, 34, 127, [28, 77, 124]);
         roofHydraulic(d, 1, 80, 'terminus receiving-deck service station');
       }
 
@@ -580,6 +723,7 @@ export function createNomadDistricts({ track, finish = null, shape = false }) {
   } catch (error) {
     for (const batch of packed) batch.dispose();
     for (const geometry of owned) geometry.dispose();
+    machinery.dispose();
     kit.dispose();
     group.clear();
     throw error;
@@ -605,6 +749,7 @@ export function createNomadDistricts({ track, finish = null, shape = false }) {
       group.clear();
       for (const batch of packed) batch.dispose();
       for (const geometry of owned) geometry.dispose();
+      machinery.dispose();
       kit.dispose();
     },
   };

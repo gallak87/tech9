@@ -11,6 +11,17 @@ import {
 const track = createNomadTrack();
 const devices = createDevices(track);
 
+test('Low keeps seven wide chevrons on each active Vector strip', () => {
+  const vectors = devices.filter((d) => d.type === 'vector');
+  assert.equal(vectors.length, 4);
+  for (const d of vectors) {
+    assert.equal(Math.floor((d.length - 16) / d.lowChevronSpacing) + 1, 7);
+    assert.ok(
+      d.lowChevronWidth >= 1.5 && d.lowChevronWidth < d.lowChevronSpacing / 2,
+    );
+  }
+});
+
 test('every Nomad transfer has a usable attack approach and the gates stay on supported road', () => {
   const attacks = devices.filter((entry) => isCombatDevice(entry.type));
   const charge = {

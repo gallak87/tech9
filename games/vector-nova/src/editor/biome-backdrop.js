@@ -1,4 +1,5 @@
 import { auroraSkyURL } from '@worldkit/environment/ice';
+import { saltSkyURL } from '@worldkit/environment/industrial';
 import { ashSkyURL } from '@worldkit/environment/volcanic';
 import * as T from 'three';
 import { assetURL } from '../assets/url.js';
@@ -17,7 +18,7 @@ const SKIES = Object.freeze({
   shatterline: ['shatterline/shatterline-sky-v1.png', 0.15],
   worldspire: ['worldspire/sky-v1.png', 0.15],
   colossus: ['colossus/colossus-sky-v1.png', 0.34],
-  nomad: ['nomad/nomad-sky-v1.png', 0.34],
+  nomad: [saltSkyURL, 0.34],
 });
 const LIGHTS = {
   halcyon: [
@@ -173,7 +174,7 @@ async function panorama(id, loadTexture, signal) {
   const [source, yaw] = SKIES[id];
   const glacierHorizon = id === 'glasswake';
   const texture = await loadTexture(
-    glacierHorizon || id === 'cindercoil'
+    glacierHorizon || id === 'cindercoil' || id === 'nomad'
       ? source
       : assetURL(`assets/levels/${source}`),
   );

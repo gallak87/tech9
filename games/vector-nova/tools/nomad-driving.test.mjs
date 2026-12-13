@@ -1117,16 +1117,17 @@ test('a slow depleted final coast strikes real steel and uses bounded moving-car
 
 test('sixteen named unsafe depleted lines preserve real misses and select a run-up or receiving deck', () => {
   let cases = 0;
-  // These grounded entry speeds retain actual steel strikes: smoother ramps
-  // turn some former misses into catches, while overly slow lines hit only salt.
+  // Shrike's higher thrust needs lower entry speeds over the same 250 m
+  // run-up to keep the Portside and Terminus hull hits and Passing Window
+  // guard strike. Slower lines can miss the steel and hit only salt.
   for (const { index, attempts } of [
-    { index: 2, attempts: [{ shipId: 'shrike', entrySpeed: 130 }] },
-    { index: 5, attempts: [{ shipId: 'shrike', entrySpeed: 115 }] },
+    { index: 2, attempts: [{ shipId: 'shrike', entrySpeed: 100 }] },
+    { index: 5, attempts: [{ shipId: 'shrike', entrySpeed: 105 }] },
     {
       index: 9,
       attempts: [
         { shipId: 'kestrel', entrySpeed: 120 },
-        { shipId: 'shrike', entrySpeed: 140 },
+        { shipId: 'shrike', entrySpeed: 110 },
       ],
     },
   ])

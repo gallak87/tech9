@@ -58,6 +58,10 @@ const plan = {
   ],
 };
 
+// A shallow approach compresses fine strokes. Keep seven legible gold
+// chevrons on the 65 m strips when the Low preset removes bloom.
+const vectorMarkings = { lowChevronSpacing: 8, lowChevronWidth: 1.55 };
+
 const dimensions = {
   aegis: { length: 8, width: 10 },
   vector: { length: 65, width: 14 },
@@ -92,6 +96,7 @@ export function createDevices(track) {
         type,
         distance,
         lateral,
+        ...(type === 'vector' ? vectorMarkings : {}),
         length,
         width,
         label: carrier.name,

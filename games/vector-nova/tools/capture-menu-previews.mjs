@@ -245,19 +245,11 @@ try {
           camera.fov = 62;
         }
         if (id === 'nomad') {
-          const transfer = track.jumps.find((jump) => jump.hero);
-          const departure = track.sample(transfer.takeoff).position;
-          const receiver = track.sample(transfer.landingStart + 180).position;
-          const centre = departure.clone().lerp(receiver, 0.45);
-          // View from the lower side, above the intervening salt shelves.
-          camera.position.copy(centre);
-          camera.position.x += 650;
-          camera.position.y += 440;
-          camera.position.z -= 700;
-          target.copy(centre);
-          target.y -= 35;
-          target.z += 140;
-          camera.fov = 58;
+          // View Shoulder Ascent from the salt shelf. Frame the lit receiving
+          // hold, the wraparound climb and its moving companion together.
+          camera.position.set(234, 475, 757);
+          target.set(12, 365, 1220);
+          camera.fov = 52;
         }
         if (id === 'eliminator-nomad') {
           // Explain the race on the actual decks at thumbnail size. The full

@@ -111,6 +111,7 @@ function assertAttachedIndustrialFinish({ material, kind }, machined = false) {
   if (machined) {
     assert.ok(shader.fragmentShader.includes(industrialPartSample));
     assert.ok(shader.fragmentShader.includes('float turning='));
+    assert.match(shader.fragmentShader, /float latheMark=/);
   } else {
     assert.ok(!shader.fragmentShader.includes(industrialPartSample));
     for (const plane of ['yz', 'xz', 'xy'])
@@ -714,23 +715,28 @@ test('replacing one carrier hull retains every rolling wheel and its exact movin
 
 test('Nomad industrial finishes compose real district and hall material kinds with strict active anchors', () => {
   const track = createLevel().createTrack();
-  for (const [create, suffix] of [
-    [createNomadDistricts, '-nomad-working-district-local-v1'],
-    [createNomadHallMachinery, '-nomad-hoist-local-v1'],
-  ]) {
+  for (const create of [createNomadDistricts, createNomadHallMachinery]) {
     const fixture = observedIndustrialFinish();
     const owner = create({ track, finish: fixture.finish });
     try {
       assert.deepEqual(
         fixture.bindings.map(({ kind }) => kind),
-        ['shell', 'steel', 'dark', 'cast', 'machined'],
+        ['shell', 'steel', 'dark', 'cast', 'machined', 'amber'],
       );
       for (const binding of fixture.bindings) {
         const machined = binding.kind === 'machined';
         assertAttachedIndustrialFinish(binding, machined);
+        const surface = {
+          shell: 'armour',
+          dark: 'machinery',
+          cast: 'alloy',
+          amber: 'freight',
+        }[binding.kind];
         assert.equal(
           binding.material.customProgramCacheKey(),
-          binding.key + (machined ? '' : suffix),
+          binding.key +
+            '-convoy-part-v1' +
+            (surface ? '-convoy-hull-v1-' + surface : ''),
         );
       }
       assertRequiredIndustrialAnchors(
@@ -777,8 +783,13 @@ test('Nomad industrial finishes compose loaded carrier materials and require onl
   });
   try {
     await environment.ready;
+    const attached = materialsIn(
+      assets.scenes.filter(
+        (_, index) => environmentPaths[index] !== 'salt-escarpments.glb.gz',
+      ),
+    );
     const bindings = fixture.bindings.filter(({ material }) =>
-      material.customProgramCacheKey().includes('-nomad-attached-finish-v1'),
+      attached.has(material),
     );
     assert.deepEqual([...new Set(bindings.map(({ kind }) => kind))].sort(), [
       'dark',
@@ -787,12 +798,21 @@ test('Nomad industrial finishes compose loaded carrier materials and require onl
     ]);
     for (const binding of bindings) {
       assertAttachedIndustrialFinish(binding);
+      const surface =
+        binding.kind === 'shell'
+          ? /ivory/.test(binding.material.name)
+            ? 'armour'
+            : 'freight'
+          : binding.kind === 'dark'
+            ? 'machinery'
+            : 'alloy';
       assert.equal(
         binding.material.customProgramCacheKey(),
-        binding.key +
-          '-nomad-attached-finish-v1' +
-          (/ivory/.test(binding.material.name) ? '-nomad-coating-wear-v2' : ''),
+        binding.key + '-convoy-part-v1-convoy-hull-v1-' + surface,
       );
+      const shader = shaderProgram(binding.material);
+      binding.material.onBeforeCompile(shader, null);
+      assert.match(shader.fragmentShader, /float plateRelief=/);
     }
     assertRequiredIndustrialAnchors(fixture, bindings);
   } finally {
@@ -836,10 +856,7 @@ test('environment integration retains carrier attachments, absent-finish shaders
       assert.doesNotThrow(() => material.onBeforeCompile(shader, null));
       assert.equal(shader.vertexShader, original.shader.vertexShader);
       assert.equal(shader.fragmentShader, original.shader.fragmentShader);
-      assert.equal(
-        material.customProgramCacheKey(),
-        original.key + '-nomad-attached-finish-v1',
-      );
+      assert.equal(material.customProgramCacheKey(), original.key);
       attachedNames.add(material.name);
     }
     assert.ok(expectedAttachedNames.size > 0);
@@ -866,8 +883,38 @@ test('environment integration retains carrier attachments, absent-finish shaders
     });
     assert.equal(batches, 10);
     assert.equal(lods, 0);
-    track.presentationTime = 17;
-    environment.update();
+    const entranceIds = [...environment.carrierRoots]
+      .filter(([id, root]) =>
+        root.children.some((o) => o.name === 'Loading gear / ' + id),
+      )
+      .map(([id]) => id);
+    assert.deepEqual(entranceIds, [
+      'nomad-tailforge',
+      'nomad-shoulder-ascent',
+      'nomad-freight-cathedral',
+      'nomad-overtaking-wall',
+      'nomad-crane-alley',
+      'nomad-saltwind',
+    ]);
+    const wake = environment.group.getObjectByName(
+      'Industrial / salt blown off the wheel rows',
+    );
+    assert.equal(wake.count, 4 * environment.carrierRoots.size);
+    const matrix = new T.Matrix4();
+    for (const reducedMotion of [false, true]) {
+      track.presentationTime = reducedMotion ? 17 : 12;
+      environment.update({ settings: { reducedMotion } });
+      assert.equal(wake.material.uniforms.time.value, reducedMotion ? 0 : 12);
+      let i = 0;
+      for (const root of environment.carrierRoots.values()) {
+        wake.getMatrixAt(4 * i++, matrix);
+        assert.ok(
+          new T.Vector3()
+            .setFromMatrixPosition(matrix)
+            .distanceTo(root.position) < 0.001,
+        );
+      }
+    }
     for (const carrier of track.carriers) {
       const root = environment.carrierRoots.get(carrier.id);
       assert.ok(

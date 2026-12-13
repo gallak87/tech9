@@ -37,7 +37,10 @@ test('Crane Alley hoist borrows finish, packs a distinct connected role and pres
       hall.report.assemblies.map((entry) => entry.name),
       ['feedRoll', 'driveGearbox', 'louverPanel', 'serviceDeck'],
     );
-    assert.equal(calls.length, 5);
+    assert.deepEqual(
+      calls.map(({ kind }) => kind),
+      ['shell', 'steel', 'dark', 'cast', 'machined', 'amber'],
+    );
     assert.ok(calls.every((call) => call.projection === 'part'));
     const root = hall.group.children[0];
     assert.equal(root.userData.motionGroup, carrier.id);

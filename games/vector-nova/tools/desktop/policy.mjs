@@ -5,6 +5,7 @@ import {
   glacierSurfaceURL,
   iceKitURL,
 } from '@worldkit/environment/ice';
+import { saltSkyURL } from '@worldkit/environment/industrial';
 import {
   ancientOakURL,
   ancientOakBarkURL,
@@ -67,6 +68,7 @@ export async function verifyWorldkitBiomeAssets(files, edition) {
     ancientOakBarkURL,
     ancientOakHeightURL,
     forestSkyURL,
+    saltSkyURL,
     iceKitURL,
     glacierSurfaceURL,
     auroraSkyURL,

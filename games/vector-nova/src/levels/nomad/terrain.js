@@ -1,3 +1,4 @@
+import { finishSaltPlain } from '@worldkit/environment/industrial';
 import * as T from 'three';
 import { loadLevelModel } from '../../assets/level-model.js';
 import { assetURL } from '../../assets/url.js';
@@ -76,6 +77,7 @@ export function createNomadTerrain({
   track,
   shape = false,
   floorMaterial = null,
+  travel,
   loadAsset = loadLevelModel,
 }) {
   const group = new T.Group();
@@ -138,6 +140,18 @@ export function createNomadTerrain({
             !placement.motionGroup &&
             mesh.material?.name === 'Nomad terrain / salt profile floor';
           if (floor && floorMaterial) mesh.material = floorMaterial;
+          if (!shape && !floor && mesh.material?.isMeshStandardMaterial) {
+            const skin = mesh.material.clone();
+            materials.add(skin);
+            mesh.material = finishSaltPlain(skin, {
+              cliff: true,
+              travel: placement.motionGroup ? undefined : travel,
+              grade: track.saltPlane.grade,
+            });
+          }
+          // Let opaque hulls and decks fill depth before shading the salt
+          // hidden behind them. The cuts occlude the floor at grazing angles.
+          mesh.renderOrder = floor ? 16 : 15;
           mesh.castShadow = !floor;
           mesh.receiveShadow = true;
         });

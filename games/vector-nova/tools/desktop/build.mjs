@@ -212,7 +212,7 @@ export async function buildDesktop(edition) {
     resolve(notices, 'README.txt'),
     'VECTOR//NOVA includes project-authored and generated art/music, and CC0 materials listed in ASSET_MANIFEST.json. The manifest describes the source project; only the edition assets listed in release-manifest.json are distributed. Electron/Chromium notices also accompany the platform executable.\n' +
       (worldkitNotices.length
-        ? 'Worldkit package notices and original forest and volcanic asset metadata are preserved under worldkit/. Runtime images and models are listed in release-manifest.json.\n'
+        ? 'Worldkit package notices and original forest, industrial and volcanic asset metadata are preserved under worldkit/. Runtime images and models are listed in release-manifest.json.\n'
         : ''),
   );
   const inventory = [];

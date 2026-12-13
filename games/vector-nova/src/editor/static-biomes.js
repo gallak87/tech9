@@ -13,7 +13,7 @@ import { finishZephyrMaterial } from '../levels/zephyr/environment/materials.js'
 import { finishThermalMaterial } from '../levels/helion/environment/materials.js';
 import { finishUmbraMaterial } from '../levels/umbra/environment/materials.js';
 import { finishWorldspireMineral } from '../levels/worldspire/environment/mineral-materials.js';
-import { finishNomadSalt } from '../levels/nomad/salt-material.js';
+import { finishSaltPlain } from '@worldkit/environment/industrial';
 import { buildRavelSails } from './ravel-sails.js';
 import { finishGlasswakeProp } from './glasswake-finish.js';
 import {
@@ -182,7 +182,7 @@ const descriptors = Object.freeze({
     prepareGeometry: industrialCoordinates,
     finishTerrain({ soil }) {
       soil.color.set('#d7d9d3');
-      finishNomadSalt(soil);
+      finishSaltPlain(soil);
       soil.needsUpdate = true;
     },
   }),

@@ -1,10 +1,9 @@
-import {
-  replaceShader,
-  replaceShaderAll,
-} from '../../renderer/shader-patch.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createIndustrialKit } from '@worldkit/environment/industrial';
+import {
+  createIndustrialKit,
+  bindConvoyMachinery,
+} from '@worldkit/environment/industrial';
 import { indexedTriangles } from '../../physics/collision-world.js';
 import { beamTransform } from '../../track/geometry.js';
 import { sampleCarrierMotion } from './motion.js';
@@ -79,28 +78,7 @@ export function createNomadHallMachinery({
   kit.materials.machined.color.set('#ba945c');
   kit.materials.machined.roughness = 0.32;
   kit.materials.amber.color.set('#ba9454');
-  for (const kind of ['shell', 'steel', 'dark', 'cast', 'machined']) {
-    const material = kit.materials[kind];
-    finish?.bind(material, kind, 'part');
-    if (!finish || kind === 'machined') continue;
-    const compile = material.onBeforeCompile,
-      key = material.customProgramCacheKey();
-    material.onBeforeCompile = (shader, renderer) => {
-      compile.call(material, shader, renderer);
-      shader.fragmentShader = replaceShader(
-        shader.fragmentShader,
-        'texture2D(industrialDetail,vec2(industrialLocal.y,length(industrialLocal.xz))/3.).rgb',
-        '(texture2D(industrialDetail,industrialLocal.yz/7.).rgb*iw.x+texture2D(industrialDetail,industrialLocal.xz/7.).rgb*iw.y+texture2D(industrialDetail,industrialLocal.xy/7.).rgb*iw.z)',
-      );
-      if (kind === 'shell')
-        shader.fragmentShader = replaceShaderAll(
-          shader.fragmentShader,
-          'industrialPoint.xz*.015',
-          'industrialLocal.xz*.015',
-        );
-    };
-    material.customProgramCacheKey = () => key + '-nomad-hoist-local-v1';
-  }
+  bindConvoyMachinery(kit.materials, finish);
   const root = new T.Group();
   root.name = 'Nomad / Crane Alley hoist source frame';
   root.userData.carrierId = carrier.id;

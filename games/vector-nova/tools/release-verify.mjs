@@ -284,7 +284,7 @@ async function check(
         );
       assert.equal(
         [...requests].some((path) =>
-          path.endsWith('/assets/levels/nomad/nomad-sky-v1.png'),
+          /\/nomad-sky-v1(?:-[\w-]+)?\.png$/.test(path),
         ),
         false,
         'Shatterline finale uses its own sky',

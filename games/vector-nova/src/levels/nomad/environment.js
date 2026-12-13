@@ -1,7 +1,3 @@
-import {
-  replaceShader,
-  replaceShaderAll,
-} from '../../renderer/shader-patch.js';
 import * as T from 'three';
 import { loadLevelModel } from '../../assets/level-model.js';
 import { beamTransform } from '../../track/geometry.js';
@@ -18,7 +14,14 @@ import { bindNomadArmourFinish } from './armour-finish.js';
 import { createNomadWheelContacts } from './wheel-contact.js';
 import { createNomadHallMachinery } from './hall-machinery.js';
 import { createNomadTerrain } from './terrain.js';
-import { finishNomadSalt } from './salt-material.js';
+import {
+  bindConvoyPart,
+  createConvoyPortalGeometry,
+  createConvoyPortalMaterial,
+  finishSaltPlain,
+  createSaltWakes,
+  createBasinRanges,
+} from '@worldkit/environment/industrial';
 import kitManifest from '../../../assets/levels/nomad/blender/carrier-kit-provenance.json' with { type: 'json' };
 
 /** Ground-going procession with attached working districts and salt wakes. */
@@ -38,13 +41,30 @@ export function createNomadEnvironment({
   const carrierRoots = new Map(),
     freight = [];
   const clock = { value: 0 };
-  const salt = finishNomadSalt(
+  const visualCarriers = [...track.carriers, ...createNomadCompanions(track)];
+  const axleSites = kitManifest.prototypes
+    .find((p) => p.name === 'nomad_carrier')
+    .anchors.filter((a) => a.kind === 'wheel');
+  const halfTrack = Math.max(...axleSites.map((a) => Math.abs(a.position[0])));
+  const wheelbase = Math.max(...axleSites.map((a) => Math.abs(a.position[2])));
+  const fleetFootprints = visualCarriers.map(
+    (c) =>
+      new T.Vector4(
+        c.origin.x,
+        c.origin.z,
+        halfTrack * c.scale.x,
+        wheelbase *
+          c.scale.z *
+          new T.Vector3(0, 0, 1).applyQuaternion(c.quaternion).z,
+      ),
+  );
+  const salt = finishSaltPlain(
     new T.MeshStandardMaterial({
       color: '#d7d9d3',
       roughness: 0.94,
       metalness: 0,
     }),
-    clock,
+    { travel: clock, fleet: shape ? [] : fleetFootprints },
   );
   materials.add(salt);
   const districts = createNomadDistricts({
@@ -57,12 +77,32 @@ export function createNomadEnvironment({
     track,
     shape,
     floorMaterial: salt,
+    travel: clock,
     loadAsset,
   });
-  const visualCarriers = [...track.carriers, ...createNomadCompanions(track)];
+
   const visualTrack = Object.create(track);
   visualTrack.carriers = visualCarriers;
   const dust = shape ? null : createNomadDust({ track: visualTrack, settings });
+  const rim = shape
+    ? null
+    : createBasinRanges({
+        grade: track.saltPlane.grade,
+        edges: [-1, 1].map((side) => {
+          const edge =
+            (side < 0 ? track.bounds.min.x : track.bounds.max.x) + side * 2250;
+          return { edge, side, base: track.groundHeightAt(edge, 0) };
+        }),
+      });
+  if (rim) group.add(rim.group);
+  const wakes = dust
+    ? createSaltWakes({
+        fleet: fleetFootprints,
+        texture: dust.texture,
+        grade: track.saltPlane.grade,
+      })
+    : null;
+  if (wakes) group.add(wakes.mesh);
   const contacts = shape
     ? null
     : createNomadWheelContacts({ track, carriers: visualCarriers });
@@ -104,6 +144,22 @@ export function createNomadEnvironment({
       }
     }
   }
+  if (!shape && !prototypeOnly) {
+    const doors = createConvoyPortalMaterial({ finish: road?.finish });
+    materials.add(doors);
+    for (const { id, portalRole: role, index } of track.carriers) {
+      if (!role) continue;
+      const geometry = createConvoyPortalGeometry({ bay: index + 1, role });
+      geometries.add(geometry);
+      const entrance = new T.Mesh(geometry, doors);
+      entrance.name = 'Loading gear / ' + id;
+      entrance.receiveShadow = true;
+      carrierRoots.get(id).add(entrance);
+    }
+  }
+  const wheelOrigins = visualCarriers.map(
+    (c) => carrierRoots.get(c.id).position,
+  );
   let source = null,
     fleet = null,
     disposed = false,
@@ -240,30 +296,8 @@ export function createNomadEnvironment({
                       ? 'dark'
                       : 'steel';
                   const finish = road?.finish;
-                  finish?.bind(material, kind, 'part');
-                  const compile = material.onBeforeCompile,
-                    key = material.customProgramCacheKey();
-                  material.onBeforeCompile = (shader, renderer) => {
-                    compile.call(material, shader, renderer);
-                    // A rigidly attached, metre-scaled finish stays with the vehicle.
-                    // Generic industrial lathe coordinates become local triplanar here.
-                    if (!finish) return;
-                    shader.fragmentShader = replaceShader(
-                      shader.fragmentShader,
-                      'texture2D(industrialDetail,vec2(industrialLocal.y,length(industrialLocal.xz))/3.).rgb',
-                      '(texture2D(industrialDetail,industrialLocal.yz/7.).rgb*iw.x+texture2D(industrialDetail,industrialLocal.xz/7.).rgb*iw.y+texture2D(industrialDetail,industrialLocal.xy/7.).rgb*iw.z)',
-                    );
-                    if (kind === 'shell')
-                      shader.fragmentShader = replaceShaderAll(
-                        shader.fragmentShader,
-                        'industrialPoint.xz*.015',
-                        'industrialLocal.xz*.015',
-                      );
-                  };
-                  material.customProgramCacheKey = () =>
-                    key + '-nomad-attached-finish-v1';
-                  if (road?.finish && /ivory/.test(material.name))
-                    bindNomadArmourFinish(material);
+                  bindConvoyPart(material, finish, kind);
+                  if (finish) bindNomadArmourFinish(material);
                 }
               });
             const anchors = kitManifest.prototypes.find(
@@ -433,6 +467,7 @@ export function createNomadEnvironment({
   const ready = Promise.all([modelsReady, terrain.ready]).catch((cause) => {
     failed = true;
     terrain.dispose();
+    rim?.dispose();
     releaseSource();
     throw cause;
   });
@@ -445,6 +480,11 @@ export function createNomadEnvironment({
       root.position
         .copy(carrier.origin)
         .add(sampleCarrierMotion(carrier, time).translation);
+    }
+    for (const [index, c] of visualCarriers.entries()) {
+      const p = carrierRoots.get(c.id).position;
+      fleetFootprints[index].x = p.x;
+      fleetFootprints[index].y = p.z;
     }
     fleet?.update(frame);
     const matrix = new T.Matrix4();
@@ -486,7 +526,15 @@ export function createNomadEnvironment({
     districts.update(frame);
     hall.update(frame);
     terrain.update(frame);
+    rim?.update({
+      cameraZ: frame.camera?.position.z ?? 0,
+      travel: clock.value,
+    });
     dust?.update(frame);
+    wakes?.update(
+      wheelOrigins,
+      (frame.settings ?? settings).reducedMotion ? 0 : time,
+    );
     contacts?.update(frame);
     guidance?.update(frame);
     airGuidance.update(frame);
@@ -499,6 +547,8 @@ export function createNomadEnvironment({
     districts.dispose();
     hall.dispose();
     terrain.dispose();
+    rim?.dispose();
+    wakes?.dispose();
     dust?.dispose();
     contacts?.dispose();
     guidance?.dispose();

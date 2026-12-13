@@ -227,6 +227,10 @@ export function createNomadTrack() {
       id: `nomad-${id}`,
       name,
       mode,
+      portalRole:
+        id === 'saltwind'
+          ? 'gallery'
+          : { cargo: 'freight', climb: 'lift', overtake: 'express' }[mode],
       index,
       shelfIndex: SHELF_INDEX[index],
       origin: v(

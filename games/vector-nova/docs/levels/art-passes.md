@@ -34,3 +34,7 @@ Completed eight independent reviews covering the caldera, lava channels, ceramic
 ## December 2026 Vesper Forest revision
 
 Completed eight independent reviews of the resin deck, sap contact, carved climb, grounded groves and the rebuilt ancient oak. The [Living Forest kit](../../../../worldkit/modules/living-forest/README.md) owns the editable tree, growth recipes and shared finishes. The [current score](../ART_SCORES.json) covers the full course on High. Player review remains open.
+
+## December 2026 Nomad Procession revision
+
+Completed eight independent reviews covering the salt basin, carrier wear, deck and receiver construction, salt wakes, roof machinery and lighting in the working holds. [Worldkit industrial](../../../../worldkit/modules/industrial/README.md) supplies the shared assets and finishes. Nomad Last Convoy uses the same fleet. The [current score](../ART_SCORES.json) covers the full sprint on High. Player review remains open.

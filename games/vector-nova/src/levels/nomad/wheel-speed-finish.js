@@ -1,3 +1,4 @@
+import { bindConvoyWheel } from '@worldkit/environment/industrial';
 import { replaceShader } from '../../renderer/shader-patch.js';
 import * as T from 'three';
 import { NOMAD_MOTION_RULES } from './motion.js';
@@ -101,6 +102,10 @@ export function createNomadWheelSpeedFinish({
       );
     };
     material.customProgramCacheKey = () => `${key}-nomad-wheel-shutter-v2`;
+    bindConvoyWheel(material, {
+      radius: sourceRadius,
+      rubber: Boolean(rubber.value),
+    });
     materials.set(source, material);
     return material;
   }

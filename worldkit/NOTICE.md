@@ -11,6 +11,7 @@ Worldkit preserves the licenses and provenance of the source modules. Renaming `
 - Water-derived Three.js code: [Three.js MIT license](modules/pond-water/THREE-LICENSE.txt).
 - Landscape-derived Three.js code: [Three.js MIT license](modules/landscape/THREE-LICENSE.txt).
 - Pond shore scans: [asset license](modules/pond-water/assets/LICENSE.md).
+- The industrial kit retains [rolled steel](modules/industrial/assets/provenance.json), [worn enamel](modules/industrial/assets/enamel-provenance.json), the [salt-basin sky](modules/industrial/assets/sky/provenance.json) and its [generation prompt](modules/industrial/assets/sky/prompt-v1.txt).
 - Weather procedural assets and implementation: [weather notice](modules/weather/NOTICE.md).
 - Volcanic kit, basalt and ash panorama: [original project art](modules/volcanic/art/PROVENANCE.md). Fired mineral ceramic uses [ambientCG Concrete030 by Lennart Demes](modules/volcanic/art/ceramic/provenance.json) under CC0-1.0.
 

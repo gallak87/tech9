@@ -1,3 +1,4 @@
+import { saltSkyURL } from '../src/industrial.js';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
@@ -72,6 +73,7 @@ try {
     auroraSkyURL,
     calderaKitURL,
     basaltURL,
+    saltSkyURL,
     ashSkyURL,
     ...Object.values(ceramicURLs),
   ];
@@ -94,6 +96,8 @@ try {
     'modules/pond-water/THREE-LICENSE.txt',
     'modules/pond-water/assets/LICENSE.md',
     'modules/weather/NOTICE.md',
+    'modules/industrial/assets/sky/provenance.json',
+    'modules/industrial/assets/sky/prompt-v1.txt',
     'modules/ice/art/PROVENANCE.md',
     'modules/ice/art/asset-manifest-v5.json',
     'modules/volcanic/art/PROVENANCE.md',
@@ -152,6 +156,7 @@ try {
   await writeFile(
     path.join(consumer, 'main.js'),
     `
+    import * as industrial from '@worldkit/environment/industrial';
     import * as worldkit from '@worldkit/environment';
     import * as forest from '@worldkit/environment/forest';
     import * as landscape from '@worldkit/environment/landscape';
@@ -161,7 +166,7 @@ try {
     import * as ice from '@worldkit/environment/ice';
     import * as volcanic from '@worldkit/environment/volcanic';
     import * as ancientTree from '@worldkit/environment/living-forest/ancient-tree';
-    window.worldkitConsumer = { ancientTree, worldkit, forest, landscape, ocean, water, weather, ice, volcanic };
+    window.worldkitConsumer = { industrial, ancientTree, worldkit, forest, landscape, ocean, water, weather, ice, volcanic };
   `,
   );
   const result = await build({

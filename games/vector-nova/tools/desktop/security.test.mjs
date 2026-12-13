@@ -9,6 +9,7 @@ import {
   glacierSurfaceURL,
   iceKitURL,
 } from '@worldkit/environment/ice';
+import { saltSkyURL } from '@worldkit/environment/industrial';
 import {
   ancientOakURL,
   ancientOakBarkURL,
@@ -124,13 +125,14 @@ test('the full policy includes all nine sequential mode courses and their runtim
     false,
   );
 });
-test('Worldkit ancient forest, ice and volcanic assets are emitted once in full and absent in demo regardless of filename', async () => {
+test('Worldkit ancient forest, industrial sky, ice and volcanic assets are emitted once in full and absent in demo regardless of filename', async () => {
   const files = await Promise.all(
     [
       ancientOakURL,
       ancientOakBarkURL,
       ancientOakHeightURL,
       forestSkyURL,
+      saltSkyURL,
       iceKitURL,
       glacierSurfaceURL,
       auroraSkyURL,
@@ -451,11 +453,24 @@ test('full desktop staging preserves registered Worldkit provenance byte-for-byt
       registered.includes(entry.id),
     );
     assert.equal(assets.length, registered.length);
-    for (const record of new Set(
-      assets.flatMap(
+    const convoy = manifest.assets.find(
+      (asset) => asset.id === 'nomad-moving-convoy',
+    );
+    const industrial = [
+      ...convoy.provenanceRecords,
+      ...convoy.promptRecords,
+    ].filter((path) => path.startsWith('../../worldkit/modules/industrial/'));
+    assert.equal(
+      industrial.length,
+      4,
+      'Steel, enamel, salt sky and sky prompt',
+    );
+    for (const record of new Set([
+      ...assets.flatMap(
         (asset) => asset.provenanceRecords ?? asset.provenanceRecord,
       ),
-    )) {
+      ...industrial,
+    ])) {
       const relative = record.replace(/^\.\.\/\.\.\/worldkit\//, 'worldkit/');
       assert.ok(
         staged.includes(relative),

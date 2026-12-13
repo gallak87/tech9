@@ -1,3 +1,37 @@
 export { createIndustrialKit } from '../modules/industrial/src/index.js';
 
-export {createIndustrialFinish,industrialSteelURL} from '../modules/industrial/src/finish.js';
+export {
+  createIndustrialFinish,
+  industrialSteelURL,
+} from '../modules/industrial/src/finish.js';
+
+export {
+  createConvoyThresholdGeometry,
+  createConvoyDeckMaterials,
+  createConvoyGuardGeometry,
+} from '../modules/industrial/src/convoy-deck.js';
+export {
+  bindConvoyHull,
+  bindConvoyWheel,
+} from '../modules/industrial/src/convoy-hull.js';
+export { finishSaltPlain } from '../modules/industrial/src/salt-plain.js';
+export {
+  saltSkyURL,
+  createBasinSkyMaterial,
+} from '../modules/industrial/src/salt-sky.js';
+export {
+  createSaltNoise,
+  createSaltDustMaterial,
+} from '../modules/industrial/src/salt-dust.js';
+export { createSaltWakes } from '../modules/industrial/src/salt-wake.js';
+export { createBasinRanges } from '../modules/industrial/src/salt-range.js';
+export { createConvoyMachinery } from '../modules/industrial/src/convoy-machinery.js';
+export {
+  bakeConvoyWorkLights,
+  createConvoyPortalGeometry,
+  createConvoyPortalMaterial,
+} from '../modules/industrial/src/convoy-portal.js';
+export {
+  bindConvoyMachinery,
+  bindConvoyPart,
+} from '../modules/industrial/src/convoy-finish.js';

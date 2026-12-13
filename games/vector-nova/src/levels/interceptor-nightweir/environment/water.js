@@ -2,6 +2,7 @@ import * as T from 'three';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createNacreOceanNormals } from '../../nacre/environment/ocean-normals.js';
+import { createNightweirBasinMaterial } from '../../nightweir/environment/basin-material.js';
 import { createFallingWaterMaterial } from '../../nightweir/environment/falling-water.js';
 
 export function createLockdownWater(layout, view) {
@@ -11,35 +12,11 @@ export function createLockdownWater(layout, view) {
     clock = { value: 0 },
     opening = { value: 1 },
     ripple = createNacreOceanNormals();
-  const material = new T.MeshPhysicalMaterial({
+  const material = createNightweirBasinMaterial(clock, ripple, {
     name: 'Nightweir / Lockdown sheltered basin water',
     color: '#31575c',
-    roughness: 0.24,
-    metalness: 0.06,
-    ior: 1.333,
-    envMapIntensity: 0.85,
   });
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.lockWaterTime = clock;
-    shader.uniforms.lockRipples = { value: ripple };
-    shader.vertexShader =
-      'varying vec3 lockWaterPoint;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nlockWaterPoint=position;',
-      );
-    shader.fragmentShader =
-      'uniform float lockWaterTime;uniform sampler2D lockRipples;varying vec3 lockWaterPoint;\n' +
-      shader.fragmentShader.replace(
-        '#include <normal_fragment_maps>',
-        `#include <normal_fragment_maps>
-      vec2 flow=vec2(lockWaterTime*.00018,lockWaterTime*.0006);
-      vec2 a=texture2D(lockRipples,lockWaterPoint.xz*.008+flow).rg*2.-1.;
-      vec2 b=texture2D(lockRipples,lockWaterPoint.xz*.043-flow*3.).rg*2.-1.;
-      normal=normalize(normal+mat3(viewMatrix)*vec3(a.x*.29+b.x*.1,0.,a.y*.29+b.y*.1));`,
-      );
-  };
-  material.customProgramCacheKey = () => 'lockdown-nightweir-basin-v1';
+  material.envMapIntensity = 0.85;
   const limits = [
     layout.bounds.min.z - 450,
     ...layout.splits,

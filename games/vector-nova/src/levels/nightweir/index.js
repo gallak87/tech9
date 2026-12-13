@@ -3,7 +3,10 @@ import { createNightweirRoad } from './track/road.js';
 import { createNightweirRuntime, NIGHTWEIR_RULES } from './runtime.js';
 import { createDevices } from './devices.js';
 import { createNightweirEnvironment } from './environment/index.js';
-import { createNightweirBackdrop } from './backdrop/index.js';
+import {
+  createNightweirBackdrop,
+  nightweirLighting,
+} from './backdrop/index.js';
 import { createNightweirCollisionWorld } from './collision.js';
 // The receiving shelves sit hundreds of metres below their lips. Keep the
 // ordinary forward aim while pulling back gently: targeting the distant shelf
@@ -26,15 +29,8 @@ export default function createLevel({ shape = false } = {}) {
   return {
     version: '0.2.0-nightweir',
     renderer: {
-      world: 'nightweir',
-      background: '#243a4a',
-      fog: { color: '#465f75', density: 0.00077 },
-      sunShadowSize: 2048,
-      sunShadowExtent: 250,
-      bloomStrength: 0.16,
-      bloomThreshold: 1.15,
+      ...nightweirLighting(),
       reflectionFar: 22000,
-      fillHeight: 110,
       catapultBlurScale: 0.12,
       // The retained city already carries contact/sky visibility shading.
       // Avoid drawing its complete districts again for screen-space normals.

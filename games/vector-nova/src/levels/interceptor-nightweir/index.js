@@ -1,7 +1,10 @@
 import { createNightweirLockdownTrack } from './track/model.js';
 import { createLockdownRoad, createLockdownCollision } from './road.js';
 import { createLockdownEnvironment } from './environment/index.js';
-import { createNightweirBackdrop } from '../nightweir/backdrop/index.js';
+import {
+  createNightweirBackdrop,
+  nightweirLighting,
+} from '../nightweir/backdrop/index.js';
 import { createLockdownDevices } from './devices.js';
 import { createMagneticRuntime } from '../../core/session-runtime.js';
 import { loadBossTarget } from '../../ships/boss-livery.js';
@@ -17,15 +20,8 @@ export default function createLevel({ shape = false } = {}) {
       escapeLaps: 2,
     },
     renderer: {
-      world: 'nightweir',
-      background: '#243a4a',
-      fog: { color: '#657682', density: 0.001 },
-      bloomStrength: 0.13,
-      bloomThreshold: 1.15,
+      ...nightweirLighting(),
       reflectionFar: 7000,
-      fillHeight: 90,
-      sunShadowExtent: 260,
-      sunShadowSize: 2048,
       catapultBlurScale: 0.25,
     },
     camera: {
@@ -43,16 +39,16 @@ export default function createLevel({ shape = false } = {}) {
       }),
     createEnvironment: (context) =>
       createLockdownEnvironment({ ...context, shape }),
-    createBackdrop: async (context) => ({
-      ...(await createNightweirBackdrop({ ...context, shape })),
-      sunColor: '#d9ded8',
-      sunIntensity: 2.35,
-      ambientSky: '#95bde7',
-      ambientGround: '#3e535c',
-      ambientIntensity: 1.28,
-      fillColor: '#9eb9c8',
-      fillIntensity: 0.74,
-    }),
+    async createBackdrop(context) {
+      const sky = await createNightweirBackdrop({
+        ...context,
+        shape,
+        gorge: true,
+      });
+      // Keep the sun out of the wet road's reflection on the tailrace return.
+      sky.sunDirection.set(-0.65, 0.91, -0.6).normalize();
+      return sky;
+    },
     createCollisionWorld: createLockdownCollision,
     createRuntime: createMagneticRuntime,
     racing: {

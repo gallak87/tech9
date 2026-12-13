@@ -14,6 +14,8 @@ import { createLockdownRoad } from './road.js';
 import { createLockdownDevices } from './devices.js';
 import { createLockdownLayout } from './environment/layout.js';
 import { createLockdownEnvironment } from './environment/index.js';
+import createSprint from '../nightweir/index.js';
+import createLockdown from './index.js';
 import { createNightweirTrack } from '../nightweir/track/model.js';
 import { createVehicleState, stepVehicle } from '../../physics/index.js';
 import { getRacerControl } from '../../race/racers.js';
@@ -141,6 +143,30 @@ test('new ward buildings and generating halls retain a deliberate clear racing c
   }
 });
 
+test('Lockdown shares the storm horizon and light rig with the sprint', async (t) => {
+  const sprint = createSprint(),
+    mission = createLockdown();
+  for (const key of [
+    'fog',
+    'bloomThreshold',
+    'bloomStrength',
+    'fillHeight',
+    'sunShadowSize',
+    'sunShadowExtent',
+  ])
+    assert.deepEqual(mission.renderer[key], sprint.renderer[key], key);
+  const loadTexture = async () => new T.Texture();
+  const sky = await mission.createBackdrop({ loadTexture });
+  t.after(() => sky.dispose());
+  assert.equal(sky.ownedTextures.length, 2);
+  assert.ok(sky.ownedTextures[1].generateMipmaps);
+  const shader = sky.group.children[0].material;
+  assert.equal(
+    shader.uniforms.valleyHaze.value.getHex(),
+    new T.Color(mission.renderer.fog.color).getHex(),
+  );
+});
+
 test('the composed Nightweir kit owns its resources and only borrows reflection textures', async () => {
   const textures = [],
     loadTexture = async () => {
@@ -152,8 +178,16 @@ test('the composed Nightweir kit owns its resources and only borrows reflection 
       textures.push(texture);
       return texture;
     };
+  const staticCasters = new Set();
   const world = await createLockdownEnvironment({
     track: createNightweirLockdownTrack(),
+    view: {
+      registerStaticShadowCasters(root) {
+        root.traverse((o) => {
+          if (o.castShadow) staticCasters.add(o);
+        });
+      },
+    },
     loadTexture,
   });
   const borrowed = new T.Texture(),
@@ -172,6 +206,25 @@ test('the composed Nightweir kit owns its resources and only borrows reflection 
       counts.set(resource, (counts.get(resource) ?? 0) + 1),
     );
   assert.ok(draws < 40);
+  assert.ok(staticCasters.size > 0);
+  const rotor = world.group.getObjectByName(
+    'Nightweir / active generating rotors',
+  );
+  assert.ok(rotor && !staticCasters.has(rotor));
+  const basin = world.group.getObjectByName(
+    'Lockdown / batched continuous basin surfaces',
+  );
+  const shader = {
+    uniforms: {},
+    vertexShader: T.ShaderLib.standard.vertexShader,
+    fragmentShader: T.ShaderLib.standard.fragmentShader,
+  };
+  basin.material.onBeforeCompile(shader);
+  assert.ok(shader.uniforms.basinRipples.value.isTexture);
+  world.update({ time: 2 });
+  assert.equal(shader.uniforms.waterTime.value, 2);
+  world.update({ time: 3, settings: { reducedMotion: true } });
+  assert.equal(shader.uniforms.waterTime.value, 0);
   assert.equal(world.group.userData.originalCityLoaded, false);
   world.setReflection(borrowed);
   world.update({

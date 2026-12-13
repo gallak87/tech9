@@ -1,6 +1,23 @@
 import { createGorgeHorizon } from '@worldkit/environment/industrial';
 import * as T from 'three';
 import { assetURL } from '../../../assets/url.js';
+const HAZE = '#465f75';
+
+// Nightweir's races share the storm light. The two routes keep their own
+// reflection distance, motion blur and occlusion settings.
+export function nightweirLighting() {
+  return {
+    world: 'nightweir',
+    background: '#243a4a',
+    fog: { color: HAZE, density: 0.00077 },
+    sunShadowSize: 2048,
+    sunShadowExtent: 250,
+    bloomStrength: 0.16,
+    bloomThreshold: 1.15,
+    fillHeight: 110,
+  };
+}
+
 export async function createNightweirBackdrop({
   shape = false,
   gorge = false,
@@ -25,7 +42,7 @@ export async function createNightweirBackdrop({
     uniforms: {
       panorama: { value: texture },
       range: { value: horizon },
-      valleyHaze: { value: new T.Color(gorge ? '#465f75' : '#657682') },
+      valleyHaze: { value: new T.Color(gorge ? HAZE : '#657682') },
     },
     vertexShader:
       'varying vec3 ray; void main(){ray=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',

@@ -1,6 +1,7 @@
 import { basinTerraces } from './terraces.js';
 import * as T from 'three';
 import {
+  createSurgeColumn,
   createTerracedWard,
   bindWardWindows,
   createGeneratingBay,
@@ -9,6 +10,7 @@ import {
 } from '@worldkit/environment/industrial';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import { assetURL } from '../../../assets/url.js';
 import { createHelionCeramicMaps } from '../../helion/track/ceramic-maps.js';
 import {
@@ -236,33 +238,17 @@ export async function createLockdownEnvironment({
     };
     roof.customProgramCacheKey = () => roofKey + '-lockdown-wet-pan-reflection';
     finishNightweirRock(rock, rockMap, cliffMap, screeMap);
-    const occupied = { front: { value: 1e9 }, distance: { value: 0 } };
-    for (const material of [amber, pale, glass, workRooms]) {
-      finishNightweirWindows(material, occupied);
-      const finish = material.onBeforeCompile,
-        previousKey = material.customProgramCacheKey(),
-        gain =
-          material === workRooms
-            ? 2.85
-            : material === glass
-              ? 1
-              : material === pale
-                ? 1.14
-                : 1.7;
+    // The circuit runs on a fully powered grid for both laps.
+    const occupied = { front: { value: 1e9 } };
+    for (const [material, luminance] of [
+      [amber, 1.7],
+      [pale, 1.14],
+      [glass, 1],
+      [workRooms, 2.85],
+    ]) {
+      finishNightweirWindows(material, occupied, { luminance });
       material.userData.window = true;
-      material.userData.windowGain = gain;
       material.roughness = material === glass ? 0.19 : 0.24;
-      // The reused room shader owns emission, so tune its actual radiance
-      // after its interior calculation, rather than an ignored material knob.
-      material.onBeforeCompile = (shader, renderer) => {
-        finish(shader, renderer);
-        shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <lights_physical_fragment>',
-          `totalEmissiveRadiance*=${gain.toFixed(3)};\n#include <lights_physical_fragment>`,
-        );
-      };
-      material.customProgramCacheKey = () =>
-        previousKey + '-lockdown-emission-' + gain;
     }
     maps = createHelionCeramicMaps(view?.renderer, [
       concrete,
@@ -460,7 +446,7 @@ export async function createLockdownEnvironment({
       color: '#46555d',
       roughness: 0.62,
     });
-    bindWardWindows(ward);
+    bindWardWindows(ward, { front: occupied.front });
     ward.userData.window = true;
     const finishes = {
       wall: stone,
@@ -471,7 +457,9 @@ export async function createLockdownEnvironment({
       strip: workLight,
     };
     for (const { position, quaternion, variant } of basinTerraces(layout)) {
-      for (const { geometry, kind } of createTerracedWard(variant)) {
+      for (const { geometry, kind } of createTerracedWard(variant, {
+        serviceWalk: true,
+      })) {
         add(metricUV(geometry), finishes[kind], position, quaternion);
       }
     }
@@ -812,6 +800,8 @@ export async function createLockdownEnvironment({
     }
     function installWorks(record, parts) {
       const finish = {
+        gallery: ward,
+        signal: workLight,
         alloy,
         concrete,
         iron,
@@ -829,6 +819,19 @@ export async function createLockdownEnvironment({
           record.position,
           record.quaternion,
         );
+    }
+    // The paired pressure risers belong to the bank below the corkscrew.
+    // Size and seat them on the ground plan, independent of the road roll.
+    for (const [station, deck, height] of [
+      [2875, 50, 106],
+      [3000, 45, 77],
+    ]) {
+      const { position, out, quaternion } = layout.streetFrame(station, -1);
+      position.addScaledVector(out, 145).setY(deck);
+      installWorks(
+        { position, quaternion },
+        createSurgeColumn({ depth: 64, height }),
+      );
     }
     // The municipal street crosses the course, not along it: a full spandrel
     // carries the upper street and a rooted control wing seats against one pier.
@@ -2054,6 +2057,9 @@ export async function createLockdownEnvironment({
       group.add(mesh);
     }
     buckets.clear();
+    fadeSunShadowEdges(group, { boundPointLights: true });
+    // Only the merged city is static. The live impellers keep their own pass.
+    view?.registerStaticShadowCasters?.(group);
     water = createLockdownWater(layout, view);
     machinery = createNightweirBlackstart(track, { turbines });
     group.add(water.group, machinery.group);

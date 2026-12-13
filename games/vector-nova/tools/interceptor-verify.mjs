@@ -1039,14 +1039,27 @@ try {
     'mission selection stays lazy',
   );
   await page.setViewportSize({ width: 1280, height: 720 });
-  const fit = await page.locator('#front-shell').evaluate((element) => ({
-    vertical: element.scrollHeight - element.clientHeight,
-    horizontal: element.scrollWidth - element.clientWidth,
-  }));
-  assert.ok(
-    fit.vertical <= 1 && fit.horizontal <= 1,
-    `mission setup fits1280x720: ${JSON.stringify(fit)}`,
+  // Short windows scroll the outer page beneath the fixed header.
+  const shell = page.locator('#front-shell');
+  const overflow = await shell.evaluate(
+    (el) => el.scrollWidth - el.clientWidth,
   );
+  assert.ok(overflow <= 1, 'mission setup fits the viewport width');
+  for (const control of [
+    ...(await page.locator('.circuit-card').all()),
+    page.locator('[data-action="launch"]'),
+  ]) {
+    await control.scrollIntoViewIfNeeded();
+    const bounds = await control.boundingBox();
+    const clip = await shell.boundingBox();
+    assert.ok(
+      bounds &&
+        clip &&
+        bounds.y >= clip.y - 1 &&
+        bounds.y + bounds.height <= clip.y + clip.height + 1,
+      'every course and launch remain reachable beneath the header',
+    );
+  }
   await pressButton('[data-action="quick-race"]');
   assert.equal((await front()).selected, 'halcyon');
   await pressButton('[data-action="interceptor"]');

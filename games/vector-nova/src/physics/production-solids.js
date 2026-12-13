@@ -2,6 +2,17 @@ import * as T from 'three';
 import { createCollisionWorld, indexedTriangles } from './collision-world.js';
 import { readCollisionSolid } from './solid-metadata.js';
 
+function defaultCorridors(track) {
+  return track.jumps.map((jump) => {
+    const bounds = new T.Box3();
+    for (let s = jump.takeoff - 70; s <= jump.landingEnd + 50; s += 5)
+      bounds.expandByPoint(track.sample(s).position);
+    bounds.min.add(new T.Vector3(-45, -160, -45));
+    bounds.max.add(new T.Vector3(45, 45, 45));
+    return bounds;
+  });
+}
+
 // Extract exact authored meshes in bounded jump corridors. Levels may retain
 // their entire selected deck so magnetic support never changes skins at a
 // corridor boundary; rails and scenery keep their bounded collision coverage.
@@ -13,18 +24,11 @@ export function collectProductionSolids({
   select,
   uvScale = 16,
   additionalTriangles = [],
+  corridors = defaultCorridors(track),
   fullDeck = false,
   deferSweepIndex = false,
 }) {
   const group = road.group ?? road;
-  const corridors = track.jumps.map((jump) => {
-    const bounds = new T.Box3();
-    for (let s = jump.takeoff - 70; s <= jump.landingEnd + 50; s += 5)
-      bounds.expandByPoint(track.sample(s).position);
-    bounds.min.add(new T.Vector3(-45, -160, -45));
-    bounds.max.add(new T.Vector3(45, 45, 45));
-    return bounds;
-  });
   const near = (bounds) =>
     corridors.some((corridor) => corridor.intersectsBox(bounds));
   const stations = [];

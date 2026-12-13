@@ -3,6 +3,12 @@ import {
   createCollisionWorld,
   indexedTriangles,
 } from '../../physics/collision-world.js';
+import ground from '../../../assets/levels/oriel/blender/ground/ground-provenance.json' with { type: 'json' };
+import { orielLandingCorridors, orielLandingSolids } from './landing-solids.js';
+import {
+  ORIEL_DISTRICT_FINGERPRINT,
+  orielDistrictSolids,
+} from './district-solids.js';
 import { createOrielRoad } from './track/index.js';
 
 export function createOrielCollisionWorld({ track }) {
@@ -35,10 +41,16 @@ export function createOrielCollisionWorld({ track }) {
       ...faces.filter((face) => divider || inChallenge(face.distance)),
     );
   });
+  const corridors = orielLandingCorridors(track);
   const base = collectProductionSolids({
+    corridors,
+    additionalTriangles: [
+      ...orielLandingSolids(track, corridors),
+      ...orielDistrictSolids(track),
+    ],
     track,
     id: 'oriel-civic-road-solids',
-    geometryId: `oriel-v2-full-deck-two-open-transfers:${track.challengeVersion}`,
+    geometryId: `oriel-v3-transfer-solids:${track.challengeVersion}:${ground.hashes['height-field.json']}:${ORIEL_DISTRICT_FINGERPRINT}`,
     fullDeck: true,
     deferSweepIndex: true,
     road,
@@ -48,7 +60,9 @@ export function createOrielCollisionWorld({ track }) {
       if (/limestone parapet|parapet cap/i.test(object.name))
         return { kind: 'rail', roadBoundary: true };
       if (
-        /load-bearing bed|bridge keel|load arm|beacon base/i.test(object.name)
+        /load-bearing bed|bridge keel|load arm|receiving beacon|transfer beacon|parapet foundation joint/i.test(
+          object.name,
+        )
       )
         return { kind: 'structure' };
       return null;
@@ -59,7 +73,7 @@ export function createOrielCollisionWorld({ track }) {
   // exact rendered faces explicitly rather than relying on synthetic edges.
   const world = createCollisionWorld({
     id: base.id,
-    version: 2,
+    version: 3,
     geometryId: base.rulesId,
     triangles: [
       ...base.triangles.filter(

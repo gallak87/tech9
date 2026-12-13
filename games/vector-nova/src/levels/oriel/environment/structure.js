@@ -84,44 +84,21 @@ export function createHabitatStructure(own, track) {
     if (!buckets.has(material)) buckets.set(material, { geometries: [], name });
     buckets.get(material).geometries.push(geometry);
   };
-  const beam = (a, b, width, depth, material, headFrame = null) => {
-    const direction = b.clone().sub(a),
-      length = direction.length();
-    const g = new T.BoxGeometry(width, depth, length);
-    const positions = g.attributes.position;
-    const headVertices = [];
-    if (headFrame)
-      for (let i = 0; i < positions.count; i++)
-        if (positions.getZ(i) > 0) headVertices.push(i);
-    g.applyQuaternion(
-      new T.Quaternion().setFromUnitVectors(
-        new T.Vector3(0, 0, 1),
-        direction.normalize(),
-      ),
+  const beam = (a, b, width, depth, material) =>
+    add(
+      beamGeometry(a, b, width, depth),
+      material,
+      'Oriel / connected habitat members',
     );
-    g.translate(...a.clone().add(b).multiplyScalar(0.5).toArray());
-    if (headFrame) {
-      // Miter the whole head to the local deck underside. A square shaft cap
-      // can cross the running surface where the road tilts across a wide pier.
-      // Sliding its corners along the shaft preserves the shell foundation
-      // and seats the formed head against the existing bronze load arms.
-      const along = direction.dot(headFrame.up);
-      if (along <= 1e-4) throw new Error('Oriel pier must face its deck seat.');
-      const plane = b.dot(headFrame.up);
-      const point = new T.Vector3();
-      for (const i of headVertices) {
-        point.fromBufferAttribute(positions, i);
-        point.addScaledVector(
-          direction,
-          (plane - point.dot(headFrame.up)) / along,
-        );
-        positions.setXYZ(i, point.x, point.y, point.z);
-      }
-      positions.needsUpdate = true;
-      g.computeVertexNormals();
-    }
-    add(g, material, 'Oriel / connected habitat members');
-  };
+  const finishes = { limestone, bronze, dark };
+  const support = (geometry, id, finish) =>
+    add(
+      geometry,
+      finishes[finish],
+      id === 'oriel-foundation-belt'
+        ? 'Oriel / circumferential foundation belts'
+        : 'Oriel / connected habitat members',
+    );
   // The long light source is physically present in the middle of the cylinder.
   const sun = new T.CylinderGeometry(7.5, 7.5, 4750, 12, 1, true);
   sun.rotateX(Math.PI / 2);
@@ -145,15 +122,7 @@ export function createHabitatStructure(own, track) {
       bronze,
     );
   }
-  for (const z of [-2330, -1170, 0, 1170, 2330]) {
-    const ring = new T.TorusGeometry(992, 5, 6, 128);
-    ring.translate(0, 1000, z);
-    add(ring, limestone, 'Oriel / circumferential foundation belts');
-    for (let i = 0; i < 32; i++) {
-      const a = (i / 32) * TAU;
-      beam(shellPoint(a, z - 16, 2), shellPoint(a, z + 16, 2), 8, 5, bronze);
-    }
-  }
+  addFoundationBelts(support);
   for (const z of [-2390, 2390]) {
     // Deep nested shutters reduce the empty white disc to one solar aperture.
     for (let i = 0; i < 12; i++) {
@@ -204,6 +173,74 @@ export function createHabitatStructure(own, track) {
     lens.translate(0, 1000, z + (z < 0 ? 15 : -15));
     add(lens, light, 'Oriel / endcap solar iris');
   }
+  addRouteSupports(track, support);
+  for (const [material, bucket] of buckets) {
+    const geometry = own(mergeGeometries(bucket.geometries, false));
+    bucket.geometries.forEach((g) => g.dispose());
+    const mesh = new T.Mesh(geometry, material);
+    mesh.name = bucket.name;
+    mesh.receiveShadow = true;
+    group.add(mesh);
+  }
+  return { group, materials: [limestone, bronze, dark, shutter, collector] };
+}
+
+function beamGeometry(a, b, width, depth, headFrame = null) {
+  const direction = b.clone().sub(a),
+    length = direction.length();
+  const g = new T.BoxGeometry(width, depth, length);
+  const positions = g.attributes.position;
+  const headVertices = [];
+  if (headFrame)
+    for (let i = 0; i < positions.count; i++)
+      if (positions.getZ(i) > 0) headVertices.push(i);
+  g.applyQuaternion(
+    new T.Quaternion().setFromUnitVectors(
+      new T.Vector3(0, 0, 1),
+      direction.normalize(),
+    ),
+  );
+  g.translate(...a.clone().add(b).multiplyScalar(0.5).toArray());
+  if (headFrame) {
+    // Miter the whole head to the local deck underside. A square shaft cap
+    // can cross the running surface where the road tilts across a wide pier.
+    // Sliding its corners along the shaft preserves the shell foundation
+    // and seats the formed head against the existing bronze load arms.
+    const along = direction.dot(headFrame.up);
+    if (along <= 1e-4) throw new Error('Oriel pier must face its deck seat.');
+    const plane = b.dot(headFrame.up);
+    const point = new T.Vector3();
+    for (const i of headVertices) {
+      point.fromBufferAttribute(positions, i);
+      point.addScaledVector(
+        direction,
+        (plane - point.dot(headFrame.up)) / along,
+      );
+      positions.setXYZ(i, point.x, point.y, point.z);
+    }
+    positions.needsUpdate = true;
+    g.computeVertexNormals();
+  }
+  return g;
+}
+
+function addFoundationBelts(emit) {
+  for (const z of [-2330, -1170, 0, 1170, 2330]) {
+    const ring = new T.TorusGeometry(992, 5, 6, 128);
+    ring.translate(0, 1000, z);
+    emit(ring, 'oriel-foundation-belt', 'limestone');
+    for (let i = 0; i < 32; i++) {
+      const a = (i / 32) * TAU;
+      emit(
+        beamGeometry(shellPoint(a, z - 16, 2), shellPoint(a, z + 16, 2), 8, 5),
+        'oriel-foundation-stay',
+        'bronze',
+      );
+    }
+  }
+}
+
+function addRouteSupports(track, emit) {
   // Every ordinary viaduct bay lands on the visible inner landscape. The long
   // sunline bow has fewer, much larger piers so its inhabited void remains open.
   for (let s = 42; s < track.length; s += 110) {
@@ -221,30 +258,40 @@ export function createHabitatStructure(own, track) {
       const angle = Math.atan2(top.x, 1000 - top.y);
       const foot = shellPoint(angle, top.z, 4);
       const big = radial < 890;
-      beam(foot, top, big ? 12 : 4.2, big ? 30 : 8, limestone, frame);
-      beam(
-        top.clone().addScaledVector(frame.right, -side * 10),
-        top.clone().addScaledVector(frame.right, side * 6),
-        2.6,
-        4,
-        bronze,
+      emit(
+        beamGeometry(foot, top, big ? 12 : 4.2, big ? 30 : 8, frame),
+        'oriel-viaduct-pier',
+        'limestone',
+      );
+      emit(
+        beamGeometry(
+          top.clone().addScaledVector(frame.right, -side * 10),
+          top.clone().addScaledVector(frame.right, side * 6),
+          2.6,
+          4,
+        ),
+        'oriel-viaduct-arm',
+        'bronze',
       );
     }
   }
   for (const s of hubGateDistances(track)) {
     const frame = track.sample(s);
-    beam(
-      frame.position
-        .clone()
-        .addScaledVector(frame.right, -59)
-        .addScaledVector(frame.up, -10),
-      frame.position
-        .clone()
-        .addScaledVector(frame.right, 59)
-        .addScaledVector(frame.up, -10),
-      8,
-      14,
-      bronze,
+    emit(
+      beamGeometry(
+        frame.position
+          .clone()
+          .addScaledVector(frame.right, -59)
+          .addScaledVector(frame.up, -10),
+        frame.position
+          .clone()
+          .addScaledVector(frame.right, 59)
+          .addScaledVector(frame.up, -10),
+        8,
+        14,
+      ),
+      'oriel-hub-bridge',
+      'bronze',
     );
     for (const side of [-1, 1]) {
       const top = frame.position
@@ -252,7 +299,11 @@ export function createHabitatStructure(own, track) {
         .addScaledVector(frame.right, side * 48)
         .addScaledVector(frame.up, -14);
       const angle = Math.atan2(top.x, 1000 - top.y);
-      beam(shellPoint(angle, top.z, 3), top, 13, 24, limestone, frame);
+      emit(
+        beamGeometry(shellPoint(angle, top.z, 3), top, 13, 24, frame),
+        'oriel-hub-pier',
+        'limestone',
+      );
     }
   }
   const coil = track.landmarks.corkscrew;
@@ -270,19 +321,26 @@ export function createHabitatStructure(own, track) {
         range,
       );
       spine.deleteAttribute('roadCoord');
-      add(spine, bronze, 'Oriel / Garden Coil outboard load spines');
+      emit(spine, 'oriel-coil-spine', 'bronze');
     }
     for (let s = range.start + 12; s < range.end; s += 52) {
       const f = track.sample(s);
       for (const side of [-1, 1])
-        beam(
-          framePoint(f, side * 20, -3.5),
-          framePoint(f, side * 31, -21),
-          2.2,
-          3.2,
-          bronze,
+        emit(
+          beamGeometry(
+            framePoint(f, side * 20, -3.5),
+            framePoint(f, side * 31, -21),
+            2.2,
+            3.2,
+          ),
+          'oriel-coil-strut',
+          'bronze',
         );
-      beam(framePoint(f, -32, -25), framePoint(f, 32, -25), 3.2, 5, dark);
+      emit(
+        beamGeometry(framePoint(f, -32, -25), framePoint(f, 32, -25), 3.2, 5),
+        'oriel-coil-bridge',
+        'dark',
+      );
     }
     // The rolled load spines land at fixed end abutments on the real shell.
     for (const s of [range.start + 8, range.end - 8]) {
@@ -290,17 +348,27 @@ export function createHabitatStructure(own, track) {
       for (const side of [-1, 1]) {
         const top = framePoint(f, side * 31, -25),
           a = Math.atan2(top.x, 1000 - top.y);
-        beam(shellPoint(a, top.z, 3), top, 11, 22, limestone, f);
+        emit(
+          beamGeometry(shellPoint(a, top.z, 3), top, 11, 22, f),
+          'oriel-coil-abutment',
+          'limestone',
+        );
       }
     }
   }
-  for (const [material, bucket] of buckets) {
-    const geometry = own(mergeGeometries(bucket.geometries, false));
-    bucket.geometries.forEach((g) => g.dispose());
-    const mesh = new T.Mesh(geometry, material);
-    mesh.name = bucket.name;
-    mesh.receiveShadow = true;
-    group.add(mesh);
-  }
-  return { group, materials: [limestone, bronze, dark, shutter, collector] };
+}
+
+/** Borrow each world-space support for the duration of a synchronous visit.
+ * Keep the deck seat mitres, belt facets and swept coil identical to the draw
+ * batches without building the lighting rig, endcaps or render materials. */
+export function visitOrielSupports(track, visit) {
+  const emit = (geometry, id) => {
+    try {
+      visit(geometry, id);
+    } finally {
+      geometry.dispose();
+    }
+  };
+  addFoundationBelts(emit);
+  addRouteSupports(track, emit);
 }

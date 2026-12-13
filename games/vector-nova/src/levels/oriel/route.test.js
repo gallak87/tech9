@@ -6,6 +6,8 @@ import { createOrielRoad } from './track/index.js';
 import { createOrielRuntime, orielGravity } from './runtime.js';
 import { createDevices } from './devices.js';
 import { createOrielCollisionWorld } from './collision.js';
+import { groundHeight } from './environment/ground-field.js';
+import { landingZoneEnd } from '../../physics/landing-zone.js';
 import { createRapierWorld } from '../../physics/rapier-world.js';
 import { withMagneticBoundaries } from '../../physics/magnetic-boundaries.js';
 import { createVehicleState, STEERING_ASSIST } from '../../physics/index.js';
@@ -198,7 +200,7 @@ test('both transfers accept slow cruise, stock cruise and boost-speed ballistic 
   }
 });
 
-test('every stock ship lands both native transfers at cruise and held manual boost, then keeps driving', async (t) => {
+test('Oriel production jump contacts', async (t) => {
   const collisionWorld = createOrielCollisionWorld({ track });
   const dynamics = await createRapierWorld({
     collisionWorld: withMagneticBoundaries(track, collisionWorld),
@@ -207,6 +209,27 @@ test('every stock ship lands both native transfers at cruise and held manual boo
     dynamics.dispose();
     collisionWorld.dispose();
   });
+  const context = {
+    track,
+    collisionWorld,
+    dynamics,
+    settings: { steeringAssist: 0.3 },
+  };
+  await t.test(
+    'every stock ship lands both transfers at cruise and held manual boost, then keeps driving',
+    () => checkLandings(context),
+  );
+  await t.test(
+    'misses on either side hit real terrain or structures and recover without magnetic grip',
+    () => checkMisses(context),
+  );
+  await t.test(
+    'the shell stays solid under both jumps through boosted runout',
+    () => checkGroundCoverage(collisionWorld),
+  );
+});
+
+function checkLandings(context) {
   // The native world has a different world gravity from the analytic model;
   // the full receiving skin must also extend beneath the fastest boosted arc.
   const profiles = ['shrike', 'kestrel', 'bastion', 'needle'].flatMap(
@@ -220,11 +243,8 @@ test('every stock ship lands both native transfers at cruise and held manual boo
   for (const jump of track.jumps)
     for (const profile of profiles) {
       const runtime = createOrielRuntime({
-        track,
-        collisionWorld,
-        dynamics,
+        ...context,
         playtest: { automaticRecovery: false },
-        settings: { steeringAssist: 0.3 },
       });
       const state = {
         ...createVehicleState(profile.shipId),
@@ -267,4 +287,99 @@ test('every stock ship lands both native transfers at cruise and held manual boo
         runtime.dispose();
       }
     }
-});
+}
+
+function checkMisses(context) {
+  const [terrace, sunline] = track.jumps;
+  // Steering from the approach reaches the slope during recovery. A wide
+  // takeoff also exercises contact before the miss has been declared.
+  for (const [
+    jump,
+    approach,
+    lateral,
+    steer,
+    collider,
+    speed = 112,
+    lateralSpeed = 0,
+  ] of [
+    [terrace, 20, 0, 1, 'oriel-ground'],
+    [terrace, 20, 0, -1, 'oriel-ground'],
+    [terrace, 0.08, 15, -1, 'oriel-ground'],
+    [sunline, 0.08, -15, 1, 'oriel-hub-pier'],
+    [sunline, 0.08, 15, -1, 'oriel-hub-pier'],
+    [terrace, 0.08, -15, 1, 'oriel-garden-court', 168, -20],
+    [sunline, 0.08, -15, 1, 'oriel-sunline-gate', 133],
+  ]) {
+    const runtime = createOrielRuntime(context);
+    const state = {
+      ...createVehicleState('kestrel'),
+      distance: jump.takeoff - approach,
+      speed,
+      lateral,
+      lateralSpeed,
+    };
+    const events = [];
+    let transfer;
+    try {
+      runtime.reset({ state, seed: 7 });
+      for (let tick = 0; tick < 900 && !transfer; tick++) {
+        const batch = runtime.advance(state, { ...controls, steer }, dt);
+        events.push(...batch);
+        transfer = batch.find(({ type }) => type === 'jump-transfer');
+        const { x, y, z } = runtime.pose(1).position;
+        const dy = ORIEL_HABITAT.center[1] - y;
+        const clearance =
+          ORIEL_HABITAT.radius -
+          Math.hypot(x, dy) -
+          groundHeight(Math.atan2(x, dy), z);
+        assert.ok(
+          clearance > 0,
+          `${jump.id} passed through the shell by ${-clearance} m`,
+        );
+      }
+      const impact = events.find(
+        (event) =>
+          event.type === 'impact' && event.payload.collider === collider,
+      );
+      assert.equal(
+        impact?.payload.contactKind,
+        collider === 'oriel-ground' ? 'terrain' : 'structure',
+        collider,
+      );
+      assert.equal(transfer?.payload.outcome, 'recovered');
+      assert.equal(runtime.snapshot().mode, 'magnetic');
+    } finally {
+      runtime.dispose();
+    }
+  }
+}
+
+function checkGroundCoverage(world) {
+  for (const jump of track.jumps) {
+    for (const distance of [
+      jump.takeoff,
+      jump.landingStart,
+      jump.landingEnd,
+      landingZoneEnd(track, jump),
+    ]) {
+      const { position, right, quaternion } = track.sample(distance);
+      for (const lateral of [-75, -25, 0, 25, 75]) {
+        const p = position.clone().addScaledVector(right, lateral);
+        const axis = new THREE.Vector3(0, ORIEL_HABITAT.center[1], p.z);
+        const radial = p.clone().sub(axis).normalize();
+        const height = groundHeight(Math.atan2(radial.x, -radial.y), p.z);
+        const pose = (offset) => ({
+          position: axis
+            .clone()
+            .addScaledVector(radial, ORIEL_HABITAT.radius - height + offset),
+          quaternion,
+        });
+        const hit = world.sweepHull(pose(-6), pose(6));
+        assert.ok(
+          hit && ['terrain', 'structure'].includes(hit.shape.kind),
+          `${jump.id} at ${distance} / ${lateral}`,
+        );
+      }
+    }
+  }
+}

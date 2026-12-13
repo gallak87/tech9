@@ -4,8 +4,66 @@ import {
   createCollisionWorld,
   indexedTriangles,
 } from '../../physics/collision-world.js';
-import { createHabitatStructure } from './environment/structure.js';
+import {
+  createHabitatStructure,
+  visitOrielSupports,
+} from './environment/structure.js';
 import { createOrielTrack } from './track/model.js';
+
+test('Oriel support visits borrow the actual rendered faces and release each part', (t) => {
+  const track = createOrielTrack();
+  const structure = createHabitatStructure((resource) => {
+    t.after(() => resource.dispose());
+    return resource;
+  }, track);
+  const faces = (geometry) =>
+    indexedTriangles(geometry.attributes.position.array, geometry.index.array, {
+      id: 'support',
+      kind: 'structure',
+    });
+  const rendered = new Set();
+  structure.group.traverse((object) => {
+    if (object.isMesh)
+      for (const face of faces(object.geometry))
+        rendered.add(face.points.join());
+  });
+  const families = new Set();
+  let borrowed = 0;
+  visitOrielSupports(track, (geometry, id) => {
+    assert.equal(borrowed, 0);
+    borrowed++;
+    geometry.addEventListener('dispose', () => borrowed--);
+    families.add(id);
+    for (const face of faces(geometry))
+      assert.ok(rendered.has(face.points.join()), id);
+  });
+  assert.equal(borrowed, 0);
+  assert.deepEqual(
+    families,
+    new Set([
+      'oriel-foundation-belt',
+      'oriel-foundation-stay',
+      'oriel-viaduct-pier',
+      'oriel-viaduct-arm',
+      'oriel-hub-pier',
+      'oriel-hub-bridge',
+      'oriel-coil-spine',
+      'oriel-coil-strut',
+      'oriel-coil-bridge',
+      'oriel-coil-abutment',
+    ]),
+  );
+  assert.throws(
+    () =>
+      visitOrielSupports(track, (geometry) => {
+        borrowed++;
+        geometry.addEventListener('dispose', () => borrowed--);
+        throw new Error('stopped extraction');
+      }),
+    /stopped extraction/,
+  );
+  assert.equal(borrowed, 0);
+});
 
 test('Oriel habitat foundations leave the complete driving width clear above the running skin', () => {
   const track = createOrielTrack();

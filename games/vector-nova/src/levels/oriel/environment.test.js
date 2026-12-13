@@ -7,6 +7,10 @@ import {
   groundHeight,
   groundGuideVersion,
 } from './environment/ground-field.js';
+import {
+  orielLandingCorridors,
+  orielLandingTerrain,
+} from './landing-solids.js';
 import { loadOrielGround } from './environment/ground-loader.js';
 
 test('Oriel authored ground and CPU seating share the current route and exported surface', async () => {
@@ -34,8 +38,35 @@ test('Oriel authored ground and CPU seating share the current route and exported
   });
   try {
     assert.equal(kit.geometries.length, 12);
+    // Match every landing face to an actual exported triangle, including
+    // the diagonal across each non-planar quad and the sector boundaries.
+    const faceKey = (points) =>
+      points
+        .map((v) => v.join())
+        .sort()
+        .join('|');
+    const missing = new Set(
+      orielLandingTerrain(orielLandingCorridors(track)).map(({ points }) =>
+        faceKey(points),
+      ),
+    );
+    assert.ok(missing.size > 0);
     for (const geometry of kit.geometries) {
       const p = geometry.attributes.position;
+      const vertices = Array.from({ length: p.count }, (_, i) => [
+        p.getX(i),
+        p.getY(i),
+        p.getZ(i),
+      ]);
+      const index = geometry.index.array;
+      for (let i = 0; i < index.length; i += 3)
+        missing.delete(
+          faceKey([
+            vertices[index[i]],
+            vertices[index[i + 1]],
+            vertices[index[i + 2]],
+          ]),
+        );
       for (let i = 0; i < p.count; i += 97) {
         const radius = Math.hypot(p.getX(i), p.getY(i) - 1000);
         const angle = Math.atan2(p.getX(i), 1000 - p.getY(i));
@@ -45,6 +76,11 @@ test('Oriel authored ground and CPU seating share the current route and exported
         );
       }
     }
+    assert.equal(
+      missing.size,
+      0,
+      'landing terrain must match the visible ground',
+    );
     for (let s = 0; s < track.length; s += 12) {
       const f = track.sample(s);
       for (const side of [-30, 0, 30]) {

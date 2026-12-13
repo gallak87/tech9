@@ -516,3 +516,146 @@ export function createSlideGuide() {
   });
   return { guide, gland };
 }
+
+// Inset rail signal. Origin on the wall, local +X outboard, +Z along
+// the line. The lens is held by two oversized insulating end cheeks.
+export function createWorksRailLamp() {
+  return fabricate(({ box }) => {
+    box('dark', [0.31, 0.88, 4.46], [-0.055, 0.81, 0]);
+    box('fixture', [0.155, 0.41, 3.38], [-0.239, 0.815, 0]);
+    for (const sign of [-1, 1]) {
+      box('steel', [0.44, 1.03, 0.26], [-0.085, 0.81, sign * 1.92]);
+    }
+  });
+}
+
+// Grounded on +Y. Keep the return header datum at 121 m as the chimney
+// changes height. A turned lip and a recessed floor expose the flue bore
+// when the line passes above the plant.
+export function createHeatRecoveryStack({ radius, height }) {
+  return fabricate(({ box, part }) => {
+    const ring = (kind, y, h, top, bottom = top, open = false) =>
+      part(kind, new T.CylinderGeometry(top, bottom, h, 36, 1, open), [
+        0,
+        y + h / 2,
+        0,
+      ]);
+    const throat = radius * 0.54;
+    box('cast', [radius * 2.6, 16, radius * 2.6], [0, 8, 0], 1.92);
+    ring('dark', 15, 14, radius, radius * 1.22);
+    ring('shell', 28, 48, radius);
+    ring('copper', 75, 48, radius * 0.91);
+    for (const y of [32, 72, 120]) ring('steel', y, 5, radius * 1.08);
+    const up = new T.Vector3(0, 1, 0);
+    for (let i = 0; i < 28; i++) {
+      const a = (i * Math.PI) / 14;
+      part(
+        i % 4 ? 'dark' : 'shell',
+        new T.BoxGeometry(i % 4 ? 1.8 : 3.8, 44, radius * 0.18),
+        [radius * 0.96 * Math.sin(a), 98, radius * 0.96 * Math.cos(a)],
+        new T.Quaternion().setFromAxisAngle(up, a),
+      );
+    }
+    ring('shell', 124, 22, throat, radius);
+    ring('dark', 145, height - 145, throat, throat, true);
+    ring('amber', height - 32, 8, throat + 0.6, throat + 0.6, true);
+    ring('steel', height - 12, 4, throat + 2, throat + 2, true);
+    part(
+      'cast',
+      new T.LatheGeometry(
+        [
+          [throat + 1, height - 10],
+          [throat + 1, height - 1],
+          [throat, height],
+          [throat - 2, height],
+          [throat - 3, height - 1],
+          [throat - 3, height - 46],
+        ].map(([r, y]) => new T.Vector2(r, y)),
+        36,
+      ),
+      [0, 0, 0],
+    );
+    ring('cavity', height - 48, 3, throat - 2);
+  });
+}
+
+// Bolts to a 200 m drum at y=0. The exposed cartridges between the two
+// compression rings feed a pair of high return elbows above the collector.
+export function createExchangerCrown() {
+  return fabricate(({ lathe, part }) => {
+    lathe('shell', [0, 7, 0], 98, 10, 64, 'y', 101);
+    lathe('steel', [0, 14, 0], 99, 4, 64);
+    lathe('cavity', [0, 37, 0], 85, 43, 64);
+    lathe('steel', [0, 60, 0], 98, 5, 64);
+    lathe('shell', [0, 68, 0], 88, 11, 64, 'y', 98);
+    lathe('dark', [0, 76, 0], 78, 6, 48);
+    lathe('cast', [0, 88, 0], 41, 20, 40, 'y', 53);
+    lathe('steel', [0, 100, 0], 44, 5, 40);
+
+    const up = new T.Vector3(0, 1, 0);
+    for (let i = 0; i < 48; i++) {
+      const angle = (Math.PI * i) / 24;
+      const at = (r, y) => [Math.sin(angle) * r, y, Math.cos(angle) * r];
+      const rotation = new T.Quaternion().setFromAxisAngle(up, angle);
+      const plate = (kind, size, r, y) =>
+        part(kind, new T.BoxGeometry(...size), at(r, y), rotation);
+      if (i % 6) {
+        lathe('copper', at(90, 37), 4.5, 44, 10);
+      } else {
+        plate('cast', [13, 72, 14], 98, 35);
+        plate('steel', [16, 10, 16], 99, 11);
+        plate('steel', [16, 10, 16], 99, 59);
+        plate('dark', [9, 23, 2], 105, 35);
+        plate('fixture', [3, 18, 1], 106, 35);
+      }
+    }
+
+    for (const z of [-18, 18]) {
+      const path = new T.CatmullRomCurve3(
+        [
+          [-64, 77],
+          [-64, 108],
+          [-58, 121],
+          [-41, 125],
+          [36, 125],
+          [50, 119],
+          [55, 106],
+          [55, 77],
+        ].map(([x, y]) => new T.Vector3(x, y, z)),
+      );
+      part('copper', new T.TubeGeometry(path, 30, 9, 12), [0, 0, 0]);
+      for (const x of [-64, 55]) lathe('dark', [x, 84, z], 12, 11, 16);
+      for (const x of [-32, 0, 30]) lathe('steel', [x, 125, z], 11, 5, 16, 'x');
+    }
+  });
+}
+
+// Two supply lines on the front (-Z) face of a cast pier, between foot
+// and bearing. The collars key back into the column through the baseplate.
+export function createBearingFeed({ height }) {
+  return fabricate(({ lathe, box }) => {
+    const half = height / 2;
+    box('dark', [15, height, 2], [0, 0, 0]);
+    for (const x of [-3.5, 3.5])
+      lathe('copper', [x, 0, -3.25], 2.65, height - 2, 10);
+    for (const y of [4 - half, 0, half - 4]) {
+      box('steel', [17, 8, 9], [0, y, -2.6]);
+      box('dark', [12, 4, 1], [0, y, -7.5]);
+      box('fixture', [8, 1.8, 0.7], [0, y, -8.25]);
+    }
+  });
+}
+
+// A suspended pair of bus bars and work lights. Mount the hangers on the
+// underside of the girder with the run parallel to local X.
+export function createWorksBusway({ span }) {
+  return fabricate(({ box, lathe }) => {
+    for (const z of [-3.5, 3.5]) lathe('steel', [0, -5, z], 2.8, span, 10, 'x');
+    for (let i = -3; i <= 3; i++) {
+      const x = (i * (span - 9)) / 6;
+      box('cast', [9, 10, 15], [x, -4.5, 0]);
+      box('dark', [12, 3, 17], [x, -10, 0]);
+      box('fixture', [8, 1.4, 12], [x, -11.9, 0]);
+    }
+  });
+}

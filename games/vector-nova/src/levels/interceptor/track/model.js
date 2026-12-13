@@ -27,6 +27,8 @@ export function createInterceptorTrack() {
   return {
     ...track,
     id: 'crucible-dispatch-pursuit-v2',
+    deviceProjection: 'rendered-surface',
+    deviceOutlineSkirts: true,
     geometryVersion: 'crucible-dispatch-plunge-reversal-v2',
     name: 'Crucible Dispatch',
   };

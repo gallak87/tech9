@@ -5,7 +5,13 @@ import {
   bindWorksCoating,
   createDieContactMaterial,
   createForgeDustMaterial,
+  createBearingFeed,
+  createExchangerCrown,
+  createWorksBusway,
+  createWorksKit,
+  createWorksRailLamp,
   createForgeTooling,
+  createHeatRecoveryStack,
   createIndustrialFinish,
   createIndustrialKit,
   createInspectionWalk,
@@ -48,6 +54,31 @@ function inspect(t, parts) {
   }
   return bounds;
 }
+
+test('heat recovery stacks share their header elevation and retain a recessed flue', (t) => {
+  for (const [radius, height] of [
+    [35, 205],
+    [30, 262],
+  ]) {
+    const parts = createHeatRecoveryStack({ radius, height });
+    const { cast, copper, cavity } = inspect(t, parts);
+    assert.equal(cast.min.y, 0);
+    assert.equal(cast.max.y, height);
+    assert.equal(cast.max.x, radius * 1.3);
+    assert.ok(copper.min.y < 121 && copper.max.y >= 121);
+    assert.equal(cavity.max.y, height - 45);
+    const sightline = new T.Raycaster(
+      new T.Vector3(1, height + 1, 0),
+      new T.Vector3(0, -1, 0),
+    );
+    const material = new T.MeshBasicMaterial();
+    t.after(() => material.dispose());
+    const [floor] = sightline.intersectObjects(
+      parts.map(({ geometry }) => new T.Mesh(geometry, material)),
+    );
+    assert.equal(floor.point.y, cavity.max.y);
+  }
+});
 
 test('press skirt fits its strike footprint and the telescoping rams use a centred unit stroke', (t) => {
   const parts = createForgeTooling(press);
@@ -216,4 +247,33 @@ test('cooling cradle reaches the overhang and sliding shaft stays between guides
     seal = inspect(t, gland);
   assert.ok(mount.steel.max.z > seal.cast.max.z);
   assert.ok(seal.dark.max.x + 24 < 28);
+});
+
+test('works lamp, feeds and suspended busway face the occupied side', (t) => {
+  const lamp = inspect(t, createWorksRailLamp());
+  assert.ok(lamp.fixture.min.x < lamp.dark.min.x);
+  assert.ok(lamp.fixture.max.z < lamp.steel.max.z);
+  const feed = inspect(t, createBearingFeed({ height: 120 }));
+  assert.equal(feed.steel.max.y, 60);
+  assert.ok(feed.fixture.min.z < feed.steel.min.z);
+  const bus = inspect(t, createWorksBusway({ span: 270 }));
+  assert.equal(bus.steel.max.x, 135);
+  assert.ok(bus.fixture.min.y < bus.dark.min.y);
+});
+
+test('pressure crown finishes share the working kit and seat the return loops under the clamps', (t) => {
+  const finish = createIndustrialFinish();
+  const kit = createWorksKit({ finish });
+  t.after(() => {
+    kit.dispose();
+    finish.dispose();
+  });
+  const bounds = inspect(t, createExchangerCrown());
+  assert.ok(bounds.copper.max.y > bounds.cast.max.y);
+  assert.ok(bounds.copper.max.y < bounds.steel.max.y);
+  for (const kind of Object.keys(bounds)) {
+    if (!['copper', 'cavity', 'fixture'].includes(kind))
+      assert.ok(kit.materials[kind]);
+  }
+  assert.equal(kit.materials.shell.clearcoat, 0.26);
 });

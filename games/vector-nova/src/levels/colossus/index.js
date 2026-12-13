@@ -1,7 +1,7 @@
 import { createColossusTrack } from './track/model.js';
 import { createColossusRoad } from './track/road.js';
 import { createColossusEnvironment } from './environment/index.js';
-import { createColossusBackdrop } from './backdrop/index.js';
+import { createWorksBackdrop } from './backdrop/index.js';
 import { createColossusCollisionWorld } from './collision.js';
 import { createColossusDynamics } from './dynamics.js';
 import { createColossusRuntime } from './runtime.js';
@@ -35,20 +35,7 @@ export default function createLevel({ shape = false } = {}) {
     createTrack: createColossusTrack,
     createRoad: (c) => createColossusRoad({ ...c, shape }),
     createEnvironment: (c) => createColossusEnvironment({ ...c, shape }),
-    async createBackdrop(context) {
-      const sky = await createColossusBackdrop({ ...context, shape });
-      if (!shape)
-        Object.assign(sky, {
-          ambientSky: '#b9cddd',
-          ambientGround: '#aa8f7f',
-          ambientIntensity: 1.15,
-          fillColor: '#cedbe7',
-          fillIntensity: 0.85,
-          sunColor: '#ffe2ba',
-          sunIntensity: 3.7,
-        });
-      return sky;
-    },
+    createBackdrop: (context) => createWorksBackdrop({ ...context, shape }),
     createCollisionWorld: createColossusCollisionWorld,
     createDynamics: createColossusDynamics,
     createRuntime: createColossusRuntime,

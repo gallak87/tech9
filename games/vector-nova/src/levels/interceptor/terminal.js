@@ -9,7 +9,7 @@ export function createDispatchTerminal({ track, terrain, kit, palette }) {
   );
   const { shell, steel, dark, cast, machined, amber } = kit.materials;
   const { foundation, cavity, copper, warm } = palette;
-  b.box(foundation, [430, 34, 570], [-75, -76, 0], undefined, 3);
+  b.box(foundation, [430, 40, 570], [-75, -79, 0], undefined, 3);
   b.box(cast, [378, 30, 516], [-75, -46, 0], undefined, 2);
   // The load path is a real open roller bed, seated into two thick service
   // housings with cut-away upper shoulders rather than a decorative portal.
@@ -32,7 +32,17 @@ export function createDispatchTerminal({ track, terrain, kit, palette }) {
     b.beam(cast, [-208, 228, z], [-153, 265, z], 23, 32);
     b.beam(steel, [-153, 265, z], [103, 265, z], 19, 31);
     b.box(shell, [276, 11, 40], [-22, 283, z], undefined, 1.5);
-    b.beam(cast, [103, 256, z], [108, 78, z], 21, 28);
+    b.beam(cast, [103, 256, z], [108, 70, z], 21, 28);
+    b.box(steel, [33, 14, 34], [108, 80, z]);
+    b.box(steel, [35, 15, 36], [103, 252, z]);
+  }
+  // The first upright carries a hoist wheel. Its axle runs along the
+  // loading lane, exposing the toothed face on the approach from the grid.
+  b.box(dark, [26, 64, 21], [106, 134, -193]);
+  b.assembly('driveWheel', [106, 134, -216], 1.19, Math.PI / 2);
+  for (const y of [100, 168]) {
+    b.box(steel, [42, 7, 31], [106, y, -197]);
+    b.box(warm, [31, 2, 2], [106, y, -213]);
   }
   for (const x of [-100, 70]) {
     b.box(dark, [20, 29, 408], [x, 267, 0], undefined, 1.3);

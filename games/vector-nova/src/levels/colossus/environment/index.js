@@ -11,14 +11,13 @@ import { createColossusMountains } from './mountains.js';
 import { createColossusGrinders } from './grinders.js';
 import {
   beveledBoxGeometry,
-  bindWorksCoating,
   createForgeTooling,
   createTransferRigging,
   createSlideTool,
   createCoolingCradle,
   createSlideGuide,
   createWorksFlywheel,
-  createIndustrialKit,
+  createWorksKit,
   createInspectionWalk,
   createSaltNoise,
   createDieContactMaterial,
@@ -46,22 +45,9 @@ export function createColossusEnvironment({
   const paint = collisionOnly ? null : createColossusPaint(track);
   const stencils = createProcessStencils({ shape });
   group.add(stencils.group);
-  const kit = createIndustrialKit({ finish: shape ? null : road?.finish }),
+  const kit = createWorksKit({ finish: shape ? null : road?.finish }),
     geometries = new Set(),
     materials = new Set();
-  if (!shape && road?.finish) {
-    const { shell, dark, cast, steel, amber } = kit.materials;
-    shell.color.set('#e4d9be');
-    shell.roughness = 0.33;
-    shell.clearcoat = 0.26;
-    dark.color.set('#59636b');
-    cast.color.set('#787873');
-    steel.color.set('#8a9499');
-    amber.color.set('#ef9e32');
-    road.finish.bind(amber, 'steel');
-    for (const kind of ['shell', 'dark', 'cast', 'steel', 'amber'])
-      bindWorksCoating(kit.materials[kind], kind);
-  }
   const formedBoxes = new Map();
   const records = [],
     ejectorRecords = [],

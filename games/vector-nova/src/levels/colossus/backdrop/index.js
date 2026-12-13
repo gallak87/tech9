@@ -125,3 +125,19 @@ export async function createColossusBackdrop({
     },
   };
 }
+
+// Shared light rig for the quarry and its operating districts.
+export async function createWorksBackdrop(context) {
+  const sky = await createColossusBackdrop(context);
+  if (!context.shape)
+    Object.assign(sky, {
+      ambientSky: '#b9cddd',
+      ambientGround: '#aa8f7f',
+      ambientIntensity: 1.15,
+      fillColor: '#cedbe7',
+      fillIntensity: 0.85,
+      sunColor: '#ffe2ba',
+      sunIntensity: 3.7,
+    });
+  return sky;
+}

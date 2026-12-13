@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { createInterceptorTrack } from './model.js';
 import { createCrucibleTrack } from '../../crucible/track/model.js';
-import { createCrucibleRoad } from '../../crucible/track/road.js';
+import { collectRoadSurfaces } from '../../../pickups/device-mount.js';
+import { createDeviceHardware } from '../../../pickups/hardware.js';
+import { disposeGroup } from '../../../pickups/geometry.js';
+import { createSurfaceProjector } from '../../../pickups/surface-projector.js';
+import { createInterceptorDevices } from '../devices.js';
+import { createDispatchRoad } from './road.js';
 import { createMagneticRuntime } from '../../../core/session-runtime.js';
 import { createRapierWorld } from '../../../physics/rapier-world.js';
 import { createVehicleState } from '../../../physics/index.js';
@@ -56,7 +61,7 @@ test('Dispatch owns its large supported plunge and bank reversal without changin
     track.sample(-0.01).quaternion.angleTo(track.sample(0.01).quaternion) <
       0.00006,
   );
-  const road = createCrucibleRoad({ track });
+  const road = createDispatchRoad({ track });
   try {
     const deck = road.group.children.find((mesh) => mesh.userData.roadSurface),
       coord = deck.geometry.attributes.roadCoord,
@@ -95,8 +100,10 @@ test('stock and equipment magnetic bodies stay on Dispatch through the plunge an
       let impacts = 0;
       try {
         for (let tick = 0; tick < 120 * 40 && state.distance < end; tick++) {
+          // This checks centreline adhesion. Only the easy driver holds
+          // the requested lane without deliberately cutting into bends.
           const control = getRacerControl(state, track, {
-            difficulty: 'medium',
+            difficulty: 'easy',
           });
           control.boost = false;
           const events = runtime.advance(state, control, 1 / 120),
@@ -119,5 +126,42 @@ test('stock and equipment magnetic bodies stay on Dispatch through the plunge an
     }
   } finally {
     dynamics.dispose();
+  }
+});
+
+test('the banked attack plate follows the actual deck triangles on both presets', (t) => {
+  const track = createInterceptorTrack();
+  const road = createDispatchRoad({ track });
+  t.after(() => road.dispose());
+  const surfaces = collectRoadSurfaces(road.group);
+  const projector = createSurfaceProjector(track, surfaces);
+  t.after(() => projector.dispose());
+  const gate = createInterceptorDevices(track).find(
+    ({ distance }) => distance === 3180,
+  );
+  for (const quality of ['high', 'low']) {
+    const [visual] = createDeviceHardware({
+      track,
+      surfaces,
+      devices: [gate],
+      quality,
+      finishDevice: road.group.userData.finishDevice,
+    });
+    t.after(() => disposeGroup(visual.group));
+    const { roadCoord, position } =
+      visual.group.children[0].geometry.attributes;
+    // The top is 70 mm above the deck. Ignore the vertical skirt.
+    let top = 0;
+    for (let i = 0; i < position.count; i++) {
+      const contact = projector.sample(roadCoord.getY(i), roadCoord.getX(i));
+      const point = new T.Vector3().fromBufferAttribute(position, i);
+      const lift = point.sub(contact).dot(track.sample(roadCoord.getY(i)).up);
+      assert.ok(
+        lift > 0 && lift < 0.072,
+        quality + ' plate at ' + i + ' lifted ' + lift,
+      );
+      if (lift > 0.068) top++;
+    }
+    assert.ok(top > 6);
   }
 });

@@ -39,6 +39,14 @@ test('Dispatch scenery disposes its current geometry/materials once and never di
       resources.size > 20,
       'exercise the complete terrain and process ownership graph',
     );
+    const steam = [...resources].find(
+      (item) => item.name === 'Worldkit / condensed stack vapour',
+    );
+    resources.add(steam.uniforms.cloud.value);
+    owner.update({ time: 7 });
+    assert.equal(steam.uniforms.time.value, 7);
+    owner.update({ time: 9, settings: { reducedMotion: true } });
+    assert.equal(steam.uniforms.time.value, 0);
     const counts = new Map([...resources].map((resource) => [resource, 0]));
     for (const resource of resources)
       resource.addEventListener('dispose', () =>

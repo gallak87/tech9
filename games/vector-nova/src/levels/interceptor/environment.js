@@ -1,9 +1,15 @@
 import * as T from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { fadeSunShadowEdges } from '../../renderer/sun-shadow-edge.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { createIndustrialKit } from '@worldkit/environment/industrial';
+import {
+  createWorksKit,
+  createExchangerCrown,
+  beveledBoxGeometry,
+  bindWorksCoating,
+} from '@worldkit/environment/industrial';
 import { createDispatchTerrain } from './terrain.js';
 import { createDispatchTerminal } from './terminal.js';
+import { createDispatchRecovery } from './recovery.js';
 import { createDispatchCarrier } from './carrier.js';
 import { createDispatchCooling } from './cooling.js';
 import { createDispatchGalleries } from './galleries.js';
@@ -17,7 +23,7 @@ export function createInterceptorEnvironment(context) {
   group.name = 'Crucible Dispatch / connected process districts';
   const terrain = createDispatchTerrain(context);
   group.add(terrain.group);
-  const kit = createIndustrialKit({ finish: road?.finish });
+  const kit = createWorksKit({ finish: road?.finish });
   const materials = new Set();
   const geometries = new Set();
   const parts = new Map();
@@ -28,22 +34,14 @@ export function createInterceptorEnvironment(context) {
     const Material = coated ? T.MeshPhysicalMaterial : T.MeshStandardMaterial;
     const material = new Material(settings);
     materials.add(material);
-    if (finish) road?.finish?.bind(material, finish);
+    if (finish && road?.finish) {
+      road.finish.bind(material, finish);
+      bindWorksCoating(material, finish);
+    }
     return material;
   };
-  // Large role changes carry the palette: coated shell, cool structural steel,
-  // heat-cycled copper and dark recessed process interiors.
-  kit.materials.shell.color.set('#d0d6d0');
-  kit.materials.shell.roughness = 0.29;
-  kit.materials.shell.clearcoat = 0.55;
-  kit.materials.cast.color.set('#3e5058');
-  kit.materials.cast.roughness = 0.57;
-  kit.materials.cast.metalness = 0.48;
-  kit.materials.machined.roughness = 0.3;
-  kit.materials.machined.envMapIntensity = 0.85;
-  kit.materials.machined.metalness = 0.9;
-  kit.materials.dark.color.set('#2d414b');
-  kit.materials.steel.color.set('#667c88');
+  // Match the quarry's metalwork while preserving the copper and blue
+  // finishes unique to the pressure plant.
   const copper = mat(
     {
       name: 'Dispatch / copper exchanger cartridges',
@@ -75,7 +73,7 @@ export function createInterceptorEnvironment(context) {
     name: 'Dispatch / occupied service galleries',
     color: '#e4bf83',
     emissive: '#d59643',
-    emissiveIntensity: 0.65,
+    emissiveIntensity: 1.8,
     roughness: 0.5,
     metalness: 0.08,
   });
@@ -121,7 +119,7 @@ export function createInterceptorEnvironment(context) {
     roughness: 0.24,
     metalness: 0.54,
     emissive: '#10232b',
-    emissiveIntensity: 0.1,
+    emissiveIntensity: 0.29,
   });
   const rotorMetal = mat(
     {
@@ -165,11 +163,7 @@ export function createInterceptorEnvironment(context) {
   }
   function box(material, size, position, rotation = identity, bevel = 1.2) {
     add(
-      new RoundedBoxGeometry(
-        ...size,
-        1,
-        Math.min(bevel, Math.min(...size) * 0.12),
-      ),
+      beveledBoxGeometry(...size, Math.min(bevel, Math.min(...size) * 0.12)),
       material,
       position,
       rotation,
@@ -354,39 +348,22 @@ export function createInterceptorEnvironment(context) {
       [80, y + 7],
     ]);
   }
-  lathe(kit.materials.shell, [
-    [0, 438],
-    [82, 438],
-    [96, 443],
-    [96, 460],
-    [80, 460],
-    [80, 486],
-    [61, 504],
-    [61, 510],
-    [0, 510],
-  ]);
-  lathe(kit.materials.dark, [
-    [0, 506],
-    [34, 506],
-    [38, 514],
-    [38, 529],
-    [0, 529],
-  ]);
-  lathe(kit.materials.steel, [
-    [0, 529],
-    [42, 529],
-    [42, 538],
-    [0, 538],
-  ]);
+  const plantKit = {
+    ...kit,
+    materials: { ...kit.materials, fixture: warm, copper, cavity },
+  };
+  for (const { kind, geometry } of createExchangerCrown())
+    add(geometry, plantKit.materials[kind], [0, 438, 0]);
+
   // A readable flow header returns into a founded lower manifold.
   pipe(
     [
-      [-75, 335, 0],
+      [-95, 335, 0],
       [-113, 335, 0],
       [-137, 311, 0],
       [-137, 82, 0],
       [-119, 53, 0],
-      [-80, 53, 0],
+      [-91, 53, 0],
     ],
     13,
   );
@@ -556,7 +533,7 @@ export function createInterceptorEnvironment(context) {
   }
   hero.userData.clearanceVolumeCount = clearanceBoxes.length;
   // Stable inspection metadata only; gameplay identity and contacts are fixed.
-  hero.userData.presentationVersion = 'dispatch-world-finish-r14';
+  hero.userData.presentationVersion = 'dispatch-works';
   hero.userData.routeFraction = 0.4;
   terrain.seat({
     position: hero.position
@@ -567,24 +544,25 @@ export function createInterceptorEnvironment(context) {
     depth: 550,
     height: -104,
   });
+
   const terminal = createDispatchTerminal({
     track,
     terrain,
-    kit,
+    kit: plantKit,
     palette: { foundation, cavity, copper, warm },
   });
   group.add(terminal.group);
   const coolingDistrict = createDispatchCooling({
     track,
     terrain,
-    kit,
+    kit: plantKit,
     palette: { foundation, cavity, copper, warm, rotorMetal },
   });
   group.add(coolingDistrict.group);
   const galleries = createDispatchGalleries({
     track,
     terrain,
-    kit,
+    kit: plantKit,
     palette: {
       foundation,
       cladding,
@@ -595,6 +573,13 @@ export function createInterceptorEnvironment(context) {
     },
   });
   group.add(galleries.group);
+  const recovery = createDispatchRecovery({
+    track,
+    terrain,
+    kit: plantKit,
+    palette: { foundation, copper, warm },
+  });
+  group.add(recovery.group);
   const carrier = createDispatchCarrier({
     track,
     terrain,
@@ -602,11 +587,13 @@ export function createInterceptorEnvironment(context) {
     palette: { foundation },
   });
   group.add(carrier.group);
+  fadeSunShadowEdges(group);
   group.updateMatrixWorld(true);
   let disposed = false;
   return {
     group,
     ready: terrain.ready,
+    update: recovery.update,
     setReflection(texture) {
       for (const material of [...materials, ...Object.values(kit.materials)]) {
         material.envMap = texture;
@@ -619,6 +606,7 @@ export function createInterceptorEnvironment(context) {
       terminal.dispose();
       coolingDistrict.dispose();
       galleries.dispose();
+      recovery.dispose();
       carrier.dispose();
       geometries.forEach((geometry) => geometry.dispose());
       materials.forEach((material) => material.dispose());

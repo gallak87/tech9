@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { beveledBoxGeometry } from '@worldkit/environment/industrial';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 // Local process machinery batches share the mission palette/kit, but own only
@@ -42,11 +42,7 @@ export function createProcessBuilder(kit, name) {
   }
   function box(material, size, position, rotation = identity, bevel = 1) {
     add(
-      new RoundedBoxGeometry(
-        ...size,
-        1,
-        Math.min(bevel, Math.min(...size) * 0.12),
-      ),
+      beveledBoxGeometry(...size, Math.min(bevel, Math.min(...size) * 0.12)),
       material,
       position,
       rotation,
@@ -63,6 +59,11 @@ export function createProcessBuilder(kit, name) {
       new T.Quaternion().setFromUnitVectors(up, delta.normalize()),
       0.8,
     );
+  }
+  function modules(parts, position, scale = 1, yaw = 0) {
+    const rotation = new T.Quaternion().setFromAxisAngle(up, yaw);
+    for (const { kind, geometry } of parts)
+      add(geometry.clone(), kit.materials[kind], position, rotation, scale);
   }
   function assembly(name, position, scale = 1, yaw = 0) {
     const rotation = new T.Quaternion().setFromAxisAngle(up, yaw);
@@ -112,7 +113,7 @@ export function createProcessBuilder(kit, name) {
       },
     };
   }
-  return { add, box, beam, assembly, pipe, finish };
+  return { add, box, beam, assembly, modules, pipe, finish };
 }
 
 export function seatProcessDistrict(

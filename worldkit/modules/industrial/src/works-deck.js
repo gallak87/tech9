@@ -64,6 +64,19 @@ const channel = `
   float relief=.0045*drag+.021*scale-.036*joint-.009*rebate-.013*stud-.028*swarf*(.66+grille);
 `;
 
+// Flush paint shares the bed's depth and motion. Suppress subpixel edges
+// without letting the dashed separation lines alias on a twisting bed.
+const haul = `
+  float divide=worksBand(bankDistance-worksHalfWidth/3.,.088,aa.y)*
+    worksBand(mod(p.x,32.)-16.,3.,aa.x);
+  float stripe=worksBand(margin-1.46,.152,aa.y);
+  float lining=max(divide,stripe);
+  vec3 paint=mix(vec3(.8,.76,.62),vec3(.93,.485,.088),stripe);
+  diffuseColor.rgb=mix(diffuseColor.rgb,paint*(.86+.15*drag),lining*.89);
+  roughnessFactor=mix(roughnessFactor,.65,lining);
+  metalnessFactor*=1.-lining*.88;
+`;
+
 const crown = `
   vec2 p=steelCoord;
   vec2 aa=max(fwidth(p),vec2(.001));
@@ -96,7 +109,11 @@ function append(source, name, code) {
 
 /** Bind a steel working bed or its crown. Bed geometry supplies normalized
  * processFinish (polish, scale, coolant, work light). Both use metre roadCoord. */
-export function bindWorksDeck(material, finish, { halfWidth, rim = false }) {
+export function bindWorksDeck(
+  material,
+  finish,
+  { halfWidth, rim = false, haulLanes = false },
+) {
   finish.bind(material, 'steel', 'road');
   const compile = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
@@ -123,7 +140,7 @@ export function bindWorksDeck(material, finish, { halfWidth, rim = false }) {
     shader.fragmentShader = append(
       shader.fragmentShader,
       'metalnessmap_fragment',
-      rim ? crown : channel,
+      rim ? crown : channel + (haulLanes ? haul : ''),
     );
     shader.fragmentShader = append(
       shader.fragmentShader,
@@ -143,5 +160,6 @@ export function bindWorksDeck(material, finish, { halfWidth, rim = false }) {
       );
   };
   material.customProgramCacheKey = () =>
-    key + (rim ? '-works-rim-v1' : '-works-bed-v1');
+    key +
+    (rim ? '-works-rim-v1' : haulLanes ? '-works-haul-v1' : '-works-bed-v1');
 }

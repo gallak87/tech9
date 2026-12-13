@@ -1,4 +1,7 @@
-export { createIndustrialKit } from '../modules/industrial/src/index.js';
+export {
+  createIndustrialKit,
+  createWorksKit,
+} from '../modules/industrial/src/index.js';
 
 export {
   createIndustrialFinish,
@@ -42,8 +45,13 @@ export {
   quarryRidgeRelief,
 } from '../modules/industrial/src/works-quarry.js';
 export {
+  createBearingFeed,
+  createWorksBusway,
+  createExchangerCrown,
   createForgeTooling,
+  createHeatRecoveryStack,
   createInspectionWalk,
+  createWorksRailLamp,
   createTransferRigging,
   createWorksFlywheel,
   createSlideTool,
@@ -53,6 +61,7 @@ export {
 export {
   createDieContactMaterial,
   createForgeDustMaterial,
+  createStackVapourMaterial,
 } from '../modules/industrial/src/forge-dust.js';
 export { beveledBoxGeometry } from '../modules/industrial/src/beveled-box.js';
 export { createGrindingSparks } from '../modules/industrial/src/grinding-sparks.js';

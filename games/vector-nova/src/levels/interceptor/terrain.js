@@ -29,8 +29,6 @@ export function createDispatchTerrain({ track, view }) {
   };
   const quarry = createQuarry(site, view?.renderer);
   const mountains = createColossusMountains(site, quarry);
-  quarry.material.color.set('#7f8b8d');
-  quarry.material.roughness = 0.97;
   const group = new T.Group();
   group.name = 'Dispatch / excavated factory shoulder and mountain ranges';
   group.add(quarry.mesh, mountains.group);

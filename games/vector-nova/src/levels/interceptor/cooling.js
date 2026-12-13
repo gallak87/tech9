@@ -1,3 +1,5 @@
+import * as T from 'three';
+import { createCoolingCradle } from '@worldkit/environment/industrial';
 import { createProcessBuilder, seatProcessDistrict } from './construction.js';
 import { emitFinishedCoolingBank } from './cooling-finish.js';
 
@@ -8,12 +10,21 @@ export function createDispatchCooling({ track, terrain, kit, palette }) {
   );
   const { shell, steel, dark, cast, machined } = kit.materials;
   const { foundation, cavity, copper, warm } = palette;
-  b.box(foundation, [526, 32, 610], [-39, -70, 87], undefined, 3);
+  // The quarry drops to -72 m at the trackside corner. Sink the plinth
+  // to -76 m in world space and key its top into the cast deck.
+  b.box(foundation, [526, 54, 610], [-39, -79, 87], undefined, 3);
   b.box(cast, [480, 20, 564], [-39, -43, 87], undefined, 2);
-  // Actual recessed impellers, thick formed hoods and closed throats from the
-  // approved production kit are the process, with unequal secondary banks.
-  emitFinishedCoolingBank(b, kit, [44, 0, -29], 2.25, palette.rotorMetal);
-  emitFinishedCoolingBank(b, kit, [-164, -8, 217], 1.65, palette.rotorMetal);
+  // The old deck swallowed the front rail and half the impeller. Raise
+  // both banks on the Works saddles so the banked descent sees the throat.
+  const cradle = createCoolingCradle();
+  for (const [position, scale] of [
+    [[44, 82, -29], 2.25],
+    [[-164, 24, 217], 1.65],
+  ]) {
+    emitFinishedCoolingBank(b, kit, position, scale, palette.rotorMetal);
+    b.modules(cradle, position, scale);
+  }
+  for (const part of cradle) part.geometry.dispose();
   b.box(cavity, [158, 142, 190], [-137, 44, -89], undefined, 2.5);
   b.box(shell, [172, 12, 205], [-137, 122, -89], undefined, 1.8);
   for (const x of [-203, -74])
@@ -24,34 +35,51 @@ export function createDispatchCooling({ track, terrain, kit, palette }) {
     b.box(copper, [101, 5, 16], [-190, 184, z], undefined, 0.7);
   }
   for (const x of [-247, -132]) {
-    b.box(dark, [13, 130, 499], [x, 105, 67], undefined, 1.2);
+    b.box(dark, [18, 246, 499], [x, 90, 67], undefined, 1.2);
     b.box(steel, [23, 7, 514], [x, 214, 67], undefined, 1.1);
+    for (const z of [-168, -35, 101, 302])
+      b.box(shell, [28, 79, 13], [x, 174, z]);
   }
+  b.box(cast, [113, 26, 36], [-190, 204, 98]);
+  // Pipe centreline, stanchion caps and collars all use the same datum.
+  // Each elbow terminates on a fan cheek outside the rotor circle.
+  const lineY = 166;
   b.pipe(
     [
-      [100, 118, -160],
-      [144, 118, -163],
-      [164, 143, -130],
-      [164, 143, 231],
-      [126, 111, 264],
-      [-103, 110, 264],
+      [120, 149, -163],
+      [145, 150, -163],
+      [164, lineY, -138],
+      [164, lineY, -99],
+      [164, lineY, 236],
+      [164, lineY, 267],
+      [126, 127, 309],
+      [-112, 88, 317],
     ],
     14.5,
   );
   b.pipe(
     [
-      [44, 218, -24],
-      [44, 250, -24],
-      [-2, 270, 2],
-      [-176, 270, 68],
-      [-199, 231, 100],
+      [44, 314, -24],
+      [18, 314, 35],
+      [-24, 315, 61],
+      [-142, 315, 91],
+      [-188, 288, 100],
+      [-190, 215, 100],
     ],
     10.5,
     copper,
   );
-  for (const z of [-113, 60, 237]) {
-    b.box(cast, [53, 167, 35], [164, 33, z], undefined, 2);
-    b.box(machined, [49, 12, 39], [164, 118, z], undefined, 1);
+  for (const z of [-99, 60, 236]) {
+    b.box(cast, [45, 185, 35], [164, 56, z], undefined, 2);
+    b.box(steel, [55, 13, 42], [164, lineY - 19, z]);
+    const collar = new T.CylinderGeometry(20, 20, 24, 24);
+    collar.setAttribute('industrialCoord', collar.attributes.position.clone());
+    collar.rotateX(Math.PI / 2);
+    b.add(collar, machined, [164, lineY, z]);
+    b.box(dark, [14, 85, 19], [182, 86, z]);
+    b.box(copper, [6, 76, 12], [189, 86, z]);
+    b.box(shell, [10, 15, 37], [188, 137, z]);
+    b.box(warm, [3, 4, 25], [193, 138, z]);
   }
   // Service deck joins machinery through deep supports; it stays out of the
   // race envelope and leaves the visible circular working cavities open.

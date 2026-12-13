@@ -1,3 +1,7 @@
+import {
+  createBearingFeed,
+  createWorksBusway,
+} from '@worldkit/environment/industrial';
 import * as T from 'three';
 import { buildColossusHalls } from '../colossus/environment/halls.js';
 import { createProcessBuilder } from './construction.js';
@@ -44,7 +48,7 @@ export function createDispatchGalleries({ track, terrain, kit, palette }) {
       right = up.clone().cross(forward);
     // Fewer unequal districts leave broad process vistas between them. Lower
     // occupied service floors replace the anonymous hundred-metre empty legs.
-    let drop =
+    const drop =
       distance > track.length * 0.43 && distance < track.length * 0.54
         ? 70
         : distance > track.length * 0.79 && distance < track.length * 0.87
@@ -109,6 +113,10 @@ export function createDispatchGalleries({ track, terrain, kit, palette }) {
     geometry.translate(0, 0, -depth / 2);
     return geometry;
   };
+  // The four lower column faces share one service run. Hold the top of
+  // the pipes inside the floor and bury their foot in the bearing.
+  const feed = createBearingFeed({ height: 120 });
+  const bus = createWorksBusway({ span: 270 });
   let builtParts = 0;
   buildColossusHalls({
     track: site,
@@ -122,6 +130,7 @@ export function createDispatchGalleries({ track, terrain, kit, palette }) {
       const location = new T.Vector3(...position).applyMatrix4(matrix);
       const rotation = new T.Quaternion();
       matrix.decompose(new T.Vector3(), rotation, one);
+      const yaw = Math.atan2(matrix.elements[8], matrix.elements[10]);
       const localBox = (finish, dimensions, shift, bevel = 0.6) =>
         b.box(
           finish,
@@ -181,6 +190,33 @@ export function createDispatchGalleries({ track, terrain, kit, palette }) {
         localBox(kit.materials.steel, [2.2, size[1] - 18, 4], [0, 0, side]);
       } else {
         b.box(material, size, location.toArray(), rotation, 1);
+        if (name.endsWith('upper hall bearing column')) {
+          const center = [position[0], 33, position[2] - size[2] / 2];
+          if (bodyClear([18, 120, 18], center, matrix)) {
+            b.modules(
+              feed,
+              new T.Vector3(...center).applyMatrix4(matrix).toArray(),
+              1,
+              yaw,
+            );
+          }
+        }
+        if (
+          name.endsWith('transverse roof transfer girder') ||
+          name.endsWith('front hall crosshead')
+        ) {
+          const bottom = position[1] - size[1] / 2;
+          if (bodyClear([272, 14, 18], [0, bottom - 6, position[2]], matrix)) {
+            b.modules(
+              bus,
+              new T.Vector3(0, bottom, position[2])
+                .applyMatrix4(matrix)
+                .toArray(),
+              1,
+              yaw,
+            );
+          }
+        }
         if (name.endsWith('recessed service rear')) {
           const side = Math.sign(position[0]);
           for (const z of [-1, 0, 1]) {
@@ -237,6 +273,23 @@ export function createDispatchGalleries({ track, terrain, kit, palette }) {
         undefined,
         2,
       );
+      if (height > 55) {
+        // Strap the pier cap to its four load paths. Narrow webs leave
+        // the exposed concrete visible between the steel and the shoe.
+        for (const x of [-1, 1])
+          for (const z of [-1, 1])
+            b.add(new T.BoxGeometry(6, height - 8, 6), kit.materials.dark, [
+              top.x + x * (width / 2 - 1),
+              center.y,
+              top.z + z * (depth / 2 - 1),
+            ]);
+        for (const y of [top.y - 10, top.y - height + 12])
+          b.add(
+            new T.BoxGeometry(width + 6, 6, depth + 6),
+            kit.materials.steel,
+            [top.x, y, top.z],
+          );
+      }
       b.box(
         palette.foundation,
         [width + 20, 13, depth + 22],
@@ -253,6 +306,7 @@ export function createDispatchGalleries({ track, terrain, kit, palette }) {
       );
     },
   });
+  for (const { geometry } of [...feed, ...bus]) geometry.dispose();
   const result = b.finish();
   result.group.userData.screenedProductionParts = builtParts;
   return result;

@@ -76,3 +76,46 @@ export function createDieContactMaterial({ width, depth, distance, lateral }) {
       }`,
   });
 }
+
+// Unit strip, origin at the flue. The spine rises in local Y and drifts
+// downwind along -X. Only the cross section turns towards the viewer, so
+// banking the camera never rolls the column away from its source.
+export function createStackVapourMaterial(noise) {
+  return new T.ShaderMaterial({
+    name: 'Worldkit / condensed stack vapour',
+    transparent: true,
+    depthWrite: false,
+    side: T.DoubleSide,
+    forceSinglePass: true,
+    uniforms: { cloud: { value: noise }, time: { value: 0 } },
+    vertexShader: `
+      varying vec2 at;
+      void main(){
+        at=uv;
+        vec3 spine=(modelMatrix*vec4(-.52*uv.y*uv.y,uv.y,0.,1.)).xyz;
+        vec3 eye=cameraPosition-spine;
+        vec3 across=vec3(eye.z,0.,-eye.x);
+        across*=inversesqrt(max(.001,dot(across,across)));
+        spine+=across*(uv.x-.5)*length(modelMatrix[0].xyz);
+        gl_Position=projectionMatrix*viewMatrix*vec4(spine,1.);
+      }`,
+    fragmentShader: `
+      varying vec2 at;
+      uniform float time;
+      uniform sampler2D cloud;
+      void main(){
+        float y=at.y;
+        vec2 flow=vec2(at.x,y*1.35-time*.077);
+        vec3 broad=texture2D(cloud,flow*.65).rgb;
+        vec3 curl=texture2D(cloud,flow+vec2(.08*broad.r,-time*.025)).rgb;
+        float radius=.115+.32*y;
+        float x=abs(at.x-.5+(.03+.17*y)*(broad.r-.5));
+        float edge=1.-smoothstep(.15*radius,radius,x);
+        float vapour=smoothstep(.22,.71,dot(curl,vec3(.51,.29,.2))+.18*(broad.r-.5));
+        float alpha=edge*(.35+.65*vapour)*smoothstep(0.,.09,y)*(1.-smoothstep(.18,.97,y));
+        gl_FragColor=vec4(mix(vec3(.69,.78,.94),vec3(1.65,1.49,1.2),broad.g),.62*alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  });
+}

@@ -10,10 +10,14 @@ test('working beds and folded rims share the steel substrate with distinct verte
   const finish = createIndustrialFinish();
   t.after(() => finish.dispose());
   const keys = new Set();
-  for (const rim of [false, true]) {
+  for (const [rim, haulLanes] of [
+    [false, false],
+    [true, false],
+    [false, true],
+  ]) {
     const material = new T.MeshStandardMaterial();
     t.after(() => material.dispose());
-    bindWorksDeck(material, finish, { rim, halfWidth: 36 });
+    bindWorksDeck(material, finish, { rim, haulLanes, halfWidth: 36 });
     keys.add(material.customProgramCacheKey());
     const shader = { ...T.ShaderLib.standard, uniforms: {} };
     material.onBeforeCompile(shader, null);
@@ -25,10 +29,11 @@ test('working beds and folded rims share the steel substrate with distinct verte
     );
     assert.equal(shader.uniforms.worksHalfWidth?.value, rim ? undefined : 36);
     const fragment = shader.fragmentShader;
+    assert.equal(fragment.includes('float lining='), haulLanes);
     assert.match(fragment, /texture2D\(industrialDetail,steelCoord/);
     assert.match(fragment, /fwidth\(p\)/);
     assert.match(fragment, /dFdx\(relief\)/);
     assert.doesNotMatch(fragment, /totalEmissiveRadiance\s*\+=/);
   }
-  assert.equal(keys.size, 2);
+  assert.equal(keys.size, 3);
 });

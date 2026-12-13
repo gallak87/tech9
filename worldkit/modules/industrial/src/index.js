@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { bindWorksCoating } from './works-coating.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -1085,4 +1086,24 @@ export function createIndustrialKit({ finish = null } = {}) {
       Object.values(materials).forEach((m) => m.dispose());
     },
   };
+}
+
+// Keep the whole foundry palette in one place. As with the uncoated kit,
+// a caller supplies and owns the finish that is shared with its road.
+export function createWorksKit({ finish = null } = {}) {
+  const kit = createIndustrialKit({ finish });
+  if (finish) {
+    const { shell, dark, cast, steel, amber } = kit.materials;
+    shell.color.set('#e4d9be');
+    shell.roughness = 0.33;
+    shell.clearcoat = 0.26;
+    dark.color.set('#59636b');
+    cast.color.set('#787873');
+    steel.color.set('#8a9499');
+    amber.color.set('#ef9e32');
+    finish.bind(amber, 'steel');
+    for (const kind of ['shell', 'dark', 'cast', 'steel', 'amber'])
+      bindWorksCoating(kit.materials[kind], kind);
+  }
+  return kit;
 }

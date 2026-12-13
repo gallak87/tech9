@@ -193,6 +193,12 @@ try {
           target.set(-53, 74, 202);
           camera.fov = 53;
         }
+        if (id === 'shatterline') {
+          // Look down the receiving deck into the paired accelerator frames.
+          camera.position.set(-38, 5712, 3050);
+          target.set(55, 5430, 3590);
+          camera.fov = 56;
+        }
         if (id === 'worldspire') {
           // Look down the descending coil to the exposed Mantle transfer.
           camera.position.set(954, 4102, 478);
@@ -357,6 +363,7 @@ try {
           ![
             'nightweir',
             'worldspire',
+            'shatterline',
             'vesper-forest',
             'interceptor',
             'helion',

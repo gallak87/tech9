@@ -1,3 +1,5 @@
+import { disposeShatterlineGeometry } from '../batches.js';
+import { createStructuralGlass } from '@worldkit/environment/industrial';
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -96,22 +98,7 @@ function rimGeometry(track, chunk, side, { guide = false } = {}) {
 }
 
 function polymerMaterial({ shape = false, outer = false, exit = null } = {}) {
-  const material = new T.MeshPhysicalMaterial({
-    name: `Shatterline / ${outer ? 'outer' : 'inner'} structural polymer`,
-    color: shape ? '#8cabb4' : '#92b0b8',
-    roughness: 0.32,
-    metalness: 0,
-    transparent: !shape,
-    opacity: shape ? 1 : outer ? 0.075 : 0.17,
-    depthWrite: shape,
-    side: T.FrontSide,
-    ior: 1.36,
-    specularIntensity: 0.28,
-    clearcoat: 0.18,
-    clearcoatRoughness: 0.4,
-    emissive: '#243b41',
-    emissiveIntensity: 0.12,
-  });
+  const material = createStructuralGlass({ outer, solid: shape });
   if (exit)
     material.userData.exitGuidance = {
       color: '#D01818',
@@ -122,7 +109,9 @@ function polymerMaterial({ shape = false, outer = false, exit = null } = {}) {
   if (!outer && !shape) {
     // Static, derivative-filtered material inlays stay legible without thin
     // coplanar decals, animated glare or subpixel grid scintillation.
+    const laminate = material.onBeforeCompile;
     material.onBeforeCompile = (shader) => {
+      laminate(shader);
       shader.uniforms.slTubeExit = {
         value: new T.Vector4(
           exit.guidanceStart,
@@ -131,30 +120,16 @@ function polymerMaterial({ shape = false, outer = false, exit = null } = {}) {
           exit.radius,
         ),
       };
-      shader.vertexShader =
-        'varying vec2 slTubeUv;\n' +
-        replaceShader(
-          shader.vertexShader,
-          '#include <begin_vertex>',
-          '#include <begin_vertex>\nslTubeUv=uv;',
-        );
       shader.fragmentShader =
-        'varying vec2 slTubeUv;\nuniform vec4 slTubeExit;\n' +
+        'uniform vec4 slTubeExit;\n' +
         replaceShader(
           replaceShader(
             shader.fragmentShader,
-            '#include <color_fragment>',
-            `#include <color_fragment>
-vec2 slTubeCell=abs(fract(slTubeUv+.5)-.5);
-vec2 slTubeAA=max(fwidth(slTubeUv),vec2(.0001));
-vec2 slTubeLine=vec2(1.)-smoothstep(vec2(.0035,.0022),vec2(.0035,.0022)+slTubeAA*1.5,slTubeCell);
-slTubeLine*=vec2(1.)-smoothstep(vec2(.04),vec2(.18),slTubeAA);
-float slTubeGrid=max(slTubeLine.x*.8,slTubeLine.y*.44);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.48,.52),slTubeGrid*.45);
-diffuseColor.a=min(.34,diffuseColor.a+slTubeGrid*.14);
-float slExitDistance=slTubeUv.y*52.;
+            '#include <alphamap_fragment>',
+            `#include <alphamap_fragment>
+float slExitDistance=laminateUv.y*52.;
 float slExitProgress=clamp((slExitDistance-slTubeExit.x)/(slTubeExit.y-slTubeExit.x),0.,1.);
-float slExitAcross=abs(slTubeUv.x*18.-slTubeExit.z);
+float slExitAcross=abs(laminateUv.x*18.-slTubeExit.z);
 float slExitSpread=pow(1.-slExitProgress,1.25)*slTubeExit.w*2.35;
 float slExitLine=min(slExitAcross,min(abs(slExitAcross-slExitSpread),abs(slExitAcross-slExitSpread*.5)));
 float slExitAA=max(fwidth(slExitLine),.012);
@@ -168,7 +143,7 @@ diffuseColor.a=mix(diffuseColor.a,1.,slExitPaint);`,
 totalEmissiveRadiance+=slExitRed*slExitPaint*.32;`,
         );
     };
-    material.customProgramCacheKey = () => 'shatterline-static-polymer-exit-v2';
+    material.customProgramCacheKey = () => 'shatterline-static-polymer-exit-v3';
   }
   return material;
 }
@@ -181,14 +156,14 @@ export function createShatterlineTube({
 }) {
   const group = new T.Group();
   group.name = 'Shatterline / transparent induction tubes';
-  const geometries = new Set(),
-    materials = new Set();
+  const materials = new Set();
   const add = (name, geometry, material, info = null) => {
-    geometries.add(geometry);
     const mesh = new T.Mesh(geometry, material);
     mesh.name = name;
     mesh.userData.drivingSurface = info?.kind === 'deck';
     mesh.userData.roadSurface = info?.kind === 'deck';
+    // The clear shell cannot write opaque AO depth over the mountains.
+    mesh.userData.aoExclude = material.transparent;
     mesh.receiveShadow = !material.transparent;
     mesh.castShadow = !material.transparent;
     group.add(mesh);
@@ -372,8 +347,23 @@ export function createShatterlineTube({
     let ordinal = 0;
     for (let s = tube.start + 78; s < tube.end - 55; s += COLLAR_SPACING) {
       const p = track.tubeProfile(s);
-      collar(s, 1.7, 2.2, SHELL_THICKNESS + 0.18, 'titanium');
-      collar(s, 0.52, 3.4, SHELL_THICKNESS + 1.84, 'graphite');
+      collar(s, 1.7, 3.2, SHELL_THICKNESS + 0.1, 'titanium');
+      collar(s, 0.74, 5.6, SHELL_THICKNESS + 1.74, 'graphite');
+      // Ceramic clamp shoes stand proud of the isolation band. Set the
+      // mounting line back from both exposed lips of a partially curled sheet.
+      const count = Math.floor((p.halfWidth * 2) / 16);
+      for (let i = 0; i < count; i++) {
+        const offset = p.halfWidth * (((i + 0.5) * 2) / count - 1);
+        const clamp = track.sampleSurface(s, offset);
+        const shoe = clamp.position.clone().addScaledVector(clamp.up, -3.68);
+        box('ceramic', shoe, clamp.quaternion, [10.4, 1.8, 6.9]);
+        box(
+          'signal',
+          shoe.clone().addScaledVector(clamp.tangent, -3.54),
+          clamp.quaternion,
+          [5, 0.48, 0.4],
+        );
+      }
       for (const side of [-1, 1]) {
         const lateral =
           side * Math.min(p.halfWidth * 0.76, Math.PI * tube.radius * 0.52);
@@ -485,12 +475,12 @@ export function createShatterlineTube({
     setReflection(texture) {
       for (const m of materials) {
         m.envMap = texture;
-        m.envMapIntensity = m.transparent ? 0.38 : 0.48;
+        m.envMapIntensity = m.transparent ? 0.87 : 0.48;
         m.needsUpdate = true;
       }
     },
     dispose() {
-      for (const g of geometries) g.dispose();
+      disposeShatterlineGeometry(group);
       for (const m of materials) m.dispose();
       group.clear();
     },

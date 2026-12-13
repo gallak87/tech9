@@ -1,3 +1,10 @@
+import { batchStaticWorld } from '../../../renderer/static-batches.js';
+import { placeShatterlineKit, disposeShatterlineGeometry } from '../batches.js';
+import {
+  createFoldedRange,
+  createReservoirMaterial,
+} from '@worldkit/environment/landscape';
+import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import * as T from 'three';
 import { loadLevelModel } from '../../../assets/level-model.js';
 import { assetURL } from '../../../assets/url.js';
@@ -33,6 +40,7 @@ export const shatterlineModels = FILES.map((name) =>
 export async function createShatterlineEnvironment({
   track,
   shape = false,
+  view,
   settings = {},
   loadAsset = loadLevelModel,
   loadTexture = (url) => new T.TextureLoader().loadAsync(url),
@@ -46,13 +54,12 @@ export async function createShatterlineEnvironment({
         group.clear();
       },
     };
-  const geometries = new Set(),
+  const sourceGeometries = new Set(),
     materials = new Set(),
-    ownedTextures = new Set(),
-    instances = [];
+    ownedTextures = new Set();
   const releaseAsset = (scene) =>
     scene.traverse((o) => {
-      if (o.geometry) geometries.add(o.geometry);
+      if (o.geometry) sourceGeometries.add(o.geometry);
       for (const m of [o.material].flat().filter(Boolean)) {
         materials.add(m);
         for (const v of Object.values(m))
@@ -70,7 +77,7 @@ export async function createShatterlineEnvironment({
     }
   const failed = loaded.find((r) => r.status === 'rejected');
   if (failed) {
-    geometries.forEach((g) => g.dispose());
+    sourceGeometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
     ownedTextures.forEach((t) => t.dispose());
     throw new Error('Shatterline environment assets could not load.', {
@@ -80,42 +87,15 @@ export async function createShatterlineEnvironment({
   const rockTexture = loaded.at(-1).value;
   rockTexture.colorSpace = T.SRGBColorSpace;
   rockTexture.wrapS = rockTexture.wrapT = T.RepeatWrapping;
-  rockTexture.anisotropy = 8;
   for (const material of materials)
     finishShatterlineMaterial(material, { rockTexture });
   const placements = shatterlinePlacements(track);
-  for (let i = 0; i < FILES.length; i++) {
-    const asset = FILES[i],
-      scene = loaded[i].value.scene;
-    scene.updateMatrixWorld(true);
-    const transforms = placements.filter((p) => p.asset === asset);
-    scene.traverse((source) => {
-      if (!source.isMesh || !transforms.length) return;
-      const mesh = new T.InstancedMesh(
-        source.geometry,
-        source.material,
-        transforms.length,
-      );
-      mesh.name = `Shatterline / ${asset} / ${source.name}`;
-      mesh.castShadow = asset !== 'geology-distant-range';
-      mesh.receiveShadow = true;
-      mesh.userData.shatterlineAsset = asset;
-      mesh.userData.placementIds = transforms.map((p) => p.id);
-      transforms.forEach((p, k) =>
-        mesh.setMatrixAt(
-          k,
-          new T.Matrix4().multiplyMatrices(p.matrix, source.matrixWorld),
-        ),
-      );
-      mesh.computeBoundingSphere();
-      mesh.computeBoundingBox();
-      mesh.instanceMatrix.needsUpdate = true;
-      instances.push(mesh);
-      group.add(mesh);
-    });
-  }
+  placeShatterlineKit(
+    group,
+    FILES.map((asset, i) => [asset, loaded[i].value.scene]),
+    placements,
+  );
   const cradleGeometry = createShatterlineCradleGeometry(track, placements);
-  geometries.add(cradleGeometry);
   const cradleMaterial = new T.MeshStandardMaterial({
     name: 'Shatterline / titanium load cradles',
     color: '#656a69',
@@ -129,8 +109,10 @@ export async function createShatterlineEnvironment({
   cradle.castShadow = true;
   cradle.receiveShadow = true;
   group.add(cradle);
-  const terrainGeometry = createShatterlineTerrainGeometry(track);
-  geometries.add(terrainGeometry);
+  const tarnBed = new T.BufferGeometry();
+  const terrainGeometry = createShatterlineTerrainGeometry(track, {
+    water: tarnBed,
+  });
   const terrainMaterial = new T.MeshStandardMaterial({
     name: 'Shatterline / pale limestone terrain',
     color: '#bdb9ab',
@@ -142,27 +124,67 @@ export async function createShatterlineEnvironment({
   materials.add(terrainMaterial);
   const terrain = new T.Mesh(terrainGeometry, terrainMaterial);
   terrain.name = 'Shatterline / continuous fractured ridge and basin';
+  terrain.userData.aoExclude = true;
   terrain.receiveShadow = true;
   terrain.castShadow = true;
   group.add(terrain);
 
-  const campus = createReceivingCampus(track);
+  const campus = createReceivingCampus(track, placements);
   group.add(campus);
   const poles = createShatterlinePoleLights(track);
   group.add(poles.group);
   const descents = createShatterlineDescentInfrastructure(track);
   group.add(descents);
   descents.traverse((o) => {
-    if (o.geometry) geometries.add(o.geometry);
     for (const m of [o.material].flat().filter(Boolean)) {
       materials.add(m);
       finishShatterlineMaterial(m);
     }
   });
   campus.traverse((o) => {
-    if (o.geometry) geometries.add(o.geometry);
     for (const m of [o.material].flat().filter(Boolean)) materials.add(m);
   });
+  batchStaticWorld(group, { cellSize: 2600 });
+
+  // The horizon is visible over the lower mountain from the launch deck.
+  // Bury the skirts in the far terrain, outside the receiving apron.
+  for (const [seed, x, y, z, width, height, depth, yaw] of [
+    [42, 0, 0, 24900, 43300, 4070, 11200, 0.07],
+    [65, -2200, -15, 20600, 33300, 2080, 6800, -0.09],
+    [11, -7500, -60, 17800, 17600, 1080, 4400, 0.14],
+    [94, 6500, -95, 17900, 12500, 1240, 5100, -0.2],
+  ]) {
+    const geometry = createFoldedRange({ seed, segments: 356, slopes: 22 });
+    const positions = geometry.attributes.position;
+    // A broad pass through the divide continues the axis of the driver.
+    for (let i = 0; i < positions.count; i++) {
+      const along = positions.getX(i) * width;
+      const cleft = T.MathUtils.smoothstep(
+        Math.abs(along + x + (z - 18000) * 0.22),
+        450,
+        6550,
+      );
+      const factor = z > 23000 ? 0.6 : 0.22;
+      positions.setY(i, positions.getY(i) * (factor + (1 - factor) * cleft));
+    }
+    geometry.computeVertexNormals();
+    const massif = new T.Mesh(geometry, terrainMaterial);
+    massif.name = 'Shatterline / basin divide';
+    massif.userData.aoExclude = true;
+    massif.position.set(x, y, z);
+    massif.rotation.y = yaw;
+    massif.scale.set(width, height, depth);
+    group.add(massif);
+  }
+  // The terminal valley floods below the runout, past the playable corridor.
+  const tarnSurface = createReservoirMaterial(rockTexture);
+  materials.add(tarnSurface);
+  const tarn = new T.Mesh(tarnBed, tarnSurface);
+  tarn.name = 'Shatterline / meltwater reservoir';
+  group.add(tarn);
+
+  fadeSunShadowEdges(group, { boundSpotLights: true });
+  view?.registerStaticShadowCasters?.(group);
   // Sparse geometry-scale dust only near rock shoulders; it never blankets the road.
   const dustPositions = [];
   for (let i = 0; i < 220; i++) {
@@ -180,7 +202,6 @@ export async function createShatterlineEnvironment({
     'position',
     new T.Float32BufferAttribute(dustPositions, 3),
   );
-  geometries.add(dustGeometry);
   const dustMaterial = new T.ShaderMaterial({
     name: 'Shatterline / restrained rock dust',
     transparent: true,
@@ -215,7 +236,7 @@ export async function createShatterlineEnvironment({
       for (const material of materials)
         if (material.isMeshStandardMaterial) {
           material.envMap = texture;
-          material.envMapIntensity = 0.48;
+          material.envMapIntensity = material === tarnSurface ? 0.73 : 0.48;
           material.needsUpdate = true;
         }
     },
@@ -223,8 +244,7 @@ export async function createShatterlineEnvironment({
       if (disposed) return;
       disposed = true;
       poles.dispose();
-      for (const m of instances) m.dispose();
-      geometries.forEach((g) => g.dispose());
+      disposeShatterlineGeometry(group, sourceGeometries);
       materials.forEach((m) => m.dispose());
       ownedTextures.forEach((t) => t.dispose());
       group.clear();

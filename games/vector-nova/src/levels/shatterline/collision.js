@@ -44,8 +44,8 @@ export function createShatterlineCollisionWorld({ track }) {
     for (const triangle of group) triangles.push(triangle);
   const world = createCollisionWorld({
     id: 'shatterline-production-solids',
-    version: 10,
-    geometryId: `${track.geometryVersion}:road-v5:environment-v10`,
+    version: 11,
+    geometryId: `${track.geometryVersion}:road-v5:environment-v11`,
     triangles,
   });
   const owner = {

@@ -8,6 +8,8 @@ export function createDevices(track) {
     distance: j.takeoff - 105,
     lateral: 0,
     width: 24,
+    lowChevronSpacing: 8,
+    lowChevronWidth: 1.85,
     length: 48,
     label: `${j.label} launch induction`,
   }));

@@ -87,3 +87,16 @@ export { bindRainCauseway } from '../modules/industrial/src/rain-causeway.js';
 export { createTerracedWard } from '../modules/industrial/src/works-machinery.js';
 export { bindWardWindows } from '../modules/industrial/src/ward-windows.js';
 export { createGorgeHorizon } from '../modules/industrial/src/gorge-horizon.js';
+export {
+  bindInductionDeck,
+  bindInductionContainment,
+  createInductionBeacon,
+  createInductionFascia,
+} from '../modules/industrial/src/induction-deck.js';
+export { createStructuralGlass } from '../modules/industrial/src/structural-glass.js';
+export {
+  bindAcceleratorHousing,
+  buildFloodlightHead,
+  buildAcceleratorGallery,
+  buildReceiverBridge,
+} from '../modules/industrial/src/accelerator-works.js';

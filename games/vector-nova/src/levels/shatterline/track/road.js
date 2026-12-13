@@ -1,4 +1,10 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
+import { disposeShatterlineGeometry } from '../batches.js';
+import {
+  bindInductionDeck,
+  bindInductionContainment,
+  createInductionBeacon,
+  createInductionFascia,
+} from '@worldkit/environment/industrial';
 import * as T from 'three';
 import { sweepGeometry, boxProfile } from '../../../track/geometry.js';
 import { framePoint } from '../../../track/frames.js';
@@ -13,8 +19,16 @@ function roadDeckGeometry(track, run) {
   const positions = [],
     uv = [],
     roadCoord = [],
+    flex = [],
     indices = [];
   for (const s of run.stations) {
+    // The same two edge vertices drive physics and rendering. On a rapid
+    // roll their diagonals visibly shear a straight joint across the width.
+    const before = track.sample(Math.max(0, s - 10));
+    const after = track.sample(Math.min(track.length, s + 10));
+    const twist = Math.abs(before.up.dot(after.right));
+    const flexible = T.MathUtils.smoothstep(twist, 0.018, 0.095);
+    flex.push(flexible, flexible);
     for (const side of [-1, 1]) {
       positions.push(...track.tubeMesh.roadVertex(s, side).toArray());
       uv.push(side === -1 ? 0 : 1, s / 32);
@@ -33,6 +47,7 @@ function roadDeckGeometry(track, run) {
     'roadCoord',
     new T.Float32BufferAttribute(roadCoord, 2),
   );
+  geometry.setAttribute('deckFlex', new T.Float32BufferAttribute(flex, 1));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
@@ -48,8 +63,7 @@ export function createShatterlineRoad({
   const halfWidth = track.width / 2;
   const group = new T.Group();
   group.name = 'Shatterline / reinforced induction raceway';
-  const geometries = new Set(),
-    materials = new Set();
+  const materials = new Set();
   // The topping borrows Halcyon's licensed scan, not its climate or road UVs.
   // CPU collision/shape construction does not load rendering assets.
   const asphalt =
@@ -75,48 +89,29 @@ export function createShatterlineRoad({
   if (asphalt) {
     graphite.name = 'Shatterline / aggregate-topped induction cassettes';
     graphite.color.set(0xaebfd1);
-    graphite.normalScale.set(1.6, 1.6);
+    graphite.normalScale.set(0.72, 0.72);
     graphite.envMapIntensity = 0.8;
-    const compileAsphalt = graphite.onBeforeCompile;
-    graphite.onBeforeCompile = (shader) => {
-      compileAsphalt(shader);
-      shader.fragmentShader = replaceShader(
-        shader.fragmentShader,
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        // Large cassette joints and guidance stay independent of aggregate.
-        vec2 baySize=vec2(${(track.width / 5).toFixed(3)},8.);
-        vec2 bay=mod(roadMetres,baySize);
-        vec2 edge=min(bay,baySize-bay);
-        vec2 aa=max(fwidth(roadMetres),vec2(.008));
-        vec2 seal=1.-smoothstep(vec2(.025),vec2(.065)+aa,edge);
-        float joint=max(seal.x,seal.y);
-        diffuseColor.rgb*=1.-joint*.55;
-        vec2 fitting=edge-vec2(.35,.52);
-        float radius=length(fitting);
-        float capAA=max(fwidth(radius),.012);
-        float seat=1.-smoothstep(.11,.11+capAA,radius);
-        float cap=1.-smoothstep(.065,.065+capAA,radius);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.025),seat*.7);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.28,.3,.32),cap*.8);
-        float margin=min(abs(roadMetres.x-${(track.width * 0.0835).toFixed(3)}),abs(roadMetres.x-${(track.width * 0.9165).toFixed(3)}));
-        float paint=1.-smoothstep(.14,.19+aa.x,margin);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.44,.33,.17),paint*.82);`,
-      );
-    };
-    graphite.customProgramCacheKey = () =>
-      `shatterline-aggregate-cassettes-v1-${track.width}`;
+    bindInductionDeck(graphite, { halfWidth });
   }
   const keel = material('Deep graphite structural spine', {
     color: '#252c32',
+    side: T.DoubleSide,
     roughness: 0.82,
     metalness: 0.52,
   });
+  const fascia = shape || collectSolid ? keel : createInductionFascia();
+  materials.add(fascia);
   const ceramic = material('Weathered warm ceramic containment', {
     color: '#b6afa0',
     roughness: 0.78,
     metalness: 0.06,
   });
+  const rail = material('Sleeved ceramic containment rail', {
+    color: '#cfc3a9',
+    roughness: 0.72,
+    metalness: 0.06,
+  });
+  if (!shape && !collectSolid) bindInductionContainment(rail);
   const titanium = material('Machined titanium laminations', {
     color: '#687177',
     roughness: 0.43,
@@ -140,7 +135,6 @@ export function createShatterlineRoad({
     roughness: 0.4,
   });
   const mesh = (name, g, m, info) => {
-    geometries.add(g);
     const o = new T.Mesh(g, m);
     o.name = name;
     o.userData.drivingSurface = info?.kind === 'deck';
@@ -188,7 +182,7 @@ export function createShatterlineRoad({
             step: 4,
           },
         ),
-        ceramic,
+        rail,
         { kind: 'rail', roadBoundary: true, ...route },
       );
       mesh(
@@ -232,14 +226,25 @@ export function createShatterlineRoad({
         new T.Vector3(1, 1, 1),
       );
       g.applyMatrix4(matrix);
-      const o = mesh(`Deck end ${index} ${s}`, g, keel, { kind: 'structure' });
-      o.material.side = T.DoubleSide;
+      mesh(`Deck end ${index} ${s}`, g, fascia, { kind: 'structure' });
     }
   }
+  const box = new T.BoxGeometry(1, 1, 1);
   const boxes = new Map();
-  const addBox = (name, mat, s, x, y, w, h, d, solid = false) => {
+  const addBox = (
+    name,
+    mat,
+    s,
+    x,
+    y,
+    w,
+    h,
+    d,
+    solid = false,
+    geometry = box,
+  ) => {
     const key = `${name}|${mat.name}`;
-    if (!boxes.has(key)) boxes.set(key, { name, mat, items: [] });
+    if (!boxes.has(key)) boxes.set(key, { name, mat, geometry, items: [] });
     const f = track.sample(s),
       matrix = new T.Matrix4().compose(
         framePoint(f, x, y),
@@ -335,6 +340,14 @@ export function createShatterlineRoad({
         );
     }
   }
+  const beacon = !collectSolid && !shape ? createInductionBeacon() : null;
+  const housing = beacon
+    ? material('Cast induction beacons', {
+        vertexColors: true,
+        roughness: 0.54,
+        metalness: 0.29,
+      })
+    : null;
   for (const jump of track.jumps) {
     for (const side of [-1, 1]) {
       // Upright landing beacons stand outside the actual road and air envelope.
@@ -344,7 +357,7 @@ export function createShatterlineRoad({
       ]) {
         addBox(
           'Jump marker foot',
-          keel,
+          housing ?? keel,
           s,
           side * (halfWidth + 4),
           1,
@@ -352,10 +365,11 @@ export function createShatterlineRoad({
           2,
           5,
           true,
+          beacon?.socket,
         );
         addBox(
           'Jump marker blade',
-          ceramic,
+          housing ?? ceramic,
           s,
           side * (halfWidth + 4),
           5 * scale,
@@ -363,17 +377,21 @@ export function createShatterlineRoad({
           8 * scale,
           2,
           true,
+          beacon?.blade,
         );
-        addBox(
-          'Jump marker inset',
-          amber,
-          s,
-          side * (halfWidth + 3.95),
-          5.3 * scale,
-          1.6,
-          5.5 * scale,
-          0.3,
-        );
+        if (beacon)
+          addBox(
+            'Jump marker inset',
+            amber,
+            s,
+            side * (halfWidth + 4),
+            5 * scale,
+            1.4,
+            8 * scale,
+            2,
+            false,
+            beacon.lens,
+          );
       }
     }
     for (let i = 0; i < 4; i++) {
@@ -420,10 +438,8 @@ export function createShatterlineRoad({
             0.025,
             2.3,
           );
-  const box = new T.BoxGeometry(1, 1, 1);
-  geometries.add(box);
-  for (const { name, mat, items } of boxes.values()) {
-    const o = new T.InstancedMesh(box, mat, items.length);
+  for (const { name, mat, geometry, items } of boxes.values()) {
+    const o = new T.InstancedMesh(geometry, mat, items.length);
     o.name = name;
     o.castShadow = true;
     o.receiveShadow = true;
@@ -467,7 +483,7 @@ export function createShatterlineRoad({
       disposed = true;
       asphalt?.dispose();
       tube?.dispose();
-      for (const g of geometries) g.dispose();
+      disposeShatterlineGeometry(group);
       for (const m of materials) m.dispose();
       group.clear();
     },

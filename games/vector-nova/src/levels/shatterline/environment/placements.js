@@ -143,7 +143,8 @@ export function shatterlinePlacements(track) {
     track.jumps.some(
       (j) => s > j.takeoff - margin && s < j.landingStart + margin,
     );
-  add('crown-severed', at(35), 0, -5, 0.91, -0.07);
+  // Frame the summit plunge with the entire broken aperture visible from the grid.
+  add('crown-severed', at(159), 0, -5, 0.91, -0.07);
   add('crown-broken', at(1000), 330, -150, 1.05, -0.48);
   // Severance: one cut-off accelerator on the lip, then a clear broken valley.
   const [severance, crown, horizon] = track.jumps.filter((j) => j.hero);
@@ -412,7 +413,7 @@ export function createShatterlineSceneryTriangles(track) {
     });
   cradle.dispose();
   for (const list of [
-    createReceivingCampusTriangles(track),
+    createReceivingCampusTriangles(track, placements),
     createShatterlineDescentTriangles(track),
   ])
     for (const triangle of list) triangles.push(triangle);

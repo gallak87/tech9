@@ -687,11 +687,11 @@
     },
     {
       "id": "shatterline-environment",
-      "source": "assets/levels/shatterline/ and src/levels/shatterline/",
+      "source": "assets/levels/shatterline/, src/levels/shatterline/ and Worldkit industrial and landscape modules",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original Blender accelerator, service structures and fractured geology; editable source, deterministic exporter and matching collision geometry retained. Procedural road construction and terrain are project-authored. The opaque road topping reuses the separately registered halcyon-asphalt CC0 scan; transparent running tubes remain project-authored.",
+      "provenance": "Original Blender accelerator, service structures and fractured geology; editable source, deterministic exporter and matching collision geometry retained. Worldkit supplies original induction panels, beacons, service fittings, laminated tube finish, limestone relief, reservoir and folded ranges. The course sets their placement and assembles the physical surfaces. The deck reuses the separately registered Halcyon Asphalt 03 scan and the rock and water reuse Shatterline limestone.",
       "rights": "Project-authored; no third-party model inputs",
-      "runtimeDependencies": ["three"],
+      "runtimeDependencies": ["three", "@worldkit/environment"],
       "runtimeAssets": [
         "public/assets/levels/shatterline/crown-broken.glb.gz",
         "public/assets/levels/shatterline/crown-hero.glb.gz",

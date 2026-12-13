@@ -108,3 +108,9 @@ From `_tech9`, run `./run exec -- vite --host 127.0.0.1 --strictPort --port 4500
 `createColumnarRidge({ seed, columns, crown })` builds a deterministic group of closed, faceted columns as one non-indexed geometry. Scale its local Y range of 0–1 from the buried foot to the summit. The optional `crown` sets the central column radius. Apply the same transform to the geometry used for collision.
 
 For distant ranges, use `createCloudRidgeMaterial({ sunDirection })` on separate, upright meshes. It uses local elevation and world height for the cloud fade. For close stone, `finishVeinedObsidian(material, grain, exposure, options)` applies world-space grain and larger mineral strata to a standard material. Supply two caller-owned, repeating sRGB textures. Vertex red carries baked occlusion. The options `jade`, `copper`, `weathered` and `sheltered` control the pigment, roughness and reflection response. Dispose the generated geometries and materials with their owning scene.
+
+## Limestone and reservoirs
+
+Use `createFoldedRange({ seed, segments, slopes })` for a unit-width divide and `createLimestoneSpur({ seed, dip })` for broken ledges rooted toward −Z. Both emit deterministic, indexed, vertex-coloured geometry. Scale to metres before placing. Apply `finishLimestone(material, texture)` to a standard material with the caller's repeat-wrapped sRGB mineral tile.
+
+`cutReservoir({ positions, colors, indices }, water, height)` splits an indexed Y-up heightfield along a horizontal shoreline before computing normals. Supply mutable XYZ and RGB arrays and an empty BufferGeometry for the water. The function appends shared shore vertices, returns dry indices and emits only submerged triangles at water level. Keep the basin boundary above water. Use `createReservoirMaterial(tile)` with the same mineral tile for wind texture. The caller owns all geometry, materials and textures.

@@ -1,3 +1,9 @@
+import {
+  createLimestoneSpur,
+  createFoldedRange,
+  cutReservoir,
+} from '@worldkit/environment/landscape';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import * as T from 'three';
 import { shatterlineRouteSpace } from './route-space.js';
 const hash = (x, z) => {
@@ -323,11 +329,12 @@ export function shatterlineTerrainSurface(track, x, z) {
 /** Continuous lower geology with broad eroded relief and three independently cut valleys. */
 export function createShatterlineTerrainGeometry(
   track,
-  { collision = false } = {},
+  { collision = false, water } = {},
 ) {
   const positions = [],
     colors = [],
-    indices = [];
+    indices = [],
+    basin = [];
   const { rows, offsets } = terrainLayout(track, collision);
   for (const f of rows) {
     for (const lateral of offsets) {
@@ -351,14 +358,63 @@ export function createShatterlineTerrainGeometry(
         b = a + 1,
         c = a + offsets.length,
         d = c + 1;
-      indices.push(a, c, b, b, c, d);
+      // Only the lowland beyond the supported runout drains into this lake.
+      // Bound this drainage by the high ground on both sides of the saddle.
+      const target =
+        water &&
+        positions[3 * a + 2] >= 12200 &&
+        positions[3 * c + 2] < 17500 &&
+        positions[3 * a] > -5100 &&
+        positions[3 * b] < 3100
+          ? basin
+          : indices;
+      target.push(a, c, b, b, c, d);
     }
+  if (water) {
+    const dry = cutReservoir(
+      { positions, colors, indices: basin },
+      water,
+      -116,
+    );
+    for (const index of dry) indices.push(index);
+  }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
-  return geometry;
+  // The steep walls of the folded cut expose tilted ledges. A lower,
+  // shallower set breaks into spits across the mouth of the reservoir.
+  // Both the render and collision builds root in the same packed triangles.
+  const pieces = [geometry];
+  for (const [i, [x, z, w, h, d, angle]] of [
+    [1692, 9949, 570, 385, 270, -0.3],
+    [1977, 10099, 490, 365, 285, -0.86],
+    [2219, 10548, 410, 530, 238, -0.98],
+    [2175, 10982, 355, 360, 240, -2.2],
+    [2096, 11175, 282, 208, 159, -2.22],
+    [1191, 9868, 412, 309, 233, -0.52],
+    [683, 9466, 349, 485, 176, -0.29],
+    [1120, 13540, 780, 192, 559, -1.4],
+    [-1240, 13860, 645, 105, 775, 1.12],
+    [1150, 14730, 1030, 119, 1250, -1.26],
+    [-1430, 15160, 1010, 153, 895, 1.28],
+    [-230, 15820, 670, 180, 550, 0.5],
+    [440, 16200, 1140, 200, 670, -1.2],
+  ].entries()) {
+    const { position } = shatterlineTerrainSurface(track, x, z);
+    const shore = z > 13000;
+    const spur = shore
+      ? createFoldedRange({ seed: 43 + i, segments: 68, slopes: 14 })
+      : createLimestoneSpur({ seed: 43 + i, dip: i % 2 ? 0.32 : -0.27 });
+    if (shore) spur.scale(w * 1.8, h, d * 1.26).rotateY(angle + Math.PI * 0.5);
+    else spur.scale(w, h, d * 0.78).rotateY(angle);
+    spur.translate(x, position.y, z);
+    pieces.push(spur);
+  }
+  const rock = mergeGeometries(pieces, false);
+  for (const piece of pieces) piece.dispose();
+  return rock;
 }
 export function createShatterlineTerrainTriangles(track) {
   const geometry = createShatterlineTerrainGeometry(track, { collision: true }),

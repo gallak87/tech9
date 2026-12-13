@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { SharedKTX2Loader as KTX2Loader } from '../../../assets/ktx2-loader.js';
 import { createShatterlineTrack } from './model.js';
+import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import { createShatterlineRoad } from './road.js';
 import { createAsphalt } from '../../halcyon/track/asphalt.js';
 
@@ -86,6 +87,52 @@ test('Shatterline awaits shared maps, preserves tube cutouts and releases owned 
         ),
       );
   }
+  // The aggregate, machined skin and light guard share a standard material.
+  // Rails use the same light guard, without sampling the aggregate.
+  fadeSunShadowEdges(road.group, { boundSpotLights: true });
+  const rail = road.group.children.find((o) =>
+    o.name.startsWith('Containment '),
+  );
+  for (const surface of [decks[0], rail]) {
+    const shader = { ...THREE.ShaderLib.standard, uniforms: {} };
+    surface.material.onBeforeCompile(shader, renderer);
+    assert.match(shader.vertexShader, /attribute vec2 roadCoord/);
+    const guard = 'if ( directLight.visible ) RE_Direct( directLight,';
+    assert.equal(shader.fragmentShader.split(guard).length, 2);
+    assert.ok(
+      shader.fragmentShader.indexOf(guard) >
+        shader.fragmentShader.indexOf('getSpotLightInfo( spotLight,'),
+    );
+    if (surface === rail) assert.equal(shader.uniforms.roadMoisture, undefined);
+    else {
+      assert.equal(shader.uniforms.roadMoisture.value, 0.34);
+      assert.equal(shader.uniforms.inductionHalf.value, track.width / 2);
+    }
+  }
+
+  // Detailed castings share their transforms with the original unit proxies.
+  const markers = road.group.children.filter((o) =>
+    o.name.startsWith('Jump marker '),
+  );
+  assert.equal(markers.length, 3);
+  for (const marker of markers) {
+    assert.equal(marker.count, track.jumps.length * 4);
+    const positions = marker.geometry.attributes.position.array;
+    assert.ok(positions.every((v) => Math.abs(v) <= 0.500001));
+  }
+  const end = road.group.children.find((o) => o.name.startsWith('Deck end '));
+  const endProgram = { ...THREE.ShaderLib.standard, uniforms: {} };
+  end.material.onBeforeCompile(endProgram, renderer);
+  assert.equal(end.material.side, THREE.DoubleSide);
+  assert.doesNotMatch(endProgram.vertexShader, /attribute vec2 roadCoord/);
+  const owned = [
+    rail.material,
+    end.material,
+    ...markers.map((o) => o.geometry),
+  ];
+  let disposed = 0;
+  for (const asset of owned)
+    asset.addEventListener('dispose', () => disposed++);
   const probe = new THREE.Texture();
   let probeReleased = 0;
   probe.addEventListener('dispose', () => probeReleased++);
@@ -94,6 +141,7 @@ test('Shatterline awaits shared maps, preserves tube cutouts and releases owned 
   road.dispose();
   assert.deepEqual(released, [1, 1, 1]);
   assert.equal(probeReleased, 0);
+  assert.equal(disposed, owned.length);
   probe.dispose();
 });
 

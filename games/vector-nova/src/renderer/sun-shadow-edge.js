@@ -19,13 +19,28 @@ const lights = replaceShader(
 );
 
 const boundedLights = boundPointLightWork(lights);
+// A rolled course uses a small pool of spotlights, most of which are
+// out of range at a given fragment. Skip only their zero-contribution BRDF.
+const spotStart = lights.indexOf('#if ( NUM_SPOT_LIGHTS');
+const boundedSpots =
+  lights.slice(0, spotStart) +
+  replaceShader(
+    lights.slice(spotStart),
+    'RE_Direct( directLight,',
+    'if ( directLight.visible ) RE_Direct( directLight,',
+  );
 const finished = new WeakSet();
-export function fadeSunShadowEdges(group, { boundPointLights = false } = {}) {
-  const key = boundPointLights
-    ? '/sun-shadow-edge-v1/bounded-lights-v1'
-    : '/sun-shadow-edge-v1';
+export function fadeSunShadowEdges(
+  group,
+  { boundPointLights = false, boundSpotLights = false } = {},
+) {
+  const key = boundSpotLights
+    ? '/sun-shadow-edge-v1/bounded-spots-v1'
+    : boundPointLights
+      ? '/sun-shadow-edge-v1/bounded-lights-v1'
+      : '/sun-shadow-edge-v1';
   group.traverse((object) => {
-    if (!object.receiveShadow && !boundPointLights) return;
+    if (!object.receiveShadow && !boundPointLights && !boundSpotLights) return;
     for (const material of [object.material].flat()) {
       if (!material?.isMeshStandardMaterial || finished.has(material)) continue;
       finished.add(material);
@@ -33,7 +48,11 @@ export function fadeSunShadowEdges(group, { boundPointLights = false } = {}) {
         shader.fragmentShader = replaceShader(
           shader.fragmentShader,
           '#include <lights_fragment_begin>',
-          boundPointLights ? boundedLights : lights,
+          boundSpotLights
+            ? boundedSpots
+            : boundPointLights
+              ? boundedLights
+              : lights,
         );
       });
     }

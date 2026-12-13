@@ -1,3 +1,5 @@
+import { batchStaticWorld } from '../../renderer/static-batches.js';
+import { fadeSunShadowEdges } from '../../renderer/sun-shadow-edge.js';
 import { createShatterlineTrack } from './track/model.js';
 import { createShatterlineRoad } from './track/road.js';
 import { createShatterlineCollisionWorld } from './collision.js';
@@ -20,10 +22,10 @@ export default function createLevel({ shape = false } = {}) {
     renderer: {
       world: 'shatterline',
       background: '#b5c5cb',
-      fog: { color: '#c3c1b6', density: 0.000085 },
+      fog: { color: '#a4b5c7', density: 0.000054 },
       bloomStrength: 0.04,
       bloomThreshold: 1.15,
-      reflectionFar: 24000,
+      reflectionFar: 34500,
       fillHeight: 80,
       catapultBlurScale: 0.12,
     },
@@ -43,7 +45,14 @@ export default function createLevel({ shape = false } = {}) {
     },
     preloadModels: shatterlineModels,
     createTrack: createShatterlineTrack,
-    createRoad: (context) => createShatterlineRoad({ ...context, shape }),
+    createRoad: (context) => {
+      const road = createShatterlineRoad({ ...context, shape });
+      if (!shape && !context.collectSolid)
+        batchStaticWorld(road.group, { cellSize: 2000, minTriangles: 1 });
+      fadeSunShadowEdges(road.group, { boundSpotLights: true });
+      context.view?.registerStaticShadowCasters?.(road.group);
+      return road;
+    },
     createEnvironment: (context) =>
       createShatterlineEnvironment({ ...context, shape }),
     createBackdrop: (context) =>

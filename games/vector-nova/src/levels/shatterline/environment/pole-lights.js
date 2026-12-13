@@ -1,3 +1,7 @@
+import {
+  buildFloodlightHead,
+  bindAcceleratorHousing,
+} from '@worldkit/environment/industrial';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { framePoint } from '../../../track/frames.js';
@@ -41,12 +45,21 @@ export function createShatterlinePoleLights(track, { lights = true } = {}) {
   );
   const unitBox = new T.BoxGeometry(1, 1, 1);
   const fixtures = [];
-  const addBox = (key, frame, x, y, z, width, height, depth) => {
+  const addBox = (key, frame, x, y, z, width, height, depth, tilt = 0) => {
     const geometry = unitBox.clone();
     geometry.applyMatrix4(
       new T.Matrix4().compose(
         framePoint(frame, x, y, z),
-        frame.quaternion,
+        tilt
+          ? frame.quaternion
+              .clone()
+              .multiply(
+                new T.Quaternion().setFromAxisAngle(
+                  new T.Vector3(0, 0, 1),
+                  tilt,
+                ),
+              )
+          : frame.quaternion,
         new T.Vector3(width, height, depth),
       ),
     );
@@ -85,29 +98,19 @@ export function createShatterlinePoleLights(track, { lights = true } = {}) {
       for (const y of [1.5, 6.1, 9.7])
         addBox('ceramic', frame, side * (halfWidth + 7.2), y, 0, 2.1, 0.8, 2.8);
       addBox('metal', frame, side * (halfWidth + 5.7), 10.3, 0, 4.5, 1.1, 2.1);
-      addBox(
-        'dark',
-        frame,
-        side * (halfWidth + 4.5),
-        POLE_HEIGHT - 0.6,
-        1.1,
-        4.8,
-        1.2,
-        6.6,
+      buildFloodlightHead((key, x, y, z, w, h, d, tilt = 0) =>
+        addBox(
+          key,
+          frame,
+          side * (halfWidth + 4.5 + x),
+          POLE_HEIGHT + y,
+          1.1 + z,
+          w,
+          h,
+          d,
+          side * tilt,
+        ),
       );
-      addBox(
-        'metal',
-        frame,
-        side * (halfWidth + 4.5),
-        POLE_HEIGHT - 0.2,
-        1.1,
-        5.2,
-        0.4,
-        7,
-      );
-      // One broad diffuse face avoids specular/HDR strip scintillation. Its top
-      // clears the opaque head and mounting arm; no bright face overlaps either.
-      addBox('lens', frame, side * (halfWidth + 4.5), 9.6, 1.1, 4.1, 0.24, 5.8);
       fixtures.push({
         distance,
         position: framePoint(frame, side * (halfWidth + 4.5), 9.45, 1.1),
@@ -120,6 +123,8 @@ export function createShatterlinePoleLights(track, { lights = true } = {}) {
     if (!geometries.length) continue;
     const geometry = mergeGeometries(geometries, false);
     geometries.forEach((item) => item.dispose());
+    if (key !== 'lens')
+      bindAcceleratorHousing(materials[key], { ceramic: key === 'ceramic' });
     const mesh = new T.Mesh(geometry, materials[key]);
     mesh.name = `Shatterline / floodlight ${key}`;
     mesh.userData.collisionId = `shatterline-floodlight-${key}`;

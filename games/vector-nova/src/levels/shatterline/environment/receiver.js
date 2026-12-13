@@ -1,9 +1,13 @@
+import {
+  buildAcceleratorGallery,
+  buildReceiverBridge,
+} from '@worldkit/environment/industrial';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { finishShatterlineMaterial } from './materials.js';
 import { shatterlineGroundHeight } from './terrain.js';
 /** Connected excavation, process galleries and the three physical receiving beacons. */
-export function createReceivingCampus(track) {
+export function createReceivingCampus(track, placements) {
   const group = new T.Group();
   group.name = 'Shatterline / connected receiving campus';
   const materials = {
@@ -45,6 +49,21 @@ export function createReceivingCampus(track) {
       new T.Matrix4().compose(position, q, new T.Vector3(...size)),
     );
     parts[key].push(g);
+  }
+  // Use the exact GLB mounts in both the scene and Rapier's triangle soup.
+  for (const { asset, matrix } of placements) {
+    const build =
+      asset === 'service-shelter'
+        ? buildAcceleratorGallery
+        : asset === 'receiver-primary'
+          ? buildReceiverBridge
+          : null;
+    if (!build) continue;
+    build((key, x, y, z, w, h, d) => {
+      const g = source.clone();
+      g.scale(w, h, d).translate(x, y, z).applyMatrix4(matrix);
+      parts[key].push(g);
+    });
   }
   function pipe(key, a, b, r) {
     const d = b.clone().sub(a),
@@ -305,8 +324,8 @@ export function createReceivingCampus(track) {
   pipeSource.dispose();
   return group;
 }
-export function createReceivingCampusTriangles(track) {
-  const group = createReceivingCampus(track),
+export function createReceivingCampusTriangles(track, placements) {
+  const group = createReceivingCampus(track, placements),
     triangles = [];
   const materials = new Set();
   group.traverse((o) => {

@@ -6,6 +6,12 @@ import {
   iceKitURL,
 } from '@worldkit/environment/ice';
 import {
+  ancientOakURL,
+  ancientOakBarkURL,
+  ancientOakHeightURL,
+  forestSkyURL,
+} from '@worldkit/environment/living-forest/ancient-tree';
+import {
   calderaKitURL,
   basaltURL,
   ashSkyURL,
@@ -57,6 +63,10 @@ export function editionPolicy(edition) {
 export async function verifyWorldkitBiomeAssets(files, edition) {
   const expected = edition === 'full' ? 1 : 0;
   for (const source of [
+    ancientOakURL,
+    ancientOakBarkURL,
+    ancientOakHeightURL,
+    forestSkyURL,
     iceKitURL,
     glacierSurfaceURL,
     auroraSkyURL,

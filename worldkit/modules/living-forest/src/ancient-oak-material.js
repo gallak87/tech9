@@ -1,21 +1,32 @@
 import * as T from 'three';
 
-const BARK_URL = new URL(
-  '../../../../assets/levels/vesper-forest/ancient-oak-bark-v1.jpg',
+export const ancientOakURL = new URL(
+  '../assets/ancient-oak-v1.glb',
   import.meta.url,
 ).href;
-const HEIGHT_URL = new URL(
-  '../../../../assets/levels/vesper-forest/ancient-oak-bark-height-v1.png',
+export const ancientOakBarkURL = new URL(
+  '../assets/ancient-oak-bark-v1.jpg',
+  import.meta.url,
+).href;
+export const ancientOakHeightURL = new URL(
+  '../assets/ancient-oak-bark-height-v1.png',
   import.meta.url,
 ).href;
 
-/** Vesper owns this landmark palette; ordinary grove materials remain borrowed. */
-export async function createAncientOakBark({ lifetime, wood }) {
-  const loader = new T.TextureLoader();
+/** Borrow wood and register the two loaded textures and cloned material
+ * with the caller's lifetime. own(resource) must return the resource. */
+export async function createAncientOakBark({
+  lifetime,
+  wood,
+  loader = new T.TextureLoader(),
+}) {
+  if (typeof lifetime?.own !== 'function' || !wood?.isMeshStandardMaterial) {
+    throw new TypeError('Supply a material owner and a wood standard material');
+  }
   let map, bumpMap;
   try {
-    map = lifetime.own(await loader.loadAsync(BARK_URL));
-    bumpMap = lifetime.own(await loader.loadAsync(HEIGHT_URL));
+    map = lifetime.own(await loader.loadAsync(ancientOakBarkURL));
+    bumpMap = lifetime.own(await loader.loadAsync(ancientOakHeightURL));
   } catch (cause) {
     throw new Error('Ancient oak bark could not load. Reload to try again.', {
       cause,
@@ -31,7 +42,7 @@ export async function createAncientOakBark({ lifetime, wood }) {
     texture.repeat.setScalar(0.125);
   }
   const material = lifetime.own(wood.clone());
-  material.name = 'Vesper / colossal ancient oak bark';
+  material.name = 'Living Forest / colossal ancient oak bark';
   material.color.set('#ffffff');
   material.map = map;
   material.bumpMap = bumpMap;

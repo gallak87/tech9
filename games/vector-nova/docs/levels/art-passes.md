@@ -30,3 +30,7 @@ Completed eight independent review rounds across both collapses, the crystal dec
 ## December 2026 Cindercoil revision
 
 Completed eight independent reviews covering the caldera, lava channels, ceramic deck, support contact and erupting vent crossing. The [volcanic kit](../../../../worldkit/modules/volcanic/README.md) holds the shared materials and editable sources. The [current score](../ART_SCORES.json) covers the full circuit on High. Player review remains open.
+
+## December 2026 Vesper Forest revision
+
+Completed eight independent reviews of the resin deck, sap contact, carved climb, grounded groves and the rebuilt ancient oak. The [Living Forest kit](../../../../worldkit/modules/living-forest/README.md) owns the editable tree, growth recipes and shared finishes. The [current score](../ART_SCORES.json) covers the full course on High. Player review remains open.

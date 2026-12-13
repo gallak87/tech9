@@ -1,6 +1,6 @@
 # Living Forest
 
-New monumental cloud-forest art, generated deterministically from authored branching and attached foliage-card geometry. It contains no original Vesper geometry or textures. The factory generates geometry synchronously and does not load images; a supplied leaf-spray texture is required for visible foliage. Separately loadable generated bark color and transparent foliage-spray images are included.
+New monumental cloud-forest art, generated deterministically from authored branching and attached foliage-card geometry. The main factory generates geometry synchronously and needs a supplied leaf-spray texture for visible foliage. The separate ancient-tree entry supplies the baked oak and forest sky. Separately loadable generated bark color and transparent foliage-spray images are included.
 
 ```js
 import * as THREE from 'three';
@@ -128,8 +128,9 @@ one additional material group/draw. No material or image ownership changes.
 ## Sculpted solid landmarks
 
 `@worldkit/environment/living-forest/ancient-tree` exports
-`loadAncientTree({url, materials: {bark, inner, leaf}})`. The consumer supplies a
-derived GLB URL and owns its placement and material palette. The loader owns
+`loadAncientTree({url, materials: {bark, inner, leaf}})`. Pass `ancientOakURL` for the
+included carved oak or provide a custom GLB URL. The caller owns placement and
+the material palette. The loader owns
 private geometry clones and exposes `{group, metrics, dispose}`. Imported
 transforms and wind attachment attributes are flattened together; borrowed maps
 use the normal TextureLoader UV convention. Disposal releases the geometry and
@@ -142,10 +143,21 @@ no runtime carving.
 
 The [ancient oak source tools](art/ancient-oak/README.md) build a new solid tree
 from an authored growth graph, fuse its branch junctions, and subtract an optional
-consumer-owned swept passage. Worldkit owns the reusable anatomy and build
-machinery; consumers retain their route constraints and derived GLB/Blender
-assets. This pipeline is independent of `createLivingHollow` and its radial
-shell parameters.
+swept passage. Worldkit owns the exported model, recipe and editable scene.
+Consumers supply route constraints and validate clearance against the baked
+model. This pipeline is independent of `createLivingHollow`.
+
+The same entry exposes `createAncientOakBark({ lifetime, wood, loader })`.
+It borrows a standard wood material, loads `ancientOakBarkURL` and
+`ancientOakHeightURL`, then returns a clone with the 52-metre bark palette.
+The optional loader defaults to `new THREE.TextureLoader()`. The caller's
+`lifetime.own(resource)` registers and returns each texture and the clone.
+Dispose these resources on teardown, including after a failed partial load.
+
+Load `forestSkyURL` as an sRGB panorama with horizontal repeat and vertical
+clamping. `createForestSkyMaterial(texture)` borrows this texture for a
+camera-centred sphere with inward-facing rendering. Dispose the shader
+material and panorama separately.
 
 ## Baked Sapling forest
 
@@ -189,3 +201,24 @@ and borrowed maps; Blender and Sapling run during asset authoring. Dispose the
 kit after its instances/borrowers are removed, then release the caller's images.
 Consumers own placement, lighting, LOD selection, visibility and road/camera
 clearance. Loading allocates no renderer, scene or frame loop.
+
+## Grove finishes and resin
+
+The public living-forest entry exports the following opt-in parts. Consumers
+place meshes, test clearance, own the returned resources and drive clocks.
+
+- Apply `applyForestPatina` to a dedicated wood or foliage material before
+  binding wind. Its `trunk` option projects broad plates across joined UV charts.
+  The `foliage` option softens grazing reflections on thin sprays.
+- `createHeartwoodMaterial` borrows a tiling relief map. Call `bakeFoxfire`
+  on the positioned shell with world-space sites and radii for the local
+  reflected light. Use `createBracketGeometry` with `createBracketMaterial`.
+- `createForestUnderstory` produces flared bases against a sampled bank and
+  wind-ready fronds. `createSlateGeometry` plugs into the kit's
+  `rockGeometryFactory`. `createForestBankMaterial` reads the terrain colours.
+- `createResinMaterials` owns the deck, sap and rail palette. It borrows an
+  environment map via `setReflection` and takes time, quality and reduced
+  motion via `update`. Dispose the palette and any clamp geometry separately.
+- The sap strand, pool and coating materials share no race state. Supply
+  each contact's uniforms independently so neighboring vehicles can enter
+  and leave a patch at different times.

@@ -139,7 +139,8 @@ test('the authored Forest route, surfaces and device layout retain their physica
   );
   assert.equal(
     fingerprint(createDevices(track)),
-    '7603134860d5f3603a44ad140d70d206724200322537a91c341e8f49921c87dc',
+    // Paired Aegis layout from 2753af320. Art changes preserve these positions.
+    'adc428317bb89c5e1ab65e06256141e155adb1c1620b6286b6ff891af814413a',
   );
 });
 
@@ -312,7 +313,7 @@ test('Forest road geometry, materials and guidance retain the authored mesh cont
         },
       });
     });
-    assert.equal(meshes.length, 100);
+    assert.equal(meshes.length, 45);
     assert.ok(meshes.some((mesh) => mesh.userData.drivingSurface));
     assert.ok(
       meshes.some(
@@ -321,8 +322,8 @@ test('Forest road geometry, materials and guidance retain the authored mesh cont
     );
     assert.equal(
       fingerprint(meshes),
-      // This revision includes two gaps, fine roll cells and visible sap films.
-      '2e29fb61a636d4bd06f99ed7c7d370ea2e956e64b63639574dc0fe5680b580ee',
+      // Flush amber inlays, bronze rail fittings and the original sap boundaries.
+      '730d51b0222dccde33e35f1cfa5817956816aeb3800a95111df24287bf0989d0',
     );
   } finally {
     road.dispose();

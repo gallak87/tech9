@@ -1525,9 +1525,9 @@
     },
     {
       "id": "vesper-ancient-oak",
-      "source": "assets/levels/vesper-forest/ and ../../worldkit/modules/living-forest/art/ancient-oak/",
+      "source": "../../worldkit/modules/living-forest/art/ancient-oak/",
       "creator": "Worldkit and VECTOR//NOVA project contributors; Sapling Tree Gen contributors and Brad Chamberlain for the source Coast Live Oak preset",
-      "provenance": "Original authored solid growth graph with fused branch junctions, low buttresses and unequal ascending limbs. Worldkit's offline Blender builder carves Vesper's full-route clearance sweep from the solid wood and transfers metric bark UVs. Fresh native Sapling graphs form the fine branches and wind-attached leaf sprays. The derived consumer GLB contains separate bark, heartwood, twig and leaf meshes with no embedded images or materials. The primary exterior uses the separately registered Vesper ancient-oak bark; fine branches, heartwood and foliage borrow registered Worldkit images. Editable Blender sources, deterministic consumer route export and hashed build metadata are retained. No former hollow-shell geometry or crown mesh is an input.",
+      "provenance": "Original authored solid growth graph with fused branch junctions, low buttresses and unequal ascending limbs. Worldkit's offline Blender builder carves Vesper's full-route clearance sweep from the solid wood and transfers metric bark UVs. Fresh native Sapling graphs form the fine branches and wind-attached leaf sprays. Worldkit’s build_old_growth.py finishes the upper crown and adds lower limbs and foliage. The Worldkit GLB contains separate bark, heartwood, twig and leaf meshes with no embedded images or materials. The primary exterior uses the separately registered Worldkit ancient-oak bark; fine branches, heartwood and foliage borrow registered Worldkit images. Editable Blender sources, deterministic consumer route export and hashed build metadata are retained. No former hollow-shell geometry or crown mesh is an input.",
       "rights": "Project-authored geometry and integration; Sapling Tree Gen is a GPL-3.0-or-later build tool and the adapted Coast Live Oak parameter recipe credits its GPL-3.0-only preset. Existing Worldkit image notices apply.",
       "runtimeDependencies": [
         "three",
@@ -1535,46 +1535,53 @@
         "worldkit-forest-art",
         "vesper-ancient-oak-bark"
       ],
-      "runtimeAssets": ["assets/levels/vesper-forest/ancient-oak-v1.glb"],
+      "runtimeAssets": [
+        "../../worldkit/modules/living-forest/assets/ancient-oak-v1.glb"
+      ],
       "provenanceRecords": [
-        "assets/levels/vesper-forest/ancient-oak-v1.json",
-        "assets/levels/vesper-forest/README.md",
+        "../../worldkit/modules/living-forest/art/ancient-oak/ancient-oak-v1.json",
         "../../worldkit/modules/living-forest/art/ancient-oak/README.md",
         "../../worldkit/modules/living-forest/art/sapling/README.md"
       ]
     },
     {
       "id": "vesper-ancient-oak-bark",
-      "source": "assets/levels/vesper-forest/bark-source/",
+      "source": "../../worldkit/modules/living-forest/art/ancient-oak/bark-source/",
       "creator": "Built-in imagegen and VECTOR//NOVA project contributors",
       "provenance": "Original generated ancient-oak albedo with broad elongated bark plates. The original PNG, exact generation prompt and SHA-256 source/output records are retained. A local encoder produces a 1024px JPEG and a 512px grayscale luminance-derived filtered bump map. The consumer applies both at 52-metre scale only to the giant's primary bark mesh; ordinary grove, fine-branch, heartwood and leaf art stay canonical Worldkit assets.",
       "rights": "Project-generated artwork and integration; no third-party source image",
-      "runtimeDependencies": ["three"],
+      "runtimeDependencies": [
+        "three",
+        "@worldkit/environment/living-forest/ancient-tree"
+      ],
       "runtimeAssets": [
-        "assets/levels/vesper-forest/ancient-oak-bark-v1.jpg",
-        "assets/levels/vesper-forest/ancient-oak-bark-height-v1.png"
+        "../../worldkit/modules/living-forest/assets/ancient-oak-bark-v1.jpg",
+        "../../worldkit/modules/living-forest/assets/ancient-oak-bark-height-v1.png"
       ],
       "provenanceRecords": [
-        "assets/levels/vesper-forest/bark-source/asset.json",
-        "assets/levels/vesper-forest/bark-source/prompt.txt",
-        "assets/levels/vesper-forest/README.md"
+        "../../worldkit/modules/living-forest/art/ancient-oak/bark-source/asset.json",
+        "../../worldkit/modules/living-forest/art/ancient-oak/bark-source/prompt.txt",
+        "../../worldkit/modules/living-forest/art/ancient-oak/README.md"
       ]
     },
     {
       "id": "vesper-forest-sky",
-      "source": "public/assets/levels/vesper-forest/vesper-night-sky-v1.png",
+      "source": "../../worldkit/modules/living-forest/assets/vesper-night-sky-v1.png",
       "creator": "Built-in imagegen and VECTOR//NOVA project contributors",
       "provenance": "Original Vesper blue-hour cloud and distant forest panorama restored byte-for-byte from the first sky pass. Vesper Forest and its Track Workshop biome share the same sky and reflection radiance.",
       "rights": "Project-generated artwork and integration; no third-party source image",
-      "runtimeDependencies": ["three"],
-      "provenanceRecord": "assets/levels/vesper-forest/sky-provenance.json",
-      "runtimeAsset": "public/assets/levels/vesper-forest/vesper-night-sky-v1.png"
+      "runtimeDependencies": [
+        "three",
+        "@worldkit/environment/living-forest/ancient-tree"
+      ],
+      "provenanceRecord": "../../worldkit/modules/living-forest/assets/sky-provenance.json",
+      "runtimeAsset": "../../worldkit/modules/living-forest/assets/vesper-night-sky-v1.png"
     },
     {
       "id": "vesper-forest",
       "source": "src/levels/vesper-forest/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Vesper Forest owns its 5.3 km route, uniform 28 m opaque resin road, two jumps, rails and motion rules. Living Forest roots connect the underside to soil or hollow walls; retained root and near/far tree triangles respect the complete driving and camera corridor. The level owns old-growth forest composition, river-cut terrain, rooted foundations, dusk lighting and Worldkit river placement. Project-authored sap presentation borrows opaque hull geometry for localized dark amber wet film with faint warmth, stretching resin drips and a road-following collecting pool. Collision extracts driving surfaces and rails without decorative environment geometry.",
+      "provenance": "Vesper Forest owns its 5.3 km route, uniform 28 m opaque resin road, two jumps, rails and motion rules. Living Forest roots connect the underside to soil or hollow walls; retained root and near/far tree triangles respect the complete driving and camera corridor. The level owns old-growth forest composition, river-cut terrain, rooted foundations, dusk lighting and Worldkit river placement. Worldkit sap materials coat the player and nearby rival shells. Vesper owns strand attachment, shedding, contact placement, canopy masks and the road-following pool. Collision extracts driving surfaces and rails without decorative environment geometry.",
       "rights": "Project-authored integration and procedural geometry; Worldkit art and derived water code retain their separately registered rights.",
       "runtimeDependencies": [
         "three",

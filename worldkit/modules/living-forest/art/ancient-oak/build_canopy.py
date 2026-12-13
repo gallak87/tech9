@@ -4,8 +4,8 @@ Run only after reviewing the bare wood form. In Blender 5.2+ with Sapling 1.0.0:
   blender -b --factory-startup --python build_canopy.py -- \
     --blend consumer/ancient-oak-v1.blend --shape shape.json --canopy canopy.json
 
-The shape is reusable Worldkit source; the blend/GLB and its carved passage are
-consumer-owned. No legacy hollow generator or old crown geometry is loaded.
+Worldkit retains the source and baked tree. Consumers supply passage
+clearance for the initial solid-wood stage.
 """
 
 import argparse

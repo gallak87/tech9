@@ -126,8 +126,12 @@
     "modules/living-forest/art/ancient-oak/README.md",
     "modules/living-forest/art/ancient-oak/build_ancient_oak.py",
     "modules/living-forest/art/ancient-oak/build_canopy.py",
+    "modules/living-forest/art/ancient-oak/build_old_growth.py",
     "modules/living-forest/art/ancient-oak/shape.json",
     "modules/living-forest/art/ancient-oak/canopy.json",
+    "modules/living-forest/art/ancient-oak/ancient-oak-v1.json",
+    "modules/living-forest/art/ancient-oak/bark-source/asset.json",
+    "modules/living-forest/art/ancient-oak/bark-source/prompt.txt",
     "modules/industrial/src",
     "modules/industrial/README.md",
     "modules/industrial/assets"

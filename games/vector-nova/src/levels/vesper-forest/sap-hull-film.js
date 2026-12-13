@@ -4,7 +4,11 @@ import {
   projectCanopy,
   hullCoverage,
 } from '../../effects/hull-coverage.js';
-import { replaceShader } from '../../renderer/shader-patch.js';
+import { createSapCoatingMaterial } from '@worldkit/environment/living-forest';
+import {
+  appendShaderPatch,
+  replaceShader,
+} from '../../renderer/shader-patch.js';
 
 /** Borrow the current opaque hull skin; only the lower, patchy wet coat is drawn. */
 export function createSapHullFilm() {
@@ -14,71 +18,36 @@ export function createSapHullFilm() {
   group.userData.aoExclude = group.userData.reflectionExclude = true;
   const inverse = new T.Matrix4();
   const uniforms = {
-    sapHullInverse: { value: inverse },
-    canopyScale: { value: null },
-    sapLower: { value: -0.12 },
-    sapHeight: { value: 1.92 },
-    sapFilmTime: { value: 0 },
+    inverse: { value: inverse },
+    lower: { value: -0.12 },
+    height: { value: 1.92 },
+    time: { value: 0 },
   };
-  const material = new T.MeshPhysicalMaterial({
-    name: 'Vesper sap / dark amber wet hull film',
-    color: 0x7c2d08,
-    emissive: 0x803006,
-    emissiveIntensity: 0.18,
-    roughness: 0.26,
-    metalness: 0,
-    clearcoat: 0.28,
-    clearcoatRoughness: 0.24,
-    transparent: true,
-    opacity: 0.88,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -1,
-    polygonOffsetUnits: -1,
-  });
-  // The hull can change coordinate frames between update and draw.
+  const canopy = { value: null };
+  const material = createSapCoatingMaterial(uniforms);
+  // The cockpit briefly borrows the mounted airframe and switches to pilot
+  // coordinates at draw time. Keep the resin outside the sealed pilot cell.
   material.onBeforeRender = (_renderer, _scene, camera) => {
-    uniforms.canopyScale.value = canopyScale(camera);
-    uniforms.sapHullInverse.value =
-      camera.userData.pilot?.worldToHull ?? inverse;
+    canopy.value = canopyScale(camera);
+    uniforms.inverse.value = camera.userData.pilot?.worldToHull ?? inverse;
   };
-  material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, uniforms);
+  appendShaderPatch(material, '/vesper-canopy', (shader) => {
+    shader.uniforms.canopyScale = canopy;
     shader.vertexShader =
-      `${projectCanopy}\nuniform mat4 sapHullInverse; varying vec3 sapHullLocal;\n` +
+      projectCanopy +
       replaceShader(
         shader.vertexShader,
         '#include <begin_vertex>',
-        `
-        #include <begin_vertex>
-        projectCanopy();
-        sapHullLocal=(sapHullInverse*modelMatrix*vec4(position,1.)).xyz;
-        transformed+=normal*.025;`,
+        '#include <begin_vertex>\n projectCanopy();',
       );
     shader.fragmentShader =
-      `${hullCoverage}\nuniform float sapLower,sapHeight,sapFilmTime;
-      varying vec3 sapHullLocal;
-      float sapHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-      float sapNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(sapHash(i),sapHash(i+vec2(1.,0.)),f.x),mix(sapHash(i+vec2(0.,1.)),sapHash(i+vec2(1.)),f.x),f.y);}\n` +
+      hullCoverage +
       replaceShader(
         shader.fragmentShader,
         '#include <color_fragment>',
-        `
-        #include <color_fragment>
-        float height=(sapHullLocal.y-sapLower)/max(sapHeight,.1);
-        float wetPatch=sapNoise(sapHullLocal.xz*vec2(1.3,.85));
-        float rivulet=pow(.5+.5*sin(sapHullLocal.x*16.+sin(sapHullLocal.z*2.7)*2.3),10.);
-        float hem=.24+wetPatch*.21+rivulet*.12;
-        float coverage=1.-smoothstep(hem,hem+.12,height);
-        coverage*=smoothstep(.18,.42,wetPatch+rivulet*.25);
-        diffuseColor.a*=coverage*hullCoverage();
-        if(diffuseColor.a<.025)discard;
-        diffuseColor.rgb*=.65+wetPatch*.45;
-        diffuseColor.rgb+=vec3(.025,.006,.001)*rivulet;
-      `,
+        '#include <color_fragment>\n diffuseColor.a*=hullCoverage();',
       );
-  };
-  material.customProgramCacheKey = () => 'vesper-dark-lower-hull-sap-v1';
+  });
   let root,
     modelKey,
     disposed = false;
@@ -112,7 +81,19 @@ export function createSapHullFilm() {
       const surfaces = Array.isArray(source.material)
         ? source.material
         : [source.material];
-      if (surfaces.every((surface) => surface.transparent)) return;
+      // The AI chassis and ceramic skin are the two full-body batches. Keep
+      // their trim and engines dry, and avoid nine extra draws per rival.
+      if (
+        surfaces.every(
+          (surface) =>
+            surface.transparent ||
+            /_(glass|power|standby|ion|induction)$/i.test(surface.name) ||
+            (ship.userData.rivalId &&
+              surface.name &&
+              !/_(ceramic|carbon)$/i.test(surface.name)),
+        )
+      )
+        return;
       const mesh = new T.Mesh(source.geometry, material);
       mesh.name = 'Vesper sap / wet lower ' + source.name;
       mesh.matrixAutoUpdate = false;
@@ -131,9 +112,9 @@ export function createSapHullFilm() {
       if (!group.visible) return;
       ship.updateWorldMatrix(true, true);
       inverse.copy(ship.matrixWorld).invert();
-      uniforms.sapLower.value = bounds.min[1];
-      uniforms.sapHeight.value = Math.max(0.1, bounds.max[1] - bounds.min[1]);
-      uniforms.sapFilmTime.value = time;
+      uniforms.lower.value = bounds.min[1];
+      uniforms.height.value = Math.max(0.1, bounds.max[1] - bounds.min[1]);
+      uniforms.time.value = time;
       for (const { source, mesh } of parts) {
         mesh.visible = visible(source);
         mesh.matrix.multiplyMatrices(inverse, source.matrixWorld);

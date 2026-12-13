@@ -24,7 +24,7 @@ export default function createLevel({ shape = false } = {}) {
     renderer: {
       world: shape ? 'vesper-forest-shape' : 'vesper-forest',
       background: shape ? '#19242e' : '#081722',
-      fog: shape ? null : { color: '#587b7b', density: 0.0006 },
+      fog: shape ? null : { color: '#395f71', density: 0.00132 },
       bloomStrength: 0.12,
       bloomThreshold: 1.1,
       fillHeight: 70,

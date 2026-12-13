@@ -3,18 +3,22 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import * as T from 'three';
-import { loadAncientTree } from '@worldkit/environment/living-forest/ancient-tree';
+import {
+  ancientOakURL,
+  loadAncientTree,
+} from '@worldkit/environment/living-forest/ancient-tree';
 import { allowWorldkitAssetReads } from './asset-test-utils.js';
 
 test('the retained ancient oak export matches its build inputs and preserves attached foliage fields', async (t) => {
   allowWorldkitAssetReads(t);
-  const url = new URL(
-    '../../../../assets/levels/vesper-forest/ancient-oak-v1.glb',
+  const url = new URL(ancientOakURL);
+  const recipe = new URL(
+    '../../../../../../worldkit/modules/living-forest/art/ancient-oak/',
     import.meta.url,
   );
   const bytes = await readFile(url);
   const manifest = JSON.parse(
-    await readFile(new URL('./ancient-oak-v1.json', url), 'utf8'),
+    await readFile(new URL('./ancient-oak-v1.json', recipe), 'utf8'),
   );
   assert.equal(bytes.length, manifest.glbBytes);
   assert.equal(
@@ -24,13 +28,9 @@ test('the retained ancient oak export matches its build inputs and preserves att
   for (const [file, key] of [
     ['shape.json', 'shapeSHA256'],
     ['canopy.json', 'canopyRecipeSHA256'],
+    ['build_old_growth.py', 'oldGrowthSHA256'],
   ]) {
-    const input = await readFile(
-      new URL(
-        `../../../../../../worldkit/modules/living-forest/art/ancient-oak/${file}`,
-        import.meta.url,
-      ),
-    );
+    const input = await readFile(new URL(file, recipe));
     assert.equal(
       createHash('sha256').update(input).digest('hex'),
       manifest[key],
@@ -61,6 +61,14 @@ test('the retained ancient oak export matches its build inputs and preserves att
       'the complete landmark stays inside its geometry budget',
     );
     assert.equal(tree.metrics.triangles, manifest.triangles.final);
+    const crown =
+      tree.group.getObjectByName('AncientOak_Leaves').geometry.boundingBox;
+    assert.ok(crown.max.y > 800, 'leaders rise well above the hollow');
+    assert.ok(
+      crown.max.x - crown.min.x > 950,
+      'the outer crown spans the lateral branches',
+    );
+    assert.ok(crown.min.y < 140, 'lower growth stays on the entrance bark');
     const leaves =
       tree.group.getObjectByName('AncientOak_Leaves').geometry.attributes;
     const groups = new Map();

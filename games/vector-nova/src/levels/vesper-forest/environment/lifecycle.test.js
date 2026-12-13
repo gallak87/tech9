@@ -208,7 +208,7 @@ test('the complete environment respects inherited reduced motion and owns shared
     assert.ok(water.material.uniforms.time.value > time);
     const motionTime = environment.group.userData.metrics.motion.time;
     assert.equal(water.material.uniforms.riverTime.value, motionTime);
-    assert.equal(environment.group.userData.metrics.motion.windMeshes, 10);
+    assert.equal(environment.group.userData.metrics.motion.windMeshes, 11);
     for (const mode of ['paused', 'fly', 'inspection']) {
       environment.update({
         mode,

@@ -1,4 +1,5 @@
 import { auroraSkyURL } from '@worldkit/environment/ice';
+import { forestSkyURL } from '@worldkit/environment/living-forest/ancient-tree';
 import { ashSkyURL } from '@worldkit/environment/volcanic';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -18,7 +19,11 @@ const fakeTexture = () => {
 };
 test('all17 backdrops use existing registered assets, follow arbitrary cameras and dispose owned resources once', async () => {
   const verified = new Set();
-  const packageSkies = { glasswake: auroraSkyURL, cindercoil: ashSkyURL };
+  const packageSkies = {
+    glasswake: auroraSkyURL,
+    cindercoil: ashSkyURL,
+    'vesper-forest': forestSkyURL,
+  };
   for (const biome of EDITOR_BIOMES) {
     const loaded = [];
     const part = await createEditorBackdrop(

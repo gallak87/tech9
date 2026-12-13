@@ -89,7 +89,7 @@ function readGeometry(mesh, geometries) {
 }
 
 /**
- * Load an independently sculpted solid tree from a consumer-owned GLB URL.
+ * Load an independently sculpted solid tree from a supplied GLB URL.
  * Worldkit owns cloned geometry; caller materials, maps and placement are borrowed.
  * The source has distinct bark/heartwood skins and optional grown twigs/leaves.
  */

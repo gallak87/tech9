@@ -25,6 +25,12 @@ import {
   ceramicURLs,
 } from '../src/volcanic.js';
 import { saplingForestURL } from '../src/living-forest-sapling.js';
+import {
+  ancientOakURL,
+  ancientOakBarkURL,
+  ancientOakHeightURL,
+  forestSkyURL,
+} from '../src/living-forest-ancient-tree.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const scratch = await mkdtemp(path.join(tmpdir(), 'worldkit-package-'));
@@ -57,6 +63,10 @@ try {
   for (const entry of Object.values(manifest.exports))
     assert.ok(paths.has(entry.slice(2)), entry);
   const biomeAssets = [
+    ancientOakURL,
+    ancientOakBarkURL,
+    ancientOakHeightURL,
+    forestSkyURL,
     iceKitURL,
     glacierSurfaceURL,
     auroraSkyURL,
@@ -101,8 +111,13 @@ try {
     'modules/living-forest/art/ancient-oak/README.md',
     'modules/living-forest/art/ancient-oak/build_ancient_oak.py',
     'modules/living-forest/art/ancient-oak/build_canopy.py',
+    'modules/living-forest/art/ancient-oak/build_old_growth.py',
     'modules/living-forest/art/ancient-oak/shape.json',
     'modules/living-forest/art/ancient-oak/canopy.json',
+    'modules/living-forest/assets/sky-provenance.json',
+    'modules/living-forest/art/ancient-oak/ancient-oak-v1.json',
+    'modules/living-forest/art/ancient-oak/bark-source/asset.json',
+    'modules/living-forest/art/ancient-oak/bark-source/prompt.txt',
   ])
     assert.ok(paths.has(notice), notice);
   assert.ok(
@@ -145,7 +160,8 @@ try {
     import * as weather from '@worldkit/environment/weather';
     import * as ice from '@worldkit/environment/ice';
     import * as volcanic from '@worldkit/environment/volcanic';
-    window.worldkitConsumer = { worldkit, forest, landscape, ocean, water, weather, ice, volcanic };
+    import * as ancientTree from '@worldkit/environment/living-forest/ancient-tree';
+    window.worldkitConsumer = { ancientTree, worldkit, forest, landscape, ocean, water, weather, ice, volcanic };
   `,
   );
   const result = await build({
@@ -226,8 +242,7 @@ try {
     path.join(consumer, 'main.js'),
     `
     import {livingForestBarkURL, livingForestLeafURL, createLivingForestKit, createLivingHollow} from '@worldkit/environment/living-forest';
-    import {loadAncientTree} from '@worldkit/environment/living-forest/ancient-tree';
-    window.livingForestConsumer = {livingForestBarkURL, livingForestLeafURL, createLivingForestKit, createLivingHollow, loadAncientTree};
+    window.livingForestConsumer = {livingForestBarkURL, livingForestLeafURL, createLivingForestKit, createLivingHollow};
   `,
   );
   const living = await build({
@@ -247,7 +262,7 @@ try {
   assert.equal(
     livingArt.length,
     2,
-    'Living Forest must not emit legacy forest assets',
+    'The base Living Forest entry emits only shared bark and foliage',
   );
   assert.ok(
     livingArt.some((item) =>

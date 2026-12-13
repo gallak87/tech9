@@ -10,6 +10,12 @@ import {
   iceKitURL,
 } from '@worldkit/environment/ice';
 import {
+  ancientOakURL,
+  ancientOakBarkURL,
+  ancientOakHeightURL,
+  forestSkyURL,
+} from '@worldkit/environment/living-forest/ancient-tree';
+import {
   calderaKitURL,
   basaltURL,
   ashSkyURL,
@@ -118,9 +124,13 @@ test('the full policy includes all nine sequential mode courses and their runtim
     false,
   );
 });
-test('Worldkit ice and volcanic assets are emitted once in full and absent in demo regardless of filename', async () => {
+test('Worldkit ancient forest, ice and volcanic assets are emitted once in full and absent in demo regardless of filename', async () => {
   const files = await Promise.all(
     [
+      ancientOakURL,
+      ancientOakBarkURL,
+      ancientOakHeightURL,
+      forestSkyURL,
       iceKitURL,
       glacierSurfaceURL,
       auroraSkyURL,
@@ -431,6 +441,9 @@ test('full desktop staging preserves registered Worldkit provenance byte-for-byt
     );
     const registered = [
       'worldkit-forest-art',
+      'vesper-ancient-oak',
+      'vesper-ancient-oak-bark',
+      'vesper-forest-sky',
       'cindercoil-caldera',
       'cindercoil-fired-ceramic',
     ];

@@ -19,7 +19,7 @@ The output stem produces `.blend`, `.glb` and `.json` files. The editable blend
 retains the individual growth meshes, original UV donors and watertight cutter
 in a hidden source collection. The GLB contains `AncientOak_Bark` and, when a
 passage intersects the tree, `AncientOak_Heartwood`. It has no material or image
-payload. Consumers supply materials and own derived route-carved assets.
+payload. Consumers supply materials and place the exported tree.
 
 The passage accepts `route.samples` records containing `point`, `right`, `up`
 and optionally `cutterPoint`. `clearance.cutterRadius` and
@@ -80,17 +80,26 @@ The canopy stage replaces only its owned hidden fine-growth collection and
 runtime `AncientOak_Twigs`/`AncientOak_Leaves` objects. It preserves the carved
 bark and heartwood meshes. The compressed editable blend retains every new live
 Sapling source, width adjustment and generated branch mesh. Its GLB exports the
-four named runtime parts without embedded materials or images. The consumer
+four named runtime parts without embedded materials or images. The bake
 manifest records the canopy recipe hash, cluster seeds/attachments, actual root
 radii, spray count, triangle counts and final GLB hash.
 
 ## Source ownership and credits
 
-Worldkit owns this reusable shape, build code and canopy recipe. Consumers own
-their route-clearance input and derived carved `.blend`/`.glb`/`.json` outputs.
-No old hollow-shell mesh, profile or Sapling crown module is used in this tree.
-The bark and cutout images remain the canonical Living Forest assets with their
-[existing provenance](../../assets/provenance.json).
+Worldkit retains the editable `ancient-oak-v1.blend` and
+[bake manifest](ancient-oak-v1.json) beside this recipe. The runtime GLB is
+`../../assets/ancient-oak-v1.glb`. Consumers own route-clearance input and
+verify the final passage. Fine wood and leaves share the Living Forest
+[image provenance](../../assets/provenance.json).
+
+The outer bark uses the [generated 1024px colour map and derived 512px
+height map](bark-source/asset.json) with a 52-metre repeat. The height
+approximates relief by filtering wrapped source luminance. The
+[generation prompt](bark-source/prompt.txt) accompanies the original PNG
+in `bark-source/`. To re-encode the maps from the Worldkit checkout, run
+`node modules/living-forest/art/ancient-oak/bark-source/prepare.mjs` with
+Node 22 and local Chrome. The [sky panorama](../../assets/sky-provenance.json)
+retains its own prompt, dimensions and original checksum.
 
 Sapling Tree Gen 1.0.0 is a free GPL-3.0-or-later build tool. The canopy starts
 from the adapted **Coast Live Oak** settings credited to Brad Chamberlain
@@ -99,3 +108,25 @@ settings in `canopy.json`. The parameter recipe retains that source credit;
 the tool is required for rebuilding, not for the runtime game. Full upstream
 credits and the verified installation archive are in the
 [Sapling source guide](../sapling/README.md).
+
+## Old growth finish
+
+After the Sapling bake, run the last stage on the editable oak. It can also
+rebuild the checked-in source directly from its hidden control meshes in
+Blender 5.2, without the extension. Run in a scratch directory when iterating.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P build_old_growth.py -- /path/ancient-oak-v1.blend
+```
+
+The script extends the leaders above the passage, flares the west side of
+the trunk, builds a second tier of limbs, and anchors smaller fans on the
+outer bark. The fine sprays keep their original branch attachment points in
+the new frame. Their displacement gradients scale inversely with fan size.
+The placement of the carved faces is fixed. Check the complete shell and
+moving leaves against the consuming course after any edits.
+
+Install the resulting blend and JSON here and the GLB in `../../assets/`.
+The leaf image link in the finished blend is relative to this directory.
+The manifest records the script hash, both spray counts, mesh counts and
+export hash. To rebuild the earlier stages, start from a fresh bare bake.

@@ -1,4 +1,7 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
+import {
+  createResinMaterials,
+  createResinClampGeometry,
+} from '@worldkit/environment/living-forest';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sweepGeometry, boxProfile } from '../../../track/geometry.js';
@@ -32,6 +35,7 @@ function deckPatch(surface, x0, x1, s0, s1, offset, shape) {
   const positions = [],
     normals = [],
     uvs = [],
+    coords = [],
     indices = [];
   const cuts = [
     (v) => v.x - x0,
@@ -105,12 +109,14 @@ function deckPatch(surface, x0, x1, s0, s1, offset, shape) {
         indices.push(positions.length / 3);
         positions.push(...point.toArray());
         uvs.push((vertex.x + 14) / 28, vertex.s / 16);
+        coords.push(vertex.s, vertex.x);
       }
     }
   }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+  geometry.setAttribute('roadCoord', new T.Float32BufferAttribute(coords, 2));
   geometry.setIndex(indices);
   geometry.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
   geometry.computeBoundingSphere();
@@ -120,195 +126,10 @@ function deckPatch(surface, x0, x1, s0, s1, offset, shape) {
 export function createVesperRoad({ track, shape = false }) {
   const group = new T.Group();
   group.name = shape ? 'Vesper route study' : 'Cast amber transport ribbon';
-  // Opaque amber keeps the sheen and internal parallax without an additional
-  // scene transmission pass, which was costly for little visible benefit.
-  const lightScale = shape ? 1 : 1.1;
-  const amber = new T.MeshPhysicalMaterial({
-    color: shape ? 0x88959c : 0xcb781e,
-    roughness: 0.3,
-    metalness: 0.02,
-    clearcoat: 0.22,
-    clearcoatRoughness: 0.33,
-    specularIntensity: 0.26,
-    specularColor: 0xffd8a0,
-    emissive: shape ? 0 : 0x512503,
-    emissiveIntensity: 0.13 * lightScale,
-  });
-  const milk = new T.MeshPhysicalMaterial({
-    name: 'Clouded honey resin',
-    color: shape ? 0xc1c9cc : 0xad8048,
-    roughness: 0.42,
-    metalness: 0.02,
-    clearcoat: shape ? 0 : 0.14,
-    clearcoatRoughness: 0.4,
-    specularIntensity: 0.2,
-    specularColor: 0xf4d6aa,
-  });
-  const smoked = new T.MeshStandardMaterial({
-    color: shape ? 0x7b8b90 : 0x673715,
-    roughness: 0.72,
-    metalness: 0.02,
-  });
-  const polished = new T.MeshPhysicalMaterial({
-    color: shape ? 0x9faab0 : 0xda8a27,
-    roughness: 0.18,
-    metalness: 0.02,
-    clearcoat: 0.3,
-    clearcoatRoughness: 0.32,
-    specularIntensity: 0.28,
-    specularColor: 0xffd8a0,
-    emissive: shape ? 0 : 0x592503,
-    emissiveIntensity: 0.12 * lightScale,
-  });
-  const core = new T.MeshPhysicalMaterial({
-    color: shape ? 0x8d969b : 0xd57a1d,
-    roughness: 0.3,
-    metalness: 0.02,
-    clearcoat: 0.2,
-    clearcoatRoughness: 0.3,
-    specularIntensity: 0.27,
-    specularColor: 0xffd39a,
-    emissive: shape ? 0 : 0x9d4103,
-    emissiveIntensity: shape ? 0 : 0.22 * lightScale,
-  });
-  const vein = new T.MeshStandardMaterial({
-    color: 0xffc46e,
-    emissive: 0xf2a327,
-    emissiveIntensity: shape ? 0 : 1.6 * lightScale,
-    roughness: 0.45,
-  });
-  const sap = new T.MeshPhysicalMaterial({
-    color: 0x6b2c0c,
-    emissive: 0x542006,
-    emissiveIntensity: 0.1 * lightScale,
-    roughness: 0.26,
-    clearcoat: 0.48,
-    clearcoatRoughness: 0.3,
-    specularIntensity: 0.28,
-  });
-  const sapEdge =
-    !shape &&
-    new T.MeshStandardMaterial({
-      name: 'Pale gold sap margins / dry resin guidance',
-      color: 0xffe5a0,
-      emissive: 0xe8a329,
-      emissiveIntensity: 0.45,
-      roughness: 0.45,
-    });
-  const sapClock = { value: 0 };
-  const resinLayers = { value: 6 };
-  for (const material of shape
-    ? []
-    : [amber, polished, core, milk, smoked, sap]) {
-    const flowing = material === sap;
-    material.onBeforeCompile = (shader) => {
-      shader.uniforms.vesperSapTime = sapClock;
-      shader.uniforms.vesperResinLayers = resinLayers;
-      shader.vertexShader =
-        `varying vec2 vVesperUv;
-        attribute vec3 vesperResinCoord, vesperResinRight, vesperResinUp, vesperResinTangent;
-        attribute float vesperResinActive;
-        varying vec3 vVesperResinCoord, vVesperResinView, vVesperResinNormal;
-        varying float vVesperResinActive;
-        ` +
-        replaceShader(
-          shader.vertexShader,
-          '#include <begin_vertex>',
-          `#include <begin_vertex>
-            vVesperUv=uv;
-            vVesperResinActive=vesperResinActive;
-            vVesperResinCoord=vesperResinCoord;
-            vec3 resinEye=cameraPosition-(modelMatrix*vec4(transformed,1.)).xyz;
-            vec3 resinNormal=normalize(mat3(modelMatrix)*normal);
-            vVesperResinView=vec3(dot(resinEye,vesperResinRight),dot(resinEye,vesperResinUp),dot(resinEye,vesperResinTangent));
-            vVesperResinNormal=vec3(dot(resinNormal,vesperResinRight),dot(resinNormal,vesperResinUp),dot(resinNormal,vesperResinTangent));`,
-        );
-      shader.fragmentShader =
-        `varying vec2 vVesperUv;
-        uniform float vesperSapTime, vesperResinLayers;
-        varying vec3 vVesperResinCoord, vVesperResinView, vVesperResinNormal;
-        varying float vVesperResinActive;
-        // Resin reflects the moon without an HDR lobe bleaching the driving lane.
-        vec3 resinReflectionShoulder(vec3 radiance, float limit) {
-          return radiance/(1.+max(max(radiance.r,radiance.g),radiance.b)/limit);
-        }
-        float resinHash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
-        float resinNoise(vec2 p) {
-          vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-          return mix(mix(resinHash(i),resinHash(i+vec2(1,0)),f.x),mix(resinHash(i+vec2(0,1)),resinHash(i+vec2(1,1)),f.x),f.y);
-        }
-        ` +
-        replaceShader(
-          replaceShader(
-            replaceShader(
-              replaceShader(
-                replaceShader(
-                  shader.fragmentShader,
-                  '#include <color_fragment>',
-                  `#include <color_fragment>
-        float longitudinal = vVesperUv.y * 16.0;
-        vec2 resinP = vec2(vVesperUv.x * 28.0, longitudinal);
-        vec2 warp = vec2(resinNoise(resinP * .09),resinNoise(resinP * .08 + 19.0));
-        float cloud = resinNoise(resinP * .18 + warp * 3.0);
-        float deep = resinNoise(resinP * .37 + warp * 4.0 + 8.0);
-        float filament = 1.0-smoothstep(.012,.06,abs(deep-.49));
-        diffuseColor.rgb *= .83 + .26 * cloud;
-        diffuseColor.rgb += vec3(.035,.014,.002)*filament*(.3+.7*cloud);
-        vec3 vesperInterior=vec3(0.);
-        if(${flowing ? 'false' : 'vVesperResinActive>.5'}) {
-          // Six refracted interior layers give inclusions real view parallax.
-          // The shared probe supplies reflections; these local inclusions
-          // sample no background scene and add no further render pass.
-          vec3 entryNormal=normalize(vVesperResinNormal);
-          vec3 interiorRay=refract(-normalize(vVesperResinView),entryNormal,.68);
-          for(int layer=0;layer<6;layer++) {
-            if(float(layer)>=vesperResinLayers) break;
-            float depth=(float(layer)+.5)*3.8/vesperResinLayers;
-            vec3 p=vVesperResinCoord+interiorRay*depth;
-            float curl=sin(p.x*.78+sin(p.z*.17+p.y*1.3)*2.1)+.42*sin(p.z*.43-p.y*1.7);
-            float strand=1.-smoothstep(.025,.085+fwidth(curl)*.8,abs(curl));
-            vec3 cells=p*vec3(.5,.65,.5);
-            vec3 cell=floor(cells);
-            float seed=resinHash(cell.xz+cell.y*13.7);
-            vec3 bead=fract(cells)-vec3(.3+seed*.35,.4,.4);
-            float bubble=(1.-smoothstep(.045,.085,abs(length(bead)-.12)))*step(.83,seed);
-            float soft=.5+.5*sin(p.z*.24+sin(p.x*.35)+p.y*1.7);
-            vec3 attenuation=exp(-vec3(.12,.42,.9)*depth*.6);
-            float edgeLight=.22+.78*exp(-abs(abs(p.x)-14.)*.2);
-            vesperInterior+=vec3(1.,.43,.045)*attenuation*edgeLight*(strand*.35+bubble*.72+soft*.035)/vesperResinLayers;
-          }
-          diffuseColor.rgb*=.72+.25*cloud;
-          diffuseColor.rgb+=vesperInterior*.9;
-        }
-        ${
-          flowing
-            ? `
-          float flow = pow(.5+.5*sin(longitudinal*.7-vesperSapTime*.65+sin(resinP.x*1.8+cloud*4.)),7.);
-          float bubbles = smoothstep(.76,.91,resinNoise(resinP*.9+vec2(0.,vesperSapTime*.12)));
-          diffuseColor.rgb = mix(diffuseColor.rgb*.62,vec3(.48,.17,.025),flow*.75+bubbles*.22);
-          diffuseColor.rgb += vec3(.075,.025,.003)*bubbles;
-        `
-            : ''
-        }
-      `,
-                ),
-                'vec3 totalSpecular = reflectedLight.directSpecular + reflectedLight.indirectSpecular;',
-                'vec3 totalSpecular = resinReflectionShoulder(reflectedLight.directSpecular + reflectedLight.indirectSpecular, .24);',
-              ),
-              '( clearcoatSpecularDirect + clearcoatSpecularIndirect ) * material.clearcoat',
-              'resinReflectionShoulder((clearcoatSpecularDirect + clearcoatSpecularIndirect) * material.clearcoat, .12)',
-            ),
-            '#include <roughnessmap_fragment>',
-            '#include <roughnessmap_fragment>\n roughnessFactor*=.78+.4*cloud;',
-          ),
-          '#include <emissivemap_fragment>',
-          '#include <emissivemap_fragment>\n totalEmissiveRadiance+=vesperInterior*.22;',
-        );
-    };
-    material.customProgramCacheKey = () =>
-      flowing ? 'vesper-flow-v9-resin-orange' : 'vesper-lamina-v7';
-  }
   const halfWidth = track.width / 2;
+  const jointSpacing = 20;
+  const materials = createResinMaterials({ shape, halfWidth, jointSpacing });
+  const { amber, milk, smoked, core, sap, sapEdge, guide } = materials;
   const slices = [
     0,
     track.length,
@@ -369,7 +190,7 @@ export function createVesperRoad({ track, shape = false }) {
         ],
         { start, end, step: 4 },
       ),
-      shape ? smoked : core,
+      core,
     );
     // This open lower profile runs left to right, opposite the outer shell.
     // Flip winding without changing its vertices or banked quad diagonals.
@@ -386,6 +207,7 @@ export function createVesperRoad({ track, shape = false }) {
       kind: 'structure',
       routeCoordinates,
     });
+    thickness.receiveShadow = true;
     group.add(thickness);
     for (const sign of [-1, 1]) {
       const curb = new T.Mesh(
@@ -398,7 +220,7 @@ export function createVesperRoad({ track, shape = false }) {
             step: 4,
           },
         ),
-        shape ? milk : core,
+        materials.curb,
       );
       curb.name = 'Continuous cast resin curb';
       declareCollisionSolid(curb, {
@@ -407,43 +229,8 @@ export function createVesperRoad({ track, shape = false }) {
         roadBoundary: true,
         routeCoordinates,
       });
+      curb.receiveShadow = true;
       group.add(curb);
-      group.add(
-        new T.Mesh(
-          sweepGeometry(
-            track,
-            boxProfile(sign * (halfWidth - 0.52), 0.07, 0.23, 0.1),
-            {
-              start,
-              end,
-              step: 4,
-            },
-          ),
-          vein,
-        ),
-      );
-      group.add(
-        new T.Mesh(
-          sweepGeometry(
-            track,
-            [
-              [sign * 8, -2.3],
-              [sign * 10, -3.5],
-            ],
-            { start, end, step: 5 },
-          ),
-          amber,
-        ),
-      );
-    }
-    for (const x of [-5, 5]) {
-      if (x + 1.9 > right) continue;
-      const lane = new T.Mesh(
-        deckPatch(surface, x - 1.8, x + 1.8, start, end, 0.025),
-        polished,
-      );
-      lane.receiveShadow = true;
-      group.add(lane);
     }
   }
   // Visible films are clipped to the exact same physical zone and road mesh.
@@ -491,45 +278,35 @@ export function createVesperRoad({ track, shape = false }) {
       o.userData.sapFilm = true;
     }
   });
-  const seals = [],
-    inlays = [];
-  const box = new T.BoxGeometry(1, 1, 1);
-  for (let s = 10; s < track.length; s += 20) {
-    if (track.isGap(s, 0)) continue;
-    const f = track.sample(s);
-    const m = new T.Matrix4().compose(
-      framePoint(f, 0, 0.06),
-      f.quaternion,
-      new T.Vector3(track.width, 0.1, 0.3),
-    );
-    seals.push(box.clone().applyMatrix4(m));
-    if (!shape)
+  if (!shape) {
+    // A socket straddles each joint, except where its ends would overhang a
+    // launch or receiving lip. Socket geometry faces out along local +X.
+    const mounts = [];
+    const turn = new T.Matrix4().makeRotationY(Math.PI);
+    for (let s = jointSpacing / 2; s < track.length; s += jointSpacing) {
+      if (track.isGap(s - 3) || track.isGap(s + 3)) continue;
+      const frame = track.sample(s);
       for (const side of [-1, 1]) {
-        // Warm windows below the low curb expose the resin edge depth.
-        inlays.push(
-          box
-            .clone()
-            .applyMatrix4(
-              new T.Matrix4().compose(
-                framePoint(f, side * (halfWidth + 1.6), -1.4),
-                f.quaternion,
-                new T.Vector3(0.45, 0.5, 3.4),
-              ),
-            ),
+        const matrix = new T.Matrix4().makeRotationFromQuaternion(
+          frame.quaternion,
         );
+        if (side < 0) matrix.multiply(turn);
+        matrix.setPosition(framePoint(frame, side * halfWidth, 0));
+        mounts.push(matrix);
       }
+    }
+    const sockets = new T.InstancedMesh(
+      createResinClampGeometry(),
+      materials.clamp,
+      mounts.length,
+    );
+    sockets.name = 'Bronze rail saddles';
+    sockets.receiveShadow = true;
+    mounts.forEach((matrix, i) => sockets.setMatrixAt(i, matrix));
+    sockets.computeBoundingSphere();
+    group.add(declareCollisionSolid(sockets, false));
   }
-  box.dispose();
-  mergeParts(group, seals, milk, 'Translucent reinforcement joints');
-  mergeParts(group, inlays, vein, 'Amber resin edge windows');
-  // Full-width chevrons identify the whole launch apron. The usable road
-  // stays the same 28 m through the ramp and receiving deck.
-  const guide = new T.MeshStandardMaterial({
-    color: 0xf2deb0,
-    emissive: 0xcaa261,
-    emissiveIntensity: shape ? 0 : 0.22 * lightScale,
-    roughness: 0.78,
-  });
+  // Full-width chevrons identify the entire 28 m launch apron.
   const guideParts = [];
   const surfaces = group.children.filter(
     (mesh) => mesh.userData.drivingSurface,
@@ -579,76 +356,56 @@ export function createVesperRoad({ track, shape = false }) {
     'Advance jump lane and landing guidance',
   );
   if (!shape) {
-    const volumeMaterials = new Set([amber, polished, core]);
-    group.traverse((mesh) => {
-      if (
-        !mesh.isMesh ||
-        !(
-          volumeMaterials.has(mesh.material) ||
-          (mesh.material === milk && mesh.userData.drivingSurface)
-        )
-      )
-        return;
-      const { position, uv } = mesh.geometry.attributes;
-      const active = new Float32Array(position.count);
-      const coordinates = new Float32Array(position.count * 3);
-      const right = new Float32Array(position.count * 3);
-      const up = new Float32Array(position.count * 3);
-      const tangent = new Float32Array(position.count * 3);
-      if (uv) {
-        for (let i = 0; i < position.count; i++) {
-          const s = uv.getY(i) * 16;
-          const frame = track.sample(s);
-          const delta = new T.Vector3()
-            .fromBufferAttribute(position, i)
-            .sub(frame.position);
-          active[i] = 1;
-          coordinates.set(
-            [delta.dot(frame.right), delta.dot(frame.up), s],
-            i * 3,
-          );
-          right.set(frame.right.toArray(), i * 3);
-          up.set(frame.up.toArray(), i * 3);
-          tangent.set(frame.tangent.toArray(), i * 3);
+    for (const mesh of group.children) {
+      const deck = mesh.userData.drivingSurface;
+      if (!deck && mesh.material !== core && mesh.material !== materials.curb)
+        continue;
+      const { position, roadCoord } = mesh.geometry.attributes;
+      const attribute = new T.BufferAttribute(
+        new Float32Array(position.count * (deck ? 3 : 1)),
+        deck ? 3 : 1,
+      );
+      const point = new T.Vector3();
+      let station, frame;
+      for (let i = 0; i < position.count; i++) {
+        const s = roadCoord.getX(i);
+        if (s !== station) {
+          station = s;
+          frame = track.sample(s);
         }
+        if (deck)
+          attribute.setXYZ(i, frame.right.x, frame.right.y, frame.right.z);
+        else
+          attribute.setX(
+            i,
+            point
+              .fromBufferAttribute(position, i)
+              .sub(frame.position)
+              .dot(frame.up),
+          );
       }
-      for (const [name, values, size] of [
-        ['vesperResinActive', active, 1],
-        ['vesperResinCoord', coordinates, 3],
-        ['vesperResinRight', right, 3],
-        ['vesperResinUp', up, 3],
-        ['vesperResinTangent', tangent, 3],
-      ])
-        mesh.geometry.setAttribute(name, new T.BufferAttribute(values, size));
-    });
+      mesh.geometry.setAttribute(
+        deck ? 'resinAcross' : 'castHeight',
+        attribute,
+      );
+    }
   }
   return {
     group,
-    setReflection(texture) {
-      if (shape) return;
-      for (const material of [amber, polished, core]) {
-        // Borrow the shared scene probe; renderer lifetime owns this texture.
-        material.envMap = texture;
-        material.envMapIntensity = 0.58;
-        material.needsUpdate = true;
-      }
-    },
+    setReflection: materials.setReflection,
     update({ time, settings }) {
-      sapClock.value = settings.reducedMotion ? 0 : time;
-      resinLayers.value = settings.quality === 'low' ? 3 : 6;
+      materials.update({
+        time,
+        quality: settings.quality,
+        reducedMotion: settings.reducedMotion,
+      });
     },
     dispose() {
-      const gs = new Set(),
-        ms = new Set();
-      group.traverse((o) => {
-        if (o.geometry) gs.add(o.geometry);
-        if (o.material)
-          (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) =>
-            ms.add(m),
-          );
+      group.traverse((object) => {
+        object.geometry?.dispose();
+        if (object.isInstancedMesh) object.dispose();
       });
-      gs.forEach((g) => g.dispose());
-      ms.forEach((m) => m.dispose());
+      materials.dispose();
       group.clear();
     },
   };

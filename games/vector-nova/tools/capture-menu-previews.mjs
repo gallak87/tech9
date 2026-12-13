@@ -177,10 +177,10 @@ try {
         // Frame the crown and exposed road, rather than aiming through the
         // monolith toward the route's interior-weighted average.
         if (id === 'vesper-forest') {
-          // Frame the complete Sapling crown, amber approach and blue river.
-          camera.position.set(-649.04, 456.26, -422.04);
-          target.set(78.28, 296.85, 245.49);
-          camera.fov = 64;
+          // Follow the amber road under the fluted arch into the heartwood.
+          camera.position.set(-126, 95, 136);
+          target.set(-53, 74, 202);
+          camera.fov = 53;
         }
         if (id === 'worldspire') {
           camera.position.set(1400, track.spireHeight + 650, -2200);
@@ -346,6 +346,7 @@ try {
           ![
             'nightweir',
             'worldspire',
+            'vesper-forest',
             'interceptor',
             'interceptor-helion',
             'interceptor-nightweir',

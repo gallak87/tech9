@@ -7,7 +7,7 @@ import { log } from 'node:console';
 
 // Encode the retained generated albedo and derive scalar bump data. This stage
 // does not synthesize artwork or modify the source image.
-const root = new URL('../', import.meta.url);
+const root = new URL('../../../assets/', import.meta.url);
 const source = await readFile(
   new URL('ancient-oak-bark-v1.png', import.meta.url),
 );

@@ -1,12 +1,21 @@
+import { addUnderstory } from './understory.js';
+import { addOakGrowth } from './oak-growth.js';
 import * as T from 'three';
 import {
   createLivingForestKit,
+  applyForestPatina,
+  createHeartwoodMaterial,
   createWoodGeometry,
+  createSlateGeometry,
   livingForestBarkURL,
   livingForestLeafURL,
 } from '@worldkit/environment/living-forest';
 import { loadSaplingForestKit } from '@worldkit/environment/living-forest/sapling';
-import { loadAncientTree } from '@worldkit/environment/living-forest/ancient-tree';
+import {
+  loadAncientTree,
+  createAncientOakBark,
+  ancientOakURL,
+} from '@worldkit/environment/living-forest/ancient-tree';
 import { createRiverWaterLayer } from '@worldkit/environment/water';
 import {
   createWeather,
@@ -17,18 +26,12 @@ import { createForestTerrain, randomSource } from './terrain.js';
 import { createForestRouteClearance } from './clearance.js';
 import { createLifetime } from '../../../core/lifecycle.js';
 import { createVesperPresentationClock } from './presentation-clock.js';
-import { createAncientOakBark } from './ancient-oak-material.js';
 
 const UP = new T.Vector3(0, 1, 0);
 const DETAIL_DISTANCE = { high: 330, low: 130 };
-const DRAW_DISTANCE = 1550;
+const DRAW_DISTANCE = 1390;
 const DETAIL_REFRESH_DISTANCE = 30;
 const FOLIAGE_MOTION_MARGIN = 2.4;
-const ANCIENT_OAK_URL = new URL(
-  '../../../../assets/levels/vesper-forest/ancient-oak-v1.glb',
-  import.meta.url,
-).href;
-
 function createBatches(parts, placements, name, group, lifetime) {
   const meshes = parts.map(({ geometry, material }) => {
     const mesh = lifetime.own(
@@ -128,26 +131,36 @@ async function buildEnvironment(
       textures,
       includeTrees: false,
       foliageWind: true,
+      rockGeometryFactory: createSlateGeometry,
     }),
   );
-  const inner = lifetime.own(kit.materials.wood.clone());
-  inner.name = 'Living Forest / warm heartwood';
-  inner.color.set('#9b866b');
-  inner.emissive.set('#3d2d1d');
-  inner.emissiveIntensity = 0.08;
-  inner.bumpScale = 0.65;
   const hollowData = track.landmarks.hollow;
   const routeClearance = createForestRouteClearance(track);
   const foliageClearance = createForestRouteClearance(track, {
     margin: FOLIAGE_MOTION_MARGIN,
   });
   const ancientBark = await createAncientOakBark({
+    loader: new T.TextureLoader(),
     lifetime,
     wood: forestKit.materials.wood,
   });
+  const inner = lifetime.own(
+    createHeartwoodMaterial({
+      wood: kit.materials.wood,
+      relief: ancientBark.bumpMap,
+    }),
+  );
+  for (const material of [
+    ancientBark,
+    forestKit.materials.wood,
+    kit.materials.wood,
+  ])
+    applyForestPatina(material, { trunk: material === ancientBark });
+  for (const material of [forestKit.materials.leaf, kit.materials.leaf])
+    applyForestPatina(material, { foliage: true });
   const hollow = lifetime.own(
     await loadAncientTree({
-      url: ANCIENT_OAK_URL,
+      url: ancientOakURL,
       materials: {
         bark: forestKit.materials.wood,
         inner,
@@ -168,7 +181,7 @@ async function buildEnvironment(
   const inVista = (x, z) => x > 610 && x < 1180 && z > 65 && z < 315;
   const accepted = [];
   function addTree(x, z, targetHeight, variant) {
-    const ground = terrain.height(x, z) - 2;
+    const ground = terrain.surfaceHeight(x, z) - 2;
     if (
       inVista(x, z) ||
       ground < terrain.river.level + 8 ||
@@ -271,7 +284,7 @@ async function buildEnvironment(
   for (let i = 0; i < 620; i++) {
     const x = -650 + random() * 2200,
       z = -800 + random() * 1600,
-      y = terrain.height(x, z);
+      y = terrain.surfaceHeight(x, z);
     if (
       y < terrain.river.level + 5 ||
       Math.hypot(x - center.x, z - center.z) < 170
@@ -294,6 +307,16 @@ async function buildEnvironment(
       );
     else shrubs.push(placement(new T.Vector3(x, y, z), scale, random() * 6.28));
   }
+  addUnderstory({
+    stands,
+    group,
+    kit,
+    terrain,
+    rocks,
+    routeClearance,
+    foliageClearance,
+    lifetime,
+  });
   rocks.forEach((p, i) =>
     batches(
       [kit.rockParts[i]],
@@ -317,6 +340,14 @@ async function buildEnvironment(
   lifetime.defer(releaseRootPieces);
   hollow.group.updateMatrixWorld(true);
   const innerShell = hollow.group.getObjectByName('AncientOak_Heartwood');
+  addOakGrowth({
+    track,
+    innerShell,
+    routeClearance,
+    group,
+    wood: kit.materials.wood,
+    lifetime,
+  });
   const raycaster = new T.Raycaster();
   let rejectedRoots = 0;
   for (let s = 24; s < track.length; s += 130) {
@@ -338,7 +369,7 @@ async function buildEnvironment(
         .clone()
         .addScaledVector(f.right, side * 32)
         .addScaledVector(f.up, -18);
-      let foot, geometry;
+      let foot, geometry, fork;
       if (inHollow) {
         // The new solid tree has a real tunnel floor beneath each turn.
         // Seat short roots there instead of reaching across an empty chamber.
@@ -381,11 +412,36 @@ async function buildEnvironment(
           .addScaledVector(outward, 78)
           .addScaledVector(f.tangent, -24);
         foot.y = terrain.surfaceHeight(foot.x, foot.z) - 8;
+        // Long bowed grain flows around the rolled section. A second shoot
+        // parts from the base and grafts back into the neck below the deck.
+        const bow = foot
+          .clone()
+          .lerp(shoulder, 0.52)
+          .addScaledVector(outward, 11)
+          .addScaledVector(f.tangent, Math.sin(s) * 12);
+        const elbow = shoulder
+          .clone()
+          .lerp(bow, 0.26)
+          .addScaledVector(outward, 4);
+        const crown = elbow.clone().lerp(neck, 0.5).lerp(shoulder, 0.57);
+        const flare = foot.clone().lerp(bow, 0.17);
         geometry = createWoodGeometry(
-          [foot, foot.clone().lerp(shoulder, 0.55), shoulder, neck, top],
-          [11, 7, 4.8, 3, 2.2],
-          { segments: 30, sides: 12, fluting: 0.2, seed: s },
+          [foot, flare, bow, elbow, crown, neck, top],
+          [20, 10.2, 7.8, 6.3, 5, 3.65, 2.55],
+          { segments: 42, sides: 15, lobes: 5, fluting: 0.27, seed: s },
         );
+        fork = [
+          foot,
+          bow
+            .clone()
+            .addScaledVector(outward, -14)
+            .addScaledVector(f.tangent, 15),
+          shoulder
+            .clone()
+            .addScaledVector(f.tangent, side * 7)
+            .lerp(bow, 0.18),
+          neck,
+        ];
       }
       // Test the real fluted tube triangles against all road layers, not a
       // handful of centerline samples or an exemption around this attachment.
@@ -395,6 +451,16 @@ async function buildEnvironment(
         continue;
       }
       rootPieces.push(geometry);
+      if (fork) {
+        const shoot = createWoodGeometry(fork, [8.2, 4.3, 2.3, 1.65], {
+          segments: 24,
+          sides: 10,
+          lobes: 4,
+          seed: s,
+        });
+        if (routeClearance.intersectsGeometry(shoot)) shoot.dispose();
+        else rootPieces.push(shoot);
+      }
       connections.push({ distance: s, anchor: inHollow ? 'hollow' : 'soil' });
     }
   }

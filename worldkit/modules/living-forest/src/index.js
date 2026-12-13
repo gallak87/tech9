@@ -278,6 +278,7 @@ function shrub(seed, detail, materials, foliageWind) {
  * Original monumental cloud-forest art, in metres. Two merged draws per tree.
  * Consumers own placement/lighting; kit owns geometry, materials and generated maps.
  * Optional textures.wood maps (color/normal/roughness/bump) and textures.leaf.map are borrowed.
+ * rockGeometryFactory(seed, detail) supplies one fresh, kit-owned geometry per variant.
  */
 export function createLivingForestKit({
   detail = 'high',
@@ -286,6 +287,7 @@ export function createLivingForestKit({
   branchFinish = 'cut',
   includeTrees = true,
   foliageWind = false,
+  rockGeometryFactory = createRockGeometry,
 } = {}) {
   if (!['high', 'low'].includes(detail))
     throw new Error('Living Forest detail must be high or low');
@@ -295,6 +297,8 @@ export function createLivingForestKit({
     throw new Error('Living Forest includeTrees must be boolean');
   if (typeof foliageWind !== 'boolean')
     throw new Error('Living Forest foliageWind must be boolean');
+  if (typeof rockGeometryFactory !== 'function')
+    throw new Error('Living Forest rockGeometryFactory must be a function');
   const palette = createLivingForestMaterials({ textures });
   const prototypes = includeTrees
     ? [0, 1, 2].map((variant) =>
@@ -309,7 +313,7 @@ export function createLivingForestKit({
     : [];
   const shrubParts = shrub(seed + 333, detail, palette, foliageWind);
   const rockParts = [0, 1, 2].map((i) => ({
-    geometry: createRockGeometry(seed + i * 17, detail),
+    geometry: rockGeometryFactory(seed + i * 17, detail),
     material: palette.rock,
     kind: 'rock',
   }));

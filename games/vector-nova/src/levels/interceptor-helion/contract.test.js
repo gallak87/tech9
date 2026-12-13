@@ -1,5 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as T from 'three';
+import { collectRoadSurfaces } from '../../pickups/device-mount.js';
+import { createDeviceHardware } from '../../pickups/hardware.js';
+import { disposeGroup } from '../../pickups/geometry.js';
 import createHelionLevel from '../helion/index.js';
 import { createHelionRuntime } from '../helion/runtime.js';
 import { createHelionCollisionWorld } from '../helion/collision.js';
@@ -59,7 +63,16 @@ test('Helion Breach owns a Wraith mission while preserving every thermal and fli
     escapeLaps: 2,
   });
   assert.equal(level.racing.createMotion, createHelionRuntime);
-  assert.equal(level.createCollisionWorld, createHelionCollisionWorld);
+  const baseWorld = createHelionCollisionWorld({ track: original });
+  const missionWorld = level.createCollisionWorld({ track });
+  const deck = (world) =>
+    world.triangles.filter((t) => t.kind === 'deck').map((t) => t.points);
+  assert.deepEqual(deck(missionWorld), deck(baseWorld));
+  const canopy = missionWorld.triangles.filter((t) =>
+    t.id.startsWith('breach-'),
+  );
+  assert.ok(canopy.length > 0);
+  assert.ok(canopy.every((t) => t.kind === 'structure'));
   for (const key of [
     'createRuntime',
     'createEnvironment',
@@ -217,5 +230,42 @@ test('boost retains Helion fire resistance in the pursuit runtime', () => {
   } finally {
     hot.dispose();
     safe.dispose();
+  }
+});
+
+test('Breach Arc hardware clears the raised ceramic deck in direct sunlight on both presets', (t) => {
+  const level = createLevel(),
+    track = level.createTrack();
+  const road = level.createRoad({ track });
+  t.after(() => road.dispose());
+  const surfaces = collectRoadSurfaces(road.group);
+  const gate = level.racing
+    .createDevices(track)
+    .find((d) => d.distance === 1180);
+  assert.equal(gate.type, 'arc');
+  for (const quality of ['high', 'low']) {
+    const [visual] = createDeviceHardware({
+      track,
+      surfaces,
+      devices: [gate],
+      quality,
+      finishDevice: road.group.userData.finishDevice,
+    });
+    t.after(() => disposeGroup(visual.group));
+    const plate = visual.group.children[0];
+    const frame = track.sample(gate.distance);
+    for (const x of [-6.7, 0.45, 6.7]) {
+      const origin = frame.position
+        .clone()
+        .addScaledVector(frame.right, gate.lateral + x)
+        .addScaledVector(frame.up, 2);
+      const ray = new T.Raycaster(origin, frame.up.clone().negate(), 0, 3);
+      const [tile] = ray.intersectObjects(surfaces);
+      const [bed] = ray.intersectObject(plate);
+      assert.ok(
+        bed && tile && bed.distance + 0.01 < tile.distance,
+        quality + ' attack plate clips at ' + x,
+      );
+    }
   }
 });

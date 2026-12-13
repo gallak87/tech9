@@ -828,3 +828,36 @@ for (const settings of [
     }
   });
 }
+
+test('the open Wraith carrier leaves the full capacitor visible from pursuit', () => {
+  const h = fixture();
+  try {
+    for (const exposed of [false, true]) {
+      h.frame.interceptor.counterattack = {
+        phase: exposed ? 'breach' : 'idle',
+        phaseElapsed: 0.4,
+        exposed,
+      };
+      h.effects.update(h.frame);
+      h.boss.updateWorldMatrix(true, true);
+      // The previous fixed carrier obscured the lower half even with
+      // both jaws fully open. Test the actual opaque faces up to the cell.
+      for (const y of [0.31, 0.65, 0.99]) {
+        const eye = h.boss.localToWorld(new T.Vector3(0.075, y, -10));
+        const forward = new T.Vector3(0, 0, 1).transformDirection(
+          h.boss.matrixWorld,
+        );
+        const ray = new T.Raycaster(eye, forward, 0, 1.5);
+        const blocked = ray
+          .intersectObject(h.boss, true)
+          .some(
+            ({ object }) =>
+              effectivelyVisible(object) && !object.material.transparent,
+          );
+        assert.equal(blocked, !exposed, 'capacitor sight line at ' + y);
+      }
+    }
+  } finally {
+    h.dispose();
+  }
+});

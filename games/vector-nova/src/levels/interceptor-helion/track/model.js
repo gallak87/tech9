@@ -24,6 +24,7 @@ export function createHelionBreachTrack() {
       })),
     },
     id: 'helion-breach-pursuit-v1',
+    deviceProjection: 'raised-panels',
     name: 'Helion Breach',
   };
 }

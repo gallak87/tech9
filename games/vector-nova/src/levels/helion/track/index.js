@@ -1,3 +1,4 @@
+import { createRadiatorFeather } from '@worldkit/environment/industrial';
 import * as THREE from 'three';
 import {
   createHelionCeramicMaps,
@@ -17,7 +18,13 @@ export { createHelionTrack } from './model.js';
 // Environment owns the large modeled shields, canopies and thermal markings.
 export function buildHelionRoad(
   track,
-  { shape = false, settings = {}, renderer = null } = {},
+  {
+    shape = false,
+    settings = {},
+    renderer = null,
+    featherSegments,
+    finishPanels,
+  } = {},
 ) {
   const group = new THREE.Group();
   group.name = 'Helion / heat-tile decks and copper radiator edges';
@@ -121,6 +128,7 @@ export function buildHelionRoad(
   );
   const warning = makeMaterial('Warm braking markers', 0xe0b467, 0.62, 0.12);
   const shaded = makeMaterial('Charcoal service panels', 0x454b4d, 0.84, 0.17);
+  finishPanels?.({ ceramicMaterials, graphite, copperEdge, copper });
   const add = (name, geometry, material) => {
     geometries.add(geometry);
     if (!shape && ceramicMaterials.has(material))
@@ -355,24 +363,7 @@ export function buildHelionRoad(
       transform.scale,
     );
   };
-  const featherShape = new THREE.Shape();
-  featherShape.moveTo(0, 0);
-  featherShape.quadraticCurveTo(0.75, 0.6, 2.2, 0.72);
-  featherShape.quadraticCurveTo(3.5, 0.9, 4.45, 1.75);
-  featherShape.lineTo(4.55, 1.52);
-  featherShape.quadraticCurveTo(3.5, 0.61, 2.25, 0.44);
-  featherShape.quadraticCurveTo(0.8, 0.35, 0, -0.15);
-  featherShape.closePath();
-  const feather = new THREE.ExtrudeGeometry(featherShape, {
-    depth: 8.8,
-    bevelEnabled: true,
-    bevelThickness: 0.09,
-    bevelSize: 0.1,
-    bevelSegments: 1,
-    steps: 1,
-    curveSegments: 6,
-  });
-  feather.translate(0, 0, -4.4);
+  const feather = createRadiatorFeather(featherSegments);
   geometries.add(feather);
   const reverse = new THREE.Quaternion().setFromAxisAngle(
     new THREE.Vector3(0, 1, 0),

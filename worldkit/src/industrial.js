@@ -65,3 +65,10 @@ export {
 } from '../modules/industrial/src/forge-dust.js';
 export { beveledBoxGeometry } from '../modules/industrial/src/beveled-box.js';
 export { createGrindingSparks } from '../modules/industrial/src/grinding-sparks.js';
+
+export { createSolarLookout } from '../modules/industrial/src/observatory.js';
+
+export {
+  bindThermalDeck,
+  createRadiatorFeather,
+} from '../modules/industrial/src/thermal-deck.js';

@@ -45,7 +45,12 @@ export function createDeviceHardware({
       const mountHeight =
         track.deviceProjection === 'rendered-surface'
           ? 0
-          : roadDeviceMountHeight(surfaces, device, projector);
+          : roadDeviceMountHeight(
+              surfaces,
+              device,
+              projector,
+              track.deviceProjection,
+            );
       const createGeometry =
         quality === 'low'
           ? createLowDeviceGeometry

@@ -12,7 +12,7 @@ import { DEVICE_COLORS } from '../pickups/theme.js';
 const specification = Object.freeze({
   id: 'wraith',
   name: 'Wraith',
-  version: 11,
+  version: 12,
   role: 'Split-prong intercept cutter',
   description:
     'Two formed alloy blades feed a graphite command spine and twin recessed ion drives.',
@@ -104,7 +104,7 @@ function ductSurface(stations, start, end, from, to, offset = 0) {
   const positions = [],
     uv = [],
     indices = [],
-    rows = 40,
+    rows = Math.ceil((end - start) * 6),
     columns = Math.max(4, Math.ceil(to - from));
   for (let row = 0; row <= rows; row++) {
     const z = T.MathUtils.lerp(start, end, row / rows),
@@ -116,7 +116,7 @@ function ductSurface(stations, start, end, from, to, offset = 0) {
       const p = ductSection(
         frame.width + offset,
         height + offset,
-        0.18 + offset,
+        Math.max(0.01, 0.18 + offset),
         j,
       );
       positions.push(frame.x + p.x, center + p.y, z);
@@ -143,7 +143,7 @@ function ductPoint(stations, z, j, offset = 0) {
   const p = ductSection(
     frame.width + offset,
     height + offset,
-    0.18 + offset,
+    Math.max(0.01, 0.18 + offset),
     j,
   );
   return new T.Vector3(frame.x + p.x, (frame.high + frame.low) / 2 + p.y, z);
@@ -227,7 +227,7 @@ function ductBand(outer, inner) {
   const positions = [],
     indices = [],
     uv = [],
-    count = 128;
+    count = 64;
   const planar = outer.z === inner.z;
   for (const ring of [outer, inner])
     for (let i = 0; i <= count; i++) {
@@ -256,8 +256,8 @@ function canopySurface(stations, start, end, from, to, offset = 0) {
   const positions = [],
     uv = [],
     indices = [],
-    rows = 40,
-    columns = 40;
+    rows = Math.min(40, Math.ceil((end - start) * 12) + 2),
+    columns = Math.min(40, Math.ceil((to - from) * 12) + 2);
   const signed = (value) => Math.sign(value) * Math.abs(value) ** 0.53;
   for (let row = 0; row <= rows; row++) {
     const z = T.MathUtils.lerp(start, end, row / rows),
@@ -1290,38 +1290,61 @@ export function createWraithTarget(settings = {}) {
         ],
         0.022,
       );
-    // Finned exchanger packs sit beside the engine neck and share its carrier.
+    // The shutters travel across the aft face. The heat exchangers
+    // terminate just forward of the swept plane at -8.5 m.
     loft(
-      `${label} radiator carrier`,
-      carbon,
+      label + ' radiator core',
+      coolerMetal,
       [
-        [side * 1.32, -8.63, 0.29, 0.24, 1.16],
-        [side * 1.32, -6.55, 0.29, 0.24, 1.16],
+        [side * 1.28, -8.21, 0.195, 0.21, 1.19],
+        [side * 1.32, -6.48, 0.27, 0.24, 1.16],
       ],
-      0.24,
+      0.32,
     );
-    for (let fin = 0; fin < 12; fin++) {
-      const z = -8.55 + fin * 0.166;
+    for (let fin = 0; fin < 8; fin++) {
+      const y = 0.269 + fin * 0.121;
+      const edge = -8.47 + 0.085 * Math.pow((fin - 3.5) / 3.5, 2);
       loft(
-        `${label} heat exchanger fin ${fin + 1}`,
-        shell,
+        label + ' folded exchanger return',
+        driveFrame,
         [
-          [side * 1.32, z, 0.33, 0.18, 1.22],
-          [side * 1.32, z + 0.045, 0.33, 0.18, 1.22],
+          [side * 1.28, edge, 0.295, y - 0.03, y + 0.03],
+          [side * 1.32, -6.49, 0.353, y + 0.009, y + 0.078],
         ],
-        0.24,
+        0.35,
+      );
+      loft(
+        label + ' turned cooling lip',
+        alloy,
+        [
+          [side * 1.28, edge - 0.014, 0.273, y - 0.019, y + 0.01],
+          [side * 1.28, edge + 0.011, 0.295, y - 0.029, y + 0.028],
+        ],
+        0.4,
       );
     }
-    for (const y of [0.22, 1.19])
+    for (const y of [0.165, 1.203]) {
       loft(
-        `${label} exchanger seated retaining rail ${y}`,
+        label + ' saddle flange',
         shell,
         [
-          [side * 1.32, -8.69, 0.35, y - 0.035, y + 0.035],
-          [side * 1.32, -6.48, 0.35, y - 0.035, y + 0.035],
+          [side * 1.29, -8.43, 0.28, y - 0.064, y + 0.054],
+          [side * 1.34, -6.45, 0.36, y - 0.047, y + 0.066],
         ],
-        0.28,
+        0.39,
       );
+    }
+    loft(
+      label + ' shoulder heat shield',
+      driveCeramic,
+      [
+        [side * 1.3, -8.36, 0.231, 1.188, 1.283],
+        [side * 1.32, -7.84, 0.336, 1.143, 1.37],
+        [side * 1.32, -6.86, 0.362, 1.097, 1.285],
+        [side * 1.33, -6.31, 0.19, 1.06, 1.186],
+      ],
+      0.46,
+    );
   }
   add(
     openNose(
@@ -1410,8 +1433,8 @@ export function createWraithTarget(settings = {}) {
     };
     const pod = add(
       joinSurfaces([
-        ductSurface(sections, -9, -5.55, to, from + 64),
-        ductSurface(sections, -9, opening.start, from, to),
+        ductSurface(sections, -8.72, -5.55, to, from + 64),
+        ductSurface(sections, -8.72, opening.start, from, to),
         ductSurface(sections, opening.end, -5.55, from, to),
         ductSurface(sections, opening.start, opening.end, from, opening.from),
         ductSurface(sections, opening.start, opening.end, opening.to, to),
@@ -1628,89 +1651,119 @@ export function createWraithTarget(settings = {}) {
       cyan,
       `${side} inlaid cyan service identification`,
     );
+    // The load shell changes from a rectangular service seat into a round
+    // pressure bell. Each bend owns its normals so the machined lands stay
+    // planar, with a shadow gap between the ceramic and the hot assembly.
     const rings = [
-      { z: -8.74, w: 0.8, h: 0.8, r: 0.18 },
-      { z: -8.95, w: 0.8, h: 0.8, r: 0.18 },
-      { z: -8.99, w: 0.76, h: 0.76, r: 0.16 },
-      { z: -8.99, w: 0.62, h: 0.62, r: 0.22 },
-      { z: -8.91, w: 0.6, h: 0.6, r: 0.24 },
-      { z: -8.58, w: 0.55, h: 0.55, r: 0.48 },
+      [-8.72, 0.8, 0.8, 0.18],
+      [-8.77, 0.84, 0.84, 0.25, alloy],
+      [-8.84, 0.84, 0.84, 0.32, driveCeramic],
+      [-8.92, 0.808, 0.808, 0.412, driveCeramic],
+      [-8.94, 0.77, 0.77, 0.455, alloy],
+      [-8.94, 0.741, 0.741, 0.475, driveFrame],
+      [-8.875, 0.71, 0.71, 0.51, shell],
+      [-8.875, 0.658, 0.658, 0.655, gasket],
+      [-8.61, 0.557, 0.557, 0.55, throat],
     ];
-    // Each manufactured bend owns its normals. In particular, the broad aft
-    // annulus is one true plane instead of averaging a distorted metal border.
-    const surfaces = [shell, alloy, driveCeramic, shell, throat];
-    for (let band = 0; band < rings.length - 1; band++)
-      add(
-        ductBand(rings[band], rings[band + 1]),
-        surfaces[band],
-        `${side} collar surface ${band + 1}`,
-        [x, y, 0],
-      );
-    // Four breaks in the luminous guide echo the squared outside bell.
-    const collar = (section, m, name, n = 1, fill = 1) =>
-      add(driveRing(0.55, section, n, fill), m, side + ' ' + name, [x, y, -9]);
+    let previous;
+    for (const [z, w, h, r, finish] of rings) {
+      const ring = { z, w, h, r };
+      if (previous)
+        add(ductBand(previous, ring), finish, side + ' formed bell', [x, y, 0]);
+      previous = ring;
+    }
+
+    const collar = (section, m, name, n = 1, fill = 1, phase = 0) =>
+      add(driveRing(0.55, section, n, fill, phase), m, side + ' ' + name, [
+        x,
+        y,
+        -9,
+      ]);
     collar(
       [
-        [0.75, 0.7],
-        [0.89, 0.43],
-        [1.05, 0.39],
-        [1.08, 0.9],
-        [0.79, 1],
+        [0.92, 0.45],
+        [1.12, 0.15],
+        [1.16, 0.121],
+        [1.218, 0.121],
+        [1.258, 0.194],
+        [1.23, 0.35],
+        [1.11, 0.63],
       ],
-      driveFrame,
-      'tapered liner',
+      coolerMetal,
+      'pressure seal',
     );
     collar(
       [
-        [0.82, 0.46],
-        [0.9, 0.38],
-        [1.04, 0.37],
-        [1.05, 0.52],
-        [0.88, 0.6],
+        [1.09, 0.195],
+        [1.137, 0.119],
+        [1.222, 0.119],
+        [1.242, 0.15],
+        [1.19, 0.26],
       ],
       alloy,
-      'floating shutter',
-      16,
-      0.85,
+      'bayonet locks',
+      8,
+      0.77,
+      Math.PI / 8,
     );
     collar(
       [
-        [0.755, 0.58],
-        [0.832, 0.48],
-        [0.862, 0.49],
-        [0.813, 0.64],
-        [0.756, 0.67],
+        [0.845, 0.61],
+        [0.89, 0.397],
+        [1.047, 0.108],
+        [1.079, 0.108],
+        [1.11, 0.15],
+        [1.05, 0.42],
+        [0.92, 0.65],
+      ],
+      driveFrame,
+      'swept shutters',
+      16,
+      0.91,
+    );
+    collar(
+      [
+        [0.761, 0.55],
+        [0.812, 0.45],
+        [0.871, 0.45],
+        [0.904, 0.5],
+        [0.8, 0.675],
       ],
       emitter,
       'quarter arc guide',
       4,
-      0.78,
+      0.79,
     );
-    for (const signY of [-1, 1]) {
-      add(
-        new T.BoxGeometry(0.84, 0.088, 0.014),
-        gasket,
-        side + ' inset light bed',
-        [x, y + signY * 0.69, -8.992],
-      );
-      for (const dx of [-0.199, 0.199]) {
-        add(
-          new T.BoxGeometry(0.34, 0.043, 0.016),
-          cyan,
-          side + ' recognition strip',
-          [x + dx, y + signY * 0.69, -8.992],
-        );
-      }
-      for (const dx of [-0.64, 0.64]) {
-        const lock = add(
-          new T.CylinderGeometry(0.058, 0.058, 0.018, 8),
-          shell,
-          side + ' face dog',
-          [x + dx, y + signY * 0.64, -8.99],
-        );
-        lock.rotation.x = Math.PI / 2;
-      }
-    }
+    // A pair of saddles retains each bell against the cooling chamber.
+    // The blue ceramic keys occupy a dark seat rather than a lit bezel.
+    collar(
+      [
+        [1.04, 0.165],
+        [1.12, 0.035],
+        [1.31, 0.035],
+        [1.39, 0.15],
+        [1.33, 0.28],
+        [1.12, 0.28],
+      ],
+      shell,
+      'collar saddle',
+      2,
+      0.28,
+      Math.PI / 2,
+    );
+    collar(
+      [
+        [1.144, 0.04],
+        [1.17, 0],
+        [1.272, 0],
+        [1.3, 0.04],
+      ],
+      cyan,
+      'saddle key',
+      2,
+      0.19,
+      Math.PI / 2,
+    );
     const sleeve = new T.CylinderGeometry(0.55, 0.5, 0.82, 40, 1, true);
     sleeve.rotateX(Math.PI / 2);
     add(sleeve, throat, `${side} open pressure sleeve`, [x, y, -8.19]);
@@ -1765,6 +1818,75 @@ export function createWraithTarget(settings = {}) {
   drive(-2.4, 'L');
   drive(2.4, 'R');
 
+  // Twin forged cheeks carry the two sliding jaws and frame the
+  // exposed resonance cell. Leave their whole swept volume unobstructed.
+  loft(
+    'keel extension',
+    carbon,
+    [
+      [0, -8.44, 0.88, 0.015, 1.02],
+      [0, -7.91, 1.15, -0.083, 1.143],
+      [0, -6.99, 1.13, -0.11, 0.82],
+      [0, -6.71, 1.11, -0.08, 0.61],
+    ],
+    0.39,
+  );
+  for (const side of [-1, 1]) {
+    loft(
+      'tapered capacitor shoulder',
+      driveCeramic,
+      [
+        [side * 0.838, -8.465, 0.117, 0.048, 1.06],
+        [side * 0.836, -8.13, 0.198, 0.032, 1.26],
+        [side * 0.76, -7.35, 0.255, 0.21, 1.146],
+        [side * 0.616, -6.73, 0.197, 0.4, 1.011],
+      ],
+      0.39,
+    );
+    loft(
+      'capacitor shoulder stripe',
+      cyan,
+      [
+        [side * 0.84, -8.468, 0.044, 0.28, 0.96],
+        [side * 0.84, -8.441, 0.055, 0.24, 0.98],
+      ],
+      0.48,
+    );
+  }
+
+  // The moving shutters slide along the back of this recess. The cell
+  // shines through the aperture only while the resonance owner exposes it.
+  for (const [r, material, section] of [
+    [
+      0.6,
+      driveFrame,
+      [
+        [0.74, 0.103],
+        [0.82, 0.025],
+        [0.96, 0.025],
+        [1, 0.048],
+        [0.96, 0.12],
+        [0.78, 0.13],
+      ],
+    ],
+    [
+      0.6,
+      alloy,
+      [
+        [0.85, 0.035],
+        [0.87, 0.015],
+        [0.905, 0.015],
+        [0.92, 0.034],
+      ],
+    ],
+  ])
+    add(
+      driveRing(r, section, 8, 0.915),
+      material,
+      'capacitor bezel',
+      [0, 0.65, -8.5],
+    );
+
   // The rear coaming runs downhill into a louvred pressure vent. Keep
   // its centreline below the command glass and clear of both engine bores.
   loft(
@@ -1810,36 +1932,26 @@ export function createWraithTarget(settings = {}) {
       ],
       0.48,
     );
-    tube(
-      'bypass feed',
-      alloy,
-      [
-        [side * 1.34, 1.15, -8.55],
-        [side * 1.31, 1.31, -8.41],
-        [side * 1.29, 1.33, -7.45],
-        [side * 0.85, 1.26, -6.25],
-        [side * 0.67, 1.37, -5.69],
-      ],
-      0.064,
-    );
-    tube(
-      'auxiliary feed',
-      cyan,
-      [
-        [side * 1.5, 1.15, -8.39],
-        [side * 1.49, 1.29, -8.18],
-        [side * 1.47, 1.31, -7.36],
-        [side * 1.12, 1.18, -6.23],
-        [side * 0.8, 1.2, -5.74],
-      ],
-      0.035,
-    );
-    for (const z of [-8.22, -7.57])
-      add(new T.BoxGeometry(0.47, 0.21, 0.09), driveFrame, 'radiator stay', [
-        side * 1.36,
-        1.295,
-        z,
-      ]);
+    for (const offset of [0, 0.168]) {
+      tube(
+        offset === 0 ? 'bypass feed' : 'auxiliary feed',
+        offset === 0 ? alloy : cyan,
+        [
+          [side * (1.17 + offset), 1.175, -8.12],
+          [side * (1.169 + offset), 1.403, -8.02],
+          [side * (1.144 + offset), 1.438, -7.71],
+          [side * (1.1 + offset), 1.377, -7.03],
+          [side * (0.856 + offset), 1.286, -6.36],
+          [side * (0.67 + offset), 1.343, -5.69],
+        ],
+        offset === 0 ? 0.05 : 0.037,
+      );
+    }
+    add(new T.BoxGeometry(0.347, 0.151, 0.118), driveFrame, 'radiator stay', [
+      side * 1.209,
+      1.391,
+      -7.438,
+    ]);
   }
 
   // Bake only static fittings into material batches. Keep every authored
@@ -1891,7 +2003,7 @@ export function createWraithTarget(settings = {}) {
   group.userData = {
     rivalId: 'wraith',
     bounds: { min: bounds.min.toArray(), max: bounds.max.toArray() },
-    source: 'source-authored-wraith-v11',
+    source: 'source-authored-wraith-v12',
     concept: 'docs/art/bosses/wraith-concept-v1.png',
     hullSha256: WRAITH_HULL.hullSha256,
     blockout: false,

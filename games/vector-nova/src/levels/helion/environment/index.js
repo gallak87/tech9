@@ -60,7 +60,7 @@ function flareMaterial(core = false, cloud = false) {
  * is discarded for low quality; only small distant service details are reduced. */
 export async function createHelionEnvironment(
   { track, view, settings = {} },
-  { loadAsset, sitePlan } = {},
+  { loadAsset, sitePlan, districtCellSize } = {},
 ) {
   const group = new T.Group();
   group.name = 'Helion / working thermal observatory';
@@ -512,7 +512,13 @@ export async function createHelionEnvironment(
   group.traverse((object) => {
     if (!object.isMesh || object.material.isShaderMaterial) return;
     const center = new T.Vector3().setFromMatrixPosition(object.matrixWorld);
-    const quadrant = `${center.x < -180 ? 0 : 1}:${center.z < -260 ? 0 : 1}`;
+    // Keep whole parts together. Smaller districts along Breach let both
+    // the chase and the shadow cameras cull distant observatory sections.
+    const quadrant = districtCellSize
+      ? Math.floor(center.x / districtCellSize) +
+        ':' +
+        Math.floor(center.z / districtCellSize)
+      : `${center.x < -180 ? 0 : 1}:${center.z < -260 ? 0 : 1}`;
     const key = `${object.material.uuid}:${quadrant}`;
     if (!batches.has(key))
       batches.set(key, { material: object.material, geometries: [] });

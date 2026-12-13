@@ -522,6 +522,13 @@ try {
     [],
   );
   auditDamage(current);
+  // The isolated career may earn a fleet upgrade here. Advance the
+  // presentation clock until its toast gives way to the actual results.
+  for (let batch = 0; batch < 4 && (await front()).screen === 'race'; batch++)
+    current = await present(30);
+  await page.waitForFunction(
+    () => window.__VN_FRONTEND.getState().screen === 'results',
+  );
   const finished = await front();
   assert.equal(finished.screen, 'results');
   assert.equal(finished.career.state.finishes, beforeCareer.finishes + 1);

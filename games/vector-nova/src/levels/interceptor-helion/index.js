@@ -1,3 +1,6 @@
+import { fadeSunShadowEdges } from '../../renderer/sun-shadow-edge.js';
+import { createBreachCanopySolids } from './canopy.js';
+import { createBreachRoad } from './track/road.js';
 import createHelionLevel from '../helion/index.js';
 import { loadBossTarget } from '../../ships/boss-livery.js';
 import { createRivalPreview } from '../../ships/rivals.js';
@@ -12,6 +15,7 @@ export default function createLevel() {
   const base = createHelionLevel({
     shape: false,
     environmentOptions: {
+      districtCellSize: 480,
       sitePlan: [
         {
           name: 'Sunshield',
@@ -126,19 +130,24 @@ export default function createLevel() {
     renderer: {
       ...base.renderer,
       sunShadowExtent: 310,
+      sunShadowSize: 2048,
       sunShadowNormalBias: 0.08,
     },
     async createBackdrop(context) {
       const backdrop = await base.createBackdrop(context);
+      // Draw the distant photosphere after the opaque decks and shields.
+      // The depth buffer can then reject covered fragments before the
+      // procedural convection shader runs.
+      backdrop.group.renderOrder = 1;
       return {
         ...backdrop,
         sunColor: '#ffe4c7',
         sunIntensity: 2.8,
         ambientSky: '#a6c7e4',
         ambientGround: '#29202a',
-        ambientIntensity: 0.62,
+        ambientIntensity: 0.85,
         fillColor: '#8cb6db',
-        fillIntensity: 0.66,
+        fillIntensity: 0.87,
       };
     },
     event: {
@@ -148,12 +157,20 @@ export default function createLevel() {
       escapeLaps: 2,
     },
     createTrack: createHelionBreachTrack,
+    createCollisionWorld(context) {
+      return base.createCollisionWorld({
+        ...context,
+        additionalTriangles: createBreachCanopySolids(context.track),
+      });
+    },
+    createRoad: createBreachRoad,
     async createEnvironment(context) {
       const environment = await base.createEnvironment(context);
       let architecture;
       try {
         architecture = createBreachArchitecture(context);
         environment.group.add(architecture.group);
+        fadeSunShadowEdges(environment.group);
       } catch (error) {
         environment.dispose();
         throw error;

@@ -1,5 +1,7 @@
 import * as T from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { connectCanopies } from './canopy.js';
+import { createBreachLookouts } from './lookouts.js';
+import { beveledBoxGeometry } from '@worldkit/environment/industrial';
 import {
   mergeGeometries,
   toCreasedNormals,
@@ -107,9 +109,8 @@ export function createBreachArchitecture({ track }) {
     return mesh(
       parent,
       name,
-      new RoundedBoxGeometry(
+      beveledBoxGeometry(
         ...size,
-        1,
         Math.min(radius, ...size.map((v) => v * 0.16)),
       ),
       material,
@@ -1110,93 +1111,6 @@ export function createBreachArchitecture({ track }) {
       );
     place(assembly, fraction, side, 1.05, -28, -side * 0.65);
   }
-  function canopyRoots() {
-    const coverClearance = createRouteClearance(track, {
-      localVertical: [-15, 22],
-      sidePadding: 10,
-    });
-    for (const zone of track.thermalZones ?? []) {
-      if (!['shelter', 'flare', 'furnace'].includes(zone.kind)) continue;
-      for (let s = zone.start + 15; s < zone.end; s += 110) {
-        if (
-          track.jumps.some(
-            (jump) => s > jump.takeoff - 80 && s < jump.recovery + 70,
-          )
-        )
-          continue;
-        const frame = track.sample(s),
-          root = new T.Group();
-        root.position.copy(frame.position);
-        root.quaternion.copy(frame.quaternion);
-        const top =
-          zone.id === 'wall-shade' ? 77 : zone.kind === 'furnace' ? 26 : 23;
-        for (const sign of zone.kind === 'flare' ? [-1] : [-1, 1]) {
-          box(
-            root,
-            'Shield canopy rooted outboard pier',
-            [3.5, top + 32, 5],
-            [sign * 35, (top - 32) / 2, 0],
-            'alloy',
-          );
-          beam(
-            root,
-            'Canopy structural lower return',
-            [sign * 19, -31, -7],
-            [sign * 35, -11, 0],
-            4,
-          );
-          const edge = zone.kind === 'flare' ? -14.5 : sign * 22;
-          beam(
-            root,
-            'Physical shelter cantilever bracket',
-            [sign * 35, top, 0],
-            [edge, top, 0],
-            2.8,
-          );
-          box(
-            root,
-            'Seated shelter receiving pad',
-            [5, 2, 7],
-            [edge, top, 0],
-            'copper',
-          );
-        }
-        root.updateMatrixWorld(true);
-        const safe = [];
-        let complete = true;
-        root.traverse((object) => {
-          if (!object.isMesh) return;
-          const bounds = new T.Box3().setFromObject(object),
-            center = bounds.getCenter(new T.Vector3()),
-            size = bounds.getSize(new T.Vector3());
-          if (
-            coverClearance.clears(
-              center.x,
-              center.z,
-              size.x,
-              size.z,
-              bounds.max.y,
-              0,
-              bounds.min.y,
-            )
-          )
-            safe.push(object);
-          else complete = false;
-        });
-        // Accept a complete rooted bracket assembly, never isolated surviving
-        // posts whose header was excluded by another road branch.
-        if (!complete) continue;
-        for (const object of safe) {
-          object.matrixWorld.decompose(
-            object.position,
-            object.quaternion,
-            object.scale,
-          );
-          group.add(object);
-        }
-      }
-    }
-  }
   function carrierSpine(start, end) {
     const interval = 28;
     for (let s = start * track.length; s < end * track.length; s += interval) {
@@ -1349,7 +1263,7 @@ export function createBreachArchitecture({ track }) {
   receiver(0.69, 1);
   shieldStation(0.065, 1);
   carrierSpine(0, 1);
-  canopyRoots();
+  connectCanopies({ track, group, box });
   observatoryFoundation();
   group.updateMatrixWorld(true);
   group.traverse((object) => {
@@ -1380,11 +1294,16 @@ export function createBreachArchitecture({ track }) {
     object.receiveShadow = true;
     group.add(object);
   }
+  const lookouts = createBreachLookouts({ track, materials });
+  group.add(lookouts.group);
   let disposed = false;
   const metrics = {
     placements,
-    meshes: group.children.length,
-    triangles: geometries.reduce(
+    meshes: geometries.length + lookouts.group.children.length,
+    triangles: [
+      ...geometries,
+      ...lookouts.group.children.map((mesh) => mesh.geometry),
+    ].reduce(
       (n, geometry) =>
         n + (geometry.index?.count ?? geometry.attributes.position.count) / 3,
       0,
@@ -1404,6 +1323,7 @@ export function createBreachArchitecture({ track }) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      lookouts.dispose();
       geometries.forEach((geometry) => geometry.dispose());
       Object.values(materials).forEach((material) => material.dispose());
       group.clear();

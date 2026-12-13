@@ -24,8 +24,10 @@ export function collectRoadSurfaces(road) {
 // Raised road skins can sit above the ideal swept road used by pickups.
 // Fit the cassette casing above the real panel envelope; its skirt still seats
 // into the road. This is presentation only, never the pickup contact footprint.
-export function roadDeviceMountHeight(surfaces, device, projector) {
-  if (device.type !== 'vector') return 0;
+export function roadDeviceMountHeight(surfaces, device, projector, projection) {
+  // Overlapping tiles, seams and cross plates cannot be used as a single
+  // triangulation. Seat the whole pickup above their highest point.
+  if (device.type !== 'vector' && projection !== 'raised-panels') return 0;
   const from = device.distance - device.length / 2;
   const to = device.distance + device.length / 2;
   const left = device.lateral - device.width / 2 - 0.35;
@@ -40,17 +42,20 @@ export function roadDeviceMountHeight(surfaces, device, projector) {
     const index = geometry.getIndex();
     const count = index?.count ?? coordinates.count;
     for (let i = 0; i < count; i += 3) {
+      const aS = coordinates.getX(index ? index.getX(i) : i);
+      const bS = coordinates.getX(index ? index.getX(i + 1) : i + 1);
+      const cS = coordinates.getX(index ? index.getX(i + 2) : i + 2);
+      if (
+        Math.max(aS, bS, cS) < from - 0.35 ||
+        Math.min(aS, bS, cS) > to + 0.35
+      )
+        continue;
       const vertices = [0, 1, 2].map((j) =>
         index ? index.getX(i + j) : i + j,
       );
-      const distances = vertices.map((j) => coordinates.getX(j));
+      const distances = [aS, bS, cS];
       const laterals = vertices.map((j) => coordinates.getY(j));
-      if (
-        Math.max(...distances) < from - 0.35 ||
-        Math.min(...distances) > to + 0.35 ||
-        Math.max(...laterals) < left ||
-        Math.min(...laterals) > right
-      )
+      if (Math.max(...laterals) < left || Math.min(...laterals) > right)
         continue;
       // Split at the projector's triangle edges as well as the panel's:
       // checking panel vertices alone misses a swept-triangle dip underneath.

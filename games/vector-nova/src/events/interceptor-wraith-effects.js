@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { createBeveledBossPart } from '../ships/boss-art-geometry.js';
 import { aimWraithScissors } from './interceptor-aim.js';
 
 // Cold, tensioned ion paths belong to Wraith's real resonance/shot ledger.
@@ -66,7 +66,26 @@ export function createWraithEffects({ scene, boss, track, combat, racers }) {
     return m;
   };
   const box = geo(new T.BoxGeometry(1, 1, 1));
-  const formed = geo(new RoundedBoxGeometry(1, 1, 1, 1, 0.08));
+  // Each jaw narrows towards its outside heel so it clears the drive
+  // rim as it rolls open. The bright blade sits on its own dark shoe.
+  const jaw = (side, width, depth) =>
+    geo(
+      createBeveledBossPart(
+        [-1, 1].flatMap((z) =>
+          [
+            [-0.285, -0.396],
+            [-0.19, -0.531],
+            [0.092, -0.531],
+            [0.272, -0.24],
+            [0.272, 0.254],
+            [0.129, 0.475],
+            [-0.141, 0.531],
+            [-0.285, 0.416],
+          ].flatMap(([x, y]) => [side * x * width, y * width, z * depth]),
+        ),
+        { radius: Math.min(0.042, depth * 0.45), segments: 2 },
+      ),
+    );
   const mesh = (parent, g, m, p, s) => {
     const o = new T.Mesh(g, m);
     o.position.set(...p);
@@ -76,22 +95,33 @@ export function createWraithEffects({ scene, boss, track, combat, racers }) {
     return o;
   };
   const metal = material(0x7f9bab),
-    dark = material(0x172a36),
+    dark = material(0x4b6470),
     cold = material(0x80edff, 0.7);
+  dark.roughness = 0.33;
+  dark.metalness = 0.41;
   const white = material(0xe1faff, 0.85),
     fins = [],
     rails = [],
     jets = [],
     packets = [];
-  const carrier = mesh(mount, formed, dark, [0, 0.45, -7.8], [1.8, 0.65, 2]);
+  // The fixed chassis carries the socket. Keep its guide clear of the
+  // lower half of the diamond when the capacitor opens.
+  const carrier = mesh(
+    mount,
+    box,
+    dark,
+    [0, 0.046, -8.452],
+    [1.46, 0.079, 0.089],
+  );
   carrier.name = 'Wraith / keel-mounted capacitor carrier';
   for (const side of [-1, 1]) {
     const fin = new T.Group();
     fin.position.set(side * 0.3, 0.65, -8.7);
     mount.add(fin);
     fins.push(fin);
-    mesh(fin, formed, metal, [0, 0, 0], [0.6, 1.1, 0.4]);
-    mesh(fin, box, cold, [0, 0, -0.24], [0.26, 0.82, 0.1]);
+    mesh(fin, jaw(side, 1, 0.18), metal, [0, 0, 0], [1, 1, 1]);
+    mesh(fin, jaw(side, 0.82, 0.037), dark, [0, 0, -0.202], [1, 1, 1]);
+    mesh(fin, jaw(side, 0.68, 0.021), cold, [0, 0, -0.251], [0.68, 1, 1]);
     // A continuous return conductor seats on the existing cutter blade.
     const curve = new T.CatmullRomCurve3([
       new T.Vector3(side * 2.4, 1.7, -6.5),

@@ -32,3 +32,9 @@ The public industrial entry also supports a fleet crossing a graded salt plain. 
 - `finishSaltPlain` takes a shared travel uniform and live fleet vectors containing center X, center Z, half track and half wheelbase. Supply the exact grade for cut faces. A positive grade means height falls with increasing Z. `createBasinRanges` scrolls a pair of distant tiled ridges against the same travel. Update it with camera Z and travel in metres.
 - `createSaltDustMaterial` and `createSaltWakes` borrow one `createSaltNoise` texture. Update the wakes with carrier origins and turbulence time in seconds. Holding turbulence time still keeps the plumes attached to moving vehicles. Dispose both owners before releasing the noise texture.
 - `saltSkyURL` resolves the [original basin panorama](assets/sky/provenance.json). `createBasinSkyMaterial` borrows a loaded sRGB texture. Supply the yaw in turns and terrain grade to line up the horizon.
+
+## Solar observatories
+
+- `createSolarLookout({ mastHeight })` supplies six caller-owned geometry batches. Set the fan hinge at the origin, with the shoe at −mastHeight on Y, leaves opening towards +X and a receiver facing −Z. Supply shell, graphite, copper, alloy, window and amber finishes.
+- `createRadiatorFeather(curveSegments)` returns one copper panel with the hinge at the origin and local +X outboard.
+- `bindThermalDeck(material, { halfWidth, pitch })` adds ceramic wear, vent recesses and light pools to an existing mapped tile material. Use `roadCoord` in metres along and across the deck, with lights starting 10 m along the run. The caller owns the material and maps.

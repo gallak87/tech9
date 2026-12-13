@@ -29,10 +29,7 @@ const weaponName = (id) =>
 
 // Mission completion has an outcome and damage contribution, not race places
 // or invented lap times. This helper stays asset-free for the main menu.
-export function interceptorResultsView(
-  result,
-  { courseName = 'Crucible Foundry' } = {},
-) {
+export function interceptorResultsView(result, { courseName }) {
   const won = result?.won === true,
     player = finite(result?.playerDamage),
     allied = finite(result?.alliedDamage);

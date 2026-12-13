@@ -136,15 +136,6 @@
       "sourceDirty": true,
       "routeSignature": "479e230c74decc05"
     },
-    "crucible": {
-      "file": "crucible.webp",
-      "width": 640,
-      "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "8c92e83f19ad65289a9f4a1d984d0b006f7e5817",
-      "sourceDirty": true,
-      "routeSignature": "e9c5595dda27f4a2"
-    },
     "interceptor": {
       "file": "interceptor.webp",
       "width": 640,

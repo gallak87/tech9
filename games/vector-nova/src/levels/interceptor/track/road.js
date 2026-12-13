@@ -180,7 +180,7 @@ export function createDispatchRoad({ track, view }) {
       (i) => (i + 0.5) * pitch,
       width - 0.19,
     );
-  const gates = track.cutGates;
+  const gates = track.districtMarkers;
   const gateAt = (i) => gates[i];
   fixtures(
     'Dispatch / signal pedestal',

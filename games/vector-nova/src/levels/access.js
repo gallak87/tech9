@@ -164,9 +164,6 @@ export function levelAvailable(
   } = {},
 ) {
   id = canonicalLevelId(id);
-  // Retain the Foundry implementation for Dispatch and developer inspection,
-  // without presenting the retired Eliminator course in the player catalog.
-  if (id === 'crucible') return developer === true && !IS_DEMO;
   const requirement = levelUnlockRequirement(id);
   if (requirement)
     return courseAvailable(id, { cupWins, finishedCourses, developer });
@@ -181,7 +178,6 @@ export function previewSelectable(id, access = {}) {
 export function lockedLevelMessage(id, access = {}) {
   const requirement = levelUnlockRequirement(id);
   if (requirement) return courseUnlockMessage(id, access);
-  if (id === 'crucible') return 'Choose one of the new Eliminator courses.';
   return 'Complete all 37 career unlocks to open this course.';
 }
 

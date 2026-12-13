@@ -22,7 +22,6 @@ const challenges = {
   'eliminator-glasswake': 'Easy',
   'eliminator-saffron': 'Medium',
   'eliminator-nomad': 'Hard',
-  crucible: 'Medium',
   interceptor: 'Easy',
   'interceptor-helion': 'Medium',
   'interceptor-nightweir': 'Hard',

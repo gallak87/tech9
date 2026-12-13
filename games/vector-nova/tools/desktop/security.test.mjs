@@ -118,10 +118,9 @@ test('the full policy includes all nine sequential mode courses and their runtim
     ])
       assert.equal(includePublic(path, 'full'), false, path);
   }
-  assert.equal(full.levels.includes('crucible'), false);
-  assert.equal(includePublic('assets/menu/crucible.webp', 'full'), false);
+  assert.equal(includePublic('assets/menu/unlisted.webp', 'full'), false);
   assert.equal(
-    includePublic('assets/levels/crucible/world.glb', 'full'),
+    includePublic('assets/levels/unlisted/world.glb', 'full'),
     false,
   );
 });

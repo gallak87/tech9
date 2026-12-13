@@ -31,14 +31,58 @@ function upright(position, tangent) {
 // Mission-local supported road, not a ship/camera animation. The same swept
 // frames feed the running skin, girder, rails, collision and magnetic body.
 // Arc-length remapping keeps 300 km/h meaningful through the vertical reach.
-export function createPursuitRoute(base, { heightAt, rollAt, moments }) {
+export function createPursuitRoute({
+  source,
+  planLength,
+  districts,
+  checkpointCount,
+  checkpointPrefix,
+  approachSpeed,
+  heightAt,
+  rollAt,
+  moments,
+  markers,
+}) {
+  // Fit the plan once. The city follows its ground elevation, while the
+  // running surface follows the full vertical profile below.
+  let scale = 1,
+    curve;
+  for (let i = 0; i < 8; i++) {
+    curve = new T.CatmullRomCurve3(
+      source.map(([x, y, z]) => new T.Vector3(x * scale, y, z * scale)),
+      true,
+      'centripetal',
+    );
+    curve.arcLengthDivisions = 24000;
+    curve.updateArcLengths();
+    scale *= planLength / curve.getLength();
+  }
+  const planMetres = curve.getLength();
+  const planPosition = (s) =>
+    curve.getPointAt(wrap(s, planMetres) / planMetres);
+  const planTangent = (s) =>
+    planPosition(s + 0.7)
+      .sub(planPosition(s - 0.7))
+      .normalize();
+  function groundSample(s) {
+    const distance = wrap(s, planMetres),
+      position = planPosition(distance),
+      tangent = planTangent(distance);
+    const horizontalRight = new T.Vector3(tangent.z, 0, -tangent.x).normalize();
+    const curvature = planTangent(distance + 1)
+      .sub(planTangent(distance - 1))
+      .multiplyScalar(0.5)
+      .dot(horizontalRight);
+    return { ...upright(position, tangent), curvature };
+  }
   const rawPoint = (distance) => {
-    const p = base.sample(wrap(distance, base.length)).position;
-    p.y += heightAt(wrap(distance, base.length) / base.length);
+    const s = wrap(distance, planMetres);
+    const p = planPosition(s);
+    p.y += heightAt(s / planMetres);
     return p;
   };
-  const count = Math.ceil(base.length * 2),
-    step = base.length / count,
+  const count = Math.ceil(planMetres * 2),
+    step = planMetres / count,
     distances = [0];
   let previous = rawPoint(0);
   for (let index = 1; index <= count; index++) {
@@ -48,8 +92,8 @@ export function createPursuitRoute(base, { heightAt, rollAt, moments }) {
   }
   const length = distances.at(-1);
   const routeDistance = (source) => {
-    if (source === base.length) return length;
-    const f = wrap(source, base.length) / step,
+    if (source === planMetres) return length;
+    const f = wrap(source, planMetres) / step,
       i = Math.floor(f);
     return T.MathUtils.lerp(distances[i], distances[i + 1], f - i);
   };
@@ -105,7 +149,7 @@ export function createPursuitRoute(base, { heightAt, rollAt, moments }) {
       tangent = tangentAt(d),
       bank =
         T.MathUtils.lerp(banks[i], banks[i + 1], f - i) +
-        rollAt(sourceDistance(d) / base.length);
+        rollAt(sourceDistance(d) / planMetres);
     const rotation = reference[i]
       .clone()
       .slerp(reference[i + 1], f - i)
@@ -129,14 +173,23 @@ export function createPursuitRoute(base, { heightAt, rollAt, moments }) {
       roll: bank,
     };
   }
-  const remap = (distance) => routeDistance(distance);
+  const sections = districts.map(([id, name, start, end, showcase]) => ({
+    id,
+    name,
+    label: name,
+    start: routeDistance(start * planMetres),
+    end: routeDistance(end * planMetres),
+    showcase: routeDistance(showcase * planMetres),
+    representative: true,
+  }));
   const bounds = new T.Box3()
     .setFromPoints(
       Array.from({ length: frameCount }, (_, i) => positionAt(i * frameStep)),
     )
     .expandByVector(new T.Vector3(650, 320, 650));
   return {
-    ...base,
+    closed: true,
+    jumps: [],
     length,
     finishDistance: length,
     sample,
@@ -152,32 +205,33 @@ export function createPursuitRoute(base, { heightAt, rollAt, moments }) {
             .dot(frame.right) * 0.5,
       };
     },
-    groundSample: (s) => {
-      const f = base.sample(sourceDistance(s));
-      return { ...f, ...upright(f.position, f.tangent) };
-    },
+    groundSample: (s) => groundSample(sourceDistance(s)),
     routeMoments: moments.map(({ start, end, ...moment }) => ({
       ...moment,
-      start: routeDistance(start * base.length),
-      end: routeDistance(end * base.length),
+      start: routeDistance(start * planMetres),
+      end: routeDistance(end * planMetres),
     })),
-    sections: base.sections.map((section) => ({
-      ...section,
-      start: remap(section.start),
-      end: remap(section.end),
-      showcase: remap(section.showcase),
+    sections,
+    checkpoints: Array.from({ length: checkpointCount }, (_, index) => ({
+      id: checkpointPrefix + index,
+      index,
+      distance: routeDistance((index * planMetres) / checkpointCount),
     })),
-    checkpoints: base.checkpoints.map((checkpoint) => ({
-      ...checkpoint,
-      distance: remap(checkpoint.distance),
-    })),
-    cutGates: base.cutGates.map(remap),
-    scenarios: Object.fromEntries(
-      Object.entries(base.scenarios).map(([id, scenario]) => [
-        id,
-        { ...scenario, distance: remap(scenario.distance) },
-      ]),
-    ),
+    districtMarkers: markers.map((f) => routeDistance(f * planMetres)),
+    scenarios: {
+      staging: { distance: 0, speed: 0, lateral: 0, heading: 0 },
+      ...Object.fromEntries(
+        sections.map((section) => [
+          section.id + '-approach',
+          {
+            distance: section.start,
+            speed: approachSpeed,
+            lateral: 0,
+            heading: 0,
+          },
+        ]),
+      ),
+    },
     bounds,
   };
 }

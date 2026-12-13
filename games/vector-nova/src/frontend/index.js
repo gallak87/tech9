@@ -178,10 +178,7 @@ export async function createFrontend(
   });
   const circuits = () => filterAvailableLevels(catalog, contentAccess());
   const previewCircuits = () =>
-    catalog.filter(
-      (entry) =>
-        entry.id !== 'crucible' && previewSelectable(entry.id, contentAccess()),
-    );
+    catalog.filter((entry) => previewSelectable(entry.id, contentAccess()));
   const cups = () => availableCups(contentAccess());
   let customCourses = new Map();
   let customSource = false;

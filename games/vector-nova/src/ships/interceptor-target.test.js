@@ -5,7 +5,6 @@ import { Box3, Group, Texture } from 'three';
 import { createInterceptorTarget } from './interceptor-target.js';
 import { GOLIATH_HULL } from './interceptor-target-hull.js';
 import { SHIPS } from './catalog.js';
-import { createCrucibleTrack } from '../levels/crucible/track/model.js';
 import { createInterceptorTrack } from '../levels/interceptor/track/model.js';
 import { createInterceptorDevices } from '../levels/interceptor/devices.js';
 import { createRivalPropulsion } from './rival-propulsion.js';
@@ -209,13 +208,10 @@ test('Goliath Low exhaust leaves its chambers readable and responds to driving/b
   }
 });
 
-test('Crucible Dispatch owns a separate pursuit route with support and offensive weapon gates', () => {
-  const original = createCrucibleTrack(),
-    pursuit = createInterceptorTrack();
-  assert.notEqual(original.id, pursuit.id);
-  assert.notEqual(pursuit.geometryVersion, original.geometryVersion);
-  assert.notEqual(pursuit.length, original.length);
-  assert.equal(pursuit.width, original.width);
+test('Crucible Dispatch pairs its pursuit route with support and offensive weapon gates', () => {
+  const pursuit = createInterceptorTrack();
+  assert.equal(pursuit.name, 'Crucible Dispatch');
+  assert.equal(pursuit.width, 44);
   assert.deepEqual(
     pursuit.routeMoments.map((moment) => moment.type),
     ['drop', 'bank-reversal'],

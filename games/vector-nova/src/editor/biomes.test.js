@@ -62,7 +62,6 @@ test('asset-free whole-course registry contains exactly the17 active base famili
     ['waterfront', 'industrial', 'reclaimed'],
   );
   for (const id of [
-    'crucible',
     'interceptor',
     'eliminator-nomad',
     'freestyle-ravel',

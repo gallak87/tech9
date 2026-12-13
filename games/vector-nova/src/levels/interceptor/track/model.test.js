@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { createInterceptorTrack } from './model.js';
-import { createCrucibleTrack } from '../../crucible/track/model.js';
 import { collectRoadSurfaces } from '../../../pickups/device-mount.js';
 import { createDeviceHardware } from '../../../pickups/hardware.js';
 import { disposeGroup } from '../../../pickups/geometry.js';
@@ -14,13 +13,17 @@ import { createRapierWorld } from '../../../physics/rapier-world.js';
 import { createVehicleState } from '../../../physics/index.js';
 import { getRacerControl } from '../../../race/racers.js';
 
-test('Dispatch owns its large supported plunge and bank reversal without changing Foundry', () => {
-  const track = createInterceptorTrack(),
-    original = createCrucibleTrack();
-  assert.equal(original.id, 'crucible-foundry-v1');
-  assert.ok(Math.abs(original.length - 4300) < 0.01);
-  assert.notEqual(track.geometryVersion, original.geometryVersion);
-  assert.ok(track.length > original.length && track.length < 4400);
+test('Dispatch carries a supported plunge and bank reversal on a continuous loop', () => {
+  const track = createInterceptorTrack();
+  assert.equal(track.id, 'crucible-dispatch-pursuit-v2');
+  assert.ok(Math.abs(track.length - 4354.639) < 0.001);
+  assert.equal(track.districtMarkers.length, 5);
+  assert.ok(
+    track.districtMarkers.every(
+      (s, i, markers) =>
+        s >= 0 && s < track.length && (i === 0 || markers[i - 1] < s),
+    ),
+  );
   assert.equal(track.width, 44);
   assert.equal(track.closed, true);
   assert.deepEqual(track.jumps, []);

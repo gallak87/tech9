@@ -143,10 +143,6 @@ test('locked mode courses remain selectable previews without permission to launc
   }
   assert.equal(previewSelectable('oriel'), false);
   assert.equal(previewSelectable('oriel', { complete: true }), true);
-  assert.equal(previewSelectable('crucible'), false);
-  assert.equal(levelAvailable('crucible'), false);
-  assert.equal(previewSelectable('crucible', { developer: true }), true);
-  assert.equal(levelAvailable('crucible', { developer: true }), true);
 });
 
 test('the nine-course collection distinguishes availability from completion and remains separate from rewards', () => {

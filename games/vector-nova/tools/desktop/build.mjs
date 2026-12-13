@@ -9,7 +9,7 @@ import { barlowNoticeFile, copyWorldkitNotices } from './notices.mjs';
 import {
   editionPolicy,
   includePublic,
-  verifyIceAssets,
+  verifyWorldkitBiomeAssets,
   forbiddenModules,
   forbiddenRendererText,
 } from './policy.mjs';
@@ -212,7 +212,7 @@ export async function buildDesktop(edition) {
     resolve(notices, 'README.txt'),
     'VECTOR//NOVA includes project-authored and generated art/music, and CC0 materials listed in ASSET_MANIFEST.json. The manifest describes the source project; only the edition assets listed in release-manifest.json are distributed. Electron/Chromium notices also accompany the platform executable.\n' +
       (worldkitNotices.length
-        ? 'Worldkit package notices and original forest asset/source metadata are preserved under worldkit/. Runtime images and models are listed in release-manifest.json.\n'
+        ? 'Worldkit package notices and original forest and volcanic asset metadata are preserved under worldkit/. Runtime images and models are listed in release-manifest.json.\n'
         : ''),
   );
   const inventory = [];
@@ -224,7 +224,7 @@ export async function buildDesktop(edition) {
       sha256: createHash('sha256').update(bytes).digest('hex'),
     });
   }
-  await verifyIceAssets(inventory, edition);
+  await verifyWorldkitBiomeAssets(inventory, edition);
   const manifest = {
     schema: 1,
     sourceRevision: execFileSync('git', ['rev-parse', 'HEAD'], {

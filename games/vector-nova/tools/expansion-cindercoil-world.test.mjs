@@ -1,3 +1,8 @@
+import {
+  calderaKitURL,
+  basaltURL,
+  ashSkyURL,
+} from '@worldkit/environment/volcanic';
 import { readModelFile } from './level-model-files.mjs';
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -10,12 +15,7 @@ import { createCindercoilBackdrop } from '../src/levels/cindercoil/backdrop/inde
 
 const track = createCindercoilTrack();
 async function loadAsset() {
-  const bytes = await readModelFile(
-    new URL(
-      '../public/assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz',
-      import.meta.url,
-    ),
-  );
+  const bytes = await readModelFile(new URL(calderaKitURL));
   return new GLTFLoader().parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
     '',
@@ -188,7 +188,7 @@ test('Cindercoil selected sky is owned, camera-relative and released once', asyn
       return texture;
     },
   });
-  assert.equal(requested, '/assets/levels/cindercoil/cindercoil-sky-v2.png');
+  assert.equal(requested, ashSkyURL);
   assert.equal(texture.colorSpace, T.SRGBColorSpace);
   assert.deepEqual(backdrop.ownedTextures, [texture]);
   const camera = new T.PerspectiveCamera();
@@ -221,7 +221,7 @@ test('loaded basalt texture replaces the fallback and has one owner', async () =
     track,
     loadAsset,
     loadTexture: async (url) => {
-      assert.equal(url, '/assets/levels/cindercoil/basalt-albedo-v1.png');
+      assert.equal(url, basaltURL);
       return texture;
     },
   });
@@ -295,4 +295,37 @@ test('roadside spill crater exposes an open molten throat and an upward-facing r
     'the crater rim is visible from above',
   );
   world.dispose();
+});
+
+test('peak vent spray reaches both sides of the jump and stays outside the landing sightline', async (t) => {
+  const world = createCindercoilEnvironment({ track, loadAsset });
+  t.after(() => world.dispose());
+  await world.ready;
+  const spray = world.group.getObjectByName(
+    'Cindercoil / broken ballistic molten spray',
+  );
+  const launch = track.sample(track.jumps[0].takeoff);
+  const m = new T.Matrix4();
+  const bounds = new T.Box3();
+  spray.geometry.computeBoundingBox();
+  for (const quality of ['high', 'low']) {
+    for (const reducedMotion of [false, true]) {
+      world.update({ time: 3.2, settings: { quality, reducedMotion } });
+      const sides = new Set();
+      for (let i = 0; i < spray.count; i++) {
+        spray.getMatrixAt(i, m);
+        bounds.copy(spray.geometry.boundingBox).applyMatrix4(m);
+        if (bounds.max.y < launch.position.y) continue;
+        for (const point of [bounds.min, bounds.max]) {
+          const lateral = point.clone().sub(launch.position).dot(launch.right);
+          assert.ok(Math.abs(lateral) > 20);
+          sides.add(Math.sign(lateral));
+        }
+      }
+      assert.equal(sides.size, 2);
+    }
+  }
+  world.update({ time: 9 });
+  assert.equal(spray.count, 0);
+  assert.equal(spray.visible, false);
 });

@@ -1,6 +1,11 @@
 import * as T from 'three';
 import { sampleCindercoilEvent, surgeAt } from './mechanics.js';
-import { createCindercoilPlumeResources } from './plume.js';
+import {
+  createAshPlume,
+  createAirborneAsh,
+  createVentEmbers,
+  createHeatVeil,
+} from '@worldkit/environment/volcanic';
 
 const smooth = T.MathUtils.smoothstep;
 
@@ -65,18 +70,7 @@ export function createCindercoilAtmosphere(track, ventPosition) {
     'receiving',
     new T.Float32BufferAttribute(floors, 2),
   );
-  const ashMaterial = new T.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: { time: { value: 0 }, exposure: { value: 1 } },
-    vertexShader: `uniform float time;uniform float exposure;attribute vec2 receiving;varying float opacity;
-      void main(){vec3 p=position;p.x+=sin(time*.16+position.y)*3.;p.y=receiving.x+mod(position.y-receiving.x-time*1.3+600.,60.);
-      vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;gl_PointSize=clamp(210./max(1.,-v.z),1.,3.);
-      opacity=receiving.y*.26*(1.-smoothstep(160.,650.,-v.z))*mix(exposure,1.,smoothstep(100.,220.,-v.z));}`,
-    fragmentShader: `varying float opacity;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(.56,.62,.70,opacity*(1.-r));
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>}`,
-  });
+  const ashMaterial = createAirborneAsh();
   const ash = new T.Points(ashGeometry, ashMaterial);
   ash.frustumCulled = false;
   group.add(ash);
@@ -88,40 +82,19 @@ export function createCindercoilAtmosphere(track, ventPosition) {
     'position',
     new T.Float32BufferAttribute(emberPositions, 3),
   );
-  const emberMaterial = new T.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    blending: T.AdditiveBlending,
-    uniforms: { time: { value: 0 }, eruption: { value: 0 } },
-    vertexShader: `uniform float time;uniform float eruption;varying float opacity;void main(){float age=fract(position.y+time*.19);float angle=position.x*6.283185+age*.4;
-      vec3 p=vec3(cos(angle),0.,sin(angle))*(8.+position.z*28.+age*12.);p.y=age*(65.+position.z*110.);vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;
-      gl_PointSize=clamp(350./max(1.,-v.z),1.,4.);opacity=eruption*(1.-age)*.65;}`,
-    fragmentShader: `varying float opacity;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;gl_FragColor=vec4(1.,.27,.035,opacity*(1.-r));
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>}`,
-  });
+  const emberMaterial = createVentEmbers();
   const embers = new T.Points(emberGeometry, emberMaterial);
   embers.position.copy(ventPosition);
   embers.frustumCulled = false;
   group.add(embers);
-  const heatMaterial = new T.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: T.DoubleSide,
-    uniforms: { time: { value: 0 }, eruption: { value: 0 } },
-    vertexShader: `varying vec2 heatUv;void main(){heatUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying vec2 heatUv;uniform float time;uniform float eruption;void main(){vec2 p=heatUv;float envelope=sin(p.x*3.14159)*sin(p.y*3.14159);
-      float wave=sin(p.y*54.-time*1.5+sin(p.x*32.+time)*2.);float alpha=pow(max(0.,wave),8.)*envelope*.028*eruption;
-      gl_FragColor=vec4(.62,.65,.69,alpha);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>}`,
-  });
+  const heatMaterial = createHeatVeil();
   const heat = new T.Mesh(new T.PlaneGeometry(74, 105), heatMaterial);
   heat.position.copy(ventPosition).add(new T.Vector3(0, 60, 0));
   group.add(heat);
   const plumeTime = { value: 0 };
-  const { geometry: plumeGeometry, material: plumeMaterial } =
-    createCindercoilPlumeResources({ time: plumeTime });
+  const { geometry: plumeGeometry, material: plumeMaterial } = createAshPlume({
+    time: plumeTime,
+  });
   const ventPlume = new T.InstancedMesh(plumeGeometry, plumeMaterial, 16);
   const rupturePlume = new T.InstancedMesh(
     plumeGeometry,
@@ -140,6 +113,7 @@ export function createCindercoilAtmosphere(track, ventPosition) {
       field === ventPlume
         ? 'Cindercoil / source vent ash plume'
         : 'Cindercoil / fault ash plume';
+    field.userData.aoExclude = true;
     field.frustumCulled = false;
     for (let i = 0; i < 16; i++) {
       const row = i % 8,

@@ -47,6 +47,7 @@ ocean.init({ scene });
 | `/landscape`                  | `createLandscape`, `createComposedLandscape`, deterministic layout helpers, `followLandscapeSun`, `AtmospherePass`.                                                                                                                                                         |
 | `/ocean`                      | `createOceanLayer`, `createOceanNormals`, `createIslandCoast`, `createNavigationArea`.                                                                                                                                                                                      |
 | `/water`                      | `createRiverWaterLayer`, `createPondWaterLayer`, `createPondShoreLayer`, `createShoreline`, `Water`, `REFLECTION_QUALITY`.                                                                                                                                                  |
+| `/volcanic` | [Volcanic landscapes](modules/volcanic/README.md), basalt columns, lava flows, ceramic finishes, launch beacons and ash effects. |
 | `/ice` | [Glacial ice](modules/ice/README.md) geometry, surface finishes, glacier and aurora textures and compressed kit URLs. |
 | `/weather`                    | `createWeather`, `createSnowRelease`, `DEFAULT_WEATHER`, `WEATHER_PRESETS`, `validateWeather`.                                                                                                                                                                                                   |
 

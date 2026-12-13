@@ -18,6 +18,12 @@ import {
   livingForestLeafURL,
 } from '../src/living-forest.js';
 import { iceKitURL, glacierSurfaceURL, auroraSkyURL } from '../src/ice.js';
+import {
+  calderaKitURL,
+  basaltURL,
+  ashSkyURL,
+  ceramicURLs,
+} from '../src/volcanic.js';
 import { saplingForestURL } from '../src/living-forest-sapling.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -50,9 +56,17 @@ try {
   );
   for (const entry of Object.values(manifest.exports))
     assert.ok(paths.has(entry.slice(2)), entry);
-  const iceAssets = [iceKitURL, glacierSurfaceURL, auroraSkyURL];
+  const biomeAssets = [
+    iceKitURL,
+    glacierSurfaceURL,
+    auroraSkyURL,
+    calderaKitURL,
+    basaltURL,
+    ashSkyURL,
+    ...Object.values(ceramicURLs),
+  ];
   const urls = [
-    ...iceAssets,
+    ...biomeAssets,
     livingForestBarkURL,
     livingForestLeafURL,
     saplingForestURL,
@@ -72,6 +86,11 @@ try {
     'modules/weather/NOTICE.md',
     'modules/ice/art/PROVENANCE.md',
     'modules/ice/art/asset-manifest-v5.json',
+    'modules/volcanic/art/PROVENANCE.md',
+    'modules/volcanic/art/SKY_PROVENANCE.md',
+    'modules/volcanic/art/reference/prompt.txt',
+    'modules/volcanic/art/asset-manifest-v7.json',
+    'modules/volcanic/art/ceramic/provenance.json',
     'modules/living-forest/assets/provenance.json',
     'modules/living-forest/art/sapling/README.md',
     'modules/living-forest/art/sapling/settings.json',
@@ -125,7 +144,8 @@ try {
     import * as water from '@worldkit/environment/water';
     import * as weather from '@worldkit/environment/weather';
     import * as ice from '@worldkit/environment/ice';
-    window.worldkitConsumer = { worldkit, forest, landscape, ocean, water, weather, ice };
+    import * as volcanic from '@worldkit/environment/volcanic';
+    window.worldkitConsumer = { worldkit, forest, landscape, ocean, water, weather, ice, volcanic };
   `,
   );
   const result = await build({
@@ -140,7 +160,7 @@ try {
     (item) => item.output,
   );
   const assets = outputs.filter((output) => output.type === 'asset');
-  for (const url of iceAssets) {
+  for (const url of biomeAssets) {
     const bytes = await readFile(new URL(url));
     assert.ok(
       assets.some((asset) => bytes.equals(Buffer.from(asset.source))),

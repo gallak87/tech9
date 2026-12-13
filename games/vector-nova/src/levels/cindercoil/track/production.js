@@ -1,11 +1,10 @@
+import { addLandingBeacons } from './receiver.js';
 import * as THREE from 'three';
 import { beveledBoxGeometry } from './beveled-box.js';
 import { createCindercoilCeramicMaps } from './ceramic-maps.js';
-import {
-  setCeramicCoordinates,
-  applyCeramicPanelFinish,
-} from './surface-finish.js';
-import { applyCindercoilAssetMaterials } from '../environment/materials.js';
+import { createKilnMaterials } from '@worldkit/environment/volcanic';
+import { sampleSurge } from '../mechanics.js';
+import { setCeramicCoordinates, setHeatCoordinates } from './surface-finish.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { framePoint } from '../../../track/frames.js';
 import {
@@ -56,83 +55,11 @@ export function createCindercoilRoad({
     ? 'Cindercoil / neutral route'
     : 'Cindercoil / interlocking ceramic raceway';
   const geometries = new Set();
-  const materials = new Set();
-  const material = (parameters) => {
-    const result = new THREE.MeshStandardMaterial(parameters);
-    materials.add(result);
-    return result;
-  };
-  const bodyFinish = { normalScale: new THREE.Vector2(0.38, 0.38) };
-  const plateFinish = { normalScale: new THREE.Vector2(0.7, 0.7) };
-  const ivory = material({
-    color: shape ? 0xb4bdc0 : 0xd9ceb7,
-    roughness: 0.94,
-    metalness: 0.025,
-    ...bodyFinish,
-  });
-  const charcoal = material({
-    color: shape ? 0x89979c : 0x60696b,
-    roughness: 0.9,
-    metalness: 0.055,
-    ...bodyFinish,
-  });
-  const oxide = material({
-    color: shape ? 0x7b8b90 : 0x914d3c,
-    roughness: 0.93,
-    metalness: 0.03,
-    ...bodyFinish,
-  });
-  const palePlate = material({
-    color: 0xdbd0b8,
-    roughness: 0.93,
-    metalness: 0.025,
-    ...plateFinish,
-  });
-  const darkPlate = material({
-    color: 0x647173,
-    roughness: 0.88,
-    metalness: 0.09,
-    ...plateFinish,
-  });
-  const redPlate = material({
-    color: 0x975748,
-    roughness: 0.88,
-    metalness: 0.055,
-    ...plateFinish,
-  });
-  const blackglass = new THREE.MeshPhysicalMaterial({
-    color: 0x37484f,
-    roughness: 0.76,
-    metalness: 0.06,
-    normalScale: new THREE.Vector2(0.48, 0.48),
-    clearcoat: 0.22,
-    clearcoatRoughness: 0.42,
-    clearcoatNormalScale: new THREE.Vector2(0.2, 0.2),
-  });
-  materials.add(blackglass);
-  const keel = material({
-    color: shape ? 0x77878e : 0x343b3e,
-    roughness: 0.95,
-    ...bodyFinish,
-  });
-  const edge = material({
-    color: shape ? 0xc0c8ca : 0xe0d4b8,
-    roughness: 0.83,
-    ...bodyFinish,
-  });
-  const basalt = material({
-    name: 'Basalt / stable support plinths',
-    color: 0x424a55,
-    roughness: 0.98,
-  });
-  const amber = material({
-    color: shape ? 0xc2ad79 : 0xd5a750,
-    roughness: 0.72,
-    emissive: shape ? 0x000000 : 0x603313,
-    emissiveIntensity: 0.2,
-  });
-  const white = material({ color: 0xf5e6c5, roughness: 0.85 });
-  const ceramics = [
+  const textured = !shape && !collectSolid;
+  const zones = track.surgeZones ?? [];
+  const heat = zones.map(() => new THREE.Vector2());
+  const {
+    materials,
     ivory,
     charcoal,
     oxide,
@@ -142,10 +69,20 @@ export function createCindercoilRoad({
     blackglass,
     keel,
     edge,
-  ];
-  const panels = [palePlate, darkPlate, redPlate, blackglass];
-  const textured = !shape && !collectSolid;
-  if (textured) panels.forEach(applyCeramicPanelFinish);
+    basalt,
+    amber,
+    white,
+    ceramics,
+    panels,
+  } = createKilnMaterials({ shape, textured, heat });
+  const update = ({ time = 0 }) => {
+    if (!textured) return;
+    zones.forEach((zone, i) => {
+      const { boundary, coverage } = sampleSurge(time, zone);
+      heat[i].set(boundary ?? 0, coverage);
+    });
+  };
+  update({});
   const ceramicMaps = createCindercoilCeramicMaps(
     textured ? view?.renderer : null,
     ceramics,
@@ -153,6 +90,8 @@ export function createCindercoilRoad({
   const add = (name, geometry, surface, drivingSurface = false) => {
     if (textured && ceramics.includes(surface))
       setCeramicCoordinates(geometry, panels.includes(surface));
+    if (textured && drivingSurface && heat.length)
+      setHeatCoordinates(geometry, zones);
     geometries.add(geometry);
     const mesh = new THREE.Mesh(geometry, surface);
     mesh.name = name;
@@ -297,8 +236,8 @@ export function createCindercoilRoad({
           let parts = palePlates;
           if (
             column === 2 ||
-            (column === 1 && row % 7 === 3) ||
-            (column === 3 && row % 9 === 6)
+            (column === 0 && row % 13 < 3) ||
+            (column === 4 && row % 11 < 2)
           )
             parts = darkPlates;
           if (
@@ -488,6 +427,23 @@ export function createCindercoilRoad({
     }
     return true;
   };
+  const sockets = [];
+  const seatArm = (s, frame, offset) => {
+    if (collectSolid) return;
+    // The centreline tangent misses the pitch of an offset seat on a roll.
+    // Follow the local keel chord and bed the socket 20 cm into its underside.
+    const seat = (sample) => framePoint(sample, offset, -7.6);
+    const normal = seat(track.sample(s + 3))
+      .sub(seat(track.sample(s - 3)))
+      .cross(frame.right)
+      .normalize();
+    sockets.push({
+      position: seat(frame).addScaledVector(normal, -2.7),
+      quaternion: new THREE.Quaternion()
+        .setFromUnitVectors(frame.up, normal)
+        .multiply(frame.quaternion),
+    });
+  };
   for (let s = 65; s < track.length; s += 90) {
     if (
       track.jumps.some(
@@ -505,11 +461,12 @@ export function createCindercoilRoad({
       radial.normalize();
       const anchor = center.addScaledVector(
         radial,
-        track.landmarks.coil.towerRadius - 2,
+        track.landmarks.coil.towerRadius * 0.51,
       );
       anchor.y = destination.y - 11;
       if (beamClears(anchor, destination)) {
         towerArms.push(beamTransform(anchor, destination, 3.3, 5.2));
+        seatArm(s, frame, 0);
         supportSegments.push({
           from: anchor.toArray(),
           to: destination.toArray(),
@@ -544,6 +501,7 @@ export function createCindercoilRoad({
     });
     const inner = framePoint(frame, side * 6, -10.5);
     arms.push(beamTransform(outer, inner, 3.5, 5.8));
+    seatArm(s, frame, side * 6);
     supportSegments.push({
       from: outer.toArray(),
       to: inner.toArray(),
@@ -580,6 +538,13 @@ export function createCindercoilRoad({
     oxide,
     towerArms,
   );
+  if (sockets.length)
+    instanced(
+      'Ceramic keel bearing sockets',
+      beveledBoxGeometry(7.2, 5.4, 7.2, 0.28),
+      charcoal,
+      sockets,
+    );
   instanced(
     'Pier spread foundation blocks',
     beveledBoxGeometry(13, 4.5, 15, 0.32),
@@ -672,6 +637,7 @@ export function createCindercoilRoad({
     charcoal,
     markerBacks,
   );
+  if (textured) addLandingBeacons({ track, instanced, materials });
   merged('Broad pale braking shelf bars', brakeBands, white);
   instanced(
     'Vent approach underside ceramic reinforcement ribs',
@@ -698,7 +664,6 @@ export function createCindercoilRoad({
     for (const surface of materials) surface.dispose();
     ceramicMaps.dispose();
   };
-  if (!shape) applyCindercoilAssetMaterials(group);
   group.traverse((object) => {
     object.updateMatrix();
     object.matrixAutoUpdate = false;
@@ -706,6 +671,7 @@ export function createCindercoilRoad({
   return {
     group,
     ready: ceramicMaps.ready,
+    update,
     setReflection(texture) {
       if (disposed || !textured) return;
       for (const surface of ceramics) {

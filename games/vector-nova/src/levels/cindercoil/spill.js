@@ -42,6 +42,7 @@ function loft(samples, { bed = false } = {}) {
     colors = [],
     edges = [],
     along = [],
+    uv = [],
     indices = [];
   const profile = bed
     ? [
@@ -70,7 +71,8 @@ function loft(samples, { bed = false } = {}) {
         .addScaledVector(sample.right, x * sample.width * (bed ? 1.45 : 1))
         .addScaledVector(sample.up, bed && y === -7 ? -(sample.depth ?? 7) : y);
       positions.push(...point.toArray());
-      edges.push(Math.abs(x));
+      edges.push(x);
+      if (!bed) uv.push(x * sample.width, length);
       along.push(length);
       colors.push(0.085, 0.103, 0.119);
     }
@@ -88,6 +90,7 @@ function loft(samples, { bed = false } = {}) {
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
   geometry.setAttribute('cinderEdge', new T.Float32BufferAttribute(edges, 1));
   geometry.setAttribute('cinderAlong', new T.Float32BufferAttribute(along, 1));
+  if (!bed) geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
@@ -100,23 +103,72 @@ export function createSpillGeometry(track, zone, heightAt) {
   const up = new T.Vector3(0, 1, 0);
   const halfWidth = zone.halfWidth ?? 8.8;
   const feed = [];
-  for (const [lateral, height, width] of [
+  const across = entry.right
+    .clone()
+    .cross(up)
+    .multiplyScalar(-zone.side)
+    .normalize();
+  for (const [lateral, height, width, along = 0] of [
     [65, 29, 3.8],
     [58, 29, 4.6],
-    [52, 26, 5.8],
-    [41, 17, 7.5],
-    [28, 5, halfWidth + 0.3],
-    [17, 0.18, halfWidth],
+    [52, 26, 5.8, 1.8],
+    [41, 17, 7.1, 6.8],
+    [35, 11.2, 6.1, 9.2],
   ]) {
     const point = entry.position
       .clone()
-      .addScaledVector(entry.right, lateral * zone.side);
+      .addScaledVector(entry.right, lateral * zone.side)
+      .addScaledVector(entry.tangent, along);
     point.y = entry.position.y + height;
-    feed.push({ point, right: entry.tangent.clone(), up, width });
+    feed.push({ point, right: across, up, width });
   }
   const samples = [...feed];
+  const outer = Math.abs(sampleSpill(zone, zone.end).center) + halfWidth;
+  // Roll over the shoulder outside the deck. The cross sections on the
+  // apron and waterfall run across the current, while the exposed ribbon is
+  // measured across the track. A 5 mm bevel separates the two end faces.
+  function shoulder(frame, sign, height) {
+    const inner = track.width / 2 + 0.25;
+    samples.push({
+      point: frame.position
+        .clone()
+        .addScaledVector(frame.right, (sign * zone.side * (inner + outer)) / 2)
+        .addScaledVector(frame.up, height)
+        .addScaledVector(frame.tangent, sign * 0.005),
+      right: frame.right,
+      up: frame.up,
+      width: (outer - inner) / 2,
+    });
+  }
+  // Turn the feed around a finite radius outside the rail. The inside
+  // bank has to travel a shorter arc than the outside bank or the loft
+  // folds back on itself. Narrow only the buried apron near the deck.
+  const inner = track.width / 2 + 0.25;
+  const radius = 10;
+  for (let i = 0; i < 12; i++) {
+    const t = i / 12;
+    const angle = (t * Math.PI) / 2;
+    const x = Math.sin(angle);
+    const z = Math.cos(angle);
+    const point = entry.position
+      .clone()
+      .addScaledVector(
+        entry.right,
+        zone.side * ((inner + outer) / 2 + radius * (1 - x)),
+      )
+      .addScaledVector(entry.tangent, radius * z + 0.005)
+      .addScaledVector(entry.up, 0.69 + 6.2 * (1 - t) ** 1.8);
+    const right = entry.right
+      .clone()
+      .multiplyScalar(x)
+      .addScaledVector(entry.tangent, -zone.side * z);
+    const width = (outer - inner) / 2;
+    samples.push({ point, right, up: entry.up, width });
+    feed.push({ point, right, up: entry.up, width: width * (1 - 0.34 * x) });
+  }
+  shoulder(entry, 1, 0.69);
   const count = Math.ceil((zone.end - zone.start) / 2);
-  for (let i = 1; i <= count; i++) {
+  for (let i = 0; i <= count; i++) {
     const distance = T.MathUtils.lerp(zone.end, zone.start, i / count),
       frame = track.sample(distance),
       flow = sampleSpill(zone, distance);
@@ -130,6 +182,8 @@ export function createSpillGeometry(track, zone, heightAt) {
       width: flow.halfWidth,
     });
   }
+  shoulder(exit, -1, -0.55);
+  const tailStart = samples.length;
   for (const [along, lateral, drop, width] of [
     [-3, 19, 2, halfWidth],
     [-8, 23, 9, halfWidth * 0.95],
@@ -142,12 +196,12 @@ export function createSpillGeometry(track, zone, heightAt) {
       .addScaledVector(exit.right, -lateral * zone.side);
     point.y -= drop;
     if (heightAt) point.y = Math.max(point.y, heightAt(point.x, point.z) + 0.7);
-    samples.push({ point, right: exit.tangent.clone(), up, width });
+    samples.push({ point, up, width });
   }
   const end = samples.at(-1).point;
   if (heightAt) end.y = heightAt(end.x, end.z) + 0.7;
-  for (let i = 0; i < samples.length; i++) {
-    const previous = samples[Math.max(0, i - 1)].point,
+  for (let i = tailStart; i < samples.length; i++) {
+    const previous = samples[i - 1].point,
       next = samples[Math.min(samples.length - 1, i + 1)].point;
     samples[i].right = next
       .clone()
@@ -155,14 +209,13 @@ export function createSpillGeometry(track, zone, heightAt) {
       .cross(samples[i].up)
       .normalize();
   }
-  const bed = feed.slice(0, -1);
-  for (const sample of bed)
+  for (const sample of feed)
     sample.depth = heightAt
       ? sample.point.y - heightAt(sample.point.x, sample.point.z) + 3
       : 7; // The support apron ends outside the driving deck.
   return {
     flow: loft(samples),
-    bed: loft(bed, { bed: true }),
+    bed: loft(feed, { bed: true }),
     source,
     outfall: end.clone(),
   };

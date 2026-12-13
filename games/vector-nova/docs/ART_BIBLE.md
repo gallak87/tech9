@@ -104,6 +104,8 @@ The paired fracture jumps lead to a deep fissure plunge, complete corkscrew and 
 
 ## Cindercoil
 
+Follow the [caldera study](../../../worldkit/modules/volcanic/art/reference/cindercoil-scene-v1.png) for the scale of the rupture. Layer the distant ridges in ash haze. At the foot of the falls, let the hot channels split around darker columnar shelves and widen into crusted pools. Keep the ordinary turns legible with warm slotted rail lights, dark panel joints and occasional shoulder repairs. The jump has three descending pairs of kiln beacons. Frame the first pair with broken spray during an eruption and keep the opening clear in cockpit view.
+
 Cool slate/violet ash dusk surrounds ivory, charcoal and oxide ceramic construction. Keep broad heat-shield plates, thick kiln-shelf boundaries, dark glazed Crown panels and deep supported keels. Fine mineral relief uses a consistent physical scale independent of fitted cassette seams; ivory and oxide stay matte while the Crown retains a restrained glaze. Warm lava belongs to modeled channels, vent tongues and fractured crust basins; reflected warmth retains ceramic detail against readable cool basalt. The selected panorama supplies distant clouds only. The full rising furnace roll and explicit receiving shelf retain clear camera envelopes; the warned surge boundary remains visible in every preset. At Curtain Reach, a broad diagonal crater spill carries a gentle orange glow pulse and rising smoke only where it touches the road. Keep the craft readable against the molten surface. Reduced motion removes drifting ash, swirling embers and heat shimmer, and holds the spill glow and smoke still while event phases and contact cues remain accurate.
 
 ## Nacre Tempest

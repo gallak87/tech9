@@ -1,4 +1,4 @@
-import { assetURL } from '../../../assets/url.js';
+import { addFaultLedges, addScree } from './joints.js';
 import * as T from 'three';
 import { loadLevelModel } from '../../../assets/level-model.js';
 import {
@@ -9,20 +9,22 @@ import { sampleCindercoilEvent } from '../mechanics.js';
 import { spillAnchors, createSpillGeometry } from '../spill.js';
 import { createCindercoilAtmosphere } from '../atmosphere.js';
 import {
-  createCindercoilMaterials,
-  applyCindercoilAssetMaterials,
-} from './materials.js';
+  createEruption,
+  createLavaBank,
+  calderaKitURL,
+  basaltURL,
+  createVolcanicHighlands,
+  createVolcanicMaterials,
+  createLavaPool,
+  volcanicRandom,
+  finishVolcanicKit,
+} from '@worldkit/environment/volcanic';
 import {
   createCalderaTerrain,
   createCalderaHeight,
-  createLavaPool,
   disposeOwned,
-  seededRandom,
 } from './geometry.js';
 
-const ASSET = assetURL(
-  'assets/levels/cindercoil/cindercoil-hero-kit-v7.glb.gz',
-);
 const UP = new T.Vector3(0, 1, 0);
 
 function instantiateModule(template, placements, name) {
@@ -91,8 +93,8 @@ export function createCindercoilEnvironment({
   fallbackRock.colorSpace = T.SRGBColorSpace;
   fallbackRock.needsUpdate = true;
   const rockTexture = { value: fallbackRock };
-  const materials = createCindercoilMaterials({ rockTexture });
-  const random = seededRandom();
+  const materials = createVolcanicMaterials({ rockTexture });
+  const random = volcanicRandom();
   const clearance = createRouteClearance(track, {
     spacing: 6,
     sidePadding: 17,
@@ -101,6 +103,21 @@ export function createCindercoilEnvironment({
   const heightAt = createCalderaHeight(track);
   const terrain = createCalderaTerrain(track, materials.basalt, heightAt);
   group.add(terrain);
+  for (const [radius, height, seed, haze] of [
+    [1270, 583, 31, '#867985'],
+    [2190, 985, 14, '#99858a'],
+  ]) {
+    const peaks = createVolcanicHighlands({
+      rockTexture,
+      radius,
+      height,
+      seed,
+      sunDirection: new T.Vector3(-0.4, 0.63, -0.48),
+      haze,
+    });
+    peaks.userData.aoExclude = true;
+    group.add(peaks);
+  }
   const basin = track.landmarks.basin;
   const lake = createLavaPool(
     basin.radius * 1.4,
@@ -133,59 +150,14 @@ export function createCindercoilEnvironment({
   const ventPool = createLavaPool(43, 32, materials.lava, 31);
   ventPool.position.copy(ventPosition);
   group.add(ventPool);
-  const fountain = new T.Group();
-  fountain.name = 'Cindercoil / active vent molten tongues';
+  const { fountain, ventRim, spatter, ventMaterial } = createEruption({
+    time: materials.lava.uniforms.time,
+    rockTexture,
+  });
   fountain.position.copy(ventPosition);
-  const ventMaterial = new T.MeshStandardMaterial({
-    name: 'Lava / fragmented eruption cores',
-    color: '#e45116',
-    emissive: '#ff6215',
-    emissiveIntensity: 1.8,
-    roughness: 0.65,
-  });
-  const ventRimMaterial = new T.MeshStandardMaterial({
-    color: '#262c32',
-    roughness: 0.93,
-  });
-  for (let i = 0; i < 5; i += 1) {
-    const angle = (i * Math.PI * 2) / 5;
-    const height = 95 + i * 10;
-    const path = new T.CatmullRomCurve3([
-      new T.Vector3(Math.cos(angle) * 7, 0, Math.sin(angle) * 7),
-      new T.Vector3(Math.cos(angle) * 9, height * 0.36, Math.sin(angle) * 9),
-      new T.Vector3(Math.cos(angle) * 17, height * 0.83, Math.sin(angle) * 17),
-      new T.Vector3(Math.cos(angle) * 25, height, Math.sin(angle) * 25),
-      new T.Vector3(Math.cos(angle) * 33, height * 0.88, Math.sin(angle) * 33),
-    ]);
-    const tongue = new T.Mesh(
-      new T.TubeGeometry(path, 28, 1.8 - i * 0.18, 9, false),
-      ventMaterial,
-    );
-    tongue.name = 'Cindercoil / volumetric volcanic tongue';
-    fountain.add(tongue);
-  }
-  const ventRim = new T.Mesh(
-    new T.TorusGeometry(37, 6, 6, 32).rotateX(Math.PI / 2),
-    ventRimMaterial,
-  );
   ventRim.position.copy(ventPosition);
   ventRim.position.y -= 1;
-  applyCindercoilAssetMaterials(fountain, materials.lava.uniforms.time);
-  group.add(fountain, ventRim);
-  const spatterGeometry = new T.IcosahedronGeometry(1, 1);
-  const spatterVertices = spatterGeometry.attributes.position;
-  for (let i = 0; i < spatterVertices.count; i++) {
-    const p = new T.Vector3().fromBufferAttribute(spatterVertices, i);
-    const radius =
-      0.78 + 0.22 * Math.sin(p.x * 11 + p.z * 17) * Math.cos(p.y * 13);
-    spatterVertices.setXYZ(i, p.x * radius, p.y * radius, p.z * radius);
-  }
-  spatterGeometry.computeVertexNormals();
-  ventMaterial.flatShading = true;
-  const spatter = new T.InstancedMesh(spatterGeometry, ventMaterial, 48);
-  spatter.name = 'Cindercoil / broken ballistic molten spray';
-  spatter.frustumCulled = false;
-  group.add(spatter);
+  group.add(fountain, ventRim, spatter);
   const spatterMatrix = new T.Matrix4();
   const spatterPosition = new T.Vector3(),
     spatterScale = new T.Vector3();
@@ -248,11 +220,7 @@ export function createCindercoilEnvironment({
       return;
     }
     assetScene = gltf.scene;
-    applyCindercoilAssetMaterials(
-      assetScene,
-      materials.lava.uniforms.time,
-      rockTexture,
-    );
+    finishVolcanicKit(assetScene, materials.lava.uniforms.time, rockTexture);
     const template = (name) => {
       const node = assetScene.getObjectByName(name);
       if (!node) throw new Error(`Cindercoil hero kit is missing ${name}`);
@@ -272,6 +240,7 @@ export function createCindercoilEnvironment({
       if (name === 'rupture_right') rightPanel = object;
       if (name.startsWith('cascade_')) animated.push(object);
     }
+    addFaultLedges(wall, materials.basalt, 41, clearance);
     // A separate, permanently flowing rim feeds the Ember basin. The northern
     // fault remains the active rupture, ahead of normal Curtain Reach views.
     const curtains = new T.Group();
@@ -284,7 +253,14 @@ export function createCindercoilEnvironment({
     const southernPool = createLavaPool(160, 90, materials.lava, 23);
     southernPool.position.set(0, 1, 92);
     curtains.add(southernPool);
+    addFaultLedges(curtains, materials.basalt, 91, clearance);
     group.add(curtains);
+    // Cover the deep eroded cut even where the lava surface is exposed
+    // through a banked turn. The spill apron already rests on the terrain.
+    for (const pool of [lake, plungePool, southernPool, ventPool]) {
+      pool.add(createLavaBank(pool.geometry, materials.basalt, 78));
+      pool.userData.aoExclude = true;
+    }
     const spillZone = track.surgeZones.find((z) => z.kind === 'spill');
     const anchors = spillAnchors(track, spillZone);
     const crater = template('spill_crater').clone(true);
@@ -443,12 +419,37 @@ export function createCindercoilEnvironment({
           faultForward < 310
         )
           continue;
+        const quaternion = new T.Quaternion().setFromAxisAngle(
+          UP,
+          random() * Math.PI * 2,
+        );
+        // On slopes a centre-only foundation leaves the outermost ribs
+        // suspended. Sink the whole ridge into the lower of its two toes.
+        if (family === 1) {
+          const extent = new T.Vector3(32 * scale, 0, 0).applyQuaternion(
+            quaternion,
+          );
+          const root = Math.min(
+            position.y,
+            heightAt(position.x + extent.x, position.z + extent.z) - 8,
+            heightAt(position.x - extent.x, position.z - extent.z) - 8,
+          );
+          if (
+            clearance.clears(
+              position.x,
+              position.z,
+              clusterWidth * scale,
+              clusterWidth * scale,
+              position.y + clusterBounds.max.y * heightScale,
+              0,
+              root + clusterBounds.min.y * heightScale,
+            )
+          )
+            position.y = root;
+        }
         poses.push({
           position,
-          quaternion: new T.Quaternion().setFromAxisAngle(
-            UP,
-            random() * Math.PI * 2,
-          ),
+          quaternion,
           scale: new T.Vector3(scale, heightScale, scale),
         });
         familyPlacements[family].push(poses.at(-1));
@@ -473,6 +474,7 @@ export function createCindercoilEnvironment({
         ),
       );
     }
+    addScree(group, poses, heightAt, materials.basalt, clearance, coil);
     const aprons = [];
     const apronBounds = new T.Box3().setFromObject(template('talus_apron'));
     for (let s = 35; s < track.length; s += 185) {
@@ -607,7 +609,7 @@ export function createCindercoilEnvironment({
     (typeof document !== 'undefined' && typeof location !== 'undefined')
   ) {
     ready = Promise.resolve()
-      .then(() => (loadAsset ?? loadLevelModel)(ASSET))
+      .then(() => (loadAsset ?? loadLevelModel)(calderaKitURL))
       .then(async (gltf) => {
         accept(gltf);
         if (
@@ -619,7 +621,7 @@ export function createCindercoilEnvironment({
           const texture = await Promise.resolve()
             .then(() =>
               (loadTexture ?? ((url) => new T.TextureLoader().loadAsync(url)))(
-                assetURL('assets/levels/cindercoil/basalt-albedo-v1.png'),
+                basaltURL,
               ),
             )
             .catch((cause) => {
@@ -677,24 +679,35 @@ export function createCindercoilEnvironment({
       : Math.sin(motionTime * 0.35) * 0.06;
     ventMaterial.emissiveIntensity = 0.7 + event.vent * 0.45;
     spatter.visible = event.vent > 0.02;
-    spatter.count = currentSettings.reducedMotion ? 12 : 48;
+    spatter.count = !spatter.visible
+      ? 0
+      : currentSettings.reducedMotion
+        ? 52
+        : currentSettings.quality === 'low'
+          ? 182
+          : spatter.instanceMatrix.count;
     for (let i = 0; i < spatter.count; i++) {
-      const age = (motionTime * 0.42 + i * 0.61803398875) % 1;
-      const angle = i * 2.399;
-      const height = Math.sin(age * Math.PI) * (250 + (i % 6) * 17);
-      const radius = 3 + age * (22 + (i % 18));
-      spatterPosition
-        .copy(ventPosition)
-        .add(
-          new T.Vector3(
-            Math.cos(angle) * radius,
-            height * event.vent,
-            Math.sin(angle) * radius,
-          ),
-        );
-      spatterScale.setScalar(0.32 + (i % 7) * 0.08);
-      spatterScale.y *= 1.6;
-      spatterRotation.setFromAxisAngle(UP, age * 4 + i);
+      // Fragmented fountains flank the gap. At the flight height their
+      // inner edges stay outboard of the beacon line, even at peak vent.
+      const age =
+        (motionTime * (0.19 + (i % 5) * 0.014) + i * 0.61803398875) % 1;
+      const side = i % 2 ? 1 : -1;
+      const height =
+        4 *
+        age *
+        (1 - age) *
+        (launch.takeoff[1] - ventPosition.y + 12 + (i % 11) * 4.4);
+      const spread = age * (42 + 15 * Math.sin(i * 13.452));
+      const scatter = Math.sin(i * 87.31);
+      const across = side * (19 + spread * 0.65);
+      spatterPosition.set(
+        ventPosition.x + scatter * (3 + 12 * age),
+        ventPosition.y + height * event.vent,
+        ventPosition.z + across,
+      );
+      const size = 0.15 + 0.74 * ((i % 13) / 12) ** 2;
+      spatterScale.set(size, size * (1.3 + 7 * Math.abs(0.5 - age)), size);
+      spatterRotation.setFromAxisAngle(UP, age * 6 + i);
       spatterMatrix.compose(spatterPosition, spatterRotation, spatterScale);
       spatter.setMatrixAt(i, spatterMatrix);
     }

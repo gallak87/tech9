@@ -1,4 +1,5 @@
 import { auroraSkyURL } from '@worldkit/environment/ice';
+import { ashSkyURL } from '@worldkit/environment/volcanic';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { stat } from 'node:fs/promises';
@@ -17,6 +18,7 @@ const fakeTexture = () => {
 };
 test('all17 backdrops use existing registered assets, follow arbitrary cameras and dispose owned resources once', async () => {
   const verified = new Set();
+  const packageSkies = { glasswake: auroraSkyURL, cindercoil: ashSkyURL };
   for (const biome of EDITOR_BIOMES) {
     const loaded = [];
     const part = await createEditorBackdrop(
@@ -24,13 +26,14 @@ test('all17 backdrops use existing registered assets, follow arbitrary cameras a
       {
         preview: true,
         loadTexture: async (url) => {
-          if (biome.id === 'glasswake') assert.equal(url, auroraSkyURL);
+          const sky = packageSkies[biome.id];
+          if (sky) assert.equal(url, sky);
           else assert.match(url, /^\/assets\/levels\//);
           if (!verified.has(url)) {
             assert(
               (
                 await stat(
-                  url === auroraSkyURL
+                  sky
                     ? new URL(url)
                     : resolve(
                         import.meta.dirname,

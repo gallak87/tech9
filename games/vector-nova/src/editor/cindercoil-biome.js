@@ -1,20 +1,19 @@
 import * as T from 'three';
 import metadata from './kits/cindercoil-assets.json' with { type: 'json' };
-import { assetURL } from '../assets/url.js';
 import { roadsideScenerySites } from './roadside-scenery.js';
 import {
-  createCindercoilMaterials,
-  applyCindercoilAssetMaterials,
-} from '../levels/cindercoil/environment/materials.js';
-import {
+  basaltURL,
+  calderaKitURL,
+  createVolcanicMaterials,
+  finishVolcanicKit,
   colorCalderaTerrain,
   createLavaPool,
-} from '../levels/cindercoil/environment/geometry.js';
+} from '@worldkit/environment/volcanic';
 
 const assets = Object.fromEntries(
   Object.entries(metadata).map(([id, entry]) => [
     id,
-    { ...entry, url: assetURL(entry.url) },
+    { ...entry, url: calderaKitURL },
   ]),
 );
 
@@ -118,7 +117,7 @@ export const cindercoilBiomeDescriptor = {
   exteriorRelief: calderaRim,
   assets,
   textures: {
-    basalt: assetURL('assets/levels/cindercoil/basalt-albedo-v1.png'),
+    basalt: basaltURL,
   },
   configureTexture(texture) {
     texture.colorSpace = T.SRGBColorSpace;
@@ -128,14 +127,14 @@ export const cindercoilBiomeDescriptor = {
   createFinish(context) {
     const time = { value: 0 },
       rock = { value: null };
-    const materials = createCindercoilMaterials({ rockTexture: rock });
+    const materials = createVolcanicMaterials({ rockTexture: rock });
     context.cinder = { time, rock, materials };
     return {
       finishMaterial(material, asset, textures) {
         rock.value = textures.basalt;
         const node = new T.Object3D();
         node.material = material;
-        applyCindercoilAssetMaterials(node, time, rock);
+        finishVolcanicKit(node, time, rock);
       },
       update(frame) {
         time.value = frame.time ?? 0;

@@ -292,6 +292,12 @@ try {
           target.set(946, 278, 489);
           camera.fov = 45;
         }
+        if (id === 'cindercoil') {
+          // Look along Curtain Reach to the coil, over the diagonal spill.
+          camera.position.set(-270, 154, -448);
+          target.set(-470, 80, -140);
+          camera.fov = 53;
+        }
         camera.lookAt(target);
         camera.updateProjectionMatrix();
         // Let ordinary world updates relocate sky/weather around the free

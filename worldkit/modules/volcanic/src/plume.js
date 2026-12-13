@@ -1,7 +1,7 @@
 import * as T from 'three';
 
 /** Shared, softly edged ash volume; callers own both returned resources. */
-export function createCindercoilPlumeResources({
+export function createAshPlume({
   time = { value: 0 },
   pulse = { value: 1 },
   heated = false,
@@ -18,7 +18,7 @@ export function createCindercoilPlumeResources({
   }
   plumeGeometry.computeVertexNormals();
   const plumeMaterial = new T.MeshStandardMaterial({
-    name: 'Cindercoil / billowing local ash volume',
+    name: 'Volcanic / billowing local ash volume',
     color: heated ? '#879094' : '#77808c',
     roughness: 1,
     transparent: true,
@@ -67,6 +67,6 @@ export function createCindercoilPlumeResources({
       );
   };
   plumeMaterial.customProgramCacheKey = () =>
-    `cindercoil-ash-volume-v2-${heated}`;
+    `volcanic-ash-volume-v2-${heated}`;
   return { geometry: plumeGeometry, material: plumeMaterial };
 }

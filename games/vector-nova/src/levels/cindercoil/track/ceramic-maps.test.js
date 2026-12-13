@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { sampleSpill, sampleSurge } from '../mechanics.js';
 import * as THREE from 'three';
+import { ceramicURLs } from '@worldkit/environment/volcanic';
 import { SharedKTX2Loader as KTX2Loader } from '../../../assets/ktx2-loader.js';
 import { createCindercoilCeramicMaps, CERAMIC_REPEAT } from './ceramic-maps.js';
 import { createCindercoilRoad, createCindercoilTrack } from './index.js';
@@ -16,7 +18,8 @@ function deferredMaps(t) {
   t.mock.method(
     KTX2Loader.prototype,
     'loadAsync',
-    () => new Promise((resolve, reject) => pending.push({ resolve, reject })),
+    (url) =>
+      new Promise((resolve, reject) => pending.push({ url, resolve, reject })),
   );
   const materials = [
     new THREE.MeshPhysicalMaterial(),
@@ -35,6 +38,10 @@ function deferredMaps(t) {
 }
 test('Cindercoil variants share a complete, correctly filtered texture set and release it once', async (t) => {
   const { pending, materials, finish, maps, disposals } = deferredMaps(t);
+  assert.deepEqual(
+    pending.map(({ url }) => url),
+    [ceramicURLs.color, ceramicURLs.normal, ceramicURLs.arm],
+  );
   pending[0].resolve(maps[0]);
   await Promise.resolve();
   assert.equal(materials[0].map, null);
@@ -173,4 +180,41 @@ test('shape and collision-only roads never fetch finish maps; road owns maps but
   assert.equal(released.length, 3);
   assert.equal(releasedProbe, false);
   probe.dispose();
+});
+
+test('deck warmth follows the sampled surge and spill, including reduced motion', (t) => {
+  const track = createCindercoilTrack();
+  const road = createCindercoilRoad({ track });
+  t.after(() => road.dispose());
+  const plate = road.group.getObjectByName(
+    'Broad pale interlocking heat plates',
+  );
+  const { heatCoord, roadCoord } = plate.geometry.attributes;
+  const shader = { ...THREE.ShaderLib.standard, uniforms: {} };
+  plate.material.onBeforeCompile(shader);
+  const { value: sources } = shader.uniforms.kilnHeat;
+  assert.equal(sources.length, track.surgeZones.length);
+  for (const [index, zone] of track.surgeZones.entries()) {
+    for (const phase of [2, 3.2, 4, 7.65, 9]) {
+      const time = phase + 13 - zone.phaseOffset;
+      road.update({ time, settings: { reducedMotion: true } });
+      const { coverage, boundary } = sampleSurge(time, zone);
+      assert.deepEqual(sources[index].toArray(), [boundary ?? 0, coverage]);
+    }
+    let samples = 0;
+    for (let i = 0; i < roadCoord.count; i++) {
+      const s = roadCoord.getX(i);
+      if (s < zone.start || s > zone.end) continue;
+      assert.equal(heatCoord.getW(i), index);
+      assert.ok(heatCoord.getX(i) <= 0);
+      const x = roadCoord.getY(i);
+      const d = Math.abs(heatCoord.getY(i)) + heatCoord.getZ(i);
+      if (zone.kind === 'spill') {
+        const { center, halfWidth } = sampleSpill(zone, s);
+        assert.ok(Math.abs(d - (Math.abs(x - center) - halfWidth)) < 0.00001);
+      } else assert.equal(d, -x * zone.side);
+      samples++;
+    }
+    assert.ok(samples > 0);
+  }
 });

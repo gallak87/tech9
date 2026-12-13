@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { SharedKTX2Loader } from '../../../assets/ktx2-loader.js';
-import { assetURL } from '../../../assets/url.js';
+import { ceramicURLs } from '@worldkit/environment/volcanic';
 
 // A single owned set serves Cindercoil road cassettes and their structural bodies.
 // UVs are metres; the grain remains square through bends and the furnace roll.
@@ -15,9 +15,7 @@ export function createCindercoilCeramicMaps(renderer, materials) {
   const ready = loader
     ? Promise.allSettled(
         ['color', 'normal', 'arm'].map(async (name) => {
-          const texture = await loader.loadAsync(
-            assetURL(`assets/levels/cindercoil/ceramic/${name}.ktx2`),
-          );
+          const texture = await loader.loadAsync(ceramicURLs[name]);
           if (disposed) {
             texture.dispose();
             return null;

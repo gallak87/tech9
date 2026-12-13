@@ -1,6 +1,9 @@
 import * as T from 'three';
 import { sampleSpill } from './mechanics.js';
-import { createCindercoilPlumeResources } from './plume.js';
+import {
+  createAshPlume,
+  createContactGlow,
+} from '@worldkit/environment/volcanic';
 
 /** Heat spreads over the deck; smoke is emitted only where the spill touches it. */
 export function createSpillEffects(track, zone, pulse) {
@@ -47,28 +50,14 @@ export function createSpillEffects(track, zone, pulse) {
   );
   glowGeometry.setIndex(indices);
   glowGeometry.computeBoundingSphere();
-  const glowMaterial = new T.ShaderMaterial({
-    name: 'Cindercoil / soft contact heat glow',
-    transparent: true,
-    depthWrite: false,
-    side: T.DoubleSide,
-    blending: T.AdditiveBlending,
-    toneMapped: false,
-    uniforms: { spillPulse: pulse },
-    vertexShader: `attribute float spillEdge; varying float heatEdge;
-      void main(){heatEdge=spillEdge;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `varying float heatEdge;uniform float spillPulse;
-      void main(){float alpha=(1.-smoothstep(.1,1.,abs(heatEdge)))*.24*spillPulse;
-      gl_FragColor=vec4(1.,.16,.012,alpha);
-      #include <colorspace_fragment>}`,
-  });
+  const glowMaterial = createContactGlow(pulse);
   const glow = new T.Mesh(glowGeometry, glowMaterial);
   glow.name = 'Cindercoil / lava glow on ceramic';
   glow.userData.aoExclude = true;
   group.add(glow);
 
   const time = { value: 0 };
-  const { geometry, material } = createCindercoilPlumeResources({
+  const { geometry, material } = createAshPlume({
     time,
     pulse,
     heated: true,
@@ -85,10 +74,13 @@ export function createSpillEffects(track, zone, pulse) {
   smoke.instanceMatrix.setUsage(T.DynamicDrawUsage);
   group.add(smoke);
   const emitters = Array.from({ length: emitterCount }, (_, i) => {
+    const u = (i + 0.5) / emitterCount;
+    // Concentrate the first billows where the cliff feed breaks over
+    // the lip, with light wisps along the rest of the crossing.
     const distance = T.MathUtils.lerp(
       zone.start,
       zone.end,
-      (i + 0.5) / emitterCount,
+      1 - (1 - u) ** 1.55,
     );
     const frame = track.sample(distance),
       flow = sampleSpill(zone, distance);
@@ -112,6 +104,7 @@ export function createSpillEffects(track, zone, pulse) {
     time.value = settings.reducedMotion ? 0 : clock;
     const layers = settings.quality === 'low' ? 2 : 4;
     smoke.count = emitterCount * layers;
+    material.opacity = layers === 2 ? 0.55 : 0.42;
     for (let i = 0; i < smoke.count; i++) {
       const emitter = Math.floor(i / layers),
         layer = i % layers;
@@ -120,7 +113,8 @@ export function createSpillEffects(track, zone, pulse) {
         time.value * 0.12 + layer / layers + emitter * 0.61803398875,
         1,
       );
-      const size = 1.6 + age * 4;
+      const impact = emitter >= emitterCount - 3;
+      const size = (impact ? 2.7 : 1.6) + age * (impact ? 5.1 : 4);
       pose.position
         .copy(origin)
         .addScaledVector(frame.right, -zone.side * age * 3.5)

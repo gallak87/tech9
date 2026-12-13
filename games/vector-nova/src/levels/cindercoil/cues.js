@@ -1,4 +1,7 @@
-import { replaceShader } from '../../renderer/shader-patch.js';
+import {
+  createLavaFlowMaterial,
+  createKilnWarning,
+} from '@worldkit/environment/volcanic';
 import * as T from 'three';
 import { sweepGeometry } from '../../track/geometry.js';
 import { sampleSurge, sampleSpill } from './mechanics.js';
@@ -16,66 +19,24 @@ export function createCindercoilCues(track, shape = false) {
   const flowPulse = { value: 1 };
   const spillEffects = [];
   let disposed = false;
-  const decorateLava = (material, directed = false) => {
-    material.onBeforeCompile = (shader) => {
-      shader.uniforms.cinderFlowTime = flowTime;
-      if (directed) shader.uniforms.cinderPulse = flowPulse;
-      shader.vertexShader = replaceShader(
-        replaceShader(
-          shader.vertexShader,
-          '#include <common>',
-          `#include <common>
-        varying vec3 vCinderWorld; varying float vCinderEdge; attribute float cinderEdge; ${directed ? 'varying float vCinderAlong; attribute float cinderAlong;' : ''}`,
-        ),
-        '#include <begin_vertex>',
-        `#include <begin_vertex>
-        vCinderWorld=(modelMatrix*vec4(transformed,1.)).xyz;vCinderEdge=cinderEdge; ${directed ? 'vCinderAlong=cinderAlong;' : ''}`,
-      );
-      shader.fragmentShader = replaceShader(
-        replaceShader(
-          replaceShader(
-            shader.fragmentShader,
-            '#include <common>',
-            `#include <common>
-        uniform float cinderFlowTime; ${directed ? 'uniform float cinderPulse;' : ''} varying vec3 vCinderWorld; varying float vCinderEdge; ${directed ? 'varying float vCinderAlong;' : ''}
-        float cinderHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
-        float cinderNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(cinderHash(i),cinderHash(i+vec3(1,0,0)),f.x),mix(cinderHash(i+vec3(0,1,0)),cinderHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(cinderHash(i+vec3(0,0,1)),cinderHash(i+vec3(1,0,1)),f.x),mix(cinderHash(i+vec3(0,1,1)),cinderHash(i+vec3(1,1,1)),f.x),f.y),f.z);}`,
-          ),
-          '#include <color_fragment>',
-          `#include <color_fragment>
-        vec3 lavaP=${directed ? 'vec3(vCinderAlong*.085-cinderFlowTime*.45,vCinderEdge*3.5,0.)' : 'vCinderWorld*.24+vec3(cinderFlowTime*.1,0.,cinderFlowTime*.025)'};
-        float broad=cinderNoise(lavaP+vec3(cinderNoise(lavaP*.43)*2.));
-        float molten=smoothstep(.28,.72,broad*.7+cinderNoise(lavaP*4.8)*.3);
-        float rim=smoothstep(.91,1.,vCinderEdge);
-        ${directed ? 'float skin=smoothstep(.18,.66,cinderNoise(vec3(vCinderAlong*.30-cinderFlowTime*1.6,vCinderEdge*10.,11.))); diffuseColor.rgb=mix(vec3(.04,.032,.023),mix(vec3(.78,.12,.008),vec3(1.,.48,.08),molten),.35+.65*skin);' : 'diffuseColor.rgb=mix(vec3(.14,.035,.012),vec3(.92,.30,.055),molten);'}
-        diffuseColor.rgb=mix(diffuseColor.rgb,${directed ? 'vec3(.026,.034,.04)' : 'vec3(1.,.46,.08)'},rim*.8);`,
-        ),
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        totalEmissiveRadiance=${directed ? 'mix(vec3(.48,.025,.001),vec3(1.75,.33,.016),molten*.65+skin*.35)*(1.-rim*.70)*(.4+.6*skin)*cinderPulse' : 'mix(vec3(.12,.015,.001),vec3(1.05,.24,.018),molten*molten)+rim*vec3(.42,.16,.014)'};`,
-      );
-    };
-    material.customProgramCacheKey = () =>
-      `cindercoil-visible-lava-v3-${directed}`;
-  };
   for (const zone of track.surgeZones ?? []) {
-    const warningMaterial = new T.MeshStandardMaterial({
-      color: '#edac4e',
-      emissive: '#e37d1c',
-      emissiveIntensity: 0.22,
-      roughness: 0.52,
-      side: T.DoubleSide,
-    });
-    const lavaMaterial = new T.MeshStandardMaterial({
-      color: shape ? '#ed7e40' : '#ffab3e',
-      emissive: '#f7520c',
-      emissiveIntensity: 1.4,
-      roughness: 0.66,
-      side: T.DoubleSide,
-    });
-    if (!shape) decorateLava(lavaMaterial, zone.kind === 'spill');
+    const warningMaterial = createKilnWarning();
+    const spill = zone.kind === 'spill';
+    const lavaMaterial = shape
+      ? new T.MeshStandardMaterial({
+          color: '#ed7e40',
+          emissive: '#f7520c',
+          emissiveIntensity: 1.4,
+          roughness: 0.66,
+          side: T.DoubleSide,
+        })
+      : createLavaFlowMaterial({
+          time: flowTime,
+          pulse: spill ? flowPulse : undefined,
+          speed: spill ? 5.3 : 2.7,
+        });
     ownedMaterials.push(warningMaterial, lavaMaterial);
-    if (zone.kind === 'spill') {
+    if (spill) {
       const { flow, bed } = createSpillGeometry(
         track,
         zone,
@@ -147,6 +108,7 @@ export function createCindercoilCues(track, shape = false) {
     const positions = [];
     const indices = [];
     const frames = [];
+    const uv = [];
     const count = Math.ceil((zone.end - zone.start) / 3);
     for (let i = 0; i <= count; i++) {
       const frame = track.sample(
@@ -157,7 +119,10 @@ export function createCindercoilCues(track, shape = false) {
         right: frame.right.clone(),
         up: frame.up.clone(),
       });
-      for (let j = 0; j < 4; j++) positions.push(0, 0, 0);
+      for (let j = 0; j < 4; j++) {
+        positions.push(0, 0, 0);
+        uv.push(((zone.end - zone.start) * i) / count, 0);
+      }
       if (i) {
         const a = (i - 1) * 4,
           b = i * 4;
@@ -177,6 +142,7 @@ export function createCindercoilCues(track, shape = false) {
       'position',
       new T.Float32BufferAttribute(positions, 3),
     );
+    geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
     geometry.setIndex(indices);
     // Keep the vertex layout complete while the surge is hidden. Adding normals
     // on first activation would require a new shader after loading's warmup.
@@ -185,7 +151,7 @@ export function createCindercoilCues(track, shape = false) {
       'cinderEdge',
       new T.Float32BufferAttribute(
         Array.from({ length: (count + 1) * 4 }, (_, index) =>
-          index % 4 >= 2 ? 1 : 0,
+          index % 4 >= 2 ? 1 : -1,
         ),
         1,
       ),
@@ -215,7 +181,10 @@ export function createCindercoilCues(track, shape = false) {
           ? 1.1
           : 0.12;
       if (!lava.visible) continue;
-      const position = lava.geometry.attributes.position;
+      const { position, uv } = lava.geometry.attributes;
+      // Grow the current in metres from the outer wall so the crust retains
+      // its size as the warning boundary advances across the deck.
+      const width = 15 - cue.boundary;
       for (const [i, frame] of frames.entries()) {
         const profile = [
           [15 * zone.side, 0.07],
@@ -229,9 +198,11 @@ export function createCindercoilCues(track, shape = false) {
             .addScaledVector(frame.right, profile[j][0])
             .addScaledVector(frame.up, profile[j][1]);
           position.setXYZ(i * 4 + j, point.x, point.y, point.z);
+          uv.setY(i * 4 + j, j < 2 ? 0 : width);
         }
       }
       position.needsUpdate = true;
+      uv.needsUpdate = true;
       lava.geometry.computeVertexNormals();
     }
   };

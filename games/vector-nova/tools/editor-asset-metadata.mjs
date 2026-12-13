@@ -6,6 +6,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
 import { ConvexHull } from 'three/addons/math/ConvexHull.js';
+import { calderaKitURL } from '@worldkit/environment/volcanic';
 
 // Extract trusted CPU placement bounds and authored proxies without a browser
 // or a graphics loader. Convex proxies are opt-in for solid geology only.
@@ -239,9 +240,15 @@ function enclosingGeology(points) {
   });
 }
 
-const result = {};
-for (const name of names) {
-  const entry = spec?.[name] ?? {};
+// Persist the kit ID, never a machine-specific file URL or Vite build hash.
+const worldkitModels = new Map([['caldera', calderaKitURL]]);
+function modelSource(name, entry) {
+  if (entry.kit !== undefined) {
+    const source = worldkitModels.get(entry.kit);
+    if (!source || entry.file !== undefined)
+      throw new Error('Expected a registered Worldkit model');
+    return { path: new URL(source), metadata: { kit: entry.kit } };
+  }
   const file = entry.file ?? `${name}.glb.gz`;
   const url = file.startsWith('assets/')
     ? file
@@ -251,7 +258,14 @@ for (const name of names) {
     url.split('/').includes('..')
   )
     throw new Error('Expected a registered public GLB path');
-  const bytes = await readFile(resolve(root, 'public', url));
+  return { path: resolve(root, 'public', url), metadata: { url } };
+}
+
+const result = {};
+for (const name of names) {
+  const entry = spec?.[name] ?? {};
+  const { path, metadata } = modelSource(name, entry);
+  const bytes = await readFile(path);
   const { points, collision, visualTriangles } = verticesFromGLB(
       bytes,
       entry.node,
@@ -287,7 +301,7 @@ for (const name of names) {
     };
   }
   result[name] = {
-    url,
+    ...metadata,
     bounds: [bounds.min.toArray(), bounds.max.toArray()],
     visualBounds: [visual.min.toArray(), visual.max.toArray()],
     triangles,

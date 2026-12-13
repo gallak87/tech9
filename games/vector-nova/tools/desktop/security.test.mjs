@@ -10,10 +10,16 @@ import {
   iceKitURL,
 } from '@worldkit/environment/ice';
 import {
+  calderaKitURL,
+  basaltURL,
+  ashSkyURL,
+  ceramicURLs,
+} from '@worldkit/environment/volcanic';
+import {
   editionPolicy,
   includePublic,
   forbiddenModules,
-  verifyIceAssets,
+  verifyWorldkitBiomeAssets,
 } from './policy.mjs';
 import { menuIntent } from '../../src/input/menu-gamepad.js';
 const { resourcePath, forbiddenArguments, trustedSender, CSP } = createRequire(
@@ -112,35 +118,48 @@ test('the full policy includes all nine sequential mode courses and their runtim
     false,
   );
 });
-test('Worldkit ice is emitted once in full and absent in demo regardless of filename', async () => {
+test('Worldkit ice and volcanic assets are emitted once in full and absent in demo regardless of filename', async () => {
   const files = await Promise.all(
-    [iceKitURL, glacierSurfaceURL, auroraSkyURL].map(async (url, i) => ({
+    [
+      iceKitURL,
+      glacierSurfaceURL,
+      auroraSkyURL,
+      calderaKitURL,
+      basaltURL,
+      ashSkyURL,
+      ceramicURLs.color,
+      ceramicURLs.normal,
+      ceramicURLs.arm,
+    ].map(async (url, i) => ({
       path: `dist/assets/hashed-${i}`,
       sha256: createHash('sha256')
         .update(await readFile(new URL(url)))
         .digest('hex'),
     })),
   );
-  await verifyIceAssets(files, 'full');
-  await verifyIceAssets([], 'demo');
+  await verifyWorldkitBiomeAssets(files, 'full');
+  await verifyWorldkitBiomeAssets([], 'demo');
   await assert.rejects(
-    verifyIceAssets(
+    verifyWorldkitBiomeAssets(
       [{ ...files[0], path: 'notices/copy' }, ...files.slice(1)],
       'full',
     ),
     /Expected 1/,
   );
   for (const file of files) {
-    await assert.rejects(verifyIceAssets([file], 'demo'), /Expected 0/);
     await assert.rejects(
-      verifyIceAssets(
+      verifyWorldkitBiomeAssets([file], 'demo'),
+      /Expected 0/,
+    );
+    await assert.rejects(
+      verifyWorldkitBiomeAssets(
         files.filter((f) => f !== file),
         'full',
       ),
       /Expected 1/,
     );
     await assert.rejects(
-      verifyIceAssets([...files, file], 'full'),
+      verifyWorldkitBiomeAssets([...files, file], 'full'),
       /Expected 1/,
     );
   }
@@ -410,12 +429,19 @@ test('full desktop staging preserves registered Worldkit provenance byte-for-byt
     const manifest = JSON.parse(
       await readFile(join(appRoot, 'docs/ASSET_MANIFEST.json'), 'utf8'),
     );
-    const assets = manifest.assets.filter(
-      (entry) => entry.id === 'worldkit-forest-art',
+    const registered = [
+      'worldkit-forest-art',
+      'cindercoil-caldera',
+      'cindercoil-fired-ceramic',
+    ];
+    const assets = manifest.assets.filter((entry) =>
+      registered.includes(entry.id),
     );
-    assert.equal(assets.length, 1);
+    assert.equal(assets.length, registered.length);
     for (const record of new Set(
-      assets.flatMap((asset) => asset.provenanceRecords),
+      assets.flatMap(
+        (asset) => asset.provenanceRecords ?? asset.provenanceRecord,
+      ),
     )) {
       const relative = record.replace(/^\.\.\/\.\.\/worldkit\//, 'worldkit/');
       assert.ok(
@@ -436,6 +462,8 @@ test('full desktop staging preserves registered Worldkit provenance byte-for-byt
     const guides = [
       'modules/living-forest/art/sapling/README.md',
       'modules/living-forest/art/ancient-oak/README.md',
+      'modules/volcanic/art/PROVENANCE.md',
+      'modules/volcanic/art/SKY_PROVENANCE.md',
     ];
     for (const guide of guides) {
       assert.ok(staged.includes(`worldkit/${guide}`));

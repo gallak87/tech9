@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { basaltURL, calderaKitURL } from '@worldkit/environment/volcanic';
 import * as T from 'three';
 import { generateDocument } from './document.js';
 import { createEditorTrack } from './track.js';
@@ -225,6 +226,14 @@ test('canonical assembly adapter preserves holes, shader clocks and exclusively 
 
 test('Cindercoil parses actual named geology with owned production finish and synchronous exact contact', async (t) => {
   const descriptor = proceduralBiomeDescriptor('cindercoil');
+  const bytes = await readFile(new URL(calderaKitURL));
+  const hash = createHash('sha256').update(bytes).digest('hex');
+  for (const entry of Object.values(descriptor.assets)) {
+    assert.equal(entry.kit, 'caldera');
+    assert.equal(entry.url, calderaKitURL);
+    assert.equal(entry.sourceHash, hash);
+  }
+  assert.equal(descriptor.textures.basalt, basaltURL);
   const doc = generateDocument({
       biome: 'cindercoil',
       seed: 42,
@@ -236,13 +245,7 @@ test('Cindercoil parses actual named geology with owned production finish and sy
   let loads = 0;
   t.mock.method(globalThis, 'fetch', async (url) => {
     loads++;
-    assert.match(
-      url,
-      /^\/assets\/levels\/cindercoil\/cindercoil-hero-kit-v7\.glb\.gz$/,
-    );
-    const bytes = await readFile(
-      new URL('../../public' + url, import.meta.url),
-    );
+    assert.equal(url, calderaKitURL);
     return new Response(bytes);
   });
   t.mock.method(

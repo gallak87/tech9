@@ -19,6 +19,13 @@ const WORLDKIT_NOTICES = [
   'modules/pond-water/THREE-LICENSE.txt',
   'modules/pond-water/assets/LICENSE.md',
   'modules/weather/NOTICE.md',
+  'modules/volcanic/art/PROVENANCE.md',
+  'modules/volcanic/art/SKY_PROVENANCE.md',
+  'modules/volcanic/art/asset-manifest-v7.json',
+  'modules/volcanic/art/ceramic/provenance.json',
+  'modules/volcanic/art/reference/prompt.txt',
+  'modules/volcanic/art/sky-prompt-v2.txt',
+  'modules/volcanic/art/basalt-prompt-v1.txt',
 ];
 
 export async function copyWorldkitNotices(notices, { levels }) {

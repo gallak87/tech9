@@ -1,4 +1,5 @@
 import { auroraSkyURL } from '@worldkit/environment/ice';
+import { ashSkyURL } from '@worldkit/environment/volcanic';
 import * as T from 'three';
 import { assetURL } from '../assets/url.js';
 import { editorBiome } from './biomes.js';
@@ -8,7 +9,7 @@ const SKIES = Object.freeze({
   halcyon: ['halcyon/halcyon-clouds-v1.png', 0.34],
   nacre: ['nacre/nacre-storm-sky-v1.png', 0.15],
   glasswake: [auroraSkyURL, 0.15],
-  cindercoil: ['cindercoil/cindercoil-sky-v2.png', 0.34],
+  cindercoil: [ashSkyURL, 0.34],
   saffron: ['saffron/saffron-sky-v2.png', 0.34],
   zephyr: ['zephyr/zephyr-sky-v2.png', 0.34],
   helion: ['helion/helion-sky-v2.png', 0.34],
@@ -172,7 +173,9 @@ async function panorama(id, loadTexture, signal) {
   const [source, yaw] = SKIES[id];
   const glacierHorizon = id === 'glasswake';
   const texture = await loadTexture(
-    glacierHorizon ? source : assetURL(`assets/levels/${source}`),
+    glacierHorizon || id === 'cindercoil'
+      ? source
+      : assetURL(`assets/levels/${source}`),
   );
   if (signal?.aborted) {
     texture.dispose();

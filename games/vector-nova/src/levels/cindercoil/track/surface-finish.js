@@ -1,4 +1,4 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
+import { sampleSpill } from '../mechanics.js';
 import * as THREE from 'three';
 
 // Texture coordinates only: the road's contact positions, shared stations and
@@ -34,53 +34,29 @@ export function setCeramicCoordinates(geometry, panel = false) {
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(coordinates, 2));
 }
 
-// The former map baked seams and broad grain into the same low-resolution tile.
-// Keep construction at cassette scale and mineral detail at its own metre scale.
-// Filter the sealed joint/rounded return in screen space; no raised overlay.
-export function applyCeramicPanelFinish(material) {
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = replaceShader(
-      `attribute vec2 ceramicPanel; varying vec2 vCeramicPanel;\n${shader.vertexShader}`,
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\n vCeramicPanel = ceramicPanel;',
-    );
-    shader.fragmentShader = `
-      varying vec2 vCeramicPanel;
-      vec3 ceramicEdgeNormal(vec3 n, vec3 p, float height, float faceSign) {
-        vec3 dx = dFdx(p), dy = dFdy(p);
-        vec3 rx = cross(dy, n), ry = cross(n, dx);
-        float det = dot(dx, rx) * faceSign;
-        return normalize(abs(det) * n - sign(det) * (dFdx(height) * rx + dFdy(height) * ry));
-      }
-      ${shader.fragmentShader}`;
-    shader.fragmentShader = replaceShader(
-      shader.fragmentShader,
-      '#include <color_fragment>',
-      `#include <color_fragment>
-       vec2 edges = min(vCeramicPanel, 1. - vCeramicPanel) * vec2(6., 12.);
-       float edge = max(0., min(edges.x, edges.y));
-       float pixel = max(fwidth(edge), .001);
-       float joint = 1. - smoothstep(.007, .024 + pixel, edge);
-       float returnHeight = .010 * smoothstep(.012, .085 + pixel, edge)
-         * (1. - smoothstep(.06, .24, pixel));
-       diffuseColor.rgb *= 1. - .48 * joint;`,
-    );
-    shader.fragmentShader = replaceShader(
-      shader.fragmentShader,
-      '#include <roughnessmap_fragment>',
-      '#include <roughnessmap_fragment>\n roughnessFactor = mix(roughnessFactor, .83, joint);',
-    );
-    shader.fragmentShader = replaceShader(
-      shader.fragmentShader,
-      '#include <normal_fragment_maps>',
-      '#include <normal_fragment_maps>\n normal = ceramicEdgeNormal(normal, -vViewPosition, returnHeight, faceDirection);',
-    );
-    if (material.isMeshPhysicalMaterial)
-      shader.fragmentShader = replaceShader(
-        shader.fragmentShader,
-        '#include <clearcoat_normal_fragment_maps>',
-        '#include <clearcoat_normal_fragment_maps>\n clearcoatNormal = ceramicEdgeNormal(clearcoatNormal, -vViewPosition, returnHeight, faceDirection);',
-      );
-  };
-  material.customProgramCacheKey = () => 'cindercoil-fitted-ceramic-v1';
+// Signed distance to the nearest source in deck metres. Interpolate the
+// signed bend before taking abs() so the spill remains smooth across panels.
+// Timed sources extend from outside the rail, with their moving inner edge
+// driven by the very same clock and boundary as the cue geometry.
+export function setHeatCoordinates(geometry, zones) {
+  const route = geometry.attributes.roadCoord;
+  const coords = new THREE.BufferAttribute(
+    new Float32Array(route.count * 4),
+    4,
+  );
+  for (let i = 0; i < route.count; i++) {
+    const s = route.getX(i),
+      x = route.getY(i);
+    let nearest = Infinity;
+    zones.forEach((zone, index) => {
+      const along = Math.max(zone.start - s, s - zone.end);
+      if (along >= nearest) return;
+      nearest = along;
+      if (zone.kind === 'spill') {
+        const { center, halfWidth } = sampleSpill(zone, s);
+        coords.setXYZW(i, along, x - center, -halfWidth, index);
+      } else coords.setXYZW(i, along, x * zone.side - 15, -15, index);
+    });
+  }
+  geometry.setAttribute('heatCoord', coords);
 }

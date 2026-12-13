@@ -16,7 +16,7 @@ root = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--toktx', default='toktx')
 args = parser.parse_args()
-output = root.parents[3] / 'public/assets/levels/cindercoil/ceramic'
+output = root.parents[1] / 'assets/ceramic'
 output.mkdir(parents=True, exist_ok=True)
 files = {key: root / 'source' / f'Concrete030_2K-PNG_{name}.png' for key, name in
          [('color', 'Color'), ('normal', 'NormalGL'), ('roughness', 'Roughness')]}

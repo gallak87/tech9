@@ -1,12 +1,9 @@
 import * as T from 'three';
 
-export function seededRandom(seed = 6193) {
-  let state = seed >>> 0;
-  return () => {
-    state = (1664525 * state + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-}
+import {
+  colorCalderaTerrain,
+  terrainNoise,
+} from '@worldkit/environment/volcanic';
 
 export function disposeOwned(group, extraGroups = [], extraMaterials = []) {
   const geometries = new Set();
@@ -28,24 +25,6 @@ export function disposeOwned(group, extraGroups = [], extraMaterials = []) {
   group.clear();
 }
 
-function terrainNoise(x, z) {
-  const hash = (a, b) => {
-    const value = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
-    return value - Math.floor(value);
-  };
-  const ix = Math.floor(x),
-    iz = Math.floor(z);
-  let fx = x - ix,
-    fz = z - iz;
-  fx = fx * fx * (3 - 2 * fx);
-  fz = fz * fz * (3 - 2 * fz);
-  return T.MathUtils.lerp(
-    T.MathUtils.lerp(hash(ix, iz), hash(ix + 1, iz), fx),
-    T.MathUtils.lerp(hash(ix, iz + 1), hash(ix + 1, iz + 1), fx),
-    fz,
-  );
-}
-
 export function createCalderaHeight(track) {
   const center = track.bounds.getCenter(new T.Vector3());
   const route = Array.from(
@@ -58,14 +37,21 @@ export function createCalderaHeight(track) {
     const radius = Math.hypot(x - center.x, z - center.z);
     const a = Math.atan2(z - center.z, x - center.x);
     const warp = terrainNoise(x * 0.0023, z * 0.0023) * 180;
-    const rim = 670 + 68 * Math.sin(a * 3.1) + warp;
+    const rim = 676 + 68 * Math.sin(a * 3) + warp;
+    // Cut deep saddles through the rim, so the distant peaks remain above
+    // the foothills on the approach to the launch and around the Crown.
+    const saddle = terrainNoise(
+      ((x - center.x) / Math.max(1, radius)) * 3.4 + 5,
+      ((z - center.z) / Math.max(1, radius)) * 3.4 - 9,
+    );
+    const exposure = T.MathUtils.smoothstep(saddle, 0.19, 0.75);
     const radial = T.MathUtils.smoothstep(radius, rim - 230, rim + 390);
     const broad = terrainNoise(x * 0.005, z * 0.005);
     const mid = terrainNoise(x * 0.017 + broad * 2, z * 0.017 - broad);
     const fine = terrainNoise(x * 0.045, z * 0.045);
     let y =
       -49 +
-      radial * (360 + broad * 220) +
+      radial * (85 + exposure * 230 + broad * 120) +
       (mid - 0.5) * (12 + radial * 82) +
       (fine - 0.5) * (5 + radial * 22);
     const mounds = [
@@ -89,7 +75,7 @@ export function createCalderaHeight(track) {
     y = T.MathUtils.lerp(
       y,
       terraced,
-      0.36 + terrainNoise(x * 0.006 - 40, z * 0.006 + 11) * 0.42,
+      0.12 + terrainNoise(x * 0.006 - 40, z * 0.006 + 11) * 0.29,
     );
     const fractureNoise = terrainNoise(x * 0.006 + 2, z * 0.006 - 7);
     const fractured =
@@ -127,35 +113,13 @@ export function createCalderaHeight(track) {
   };
 }
 
-/** Colour the retained survey vertices with the same cold basalt, warm ash and
- * oxidized deposits on the authored caldera and arbitrary Workshop terrain. */
-export function colorCalderaTerrain(geometry) {
-  const positions = geometry.getAttribute('position');
-  const colors = new Float32Array(positions.count * 3);
-  const cold = new T.Color('#3b4248'),
-    ash = new T.Color('#6b6a65'),
-    oxide = new T.Color('#48382e');
-  const color = new T.Color();
-  for (let i = 0; i < positions.count; i += 1) {
-    const x = positions.getX(i),
-      z = positions.getZ(i);
-    const n = terrainNoise(x * 0.008, z * 0.008);
-    color
-      .copy(cold)
-      .lerp(ash, T.MathUtils.smoothstep(n, 0.37, 0.73) * 0.75)
-      .lerp(oxide, Math.max(0, 0.35 - n));
-    colors.set(color.toArray(), i * 3);
-  }
-  geometry.setAttribute('color', new T.BufferAttribute(colors, 3));
-}
-
 export function createCalderaTerrain(
   track,
   material,
   heightAt = createCalderaHeight(track),
 ) {
   const center = track.bounds.getCenter(new T.Vector3());
-  const geometry = new T.PlaneGeometry(3200, 3200, 288, 288).rotateX(
+  const geometry = new T.PlaneGeometry(2900, 2900, 232, 232).rotateX(
     -Math.PI / 2,
   );
   const positions = geometry.getAttribute('position');
@@ -170,44 +134,5 @@ export function createCalderaTerrain(
   const mesh = new T.Mesh(geometry, material);
   mesh.name = 'Cindercoil / weathered caldera, scoria slopes and ash shelves';
   mesh.receiveShadow = true;
-  return mesh;
-}
-
-export function createLavaPool(radiusX, radiusZ, material, seed = 3) {
-  const random = seededRandom(seed);
-  const segments = 96,
-    rings = 14;
-  const outline = Array.from(
-    { length: segments },
-    () => 0.94 + random() * 0.09,
-  );
-  const vertices = [],
-    uvs = [],
-    indices = [];
-  for (let r = 0; r <= rings; r += 1)
-    for (let i = 0; i <= segments; i += 1) {
-      const a = (i / segments) * Math.PI * 2,
-        t = r / rings;
-      const edge = outline[i % segments];
-      uvs.push(Math.cos(a) * t, Math.sin(a) * t);
-      vertices.push(
-        Math.cos(a) * radiusX * t * edge,
-        -0.7 + Math.sin(a * 7 + r * 0.7) * 0.6 * t,
-        Math.sin(a) * radiusZ * t * edge,
-      );
-    }
-  for (let r = 0; r < rings; r += 1)
-    for (let i = 0; i < segments; i += 1) {
-      const a = r * (segments + 1) + i,
-        b = a + segments + 1;
-      indices.push(a, a + 1, b, a + 1, b + 1, b);
-    }
-  const geometry = new T.BufferGeometry();
-  geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3));
-  geometry.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  const mesh = new T.Mesh(geometry, material);
-  mesh.name = 'Cindercoil / rough crusted molten basin';
   return mesh;
 }

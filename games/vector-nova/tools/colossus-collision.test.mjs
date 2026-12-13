@@ -12,10 +12,12 @@ const ships = ['kestrel', 'shrike', 'bastion', 'needle'];
 
 test.after(() => world.dispose());
 
-test('all three jump neighbourhoods contain only bounded authored structure contacts', () => {
+test('all three jump neighbourhoods use bounded authored machinery and quarry contacts', () => {
   for (const jump of track.jumps)
     assert.ok(
-      world.targets.some((t) => t.jumps.includes(jump.id)),
+      world.targets.some(
+        (t) => t.kind === 'structure' && t.jumps.includes(jump.id),
+      ),
       jump.id,
     );
   assert.ok(
@@ -26,12 +28,26 @@ test('all three jump neighbourhoods contain only bounded authored structure cont
   );
   assert.ok(world.targets.some((t) => t.name.includes('forging receiver')));
   assert.ok(world.targets.some((t) => t.name === 'Formed outer casing'));
-  assert.ok(
-    world.targets.length < 600,
-    'keep static machinery selection bounded',
+  const machines = world.targets.filter((t) => t.kind === 'structure');
+  const steel = machines.filter((t) => t.name.endsWith(' / steel'));
+  const beacons = machines.filter(
+    (t) => t.name === 'Transfer / landing beacon',
   );
-  assert.ok(world.targets.reduce((sum, t) => sum + t.triangles, 0) < 60000);
-  assert.ok(world.targets.every((t) => t.kind === 'structure'));
+  const bodies = machines.filter(
+    (t) => !steel.includes(t) && !beacons.includes(t),
+  );
+  const terrain = world.targets.filter((t) => t.kind === 'terrain');
+  const count = (targets) => targets.reduce((sum, t) => sum + t.triangles, 0);
+  assert.ok(bodies.length < 600, 'keep static machinery selection bounded');
+  assert.ok(count(bodies) < 60000);
+  assert.ok(count(steel) > 0 && count(steel) < 11000);
+  assert.equal(beacons.length, 18);
+  assert.equal(count(beacons), 18 * 12);
+  assert.ok(
+    bodies.some((t) => t.name === 'Worldkit / channelCassette / shell'),
+  );
+  assert.ok(count(terrain) > 0 && count(terrain) < 12000);
+  assert.equal(machines.length + terrain.length, world.targets.length);
   assert.ok(
     !world.targets.some((t) =>
       /moving|travelling counterweight|press shoe|physical sliding head|tread|stencil/.test(

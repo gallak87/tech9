@@ -12,9 +12,9 @@ export default function createLevel({ shape = false } = {}) {
     renderer: {
       world: 'colossus',
       background: '#a7b3b9',
-      fog: { color: '#acb4b6', density: 0.00022 },
-      bloomStrength: 0.025,
-      bloomThreshold: 1.1,
+      fog: { color: '#a5b3ba', density: 0.00035 },
+      bloomStrength: 0.072,
+      bloomThreshold: 1.35,
       reflectionFar: 16000,
       fillHeight: 90,
       ambientOcclusion: { radius: 12, thickness: 4, blendIntensity: 0.78 },
@@ -35,7 +35,20 @@ export default function createLevel({ shape = false } = {}) {
     createTrack: createColossusTrack,
     createRoad: (c) => createColossusRoad({ ...c, shape }),
     createEnvironment: (c) => createColossusEnvironment({ ...c, shape }),
-    createBackdrop: (c) => createColossusBackdrop({ ...c, shape }),
+    async createBackdrop(context) {
+      const sky = await createColossusBackdrop({ ...context, shape });
+      if (!shape)
+        Object.assign(sky, {
+          ambientSky: '#b9cddd',
+          ambientGround: '#aa8f7f',
+          ambientIntensity: 1.15,
+          fillColor: '#cedbe7',
+          fillIntensity: 0.85,
+          sunColor: '#ffe2ba',
+          sunIntensity: 3.7,
+        });
+      return sky;
+    },
     createCollisionWorld: createColossusCollisionWorld,
     createDynamics: createColossusDynamics,
     createRuntime: createColossusRuntime,

@@ -1,4 +1,4 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
+import { createWorksQuarryMaterial } from '@worldkit/environment/industrial';
 import * as T from 'three';
 import {
   mergeVertices,
@@ -7,106 +7,10 @@ import {
 import { FOREST_MATERIAL_ASSETS } from '@worldkit/environment/forest';
 import { createColossusLandform } from './mountains.js';
 
-/** Local extraction benches cut into the mountain shoulder below the works. */
-export function createQuarry(track, renderer = null) {
-  const material = new T.MeshStandardMaterial({
-    color: '#92958b',
-    roughness: 0.95,
-    metalness: 0.02,
-    flatShading: false,
-    // Use one terrain atmosphere; scene fog would erase the distant rock twice.
-    fog: false,
-  });
-  const manager = new T.LoadingManager();
-  let disposed = false,
-    texture = null;
-  const ready = renderer
-    ? new T.TextureLoader(manager)
-        .loadAsync(FOREST_MATERIAL_ASSETS.rockColor)
-        .then((map) => {
-          if (disposed) {
-            map.dispose();
-            return;
-          }
-          texture = map;
-          map.wrapS = map.wrapT = T.RepeatWrapping;
-          map.colorSpace = T.SRGBColorSpace;
-          map.anisotropy = Math.min(
-            8,
-            renderer.capabilities.getMaxAnisotropy(),
-          );
-          material.map = map;
-          material.needsUpdate = true;
-        })
-    : Promise.resolve();
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = replaceShader(
-      replaceShader(
-        shader.vertexShader,
-        '#include <common>',
-        '#include <common>\nvarying vec3 quarryPoint;',
-      ),
-      '#include <project_vertex>',
-      '#include <project_vertex>\nvec4 quarryWorld=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nquarryWorld=instanceMatrix*quarryWorld;\n#endif\nquarryPoint=(modelMatrix*quarryWorld).xyz;',
-    );
-    shader.fragmentShader = replaceShader(
-      shader.fragmentShader,
-      '#include <common>',
-      '#include <common>\nvarying vec3 quarryPoint;\nfloat quarryHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat quarryNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(quarryHash(i),quarryHash(i+vec2(1.,0.)),f.x),mix(quarryHash(i+vec2(0.,1.)),quarryHash(i+vec2(1.)),f.x),f.y);}',
-    );
-    shader.fragmentShader = replaceShader(
-      shader.fragmentShader,
-      '#include <map_fragment>',
-      `float quarryRelief=0.;
-      #ifdef USE_MAP
-      vec3 w=pow(abs(normalize(cross(dFdx(quarryPoint),dFdy(quarryPoint)))),vec3(4.));w/=max(.001,w.x+w.y+w.z);
-      vec3 grain=texture2D(map,quarryPoint.yz/32.).rgb*w.x+texture2D(map,quarryPoint.xz/32.).rgb*w.y+texture2D(map,quarryPoint.xy/32.).rgb*w.z;
-      vec3 fracture=texture2D(map,quarryPoint.yz/145.+.37).rgb*w.x+texture2D(map,quarryPoint.xz/145.+.37).rgb*w.y+texture2D(map,quarryPoint.xy/145.+.37).rgb*w.z;
-      grain=mix(grain,fracture,.65);
-      quarryRelief=dot(grain,vec3(.299,.587,.114));
-      diffuseColor.rgb*=mix(vec3(.96),vec3(quarryRelief*2.7),.64);
-      #endif
-      vec3 faceNormal=normalize(cross(dFdx(quarryPoint),dFdy(quarryPoint)));
-      float benchDust=smoothstep(.50,.90,abs(faceNormal.y));
-      // Bedding follows the folded mountain, while fractured joints cut across
-      // it. Broad mineral masses remain legible beyond the fine rock scan.
-      vec2 plan=quarryPoint.xz;
-      float warp=quarryNoise(plan*.0017)*47.+quarryNoise(plan*.006)*12.;
-      float foldedHeight=quarryPoint.y+sin(quarryPoint.x*.0015+sin(quarryPoint.z*.0012))*65.+quarryPoint.z*.035;
-      float layer=quarryNoise(vec2((foldedHeight+warp)*.035,quarryPoint.x*.0007));
-      float mineral=quarryNoise(plan*.003+vec2(quarryPoint.y*.0018));
-      vec3 bedrock=mix(vec3(.34,.40,.42),vec3(.76,.69,.53),smoothstep(.22,.82,layer));
-      bedrock=mix(bedrock,vec3(.46,.49,.46),mineral*.35);
-      float seamCoord=(foldedHeight+warp+quarryNoise(plan*.014)*16.)/27.;
-      float seam=1.-smoothstep(.025,.09,abs(fract(seamCoord)-.5));
-      float jointCoord=quarryNoise(vec2((quarryPoint.x+quarryPoint.z*.63)*.022,quarryPoint.y*.035)+vec2(warp*.016));
-      float joint=(1.-smoothstep(.015,.055,abs(jointCoord-.5)))*smoothstep(.38,.7,quarryNoise(plan*.018));
-      float resolved=1.-smoothstep(.2,.75,max(fwidth(seamCoord),fwidth(jointCoord)));
-      bedrock*=1.-resolved*(seam*.08*smoothstep(.38,.68,quarryNoise(plan*.027))+joint*.14)*(1.-benchDust*.8);
-      float stonePatch=quarryNoise(plan*.009)+quarryNoise(plan*.035)*.3;
-      vec3 dust=mix(vec3(.57,.55,.47),vec3(.88,.80,.64),smoothstep(.2,.95,stonePatch));
-      diffuseColor.rgb*=mix(bedrock,dust,benchDust*.82);
-      diffuseColor.rgb*=.82+.18*quarryNoise(plan*.018+quarryPoint.y*.002);
-      quarryRelief+=quarryNoise(quarryPoint.xy*.08)*.32+resolved*(seam*.24+joint*.3);`,
-    );
-    shader.fragmentShader = replaceShader(
-      shader.fragmentShader,
-      '#include <normal_fragment_maps>',
-      `#include <normal_fragment_maps>
-      vec3 qx=dFdx(-vViewPosition),qy=dFdy(-vViewPosition),qrX=cross(qy,normal),qrY=cross(normal,qx);
-      float qdet=dot(qx,qrX); vec2 qSlope=vec2(dFdx(quarryRelief),dFdy(quarryRelief))*.11;
-      normal=normalize(abs(qdet)*normal-sign(qdet)*(qSlope.x*qrX+qSlope.y*qrY));`,
-    );
-    shader.fragmentShader = replaceShader(
-      shader.fragmentShader,
-      '#include <opaque_fragment>',
-      `float terrainHaze=1.-exp(-max(0.,distance(cameraPosition,quarryPoint)-650.)*.000095);
-      outgoingLight=mix(outgoingLight,vec3(.36,.43,.49),min(.78,terrainHaze));
-      #include <opaque_fragment>`,
-    );
-  };
-  material.customProgramCacheKey = () =>
-    'colossus-mountain-quarry-v6-single-haze';
+// Both physics and presentation use the same cell grid and clipped benches.
+// Sparse collision collection evaluates only the requested cells and their
+// neighbours. The fracture, slope and rubble samples stay on the global grid.
+export function buildQuarrySurface(track, includeCell = null) {
   const survey = [];
   for (let s = 0; s < track.length; s += 16)
     survey.push(track.sample(s).position);
@@ -403,9 +307,62 @@ export function createQuarry(track, renderer = null) {
   const knees = bands
     .slice(0, -1)
     .flatMap((lo, i) => [lo + (bands[i + 1] - lo) * 0.88, bands[i + 1]]);
-  const grid = [];
-  for (let z = 0; z <= nz; z++)
-    for (let x = 0; x <= nx; x++) grid.push(fieldAt(axes.x[x], axes.z[z]));
+  const grid = [],
+    terrain = [];
+  const sample = (index) =>
+    (grid[index] ??= fieldAt(
+      axes.x[index % (nx + 1)],
+      axes.z[Math.floor(index / (nx + 1))],
+    ));
+  const level = (index) => (terrain[index] ??= elevation(sample(index)));
+  // Blast cuts chip the top and accumulate fallen stone at the toe.
+  const horizon = (p, di, dj) => {
+    const u = ((p.x - bounds.min.x) / (bounds.max.x - bounds.min.x)) * nx + di;
+    const v = ((p.z - bounds.min.z) / (bounds.max.z - bounds.min.z)) * nz + dj;
+    const i = Math.floor(u),
+      j = Math.floor(v),
+      a = j * (nx + 1) + i,
+      b = a + nx + 1;
+    if (i < 0 || j < 0 || i >= nx || j >= nz) return p.ground;
+    return T.MathUtils.lerp(
+      T.MathUtils.lerp(level(a), level(a + 1), u - i),
+      T.MathUtils.lerp(level(b), level(b + 1), u - i),
+      v - j,
+    );
+  };
+  const exposures = [];
+  const emitCorner = (p) => {
+    const { x, z, ground, nearest } = p;
+    const near =
+      T.MathUtils.smoothstep(nearest, 120, 175) *
+      (1 - T.MathUtils.smoothstep(nearest, 580, 760));
+    if (near === 0) {
+      positions.push(x, ground, z);
+      exposures.push(255);
+      return;
+    }
+    const high = Math.max(
+      horizon(p, 1, 0),
+      horizon(p, -1, 0),
+      horizon(p, 0, 1),
+      horizon(p, 0, -1),
+    );
+    const low = Math.min(
+      horizon(p, 1, 0),
+      horizon(p, -1, 0),
+      horizon(p, 0, 1),
+      horizon(p, 0, -1),
+    );
+    const toe = T.MathUtils.smoothstep(high - ground, 12, 78);
+    const brow = T.MathUtils.smoothstep(ground - low, 12, 78);
+    const joint = fractureAt(x, z, 47) * 0.62 + fractureAt(x, z, 23) * 0.38;
+    const deposit = toe * (14 + joint * 14) - brow * (13 - joint * 15);
+    const y = ground + near * (deposit + joint * 6);
+    positions.push(x, y, z);
+    exposures.push(
+      Math.round(255 * (1 - 0.54 * near * toe * (1 - 0.65 * brow))),
+    );
+  };
   const clip = (poly, cut, above) => {
     const result = [];
     for (let i = 0; i < poly.length; i++) {
@@ -591,7 +548,7 @@ export function createQuarry(track, renderer = null) {
               (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z),
             );
           if (area < 1e-12) continue;
-          for (const p of vertices) positions.push(p.x, p.ground, p.z);
+          for (const p of vertices) emitCorner(p);
         }
       }
     };
@@ -605,24 +562,23 @@ export function createQuarry(track, renderer = null) {
   for (let z = 0; z < nz; z++)
     for (let x = 0; x < nx; x++) {
       cells[z * nx + x] = positions.length;
+      if (
+        includeCell &&
+        !includeCell(
+          (axes.x[x] + axes.x[x + 1]) * 0.5,
+          (axes.z[z] + axes.z[z + 1]) * 0.5,
+          step * Math.SQRT1_2,
+        )
+      )
+        continue;
       const a = z * (nx + 1) + x,
         b = a + nx + 1;
-      triangle(grid[a], grid[b], grid[a + 1]);
-      triangle(grid[a + 1], grid[b], grid[b + 1]);
+      triangle(sample(a), sample(b), sample(a + 1));
+      triangle(sample(a + 1), sample(b), sample(b + 1));
     }
   cells[nx * nz] = positions.length;
   const terrainTriangles = new Float32Array(positions);
   positions.length = 0;
-  let geometry = new T.BufferGeometry();
-  geometry.setAttribute('position', new T.BufferAttribute(terrainTriangles, 3));
-  const raw = geometry;
-  geometry = mergeVertices(raw, 0.001);
-  raw.dispose();
-  geometry.computeVertexNormals();
-  const smooth = geometry;
-  geometry = toCreasedNormals(smooth, 0.48);
-  smooth.dispose();
-  geometry.computeBoundingSphere();
   // Footings query the same split triangles that are rendered. Evaluating the
   // continuous field can miss a steep cut by tens of metres between grid nodes.
   // Each cell stores a compact range into the original unindexed triangle data.
@@ -665,15 +621,68 @@ export function createQuarry(track, renderer = null) {
     // Only floating-point edge cases at the rectangle boundary reach here.
     return heightAt(x, z);
   };
+  return {
+    terrainTriangles,
+    exposures,
+    heightAt: renderedHeightAt,
+    bounds,
+    axes,
+  };
+}
+
+/** Local extraction benches cut into the mountain shoulder below the works. */
+export function createQuarry(track, renderer = null) {
+  const material = createWorksQuarryMaterial();
+  const manager = new T.LoadingManager();
+  let disposed = false,
+    texture = null;
+  const ready = renderer
+    ? new T.TextureLoader(manager)
+        .loadAsync(FOREST_MATERIAL_ASSETS.rockColor)
+        .then((map) => {
+          if (disposed) {
+            map.dispose();
+            return;
+          }
+          texture = map;
+          map.wrapS = map.wrapT = T.RepeatWrapping;
+          map.colorSpace = T.SRGBColorSpace;
+          map.anisotropy = Math.min(
+            2,
+            renderer.capabilities.getMaxAnisotropy(),
+          );
+          material.map = map;
+          material.needsUpdate = true;
+        })
+    : Promise.resolve();
+  const { terrainTriangles, exposures, heightAt, bounds, axes } =
+    buildQuarrySurface(track);
+  let geometry = new T.BufferGeometry();
+  geometry.setAttribute('position', new T.BufferAttribute(terrainTriangles, 3));
+  const raw = geometry;
+  geometry = mergeVertices(raw, 0.001);
+  raw.dispose();
+  geometry.computeVertexNormals();
+  const smooth = geometry;
+  geometry = toCreasedNormals(smooth, 0.48);
+  smooth.dispose();
+  geometry.setAttribute(
+    'quarryExposure',
+    new T.Uint8BufferAttribute(exposures, 1, true),
+  );
+  geometry.computeBoundingSphere();
   const mesh = new T.Mesh(geometry, material);
   mesh.name = 'Colossus / excavated mountain shoulder';
+  // The factory occludes most of the projected triplanar rock. Populate
+  // depth with the machinery first, then the quarry and distant ranges.
+  mesh.renderOrder = 1;
   mesh.receiveShadow = true;
   mesh.castShadow = true;
   return {
     mesh,
     material,
     ready,
-    heightAt: renderedHeightAt,
+    heightAt,
     bounds,
     axes,
     dispose() {

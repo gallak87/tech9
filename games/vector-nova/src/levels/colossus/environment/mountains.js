@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { quarryRidgeRelief } from '@worldkit/environment/industrial';
 
 const smooth = (a, b, x) => T.MathUtils.smoothstep(x, a, b);
 
@@ -212,30 +213,89 @@ export function createColossusMountains(track, quarry) {
   };
   const xs = extend(axes.x, center.x - reach, center.x + reach),
     zs = extend(axes.z, center.z - reach, center.z + reach),
-    regions = [[], [], [], []],
-    normals = [[], [], [], []];
-  const geometries = [],
-    vertices = new Map();
-  const vertex = (ix, iz) => {
+    regions = Array.from({ length: 4 }, () => ({
+      lookup: new Map(),
+      positions: [],
+      normals: [],
+      exposure: [],
+      indices: [],
+    }));
+  const geometries = [];
+  // Each elevation also feeds adjacent normals. Cache it once so the broken
+  // crest silhouette costs no extra samples for the four watershed batches.
+  const heights = new Float64Array(xs.length * zs.length).fill(NaN);
+  const sample = (ix, iz) => {
     const key = iz * xs.length + ix;
-    if (!vertices.has(key)) {
+    if (Number.isNaN(heights[key])) {
       const x = xs[ix],
-        z = zs[iz],
-        ex =
-          (xs[Math.min(xs.length - 1, ix + 1)] - xs[Math.max(0, ix - 1)]) / 2,
-        ez =
-          (zs[Math.min(zs.length - 1, iz + 1)] - zs[Math.max(0, iz - 1)]) / 2,
-        normal = new T.Vector3(
-          (quarry.heightAt(x - ex, z) - quarry.heightAt(x + ex, z)) / (2 * ex),
-          1,
-          (quarry.heightAt(x, z - ez) - quarry.heightAt(x, z + ez)) / (2 * ez),
-        ).normalize();
-      vertices.set(key, {
-        position: [x, quarry.heightAt(x, z), z],
-        normal: normal.toArray(),
-      });
+        z = zs[iz];
+      const y = quarry.heightAt(x, z);
+      const outside = Math.max(
+        bounds.min.x - x,
+        x - bounds.max.x,
+        bounds.min.z - z,
+        z - bounds.max.z,
+      );
+      // The secondary east range sits behind the open shoulder at the
+      // discharge chute. Keep a valley floor between the two silhouettes.
+      const flank = Math.abs(
+        z - center.z - 5050 + 0.43 * (x - center.x - 5080),
+      );
+      const summit = 1190 - 0.29 * Math.abs(x - center.x - 4700);
+      const ridge = Math.max(y, summit - 0.72 * flank);
+      heights[key] =
+        outside <= 0
+          ? y
+          : y +
+            (ridge - y + quarryRidgeRelief(x, z, ridge)) *
+              smooth(0, 430, outside);
     }
-    return vertices.get(key);
+    return heights[key];
+  };
+  const directions = [
+    [1, 0],
+    [0, 1],
+    [-1, 0],
+    [0, -1],
+  ];
+  const vertex = (region, ix, iz) => {
+    const key = iz * xs.length + ix;
+    const { lookup, positions, normals } = region;
+    if (!lookup.has(key)) {
+      const left = Math.max(0, ix - 1),
+        right = Math.min(xs.length - 1, ix + 1),
+        back = Math.max(0, iz - 1),
+        front = Math.min(zs.length - 1, iz + 1);
+      const normal = new T.Vector3(
+        (sample(left, iz) - sample(right, iz)) / (xs[right] - xs[left]),
+        1,
+        (sample(ix, back) - sample(ix, front)) / (zs[front] - zs[back]),
+      ).normalize();
+      lookup.set(key, positions.length / 3);
+      const y = sample(ix, iz);
+      // Ambient shelter inside folded drainages and below the abrupt
+      // terrace breaks. Hold the same exposure on both sides of a batch.
+      let shade = 0;
+      for (const [dx, dz] of directions) {
+        let slope = 0;
+        for (const step of [1, 4, 10]) {
+          const i = ix + dx * step,
+            j = iz + dz * step;
+          if (i < 0 || j < 0 || i >= xs.length || j >= zs.length) continue;
+          slope = Math.max(
+            slope,
+            (sample(i, j) - y) / Math.hypot(xs[i] - xs[ix], zs[j] - zs[iz]),
+          );
+        }
+        shade += Math.min(1, slope * 0.72);
+      }
+      region.exposure.push(
+        Math.round(255 * (1 - (0.84 * shade) / directions.length)),
+      );
+      positions.push(xs[ix], y, zs[iz]);
+      normals.push(normal.x, normal.y, normal.z);
+    }
+    return lookup.get(key);
   };
   // The four connected strips cull independently. Their shared vertex heights
   // and normals use the same world field; no repeated mountain mesh is used.
@@ -256,30 +316,35 @@ export function createColossusMountains(track, quarry) {
                 ? 3
                 : -1;
       if (region < 0) continue;
-      const a = vertex(ix, iz),
-        b = vertex(ix, iz + 1),
-        c = vertex(ix + 1, iz),
-        d = vertex(ix + 1, iz + 1);
-      for (const v of [a, b, c, c, b, d]) {
-        regions[region].push(...v.position);
-        normals[region].push(...v.normal);
-      }
+      const batch = regions[region],
+        a = vertex(batch, ix, iz),
+        b = vertex(batch, ix, iz + 1),
+        c = vertex(batch, ix + 1, iz),
+        d = vertex(batch, ix + 1, iz + 1);
+      batch.indices.push(a, b, c, c, b, d);
     }
-  for (const [i, positions] of regions.entries()) {
+  for (const [
+    i,
+    { positions, normals, exposure, indices },
+  ] of regions.entries()) {
     const geometry = new T.BufferGeometry();
     geometry.setAttribute(
       'position',
       new T.Float32BufferAttribute(positions, 3),
     );
+    geometry.setAttribute('normal', new T.Float32BufferAttribute(normals, 3));
     geometry.setAttribute(
-      'normal',
-      new T.Float32BufferAttribute(normals[i], 3),
+      'quarryExposure',
+      new T.Uint8BufferAttribute(exposure, 1, true),
     );
+    geometry.setIndex(indices);
     geometry.computeBoundingSphere();
     geometries.push(geometry);
     const mesh = new T.Mesh(geometry, quarry.material);
     mesh.name = `Colossus / mountain watershed ${i + 1}`;
     mesh.receiveShadow = true;
+    // Shade distant rock only after opaque work beds have filled depth.
+    mesh.renderOrder = 2;
     // The ranges are beyond the factory shadow volume; their broad slopes
     // receive the same sunlight without expanding the near shadow map.
     group.add(mesh);

@@ -5,9 +5,76 @@ import {
 } from '../../physics/collision-world.js';
 import { createColossusRoad } from './track/road.js';
 import { createColossusEnvironment } from './environment/index.js';
+import { buildQuarrySurface } from './environment/quarry.js';
+import { COLOSSUS_FLIGHT_RULES } from './runtime.js';
+import { DEFAULT_FLIGHT_RULES } from '../../physics/flight.js';
+import { landingZoneEnd } from '../../physics/landing-zone.js';
 
 const worlds = new WeakMap();
-const STRUCTURE_VERSION = 'jump-machinery-v1';
+const STRUCTURE_VERSION = 'jump-machinery-quarry-v2';
+
+// A missed hull coasts past the receiving road while the recovery clock
+// runs. Follow the launch heading even where the road itself turns away.
+function collectQuarry(track, triangles, targets) {
+  // Leave room for boosted forward travel and a 75 m/s lateral deflection.
+  const coast = 220 * DEFAULT_FLIGHT_RULES.recoveryDelay;
+  const width =
+    COLOSSUS_FLIGHT_RULES.missLateral + 75 * DEFAULT_FLIGHT_RULES.recoveryDelay;
+  const spans = track.jumps.map((jump) => {
+    const origin = track.sample(jump.takeoff).position;
+    const axis = track
+      .sample(jump.landingStart)
+      .tangent.clone()
+      .setY(0)
+      .normalize();
+    const end =
+      landingZoneEnd(track, jump) -
+      jump.takeoff +
+      COLOSSUS_FLIGHT_RULES.missBeyond +
+      coast;
+    return { origin, axis, end };
+  });
+  const { terrainTriangles: points } = buildQuarrySurface(
+    track,
+    (x, z, radius) =>
+      spans.some(({ origin, axis, end }) => {
+        const dx = x - origin.x,
+          dz = z - origin.z;
+        const along = axis.x * dx + axis.z * dz;
+        return (
+          along >= -100 - radius &&
+          along <= end + radius &&
+          Math.abs(dx * axis.z - dz * axis.x) <= width + radius
+        );
+      }),
+  );
+  const id = 'colossus-quarry',
+    kind = 'terrain';
+  const bounds = new T.Box3().setFromArray(points);
+  const point = (offset) => [
+    points[offset],
+    points[offset + 1],
+    points[offset + 2],
+  ];
+  for (let i = 0; i < points.length; i += 9) {
+    triangles.push({
+      id,
+      kind,
+      points: [point(i), point(i + 3), point(i + 6)],
+    });
+  }
+  targets.push(
+    Object.freeze({
+      id,
+      kind,
+      name: 'Colossus / excavated mountain shoulder',
+      jumps: track.jumps.map(({ id }) => id),
+      min: bounds.min.toArray(),
+      max: bounds.max.toArray(),
+      triangles: points.length / 9,
+    }),
+  );
+}
 
 // Only the launch/receiving neighbourhoods need scenery contacts. These bounds
 // select existing authored solids; they never become invisible collision walls.
@@ -56,18 +123,26 @@ export function createColossusCollisionWorld({ track }) {
           .getSize(new T.Vector3())
           .toArray()
           .sort((a, b) => b - a);
-      if (dimensions[0] < 16 || dimensions[1] < 6) return;
+      const beacon = name === 'Transfer / landing beacon';
+      if (!beacon && (dimensions[0] < 16 || dimensions[1] < 6)) return;
       const majorKit =
         /^Worldkit \/ (dieJaw|gantry|serviceTower|counterweightGuide) \/ (shell|cast|dark)$/;
+      const exposedSteel = /^Worldkit \/ (dieJaw|gantry) \/ steel$/;
       const majorStructure =
         /load bed|outer casing|carrying flange|receiver|receiving|^District \/|^Dispatch \/|production wing|payload|bearing deck|side wall|cladding|floor|crane runway|main bearing|deep bearing|powerhouse/i;
       if (name.startsWith('Worldkit /')) {
-        if (!majorKit.test(name)) return;
+        if (
+          !majorKit.test(name) &&
+          !exposedSteel.test(name) &&
+          name !== 'Worldkit / channelCassette / shell'
+        )
+          return;
       } else if (
+        !beacon &&
         !majorStructure.test(name) &&
         !(
           name === 'machine structure' &&
-          dimensions[0] >= 40 &&
+          dimensions[0] >= 32 &&
           dimensions[1] >= 20
         )
       )
@@ -111,9 +186,10 @@ export function createColossusCollisionWorld({ track }) {
     },
   });
   scenery.dispose();
+  collectQuarry(track, triangles, targets);
   const world = createCollisionWorld({
     id: 'colossus-machine-surfaces',
-    version: 2,
+    version: 3,
     geometryId: `${track.geometryVersion}:${STRUCTURE_VERSION}`,
     triangles,
   });

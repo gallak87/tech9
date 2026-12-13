@@ -1,4 +1,4 @@
-import { fadeSaffronShadows } from '../shadow.js';
+import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import {
   SAFFRON_SOLIDS,
@@ -686,7 +686,7 @@ export function createSaffronRoad(
     collars.computeBoundingSphere();
     group.userData.fossilSupportContacts = contacts;
   }
-  if (!shape) fadeSaffronShadows(group);
+  if (!shape) fadeSunShadowEdges(group);
   group.userData.dispose = dispose;
   return {
     group,

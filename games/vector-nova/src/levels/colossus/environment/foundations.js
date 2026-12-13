@@ -66,7 +66,7 @@ export function createColossusFoundationBuilder({
           p.y < top.y + 20,
       )
     ) {
-      return;
+      return false;
     }
     const nominalWidth = Math.max(24, Math.min(96, width * 0.78)),
       nominalDepth = Math.max(28, Math.min(96, depth * 0.78)),
@@ -109,9 +109,7 @@ export function createColossusFoundationBuilder({
         }
     }
     sites.sort((a, b) => a.score - b.score);
-    if (!sites.length) {
-      return;
-    }
+    if (!sites.length) return false;
     const seat = sites[0],
       { footWidth, footDepth } = seat,
       base = Math.min(top.y - 18, seat.high + 12),
@@ -211,6 +209,7 @@ export function createColossusFoundationBuilder({
       [top.x, top.y + 1.5, top.z],
       'Foundation / shared bearing floor',
     );
+    return true;
   };
   return build;
 }

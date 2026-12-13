@@ -7,6 +7,7 @@ import {
   replaceShader,
   replaceShaderAll,
 } from './shader-patch.js';
+import { fadeSunShadowEdges } from './sun-shadow-edge.js';
 import createZephyr from '../levels/zephyr/index.js';
 import { createZephyrWater } from '../levels/zephyr/environment/water.js';
 import { createNacreMaterials } from '../levels/nacre/environment/materials.js';
@@ -76,6 +77,23 @@ function program(material) {
     uniforms: T.UniformsUtils.clone(source.uniforms ?? {}),
   };
 }
+
+test('shared sun receivers fade once without changing other lights', () => {
+  const material = new T.MeshStandardMaterial();
+  const receiver = new T.Mesh(undefined, material);
+  receiver.receiveShadow = true;
+  fadeSunShadowEdges(receiver);
+  fadeSunShadowEdges(receiver);
+  const shader = program(material);
+  material.onBeforeCompile(shader, {});
+  assert.match(
+    shader.fragmentShader,
+    /directionalLightShadow\.shadowIntensity \*/,
+  );
+  assert.ok(shader.fragmentShader.includes('spotLightShadow.shadowIntensity,'));
+  receiver.geometry.dispose();
+  material.dispose();
+});
 
 test('checked shader replacement keeps native first-match, global and replacement-token behavior', () => {
   const source = T.ShaderLib.standard.fragmentShader;

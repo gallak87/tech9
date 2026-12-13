@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 
-// A kiln-fired structural module needs a small flat chamfer, not a densely
-// subdivided rounded primitive. Six faces + twelve edge strips + eight corner
+// Flat chamfer for repeated castings and structural modules. Six faces + twelve edge strips + eight corner
 // triangles yield 44 triangles, with real light-catching facets within bounds.
 export function beveledBoxGeometry(width, height, depth, radius) {
   const half = [width / 2, height / 2, depth / 2];

@@ -92,6 +92,16 @@ try {
         // Free camera already hides the player, rivals and driving effects.
         // Pull back from the grid and turn into the circuit, rather than taking
         // the title camera's close-up of the starting ship.
+        if (id === 'colossus') {
+          // Hold the first stroke just after contact so the alternating
+          // openings read through both press frames.
+          track.scenarios.__forgePreview = {
+            distance: track.presses[0].distance - 70,
+            speed: 0,
+            time: 2.18,
+          };
+          game.loadScenario('__forgePreview');
+        }
         if (id === 'glasswake') {
           // Hold the second collapse over the receiving span. Its real
           // separation clock is sampled from the displayed race distance.
@@ -202,17 +212,15 @@ try {
           ).userData.phaseOverride = 1;
         }
         if (id === 'colossus') {
-          const station = track.presses[0].distance - 145;
-          const frame = track.sample(station);
+          const frame = track.sample(track.scenarios.__forgePreview.distance);
           camera.position
             .copy(frame.position)
-            .addScaledVector(frame.tangent, -40)
-            .addScaledVector(frame.right, -36)
-            .addScaledVector(frame.up, 36);
+            .addScaledVector(frame.right, -24)
+            .addScaledVector(frame.up, 15);
           target
-            .copy(track.sample(station + 380).position)
-            .addScaledVector(frame.up, 22);
-          camera.fov = 62;
+            .copy(track.sample(track.presses[0].distance).position)
+            .addScaledVector(frame.up, 12);
+          camera.fov = 57;
         }
         if (id === 'interceptor' || id === 'interceptor-helion') {
           // The generic rear overview sits inside Dispatch's new galleries.

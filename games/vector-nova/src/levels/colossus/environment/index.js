@@ -1,17 +1,32 @@
 import { replaceShader } from '../../../renderer/shader-patch.js';
+import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import { createColossusFoundationBuilder } from './foundations.js';
 import { buildColossusReceivingHalls } from './receivers.js';
 import * as T from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { createQuarry } from './quarry.js';
 import { buildColossusHalls } from './halls.js';
 import { createProcessStencils } from './stencils.js';
 import { emitIntakeOpenLoadBed, emitOpenPayloadCover } from './casing.js';
 import { createColossusMountains } from './mountains.js';
 import { createColossusGrinders } from './grinders.js';
-import { createIndustrialKit } from '@worldkit/environment/industrial';
+import {
+  beveledBoxGeometry,
+  bindWorksCoating,
+  createForgeTooling,
+  createTransferRigging,
+  createSlideTool,
+  createCoolingCradle,
+  createSlideGuide,
+  createWorksFlywheel,
+  createIndustrialKit,
+  createInspectionWalk,
+  createSaltNoise,
+  createDieContactMaterial,
+  createForgeDustMaterial,
+} from '@worldkit/environment/industrial';
 import { createColossusPaint, housingGeometry } from '../track/presentation.js';
 import {
+  PRESS_RULES,
   samplePress,
   pressPose,
   sampleEjector,
@@ -34,6 +49,19 @@ export function createColossusEnvironment({
   const kit = createIndustrialKit({ finish: shape ? null : road?.finish }),
     geometries = new Set(),
     materials = new Set();
+  if (!shape && road?.finish) {
+    const { shell, dark, cast, steel, amber } = kit.materials;
+    shell.color.set('#e4d9be');
+    shell.roughness = 0.33;
+    shell.clearcoat = 0.26;
+    dark.color.set('#59636b');
+    cast.color.set('#787873');
+    steel.color.set('#8a9499');
+    amber.color.set('#ef9e32');
+    road.finish.bind(amber, 'steel');
+    for (const kind of ['shell', 'dark', 'cast', 'steel', 'amber'])
+      bindWorksCoating(kit.materials[kind], kind);
+  }
   const formedBoxes = new Map();
   const records = [],
     ejectorRecords = [],
@@ -52,13 +80,13 @@ export function createColossusEnvironment({
   const warning = new T.MeshStandardMaterial({
     color: '#f1b54c',
     emissive: '#ff9d24',
-    emissiveIntensity: 0.6,
+    emissiveIntensity: 4.6,
   });
   materials.add(warning);
   const red = new T.MeshStandardMaterial({
     color: '#e65c39',
     emissive: '#d53b18',
-    emissiveIntensity: 1,
+    emissiveIntensity: 5.5,
   });
   materials.add(red);
   const trackMatrix = (distance, lateral = 0, up = 0) => {
@@ -83,16 +111,10 @@ export function createColossusEnvironment({
     // prototypes join the existing culled batches instead of adding draw calls.
     const key = size.join('/');
     if (!formedBoxes.has(key)) {
-      let geometry = new RoundedBoxGeometry(
+      const geometry = beveledBoxGeometry(
         ...size,
-        1,
         Math.min(0.8, Math.min(...size) * 0.12),
       );
-      if (geometry.index) {
-        const flat = geometry.toNonIndexed();
-        geometry.dispose();
-        geometry = flat;
-      }
       geometry.name = name;
       geometries.add(geometry);
       formedBoxes.set(key, geometry);
@@ -116,18 +138,28 @@ export function createColossusEnvironment({
     group.add(object);
     return object;
   };
-  const placeAssembly = (name, matrix) => {
+  const placeAssembly = (name, matrix, solid = true) => {
     for (const part of kit.prototypes[name]) {
-      collectSolid?.({
-        name: part.geometry.name,
-        geometry: part.geometry,
-        matrix,
-      });
+      if (solid)
+        collectSolid?.({
+          name: part.geometry.name,
+          geometry: part.geometry,
+          matrix,
+        });
       if (collisionOnly) continue;
       const key = part.geometry.uuid;
       if (!assemblies.has(key)) assemblies.set(key, { ...part, matrices: [] });
       assemblies.get(key).matrices.push(matrix);
     }
+  };
+  // Bearing shells and fixed gearboxes share the static machinery batches.
+  // The wheel assemblies retain their moving groups and existing proxies.
+  const mountDrive = (name, frame, xyz, scale = 1) => {
+    if (collisionOnly) return;
+    const matrix = frame
+      .clone()
+      .multiply(new T.Matrix4().makeTranslation(...xyz));
+    placeAssembly(name, matrix.scale(new T.Vector3().setScalar(scale)), false);
   };
   const assembly = (name, distance, lateral = 0, up = 0, turn = 0) => {
     let matrix = trackMatrix(distance, lateral, up);
@@ -185,6 +217,7 @@ export function createColossusEnvironment({
       foundation(new T.Vector3(0, -32, 0).applyMatrix4(matrix), 66, 124);
 
     placeAssembly(name, matrix);
+    return matrix;
   };
   const staticPart = (
     geometry,
@@ -248,18 +281,46 @@ export function createColossusEnvironment({
     }
   };
   const workLights = [],
-    workAnchors = [];
+    workAnchors = [],
+    closestLights = [];
   const openBay = (s, margin = 0) =>
     track.ejectors.some(
       (e) => s > e.openingStart - margin && s < e.openingEnd + margin,
     );
   const fixture = new T.MeshStandardMaterial({
     color: '#ffce70',
-    emissive: '#ffc360',
-    emissiveIntensity: 0.8,
+    emissive: '#ffad52',
+    emissiveIntensity: 3.2,
     roughness: 0.5,
   });
   materials.add(fixture);
+  const detailed = !shape && !collisionOnly;
+  const walk = detailed && createInspectionWalk();
+  const rigging = detailed && createTransferRigging();
+  const serviceMaterials = { ...kit.materials, fixture };
+  function installParts(parts, placement) {
+    for (const { geometry, kind } of parts) {
+      geometries.add(geometry);
+      const key = geometry.uuid;
+      if (!assemblies.has(key))
+        assemblies.set(key, {
+          geometry,
+          material: serviceMaterials[kind],
+          matrices: [],
+        });
+      assemblies.get(key).matrices.push(placement);
+    }
+  }
+  function serviceWalk(matrix, side, lateral, height) {
+    if (!walk) return;
+    installParts(
+      walk,
+      matrix
+        .clone()
+        .multiply(new T.Matrix4().makeTranslation(side * lateral, height, 0))
+        .multiply(new T.Matrix4().makeRotationY(side < 0 ? Math.PI : 0)),
+    );
+  }
   const taskLamp = (matrix, position, color = '#ffe1b3', strength = 1) => {
     putBox(
       kit.materials.dark,
@@ -639,10 +700,13 @@ export function createColossusEnvironment({
           (id === 'press' ? 132 : side > 0 ? 118 : 81) +
           (index % 3 === 1 ? 20 : 0);
         const recessTop = Math.min(height - 16, id === 'press' ? 104 : 78);
-        // Deep cast end frames carry a thin rear skin; the service volume is open.
+        // Keep the cast end frames proud of the steel and the liner behind
+        // both. Flush sweep caps fight for depth at either end of the bay.
+        const steelInset = 2;
+        const linerInset = 4;
         sweepBuilding(
-          a,
-          b,
+          a + linerInset,
+          b - linerInset,
           p([
             [140, -19],
             [150, -19],
@@ -681,30 +745,30 @@ export function createColossusEnvironment({
           );
         for (const y of [-10, height - 7])
           sweepBuilding(
-            a,
-            b,
+            a + steelInset,
+            b - steelInset,
             p([
               [132, y],
-              [154, y],
-              [154, y + 6],
+              [155, y],
+              [155, y + 6],
               [132, y + 6],
             ]),
             kit.materials.steel,
             'Factory / continuous load spine',
           );
-        for (const y of [27])
-          sweepBuilding(
-            a,
-            b,
-            p([
-              [id === 'press' ? 114 : 68, y],
-              [155, y],
-              [155, y + 11],
-              [id === 'press' ? 114 : 68, y + 11],
-            ]),
-            kit.materials.steel,
-            'Factory / connected mezzanine',
-          );
+        const inner = id === 'press' ? 114 : 68;
+        sweepBuilding(
+          a + steelInset,
+          b - steelInset,
+          p([
+            [inner, 27],
+            [155, 27],
+            [155, 38],
+            [inner, 38],
+          ]),
+          kit.materials.steel,
+          'Factory / connected mezzanine',
+        );
         sweepBuilding(
           a,
           b,
@@ -784,6 +848,7 @@ export function createColossusEnvironment({
       if (openBay(d, 100)) continue;
       assembly('factoryBay', d);
       for (const side of [-1, 1]) {
+        serviceWalk(uprightMatrix(d), side, 51, 14);
         putBox(fixture, [1.4, 8, 2], [side * 56, 25, -20], trackMatrix(d));
         if (id !== 'press') assembly('rollerBank', d, side * 91, -18);
       }
@@ -796,19 +861,13 @@ export function createColossusEnvironment({
         assembly('rollerBank', d, side * 77, -18);
         const wheel = kit.createAssembly('driveWheel');
         const pivot = new T.Group();
-        pivot.applyMatrix4(trackMatrix(d, side * 84, 42));
+        const driveMatrix = trackMatrix(d, side * 84, 42);
+        pivot.applyMatrix4(driveMatrix);
         wheel.scale.setScalar(1.35);
         pivot.add(wheel);
-        for (const x of [-14, 14]) {
-          const bearing = kit.createAssembly('driveBearing');
-          bearing.scale.setScalar(1.35);
-          bearing.position.set(x, -4, 0);
-          pivot.add(bearing);
-        }
-        const gearbox = kit.createAssembly('driveGearbox');
-        gearbox.position.set(side * 44, -4, 0);
-        pivot.add(gearbox);
-        const driveMatrix = trackMatrix(d, side * 84, 42);
+        for (const x of [-14, 14])
+          mountDrive('driveBearing', driveMatrix, [x, -4, 0], 1.35);
+        mountDrive('driveGearbox', driveMatrix, [side * 44, -4, 0]);
         solidBody(
           kit.materials.dark,
           [126, 12, 95],
@@ -966,42 +1025,35 @@ export function createColossusEnvironment({
     }
   }
   // The press hall is a connected structure with a partial roof and broad daylight.
+  const noise = detailed ? createSaltNoise() : null;
+  const tooling = collisionOnly ? null : createForgeTooling(track.presses[0]);
+  const toolMaterials = {
+    ...kit.materials,
+    signal: warning,
+    caution,
+    polished,
+  };
+  function toolGroup(parts, name) {
+    const root = new T.Group();
+    root.name = name;
+    for (const { kind, geometry } of parts) {
+      const object = new T.Mesh(geometry, toolMaterials[kind]);
+      object.name = kind;
+      object.castShadow = object.receiveShadow = kind !== 'signal';
+      geometries.add(geometry);
+      root.add(object);
+    }
+    group.add(root);
+    return root;
+  }
   for (const press of collisionOnly ? [] : track.presses) {
     assembly('pressFrame', press.distance);
-    const head = mesh(
-      new T.BoxGeometry(press.width - 4, press.height - 4, press.depth - 2),
-      kit.materials.dark,
-      press.id + ' / swept press shoe',
-    );
-    const face = mesh(
-      new T.BoxGeometry(press.width, 2.4, press.depth),
-      caution,
-      press.id + ' / caution face',
-    );
-    const ram = mesh(
-      new T.CylinderGeometry(4.4, 4.4, 1, 16),
-      polished,
-      press.id + ' / connected ram',
-    );
-    const light = mesh(
-      new T.BoxGeometry(3, 3, 3),
-      warning,
-      press.id + ' / cycle signal',
-    );
+    const head = toolGroup(tooling.shoe, press.id + ' / swept press shoe');
+    const ram = toolGroup(tooling.rams, press.id + ' / connected ram');
+    const crown = toolGroup(tooling.crown, press.id + ' / hydraulic crown');
+    crown.applyMatrix4(trackMatrix(press.distance, press.lateral, 65));
+    const light = head.getObjectByName('signal');
     const m = trackMatrix(press.distance);
-    light.applyMatrix4(
-      m
-        .clone()
-        .multiply(new T.Matrix4().makeTranslation(press.lateral, 45, -19)),
-    );
-    for (const [height, radius, length] of [
-      [63, 6.4, 8],
-      [69, 8, 3],
-    ]) {
-      const collar = new T.CylinderGeometry(radius, radius, length, 24);
-      collar.applyMatrix4(trackMatrix(press.distance, press.lateral, height));
-      staticPart(collar, kit.materials.dark);
-    }
     // Recessed receiving die visibly identifies the hazardous half of the floor.
     const die = paint.rectangle(press.distance - 16, press.distance + 16, {
       min: press.lateral - press.width / 2,
@@ -1023,51 +1075,44 @@ export function createColossusEnvironment({
         hazardPaint,
         'Press / coverage boundary',
       );
-    records.push({ press, head, face, ram, light });
-    // Captive tooling: stepped platen, recessed face, replaceable die and cheek plates.
-    const detail = new T.Group();
-    head.add(detail);
-    const tooling = (size, position, material) => {
-      const part = new T.Mesh(
-        new RoundedBoxGeometry(
-          ...size,
-          1,
-          Math.min(0.45, Math.min(...size) * 0.15),
+    let contact, dust;
+    if (!shape) {
+      const contactMaterial = createDieContactMaterial(press);
+      materials.add(contactMaterial);
+      contact = mesh(
+        paint.rectangle(press.distance - 24, press.distance + 24, {
+          min: Math.max(-35.95, left - 8),
+          max: Math.min(35.95, right + 8),
+          lift: 0.085,
+        }),
+        contactMaterial,
+        press.id + ' / die shadow',
+      );
+      contact.castShadow = contact.receiveShadow = false;
+      const dustMaterial = createForgeDustMaterial(noise);
+      materials.add(dustMaterial);
+      dust = mesh(
+        new T.PlaneGeometry(press.width + 1.9, 7.6, 28, 4).translate(0, 3.8, 0),
+        dustMaterial,
+        press.id + ' / expelled dust',
+      );
+      dust.castShadow = dust.receiveShadow = false;
+      dust.applyMatrix4(
+        trackMatrix(press.distance, press.lateral, -0.07).multiply(
+          new T.Matrix4().makeTranslation(0, 0, -press.depth / 2 - 0.85),
         ),
-        material,
       );
-      geometries.add(part.geometry);
-      part.position.set(...position);
-      part.castShadow = part.receiveShadow = true;
-      detail.add(part);
-    };
-    tooling(
-      [press.width, 2, press.depth],
-      [0, press.height / 2 - 1, 0],
-      kit.materials.steel,
-    );
-    tooling(
-      [press.width - 2, 1.5, press.depth - 1],
-      [0, -press.height / 2 + 0.75, 0],
-      kit.materials.steel,
-    );
-    for (const x of [-press.width / 2 + 1.5, press.width / 2 - 1.5])
-      tooling(
-        [3, press.height - 2, press.depth],
-        [x, 0, 0],
-        kit.materials.shell,
-      );
-    const collar = new T.Mesh(new T.CylinderGeometry(6.2, 7, 2, 24), polished);
-    geometries.add(collar.geometry);
-    collar.position.y = press.height / 2;
-    detail.add(collar);
-    for (const z of [-press.depth / 2, press.depth / 2]) {
-      tooling([press.width - 8, 1.2, 1.8], [0, 2.4, z], kit.materials.shell);
-      tooling([press.width - 8, 1.2, 1.8], [0, -0.5, z], kit.materials.steel);
-      for (const x of [-6, 0, 6])
-        tooling([1.2, 2.9, 1.4], [x, 0.9, z], kit.materials.steel);
+      dust.visible = false;
     }
+    records.push({ press, head, ram, light, contact, dust });
     for (const side of [-1, 1]) {
+      serviceWalk(m, side, 39.8, 11.4);
+      workAnchors.push({
+        strength: 1.38,
+        position: new T.Vector3(side * 39, 14.7, -22).applyMatrix4(m),
+        target: new T.Vector3(side * 21, 5, -11).applyMatrix4(m),
+        color: new T.Color('#ffad62'),
+      });
       for (const y of [54, 78])
         putBox(
           kit.materials.dark,
@@ -1122,33 +1167,35 @@ export function createColossusEnvironment({
 
   // Ejector bays have open discharge edges, physical piston heads and a visible
   // stroke footprint. The housing and guide rails sit outside the running bed.
+  const guides = detailed && createSlideGuide();
+  const slide = collisionOnly ? null : createSlideTool(track.ejectors[0]);
   for (const e of collisionOnly ? [] : track.ejectors) {
-    assembly('ejectorHousing', e.distance, -e.side * 84, 8);
+    const housing = assembly('ejectorHousing', e.distance, -e.side * 92, 8);
+    let gland;
+    if (guides) {
+      const guideMatrix = housing
+        .clone()
+        .multiply(new T.Matrix4().makeRotationY(e.side < 0 ? Math.PI : 0));
+      installParts(guides.guide, guideMatrix);
+      gland = toolGroup(guides.gland, e.id + ' / sliding shaft seal');
+      gland.quaternion.setFromRotationMatrix(guideMatrix);
+    }
     const m = trackMatrix(e.distance);
     for (const z of [-23, 23]) {
       putBox(kit.materials.steel, [155, 5, 6], [-e.side * 16, -8, z], m);
       putBox(kit.materials.dark, [155, 6, 9], [-e.side * 16, -13, z], m);
     }
-    const head = mesh(
-      new T.BoxGeometry(e.width, e.height, e.depth),
-      caution,
-      e.id + ' / physical sliding head',
-    );
-    const cap = new T.Mesh(
-      new T.BoxGeometry(e.width + 0.2, e.height - 4, e.depth - 4),
-      kit.materials.shell,
-    );
-    geometries.add(cap.geometry);
-    head.add(cap);
+    const head = toolGroup(slide, e.id + ' / physical sliding head');
     const shaft = mesh(
       new T.CylinderGeometry(3.6, 3.6, 1, 16),
       polished,
       e.id + ' / hydraulic shaft',
     );
-    const lamps = [];
+    const lamps = [head.getObjectByName('signal')];
     for (const offset of [-140, -65]) {
       const f = trackMatrix(e.distance + offset);
       for (const side of [-1, 1]) {
+        putBox(kit.materials.steel, [9, 5, 6], [side * 40, -1.4, 0], f);
         putBox(kit.materials.dark, [3, 17, 4], [side * 41, 9, 0], f);
         const lamp = mesh(
           new T.BoxGeometry(2, 8, 2),
@@ -1171,7 +1218,7 @@ export function createColossusEnvironment({
     for (const d of [e.distance - 19, e.distance + 19])
       mesh(
         paint.rectangle(d - 1, d + 1, { min: -35, max: 35, lift: 0.075 }),
-        warning,
+        hazardPaint,
         e.id + ' / swept area boundary',
       );
     for (let x = -30; x <= 30; x += 10)
@@ -1186,14 +1233,9 @@ export function createColossusEnvironment({
       );
     for (const d of [e.openingStart - 10, e.openingEnd + 10])
       for (const side of [-1, 1]) {
-        putBox(
-          kit.materials.amber,
-          [3, 5, 8],
-          [side * 38, 4, 0],
-          trackMatrix(d),
-        );
+        if (rigging) installParts(rigging.marker, trackMatrix(d, side * 38));
       }
-    ejectorRecords.push({ e, head, shaft, lamps });
+    ejectorRecords.push({ e, head, shaft, lamps, gland });
   }
   const hero = track.jumps.find((j) => j.hero);
   for (const s of [hero.takeoff - 90, hero.landingStart + 100])
@@ -1208,6 +1250,31 @@ export function createColossusEnvironment({
   for (const side of [-1, 1])
     putBox(kit.materials.dark, [12, 25, 90], [side * 48, -19.5, 0], loadMatrix);
   const hoistFrame = trackMatrix(hero.landingStart + 100);
+  if (rigging) {
+    const die = track.jumps.find((j) => j.id === 'die-transfer');
+    installParts(rigging.clamp, uprightMatrix(die.landingStart + 180));
+    installParts(rigging.crane, hoistFrame);
+  }
+  // Inset core of each lamp tower on the outside of the folded rim.
+  for (const jump of track.jumps)
+    for (const dz of [8, 36, 64])
+      for (const side of [-1, 1]) {
+        const frame = trackMatrix(jump.landingStart + dz, side * 38.5);
+        if (rigging) installParts(rigging.marker, frame);
+        if (collectSolid) {
+          const geometry = new T.BoxGeometry(3.3, 10.5, 7.8).translate(
+            0,
+            1.2,
+            0,
+          );
+          collectSolid({
+            name: 'Transfer / landing beacon',
+            geometry,
+            matrix: frame,
+          });
+          geometry.dispose();
+        }
+      }
   for (const x of [-38, 38])
     for (const z of [-30, 30]) {
       const a = new T.Vector3(x, 207, z * 0.6).applyMatrix4(hoistFrame);
@@ -1247,10 +1314,19 @@ export function createColossusEnvironment({
   const section = (id) => track.sections.find((entry) => entry.id === id);
   const rise = section('rise');
   const cooling = section('cooling');
+  const cradle = detailed && createCoolingCradle();
   for (let s = cooling.start + 85; s < cooling.end - 80; s += 190) {
     const m = trackMatrix(s);
-    for (const side of [-1, 1])
-      assembly('coolingBank', s, side * 102, 12, side < 0 ? Math.PI : 0);
+    for (const side of [-1, 1]) {
+      const bank = assembly(
+        'coolingBank',
+        s,
+        side * 102,
+        12,
+        side < 0 ? Math.PI : 0,
+      );
+      if (cradle) installParts(cradle, bank);
+    }
     putBox(kit.materials.dark, [260, 25, 35], [0, -44, 0], m);
     putBox(kit.materials.steel, [256, 4, 42], [0, -29, 0], m);
   }
@@ -1416,19 +1492,12 @@ export function createColossusEnvironment({
         );
       }
       for (const z of [-65, 0, 65]) {
-        const unit = kit.createAssembly('driveGearbox');
-        unit.position.set(side * 126, 25, z);
-        unit.applyMatrix4(m);
-        group.add(unit);
-        if (collectSolid) {
-          unit.updateMatrix();
-          for (const part of kit.prototypes.driveGearbox)
-            collectSolid({
-              name: part.geometry.name,
-              geometry: part.geometry,
-              matrix: unit.matrix,
-            });
-        }
+        placeAssembly(
+          'driveGearbox',
+          m
+            .clone()
+            .multiply(new T.Matrix4().makeTranslation(side * 126, 25, z)),
+        );
         solidBody(
           kit.materials.steel,
           [74, 7, 12],
@@ -1617,16 +1686,17 @@ export function createColossusEnvironment({
   const headDistance = section('headstock').start + 210,
     headFrame = track.sample(headDistance),
     headApproach = track.sample(section('headstock').start + 10).position;
-  const headWheel = kit.createAssembly('driveWheel');
-  headWheel.scale.setScalar(4.2);
+  const flywheel = createWorksFlywheel();
+  const headWheel = toolGroup(flywheel.rotor, 'Headstock / toothed rotor');
   const headMount = new T.Group();
-  headMount.add(headWheel);
-  for (const x of [-65, 65]) {
-    const bearing = kit.createAssembly('driveBearing');
-    bearing.scale.setScalar(4.2);
-    bearing.position.set(x, 0, 0);
-    headMount.add(bearing);
-  }
+  headMount.add(
+    headWheel,
+    toolGroup(flywheel.pedestal, 'Headstock / bearing pedestal'),
+  );
+  const rearBearing = kit.createAssembly('driveBearing');
+  rearBearing.scale.setScalar(4.2);
+  rearBearing.position.set(-65, 0, 0);
+  headMount.add(rearBearing);
   const mainGearbox = kit.createAssembly('driveGearbox');
   mainGearbox.scale.setScalar(2.4);
   mainGearbox.position.set(-140, 0, 0);
@@ -1661,7 +1731,7 @@ export function createColossusEnvironment({
       headMatrix,
       'Headstock / main bearing block',
     );
-    for (const z of [-112, 112])
+    for (const z of [-119, 119])
       solidBody(
         kit.materials.shell,
         [112, 125, 33],
@@ -1687,16 +1757,8 @@ export function createColossusEnvironment({
       const wheel = kit.createAssembly('driveWheel');
       wheel.scale.setScalar(1.7);
       drive.add(wheel);
-      for (const x of [-23, 23]) {
-        const bearing = kit.createAssembly('driveBearing');
-        bearing.position.set(x, -5, 0);
-        bearing.scale.setScalar(1.7);
-        drive.add(bearing);
-      }
-      const gearbox = kit.createAssembly('driveGearbox');
-      gearbox.position.set(side * 55, -5, 0);
-      gearbox.scale.setScalar(1.4);
-      drive.add(gearbox);
+      for (const x of [-23, 23]) mountDrive('driveBearing', m, [x, -5, 0], 1.7);
+      mountDrive('driveGearbox', m, [side * 55, -5, 0], 1.4);
       group.add(drive);
       moving.push({ object: wheel, axis: 'x', speed: side * 0.12 });
       solidBody(
@@ -1816,7 +1878,7 @@ export function createColossusEnvironment({
     uprightMatrix,
     bodyClear,
     putBox,
-    foundation,
+    foundation: makeFoundation ?? foundation,
     cladding,
     warmCladding,
     coolCladding,
@@ -1917,6 +1979,7 @@ export function createColossusEnvironment({
     group.add(batch);
     machineBatches.push(batch);
   }
+  if (!shape) fadeSunShadowEdges(group);
   paint.dispose();
   let disposed = false;
   return {
@@ -1938,16 +2001,29 @@ export function createColossusEnvironment({
           m.needsUpdate = true;
         }
     },
-    update({ time = 0, settings = {}, camera }) {
-      if (camera?.position) {
-        const nearest = workAnchors
-          .map((anchor) => ({
-            ...anchor,
-            distance: anchor.position.distanceTo(camera.position),
-          }))
-          .sort((a, b) => a.distance - b.distance);
+    update(frame) {
+      const { time = 0, settings = {}, camera } = frame;
+      if (camera?.position && workLights.length) {
+        // Keep one spare distance to fade the last light out before the
+        // next fixture takes its slot. No allocation or full per-frame sort.
+        closestLights.length = 0;
+        for (const anchor of workAnchors) {
+          anchor.distance = anchor.position.distanceTo(camera.position);
+          if (anchor.distance >= 320) continue;
+          let i = closestLights.length;
+          while (i && closestLights[i - 1].distance > anchor.distance) i--;
+          if (i > workLights.length) continue;
+          for (
+            let n = Math.min(closestLights.length, workLights.length);
+            n > i;
+            n--
+          )
+            closestLights[n] = closestLights[n - 1];
+          closestLights[i] = anchor;
+        }
+        const fadeEnd = closestLights[workLights.length]?.distance ?? 320;
         workLights.forEach((light, i) => {
-          const anchor = nearest[i];
+          const anchor = closestLights[i];
           if (!anchor) {
             light.intensity = 0;
             return;
@@ -1959,7 +2035,8 @@ export function createColossusEnvironment({
           light.intensity =
             2500 *
             anchor.strength *
-            (1 - T.MathUtils.smoothstep(anchor.distance, 140, 320));
+            (1 - T.MathUtils.smoothstep(anchor.distance, 140, 320)) *
+            T.MathUtils.smoothstep(fadeEnd - anchor.distance, 0, 24);
         });
       }
       for (const item of moving) {
@@ -1986,7 +2063,7 @@ export function createColossusEnvironment({
           );
         }
       }
-      for (const { e, head, shaft, lamps } of ejectorRecords) {
+      for (const { e, head, shaft, lamps, gland } of ejectorRecords) {
         const f = track.sample(e.distance),
           phase = sampleEjector(time, e),
           pose = ejectorPose(track, e, time);
@@ -2007,21 +2084,22 @@ export function createColossusEnvironment({
             ),
           );
         shaft.scale.y = length;
+        if (gland)
+          gland.position
+            .copy(f.position)
+            .addScaledVector(f.right, -e.side * 68)
+            .addScaledVector(f.up, e.height / 2 + 0.4 + phase.clearance);
         for (const lamp of lamps) {
           lamp.material = phase.striking ? red : warning;
           lamp.visible = phase.warning || phase.extension > 0.02 || shape;
         }
       }
-      for (const { press, head, face, ram, light } of records) {
+      for (const { press, head, ram, light, contact, dust } of records) {
         const pose = pressPose(track, press, time),
           phase = samplePress(time, press),
           f = track.sample(press.distance);
         head.position.copy(pose.position);
         head.quaternion.copy(pose.quaternion);
-        face.position
-          .copy(pose.position)
-          .addScaledVector(f.up, -press.height / 2 + 1);
-        face.quaternion.copy(pose.quaternion);
         const top = phase.bottom + press.height,
           ramLength = 65 - top;
         ram.position
@@ -2032,8 +2110,15 @@ export function createColossusEnvironment({
         ram.scale.y = ramLength;
         light.material = phase.active ? red : warning;
         light.visible = phase.active || phase.warning || shape;
+        if (contact) {
+          contact.material.uniforms.load.value = phase.closure;
+          contact.visible = phase.closure > 0.015;
+          const age = phase.phase - PRESS_RULES.warning - PRESS_RULES.fall;
+          dust.visible = !settings.reducedMotion && age > 0 && age < 1.86;
+          dust.material.uniforms.age.value = age;
+        }
       }
-      conveyors.update({ time });
+      conveyors.update(frame);
     },
     dispose() {
       if (disposed) return;
@@ -2041,6 +2126,7 @@ export function createColossusEnvironment({
       group.clear();
       machineBatches.forEach((b) => b.dispose());
       kit.dispose();
+      noise?.dispose();
       conveyors.dispose();
       stencils.dispose();
       mountains.dispose();

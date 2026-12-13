@@ -1,145 +1,108 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
 import * as T from 'three';
-import { createIndustrialFinish } from '@worldkit/environment/industrial';
+import {
+  bindWorksDeck,
+  createIndustrialFinish,
+} from '@worldkit/environment/industrial';
+import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import { sheetGeometry, rimGeometry } from './surface.js';
 import { createColossusPaint } from './presentation.js';
 
-function workingSteel(shape, track) {
-  const material = new T.MeshStandardMaterial({
-    name: 'Colossus / process-finished working-channel steel',
-    color: shape ? '#a0a7ac' : '#7c898c',
-    roughness: shape ? 0.68 : 0.57,
-    metalness: shape ? 0.1 : 0.74,
-  });
-  if (shape) return material;
-  const section = (id) => {
-    const result = track.sections.find((entry) => entry.id === id);
-    if (!result) throw new Error('Missing process section: ' + id);
-    return result;
-  };
-  const zones = {
-    millZone: new T.Vector2(0, section('press').start),
-    augerZone: new T.Vector2(
-      section('crossfeed').start,
-      section('gantry').start,
-    ),
-    forgeZone: new T.Vector2(section('press').start, section('dive').start),
-    returnZone: new T.Vector2(section('return').start, section('return').end),
-    coolingZone: new T.Vector2(
-      section('cooling').start,
-      section('cooling').end,
-    ),
-    headZone: new T.Vector2(section('crown').start, track.length),
-  };
-  // Same placement stations as the paired coolingBank assemblies. Gravity in
-  // the sheet frame determines the broad drainage tail; it is not a road stripe.
-  const coolingStations = [];
-  for (
-    let d = zones.coolingZone.x + 85;
-    d < zones.coolingZone.y - 80;
-    d += 190
-  ) {
+// Encode the spatially broad process footprints once. These are continuous
+// across chunk boundaries and leave per-pixel work to the actual steel finish.
+function workingCycle(track) {
+  const zones = Object.fromEntries(
+    track.sections.map((zone) => [zone.id, zone]),
+  );
+  const smooth = T.MathUtils.smoothstep;
+  const cooling = [];
+  for (let d = zones.cooling.start + 85; d < zones.cooling.end - 80; d += 190) {
     const frame = track.sample(d);
-    const downhill = new T.Vector2(-frame.tangent.y, -frame.right.y);
-    if (downhill.lengthSq() < 0.0001) downhill.set(-1, 0);
-    downhill.normalize();
-    coolingStations.push(new T.Vector3(d, downhill.x, downhill.y));
+    const flow = new T.Vector2(-frame.tangent.y, -frame.right.y);
+    if (flow.lengthSq() < 0.0001) flow.set(-1, 0);
+    cooling.push({ distance: d, flow: flow.normalize() });
   }
-  const coolingCount = coolingStations.length;
-  if (!coolingCount) coolingStations.push(new T.Vector3(-1e6, -1, 0));
-  material.onBeforeCompile = (shader) => {
-    for (const [name, value] of Object.entries(zones))
-      shader.uniforms[name] = { value };
-    shader.uniforms.coolingStations = { value: coolingStations };
-    shader.vertexShader = replaceShader(
-      replaceShader(
-        shader.vertexShader,
-        '#include <common>',
-        '#include <common>\nattribute vec2 roadCoord; varying vec2 steelCoord;',
-      ),
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\nsteelCoord=roadCoord;',
-    );
-    shader.fragmentShader = replaceShader(
-      replaceShader(
-        replaceShader(
-          replaceShader(
-            shader.fragmentShader,
-            '#include <common>',
-            `#include <common>
-varying vec2 steelCoord;
-uniform vec2 millZone,augerZone,forgeZone,returnZone,coolingZone,headZone;
-uniform vec3 coolingStations[${coolingStations.length}];
-float workRange(float d,vec2 z){return smoothstep(z.x,z.x+36.,d)*(1.-smoothstep(z.y-36.,z.y,d));}
-float steelHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float steelNoise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(steelHash(i),steelHash(i+vec2(1,0)),f.x),mix(steelHash(i+vec2(0,1)),steelHash(i+vec2(1,1)),f.x),f.y);}`,
-          ),
-          '#include <map_fragment>',
-          `#include <map_fragment>
-          vec2 p=steelCoord;
-          // Retained fabrication joints. Process finish is independent of plates.
-          float row=floor((p.y+36.)/18.);
-          vec2 plate=vec2(p.x+mod(row,2.)*24.,p.y+36.);
-          vec2 cell=mod(plate,vec2(48.,18.));
-          vec2 edge=min(cell,vec2(48.,18.)-cell);
-          vec2 aa=max(fwidth(p),vec2(.025));
-          float seams=(1.-smoothstep(.055,.11+aa.x,edge.x))*min(1.,.11/aa.x);
-          float longitudinal=(1.-smoothstep(.04,.08+aa.y,edge.y))*min(1.,.08/aa.y);
-          float boltDistance=length(edge-vec2(1.4,1.2));
-          float fastener=(1.-smoothstep(.18,.28+max(aa.x,aa.y),boltDistance))*(1.-smoothstep(.25,1.2,max(aa.x,aa.y)));
-
-          // One broad rubbed workpiece footprint, with softer worked shoulders.
-          // No ubiquitous twin wheel-track pattern: the hull is a hovercraft.
-          float mill=clamp(workRange(p.x,millZone)+workRange(p.x,augerZone),0.,1.);
-          float forge=workRange(p.x,forgeZone);
-          float head=workRange(p.x,headZone);
-          float returned=workRange(p.x,returnZone);
-          float lateral=abs(p.y);
-          float bed=1.-smoothstep(15.,26.,lateral);
-          float margin=smoothstep(15.,32.,lateral);
-          float slowVariation=.86+.14*steelNoise(p*vec2(.004,.04));
-          float polish=clamp(bed*(mill*.92+forge*.35+returned*.38)+head*(1.-smoothstep(27.,35.,lateral)),0.,1.)*slowVariation;
-          // Compact dark mill scale remains at unworked margins, especially dies.
-          // The oxide is almost neutral; amber remains reserved for safety paint.
-          float oxide=(margin*(.18+.72*forge+.32*mill)+.03+.09*forge)*(1.-head*.9)*slowVariation;
-
-          // Wide cooling footprints follow installed banks and drain down the
-          // actual sheet slope. 28–68 m falloffs survive driving distance.
-          float wash=0.;
-          for(int i=0;i<${coolingStations.length};i++){
-            vec3 station=coolingStations[i];
-            vec2 flow=station.yz;
-            vec2 q=vec2(p.x-station.x,p.y);
-            float along=dot(q,flow);
-            float across=dot(q,vec2(-flow.y,flow.x));
-            vec2 curtainCoord=vec2(along/46.,across/28.);
-            vec2 drainCoord=vec2((along-43.)/68.,across/(8.+9.*smoothstep(0.,90.,along)));
-            float curtain=exp(-dot(curtainCoord,curtainCoord));
-            float drained=exp(-dot(drainCoord,drainCoord))*.65;
-            wash=max(wash,max(curtain,drained));
-          }
-          wash*=workRange(p.x,coolingZone);
-          oxide*=1.-wash*.7;
-          diffuseColor.rgb*=mix(vec3(1.),vec3(.43,.47,.45),oxide);
-          diffuseColor.rgb*=1.+polish*(.35-head*.20)-wash*.10;
-          diffuseColor.rgb*=.965+steelHash(floor(plate/vec2(48.,18.)))*.055;
-          diffuseColor.rgb*=1.-seams*.48-longitudinal*.3-fastener*.32;
-      `,
-        ),
-        '#include <roughnessmap_fragment>',
-        `#include <roughnessmap_fragment>
-          // Applied after the shared finish's restrained substrate texture.
-          // Keep broad reflections legible, with no mirror-like signal glare.
-          roughnessFactor=clamp(roughnessFactor+oxide*.22-polish*.25-wash*.20,.32+head*.18,.84);`,
-      ),
-      '#include <metalnessmap_fragment>',
-      `#include <metalnessmap_fragment>
-          metalnessFactor=clamp(metalnessFactor-oxide*.42+polish*.16-wash*.10,.28,.90);`,
+  const light = (x, y) => Math.exp(-(x * x + y * y));
+  return (geometry) => {
+    const coord = geometry.attributes.roadCoord;
+    const values = new Uint8Array(coord.count * 4);
+    let station, mill, forge, head, bank, returned, task;
+    for (let i = 0; i < coord.count; i++) {
+      const d = coord.getX(i),
+        x = coord.getY(i),
+        side = Math.abs(x);
+      if (d !== station) {
+        station = d;
+        const zone = (a, b = a) =>
+          smooth(d, zones[a].start, zones[a].start + 38) *
+          (1 - smooth(d, zones[b].end - 38, zones[b].end));
+        // Through the grid seam the rubbed finish runs continuously.
+        mill =
+          1 -
+          smooth(d, zones.screw.end - 38, zones.screw.end) +
+          zone('crossfeed', 'auger');
+        forge = zone('press', 'die');
+        head = smooth(d, zones.crown.start, zones.crown.start + 38);
+        bank = zone('cooling');
+        returned = zone('return');
+        task = 0;
+        for (const press of track.presses)
+          task = Math.max(
+            task,
+            light((Math.abs(d - press.distance) - 24) / 20, 0),
+          );
+      }
+      let wash = 0;
+      if (bank > 0)
+        for (const { distance, flow } of cooling) {
+          // Match both cooling banks and drain down the real sheet gradient.
+          const along = (d - distance) * flow.x + x * flow.y;
+          const across = x * flow.x - (d - distance) * flow.y;
+          wash = Math.max(
+            wash,
+            light(along / 46, across / 28),
+            0.65 *
+              light((along - 43) / 68, across / (8 + 9 * smooth(along, 0, 90))),
+          );
+        }
+      const margin = smooth(side, 14, 33);
+      const polish =
+        (1 - margin) *
+        (0.39 + 0.5 * mill + 0.19 * returned + 0.16 * head - 0.13 * forge);
+      const oxide =
+        0.05 + margin * (0.34 + 0.38 * forge + 0.19 * mill) + 0.1 * forge;
+      const spill = task * light((side - 22) / 13, 0) + wash * 0.28 * margin;
+      values[i * 4] = Math.round(polish * 255);
+      values[i * 4 + 1] = Math.round(oxide * 255);
+      values[i * 4 + 2] = Math.round(wash * bank * 255);
+      values[i * 4 + 3] = Math.round(Math.min(1, spill) * 255);
+    }
+    geometry.setAttribute(
+      'processFinish',
+      new T.Uint8BufferAttribute(values, 4, true),
     );
   };
-  material.customProgramCacheKey = () =>
-    'colossus-working-steel-process-v1-' + coolingCount;
-  return material;
+}
+
+// The folded rim uses a separate, continuous coordinate measured around its
+// shaped cross-section. Its geometry and collision keep the original profile.
+function fitRim(geometry, start, end) {
+  const count = geometry.attributes.position.count;
+  const coords = new Float32Array(count * 2);
+  const section = [
+    0,
+    Math.hypot(0.8, 1.25),
+    Math.hypot(0.8, 1.25) + 1.4,
+    Math.hypot(0.8, 1.25) + 5.45,
+  ];
+  for (let i = 0; i < count; i++) {
+    coords[i * 2] = T.MathUtils.lerp(
+      start,
+      end,
+      Math.floor(i / 4) / (count / 4 - 1),
+    );
+    coords[i * 2 + 1] = section[i % 4];
+  }
+  geometry.setAttribute('roadCoord', new T.BufferAttribute(coords, 2));
 }
 
 export function createColossusRoad({
@@ -154,9 +117,15 @@ export function createColossusRoad({
     materials = new Set();
   const finish = createIndustrialFinish(
     !shape && !collectSolid ? view?.renderer : null,
+    { maxAnisotropy: 4 },
   );
-  const steel = workingSteel(shape, track);
-  if (!shape && !collectSolid) finish.bind(steel, 'steel', 'road');
+  const steel = new T.MeshStandardMaterial({
+    name: 'Colossus / process-finished working-channel steel',
+    color: shape ? '#a0a7ac' : '#92969a',
+    roughness: shape ? 0.68 : 0.57,
+    metalness: shape ? 0.1 : 0.58,
+  });
+  const bake = !shape && !collectSolid ? workingCycle(track) : null;
   materials.add(steel);
   const dark = new T.MeshStandardMaterial({
     color: '#28363d',
@@ -169,6 +138,10 @@ export function createColossusRoad({
     roughness: 0.435,
     metalness: 0.4,
   });
+  if (bake) {
+    bindWorksDeck(steel, finish, { halfWidth: track.width / 2 });
+    bindWorksDeck(rim, finish, { rim: true });
+  }
   materials.add(rim);
   const amber = new T.MeshStandardMaterial({
     color: '#e8b04b',
@@ -177,7 +150,18 @@ export function createColossusRoad({
     roughness: 0.8,
   });
   materials.add(amber);
+  const sides = new Map(),
+    batches = [];
   const add = (name, geometry, material, info) => {
+    if (bake && material === steel) bake(geometry);
+    if (bake && material === rim) fitRim(geometry, info.start, info.end);
+    // The top sheets remain individually addressable for paint and pickups.
+    // Collision and shape inspection still receive every original chunk.
+    if (bake && (info?.kind === 'structure' || info?.kind === 'rail')) {
+      if (!sides.has(material)) sides.set(material, []);
+      sides.get(material).push({ name, geometry });
+      return;
+    }
     geometries.add(geometry);
     const mesh = new T.Mesh(geometry, material);
     mesh.name = name;
@@ -187,7 +171,6 @@ export function createColossusRoad({
     mesh.userData.roadSurface = info?.kind === 'deck';
     group.add(mesh);
     if (info) collectSolid?.({ name, geometry, ...info });
-    return mesh;
   };
   for (const [i, run] of track.runs.entries()) {
     for (let start = run.start; start < run.end - 0.01; start += 150) {
@@ -197,7 +180,9 @@ export function createColossusRoad({
         'working-sheet-' + i + '-' + start,
         sheetGeometry(track, start, end),
         steel,
-        { kind: 'deck', ...info },
+        // The nose can touch the next render chunk before the hull centre
+        // crosses its seam. Only actual transfer gaps split the deck.
+        { kind: 'deck', start: run.start, end: run.end },
       );
       add(
         'channel-backing-' + i + '-' + start,
@@ -232,6 +217,37 @@ export function createColossusRoad({
       }
     }
   }
+  // Chunk vertices are already in world space. Use identity instances so
+  // beauty and shadow cameras can cull each original 150 m span separately.
+  for (const [material, pieces] of sides) {
+    const vertices = pieces.reduce(
+      (n, p) => n + p.geometry.attributes.position.count,
+      0,
+    );
+    const indices = pieces.reduce((n, p) => n + p.geometry.index.count, 0);
+    const batch = new T.BatchedMesh(pieces.length, vertices, indices, material);
+    batch.name =
+      material === rim
+        ? 'Colossus / formed rims'
+        : 'Colossus / channel backing';
+    batch.sortObjects = false;
+    batch.castShadow = batch.receiveShadow = true;
+    const names = pieces.map((p) => p.name);
+    batch.userData = {
+      sourceNames: names,
+      geometryNames: names,
+      drivingSurface: false,
+      roadSurface: false,
+    };
+    for (const { geometry } of pieces) {
+      batch.addInstance(batch.addGeometry(geometry));
+      geometry.dispose();
+    }
+    batch.computeBoundingSphere();
+    batches.push(batch);
+    group.add(batch);
+  }
+  sides.clear();
   if (!collectSolid) {
     const paint = createColossusPaint(track);
     for (const jump of track.jumps)
@@ -249,6 +265,7 @@ export function createColossusRoad({
       }
     paint.dispose();
   }
+  if (bake) fadeSunShadowEdges(group);
   let disposed = false;
   return {
     group,
@@ -258,7 +275,7 @@ export function createColossusRoad({
     setReflection(texture) {
       for (const m of materials) {
         m.envMap = texture;
-        m.envMapIntensity = m === steel ? 0.85 : 0.5;
+        m.envMapIntensity = m === steel ? 0.69 : 0.5;
         m.needsUpdate = true;
       }
     },
@@ -266,6 +283,7 @@ export function createColossusRoad({
       if (disposed) return;
       disposed = true;
       finish.dispose();
+      batches.forEach((batch) => batch.dispose());
       geometries.forEach((g) => g.dispose());
       materials.forEach((m) => m.dispose());
       group.clear();

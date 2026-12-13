@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import { RACE_ORDER } from '../src/race/roster.js';
 import createLevel from '../src/levels/colossus/index.js';
 import { createColossusGrinders } from '../src/levels/colossus/environment/grinders.js';
 import { crossfeedBounds } from '../src/levels/colossus/mechanics.js';
@@ -173,4 +174,64 @@ test('grinder cast roots remain seated across the observed bank-plane junction',
     owner.dispose();
     road.dispose();
   }
+});
+
+test('grinding sparks follow solved contacts on both feeds in a single field-wide batch', (t) => {
+  const owner = createColossusGrinders({ track });
+  t.after(() => owner.dispose());
+  const mesh = owner.group.getObjectByName('Worldkit / grinding sparks');
+  const { geometry } = mesh;
+  const { source, work, orientation } = geometry.attributes;
+  const [player, ...rivals] = RACE_ORDER.map((id, i) => {
+    const group = new T.Group();
+    group.position.set(0, 2, i * 6);
+    group.rotateZ(i / 10);
+    group.userData.bounds = { min: [-2, -0.4, -3], max: [2, 1, 3] };
+    if (i) group.userData.rivalId = id;
+    const belt = track.belts[i % track.belts.length];
+    const motion = { crossfeedContact: { contact: { id: belt.id } } };
+    return {
+      ship: { group },
+      state: { time: 2, speed: 86, distance: belt.start + 45, lateral: 0 },
+      motion,
+    };
+  });
+  const frame = {
+    ...player,
+    rivals,
+    camera: new T.Camera(),
+    mode: 'racing',
+    time: 2,
+    settings: { quality: 'high' },
+  };
+  owner.update(frame);
+  assert.ok(mesh.visible);
+  assert.equal(geometry.instanceCount, RACE_ORDER.length);
+  const high = geometry.drawRange.count;
+  for (let i = 0; i < RACE_ORDER.length; i++) {
+    assert.equal(source.getZ(i), i * 6);
+    assert.ok(Math.abs(orientation.getZ(i) - Math.sin(i / 20)) < 1e-6);
+    assert.equal(
+      Math.sign(work.getW(i)),
+      track.belts[i % track.belts.length].side,
+    );
+  }
+  const starts = source.array.slice();
+  owner.update({ ...frame, mode: 'paused' });
+  assert.deepEqual(source.array, starts);
+  player.motion.crossfeedContact.contact = null;
+  rivals[0].ship.group.visible = false;
+  rivals[1].state.lateral = 50;
+  rivals[2].ship.group.position.z = 250;
+  frame.settings.quality = 'low';
+  owner.update(frame);
+  assert.equal(geometry.instanceCount, RACE_ORDER.length - 4);
+  assert.ok(geometry.drawRange.count < high);
+  assert.equal(source.getZ(0), 24);
+  owner.update({ ...frame, mode: 'fly' });
+  assert.equal(mesh.visible, false);
+  frame.settings.reducedMotion = true;
+  owner.update(frame);
+  assert.equal(geometry.instanceCount, 0);
+  assert.equal(mesh.visible, false);
 });

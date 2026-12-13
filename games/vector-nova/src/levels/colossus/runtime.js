@@ -103,6 +103,12 @@ export function createColossusRuntime(context) {
     }
     return events;
   }
+  function readCrossfeedContact() {
+    return {
+      contact: contact && { ...contact },
+      lastTime: Number.isFinite(lastContactTime) ? lastContactTime : null,
+    };
+  }
   // Decorate the existing finish hook in place: advance() still owns its
   // original subdivision, jump boundaries and pose history.
   const finishAdvance = runtime.finishAdvance;
@@ -116,13 +122,16 @@ export function createColossusRuntime(context) {
       const events = runtime.advance(state, input, dt, modifiers);
       return finishAdvance ? events : conveyorContact(state, events);
     },
+    readFrame() {
+      return {
+        ...runtime.readFrame(),
+        crossfeedContact: readCrossfeedContact(),
+      };
+    },
     snapshot() {
       return {
         ...runtime.snapshot(),
-        crossfeedContact: {
-          contact: contact && { ...contact },
-          lastTime: Number.isFinite(lastContactTime) ? lastContactTime : null,
-        },
+        crossfeedContact: readCrossfeedContact(),
       };
     },
     restore(data) {

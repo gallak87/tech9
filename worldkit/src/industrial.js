@@ -35,3 +35,24 @@ export {
   bindConvoyMachinery,
   bindConvoyPart,
 } from '../modules/industrial/src/convoy-finish.js';
+export { bindWorksCoating } from '../modules/industrial/src/works-coating.js';
+export { bindWorksDeck } from '../modules/industrial/src/works-deck.js';
+export {
+  createWorksQuarryMaterial,
+  quarryRidgeRelief,
+} from '../modules/industrial/src/works-quarry.js';
+export {
+  createForgeTooling,
+  createInspectionWalk,
+  createTransferRigging,
+  createWorksFlywheel,
+  createSlideTool,
+  createSlideGuide,
+  createCoolingCradle,
+} from '../modules/industrial/src/works-machinery.js';
+export {
+  createDieContactMaterial,
+  createForgeDustMaterial,
+} from '../modules/industrial/src/forge-dust.js';
+export { beveledBoxGeometry } from '../modules/industrial/src/beveled-box.js';
+export { createGrindingSparks } from '../modules/industrial/src/grinding-sparks.js';

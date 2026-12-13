@@ -183,6 +183,34 @@ export function buildColossusHalls({
       if (name === 'front hall crosshead')
         stencils?.addHall({ id, matrix: chosen.m, size, position });
     }
-    for (const foot of chosen.feet) foundation(foot, 42, 54);
+    // Carry an overhanging shoe back to its seated neighbour if the lower
+    // raceway prevents a pier. Each wing's four shoes form a rectangle.
+    const anchored = chosen.feet.map((foot) => foundation(foot, 42, 54));
+    const edges = [
+      [0, 1],
+      [2, 3],
+      [0, 2],
+      [1, 3],
+    ];
+    for (let wing = 0; wing < chosen.feet.length; wing += 4) {
+      for (const [from, to] of edges) {
+        if (anchored[wing + from] !== false && anchored[wing + to] !== false)
+          continue;
+        const a = chosen.feet[wing + from],
+          b = chosen.feet[wing + to];
+        const matrix = chosen.m.clone().setPosition(a.clone().lerp(b, 0.5));
+        const length = a.distanceTo(b) + 34;
+        const size = to - from === 1 ? [length, 18, 26] : [26, 18, length];
+        const under = [0, -8, 0];
+        if (bodyClear(size, under, matrix))
+          putBox(
+            kit.materials.dark,
+            size,
+            under,
+            matrix,
+            id + ' / hall wing transfer girder',
+          );
+      }
+    }
   }
 }

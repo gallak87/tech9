@@ -9,7 +9,10 @@ export const industrialSteelURL = new URL(
 ).href;
 
 /** Shared metre-scaled material detail. The finish owns its map; bound materials borrow it. */
-export function createIndustrialFinish(renderer = null) {
+export function createIndustrialFinish(
+  renderer = null,
+  { maxAnisotropy = 8 } = {},
+) {
   const manager = new T.LoadingManager(),
     materials = new Map(),
     textures = new Set();
@@ -30,7 +33,7 @@ export function createIndustrialFinish(renderer = null) {
           map.colorSpace = T.SRGBColorSpace;
           map.wrapS = map.wrapT = T.RepeatWrapping;
           map.anisotropy = Math.min(
-            8,
+            maxAnisotropy,
             renderer.capabilities.getMaxAnisotropy(),
           );
           textures.add(map);

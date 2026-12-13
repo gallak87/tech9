@@ -1,6 +1,6 @@
 import { addLandingBeacons } from './receiver.js';
 import * as THREE from 'three';
-import { beveledBoxGeometry } from './beveled-box.js';
+import { beveledBoxGeometry } from '@worldkit/environment/industrial';
 import { createCindercoilCeramicMaps } from './ceramic-maps.js';
 import { createKilnMaterials } from '@worldkit/environment/volcanic';
 import { sampleSurge } from '../mechanics.js';

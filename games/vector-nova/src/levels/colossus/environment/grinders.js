@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { createGrindingSparks } from '@worldkit/environment/industrial';
+import { RACE_FIELD_SIZE, RACE_ORDER } from '../../../race/roster.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createSurfaceProjector } from '../../../pickups/surface-projector.js';
 import { sheetGeometry } from '../track/surface.js';
@@ -6,6 +8,7 @@ import {
   CROSSFEED_RULES,
   crossfeedBounds,
   crossfeedTravel,
+  sampleCrossfeed,
 } from '../mechanics.js';
 import { createColossusConveyors } from './conveyors.js';
 
@@ -39,6 +42,43 @@ export function createColossusGrinders({
   const group = new T.Group();
   group.name = 'Colossus / coarse crossfeed grinding beds';
   group.add(conveyor.group);
+  const sparks = shape ? null : createGrindingSparks(RACE_FIELD_SIZE);
+  if (sparks) {
+    sparks.mesh.userData.aoExclude =
+      sparks.mesh.userData.reflectionExclude = true;
+    sparks.mesh.renderOrder = 3;
+    group.add(sparks.mesh);
+  }
+
+  function emitSparks({ ship, state, motion }, camera) {
+    // Runtime contact excludes airborne and recovering hulls. The sampled
+    // envelope follows the same belt edges and drag as the physical teeth.
+    const id = motion?.crossfeedContact?.contact?.id;
+    const body = ship?.group;
+    if (!id || !body?.visible) return;
+    const distance = camera?.position.distanceTo(body.position) ?? 0;
+    if (distance >= 160) return;
+    const belt = sampleCrossfeed(
+      track,
+      state.distance,
+      state.lateral,
+      state.time,
+      state.speed,
+    );
+    if (belt?.id !== id || !belt.intensity) return;
+    const { bounds, rivalId } = body.userData;
+    const visibility = 1 - T.MathUtils.smoothstep(distance, 80, 160);
+    const phase = RACE_ORDER.indexOf(rivalId ?? 'player') * 0.193;
+    sparks.emit(
+      body.position,
+      body.quaternion,
+      state.time + phase,
+      (bounds.max[0] - bounds.min[0]) * 0.5,
+      (bounds.max[2] - bounds.min[2]) * 0.5,
+      Math.max(0, state.speed),
+      belt.side * belt.intensity * visibility * (rivalId ? 0.64 : 1),
+    );
+  }
   // Retain the moving link seams and fixed safety boundaries beneath the tools.
   conveyor.group.traverse((object) => {
     if (!object.material?.userData.travel) return;
@@ -211,8 +251,21 @@ export function createColossusGrinders({
     Math.PI,
   );
   let disposed = false;
-  function update({ time = 0 } = {}) {
+  function update(frame = {}) {
     if (disposed) return;
+    const { time = 0, settings, mode, camera } = frame;
+    if (sparks) {
+      sparks.begin(settings?.quality === 'low');
+      if (
+        !settings?.reducedMotion &&
+        !frame.reviewing &&
+        (mode === 'racing' || mode === 'paused' || mode === 'results')
+      ) {
+        emitSparks(frame, camera);
+        for (const rival of frame.rivals ?? []) emitSparks(rival, camera);
+      }
+      sparks.end();
+    }
     conveyor.update({ time });
     const travel = crossfeedTravel(time);
     for (const batch of batches) {
@@ -292,6 +345,7 @@ export function createColossusGrinders({
     dispose() {
       if (disposed) return;
       disposed = true;
+      sparks?.dispose();
       conveyor.dispose();
       group.clear();
       batches.forEach(({ instances }) => instances.dispose());

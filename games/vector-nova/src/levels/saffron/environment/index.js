@@ -1,5 +1,5 @@
 import { createCanyons } from './canyons.js';
-import { fadeSaffronShadows } from '../shadow.js';
+import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import { createSaffronDust, sampleSaffronAtmosphere } from '../atmosphere.js';
 import * as T from 'three';
 import {
@@ -109,7 +109,7 @@ export function createSaffronEnvironment(
   const ready = Promise.all([fossils.ready, materials.ready])
     .then(([loaded]) => {
       if (disposed) return false;
-      if (!shape) fadeSaffronShadows(group);
+      if (!shape) fadeSunShadowEdges(group);
       road?.anchorToFossils?.(fossils.group);
       Object.assign(metrics, countResources(group), {
         modelLoaded: loaded,

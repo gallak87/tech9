@@ -605,6 +605,49 @@ test('closed machine housings expose outward faces on the sides and end caps', (
   g.dispose();
 });
 
+test('the intake beams seat behind the cast frame at both ends of the finish bay', (t) => {
+  const parts = [];
+  const material = new T.MeshBasicMaterial();
+  const owner = createLevel({ shape: true }).createEnvironment({
+    track,
+    collisionOnly: true,
+    collectSolid({ name, geometry }) {
+      if (
+        name === 'Factory / tapered cast bearing cheek' ||
+        name === 'Factory / connected mezzanine'
+      ) {
+        const part = new T.Mesh(geometry, material);
+        part.name = name;
+        parts.push(part);
+      }
+    },
+  });
+  t.after(() => {
+    material.dispose();
+    owner.dispose();
+  });
+  // Probe the web where the steel and cast silhouettes overlap in elevation.
+  for (const [distance, end] of [
+    [28, 1],
+    [182, -1],
+  ]) {
+    const { position, tangent } = track.sample(distance);
+    const forward = tangent.clone().setY(0).normalize();
+    const right = new T.Vector3(0, 1, 0).cross(forward);
+    for (const side of [-1, 1]) {
+      const origin = position.clone().addScaledVector(right, side * 128);
+      origin.y += 34;
+      const inward = forward.clone().multiplyScalar(end);
+      origin.addScaledVector(inward, -4);
+      const ray = new T.Raycaster(origin, inward, 0, 12);
+      const [frame, beam] = ray.intersectObjects(parts, false);
+      assert.equal(frame.object.name, 'Factory / tapered cast bearing cheek');
+      assert.equal(beam.object.name, 'Factory / connected mezzanine');
+      assert.ok(beam.distance - frame.distance > 0.5);
+    }
+  }
+});
+
 test('cruise and boosted flight corridors clear the decorative factory solids', async () => {
   const shapeLevel = createLevel({ shape: true }),
     environment = shapeLevel.createEnvironment({ track });

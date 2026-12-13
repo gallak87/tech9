@@ -185,6 +185,7 @@ for (const shared of [false, true])
       for (let i = 0; i < 60; i++)
         for (const event of contactEvents(step()))
           observed.push({ ...event, time: state.time });
+      assert.equal(runtime.readFrame().crossfeedContact.contact.id, belt.id);
       assert.equal(observed[0].payload.contact, 'engage');
       assert.ok(observed.length >= 4 && observed.length <= 6);
       for (let i = 1; i < observed.length; i++)
@@ -205,11 +206,18 @@ for (const shared of [false, true])
       const expectedState = { ...state };
       Object.assign(state, saved.state);
       runtime.restore(saved.runtime);
+      assert.equal(runtime.readFrame().crossfeedContact.contact.id, belt.id);
       if (dynamics) dynamics.restore(saved.dynamics);
       const actual = [];
       for (let i = 0; i < 30; i++) actual.push(...step());
       assert.deepEqual(state, expectedState);
       assert.deepEqual(actual, expected);
+      if (shared) {
+        assert.equal(runtime.jump(state), true);
+        step();
+        assert.equal(runtime.pose(1).grounded, false);
+        assert.equal(runtime.readFrame().crossfeedContact.contact, null);
+      }
       runtime.reset({
         state: Object.assign(state, makeState(), { lateral: -belt.side * 22 }),
       });
@@ -218,6 +226,7 @@ for (const shared of [false, true])
         0,
         'quiet strip produces no conveyor contact',
       );
+      assert.equal(runtime.readFrame().crossfeedContact.contact, null);
       runtime.dispose();
       dynamics?.reset();
       const quietTrack = { ...track, belts: [] };

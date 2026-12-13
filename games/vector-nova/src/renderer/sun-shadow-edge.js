@@ -1,12 +1,9 @@
 import { ShaderChunk } from 'three';
-import {
-  appendShaderPatch,
-  replaceShader,
-} from '../../renderer/shader-patch.js';
+import { appendShaderPatch, replaceShader } from './shader-patch.js';
 
-// Tall ribs cast across hundreds of metres of open sand. Blend only the
-// directional shadow at the receiver boundary. A hard cutoff slices dark
-// wedges into dunes and the bank ahead as the sun follows the camera.
+// A moving orthographic sun map cuts a hard line across long shadow
+// receivers. Fade its last band in light space without changing the
+// frustum, texel density or shadows from other lights.
 const lights = replaceShader(
   ShaderChunk.lights_fragment_begin,
   'directionalLightShadow.shadowIntensity,',
@@ -17,14 +14,14 @@ const lights = replaceShader(
     ))),`,
 );
 
-export function fadeSaffronShadows(group) {
-  const finished = new Set();
+const finished = new WeakSet();
+export function fadeSunShadowEdges(group) {
   group.traverse((object) => {
     if (!object.receiveShadow) return;
     for (const material of [object.material].flat()) {
       if (!material?.isMeshStandardMaterial || finished.has(material)) continue;
       finished.add(material);
-      appendShaderPatch(material, '/saffron-sun-edge-v1', (shader) => {
+      appendShaderPatch(material, '/sun-shadow-edge-v1', (shader) => {
         shader.fragmentShader = replaceShader(
           shader.fragmentShader,
           '#include <lights_fragment_begin>',

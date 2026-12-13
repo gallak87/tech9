@@ -8,7 +8,7 @@ import { createCindercoilCeramicMaps, CERAMIC_REPEAT } from './ceramic-maps.js';
 import { createCindercoilRoad, createCindercoilTrack } from './index.js';
 import { setCeramicCoordinates } from './surface-finish.js';
 import { sweepGeometry } from '../../../track/geometry.js';
-import { beveledBoxGeometry } from './beveled-box.js';
+import { beveledBoxGeometry } from '@worldkit/environment/industrial';
 
 function deferredMaps(t) {
   const pending = [];

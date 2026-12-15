@@ -180,7 +180,8 @@ crown('crown-terminal',125,89,[(-37,217),(234,258),(277,300)])
 a=Kit('service-gallery')
 a.box((0,-2,0),(31,4,72),'graphite',solid=True)
 for x in [-14,14]:
-    a.box((x,-5,0),(3,6,72),'metal')
+    # Stop at the deck underside so the flush outer faces don't overlap.
+    a.box((x,-6,0),(3,4,72),'metal')
     for z in range(-32,36,8):
         a.box((x,1.25,z),(.4,2.5,.4),'oxide')
     a.box((x,2.4,0),(.55,.45,72),'oxide')
@@ -208,8 +209,9 @@ for y in [-18,-66,-118]:
 a.box((0,-164,0),(72,13,88),'edge',solid=True)
 a.box((0,-7,0),(56,12,55),'graphite',solid=True)
 a.box((0,-.5,0),(66,3,64),'graphite',solid=True)
-for x in [-29,29]:a.box((x,1,0),(8,3,64),'edge')
-for z in [-28,28]:a.box((0,1,z),(50,3,8),'ceramic')
+# Seat the flush rim on the slab at y=1, keeping its top at y=2.5.
+for x in [-29,29]:a.box((x,1.75,0),(8,1.5,64),'edge')
+for z in [-28,28]:a.box((0,1.75,z),(50,1.5,8),'ceramic')
 for x in [-17,17]:
     a.box((x,1.2,0),(9,1.4,44),'metal')
     for z in range(-18,20,4):a.box((x,2.2,z),(10,.9,1.2),'graphite')

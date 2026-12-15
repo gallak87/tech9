@@ -9108,7 +9108,7 @@
       ]
     ],
     "proxy": "authored-collision-kit",
-    "sourceHash": "d357592885eb5b551f2c0f5f39d46ab4a8c0a7458db6401872b3f302e9201bd5"
+    "sourceHash": "92fde090ee2ada7485bf4420bc316e1a2cbb62cad582fa1bcc9e3b734b961d32"
   },
   "service-shelter": {
     "url": "assets/levels/shatterline/service-shelter.glb.gz",
@@ -9558,7 +9558,7 @@
       ]
     ],
     "proxy": "authored-collision-kit",
-    "sourceHash": "acc7a1c28829e368f61f0dfa0e7bdf692b232304b709719889faaceb64dafd69"
+    "sourceHash": "5419aa0b8039805337ba3956b61389c8eab5c7a847707ea2c459d09ec094a289"
   },
   "fractured-cassette": {
     "url": "assets/levels/shatterline/fractured-cassette.glb.gz",

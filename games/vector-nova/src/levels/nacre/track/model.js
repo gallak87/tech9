@@ -398,6 +398,7 @@ export function createLevel3Track() {
   return {
     id: 'nacre-tempest-1-shape',
     name: 'Nacre Tempest',
+    pace: Object.freeze({ cruiseScale: 1.15, boostScale: 1.1 }),
     geometryVersion: 'nacre-jump-ramps-v4-flush-joints',
     length,
     width: WIDTH,

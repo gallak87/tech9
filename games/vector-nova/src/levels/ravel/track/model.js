@@ -2,8 +2,8 @@ import * as T from 'three';
 import { createReferenceFrames } from '../../../track/frames.js';
 
 export const RAVEL_PACE = Object.freeze({
-  cruiseScale: 1.25,
-  boostScale: 1.15,
+  cruiseScale: 1.6,
+  boostScale: 1.45,
   aerodynamicDragScale: 0.55,
   overspeedDeceleration: 0.4,
 });

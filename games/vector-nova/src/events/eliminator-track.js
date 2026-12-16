@@ -8,6 +8,7 @@ export function createEliminatorTrack({
   name,
   points,
   targetLength,
+  pace,
   width = 50,
   sections,
   bankLimit = 0.44,
@@ -108,6 +109,7 @@ export function createEliminatorTrack({
   return {
     id: `${id}-supported-loop-v1`,
     name,
+    pace,
     geometryVersion: `${id}-supported-loop-v1`,
     length,
     width,

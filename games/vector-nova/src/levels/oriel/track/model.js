@@ -366,6 +366,7 @@ export function createOrielTrack() {
   const track = {
     id: 'oriel-inward-world-v1',
     name: 'Oriel',
+    pace: Object.freeze({ cruiseScale: 1.6, boostScale: 1.5 }),
     geometryVersion: 'oriel-cylindrical-circuit-v3-weaves-garden-corkscrew',
     challengeVersion: ORIEL_CHALLENGE_ID,
     aiLaneSpeedLimit: 16,

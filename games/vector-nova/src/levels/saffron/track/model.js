@@ -411,6 +411,7 @@ export function createSaffronTrack() {
   return {
     id: 'saffron-leviathan',
     name: 'Saffron Leviathan',
+    pace: Object.freeze({ cruiseScale: 1.12, boostScale: 1.08 }),
     geometryVersion: 'saffron-fossil-route-v4-supported-bands',
     deviceProjection: 'rendered-surface',
     length,

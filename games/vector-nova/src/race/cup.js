@@ -1,10 +1,14 @@
-import { IS_DEMO, CAREER_SHIPS } from '../progression/edition.js';
+import {
+  IS_DEMO,
+  CAREER_SHIPS,
+  DEMO_CUP_TRACKS,
+} from '../progression/edition.js';
 import { RACE_OPPONENTS } from './roster.js';
 import { SHIPS } from '../ships/catalog.js';
 
 export const ALL_CUPS = Object.freeze(
   [
-    { id: 'demo', name: 'Demo Cup', tracks: ['halcyon', 'nacre'] },
+    { id: 'demo', name: 'Demo Cup', tracks: DEMO_CUP_TRACKS },
     {
       id: 'founders',
       name: 'Founders Cup',
@@ -47,9 +51,13 @@ export const availableCups = ({ complete = false, developer = false } = {}) =>
 export const CUP_POINTS = Object.freeze([25, 18, 15, 12, 10, 8, 6, 4, 2, 1]);
 export const CUP_FINISH_GRACE = 30;
 export const CUP_STORAGE_KEY = 'vector-nova.cup.v1';
-const VERSION = 1;
-const FOUNDERS_VERSION = 2;
-const cupVersion = (id) => (id === 'founders' ? FOUNDERS_VERSION : VERSION);
+// Both schedules dropped their original Halcyon opener in version 2.
+// Only the Demo Cup also gained a new finale, Jackpot Boulevard.
+const V1_HALCYON_CUP_LENGTHS = new Map([
+  ['founders', 3],
+  ['demo', 2],
+]);
+const cupVersion = (id) => (V1_HALCYON_CUP_LENGTHS.has(id) ? 2 : 1);
 const field = ['player', ...RACE_OPPONENTS.map(({ id }) => id)];
 const names = Object.fromEntries([
   ['player', 'YOU'],
@@ -61,8 +69,8 @@ export const cupDefinition = (id) => CUPS.find((cup) => cup.id === id);
 export const cupComplete = (state) =>
   !!state && state.results.length === cupDefinition(state.cupId).tracks.length;
 export function cupRewardRaceId({ runId, cupId, eventIndex }) {
-  // Keep the original Asterion and Nacre IDs for retries of migrated runs.
-  return `${runId}:${eventIndex + Number(cupId === 'founders')}`;
+  // Reserve index 0 for Halcyon so retries keep their original career credit.
+  return `${runId}:${eventIndex + Number(V1_HALCYON_CUP_LENGTHS.has(cupId))}`;
 }
 
 // Grid promotion is earned across completed events, independently of championship
@@ -192,10 +200,11 @@ export function validateCup(value, { crossEdition = false } = {}) {
     (entry) => entry.id === value?.cupId,
   );
   const version = cupVersion(cup?.id);
-  const legacyFounders = cup?.id === 'founders' && value.version === VERSION;
+  const legacyCount =
+    value?.version === 1 && V1_HALCYON_CUP_LENGTHS.get(cup?.id);
   if (
     !cup ||
-    (value.version !== version && !legacyFounders) ||
+    (value.version !== version && !legacyCount) ||
     typeof value.runId !== 'string' ||
     value.runId.length === 0 ||
     value.runId.length > 100 ||
@@ -206,7 +215,7 @@ export function validateCup(value, { crossEdition = false } = {}) {
     !['racing', 'results'].includes(value.phase) ||
     !Number.isInteger(value.eventIndex) ||
     value.eventIndex < 0 ||
-    value.eventIndex >= cup.tracks.length + Number(legacyFounders) ||
+    value.eventIndex >= (legacyCount || cup.tracks.length) ||
     !Array.isArray(value.results) ||
     value.results.length !==
       value.eventIndex + Number(value.phase === 'results')
@@ -232,19 +241,19 @@ export function validateCup(value, { crossEdition = false } = {}) {
         a.id.localeCompare(b.id),
     );
   }
-  // Version 1 Founders began on Halcyon. Keep Asterion and Nacre scores
-  // attached to their original events. An old Halcyon slot opens on Asterion.
+  // Drop only Halcyon's score. A finished v1 Demo Cup resumes at Nacre
+  // results, ready to advance to Jackpot. Earned trophies live separately.
   return {
     version,
     runId: value.runId,
     cupId: cup.id,
     shipId: value.shipId,
     difficulty: value.difficulty,
-    eventIndex: legacyFounders
+    eventIndex: legacyCount
       ? Math.max(0, value.eventIndex - 1)
       : value.eventIndex,
-    phase: legacyFounders && value.eventIndex === 0 ? 'racing' : value.phase,
-    results: copy(legacyFounders ? value.results.slice(1) : value.results),
+    phase: legacyCount && value.eventIndex === 0 ? 'racing' : value.phase,
+    results: copy(legacyCount ? value.results.slice(1) : value.results),
   };
 }
 

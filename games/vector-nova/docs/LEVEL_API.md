@@ -17,7 +17,7 @@ Complete working examples are the [Halcyon descriptor](../src/levels/halcyon/ind
 
 Normal `?level=<slug>` links select the circuit in the frontend without constructing its world. `tool=shape` and `tool=jump` expose route/contact tools in the current Race setup. View route loads a shape study; Start loads the contact test. Legacy launcher flags do not open a separate launcher. `inspect=1&ship=<id>&level=<slug>` opens the full ship inspector directly and silently. `artPass=1` remains the production-world/free-camera entry, with priority over other tool flags.
 
-Unknown slugs, orphaned modules, invalid metadata and missing required factories produce a recoverable error screen. Query text never becomes an arbitrary import path. The default route remains Halcyon; production uses `?level=<slug>` and shape adds `&tool=shape` when supported.
+Unknown slugs, orphaned modules, invalid metadata and missing required factories produce a recoverable error screen. Query text never becomes an arbitrary import path. The default route is Jackpot Boulevard in the demo and Halcyon in the full game. Browser links use `?level=<slug>` and shape adds `&tool=shape` when supported.
 
 ## Descriptor and owned components
 

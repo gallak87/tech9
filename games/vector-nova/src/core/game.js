@@ -76,6 +76,7 @@ import { artPassURL } from './art-pass.js';
 
 import { createStartCountdown } from './start-countdown.js';
 import { discoverLevels } from '../levels/catalog.js';
+import { DEFAULT_LEVEL } from '../progression/edition.js';
 import { levelAvailable, lockedLevelMessage } from '../levels/access.js';
 import { circuitURL } from '../levels/contract.js';
 import { createLevelPresentation } from '../levels/presentation.js';
@@ -124,7 +125,7 @@ export async function createGame({
 } = {}) {
   if (import.meta.env?.VN_DESKTOP)
     parameters = new URLSearchParams({
-      level: parameters.get('level') || 'halcyon',
+      level: parameters.get('level') || DEFAULT_LEVEL,
     });
   let api, graphics;
   let suspended = false;
@@ -158,7 +159,8 @@ export async function createGame({
     b.onclick = () => location.reload();
     const home = document.createElement('button');
     home.textContent = 'RETURN TO PADDOCK';
-    home.onclick = () => location.assign(circuitURL(location.href, 'halcyon'));
+    home.onclick = () =>
+      location.assign(circuitURL(location.href, DEFAULT_LEVEL));
     panel.append(h, p, b, home);
     host.append(panel);
   }

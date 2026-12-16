@@ -1,6 +1,5 @@
-import { createJackpotAudio } from './audio.js';
+import { createJackpotAudio, jackpotSamples } from './audio.js';
 import { createCircuitAudio } from '../../audio/circuit.js';
-import { jackpotSamples } from '../../audio/circuit-samples.js';
 import { createJackpotTrack } from './track/model.js';
 import { createJackpotRoad } from './track/road.js';
 import { createJackpotRuntime } from './runtime.js';

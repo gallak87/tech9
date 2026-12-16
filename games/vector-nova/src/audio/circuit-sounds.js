@@ -1,9 +1,8 @@
 import { createCostaAudio } from '../levels/costa/audio.js';
-import { createJackpotAudio } from '../levels/jackpot/audio.js';
-import { createTornadoAudio } from '../levels/tornado/audio.js';
+import { createJackpotAudio, jackpotSamples } from '../levels/jackpot/audio.js';
+import { createTornadoAudio, tornadoSamples } from '../levels/tornado/audio.js';
 import { createFlightAudio } from './flight.js';
 import { createSampleBank } from './sample-bank.js';
-import { jackpotSamples, tornadoSamples } from './circuit-samples.js';
 
 // Auditions have their own owners. No synthetic race events are injected
 // into the active level and no track or renderer needs to be instantiated.

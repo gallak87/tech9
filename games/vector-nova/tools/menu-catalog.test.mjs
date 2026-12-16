@@ -175,8 +175,12 @@ test('the full desktop catalogue and every championship resolve to the active wo
     ['founders', 'frontier', 'horizon', 'high-stakes', 'apex', 'encore'],
   );
   assert.deepEqual(
-    new Set(ALL_CUPS.flatMap((cup) => cup.tracks)),
-    new Set(policy.levels.filter((id) => !COURSE_IDS.includes(id))),
+    new Set(fullCups.flatMap((cup) => cup.tracks)),
+    new Set(
+      policy.levels.filter(
+        (id) => id !== 'halcyon' && !COURSE_IDS.includes(id),
+      ),
+    ),
   );
 });
 
@@ -200,7 +204,9 @@ test('the development and full catalogues include the finished bonus courses whi
     levelIds: editionPolicy('demo').levels,
     warn() {},
   });
-  assert.deepEqual(demo.map((route) => route.id).sort(), ['halcyon', 'nacre']);
+  assert.deepEqual(demo.map((route) => route.id).sort(), ['jackpot', 'nacre']);
+  for (const route of demo)
+    assert.equal(route.preview, `assets/menu/${route.id}.webp`);
 });
 
 test('shipped bonus courses and Encore remain gated by career completion or developer access', async () => {

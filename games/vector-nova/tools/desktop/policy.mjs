@@ -19,12 +19,15 @@ import {
   ashSkyURL,
   ceramicURLs,
 } from '@worldkit/environment/volcanic';
-import { DEMO_REQUIREMENTS } from '../../src/progression/edition.js';
+import { musicTracks } from '../../src/audio/tracks.js';
+import {
+  DEMO_CUP_TRACKS,
+  DEMO_REQUIREMENTS,
+} from '../../src/progression/edition.js';
 import { COURSE_IDS } from '../../src/levels/access.js';
 import { EDITOR_BIOMES } from '../../src/editor/biomes.js';
 import { environmentThumbnailPath } from '../../src/editor/environment-thumbnails.js';
 
-export const demoLevels = ['halcyon', 'nacre'];
 export const fullLevels = [
   'halcyon',
   'orbital',
@@ -56,7 +59,7 @@ export function editionPolicy(edition) {
     name: edition === 'demo' ? 'Vector Nova Demo' : 'Vector Nova',
     executable: edition === 'demo' ? 'VectorNovaDemo' : 'VectorNova',
     id: `com.vectornova.${edition}`,
-    levels: edition === 'demo' ? demoLevels : fullLevels,
+    levels: edition === 'demo' ? DEMO_CUP_TRACKS : fullLevels,
     ships:
       edition === 'demo'
         ? ['kestrel']
@@ -94,12 +97,8 @@ export async function verifyWorldkitBiomeAssets(files, edition) {
       );
   }
 }
-// Borrowed materials are individual files/directories, never complete worlds.
-const demoShared = [
-  'assets/levels/helion/ceramic/',
-  'assets/levels/nightweir/fired-brick-v1.png',
-  'assets/levels/nightweir/zinc-roof-v1.png',
-];
+// Tunes are shared by both editions, even though their files live under Halcyon.
+const musicFiles = new Set(musicTracks.map(({ path }) => path));
 const workshopAssets = new Set([
   ...EDITOR_BIOMES.flatMap(({ id, presets }) =>
     presets.map((preset) => environmentThumbnailPath(id, preset.id)),
@@ -163,12 +162,7 @@ export function includePublic(path, edition) {
     path.startsWith('assets/ships/decoder/')
   )
     return true;
-  return (
-    edition === 'demo' &&
-    demoShared.some((entry) =>
-      entry.endsWith('/') ? path.startsWith(entry) : entry === path,
-    )
-  );
+  return musicFiles.has(path);
 }
 export const forbiddenModules =
   /\/(?:src\/(?:core\/(?:fly-camera|review-camera)\.js|ui\/dev-tools\.js|audio\/sound-panel\.js|ships\/(?:pickup|fleet-upgrade)-inspector\.js|progression\/developer(?:-runtime)?\.js)|tools\/(?:completion-capture|capture-completion-runs)\.mjs)/;

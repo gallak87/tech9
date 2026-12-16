@@ -2,17 +2,17 @@
 
 Target Windows x64 first, pending hardware testing. The planned US base price is **$7.99**. Regional pricing, launch discount, release date and additional platforms remain open. Mac packages are for owner testing.
 
-The [desktop handoff](desktop.md) describes the builds that exist today. The offline Electron demo ships Kestrel, Halcyon and Nacre. Both editions have three local careers, separate saves, manual demo import and SteamPipe preparation. Steam runtime features and the lineup below are proposed.
+The [desktop handoff](desktop.md) describes the current builds. The offline Electron demo ships Kestrel, Jackpot Boulevard and Nacre Tempest. Both editions have three local careers, separate saves, manual demo import and SteamPipe preparation. Steam runtime features are proposed.
 
 ## 1. Test the first ten minutes
 
-Start this work while Steamworks onboarding is in progress. The [roadmap](../../ROADMAP.md#first-race-and-demo-proposals) summarizes the proposed introduction and Demo Cup.
+Start this work while Steamworks onboarding is in progress. The [roadmap](../../ROADMAP.md#first-race-and-demo-proposals) summarizes the proposed introduction and first-race playtests.
 
 - [ ] Offer **Learn to Fly**, **Start Racing** and **Explore** on a fresh career in both editions. Let returning players replay or skip training at any time.
 - [ ] Try Halcyon as **Proving Grounds**, separate from competitive track lists. Teach airbraking, boost, magnetic grip and one forgiving jump in a solo lap. Use prompts for the active input. Leave the final descent unprompted. Allow retries without awarding race progress or recording ghosts.
-- [ ] Test Asterion Orbital followed by Glasswake Comet as the two-race Demo Cup. Keep Kestrel, Quick Race, Practice and Time Trial with ghosts available for unlimited play. This pairing leaves Nacre as a new experience in the full Founders Cup.
-- [ ] Give a new player the Windows build and a controller without coaching. Watch whether they can tighten a turn, clear a gap, recover from a miss and start another race. Repeat with a player who skips training. Use this test to choose the lineup before capturing store footage.
-- [ ] Once selected, update the [edition policy](../../tools/desktop/policy.mjs), menus, package audits, previews and advertised course counts. Version the [Demo Cup](../../src/race/cup.js) so old results stay tied to the original tracks. Test all [four demo rewards](../../src/progression/edition.js), saved course selections and [career transfer](../intro-and-profiles.md#storage-contract). Keep earned trophies separate from Founders Cup progress.
+- [x] Open Quick Race on Jackpot Boulevard. Run the [Demo Cup](../../src/race/cup.js) from Nacre Tempest to Jackpot Boulevard. Both tracks support unlimited Quick Race, Practice and Time Trial with ghosts.
+- [ ] Give a new player the Windows build and a controller without coaching. Compare the Jackpot start with the easier Nacre opener. Watch whether they can tighten a turn, clear a gap, recover from a miss and start another race before capturing store footage.
+- [ ] On the Windows release candidate, verify the [edition policy](../../tools/desktop/policy.mjs), both previews, all [four demo rewards](../../src/progression/edition.js), saved course selections and [career transfer](../intro-and-profiles.md#storage-contract). Confirm that Demo Cup trophies remain separate from Founders Cup progress.
 
 ## 2. Prepare the store and builds in parallel
 

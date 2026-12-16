@@ -84,6 +84,7 @@ import {
 import { readTrialRecords } from '../race/time-trial.js';
 import { formatTime, formatDelta } from '../race/timing.js';
 import { discoverLevels } from '../levels/catalog.js';
+import { DEFAULT_LEVEL } from '../progression/edition.js';
 import { canonicalLevelId } from '../levels/aliases.js';
 import {
   MODE_UNLOCKS,
@@ -271,7 +272,7 @@ export async function createFrontend(
       /* Optional storage. */
     }
   }
-  if (!circuitSelectable(selected)) selected = circuits()[0].id;
+  if (!circuitSelectable(selected)) selected = DEFAULT_LEVEL;
   const eventTypeFor = (id) => {
     const entry = catalog.find((item) => item.id === id);
     return entry?.freestyle ? 'freestyle' : entry?.eventType;
@@ -513,7 +514,7 @@ export async function createFrontend(
       if (!shipUnlocked(profile(), shipId) && !lockedCup())
         shipId = starterShip();
       if (!circuitSelectable(selected)) {
-        selected = circuits()[0].id;
+        selected = DEFAULT_LEVEL;
         intent = 'race';
         racingTrack = selected;
         previewLevelId = selected;

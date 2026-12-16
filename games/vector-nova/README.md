@@ -65,7 +65,7 @@ On touch screens, the left pad steers and pulling down airbrakes; the right cont
 
 ## Desktop builds and documentation
 
-`npm run package:demo` and `npm run package:full` create separate offline applications. The demo includes Kestrel, Halcyon, Nacre and a two-race Demo Cup; release builds exclude developer tools. See [desktop build commands](docs/steam/desktop.md) and the [Steam release plan](docs/steam/release.md) for platform scope, packaging and launch decisions.
+`npm run package:demo` and `npm run package:full` create separate offline applications. The demo opens on Jackpot Boulevard with Kestrel. The two-race Demo Cup starts at Nacre Tempest and finishes at Jackpot Boulevard. Release builds exclude developer tools. See [desktop build commands](docs/steam/desktop.md) and the [Steam release plan](docs/steam/release.md) for platform scope, packaging and launch decisions.
 
 - [Roadmap](ROADMAP.md): open work, integration and deferred ideas.
 - [Startup and careers](docs/intro-and-profiles.md): UI, names, isolated saves and global settings.

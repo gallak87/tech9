@@ -2,6 +2,13 @@ import { smooth } from '../../audio/propulsion.js';
 import { createVoices, pitches } from './audio/voices.js';
 import { createStage } from './audio/stage.js';
 
+export const jackpotSamples = {
+  fountain: new URL(
+    '../../../assets/audio/sfx/circuits/fountain.wav',
+    import.meta.url,
+  ).href,
+};
+
 const wheelSounds = ['motor', 'ball', 'clicks', 'roulette'];
 const waterSounds = ['parade', 'crown', 'chute'];
 

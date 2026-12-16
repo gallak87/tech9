@@ -8,7 +8,7 @@ import {
   equipmentCapacity,
   starterShip,
 } from './profile.js';
-import { IS_DEMO } from './edition.js';
+import { DEFAULT_LEVEL, IS_DEMO } from './edition.js';
 import { REWARDS, AVAILABLE_EQUIPMENT } from './catalog.js';
 import { CUPS, CUP_STORAGE_KEY, createCupStore } from '../race/cup.js';
 import { RACE_OPPONENTS } from '../race/roster.js';
@@ -36,7 +36,7 @@ export function createDeveloperSession(parameters, sourceStorage = null) {
     state.finishes = 24;
     state.points = 120;
     state.cups = CUPS.map((cup) => cup.id);
-    state.trialTracks = IS_DEMO ? ['halcyon'] : ['halcyon', 'orbital'];
+    state.trialTracks = IS_DEMO ? [DEFAULT_LEVEL] : ['halcyon', 'orbital'];
     state.claims = REWARDS.map((reward) => reward.id);
     state.finishedCourses = IS_DEMO ? [] : [...COURSE_IDS];
     state.exoticShip = IS_DEMO

@@ -1,6 +1,5 @@
-import { createTornadoAudio } from './audio.js';
+import { createTornadoAudio, tornadoSamples } from './audio.js';
 import { createCircuitAudio } from '../../audio/circuit.js';
-import { tornadoSamples } from '../../audio/circuit-samples.js';
 import { signalStations } from './environment/works.js';
 import { createTornadoTrack } from './track/model.js';
 import { createTornadoRoad } from './track/road.js';

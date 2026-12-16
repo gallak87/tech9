@@ -25,7 +25,7 @@ Current direction updated on **2026-12-16**. Remaining work covers the first rac
 ### First race and demo proposals
 
 - [ ] Test a skippable **Learn to Fly** introduction in both editions. Let players go straight to racing and replay the lesson later.
-- [ ] Try a two-race Demo Cup with Asterion Orbital and Glasswake Comet. Watch new players try the demo before choosing the lineup or recording store footage.
+- [ ] Watch new players try Jackpot Boulevard as their first Quick Race and Nacre Tempest as the Demo Cup opener. Check whether they can clear the rooftop jumps and use the bumpers before recording store footage.
 - [ ] Follow the [Steam release plan](docs/steam/release.md) for the Windows demo and full game. Prepare the Steamworks SDK outside the repository, verify both builds through SteamPipe and keep offline play working.
 
 ### Controller ergonomics

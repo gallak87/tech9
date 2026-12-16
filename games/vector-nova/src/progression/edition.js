@@ -1,5 +1,9 @@
 // Save identities span editions; availability never deletes earned progress.
 export const IS_DEMO = import.meta.env?.VN_EDITION === 'demo';
+// The first Quick Race showcases Jackpot. The cup opens on the easier course.
+export const DEMO_DEFAULT_LEVEL = 'jackpot';
+export const DEMO_CUP_TRACKS = Object.freeze(['nacre', DEMO_DEFAULT_LEVEL]);
+export const DEFAULT_LEVEL = IS_DEMO ? DEMO_DEFAULT_LEVEL : 'halcyon';
 export const CAREER_SHIPS = Object.freeze([
   'kestrel',
   'shrike',

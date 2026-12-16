@@ -166,13 +166,13 @@ test('demo awards four reachable milestones, independent of placing and with two
   assert.doesNotMatch(
     api.rewardGoals(profile.snapshot().state, {
       mode: 'time-trial',
-      trackId: 'halcyon',
+      trackId: 'jackpot',
     })[0].detail,
     /required/i,
   );
-  assert.deepEqual(profile.recordTrial('halcyon', false), []);
+  assert.deepEqual(profile.recordTrial('jackpot', false), []);
   assert.deepEqual(
-    profile.recordTrial('halcyon', true).map((r) => r.id),
+    profile.recordTrial('jackpot', true).map((r) => r.id),
     ['boost-1'],
   );
   assert.deepEqual(
@@ -227,6 +227,78 @@ test('demo awards four reachable milestones, independent of placing and with two
     /Quad Core|Full game ·|6 race progress/,
   );
   assert.ok(api.validateProfile(profile.snapshot().state));
+});
+
+test('the new Demo Cup keeps only Nacre scores from old runs and preserves earned career credit', async (t) => {
+  const demo = await edition(t, 'demo');
+  const full = await edition(t, 'full');
+  assert.deepEqual(demo.cupDefinition('demo').tracks, ['nacre', 'jackpot']);
+  const source = stores(demo);
+  const start = source.cup.start('demo', 'kestrel', 'hard');
+  assert.equal(start.version, 2);
+  finishCup(demo, source.cup);
+  const legacy = { ...source.cup.snapshot().state, version: 1 };
+  // Give the retired Halcyon result a distinct time from Nacre.
+  legacy.results[0][0].timeMs -= 1000;
+  for (const eventIndex of [0, 1])
+    for (const phase of ['racing', 'results']) {
+      const saved = {
+        ...legacy,
+        eventIndex,
+        phase,
+        results: legacy.results.slice(
+          0,
+          eventIndex + Number(phase === 'results'),
+        ),
+      };
+      source.storage.setItem(demo.CUP_STORAGE_KEY, JSON.stringify(saved));
+      const restored = stores(demo, source.storage).cup.snapshot().state;
+      assert.deepEqual(restored, {
+        ...start,
+        phase: eventIndex ? phase : 'racing',
+        results: saved.results.slice(1),
+      });
+      assert.equal(demo.cupComplete(restored), false);
+    }
+  for (const index of [0, 1])
+    source.profile.recordRace({ id: `${start.runId}:${index}`, position: 1 });
+  source.profile.recordTrial('halcyon', true);
+  source.profile.recordCup('demo');
+  source.trophies.award(source.cup.snapshot().state);
+  const oldFile = JSON.stringify({
+    ...JSON.parse(source.transfer.export()),
+    cup: legacy,
+  });
+  const fullCareer = stores(full);
+  fullCareer.transfer.replace(fullCareer.transfer.parse(oldFile));
+  assert.equal(fullCareer.cup.snapshot().state, null);
+  const target = stores(demo);
+  target.transfer.replace(target.transfer.parse(fullCareer.transfer.export()));
+  assert.deepEqual(
+    target.profile.snapshot().state,
+    source.profile.snapshot().state,
+  );
+  assert.deepEqual(
+    target.trophies.snapshot().cups,
+    source.trophies.snapshot().cups,
+  );
+  const nacre = target.cup.snapshot().state;
+  assert.deepEqual(nacre.results, [legacy.results[1]]);
+  assert.equal(demo.cupRewardRaceId(nacre), `${start.runId}:1`);
+  assert.equal(target.cup.retry(), true);
+  const retry = target.cup.snapshot().state;
+  target.profile.recordRace({ id: demo.cupRewardRaceId(retry), position: 1 });
+  assert.equal(target.profile.snapshot().state.finishes, 2);
+  finishCup(demo, target.cup);
+  const jackpot = target.cup.snapshot().state;
+  assert.equal(demo.cupRewardRaceId(jackpot), `${start.runId}:2`);
+  assert.equal(target.trophies.award(jackpot), false);
+  assert.deepEqual(
+    target.profile
+      .recordRace({ id: demo.cupRewardRaceId(jackpot), position: 1 })
+      .map((r) => r.id),
+    ['equipment-jump'],
+  );
 });
 
 test('demo saves carry rewards and trophy to full; full saves round-trip through demo without losing upgrades or cups', async (t) => {

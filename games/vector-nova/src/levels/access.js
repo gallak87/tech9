@@ -1,4 +1,4 @@
-import { IS_DEMO } from '../progression/edition.js';
+import { DEMO_CUP_TRACKS, IS_DEMO } from '../progression/edition.js';
 import { canonicalLevelId } from './aliases.js';
 
 // Technical catalogs include locked courses for previews and validation.
@@ -164,6 +164,7 @@ export function levelAvailable(
   } = {},
 ) {
   id = canonicalLevelId(id);
+  if (IS_DEMO) return DEMO_CUP_TRACKS.includes(id);
   const requirement = levelUnlockRequirement(id);
   if (requirement)
     return courseAvailable(id, { cupWins, finishedCourses, developer });

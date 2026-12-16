@@ -1,5 +1,6 @@
 import { validateSafeFrame } from '../camera/contract.js';
 import { interceptorBoss } from '../events/interceptor-bosses.js';
+import { DEFAULT_LEVEL } from '../progression/edition.js';
 import { canonicalLevelId } from './aliases.js';
 
 const slugPattern = /^[a-z][a-z0-9-]*$/;
@@ -217,15 +218,15 @@ export function createCatalog(metadataModules, loaders) {
     if (!entries.has(slug))
       throw new Error(`Missing circuit metadata: ${path}`);
   }
-  if (!entries.has('halcyon'))
-    throw new Error('Missing default circuit: halcyon');
+  if (!entries.has(DEFAULT_LEVEL))
+    throw new Error(`Missing default circuit: ${DEFAULT_LEVEL}`);
   return {
     list: [...entries.values()]
       .map((entry) => entry.metadata)
       .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id)),
     async load(requested, { review } = {}) {
       const alias = canonicalLevelId(requested);
-      const id = (entries.has(alias) ? alias : requested) || 'halcyon';
+      const id = (entries.has(alias) ? alias : requested) || DEFAULT_LEVEL;
       const entry = entries.get(id);
       if (!entry)
         throw new Error(
@@ -305,6 +306,6 @@ export function circuitURL(currentURL, id) {
   url.search = '';
   url.hash = '';
   if (music === '0' || music === '1') url.searchParams.set('music', music);
-  if (id !== 'halcyon') url.searchParams.set('level', id);
+  if (id !== DEFAULT_LEVEL) url.searchParams.set('level', id);
   return url;
 }

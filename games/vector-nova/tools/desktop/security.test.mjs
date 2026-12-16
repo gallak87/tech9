@@ -30,40 +30,49 @@ import {
   verifyWorldkitBiomeAssets,
 } from './policy.mjs';
 import { menuIntent } from '../../src/input/menu-gamepad.js';
+import { musicTracks } from '../../src/audio/tracks.js';
+import { DEMO_DEFAULT_LEVEL } from '../../src/progression/edition.js';
 const { resourcePath, forbiddenArguments, trustedSender, CSP } = createRequire(
   import.meta.url,
 )('../../desktop/security.cjs');
 
-test('demo contains two worlds and one player ship; shared materials do not ship their worlds', () => {
-  assert.deepEqual(editionPolicy('demo').levels, ['halcyon', 'nacre']);
+test('demo opens on Jackpot, ships Nacre and Jackpot, and keeps the shared soundtrack without Halcyon', () => {
+  assert.equal(DEMO_DEFAULT_LEVEL, 'jackpot');
+  assert.deepEqual(editionPolicy('demo').levels, ['nacre', 'jackpot']);
   assert.deepEqual(editionPolicy('demo').ships, ['kestrel']);
   for (const path of [
-    'assets/levels/halcyon/halcyon-clouds-v1.png',
+    'assets/menu/jackpot.webp',
+    'assets/menu/nacre.webp',
+    'assets/levels/nacre/nacre-storm-sky-v1.png',
+    'assets/levels/nacre/leviathan/nacre-leviathan-v2.glb.gz',
+    ...musicTracks.map(({ path }) => path),
     'assets/ships/kestrel/kestrel.glb',
     'assets/menu/ships/kestrel.jpg',
     'assets/ships/rivals/rook/rook.glb',
     'assets/ships/decoder/basis_transcoder.wasm',
-    'assets/levels/helion/ceramic/normal.ktx2',
-    'assets/levels/nightweir/fired-brick-v1.png',
   ])
     assert(includePublic(path, 'demo'), path);
   for (const path of [
     'assets/ships/needle/needle.glb',
     'assets/menu/ships/needle.jpg',
+    'assets/levels/halcyon/halcyon-clouds-v1.png',
+    'assets/levels/halcyon/audio/unused.mp3',
+    'assets/levels/halcyon/asphalt/normal.ktx2',
     'assets/levels/helion/thermal-observatory.glb.gz',
     'assets/levels/nightweir/nightweir-city.glb.gz',
     'assets/menu/orbital.webp',
     'assets/menu/previews.json',
-    'assets/levels/halcyon/source.blend',
+    'assets/levels/jackpot/source.blend',
   ])
     assert(!includePublic(path, 'demo'), path);
   assert.throws(() => editionPolicy('unlocked'));
 });
 test('full packages every original and bonus course without exposing bonus content in the demo', () => {
   assert.equal(editionPolicy('full').levels.length, 29);
-  for (const id of ['ravel', 'nomad', 'oriel', 'jackpot', 'costa']) {
+  for (const id of ['halcyon', 'ravel', 'nomad', 'oriel', 'tornado', 'costa']) {
     assert.equal(editionPolicy('full').levels.includes(id), true);
     assert.equal(includePublic(`assets/menu/${id}.webp`, 'full'), true);
+    assert.equal(includePublic(`assets/menu/${id}.webp`, 'demo'), false);
     assert.equal(includePublic(`assets/levels/${id}/world.glb`, 'full'), true);
     assert.equal(includePublic(`assets/levels/${id}/world.glb`, 'demo'), false);
   }
@@ -189,21 +198,15 @@ test('mode courses retain their borrowed canonical biome exports without pulling
     'assets/levels/nomad/carrier-kit.glb.gz',
     'assets/levels/colossus/colossus-sky-v1.png',
     'assets/levels/nightweir/nightweir-city.glb.gz',
+    'assets/levels/nightweir/fired-brick-v1.png',
+    'assets/levels/nightweir/zinc-roof-v1.png',
+    'assets/levels/helion/ceramic/normal.ktx2',
     'assets/levels/shatterline/limestone-v1.png',
     'assets/levels/helion/thermal-observatory.glb.gz',
   ]) {
     assert.equal(includePublic(path, 'full'), true, path);
     assert.equal(includePublic(path, 'demo'), false, path);
   }
-  // The demo's existing tiny material borrow remains an individual-file rule.
-  assert.equal(
-    includePublic('assets/levels/nightweir/fired-brick-v1.png', 'demo'),
-    true,
-  );
-  assert.equal(
-    includePublic('assets/levels/helion/ceramic/normal.ktx2', 'demo'),
-    true,
-  );
 });
 test('only the four final native finale records and provenance manifest ship in the full edition', () => {
   for (const file of [

@@ -376,6 +376,14 @@ async function run() {
   );
   const { BONUS_LEVEL_IDS, COURSE_IDS } =
     await import('../../src/levels/access.js');
+  const { DEMO_DEFAULT_LEVEL } =
+    await import('../../src/progression/edition.js');
+  const defaultLevel =
+    manifest.edition === 'demo' ? DEMO_DEFAULT_LEVEL : 'halcyon';
+  const selectedLevel = () =>
+    evaluate(
+      `document.querySelector('button[data-level][aria-pressed="true"]')?.dataset.level`,
+    );
   const expected = manifest.levels
     .filter((id) => !COURSE_IDS.includes(id))
     .sort();
@@ -386,6 +394,13 @@ async function run() {
     ),
     initialLevels,
   );
+  if (manifest.edition === 'demo') {
+    assert.equal(await selectedLevel(), defaultLevel, 'fresh demo selection');
+    await writeCareer({ 'vector-nova.circuit': 'halcyon' });
+    await window.loadURL('vn-game://app/index.html');
+    await enterCareer();
+    assert.equal(await selectedLevel(), defaultLevel, 'retired demo selection');
+  }
   if (manifest.edition === 'full') {
     await click('[data-action="cup-hub"]');
     assert.equal(
@@ -533,7 +548,7 @@ async function run() {
     );
     await click('[data-action="circuits"]');
   }
-  await click('[data-level="halcyon"]');
+  await click(`[data-level="${defaultLevel}"]`);
   await click('[data-action="quick-race"]');
   await click('[data-action="launch"]');
   await wait(racing);
@@ -605,6 +620,13 @@ async function run() {
     await evaluate(`document.querySelectorAll('[data-cup]').length`),
     manifest.edition === 'demo' ? 1 : 6,
   );
+  if (manifest.edition === 'demo')
+    assert.deepEqual(
+      await evaluate(
+        `[...document.querySelectorAll('.cup-route > li > strong')].map(name => name.textContent)`,
+      ),
+      ['Nacre Tempest', 'Jackpot Boulevard'],
+    );
   await click('[data-action="cup-start"]');
   await wait(racing);
   await delay(3500);

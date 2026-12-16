@@ -31,10 +31,14 @@ export function createTornadoCollisionWorld({ track }) {
       max: bounds.max.toArray(),
     });
   }
-  visitSkin(track, (id, g, info) => {
-    include(id, g, info);
-    g.dispose();
-  });
+  visitSkin(
+    track,
+    (id, g, info) => {
+      include(id, g, info);
+      g.dispose();
+    },
+    { collision: true },
+  );
   const terrain = new Map();
   for (const face of fieldSolids(track)) {
     triangles.push(face);
@@ -67,7 +71,7 @@ export function createTornadoCollisionWorld({ track }) {
   unit.dispose();
   const world = createCollisionWorld({
     id: 'tornado-solids',
-    geometryId: track.geometryVersion + '-prairie-v1',
+    geometryId: track.geometryVersion + '-prairie-v2',
     version: 1,
     adoptTriangles: true,
     triangles,

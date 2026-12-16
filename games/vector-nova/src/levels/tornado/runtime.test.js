@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createVehicleState } from '../../physics/index.js';
+import { createVehicleState, getVehiclePace } from '../../physics/index.js';
 import { createRapierWorld } from '../../physics/rapier-world.js';
 import { withMagneticBoundaries } from '../../physics/magnetic-boundaries.js';
 import { getRacerControl } from '../../race/ai-driver.js';
@@ -157,6 +157,51 @@ test('production transfers and offset racing lines use shared Rapier contacts', 
       },
     );
   }
+
+  await t.test(
+    'boosted hulls scrape the steel without leaving the road',
+    () => {
+      // Reproduced escapes on both shoulders. Keep steering into the rail
+      // after impact to catch a wing climbing the curb during the roll.
+      for (const [shipId, distance, side] of [
+        ['shrike', 1407.5, 1],
+        ['shrike', 5024.3, -1],
+        ['needle', 5630, 1],
+        ['needle', 5945, -1],
+        ['bastion', 6035, 1],
+        ['kestrel', 6500.5, -1],
+        ['needle', 9226.1, -1],
+      ]) {
+        const runtime = createTornadoRuntime(context);
+        const state = {
+          ...createVehicleState(shipId),
+          distance,
+          lateral: 19 * side,
+          heading: 0.1 * side,
+          speed: getVehiclePace(shipId, track.pace).boostSpeed,
+        };
+        const label = `${shipId} at ${distance} m`;
+        const input = { ...drive, steer: -side, boost: true };
+        let hit = false;
+        try {
+          dynamics.reset();
+          runtime.reset({ state, seed: 2 });
+          for (let tick = 0; tick < 120; tick++) {
+            const events = runtime.advance(state, input, dt);
+            hit ||= events.some(
+              (e) => e.type === 'impact' && e.payload.contactKind === 'rail',
+            );
+            assert.ok(runtime.pose(1).grounded, label);
+            assert.ok(Math.abs(state.lateral) < track.width / 2, label);
+            assert.equal(state.resetCount, 0, label);
+          }
+          assert.ok(hit, label + ' must actually hit the rail');
+        } finally {
+          runtime.dispose();
+        }
+      }
+    },
+  );
 
   await t.test(
     'rivals can hold both passing lines through the storm inversion',

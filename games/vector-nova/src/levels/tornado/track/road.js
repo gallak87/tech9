@@ -5,7 +5,7 @@ import { framePoint } from '../../../track/frames.js';
 import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import { declareCollisionSolid } from '../../../physics/solid-metadata.js';
 import { highwayFinish } from './finish.js';
-import { visitSkin } from './skin.js';
+import { railHeight, visitSkin } from './skin.js';
 
 export function createTornadoRoad({ track, shape = false, view }) {
   const group = new T.Group();
@@ -94,8 +94,8 @@ export function createTornadoRoad({ track, shape = false, view }) {
           [0.42, 1.34],
           [0.06, 1.53],
           [0.06, 1.85],
-          [0.41, 2.04],
-          [0.76, 2.04],
+          [0.41, railHeight],
+          [0.76, railHeight],
         ].map(([x, y]) => [(x + h) * side, y]),
         { ...run, step: 4 },
       );

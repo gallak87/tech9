@@ -2,8 +2,10 @@ import * as T from 'three';
 import { sweepGeometry } from '../../../track/geometry.js';
 import { framePoint } from '../../../track/frames.js';
 
-// Share the actual tessellation (including finite lips) with the solver.
-export function visitSkin(track, visit) {
+export const railHeight = 2.04;
+
+// The deck and jump lips use the same triangles for rendering and contact.
+export function visitSkin(track, visit, { collision = false } = {}) {
   const h = track.width / 2;
   for (const { start, end, id } of track.sections) {
     if (track.isGap((start + end) / 2)) continue;
@@ -44,11 +46,13 @@ export function visitSkin(track, visit) {
       { kind: 'structure' },
     );
     for (const side of [-1, 1]) {
+      // The steel sits above the concrete curb. Sweep one uninterrupted
+      // inside face so a banked hull cannot ride up onto the curb cap.
       const g = sweep(
         [
           [h, 0],
-          [h, 1.1],
-          [h + 0.85, 1.14],
+          [h, collision ? railHeight : 1.1],
+          [h + 0.85, collision ? railHeight : 1.14],
           [h + 0.9, -0.64],
         ].map(([u, v]) => [side * u, v]),
       );

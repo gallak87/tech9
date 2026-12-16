@@ -19,7 +19,7 @@ from mathutils import Vector
 
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-from level_models import export_glb
+from level_models import export_glb, read_glb
 
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parents[4]
@@ -333,7 +333,7 @@ OUT.parent.mkdir(parents=True, exist_ok=True)
 export_glb(filepath=str(OUT), export_format='GLB', use_selection=True,
     export_apply=True, export_extras=True, export_yup=True, export_cameras=False,
     export_lights=False, export_animations=False)
-raw = OUT.read_bytes()
+raw = read_glb(OUT)
 gltf = json.loads(raw[20:20 + struct.unpack_from('<I', raw, 12)[0]])
 actual_triangles = sum(gltf['accessors'][part['indices']]['count'] // 3 for item in gltf['meshes'] for part in item['primitives'])
 assert actual_triangles == sum(item['triangles'] for item in records)

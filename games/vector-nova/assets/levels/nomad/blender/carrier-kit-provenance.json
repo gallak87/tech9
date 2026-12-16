@@ -342,27 +342,27 @@
     },
     {
       "name": "nomad_carrier_mid",
-      "triangles": 18690,
+      "triangles": 18512,
       "materialBatches": 6,
       "bounds": {
         "min": [-157.9807891845703, 18.404335021972656, -376.7200622558594],
-        "max": [157.90701293945312, 179.06813049316406, 367.8907470703125]
+        "max": [157.90701293945312, 179.06813049316406, 367.8228759765625]
       },
-      "dimensions": [315.88780212402344, 160.6637954711914, 744.6108093261719],
+      "dimensions": [315.88780212402344, 160.6637954711914, 744.5429382324219],
       "anchors": [],
-      "evaluatedSourceTriangles": 18966
+      "evaluatedSourceTriangles": 18788
     },
     {
       "name": "nomad_carrier_far",
-      "triangles": 7560,
+      "triangles": 7679,
       "materialBatches": 6,
       "bounds": {
         "min": [-158.29881286621094, 16.91421890258789, -376.7200622558594],
-        "max": [158.32003784179688, 179.02200317382812, 368.2828674316406]
+        "max": [158.32003784179688, 179.02200317382812, 368.5762023925781]
       },
-      "dimensions": [316.6188507080078, 162.10778427124023, 745.0029296875],
+      "dimensions": [316.6188507080078, 162.10778427124023, 745.2962646484375],
       "anchors": [],
-      "evaluatedSourceTriangles": 8622
+      "evaluatedSourceTriangles": 8744
     },
     {
       "name": "nomad_wheel_mid",
@@ -465,7 +465,7 @@
       }
     ]
   },
-  "totalTriangles": 94449,
+  "totalTriangles": 94390,
   "collision": {
     "file": "carrier-collision.json",
     "prototypes": [
@@ -517,9 +517,9 @@
     ]
   },
   "hashes": {
-    "build_nomad_carrier.py": "b0d30f9389d6075fc008001b64d6992f6f5d3974b5ec4a48bf2383b05cb29264",
-    "nomad-carrier-kit.blend": "b5af6f69e5da4427e7119941fb0f5a57d3db47a35bccf45e61c8895afce5a8c5",
-    "carrier-kit.glb.gz": "95c70443d50834ea53dd41022236825f0662a5158314a0439a5ecf5996a76ded",
-    "carrier-collision.json": "550021843249dcda8199c0727a058c80a59dbefe68d79cd77315484dc4281204"
+    "build_nomad_carrier.py": "15a89eeb011d844ad2d4ff790a083ac60d2fbb7515d10506255dfb95e178f7bf",
+    "nomad-carrier-kit.blend": "f5ca5cdd416cd0850f58e648b4ee4393080ed1af64fd884000abbcd7deb38b6d",
+    "carrier-kit.glb.gz": "357fca6e669c6af6e12e5314089bffe17b5272c28ff1b3019e263e09ec8946c0",
+    "carrier-collision.json": "0e6cdde22f06822833f63702fbb72a9bdfce8ba26ca244925ec6c5d86d9b81a0"
   }
 }

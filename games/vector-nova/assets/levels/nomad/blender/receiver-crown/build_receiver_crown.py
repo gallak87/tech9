@@ -18,7 +18,7 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-from level_models import export_glb
+from level_models import export_glb, read_glb
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parent
@@ -420,7 +420,7 @@ export_glb(filepath=str(OUT), export_format='GLB', use_selection=True,
     export_apply=True, export_extras=True, export_yup=True, export_cameras=False,
     export_lights=False, export_animations=False)
 # Read actual glTF counts rather than Blender tessellation estimates.
-raw = OUT.read_bytes()
+raw = read_glb(OUT)
 json_length = struct.unpack_from('<I', raw, 12)[0]
 gltf = json.loads(raw[20:20 + json_length])
 triangles = sum(gltf['accessors'][p['indices']]['count'] // 3 for m in gltf['meshes'] for p in m['primitives'])

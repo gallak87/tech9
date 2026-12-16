@@ -179,5 +179,6 @@ export function withMagneticBoundaries(track, collisionWorld = null) {
     version: 3,
     rulesId: `${collisionWorld?.rulesId ?? track.id}:road-bounds-4m-v3-authored-coverage:${JSON.stringify({ geometry: track.geometryVersion, length: track.length, width: track.width, closed: track.closed !== false, jumps: track.jumps })}${boundaryIntervals === undefined ? '' : `:boundary-policy-v1:${JSON.stringify(boundaryIntervals)}`}`,
     triangles,
+    queryAuthoredTriangles: collisionWorld?.queryAuthoredTriangles,
   };
 }

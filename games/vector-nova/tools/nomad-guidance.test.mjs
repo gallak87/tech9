@@ -126,6 +126,23 @@ test('all ten real gaps have broad forward paint with supported, widened receive
   }
 });
 
+test('each rendered takeoff and receiver retains its full width at the gap', () => {
+  for (const [index, run] of track.roadRuns.entries()) {
+    const deck = road.group.getObjectByName(`Nomad deck ${index}`);
+    const coords = deck.geometry.attributes.roadCoord;
+    const { rows, columns } = deck.geometry.userData.sweep;
+    for (const [row, distance] of [
+      [0, run.start],
+      [rows - 1, run.end],
+    ]) {
+      const first = row * columns[0];
+      const width = track.halfWidthAt(distance);
+      assert.equal(coords.getY(first), -width, run.id);
+      assert.equal(coords.getY(first + columns[0] - 1), width, run.id);
+    }
+  }
+});
+
 test('paint is seated on the exact tessellated nominal skin and never bridges unsupported space', () => {
   const guidance = createNomadGuidance({ track, surfaces });
   const projector = createSurfaceProjector(track, surfaces, { nominal: true });

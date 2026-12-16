@@ -151,7 +151,7 @@ test('finite capped controls preserve inputs and use moving forecasts and actual
 });
 
 test('AI interception forecasts retain their numeric baseline on the eased route', () => {
-  // Route v6 resamples the receiving roads while preserving the physical lips.
+  // Route v7 resamples the receiving roads while preserving the physical lips.
   // Powered hero planning also aims inside the actual receiving-crown opening.
   for (const [index, time, speed, boost, expected] of [
     [
@@ -159,7 +159,7 @@ test('AI interception forecasts retain their numeric baseline on the eased route
       0,
       125,
       false,
-      [312.4107971709281, 107.33496053510244, 2300.9338856831873],
+      [311.1263103369042, 107.43582074578696, 2300.250027392148],
     ],
     [
       1,
@@ -173,14 +173,14 @@ test('AI interception forecasts retain their numeric baseline on the eased route
       28.5,
       155,
       true,
-      [1175.568772921309, -1218.626772025118, 8422.158658223001],
+      [1175.5687726581375, -1218.626766243387, 8422.1586593486],
     ],
     [
       3,
       27,
       130,
       false,
-      [1709.1860239722027, -2201.466185508644, 12914.53130143496],
+      [1709.1860296323998, -2201.466178715441, 12914.531263694942],
     ],
   ]) {
     const jump = majors[index];

@@ -19,7 +19,7 @@ from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[4]))
-from level_models import export_glb
+from level_models import export_glb, read_glb
 
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parent
@@ -499,7 +499,7 @@ for obj in exports:
     for child in obj.children_recursive:child.select_set(True)
 export_glb(filepath=str(OUT),export_format='GLB',use_selection=True,export_apply=True,
     export_extras=True,export_yup=True,export_cameras=False,export_lights=False,export_animations=False)
-raw=OUT.read_bytes();length=struct.unpack_from('<I',raw,12)[0];gltf=json.loads(raw[20:20+length])
+raw=read_glb(OUT);length=struct.unpack_from('<I',raw,12)[0];gltf=json.loads(raw[20:20+length])
 for record in prototypes:
     node=next(n for n in gltf['nodes'] if n.get('name')==record['name'])
     record['triangles']=sum(gltf['accessors'][p['indices']]['count']//3 for child in node.get('children',[])

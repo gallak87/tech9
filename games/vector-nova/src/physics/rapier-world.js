@@ -240,16 +240,15 @@ export async function createRapierWorld({
       ),
     };
     const motionGroup = motionGroups.get(triangles[0].motionGroup);
-    let faces;
     const entry = {
       collider,
       triangles,
-      // These exact faces are only needed for contacts with this local batch.
-      get faces() {
-        return (faces ??= triangles.map(
-          (t) => new T.Triangle(...t.points.map((p) => new T.Vector3(...p))),
-        ));
-      },
+      // Large unpartitioned meshes (notably Nomad's moving salt cliffs)
+      // share the authored sweep tree. Keep native collider ownership exact.
+      members:
+        triangles.length >= 512 && collisionWorld.queryAuthoredTriangles
+          ? new Set(triangles)
+          : null,
       road,
       motionGroup,
     };
@@ -273,6 +272,13 @@ export async function createRapierWorld({
     }
     queryDirty = true;
   }
+  const face = new T.Triangle();
+  function readFace({ points }) {
+    face.a.fromArray(points[0]);
+    face.b.fromArray(points[1]);
+    face.c.fromArray(points[2]);
+    return face;
+  }
   function ownsRoad(a, entry) {
     const s = a.support?.road,
       r = entry.road;
@@ -288,12 +294,12 @@ export async function createRapierWorld({
     const n = UP.clone().applyQuaternion(a.support.quaternion),
       origin = a.support.position.clone().addScaledVector(n, -a.hull.hover);
     return entry.triangles.every(
-      (t, i) =>
+      (t) =>
         t.kind === 'deck' &&
         t.points.every(
           (p) => Math.abs(new T.Vector3(...p).sub(origin).dot(n)) < 0.02,
         ) &&
-        entry.faces[i].getNormal(zero()).dot(n) > 0.95,
+        readFace(t).getNormal(zero()).dot(n) > 0.95,
     );
   }
   function shapeFor(a) {
@@ -359,22 +365,33 @@ export async function createRapierWorld({
       m * (e.x * e.x + e.y * e.y),
     );
   }
+  const contactBounds = new T.Box3(),
+    nearest = zero();
   function metadata(entry, point, normal) {
-    let index = 0,
-      distance = Infinity;
-    const nearest = zero();
     const localPoint = entry.motionGroup
       ? point.clone().sub(entry.motionGroup.translation)
       : point;
-    entry.faces.forEach((face, i) => {
-      face.closestPointToPoint(localPoint, nearest);
+    let closest,
+      distance = Infinity;
+    function consider(triangle) {
+      readFace(triangle).closestPointToPoint(localPoint, nearest);
       const d = nearest.distanceToSquared(localPoint);
-      if (d < distance) {
-        index = i;
+      if (d < distance || (d === distance && triangle.order < closest.order)) {
+        closest = triangle;
         distance = d;
       }
-    });
-    const { points, ...shape } = entry.triangles[index];
+    }
+    // A native witness normally lies on its face. Only accept a local
+    // search when the best distance proves that no excluded face can win.
+    const radius = 0.1;
+    if (entry.members) {
+      contactBounds.set(localPoint, localPoint).expandByScalar(radius);
+      const nearby = collisionWorld.queryAuthoredTriangles(contactBounds);
+      if (nearby) for (const t of nearby) if (entry.members.has(t)) consider(t);
+    }
+    if (distance >= radius * radius)
+      for (const t of entry.triangles) consider(t);
+    const { points, ...shape } = closest;
     if (shape.roadBoundary)
       shape.boundaryPoints = entry.motionGroup
         ? points.map((p) =>
@@ -383,7 +400,7 @@ export async function createRapierWorld({
               .toArray(),
           )
         : points;
-    const surfaceNormal = entry.faces[index].getNormal(zero());
+    const surfaceNormal = readFace(closest).getNormal(zero());
     return {
       shape,
       surfaceNormal: surfaceNormal.lengthSq() ? surfaceNormal : normal.clone(),

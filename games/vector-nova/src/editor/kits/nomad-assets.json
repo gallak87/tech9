@@ -3,17 +3,17 @@
     "url": "assets/levels/nomad/carrier-kit.glb.gz",
     "bounds": [
       [-157.980789, 18.404335, -376.720062],
-      [157.907013, 179.06813, 367.890747]
+      [157.907013, 179.06813, 367.822876]
     ],
     "visualBounds": [
       [-157.980789, 18.404335, -376.720062],
-      [157.907013, 179.06813, 367.890747]
+      [157.907013, 179.06813, 367.822876]
     ],
     "triangles": [],
     "node": "nomad_carrier_mid",
-    "visualTriangles": 18690,
+    "visualTriangles": 18512,
     "proxy": "none",
-    "sourceHash": "95c70443d50834ea53dd41022236825f0662a5158314a0439a5ecf5996a76ded"
+    "sourceHash": "357fca6e669c6af6e12e5314089bffe17b5272c28ff1b3019e263e09ec8946c0"
   },
   "freight": {
     "url": "assets/levels/nomad/carrier-kit.glb.gz",
@@ -35,7 +35,7 @@
     },
     "visualTriangles": 464,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "95c70443d50834ea53dd41022236825f0662a5158314a0439a5ecf5996a76ded"
+    "sourceHash": "357fca6e669c6af6e12e5314089bffe17b5272c28ff1b3019e263e09ec8946c0"
   },
   "receiver": {
     "url": "assets/levels/nomad/receiver-crown.glb.gz",
@@ -56,7 +56,7 @@
     },
     "visualTriangles": 13076,
     "proxy": "exact-rendered-indexed",
-    "sourceHash": "3ace8d0aea0c44f1f52a7235670566522b3f86db7542dbc73bf6087894ad9e1f"
+    "sourceHash": "41f8c964a4da310e8d4ec880d7b0df92c5f336eed6d04c0651d86bbb3f03fe0b"
   },
   "interior": {
     "url": "assets/levels/nomad/interior-freight.glb.gz",
@@ -135,6 +135,6 @@
     "node": "nomad_wheel_mid",
     "visualTriangles": 1517,
     "proxy": "none",
-    "sourceHash": "95c70443d50834ea53dd41022236825f0662a5158314a0439a5ecf5996a76ded"
+    "sourceHash": "357fca6e669c6af6e12e5314089bffe17b5272c28ff1b3019e263e09ec8946c0"
   }
 }

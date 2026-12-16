@@ -1122,12 +1122,12 @@ test('sixteen named unsafe depleted lines preserve real misses and select a run-
   // guard strike. Slower lines can miss the steel and hit only salt.
   for (const { index, attempts } of [
     { index: 2, attempts: [{ shipId: 'shrike', entrySpeed: 100 }] },
-    { index: 5, attempts: [{ shipId: 'shrike', entrySpeed: 105 }] },
+    { index: 5, attempts: [{ shipId: 'shrike', entrySpeed: 95 }] },
     {
       index: 9,
       attempts: [
         { shipId: 'kestrel', entrySpeed: 120 },
-        { shipId: 'shrike', entrySpeed: 110 },
+        { shipId: 'shrike', entrySpeed: 115 },
       ],
     },
   ])
@@ -1270,9 +1270,11 @@ test('an unaligned unbraked approach hits the moving hull, loses momentum and ph
       recoveryDelay = null,
       physicalHullHit = false;
     for (let tick = 0; tick < 900 && landedAt === null; tick++) {
+      // The first runway is straight now. Hold a small steering input to
+      // deliberately graze the receiving hull on this overspeed line.
       const events = runtime.advance(
         state,
-        { throttle: 1, brake: 0, steer: 0, boost: false, airbrake: false },
+        { throttle: 1, brake: 0, steer: 0.138, boost: false, airbrake: false },
         DT,
       );
       physicalHullHit ||= events.some(

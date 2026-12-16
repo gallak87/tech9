@@ -107,11 +107,11 @@
     "Nomad / oxide freight enamel"
   ],
   "hashes": {
-    "build_receiver_crown.py": "575c638f970ae9f240f45416e960a363b3a199a8afcc07528da021ed250a75ef",
-    "receiver-crown.blend": "92b04fa739b2cde52cfacfb5f256911aa08d07a1ca1c2972699746097be9c7cd",
-    "receiver-crown.glb.gz": "3ace8d0aea0c44f1f52a7235670566522b3f86db7542dbc73bf6087894ad9e1f",
+    "build_receiver_crown.py": "ec1dd122ca4ad8fa30dd067df2fb62350e3c104c92bcc4689c2e9a2b07e6b849",
+    "receiver-crown.blend": "573255d10e6dda93d3dde6c31eba281f8a63a539eb93ca4c2fb33356af75cf70",
+    "receiver-crown.glb.gz": "41f8c964a4da310e8d4ec880d7b0df92c5f336eed6d04c0651d86bbb3f03fe0b",
     "receiver-crown-collision.json": "9720ce2ad77457cafc419ea31bc1bccb88e262d01b9c71013f1ecc99b8d635ed",
-    "carrier-collision.json": "550021843249dcda8199c0727a058c80a59dbefe68d79cd77315484dc4281204",
-    "route-support-guides.json": "4a258ab9a3ad6092d5a5b2b0cbc9df33fef412254ca5e9fb6e9077683a09d353"
+    "carrier-collision.json": "0e6cdde22f06822833f63702fbb72a9bdfce8ba26ca244925ec6c5d86d9b81a0",
+    "route-support-guides.json": "fedd63135bfbb28f057712586c2bb23b704e1083aee4b4bd440cd6ba19170f4d"
   }
 }

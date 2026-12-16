@@ -224,7 +224,9 @@ export function createNomadRoad({
     const point = new T.Vector3();
     const metric = detailed ? new Float32Array(positions.count) : null;
     for (let index = 0; index < positions.count; index++) {
-      const s = coords.getX(index),
+      // Float32 road coordinates can round a boundary row into the gap,
+      // collapsing a wide deck and both guardrails to the default width.
+      const s = T.MathUtils.clamp(coords.getX(index), span.start, span.end),
         x = coords.getY(index);
       const frame = track.sample(s);
       const height = point

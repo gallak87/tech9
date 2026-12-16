@@ -2,7 +2,7 @@ import * as T from 'three';
 import { createReferenceFrames } from '../../../track/frames.js';
 import { createNomadGroundProfile } from '../ground-profile.js';
 import { NOMAD_RECOVERY_RULES } from '../recovery.js';
-import { easeNomadApproach } from './approaches.js';
+import { easeNomadApproach, NOMAD_LAUNCHES } from './approaches.js';
 
 export const NOMAD_PACE = Object.freeze({
   cruiseScale: 1.25,
@@ -33,14 +33,6 @@ const BIG_AIR = {
   5: { landing: 1600, halfWidth: 60, targetSpeed: 155, broad: true, aim: 120 },
   9: { landing: 1040, targetSpeed: 160, broad: true, aim: 80 },
 };
-// These are physical, bank-free road straights, not launch impulses. The lower
-// pitch leaves a useful receiving/braking window for a player holding boost.
-const PRIMARY_LAUNCHES = {
-  1: { yawDegrees: 13, pitchDegrees: 4, length: 120 },
-  2: { yawDegrees: 18.5, pitchDegrees: 2, length: 120 },
-  5: { yawDegrees: 13.5, pitchDegrees: 5.5, length: 120 },
-  9: { yawDegrees: 14.5, pitchDegrees: 0.5, length: 120 },
-};
 const clamp = T.MathUtils.clamp;
 const smooth = (value) => {
   const t = clamp(value, 0, 1);
@@ -66,10 +58,7 @@ const CARRIERS = [
 // The running skins are supplied by the game, never by the carrier model.
 // Side climbs cross the large lateral portals at local Z=-220; descents return
 // through Z=+220. Roof-height transitions stay outside the 180 m hull beam.
-function baseAuthoredKeys(mode, index) {
-  const a =
-    (index % 2 ? -1 : 1) *
-    (mode === 'cargo' ? 20 : [6, 10].includes(index) ? 0 : 24);
+function authoredKeys(mode, index) {
   if (index === 9)
     return [
       [0, 54, -380, 0],
@@ -77,11 +66,7 @@ function baseAuthoredKeys(mode, index) {
       [-20, 64, -140, 0.055],
       [20, 61, 30, -0.055],
       [0, 57, 140, 0],
-      [20, 58, 185, 0.08],
-      [80, 64, 220, 0.2],
-      [225, 82, 250, 0.45],
-      [270, 142, 290, 0.55],
-      [336, 174, 350, 0.25],
+      [20, 65, 185, 0],
       [360, 208, 430, 0],
     ];
   if (mode === 'climb')
@@ -92,12 +77,20 @@ function baseAuthoredKeys(mode, index) {
       [80, 64, -220, 0.2],
       [121, 95, -170, 0.85],
       [121, 142, -80, 1.12],
-      [121, 160, -20, 0.9],
-      [70, 163, 65, 0.25],
-      [25, 154, 140, 0.08],
-      [20, 148, 220, -0.08],
-      [54, 150, 300, 0],
+      [121, 161, -20, 0.52],
+      [70, 158, 65, 0.25],
       [80, 185, 380, 0],
+    ];
+  if (index === 2)
+    // The previous jump can carry boosted ships most of the way down this
+    // roof. Keep the catch lane under them before turning into the next lip.
+    return [
+      [0, 142, -380, 0],
+      [0, 142, -300, 0],
+      [12, 152, -140, 0.035],
+      [12, 149, 30, 0],
+      [12, 145, 190, 0],
+      [80, 195, 380, 0],
     ];
   if (index === 3)
     return [
@@ -110,10 +103,8 @@ function baseAuthoredKeys(mode, index) {
       [-140, 145, 170, -0.8],
       [-140, 112, 195, -0.9],
       [-120, 82, 220, -0.6],
-      [-75, 65, 245, -0.15],
+      [-75, 69, 245, -0.07],
       [-35, 60, 270, 0],
-      [-10, 60, 310, 0],
-      [0, 64, 350, 0],
       [0, 70, 380, 0],
     ];
   if (mode === 'descent')
@@ -123,85 +114,36 @@ function baseAuthoredKeys(mode, index) {
       [-20, 156, -180, -0.06],
       [-70, 160, -80, -0.2],
       [-125, 150, 20, -0.7],
-      [-140, 118, 100, -1.05],
-      [-135, 83, 180, -0.6],
-      [-80, 65, 220, 0],
-      [-20, 56, 265, 0],
-      [0, 58, 300, 0],
-      [0, 64, 340, 0],
+      [-140, 112, 85, -0.78],
+      [-130, 83, 164, -0.22],
+      [-80, 66, 202, 0],
+      [-20, 55, 250, 0],
       [0, 70, 380, 0],
     ];
+  // The express ramp rises out through the side door on a level crossfall.
+  // The old wall roll and counter-turn left very little time to line up.
   if (mode === 'overtake')
     return [
       [0, 54, -380, 0],
       [0, 54, -325, 0],
-      [20, 62, -280, 0.05],
-      [80, 68, -220, 0.22],
-      [118, 100, -180, 0.95],
-      [118, 143, -115, 1.15],
-      [116, 180, -50, 0.7],
-      [140, 190, -10, 0.3],
-      [200, 210, 50, 0],
+      [20, 64, -280, 0],
+      [80, 88, -220, 0],
+      [136, 150, -170, 0],
       [230, 270, 140, 0],
     ];
   const roof = mode === 'roof';
+  const a = roof ? 0 : 20;
   const y = roof ? 142 : 54;
   const start = index === 0 ? -300 : -380;
+  const rise = index === 0 ? 12 : index === 4 ? 15 : index === 10 ? 8 : 20;
   return [
     [0, y, start, 0],
     [0, y, start + 80, 0],
     [a, y + 10, -140, roof ? 0.12 : 0.055],
-    [-a, y + 7, 30, roof ? -0.12 : -0.055],
+    [-a, y + (index === 8 ? 1 : 7), 30, roof ? -0.12 : -0.025],
     [a * 0.7, y + 3, 190, roof ? 0.1 : 0.04],
-    [index === 2 ? 46 : 0, y + 8, 300, 0],
-    [
-      index === 2 ? 80 : 0,
-      y +
-        (index === 2
-          ? 53
-          : index === 4
-            ? 15
-            : index === CARRIERS.length - 1
-              ? 8
-              : index === 0
-                ? 12
-                : 20),
-      380,
-      0,
-    ],
-  ];
-}
-
-function authoredKeys(mode, index) {
-  const keys = baseAuthoredKeys(mode, index);
-  const straight = PRIMARY_LAUNCHES[index];
-  if (!straight) return keys;
-  const yaw = T.MathUtils.degToRad(straight.yawDegrees);
-  const pitch = T.MathUtils.degToRad(straight.pitchDegrees);
-  const direction = v(
-    Math.sin(yaw) * Math.cos(pitch),
-    Math.sin(pitch),
-    Math.cos(yaw) * Math.cos(pitch),
-  )
-    .applyAxisAngle(v(1, 0, 0), -Math.atan(SALT_GRADE))
-    .divide(
-      v(
-        AUTHORED_WORLD_SCALE,
-        AUTHORED_WORLD_SCALE,
-        AUTHORED_WORLD_SCALE * (HULL_Z[CARRIERS[index][0]] ?? RAW_HULL_Z),
-      ),
-    );
-  const end = v(...keys.at(-1).slice(0, 3));
-  const start = end.clone().addScaledVector(direction, -straight.length);
-  const middle = end.clone().addScaledVector(direction, -straight.length / 2);
-  // Retain the authored approach and launch direction as the source shape.
-  // easeNomadApproach replaces its tail with the full physical straight;
-  // Catmull's incoming control point otherwise bends its first half.
-  return [
-    ...keys.filter((key) => key[2] < start.z - 1),
-    [...start.toArray(), 0],
-    [...middle.toArray(), 0],
-    [...end.toArray(), 0],
+    ...(roof ? [[0, y + 8, 300, 0]] : []),
+    [0, y + rise, 380, 0],
   ];
 }
 
@@ -266,13 +208,11 @@ export function createNomadTrack() {
     );
     const { curve, bankAt: sampleBank } = easeNomadApproach(
       sourceCurve,
-      carrier.index,
       AUTHORED_WORLD_SCALE,
-      PRIMARY_LAUNCHES[carrier.index],
+      NOMAD_LAUNCHES[carrier.index],
       (fraction) => bankAt(keys, fraction),
     );
     carrier.curve = curve;
-    carrier.keys = keys;
     if (pieces.length) {
       const previous = pieces.at(-1);
       const from = previous.curve.getPoint(1),
@@ -291,7 +231,7 @@ export function createNomadTrack() {
         to: carrier,
       });
     }
-    pieces.push({ kind: 'road', curve, carrier, keys, sampleBank });
+    pieces.push({ kind: 'road', curve, carrier, sampleBank });
   }
 
   // Retain exact piece boundaries while refining the shape to sub-metre chords.
@@ -331,7 +271,6 @@ export function createNomadTrack() {
     carrier.width = 180 * carrier.scale.x;
     carrier.tireWidth = 220 * carrier.scale.x;
     delete carrier.curve;
-    delete carrier.keys;
   }
   const atIndex = (index) => distances[index];
   const roadRuns = pieces
@@ -383,9 +322,7 @@ export function createNomadTrack() {
       ...(hero ? { boostInterceptLateral: 24 } : {}),
       bigAir: Boolean(air),
       broadReceiver: Boolean(air?.broad),
-      ...(PRIMARY_LAUNCHES[index]
-        ? { launchStraight: { ...PRIMARY_LAUNCHES[index] } }
-        : {}),
+      launchStraight: { ...NOMAD_LAUNCHES[index] },
       ...(air?.aim || [0, 3, 4].includes(index)
         ? { interceptApproach: air?.aim ?? 80 }
         : {}),
@@ -415,6 +352,9 @@ export function createNomadTrack() {
     const incoming = jumps.find(
       (jump) => jump.receivingCarrierId === run.carrierId,
     );
+    // A powered landing on High Balcony can run into the next launch.
+    // Keep the rails parallel through braking instead of pinching the runway.
+    if (run.carrierId === 'nomad-high-balcony') return incoming.halfWidth;
     const broad = incoming?.broadReceiver
       ? incoming.landingEnd - run.start
       : ['climb', 'overtake'].includes(run.mode)
@@ -614,8 +554,8 @@ export function createNomadTrack() {
   return {
     id: 'nomad-procession',
     name: 'Nomad Procession',
-    version: 6,
-    geometryVersion: 'nomad-convoy-salt-terraces-v6-eased-launch-approaches',
+    version: 7,
+    geometryVersion: 'nomad-convoy-salt-terraces-v7-straight-launches',
     closed: false,
     length: LENGTH,
     finishDistance: FINISH,

@@ -285,6 +285,11 @@ export function createCollisionWorld({
     rulesId: `${geometryId}:${JSON.stringify(COLLISION_RULES)}`,
     triangleCount: validated.length,
     triangles: validated,
+    // Share the prepared tree with native contacts. A deferred world must
+    // never build a course-wide index in the middle of a physics tick.
+    queryAuthoredTriangles(bounds) {
+      return index && sweepCandidates(index, bounds).map((i) => validated[i]);
+    },
     ...(job && {
       async prepareSweepIndex(signal) {
         if (signal?.aborted) job.dispose();

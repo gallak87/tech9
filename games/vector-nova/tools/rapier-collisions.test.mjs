@@ -398,6 +398,47 @@ test('spatial collision batches preserve source faces and permit smooth high-spe
   assert.ok(actor.read().position.z > 370 && contacts > 0);
 });
 
+test('dense contact lookup keeps the original face and normal when candidates arrive out of order', async (t) => {
+  // Wide faces keep this terrain in a single native collider. Its two
+  // overlapping faces tie, and a different collider shares their local space.
+  const triangles = Array.from({ length: 600 }, (_, i) => ({
+    id: 'ridge',
+    kind: 'terrain',
+    motionGroup: 'moving',
+    points: ground[0].points.map(([x, y, z]) => [x, y, z + i * 120]),
+  }));
+  triangles.unshift({ ...ground[0], id: 'stationary' });
+  triangles.push({ ...triangles[1], points: triangles[1].points.toReversed() });
+  const source = createCollisionWorld({
+    id: 'ridge',
+    version: 1,
+    geometryId: 'ridge',
+    triangles,
+  });
+  const world = await createRapierWorld({
+    collisionWorld: {
+      ...source,
+      queryAuthoredTriangles: (bounds) =>
+        source.queryAuthoredTriangles(bounds).reverse(),
+    },
+    gravity: 0,
+  });
+  t.after(() => {
+    world.dispose();
+    source.dispose();
+  });
+  world.setGroupMotion('moving', {
+    translation: vector([0, 40, 0]),
+    velocity: vector([0, 0, -100]),
+  });
+  const actor = launch(world, [-10, 41, -10], [0, -90, 0]);
+  world.step(DT);
+  const [hit] = actor.read().contacts;
+  assert.equal(hit.shape.id, 'ridge');
+  assert.equal(hit.shape.order, 1);
+  assert.ok(hit.surfaceNormal.y > 0.99);
+});
+
 test('turning in place cannot rotate a corner through a thin wall', async (t) => {
   const world = await fixture(t, box([0, 3, 0], [0.03, 12, 50], 'wall'));
   const actor = launch(world, [-2.6, 3, 0], [0, 0, 0], { spin: [0, 2, 0] });

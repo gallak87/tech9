@@ -36,6 +36,9 @@ test('Nomad retained support guides match the actual current runtime road frames
 for (const [name, file] of [
   ['receiving crown', 'receiver-crown/receiver-crown-provenance.json'],
   ['route supports', 'route-supports-provenance.json'],
+  ['interior freight', 'interior-freight/interior-freight-provenance.json'],
+  ['companion armour', 'companion-armour/companion-armour-provenance.json'],
+  ['wallride service', 'wallride-service/wallride-service-provenance.json'],
 ])
   test(`Nomad ${name}: retained load seats lie on actual hull faces`, async () => {
     const record = JSON.parse(await readFile(resolve(blender, file), 'utf8'));
@@ -405,6 +408,23 @@ for (const [name, manifest] of assets)
       ]) {
         const root = scene.getObjectByName(hull);
         if (!root) continue;
+        // Probe each interior crosshead and the two portal overlaps. Even
+        // distance-only meshes must keep the beam below the outer cassette.
+        for (const z of [-349, -295, -146, -72, 64, 146, 295, 345]) {
+          const ray = new T.Raycaster(
+            new T.Vector3(16, 134, z),
+            new T.Vector3(0, -1, 0),
+          );
+          const hits = ray.intersectObject(root, true);
+          const beam = hits.find((hit) =>
+            /navy/.test(hit.object.material.name),
+          );
+          assert.match(hits[0]?.object.material.name ?? '', /ivory/, hull);
+          assert.ok(
+            beam && beam.distance - hits[0].distance > 1.5,
+            `${hull}: crosshead at Z=${z} must clear the roof`,
+          );
+        }
         for (const side of [-1, 1]) {
           const ray = new T.Raycaster(
             new T.Vector3(side * 135, 89, 320),

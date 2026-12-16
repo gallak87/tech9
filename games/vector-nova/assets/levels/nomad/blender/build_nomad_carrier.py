@@ -20,7 +20,7 @@ import bmesh
 from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]))
-from level_models import export_glb
+from level_models import export_glb, read_glb
 
 HERE = Path(__file__).resolve().parent
 GAME = HERE.parents[3]
@@ -292,8 +292,9 @@ def port_frame(parent, station, name, depth=18):
             box(name + ' / pocketed portal service pad', (side * 64, y, station - depth * .71), (7, 8, 1.9), 'alloy', parent, .4)
             for dx in [-2, 2]:
                 beam(name + ' / recessed fastener', (side * 64 + dx, y - 2.3, station - depth * .78), (side * 64 + dx, y - 2.3, station - depth * .73), .42, 'navy', parent, 8)
-    # Top is held below the roof running-skin envelope beginning at Y132.
-    prism(name + ' / formed crosshead', [(-57.2, 124.3), (57.2, 124.3), (61, 127), (57, 130), (-57, 130), (-61, 127)], station - depth * .54, station + depth * .54, 'navy', parent, .5)
+    # Seat the crosshead inside the cassette. Its crown must clear the exposed
+    # Y130 roof at every LOD while the underside stays on the fixture line.
+    prism(name + ' / formed crosshead', [(-57.2, 124.3), (57.2, 124.3), (61, 126.2), (57, 128.2), (-57, 128.2), (-61, 126.2)], station - depth * .54, station + depth * .54, 'navy', parent, .5)
     for x in [-39, -13, 13, 39]:
         box(name + ' / warm soffit fixture', (x, 123.9, station), (13, .55, 2.2), 'amber', parent, .12)
 
@@ -548,13 +549,17 @@ def build_lod(source_name, name, ratio, omit_fine=False):
         category = 'collapse'
         if source_name == 'nomad_wheel' and 'continuous load tyre' in obj.name:
             category = 'rolling silhouette'
-        elif source_name == 'nomad_carrier' and 'formed wheel guard' in obj.name:
-            category = 'seated guards'
+        elif source_name == 'nomad_carrier' and any(label in obj.name for label in [
+            'formed wheel guard', 'formed roof cassette', 'formed crosshead',
+        ]):
+            # Drop bevels only. Independent collapse can push the beams back
+            # through the roof or close up the wheel clearance at distance.
+            category = 'formed silhouettes'
         elif source_name == 'nomad_carrier' and any(label in obj.name for label in [
             'continuous formed load keel', 'folded lower armour chine', 'cargo-side service sill',
         ]):
             category = 'open lower wells'
-        data = obj.data.copy() if category == 'seated guards' else bpy.data.meshes.new_from_object(obj.evaluated_get(graph), preserve_all_data_layers=True, depsgraph=graph)
+        data = obj.data.copy() if category == 'formed silhouettes' else bpy.data.meshes.new_from_object(obj.evaluated_get(graph), preserve_all_data_layers=True, depsgraph=graph)
         if category == 'rolling silhouette':
             radius = max(math.hypot(vertex.co.y, vertex.co.z) for vertex in data.vertices)
             data.transform(Matrix.Diagonal((1, WHEEL_RADIUS / radius, WHEEL_RADIUS / radius, 1)))
@@ -573,7 +578,7 @@ def build_lod(source_name, name, ratio, omit_fine=False):
         batch = bpy.context.object
         batch.name = name + ' / editable ' + key[0].split(' / ')[-1] + ' / ' + key[1]
         bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-        if key[1] in ['rolling silhouette', 'seated guards']:
+        if key[1] in ['rolling silhouette', 'formed silhouettes']:
             continue
         modifier = batch.modifiers.new('Distance-only silhouette-preserving collapse', 'DECIMATE')
         modifier.decimate_type = 'COLLAPSE'
@@ -708,7 +713,7 @@ export_glb(filepath=str(OUTPUT), export_format='GLB', use_selection=True, export
 # glTF discards degenerate faces left by aggressive distance-only collapse.
 # Record the actual runtime index counts, retaining evaluated source counts
 # separately only when they differ.
-glb = OUTPUT.read_bytes()
+glb = read_glb(OUTPUT)
 json_length = struct.unpack_from('<I', glb, 12)[0]
 gltf = json.loads(glb[20:20 + json_length])
 def runtime_triangles(node_index):

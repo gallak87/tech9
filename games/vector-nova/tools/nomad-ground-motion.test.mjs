@@ -4,6 +4,7 @@ import { Quaternion, Triangle, Vector3 } from 'three';
 import createLevel from '../src/levels/nomad/index.js';
 import { createNomadDynamics } from '../src/levels/nomad/dynamics.js';
 import { createCollisionWorld } from '../src/physics/collision-world.js';
+import { withMagneticBoundaries } from '../src/physics/magnetic-boundaries.js';
 import { NOMAD_MOTION_RULES } from '../src/levels/nomad/motion.js';
 import {
   NOMAD_GROUND_GROUP,
@@ -32,7 +33,7 @@ test('ground landmarks advect backward at convoy speed and remain on the actual 
   }
 });
 
-test('actual retained terrain collides only at its current native ground clock and replays identically', async () => {
+test('actual retained terrain collides only at its current native ground clock and replays identically', async (t) => {
   const track = createLevel().createTrack();
   const triangles = createNomadTerrainTriangles({ track });
   const wall = triangles
@@ -66,8 +67,23 @@ test('actual retained terrain collides only at its current native ground clock a
     geometryId: NOMAD_TERRAIN_GEOMETRY_VERSION,
     triangles,
   });
-  const dynamics = await createNomadDynamics({ track, collisionWorld: source });
+  const dynamics = await createNomadDynamics({
+    track,
+    collisionWorld: withMagneticBoundaries(track, source),
+  });
   const actor = dynamics.createActor();
+  // A rival hitting this moving cliff shares the player's 120 Hz step.
+  // Count exact face tests so this also catches stalls on fast machines.
+  const closestPoint = Triangle.prototype.closestPointToPoint;
+  let faceTests = 0;
+  t.mock.method(
+    Triangle.prototype,
+    'closestPointToPoint',
+    function (point, target) {
+      faceTests++;
+      return closestPoint.call(this, point, target);
+    },
+  );
   const at = (time) => {
     const motion = sampleNomadGroundMotion(track, time);
     actor.stage({
@@ -90,17 +106,25 @@ test('actual retained terrain collides only at its current native ground clock a
       contacts: result.contacts.map((hit) => ({
         id: hit.shape.id,
         group: hit.shape.motionGroup,
+        order: hit.shape.order,
+        normal: hit.surfaceNormal.toArray(),
       })),
     };
   };
   try {
-    for (const time of [17, 70]) {
+    // The Passing Window approach can coincide with a rival hitting the cliff.
+    for (const time of [17, 6355 / 120, 70]) {
       dynamics.reset();
       dynamics.setNomadTime(time);
       at(time);
       const saved = dynamics.snapshot();
+      faceTests = 0;
       dynamics.step(0.1);
       const result = values();
+      assert.ok(
+        faceTests < 512,
+        `clock ${time}: terrain contact examined ${faceTests} faces`,
+      );
       assert.ok(
         result.contacts.some(
           ({ id, group }) =>

@@ -13,7 +13,7 @@ test('Nomad is an enlarged 15.6 km descending sprint with a supported 600 m fini
   assert.equal(track.finishDistance, track.length - 600);
   assert.equal(track.length - track.finishDistance, 600);
   assert.equal(track.mainWidth, 50);
-  assert.equal(track.version, 6);
+  assert.equal(track.version, 7);
   assertTrackContract(track);
   const descent =
     track.sample(0).position.y - track.sample(track.finishDistance).position.y;
@@ -140,14 +140,30 @@ test('the signature transfer spans separated moving carriers without wheel or hu
     ) > 1,
     'landing decks retain actual independent material velocity',
   );
-  const wall = track.sections.find((section) => section.id === departure.id);
-  let sustainedWall = 0;
-  for (let s = wall.start; s < jump.takeoff; s += 1)
-    if (Math.abs(track.sample(s).bank) > 0.85) sustainedWall++;
-  assert.ok(
-    sustainedWall > 60,
-    'a substantial exterior wall ride precedes commitment',
-  );
+  // Use the side opening in the actual hull as the start of the run-up.
+  const inverse = departure.quaternion.clone().invert();
+  let outside = 0;
+  for (let s = departure.start; s < jump.takeoff; s += 0.5) {
+    const frame = track.sample(s);
+    const local = frame.position
+      .clone()
+      .sub(departure.origin)
+      .applyQuaternion(inverse)
+      .divide(departure.scale);
+    if (local.z < -220) continue;
+    if (!outside)
+      assert.ok(Math.abs(local.x - 80) < 1, 'uses the express side door');
+    outside += 0.5;
+    assert.ok(
+      Math.abs(frame.right.y) < 1e-6,
+      'the full ramp stays level across both rails',
+    );
+    assert.ok(
+      frame.tangent.x > 0 && frame.tangent.y > 0,
+      'one outward climb without dips or switchbacks',
+    );
+  }
+  assert.ok(outside > 400);
 });
 
 test('four substantial unsupported gaps use physical above-grade ramps, settled straights and open roof catches', () => {
@@ -170,7 +186,7 @@ test('four substantial unsupported gaps use physical above-grade ramps, settled 
         `${jump.id}: the actual last 80 m rise substantially above the descending salt shelf`,
       );
       const settled = track.sample(jump.takeoff - 119);
-      assert.equal(jump.launchStraight.length, 120);
+      assert.ok(jump.launchStraight.length >= 120);
       for (let ahead = 119; ahead >= 1; ahead -= 1) {
         const frame = track.sample(jump.takeoff - ahead);
         assert.ok(

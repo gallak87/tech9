@@ -67,14 +67,20 @@ test('Nomad approach easing preserves all ten physical takeoff and receiving mou
   }
 });
 
-test('each major Nomad transfer has a full 120 m bank-free straight at its retained launch angle', () => {
+test('all ten Nomad takeoffs have a physical bank-free straight across the driving lanes', () => {
   const ramps = [
-    [1, 13, 4],
-    [2, 18.5, 2],
-    [5, 13.5, 5.5],
-    [9, 14.5, 0.5],
+    [210, 0, -8.2],
+    [120, 13, 4],
+    [120, 18.5, 2],
+    [155, 0, -7.1],
+    [165, 0, -6.65],
+    [232, 13.5, 5.5],
+    [245, 0, -7.55],
+    [90, 0, -4.15],
+    [92, 0, -4.15],
+    [120, 14.5, 0.5],
   ];
-  for (const [index, yawDegrees, pitchDegrees] of ramps) {
+  for (const [index, [length, yawDegrees, pitchDegrees]] of ramps.entries()) {
     const jump = track.jumps[index];
     const yaw = yawDegrees / degrees;
     const pitch = pitchDegrees / degrees;
@@ -85,7 +91,7 @@ test('each major Nomad transfer has a full 120 m bank-free straight at its retai
     );
     const right = track.sample(jump.takeoff - 60).right;
     // Stay one metre inside each join, beyond the sub-metre frame stencil.
-    for (let beforeLip = 119; beforeLip >= 1; beforeLip -= 0.5) {
+    for (let beforeLip = length - 1; beforeLip >= 1; beforeLip -= 0.5) {
       const frame = track.sample(jump.takeoff - beforeLip);
       assert.ok(
         frame.tangent.angleTo(direction) < 0.001,
@@ -102,7 +108,7 @@ test('each major Nomad transfer has a full 120 m bank-free straight at its retai
         frame.position.distanceTo(expected) < 0.01,
         `${jump.id}: the settled approach is not a physical straight`,
       );
-      for (const lateral of [-15, 15]) {
+      for (const lateral of [-24, 24]) {
         const surface = track.sampleSurface(jump.takeoff - beforeLip, lateral);
         assert.ok(
           surface.tangent.angleTo(direction) < 0.001,
@@ -126,13 +132,17 @@ function pitchAt(distance) {
   return Math.atan2(chord.y, Math.hypot(chord.x, chord.z)) * degrees;
 }
 
-test('the six eased Nomad approaches bound vertical pitch changes before the lip', () => {
+test('all Nomad approaches bound vertical pitch changes before the lip', () => {
   // Maximum slope change over 10 m in the final 300 m. These limits leave
   // deliberate climbs and descents while excluding the former sharp waves.
   const limits = [
+    [0, 0.9],
     [1, 2.5],
     [2, 1.2],
-    [5, 3],
+    [3, 0.7],
+    [4, 1],
+    [5, 1.6],
+    [6, 0.5],
     [7, 1.8],
     [8, 0.6],
     [9, 3],

@@ -1,6 +1,6 @@
 # Art direction
 
-Use the [art-pass skill](../.agents/skills/art-pass/SKILL.md) for new assignments. [Completed passes](levels/art-passes.md) record earlier work.
+Design new circuits with the [new-track skill](../.agents/skills/new-track/SKILL.md). Use the [art-pass skill](../.agents/skills/art-pass/SKILL.md) for visual review and refinement of a complete course. [Completed passes](levels/art-passes.md) record earlier work.
 
 ## Shared principles
 

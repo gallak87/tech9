@@ -1,6 +1,6 @@
 # VECTOR//NOVA roadmap
 
-Current direction updated on **2026-12-12**. Remaining work covers release integration, specific device faults, code maintenance and presentation. Completed art and critic campaigns remain closed.
+Current direction updated on **2026-12-16**. Remaining work covers release integration, specific device faults, code maintenance and presentation. Completed art and critic campaigns remain closed.
 
 ## Current baseline
 
@@ -61,6 +61,22 @@ Story, open-world and manual-aiming directions remain separate proposals.
 - [ ] Consider badges, cosmetics, titles, difficulty milestones and build/loadout codes. Further offensive devices, side attacks, destructive ship damage, online systems, procedural campaign tracks and a consumable economy each need separate scope.
 - [ ] Consider bronze/silver/gold mastery targets and clearer sector improvement. Prototype perceived speed through camera/FOV, nearby geometry, audio and frame pacing before propulsion changes; preserve approved handling and 0.3 assistance outside an assigned experiment.
 - [ ] Revisit the Umbra gravity-lens arrow that can imply steering toward the pull when the player must counter-steer.
+
+### Tornado Alley and Jackpot Boulevard audio
+
+#### Phase 5 — Environmental acoustics and secondary ambience
+
+- [ ] **Both circuits.** Build on the existing speed, flight and flyby cues. Use Web Audio for short reflections under bridges and inside galleries, fading back to open air on exit. In cockpit view, soften exterior sounds and add subtle chassis resonance. Check that gust warnings, bumper chimes and landing cues stay clear at race speed.
+- [ ] **Tornado Alley.** Synthesize distant storm rumble, blade sweeps timed to turbine rotation and close wheat rustle. Shape a [Small-SFX](docs/audio/sfx.md) rain recording to follow the squall. Give the Silo Spiral a metallic echo and the gantry, underpass and dry spillway distinct passing reflections. Reserve rushing water for a visible flow.
+- [ ] **Jackpot Boulevard.** Try quiet Small-SFX recordings of casino activity and distant night traffic near the resorts. Keep speech indistinct and leave music to Tunes. Synthesize reflections in the marquee galleries, metallic passes timed to each Royal Flush ring and deeper mechanical sweeps along the Vault wall ride.
+- [ ] Make every new effect audible in races and in [Sounds](docs/audio/sounds.md#circuit-auditions). Offer isolated layers and complete passes. If a model take falls short, replace it during authoring and ship one version per layer with no runtime substitute.
+
+#### Phase 6 — Circuit music
+
+Use the [local ACE-Step 1.5 workflow](docs/audio/README.md) to audition 30-second sketches in Tunes. Get listening feedback before producing full tracks. Check the race mix and loop transitions, then add approved songs to the shared player-controlled pool.
+
+- [ ] **Pressure Drop** for Tornado Alley · 142 BPM, D minor. Dark progressive trance and driving breakbeats, with rolling bass and ominous synths that build as the storm approaches.
+- [ ] **House Edge** for Jackpot Boulevard · 132 BPM, F♯ minor. French electro and progressive house, with syncopated bass, glossy analogue synths and restrained brass accents. Keep the casino jingles in the bumper effects.
 
 ### Audio, authoring and tools
 

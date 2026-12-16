@@ -110,15 +110,42 @@ For tools that support explicit diagnostics, `VN_EVIDENCE` selects ignored outpu
 
 `interceptor-variants-verify.mjs` retains the earlier single-marker attack audit. Use the current per-encounter native verifiers above for pressure, resonance and Breakwater mechanics. The generic variant tool's original timing/damage assertions do not certify the current fights.
 
-The marketing tools record only when explicitly requested. Use the [working trailer script](../marketing/script.md) and [RC6 capture and edit notes](../marketing/rc6/README.md). Run captures sequentially against a server serving this checkout, with a fresh output directory each time.
+## Marketing trailer
+
+The marketing tools record only when explicitly requested. See the [High Stakes script](../marketing/script.md), [RC7 notes](../marketing/rc7/README.md) and [edit plan](../marketing/edit-plan.json). Run from the game directory with Node 22, Chrome, FFmpeg and ffprobe. Use a dedicated Vite server for this checkout. Captures run sequentially in isolated, muted Chrome tabs with audio taken directly from the game.
+
+For a fresh recording, set `VN_URL` to the local server and choose an unused directory. The resolution applies to the mode recorders too.
+
+```sh
+export VN_URL=http://127.0.0.1:5196 VN_CAPTURE_RESOLUTION=1600x900
+src=.experiments/marketing/new-cut
+node tools/marketing/race-capture.mjs --output "$src"
+node tools/marketing/interceptor-capture.mjs --record --ship kestrel --seconds 32 --output "$src/interceptor"
+node tools/marketing/freestyle-capture.mjs --record --full-approach --trick corkscrew --hold-seconds 4 --ship shrike --output "$src/freestyle"
+cp "$src/interceptor/interceptor.webm" "$src/freestyle/freestyle.webm" "$src/"
+node tools/marketing/endcard.mjs "$src/endcard.mp4"
+```
+
+`race-capture.mjs --only ignition,blast` selects individual takes. Each shot retains a WebM and a JSON record of inputs, events, timing and camera settings. The optional `driver.orbit` keys specify recording time, angle from the tail, radius, height, look-ahead and field of view. `driver.ramp` gives the start and end in recording seconds, minimum rate and ease time. It varies the animation clock in that tab while Web Audio plays at its original pitch. `driver.clean` hides the DOM. No capture hooks ship in the game.
+
+### Edit and verify
+
+RC7’s selected sources are local to `.experiments/marketing/rc7/selects/`. For a fresh run, check the native event markers and adjust the edit points before rendering. The edit plan uses absolute seconds from the beginning of each raw take. Output ranges are half-open frame intervals. A wipe needs twelve extra frames on the outgoing shot. The renderer decodes one cut at a time, draws diagonal panels directly into the video planes, mixes the registered WAV master with stereo effects and writes a new MP4. Use `--plan <path>` on the recorder, renderer and verifier to work from another plan.
+
+```sh
+node tools/marketing/trailer.mjs --sources "$src" --output "$src/review.mp4"
+node tools/marketing/verify-trailer.mjs --movie "$src/review.mp4"
+```
+
+The verifier also runs against the committed movie without the raw recordings. It checks the complete decode, stream formats, duration, black frames, gameplay holds and audio levels.
+
+### Additional capture tools
 
 - `node tools/marketing/trial-capture.mjs --record --output <new-directory>` drives a genuine standing warm-up and full-pace flying lap, then records the next lap's saved-ghost reveal. It saves native footage, a four-second crossing marker and `trial-fixture.json`. Omitting `--record` rehearses headless; `--diagnostic-seconds 30` bounds input diagnostics without recording.
 - `node tools/marketing/freestyle-capture.mjs --record --full-approach --trick corkscrew --hold-seconds 4 --output <new-directory>` drives the earlier transfers normally, then captures two native Corkscrews and the receiving catch with the genuine chain/HUD. `--rehearse` uses CPU motion/contact; `--browser-rehearse` uses the live muted browser. Rehearsals are not trailer footage.
 - `node tools/marketing/eliminator-capture.mjs --record --require-escape --output <new-directory>` drives Saffron Ossuary and requires an actual late overtake of the rival eliminated at the cut. Without `--record`, use the muted browser for rehearsal. The pilot uses ordinary controller inputs against the native timer and field.
 - `node tools/marketing/interceptor-capture.mjs --record --output <new-directory>` captures real-time Goliath pursuit, dodge and exposed-core hits through normal controls. Omitting `--record` rehearses headless. Mission health, contacts and outcomes are never supplied by the pilot.
 - `node tools/marketing/menu-capture.mjs --record-fixture <fixture.json> --output <new-directory>` records the title plus five menu sources, with a capture-only cursor tied to actual pointer events. The production-access fixture stays at 31/37 so bonus worlds and Encore remain hidden. Founders uses an explicitly staged completed-cup fixture and unchanged production victory UI. `--flow-only` rehearses without video; `--only intro,menu-circuits,menu-garage` selects sources.
-
-`prototype.mjs --assemble-only --shots marketing/edit-plan.json --output <conformed-source-directory>` assembles the retained manifest. Gameplay plans support `captureDeviceScaleFactor` and VP9/Opus or VP8/Opus capture. RC6 uses `VN_CAPTURE_RESOLUTION=1600x900` for Chrome tab capture and `"resolution": "1600x900"` in the edit plan. Manifests retain the rendering scale, codec, impact events and confirmed overtakes. Edit plans choose a registered music track, `crf`, `music.leadIn` and ordered `music.phraseJumps`. `assembleTrailer({ copyVideoFrom })` can remix audio while copying an existing H.264 stream. Accepted RC6 raw sources live in ignored `.experiments/marketing/rc6/`. The review movie, saved script and edit plan live in `marketing/rc6/`.
 
 `VN_URL=<worktree-server> node tools/freestyle-audio-verify.mjs` checks native points-tally clicks before completed rotations, silent release/coasting bonuses and pause/resume without catch-up, supported touchdown before grading, immediate developer-practice freeze with bounded already-playing reward release, and manual pause/mute/retry cancellation in a muted desktop browser. `VN_URL=<worktree-server> node tools/landing-inspector-verify.mjs` checks matching inspector sound/VFX/ship-seat sequences, keyboard/controller actions, cleanup, absence of level construction and matched warm Low/High rendering probes. `tools/freestyle-touchdown.test.mjs` covers native contact-to-bank event order without a browser.
 

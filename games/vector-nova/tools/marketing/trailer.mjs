@@ -1,439 +1,301 @@
-import { chromium } from 'playwright';
-import { access, writeFile } from 'node:fs/promises';
-import { basename, join } from 'node:path';
-import { musicTracks } from '../../src/audio/tracks.js';
-import { captureSize } from './capture-size.mjs';
+import assert from 'node:assert/strict';
+import { spawn, execFileSync } from 'node:child_process';
+import { once } from 'node:events';
+import { existsSync } from 'node:fs';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { parseArgs } from 'node:util';
+import { score } from './mix.mjs';
 
-const finite = (value) => Number.isFinite(value);
-const seconds = (frames, fps) => Number((frames / fps).toFixed(9));
-
-async function closingPlate(output, supplied, { width, height }) {
-  if (supplied) {
-    await access(supplied);
-    return supplied;
-  }
-  const path = join(output, 'closing-wordmark.png');
-  const browser = await chromium.launch({
-    channel: process.env.VN_BROWSER_CHANNEL ?? 'chrome',
-    headless: true,
-    args: ['--mute-audio'],
-  });
-  try {
-    const page = await browser.newPage({
-      viewport: { width, height },
-      deviceScaleFactor: 1,
-    });
-    // Same markup and type treatment as the game's menu-wordmark, enlarged
-    // without its surrounding interface. No new badge or title-card system.
-    await page.setContent(`<!doctype html><html lang="en"><head><style>
-      *{box-sizing:border-box}html,body{width:100%;height:100%;margin:0}
-      body{display:grid;place-items:center;background:#191919;color:#edf0e9;
-        font-family:Arial,Helvetica,sans-serif;overflow:hidden}
-      .menu-wordmark{white-space:nowrap;font-size:${174 * (width / 1920)}px;font-weight:900;
-        font-style:italic;letter-spacing:-.055em;line-height:1;margin:0}
-      .menu-wordmark span{color:#c41c1c}
-      </style></head><body><p class="menu-wordmark">VECTOR<span>//</span>NOVA</p></body></html>`);
-    await page.screenshot({ path });
-  } finally {
-    await browser.close();
-  }
-  return path;
-}
-
-// Interwoven gameplay/menu shots, one musical bed, and a plain closing wordmark.
-// All source offsets are relative to each take's saved usable inPoint.
-export async function assembleTrailer({
-  root,
-  output,
-  manifest,
-  config,
-  command,
-  copyVideoFrom = null,
-}) {
-  const { fps, frames, closing, music } = config;
-  const size = captureSize(config.resolution);
-  const { width, height } = size;
-  const crf = config.crf ?? 17;
-  if (!Number.isInteger(crf) || crf < 0 || crf > 51)
-    throw new Error('Expected an H.264 CRF between 0 and 51.');
-  if (
-    config.kind !== 'trailer' ||
-    fps !== 60 ||
-    !Number.isInteger(frames) ||
-    frames < 1800 ||
-    frames > fps * 120 ||
-    !closing ||
-    !Number.isInteger(closing.from) ||
-    closing.to !== frames ||
-    closing.to - closing.from < fps * 3 ||
-    closing.to - closing.from > fps * 3.5 ||
-    !Array.isArray(config.cuts) ||
-    !config.cuts.length
-  )
-    throw new Error(
-      'Expected a 30–120s, 60fps trailer with a 3–3.5s closing hold.',
-    );
-  const track = musicTracks.find((track) => track.id === music?.id);
-  if (
-    !track ||
-    !finite(music.sourceOffset) ||
-    music.sourceOffset < 0 ||
-    !finite(music.gain) ||
-    music.gain < 0
-  )
-    throw new Error(
-      'Expected a registered music track, source offset and gain.',
-    );
-  if (copyVideoFrom) await access(copyVideoFrom);
-  const filename = config.outputFile ?? 'vector-nova-gameplay-trailer-30s.mp4';
-  if (basename(filename) !== filename || !filename.endsWith('.mp4'))
-    throw new Error(
-      'outputFile must be an MP4 filename inside the output directory.',
-    );
-
-  let previous = 0;
-  const sources = config.cuts.map((cut) => {
-    const shot = manifest.shots?.find((take) => take.id === cut.shot);
-    const duration = seconds(cut.to - cut.from, fps);
-    if (
-      !shot ||
-      !finite(shot.inPoint) ||
-      shot.inPoint < 0 ||
-      !Number.isInteger(cut.from) ||
-      cut.from !== previous ||
-      !Number.isInteger(cut.to) ||
-      cut.to <= cut.from ||
-      !finite(cut.source) ||
-      cut.source < 0 ||
-      cut.source + duration > shot.seconds + 0.01 ||
-      (cut.audio !== undefined && typeof cut.audio !== 'boolean') ||
-      (cut.decodeFromStart !== undefined &&
-        typeof cut.decodeFromStart !== 'boolean') ||
-      (cut.gain !== undefined && (!finite(cut.gain) || cut.gain < 0)) ||
-      (cut.audioFade !== undefined &&
-        (!finite(cut.audioFade) ||
-          cut.audioFade < 0 ||
-          cut.audioFade > duration / 2))
-    )
-      throw new Error(`Invalid trailer cut: ${JSON.stringify(cut)}`);
-    previous = cut.to;
-    return { shot, cut, duration };
-  });
-  if (previous !== closing.from)
-    throw new Error(
-      'Picture cuts must fill the timeline up to the closing hold.',
-    );
-
-  const duration = seconds(frames, fps);
-  const requestedTail = closing.tail ?? 0.2;
-  if (!finite(requestedTail) || requestedTail < 0 || requestedTail > 0.5)
-    throw new Error(
-      'The native landing audio tail must be between 0 and 0.5 seconds.',
-    );
-  const last = sources.at(-1);
-  const tail =
-    last.cut.audio === false || last.cut.gain === 0 ? 0 : requestedTail;
-  if (last.cut.source + last.duration + tail > last.shot.seconds + 0.01)
-    throw new Error(
-      'Final source needs enough handle for its native landing tail.',
-    );
-  const fadeOut = music.fadeOut ?? 1.2;
-  if (!finite(fadeOut) || fadeOut <= 0 || fadeOut > 3)
-    throw new Error('Music fadeOut must be between 0 and 3 seconds.');
-  const ducks = music.ducks ?? [{ from: 7.6, to: 9.1, gain: 0.75 }];
-  for (const duck of ducks) {
-    if (
-      !finite(duck.from) ||
-      !finite(duck.to) ||
-      duck.from < 0 ||
-      duck.to <= duck.from ||
-      duck.to > duration ||
-      !finite(duck.gain) ||
-      duck.gain < 0 ||
-      duck.gain > 1
-    )
-      throw new Error(`Invalid music duck: ${JSON.stringify(duck)}`);
-  }
-  const leadIn = music.leadIn;
-  if (
-    leadIn &&
-    (!finite(leadIn.end) ||
-      leadIn.end <= 0 ||
-      leadIn.end >= duration ||
-      !finite(leadIn.fade) ||
-      leadIn.fade <= 0 ||
-      leadIn.fade > leadIn.end ||
-      !finite(leadIn.gain) ||
-      leadIn.gain < 0 ||
-      leadIn.gain > 1)
-  )
-    throw new Error('Invalid quiet music lead-in.');
-
-  const plate = copyVideoFrom
-    ? null
-    : await closingPlate(output, closing.image, size);
-  const inputArgs = [];
-  const filters = [];
-  const decisions = [];
-  const continuousAudio = (left, right) =>
-    left &&
-    right &&
-    left.shot.id === right.shot.id &&
-    left.cut.audio !== false &&
-    right.cut.audio !== false &&
-    (left.cut.gain ?? 1) === (right.cut.gain ?? 1) &&
-    left.cut.audioFade === undefined &&
-    right.cut.audioFade === undefined &&
-    Math.abs(left.cut.source + left.duration - right.cut.source) < 1 / fps / 10;
-  for (let index = 0; index < sources.length; index++) {
-    const { shot, cut, duration: cutDuration } = sources[index];
-    const sourcePath = join(output, `${shot.id}.webm`);
-    await access(sourcePath);
-    const isLast = index === sources.length - 1;
-    const nativeTail = isLast ? tail : 0;
-    const audioDuration = cutDuration + nativeTail;
-    const muted = cut.audio === false || cut.gain === 0;
-    const continuesFromPrevious = Boolean(
-      continuousAudio(sources[index - 1], sources[index]),
-    );
-    const continuesIntoNext = Boolean(
-      continuousAudio(sources[index], sources[index + 1]),
-    );
-    const fade = cut.audioFade ?? 0.15;
-    const fadeIn = continuesFromPrevious
-      ? 0
-      : index === 0
-        ? Math.min(fade, 0.05)
-        : fade;
-    const fadeOutStart = isLast ? cutDuration : cutDuration - fade;
-    const fadeOutDuration = continuesIntoNext ? 0 : isLast ? nativeTail : fade;
-    const sourceInPoint = shot.inPoint + cut.source;
-    // Tab capture can resize while sharing starts. Preserve the decoder state
-    // across that lead-in when a static menu take has seek artifacts.
-    const videoStart = cut.decodeFromStart
-      ? `trim=start=${sourceInPoint},setpts=PTS-STARTPTS,`
-      : '';
-    const audioStart = cut.decodeFromStart ? `start=${sourceInPoint}:` : '';
-    inputArgs.push(
-      '-threads',
-      '1',
-      ...(cut.decodeFromStart ? [] : ['-ss', String(sourceInPoint)]),
-      '-t',
-      String(audioDuration + 0.08 + (cut.decodeFromStart ? sourceInPoint : 0)),
-      '-i',
-      sourcePath,
-    );
-    if (!copyVideoFrom)
-      filters.push(
-        `[${index}:v]${videoStart}scale=${width}:${height}:flags=lanczos,fps=${fps},trim=end_frame=${cut.to - cut.from},setpts=N/(${fps}*TB),setsar=1[v${index}]`,
-      );
-    const fades = [
-      ...(fadeIn > 0 ? [`afade=t=in:d=${fadeIn}`] : []),
-      ...(fadeOutDuration > 0
-        ? [`afade=t=out:st=${fadeOutStart}:d=${fadeOutDuration}`]
-        : []),
-    ];
-    const delay = cut.from * (48000 / fps);
-    filters.push(
-      muted
-        ? `anullsrc=r=48000:cl=stereo,atrim=duration=${audioDuration},asetpts=PTS-STARTPTS,adelay=${delay}S:all=1[a${index}]`
-        : `[${index}:a]aresample=48000,aformat=channel_layouts=stereo,atrim=${audioStart}duration=${audioDuration},asetpts=PTS-STARTPTS,volume=${cut.gain ?? 1}${fades.length ? `,${fades.join(',')}` : ''},adelay=${delay}S:all=1[a${index}]`,
-    );
-    decisions.push({
-      ...cut,
-      sourceInPoint,
-      sourcePath,
-      nativeTail,
-      muted,
-      continuesFromPrevious,
-      continuesIntoNext,
-      // Capture gains remain in the source. This gain defaults to unity.
-      postCaptureGain: cut.gain ?? 1,
-      fadeIn,
-      fadeOutStart,
-      fadeOutDuration,
-    });
-  }
-  const plateIndex = sources.length;
-  if (!copyVideoFrom) {
-    inputArgs.push('-loop', '1', '-framerate', String(fps), '-i', plate);
-    filters.push(
-      `[${plateIndex}:v]fps=${fps},trim=end_frame=${closing.to - closing.from},setpts=N/(${fps}*TB),format=yuv420p,setsar=1[closing]`,
-      `${sources.map((_, index) => `[v${index}]`).join('')}[closing]concat=n=${sources.length + 1}:v=1:a=0[joined]`,
-      // Concat uses microsecond timestamps. Pad only the static closing plate so
-      // EOF rounding cannot remove the final frame, then enforce the exact count.
-      `[joined]tpad=stop_mode=clone:stop_duration=${2 / fps},trim=end_frame=${frames},setpts=N/(${fps}*TB)[video]`,
-    );
-  }
-  const musicIndex = plateIndex + (copyVideoFrom ? 0 : 1);
-  inputArgs.push(
-    '-i',
-    join(
-      root,
-      'assets/levels/halcyon/audio',
-      track.file.replace(/\.mp3$/, '.wav'),
-    ),
-  );
-  if (copyVideoFrom) inputArgs.push('-i', copyVideoFrom);
-  if (music.phraseJump && music.phraseJumps)
-    throw new Error('Use either phraseJump or phraseJumps, not both.');
-  const phrases =
-    music.phraseJumps ?? (music.phraseJump ? [music.phraseJump] : []);
-  if (
-    !Array.isArray(phrases) ||
-    phrases.some(
-      (phrase, index) =>
-        !finite(phrase.at) ||
-        phrase.at <= (index ? phrases[index - 1].at + 0.1 : 1) ||
-        phrase.at >= duration - 0.1 ||
-        !finite(phrase.source) ||
-        phrase.source < phrase.crossfade / 2 ||
-        !finite(phrase.crossfade) ||
-        phrase.crossfade <= 0 ||
-        phrase.crossfade > 0.1 ||
-        !finite(phrase.gain) ||
-        phrase.gain < 0 ||
-        phrase.gain > 2,
-    )
-  )
-    throw new Error('Invalid same-song musical phrase jumps.');
-  let musicInput = `[${musicIndex}:a]`;
-  if (phrases.length) {
-    const segments = [{ at: 0, source: music.sourceOffset }, ...phrases];
-    filters.push(
-      `[${musicIndex}:a]aresample=48000,aformat=channel_layouts=stereo,asplit=${segments.length}${segments.map((_, index) => `[musicSource${index}]`).join('')}`,
-    );
-    for (let index = 0; index < segments.length; index++) {
-      const segment = segments[index];
-      const next = segments[index + 1];
-      const left = index ? segment.crossfade / 2 : 0;
-      const right = next ? next.crossfade / 2 : 0;
-      filters.push(
-        `[musicSource${index}]atrim=start=${segment.source - left}:duration=${(next?.at ?? duration) - segment.at + left + right},asetpts=PTS-STARTPTS[musicSegment${index}]`,
-      );
-    }
-    musicInput = '[musicSegment0]';
-    for (let index = 1; index < segments.length; index++) {
-      const result = `[phraseMusic${index}]`;
-      filters.push(
-        `${musicInput}[musicSegment${index}]acrossfade=d=${segments[index].crossfade}:c1=qsin:c2=qsin${result}`,
-      );
-      musicInput = result;
-    }
-  }
-  // Soft trapezoid-shaped reductions leave actual combat sounds intelligible.
-  const duckExpression = ducks.map(
-    (duck) =>
-      `(1-${1 - duck.gain}*max(0,min(1,min((t-${duck.from})/0.12,(${duck.to}-t)/0.3))))`,
-  );
-  const musicVolume = [
-    String(music.gain),
-    ...(leadIn
-      ? [
-          `(${leadIn.gain}+${1 - leadIn.gain}*max(0,min(1,(t-${leadIn.end - leadIn.fade})/${leadIn.fade})))`,
-        ]
-      : []),
-    ...duckExpression,
-    ...phrases
-      .filter((phrase) => phrase.gain !== 1)
-      .map(
-        (phrase) => `(1+${phrase.gain - 1}*max(0,min(1,(t-${phrase.at})/0.6)))`,
-      ),
-  ].join('*');
-  filters.push(
-    `${musicInput}aresample=48000,aformat=channel_layouts=stereo,atrim=${phrases.length ? '' : `start=${music.sourceOffset}:`}duration=${duration},asetpts=PTS-STARTPTS,volume='${musicVolume}':eval=frame,afade=t=in:d=0.025,afade=t=out:st=${duration - fadeOut}:d=${fadeOut}[music]`,
-    `${sources.map((_, index) => `[a${index}]`).join('')}[music]amix=inputs=${sources.length + 1}:duration=longest:normalize=0,alimiter=limit=0.95:level=false:latency=true,apad=whole_len=${frames * 800},atrim=end_sample=${frames * 800}[audio]`,
-  );
-  const movie = join(output, filename);
-  await writeFile(join(output, 'trailer.ffmpeg'), filters.join(';\n'));
-  await writeFile(
-    join(output, 'trailer-edit.json'),
-    JSON.stringify(
-      { ...config, decisions, closingPlate: plate, videoSource: copyVideoFrom },
-      null,
-      2,
-    ),
-  );
-  console.log(
-    `EDIT trailer / ${track.title} / ${copyVideoFrom ? 'copied video stream' : 'gameplay and menus'}`,
-  );
-  await command('ffmpeg', [
-    '-hide_banner',
-    '-loglevel',
-    'error',
-    '-y',
-    '-filter_complex_threads',
-    '2',
-    ...inputArgs,
-    '-filter_complex',
-    filters.join(';'),
-    '-map',
-    copyVideoFrom ? `${musicIndex + 1}:v:0` : '[video]',
-    '-map',
-    '[audio]',
-    '-t',
-    String(duration),
-    '-frames:v',
-    String(frames),
-    ...(copyVideoFrom
-      ? ['-c:v', 'copy']
-      : [
-          '-r',
-          String(fps),
-          '-c:v',
-          'libx264',
-          '-threads',
-          '4',
-          '-preset',
-          'fast',
-          '-crf',
-          String(crf),
-          '-pix_fmt',
-          'yuv420p',
-        ]),
-    '-c:a',
-    'aac',
-    '-b:a',
-    '192k',
-    '-ar',
-    '48000',
-    '-ac',
-    '2',
-    '-movflags',
-    '+faststart',
-    movie,
-  ]);
-  const result = JSON.parse(
-    await command('ffprobe', [
+const width = 1600,
+  height = 900,
+  fps = 60;
+const frameBytes = (width * height * 3) / 2;
+const wipeFrames = 12;
+const ff = ['-v', 'error', '-nostdin', '-xerror'];
+const { values } = parseArgs({
+  options: {
+    sources: { type: 'string' },
+    plan: { type: 'string', default: 'marketing/edit-plan.json' },
+    output: { type: 'string' },
+  },
+});
+assert(
+  values.sources && values.output,
+  'Supply --sources <take directory> --output <new.mp4>',
+);
+const output = resolve(values.output);
+assert(!existsSync(output), 'Choose a new render path: ' + output);
+const plan = JSON.parse(await readFile(values.plan, 'utf8'));
+assert.equal(plan.resolution, '1600x900');
+assert.equal(plan.fps, fps);
+assert.equal(plan.frames - plan.cuts.at(-1).to, 240);
+const inputs = new Map(
+  plan.captureShots.map((s) => [s.id, join(values.sources, s.id + '.webm')]),
+);
+for (const mode of plan.modes)
+  inputs.set(mode.id, join(values.sources, mode.id + '.webm'));
+inputs.set('wordmark', join(values.sources, 'endcard.mp4'));
+for (const file of inputs.values()) {
+  const dimensions = execFileSync(
+    'ffprobe',
+    [
       '-v',
       'error',
+      '-select_streams',
+      'v:0',
       '-show_entries',
-      'stream=codec_name,codec_type,width,height,pix_fmt,sample_aspect_ratio,avg_frame_rate,nb_frames,sample_rate,channels',
-      '-show_entries',
-      'format=duration,size',
+      'stream=width,height',
       '-of',
-      'json',
-      movie,
-    ]),
+      'csv=s=x:p=0',
+      file,
+    ],
+    { encoding: 'utf8' },
+  ).trim();
+  assert.equal(
+    dimensions,
+    plan.resolution,
+    'Unexpected source dimensions for ' + file,
   );
-  const video = result.streams?.find((stream) => stream.codec_type === 'video');
-  const audio = result.streams?.find((stream) => stream.codec_type === 'audio');
-  if (
-    video?.codec_name !== 'h264' ||
-    video.width !== width ||
-    video.height !== height ||
-    video.pix_fmt !== 'yuv420p' ||
-    video.sample_aspect_ratio !== '1:1' ||
-    video.avg_frame_rate !== '60/1' ||
-    video.nb_frames !== String(frames) ||
-    audio?.codec_name !== 'aac' ||
-    audio.sample_rate !== '48000' ||
-    audio.channels !== 2 ||
-    !finite(Number(result.format?.duration)) ||
-    Math.abs(Number(result.format.duration) - duration) > 0.05
-  )
-    throw new Error(
-      `Rendered trailer does not match requested duration/frames/${width}x${height} at 60fps/stereo AAC.`,
+}
+const cuts = [
+  ...plan.cuts,
+  { shot: 'wordmark', source: 0, from: plan.frames - 240, to: plan.frames },
+];
+for (const [i, c] of cuts.entries()) {
+  assert.equal(
+    c.from,
+    i ? cuts[i - 1].to : 0,
+    'Gap or overlap before ' + c.shot,
+  );
+  assert(
+    Number.isInteger(c.to) &&
+      c.to > c.from &&
+      c.source >= 0 &&
+      inputs.has(c.shot),
+  );
+  if (c.wipe) assert(i && c.to - c.from >= wipeFrames && !c.panels);
+  if (c.panels)
+    assert(c.panels.length === 2 && c.panels.every((p) => inputs.has(p.shot)));
+}
+
+// Decode only the current edit and its outgoing handle. Conform by media
+// timestamps, not WebM packet indices (the capture is variable frame rate).
+async function* decode(cue, length) {
+  const start = Math.round(cue.source * fps);
+  const decoder = spawn(
+    'ffmpeg',
+    [
+      ...ff,
+      '-threads',
+      '3',
+      '-i',
+      inputs.get(cue.shot),
+      '-vf',
+      'fps=60:start_time=0,trim=start_frame=' +
+        start +
+        ':end_frame=' +
+        (start + length),
+      '-an',
+      '-fps_mode',
+      'passthrough',
+      '-pix_fmt',
+      'yuv420p',
+      '-f',
+      'rawvideo',
+      'pipe:1',
+    ],
+    { stdio: ['ignore', 'pipe', 'inherit'] },
+  );
+  const done = once(decoder, 'close');
+  let count = 0,
+    offset = 0,
+    frame;
+  try {
+    for await (const chunk of decoder.stdout) {
+      for (let i = 0; i < chunk.length;) {
+        if (!offset) frame = Buffer.allocUnsafe(frameBytes);
+        const size = Math.min(frameBytes - offset, chunk.length - i);
+        chunk.copy(frame, offset, i, i + size);
+        i += size;
+        offset += size;
+        if (offset === frameBytes) {
+          count++;
+          yield frame;
+          offset = 0;
+        }
+      }
+    }
+    assert.equal((await done)[0], 0, 'Decode failed for ' + cue.shot);
+    assert.equal(
+      count,
+      length,
+      'Short take or incorrect resolution for ' + cue.shot,
     );
-  return result;
+    assert.equal(offset, 0);
+  } finally {
+    if (decoder.exitCode === null) decoder.kill();
+  }
+}
+
+const red = [55, 107, 213],
+  white = [222, 128, 128],
+  slate = [27, 128, 128];
+function paint(frame, layer, line, start, end, colour, w) {
+  const clamp = (x) => Math.max(0, Math.min(w, Math.round(x)));
+  frame.fill(colour[layer], line + clamp(start), line + clamp(end));
+}
+
+// Draw on the luma and two subsampled chroma planes. Match the angle of
+// the game's twin slashes. Every panel shows a different live camera.
+function composite(frame, step, previous, left, right) {
+  let offset = 0;
+  for (let plane = 0; plane < 3; plane++) {
+    const q = plane ? 2 : 1,
+      w = width / q,
+      h = height / q;
+    for (let y = 0; y < h; y++, offset += w) {
+      const slant = (h / 2 - y) * 0.32;
+      if (previous) {
+        const edge = Math.round(
+          slant + ((step / (wipeFrames - 1)) * 2180 - 290) / q,
+        );
+        const seam = Math.max(0, Math.min(w, edge));
+        previous.copy(frame, offset + seam, offset + seam, offset + w);
+        paint(frame, plane, offset, edge - 62 / q, edge - 48 / q, white, w);
+        paint(frame, plane, offset, edge - 39 / q, edge + 33 / q, red, w);
+      } else {
+        const enter = (f) => 1 - Math.min(1, Math.max(0, 1 - f / 13)) ** 3;
+        const a = Math.round(slant + (-165 + 699 * enter(step - 24)) / q);
+        const b = Math.round(slant + (1765 - 699 * enter(step - 51)) / q);
+        const shift = Math.round(533 / q);
+        if (a > 0)
+          left.copy(
+            frame,
+            offset,
+            offset + shift,
+            offset + shift + Math.min(a, w - shift),
+          );
+        if (b < w)
+          right.copy(
+            frame,
+            offset + Math.max(b, shift),
+            offset + Math.max(0, b - shift),
+            offset + w - shift,
+          );
+        for (const x of [a, b]) {
+          paint(frame, plane, offset, x - 8 / q, x + 8 / q, slate, w);
+          paint(frame, plane, offset, x - 3 / q, x + 3 / q, red, w);
+        }
+      }
+    }
+  }
+}
+
+async function picture(file) {
+  const encoder = spawn(
+    'ffmpeg',
+    [
+      ...ff,
+      '-f',
+      'rawvideo',
+      '-pix_fmt',
+      'yuv420p',
+      '-s',
+      '1600x900',
+      '-r',
+      '60',
+      '-i',
+      'pipe:0',
+      '-an',
+      '-c:v',
+      'libx264',
+      '-preset',
+      'fast',
+      '-crf',
+      '16',
+      '-maxrate',
+      '11200k',
+      '-bufsize',
+      '16000k',
+      '-colorspace',
+      'bt709',
+      '-color_trc',
+      'bt709',
+      '-color_primaries',
+      'bt709',
+      file,
+    ],
+    { stdio: ['pipe', 'ignore', 'inherit'] },
+  );
+  const done = once(encoder, 'close');
+  let handle = [];
+  try {
+    for (const [i, cut] of cuts.entries()) {
+      console.log('Frame', cut.from, cut.shot);
+      const count = cut.to - cut.from;
+      const extra = cuts[i + 1]?.wipe ? wipeFrames : 0;
+      const panels = (cut.panels ?? []).map((p) => decode(p, count));
+      let step = 0;
+      const incoming = handle;
+      handle = [];
+      for await (const frame of decode(cut, count + extra)) {
+        if (step >= count) {
+          handle.push(frame);
+          continue;
+        }
+        if (step < incoming.length) composite(frame, step, incoming[step]);
+        if (panels.length) {
+          const [a, b] = await Promise.all(panels.map((p) => p.next()));
+          composite(frame, step, null, a.value, b.value);
+        }
+        if (!encoder.stdin.write(frame)) await once(encoder.stdin, 'drain');
+        step++;
+      }
+      for (const panel of panels) assert((await panel.next()).done);
+    }
+    encoder.stdin.end();
+    assert.equal((await done)[0], 0, 'Picture encode failed');
+  } finally {
+    if (encoder.exitCode === null) encoder.kill();
+  }
+}
+
+const tmp = await mkdtemp(join(values.sources, 'render-'));
+try {
+  const video = join(tmp, 'picture.mp4'),
+    audio = join(tmp, 'mix.f32le');
+  await score(plan, inputs, audio);
+  await picture(video);
+  execFileSync(
+    'ffmpeg',
+    [
+      ...ff,
+      '-n',
+      '-i',
+      video,
+      '-f',
+      'f32le',
+      '-ar',
+      '48000',
+      '-ac',
+      '2',
+      '-i',
+      audio,
+      '-c:v',
+      'copy',
+      '-af',
+      'alimiter=limit=0.79:attack=5:release=80:level=false:latency=true',
+      '-c:a',
+      'aac',
+      '-b:a',
+      '256k',
+      '-movflags',
+      '+faststart',
+      output,
+    ],
+    { stdio: 'inherit' },
+  );
+} finally {
+  await rm(tmp, { recursive: true, force: true });
 }

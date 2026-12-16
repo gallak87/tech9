@@ -1,374 +1,981 @@
 {
-  "id": "vector-nova-rc6-blue-hour",
+  "id": "high-stakes",
   "kind": "trailer",
   "resolution": "1600x900",
-  "crf": 21,
   "fps": 60,
-  "frames": 5181,
-  "outputFile": "vector-nova-rc6-blue-hour.mp4",
+  "frames": 3921,
   "music": {
-    "id": "blue-hour",
-    "sourceOffset": 9.3,
-    "gain": 0.27,
+    "id": "phase-shift",
+    "sourceOffset": 23.45,
+    "gain": 0.87,
     "ducks": [
-      {
-        "from": 12.05,
-        "to": 13.200000000000001,
-        "gain": 0.75
-      },
-      {
-        "from": 42.95,
-        "to": 45.25,
-        "gain": 0.79
-      },
-      {
-        "from": 47.75,
-        "to": 49.75,
-        "gain": 0.82
-      }
+      [148, 214, 0.72],
+      [233, 310, 0.65],
+      [699, 790, 0.74],
+      [1260, 1365, 0.49],
+      [1440, 1484, 0.67],
+      [1884, 1943, 0.65],
+      [2120, 2215, 0.68],
+      [2574, 2633, 0.55],
+      [3021, 3098, 0.57],
+      [3654, 3703, 0.52]
     ],
-    "phraseJumps": [
-      {
-        "at": 50.7,
-        "source": 45,
-        "crossfade": 0.04,
-        "gain": 1
-      },
-      {
-        "at": 76.0125,
-        "source": 90,
-        "crossfade": 0.04,
-        "gain": 1.1885022274370185
-      },
-      {
-        "at": 82.95,
-        "source": 116.15624999999999,
-        "crossfade": 0.04,
-        "gain": 1
-      }
-    ]
+    "bpm": 133
   },
-  "closing": {
-    "from": 4977,
-    "to": 5181,
-    "tail": 0.2
-  },
+  "accents": [
+    {
+      "frame": 0,
+      "hit": 0.32,
+      "air": 0,
+      "ring": 0.05
+    },
+    {
+      "frame": 54,
+      "hit": 0.27,
+      "air": 0.51
+    },
+    {
+      "frame": 162,
+      "hit": 0.14,
+      "air": 0.32
+    },
+    {
+      "frame": 217,
+      "hit": 0.33,
+      "air": 0.44,
+      "ring": 0.035
+    },
+    {
+      "frame": 324,
+      "hit": 0.34,
+      "air": 0.68
+    },
+    {
+      "frame": 546,
+      "hit": 0.29,
+      "air": 0.66
+    },
+    {
+      "frame": 603,
+      "hit": 0.16,
+      "air": 0.31
+    },
+    {
+      "frame": 856,
+      "hit": 0.29,
+      "air": 0.28
+    },
+    {
+      "frame": 1028,
+      "hit": 0.05,
+      "air": 0.38
+    },
+    {
+      "frame": 1191,
+      "hit": 0.24,
+      "air": 0.37
+    },
+    {
+      "frame": 1245,
+      "hit": 0,
+      "air": 0.32
+    },
+    {
+      "frame": 1294,
+      "hit": 0.42,
+      "air": 0.31,
+      "ring": 0.075
+    },
+    {
+      "frame": 1434,
+      "hit": 0.1,
+      "air": 0.29
+    },
+    {
+      "frame": 1521,
+      "hit": 0.31,
+      "air": 0.54
+    },
+    {
+      "frame": 1624,
+      "hit": 0.23,
+      "air": 0.49
+    },
+    {
+      "frame": 1786,
+      "hit": 0.25,
+      "air": 0.35
+    },
+    {
+      "frame": 1815,
+      "hit": 0.21,
+      "air": 0.42
+    },
+    {
+      "frame": 1842,
+      "hit": 0.22,
+      "air": 0.49
+    },
+    {
+      "frame": 1949,
+      "hit": 0.38,
+      "air": 0.63
+    },
+    {
+      "frame": 2057,
+      "hit": 0.21,
+      "air": 0.36
+    },
+    {
+      "frame": 2275,
+      "hit": 0.26,
+      "air": 0.32
+    },
+    {
+      "frame": 2333,
+      "hit": 0.28,
+      "air": 0.42
+    },
+    {
+      "frame": 2608,
+      "hit": 0.33,
+      "air": 0.23
+    },
+    {
+      "frame": 2653,
+      "hit": 0.17,
+      "air": 0.37
+    },
+    {
+      "frame": 2762,
+      "hit": 0.17,
+      "air": 0.21
+    },
+    {
+      "frame": 3021,
+      "hit": 0.24,
+      "air": 0
+    },
+    {
+      "frame": 3140,
+      "hit": 0.16,
+      "air": 0.44
+    },
+    {
+      "frame": 3194,
+      "hit": 0.14,
+      "air": 0.42
+    },
+    {
+      "frame": 3248,
+      "hit": 0.17,
+      "air": 0.42
+    },
+    {
+      "frame": 3301,
+      "hit": 0.1,
+      "air": 0.34
+    },
+    {
+      "frame": 3410,
+      "hit": 0.2,
+      "air": 0.28
+    },
+    {
+      "frame": 3465,
+      "hit": 0.13,
+      "air": 0.29
+    },
+    {
+      "frame": 3532,
+      "hit": 0.29,
+      "air": 0.54
+    },
+    {
+      "frame": 3635,
+      "hit": 0.32,
+      "air": 0.16
+    },
+    {
+      "frame": 3681,
+      "hit": 0.4,
+      "air": 0.87
+    },
+    {
+      "frame": 3702,
+      "hit": 0.54,
+      "air": 0.21,
+      "ring": 0.16
+    },
+    {
+      "frame": 3717,
+      "hit": 0.12,
+      "air": 0.2,
+      "ring": 0.117,
+      "tone": 987.77
+    }
+  ],
   "cuts": [
     {
-      "shot": "intro",
-      "source": 0,
       "from": 0,
-      "to": 300,
-      "audio": false,
-      "decodeFromStart": true
+      "to": 54,
+      "shot": "ignition",
+      "source": 0.16,
+      "gain": 2.35
     },
     {
-      "shot": "editorial-black",
-      "source": 0,
-      "from": 300,
-      "to": 342,
-      "audio": false
+      "from": 54,
+      "to": 163,
+      "shot": "vegas",
+      "source": 3.67,
+      "gain": 1.85
     },
     {
-      "shot": "asterion-pack",
-      "source": 0.6,
-      "from": 342,
-      "to": 546,
-      "gain": 0.76
+      "from": 163,
+      "to": 217,
+      "shot": "drums",
+      "source": 0.62,
+      "gain": 3.3
     },
     {
-      "shot": "vesper-oak",
-      "source": 0,
-      "from": 546,
-      "to": 714,
-      "gain": 0.66
+      "from": 217,
+      "to": 325,
+      "shot": "ignition",
+      "source": 3.44,
+      "gain": 2.5
     },
     {
-      "shot": "nacre-continuous",
-      "source": 0,
-      "from": 714,
-      "to": 1458,
-      "gain": 0.72
+      "from": 325,
+      "to": 541,
+      "shot": "flush",
+      "source": 0.37,
+      "gain": 1.95
     },
     {
-      "shot": "umbra-first-lens",
-      "source": 0,
-      "from": 1458,
-      "to": 1794,
-      "gain": 0.68
+      "from": 541,
+      "to": 866,
+      "shot": "coast",
+      "source": 0.95,
+      "gain": 2.05,
+      "wipe": true
     },
     {
-      "shot": "menu-circuits",
-      "source": 0.55,
-      "from": 1794,
-      "to": 2076,
-      "audio": false,
-      "decodeFromStart": true
+      "from": 866,
+      "to": 1028,
+      "shot": "needle",
+      "source": 1.16,
+      "gain": 1.62
     },
     {
-      "shot": "menu-founders",
-      "source": 0.74,
-      "from": 2076,
-      "to": 2247,
-      "audio": false,
-      "decodeFromStart": true
+      "from": 1028,
+      "to": 1191,
+      "shot": "cabin",
+      "source": 1.54,
+      "gain": 1.52
     },
     {
-      "shot": "freestyle-skywell",
-      "source": 0,
-      "from": 2247,
-      "to": 2787,
-      "gain": 0.77
+      "from": 1191,
+      "to": 1245,
+      "shot": "spray",
+      "source": 0.15,
+      "gain": 1.74
     },
     {
-      "shot": "eliminator",
-      "source": 2.0501000000476854,
-      "from": 2787,
-      "to": 3027,
-      "gain": 0.78,
-      "decodeFromStart": true
+      "from": 1245,
+      "to": 1299,
+      "shot": "blast",
+      "source": 0.15,
+      "gain": 0.95
     },
     {
-      "shot": "menu-trial",
-      "source": 1.88,
-      "from": 3027,
-      "to": 3159,
-      "audio": false,
-      "decodeFromStart": true
+      "from": 1299,
+      "to": 1434,
+      "shot": "snipe",
+      "source": 1.05,
+      "gain": 0.85
     },
     {
-      "shot": "trial-ghost",
-      "source": 0,
-      "from": 3159,
-      "to": 3399,
-      "gain": 0.69
+      "from": 1434,
+      "to": 1516,
+      "shot": "blast",
+      "source": 3.35,
+      "gain": 1.15
     },
     {
-      "shot": "workshop-ui-roll",
-      "source": 0,
-      "from": 3399,
-      "to": 3510,
-      "audio": false,
-      "decodeFromStart": true
+      "from": 1516,
+      "to": 1624,
+      "shot": "lava",
+      "source": 3.34,
+      "gain": 1.6,
+      "wipe": true
     },
     {
-      "shot": "workshop-ui-apply",
-      "source": 0,
-      "from": 3510,
-      "to": 3567,
-      "audio": false,
-      "decodeFromStart": true
+      "from": 1624,
+      "to": 1786,
+      "shot": "ice",
+      "source": 2.74,
+      "gain": 1.78
     },
     {
-      "shot": "workshop-ui-test",
-      "source": 0,
-      "from": 3567,
-      "to": 3612,
-      "audio": false,
-      "decodeFromStart": true
+      "from": 1786,
+      "to": 1949,
+      "shot": "blackjack",
+      "source": 0.81,
+      "gain": 2.26,
+      "panels": [
+        {
+          "shot": "azure",
+          "source": 0.81
+        },
+        {
+          "shot": "dust",
+          "source": 0.81
+        }
+      ]
     },
     {
-      "shot": "workshop-drive",
-      "source": 0,
-      "from": 3612,
-      "to": 3957,
-      "gain": 0.75
+      "from": 1949,
+      "to": 2057,
+      "shot": "vortex",
+      "source": 1.62,
+      "gain": 1.16
     },
     {
-      "shot": "menu-garage",
-      "source": 0.83,
-      "from": 3957,
-      "to": 4501,
-      "audio": false,
-      "decodeFromStart": true
+      "from": 2057,
+      "to": 2328,
+      "shot": "eye",
+      "source": 1.84,
+      "gain": 1.58
     },
     {
-      "shot": "shatterline-finale-vista",
-      "source": 0,
-      "from": 4501,
-      "to": 4977,
-      "gain": 0.74
+      "from": 2328,
+      "to": 2546,
+      "shot": "interceptor",
+      "source": 10.616666666666667,
+      "gain": 0.62,
+      "wipe": true
+    },
+    {
+      "from": 2546,
+      "to": 2653,
+      "shot": "interceptor",
+      "source": 14.316666666666666,
+      "gain": 0.62
+    },
+    {
+      "from": 2653,
+      "to": 2773,
+      "shot": "freestyle",
+      "source": 0.18333333333333332,
+      "gain": 1.46
+    },
+    {
+      "from": 2773,
+      "to": 3140,
+      "shot": "freestyle",
+      "source": 2.4,
+      "gain": 1.46
+    },
+    {
+      "from": 3140,
+      "to": 3194,
+      "shot": "flare",
+      "source": 0.54,
+      "gain": 1.85
+    },
+    {
+      "from": 3194,
+      "to": 3248,
+      "shot": "spray",
+      "source": 3.61,
+      "gain": 1.8
+    },
+    {
+      "from": 3248,
+      "to": 3410,
+      "shot": "regina",
+      "source": 1.83,
+      "gain": 1.45
+    },
+    {
+      "from": 3410,
+      "to": 3465,
+      "shot": "sky",
+      "source": 1.33,
+      "gain": 1.47
+    },
+    {
+      "from": 3465,
+      "to": 3681,
+      "shot": "drop",
+      "source": 1.07,
+      "gain": 1.65
+    }
+  ],
+  "modes": [
+    {
+      "id": "interceptor",
+      "level": "interceptor",
+      "ship": "kestrel",
+      "difficulty": "medium",
+      "seconds": 32
+    },
+    {
+      "id": "freestyle",
+      "level": "zephyr-skywell",
+      "ship": "shrike",
+      "transfer": 3,
+      "trick": "corkscrew",
+      "holdSeconds": 4,
+      "fullApproach": true
     }
   ],
   "captureShots": [
     {
-      "id": "intro",
-      "seconds": 5.6595,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "intro"
+      "id": "ignition",
+      "level": "jackpot",
+      "ship": "kestrel",
+      "exotic": "kestrel",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 5.6,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 16,
+        "speed": 85,
+        "time": 7,
+        "lateral": 0
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "clean": true,
+        "orbit": [
+          [0, -156, 6.2, 1.3, 0, 47],
+          [3.3, -62, 6.1, 1.15, 0, 41],
+          [5.3, -8, 10, 2, 3, 59]
+        ],
+        "ramp": [0.05, 5.42, 0.35, 0.28]
       }
     },
     {
-      "id": "editorial-black",
-      "seconds": 0.9,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "editorial-black"
-      }
-    },
-    {
-      "id": "asterion-pack",
-      "seconds": 8,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "asterion-pack"
-      }
-    },
-    {
-      "id": "vesper-oak",
-      "seconds": 5,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "vesper-oak"
-      }
-    },
-    {
-      "id": "nacre-continuous",
-      "seconds": 14,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "nacre-continuous"
-      }
-    },
-    {
-      "id": "umbra-first-lens",
-      "seconds": 8,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "umbra-first-lens"
-      }
-    },
-    {
-      "id": "menu-circuits",
-      "seconds": 5.930099999904632,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "menu-circuits"
-      }
-    },
-    {
-      "id": "menu-founders",
-      "seconds": 4.592399999856949,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "menu-founders"
-      }
-    },
-    {
-      "id": "freestyle-skywell",
+      "id": "vegas",
+      "level": "jackpot",
+      "ship": "kestrel",
+      "exotic": "kestrel",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
       "seconds": 9,
-      "preroll": 0,
+      "engineGain": 0.52,
       "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "freestyle-skywell"
+      "driver": {
+        "boost": [[0.2, 2.2]],
+        "lane": -4.5,
+        "fire": false
+      },
+      "mode": "race",
+      "difficulty": "medium",
+      "minVisibleRivals": 1
+    },
+    {
+      "id": "drums",
+      "level": "jackpot",
+      "ship": "kestrel",
+      "exotic": "kestrel",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": false,
+      "preroll": 0.12,
+      "seconds": 3.65,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 120,
+        "lateral": -15.8,
+        "speed": 107,
+        "time": 7
+      },
+      "driver": {
+        "boost": false,
+        "lane": -16,
+        "clean": true,
+        "laneSchedule": [
+          {
+            "distance": 330,
+            "lane": 0
+          }
+        ]
       }
     },
     {
-      "id": "eliminator",
-      "seconds": 6.06,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "eliminator"
+      "id": "flush",
+      "level": "jackpot",
+      "ship": "kestrel",
+      "exotic": "kestrel",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 6.2,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 3025,
+        "speed": 155,
+        "time": 7,
+        "lateral": 0
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "clean": true,
+        "boostDistance": [3200, 3690]
       }
     },
     {
-      "id": "menu-trial",
-      "seconds": 4.723299999952316,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "menu-trial"
+      "id": "coast",
+      "level": "costa",
+      "ship": "kestrel",
+      "exotic": "kestrel",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 6.9,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 765,
+        "speed": 125,
+        "time": 5
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "clean": true,
+        "ramp": [2.1, 4.7, 0.29, 0.27],
+        "orbit": [
+          [0, 5, 10, 2.6, 4, 64],
+          [1.9, 18, 8, 1.5, 2, 58],
+          [4.95, 122, 10, 2.2, 0, 52],
+          [6.5, 144, 9, 2, 0, 52]
+        ]
       }
     },
     {
-      "id": "trial-ghost",
-      "seconds": 4,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "trial-ghost"
+      "id": "needle",
+      "level": "tornado",
+      "ship": "needle",
+      "exotic": "needle",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 5.7,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 5150,
+        "speed": 168,
+        "time": 7,
+        "lateral": 0
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "boostDistance": [5310, 5970]
       }
     },
     {
-      "id": "workshop-ui-roll",
-      "seconds": 5.224,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "workshop-ui-roll"
+      "id": "cabin",
+      "level": "costa",
+      "ship": "shrike",
+      "exotic": "shrike",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 6.2,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 5860,
+        "speed": 155,
+        "time": 7,
+        "lateral": 0
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "camera": "cockpit",
+        "boostDistance": [6020, 6650]
       }
     },
     {
-      "id": "workshop-ui-apply",
-      "seconds": 2.234,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "workshop-ui-apply"
+      "id": "spray",
+      "level": "costa",
+      "ship": "shrike",
+      "exotic": "shrike",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 6.4,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 52,
+        "speed": 100,
+        "time": 7,
+        "lateral": 0
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "clean": true,
+        "orbit": [
+          [0, 163, 7, 1, 0, 52],
+          [2.46, 109, 7.8, 1.4, 0, 41],
+          [5.99, 17, 10, 2.6, 4, 61]
+        ],
+        "ramp": [0.15, 6.18, 0.48, 0.45]
       }
     },
     {
-      "id": "workshop-ui-test",
-      "seconds": 0.819,
-      "preroll": 0,
+      "id": "blast",
+      "level": "jackpot",
+      "ship": "shrike",
+      "exotic": "shrike",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 5.32,
+      "engineGain": 0.52,
       "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "workshop-ui-test"
+      "driver": {
+        "boost": [[4.2, 5.2]],
+        "lane": 5.7,
+        "fireAfter": 0.55,
+        "cameraWeapon": "lance",
+        "raceSetup": {
+          "distance": 0,
+          "speed": 112,
+          "energy": 100,
+          "rivalAhead": true
+        },
+        "ramp": [0.22, 2.34, 0.18, 0.17],
+        "deflectAt": 3.43,
+        "clean": true,
+        "orbit": [
+          [0, -15, 8.7, 2.25, 7, 55],
+          [1.96, -6, 4.7, 1.55, 10, 46],
+          [3.38, 9, 8.6, 2, 4, 55]
+        ]
+      },
+      "mode": "race",
+      "minVisibleRivals": 1,
+      "difficulty": "medium",
+      "requirePass": true
+    },
+    {
+      "id": "snipe",
+      "level": "jackpot",
+      "ship": "shrike",
+      "exotic": "shrike",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 5.95,
+      "engineGain": 0.52,
+      "state": {},
+      "driver": {
+        "boost": [[4.2, 5.2]],
+        "lane": 5.7,
+        "fireAfter": 0.55,
+        "cameraWeapon": "lance",
+        "raceSetup": {
+          "distance": 0,
+          "speed": 112,
+          "energy": 100,
+          "rivalAhead": true
+        },
+        "ramp": [0.22, 2.34, 0.18, 0.17],
+        "deflectAt": 3.43
+      },
+      "mode": "race",
+      "minVisibleRivals": 1,
+      "difficulty": "medium",
+      "requirePass": true
+    },
+    {
+      "id": "lava",
+      "level": "cindercoil",
+      "ship": "bastion",
+      "exotic": "bastion",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 5.9,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 1120,
+        "speed": 124,
+        "time": 7,
+        "lateral": 0
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "clean": true,
+        "boostDistance": [1500, 1720]
       }
     },
     {
-      "id": "workshop-drive",
-      "seconds": 6.061,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "workshop-drive"
+      "id": "ice",
+      "level": "glasswake",
+      "ship": "bastion",
+      "exotic": "bastion",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 6.7,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 1170,
+        "speed": 124,
+        "time": 7,
+        "lateral": 0
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "clean": true,
+        "boostDistance": [1360, 1590]
       }
     },
     {
-      "id": "menu-garage",
-      "seconds": 10.880599999904634,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "menu-garage"
+      "id": "blackjack",
+      "level": "jackpot",
+      "ship": "kestrel",
+      "exotic": "kestrel",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 4.9,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 46,
+        "speed": 92,
+        "time": 7,
+        "lateral": 0
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "clean": true,
+        "ramp": [0.15, 4.8, 0.35, 0.23],
+        "orbit": [
+          [0, 170, 11, 2.6, 0.08, 53],
+          [2.3, 180, 9.6, 1.96, 0, 50],
+          [4.88, 190, 6.8, 1.35, 0, 53]
+        ]
       }
     },
     {
-      "id": "shatterline-finale-vista",
-      "seconds": 9,
-      "preroll": 0,
-      "state": {},
-      "importFrom": {
-        "directory": ".experiments/marketing/rc6/assembly-v1",
-        "id": "shatterline-finale-vista"
+      "id": "azure",
+      "level": "costa",
+      "ship": "shrike",
+      "exotic": "shrike",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 4.9,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 65,
+        "speed": 92,
+        "time": 7,
+        "lateral": 0
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "clean": true,
+        "ramp": [0.15, 4.8, 0.35, 0.23],
+        "orbit": [
+          [0, 174, 11, 2.6, 0.08, 53],
+          [2.3, 180, 9.6, 1.96, 0, 50],
+          [4.88, 186, 6.8, 1.35, 0, 53]
+        ]
+      }
+    },
+    {
+      "id": "dust",
+      "level": "tornado",
+      "ship": "needle",
+      "exotic": "needle",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 4.9,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 110,
+        "speed": 92,
+        "time": 7,
+        "lateral": 0
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "clean": true,
+        "ramp": [0.15, 4.8, 0.35, 0.23],
+        "orbit": [
+          [0, 178, 11, 2.6, 0.08, 53],
+          [2.3, 180, 9.6, 1.96, 0, 50],
+          [4.88, 182, 6.8, 1.35, 0, 53]
+        ]
+      }
+    },
+    {
+      "id": "vortex",
+      "level": "tornado",
+      "ship": "kestrel",
+      "exotic": "kestrel",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 7.2,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 3110,
+        "speed": 152,
+        "time": 7,
+        "lateral": 0
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "camera": "vista",
+        "clean": true,
+        "boostDistance": [3220, 3760],
+        "ramp": [1.25, 3.79, 0.4, 0.24]
+      }
+    },
+    {
+      "id": "eye",
+      "level": "tornado",
+      "ship": "kestrel",
+      "exotic": "kestrel",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 7.3,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 3195,
+        "speed": 158,
+        "time": 7,
+        "lateral": 0
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "clean": true,
+        "ramp": [2, 4.2, 0.33, 0.34],
+        "orbit": [
+          [0, -2, 9, 2.2, 5, 61],
+          [1.6, -8, 9, 1.1, 4, 52],
+          [4.3, -33, 12, 2.25, 3, 61],
+          [6.5, -4, 11, 2.8, 6, 64]
+        ]
+      }
+    },
+    {
+      "id": "flare",
+      "level": "tornado",
+      "ship": "needle",
+      "exotic": "needle",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 6.2,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 661,
+        "speed": 125,
+        "time": 7,
+        "lateral": 0
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "clean": true,
+        "ramp": [1.66, 4.98, 0.34, 0.32],
+        "orbit": [
+          [0, 122, 8.8, 1.2, 0, 50],
+          [2.1, 80, 7.1, 1.1, 0, 44],
+          [5, 20, 10, 1.9, 2, 52],
+          [6, 11, 10, 2.5, 4, 55]
+        ]
+      }
+    },
+    {
+      "id": "regina",
+      "level": "costa",
+      "ship": "needle",
+      "exotic": "needle",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 7.2,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 3140,
+        "speed": 132,
+        "time": 2.3
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "clean": true,
+        "boostDistance": [3430, 3910]
+      }
+    },
+    {
+      "id": "sky",
+      "level": "tornado",
+      "ship": "shrike",
+      "exotic": "shrike",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 6,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 6990,
+        "speed": 184,
+        "time": 7,
+        "lateral": 0
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "clean": true,
+        "boostDistance": [7180, 7960]
+      }
+    },
+    {
+      "id": "drop",
+      "level": "jackpot",
+      "ship": "kestrel",
+      "exotic": "kestrel",
+      "equipment": ["lance", "deflector", "injector", "jump"],
+      "aiSpeed": true,
+      "preroll": 0.12,
+      "seconds": 7.4,
+      "engineGain": 0.52,
+      "state": {
+        "distance": 6180,
+        "speed": 148,
+        "time": 7,
+        "lateral": 0
+      },
+      "driver": {
+        "boost": false,
+        "lane": 0,
+        "clean": true,
+        "boostDistance": [6370, 7100]
       }
     }
   ]

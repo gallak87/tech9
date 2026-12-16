@@ -50,7 +50,7 @@ Current direction updated on **2026-12-16**. Remaining work covers the first rac
 ### Asset storage and packaging
 
 - [ ] **Reduce the asset footprint.** The 2026-12-01 audit measured 1.26 GiB of tracked game files.
-  - Review archival storage for the finished RC6 trailer (42.4 MiB). Retain its edit plan and provenance. [RC6 trailer](marketing/rc6/README.md)
+  - Review archival storage for the [High Stakes review movie](marketing/rc7/README.md). Retain its edit plan and provenance.
   - Review archival storage for Blender projects (170.0 MiB), Halcyon's asphalt source PNGs (48.4 MiB), and reward-icon originals (40.6 MiB). Keep required export inputs and provenance available. [Asset manifest](docs/ASSET_MANIFEST.json)
   - Profile remaining shipped assets, including Nightweir's textures. Compare package size, cold course load and collision when optimizing models or textures. [Desktop packaging policy](tools/desktop/policy.mjs)
 

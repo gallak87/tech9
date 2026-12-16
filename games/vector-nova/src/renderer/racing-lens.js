@@ -1,24 +1,19 @@
 import { MathUtils, Vector2 } from 'three';
 
-const foregroundOnset = 80 / 3.6;
-const foregroundPeak = 145 / 3.6;
-
+// Use actual velocity on every course. Ease in off the line, then lengthen
+// streaks linearly through 700 km/h. The soft tail leaves room for fast dives.
 export function racingBlurStrength({
-  speed,
-  cruiseSpeed,
+  speed = 0,
   boost = 0,
   catapulting = false,
 }) {
-  if (catapulting) return 0.24;
-  const foreground =
-    MathUtils.smoothstep(speed, foregroundOnset, foregroundPeak) * 0.026;
-  const cruise =
-    MathUtils.smoothstep(
-      speed,
-      foregroundPeak,
-      Math.max(foregroundPeak + 1, cruiseSpeed),
-    ) * 0.064;
-  return MathUtils.lerp(foreground + cruise, 0.2, MathUtils.clamp(boost, 0, 1));
+  const kmh = Math.max(0, speed * 3.6);
+  const ramp = MathUtils.smoothstep(kmh, 0, 260);
+  const drive = Math.min(kmh, 700) * 0.0004;
+  const overspeed = 0.08 * -Math.expm1(-Math.max(0, kmh - 700) / 200);
+  // Neither boost nor a Vector strip should flatten the high-speed curve.
+  const surge = catapulting ? 0.045 : 0.025 * MathUtils.clamp(boost, 0, 1);
+  return ramp * (drive + surge) + overspeed;
 }
 
 // Peripheral world streaking, with a clear road aim and a tracked sharp craft.

@@ -35,7 +35,6 @@ export default function createLevel({ shape = false } = {}) {
       sunShadowExtent: 208,
       sunShadowIntensity: 0.89,
       reflectionFar: 8000,
-      catapultBlurScale: 0.24,
       bloomStrength: 0.091,
       bloomThreshold: 1.25,
       ambientOcclusion: { enabled: false },

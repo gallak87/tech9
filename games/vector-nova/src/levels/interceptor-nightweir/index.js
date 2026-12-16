@@ -22,7 +22,6 @@ export default function createLevel({ shape = false } = {}) {
     renderer: {
       ...nightweirLighting(),
       reflectionFar: 7000,
-      catapultBlurScale: 0.25,
     },
     camera: {
       chaseHeight: 7,

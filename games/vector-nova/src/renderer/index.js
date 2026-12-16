@@ -201,7 +201,7 @@ export async function createRenderer(
       ),
     );
     composer.addPass(bloom);
-    // Radial streaks convey the catapult's launch without frame history.
+    // Radial streaks convey speed without frame history.
     // Preserve the vanishing point and the lower-centre ship silhouette.
     const racingBlur = lifetime.own(new ShaderPass(racingLens));
     const projectedCraft = new T.Vector3();
@@ -329,7 +329,6 @@ export async function createRenderer(
       setRacingFeedback({
         mode,
         speed = 0,
-        cruiseSpeed,
         boosting = false,
         catapulting = false,
         enabled = false,
@@ -344,23 +343,12 @@ export async function createRenderer(
           !settings.reducedMotion &&
           settings.quality === 'high';
         catapultBlur = active && catapulting;
-        const courseScale = T.MathUtils.clamp(
-          options.catapultBlurScale ?? 1,
-          0,
-          1,
-        );
-        blurTarget =
-          (active
-            ? racingBlurStrength({
-                speed,
-                cruiseSpeed,
-                boost: feedback.boost ?? (boosting ? 1 : 0),
-                catapulting,
-              })
-            : 0) * courseScale;
+        const boost = feedback.boost ?? (boosting ? 1 : 0);
+        blurTarget = active
+          ? racingBlurStrength({ speed, boost, catapulting })
+          : 0;
         racingBlur.uniforms.pressure.value = active
-          ? Math.max(feedback.boost ?? 0, catapulting ? 1 : 0) *
-            Math.sqrt(courseScale)
+          ? Math.max(boost, catapulting ? 1 : 0)
           : 0;
         racingBlur.uniforms.time.value = time;
         if (camera.userData.cockpit) {

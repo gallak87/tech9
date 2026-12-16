@@ -2,44 +2,35 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { racingBlurStrength, racingLens } from './racing-lens.js';
-import { SHIPS } from '../ships/catalog.js';
-import { getVehiclePace } from '../physics/index.js';
 
-test('foreground blur arrives below 150 km/h at every chassis and course pace', () => {
-  for (const ship of SHIPS) {
-    for (const pace of [
-      undefined,
-      { cruiseScale: 0.5 },
-      { cruiseScale: 1.4 },
-    ]) {
-      const cruiseSpeed =
-        getVehiclePace(ship.id, pace)?.cruiseSpeed ?? ship.handling.cruiseSpeed;
-      const strength = (speed) => racingBlurStrength({ speed, cruiseSpeed });
-      assert.equal(strength(0), 0);
-      assert.equal(strength(80 / 3.6), 0);
-      assert.ok(strength(85 / 3.6) > 0);
-      assert.ok(strength(120 / 3.6) > 0.015);
-      assert.ok(strength(145 / 3.6) > strength(120 / 3.6));
-      assert.ok(strength(cruiseSpeed) > strength(145 / 3.6));
-      assert.ok(Math.abs(strength(cruiseSpeed) - 0.09) < 1e-12);
-      assert.equal(
-        strength(cruiseSpeed * 1.5),
-        strength(cruiseSpeed),
-        'coasting overspeed stays capped',
-      );
-    }
+const strength = (kmh, options = {}) =>
+  racingBlurStrength({ speed: kmh / 3.6, ...options });
+
+test('the same absolute speed gives the same blur across ship and course speeds', () => {
+  assert.equal(strength(0), 0);
+  assert.ok(strength(120) > 0.015);
+  assert.ok(Math.abs(strength(400) - 0.16) < 1e-12);
+  assert.ok(Math.abs(strength(700) - 0.28) < 1e-12);
+  for (const kmh of [120, 400, 700, 1000]) {
+    for (const cruiseSpeed of [106, 157, 252])
+      assert.equal(strength(kmh, { cruiseSpeed }), strength(kmh));
   }
 });
 
-test('manual boost increases blur beyond cruise and Vector retains the strongest effect', () => {
-  const cruiseSpeed = SHIPS[0].handling.cruiseSpeed;
-  const strength = (boost, catapulting = false) =>
-    racingBlurStrength({ speed: cruiseSpeed, cruiseSpeed, boost, catapulting });
-  assert.ok(strength(0.5) > strength(0) && strength(0.5) < strength(1));
-  assert.equal(strength(1), 0.2);
-  assert.equal(strength(2), strength(1));
-  assert.equal(strength(-1), strength(0));
-  assert.equal(strength(1, true), 0.24);
+test('boost and Vector add to the speed curve, even above 700 km/h', () => {
+  for (const options of [{}, { boost: 1 }, { catapulting: true }]) {
+    assert.equal(strength(0, options), 0);
+    for (let kmh = 10; kmh <= 1600; kmh += 10)
+      assert.ok(strength(kmh, options) > strength(kmh - 10, options));
+    assert.ok(strength(3000, options) < 0.41);
+  }
+  for (const kmh of [400, 700, 1100]) {
+    const boosted = strength(kmh, { boost: 1 });
+    assert.ok(strength(kmh) < boosted);
+    assert.ok(boosted < strength(kmh, { catapulting: true }));
+    assert.equal(strength(kmh, { boost: 2 }), boosted);
+    assert.equal(strength(kmh, { boost: -1 }), strength(kmh));
+  }
 });
 
 test('each view can size the craft protection used by the blur mask and sample guard', (t) => {

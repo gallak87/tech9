@@ -2201,7 +2201,6 @@ export async function createGame({
       view.setRacingFeedback?.({
         mode,
         speed: s.speed,
-        cruiseSpeed: pace.cruiseSpeed,
         boosting: s.boosting,
         catapulting,
         enabled: racingEnabled,

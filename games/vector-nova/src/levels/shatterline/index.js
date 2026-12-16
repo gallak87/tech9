@@ -27,7 +27,6 @@ export default function createLevel({ shape = false } = {}) {
       bloomThreshold: 1.15,
       reflectionFar: 34500,
       fillHeight: 80,
-      catapultBlurScale: 0.12,
     },
     camera: {
       preserveFlightView: true,

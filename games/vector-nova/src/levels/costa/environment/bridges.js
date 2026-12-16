@@ -22,6 +22,29 @@ function arcade() {
     bevelEnabled: false,
   }).translate(0, 0, -0.5);
 }
+const archDepth = 4.5;
+
+// The arch is straight, but the bank can steepen between piers. In the
+// arch frame the deck is a line across each section. Its lower edge over
+// the stone must leave at least a metre of road above the arch.
+function archDrop(track, start, end, rotation) {
+  const up = new T.Vector3(0, 1, 0).applyQuaternion(rotation);
+  const across = new T.Vector3(0, 0, 1).applyQuaternion(rotation);
+  const offset = new T.Vector3();
+  const steps = Math.ceil((end.s - start.s) / 3);
+  let clearance = 1;
+  for (let i = 0; i <= steps; i++) {
+    const { position, right } = track.sample(
+      T.MathUtils.lerp(start.s, end.s, i / steps),
+    );
+    offset.subVectors(position, start.position);
+    const slope = right.dot(up) / right.dot(across);
+    const center = offset.dot(up) - offset.dot(across) * slope;
+    clearance = Math.min(clearance, center - (Math.abs(slope) * archDepth) / 2);
+  }
+  return (1 - clearance) / up.y;
+}
+
 const blue = 0x0e4fa2,
   cream = 0xfff6df,
   gold = 0xffb432;
@@ -54,7 +77,9 @@ export function viaducts(group, track) {
     q.setFromEuler(
       e.set(0, Math.atan2(-v.z, v.x), Math.asin(v.y / length), 'YXZ'),
     );
-    arches.at(v.multiplyScalar(0.5).add(top), q, length, 24, 4.5, 0xdcd1bc);
+    v.multiplyScalar(0.5).add(top);
+    v.y -= archDrop(track, p, next, q);
+    arches.at(v, q, length, 24, archDepth, 0xdcd1bc);
   }
 
   visitBridgeMasonry(track, (_id, ...args) => box.at(...args));

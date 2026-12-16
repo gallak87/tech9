@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Matrix4, Scene, Vector3 } from 'three';
+import { Box3, Group, Matrix4, Scene, Triangle, Vector3 } from 'three';
+import { disposeScene } from './batch.js';
+import { viaducts } from './environment/bridges.js';
 import { createLevelPresentation } from '../presentation.js';
 import createLevel from './index.js';
 import { bridgeSurface, span, split } from './bridges.js';
@@ -54,6 +56,60 @@ test('visible bridge leaves follow the magnetic surface at both edges through bo
       }
     }
   }
+});
+
+// A straight arch can cut through the middle of a banked deck while all
+// its vertices stay below it. Test the deck triangles in each arch's frame.
+test('the full span of every viaduct arch clears the road', (t) => {
+  const level = createLevel({ shape: true });
+  const track = level.createTrack();
+  const road = level.createRoad({ track });
+  const group = new Group();
+  t.after(() => {
+    road.dispose();
+    disposeScene(group);
+  });
+  viaducts(group, track);
+  const arches = group.getObjectByName('Costa / arcade');
+  arches.geometry.computeBoundingBox();
+  const bounds = arches.geometry.boundingBox;
+  const decks = [];
+  road.group.updateMatrixWorld();
+  road.group.traverse((mesh) => {
+    if (mesh.userData.drivingSurface)
+      decks.push({ mesh, box: new Box3().setFromObject(mesh) });
+  });
+  const frame = new Matrix4(),
+    local = new Matrix4();
+  const triangle = new Triangle(),
+    box = new Box3();
+  let tested = 0;
+  for (let i = 0; i < arches.count; i++) {
+    arches.getMatrixAt(i, frame);
+    box.copy(bounds).applyMatrix4(frame);
+    frame.invert();
+    for (const { mesh, box: deck } of decks) {
+      if (!box.intersectsBox(deck)) continue;
+      local.multiplyMatrices(frame, mesh.matrixWorld);
+      const { position } = mesh.geometry.attributes;
+      const indices = mesh.geometry.index.array;
+      for (let j = 0; j < indices.length; j += 3) {
+        triangle.a
+          .fromBufferAttribute(position, indices[j])
+          .applyMatrix4(local);
+        triangle.b
+          .fromBufferAttribute(position, indices[j + 1])
+          .applyMatrix4(local);
+        triangle.c
+          .fromBufferAttribute(position, indices[j + 2])
+          .applyMatrix4(local);
+        if (bounds.intersectsTriangle(triangle))
+          assert.fail('Arch ' + i + ' intersects ' + mesh.name);
+        tested++;
+      }
+    }
+  }
+  assert.ok(tested > 0);
 });
 
 // Index the route in XZ, then test actual transformed vertices in the

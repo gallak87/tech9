@@ -3,6 +3,12 @@ import {
   createRouteClearance,
   groundFrame,
 } from '../../../environment/placement.js';
+import {
+  dockingWheel,
+  horizonArray,
+  logisticsQuay,
+  transferBerth,
+} from './berth.js';
 import { compileSite, partBounds } from './geometry.js';
 import { createOrbitalMaterials } from './materials.js';
 import { drydock, solarGarden, habitat, freightPort, relay } from './models.js';
@@ -88,7 +94,7 @@ const SITES = [
     offset: -126,
     height: -30,
     yaw: 0.13,
-    build: freightPort,
+    build: () => logisticsQuay(freightPort()),
   },
   {
     name: 'Return / docking control',
@@ -97,23 +103,23 @@ const SITES = [
     build: habitat,
   },
   {
-    name: 'Periapsis / cryogenic manifold',
+    name: 'Periapsis / cryogenic tanker berth',
     world: [15, 88, -460],
     yaw: -0.2,
-    build: fuelDepot,
+    build: transferBerth,
   },
   {
     name: 'Horizon / paired observatory',
     world: [655, 305, 230],
     yaw: -0.8,
-    build: observatory,
+    build: () => horizonArray(observatory()),
   },
   {
     name: 'Far anchorage / station 02',
-    world: [-1410, 250, 320],
+    world: [-860, 200, 370],
     yaw: 0.4,
     scale: 1.8,
-    build: wheelStation,
+    build: () => dockingWheel(wheelStation()),
   },
   {
     name: 'Far anchorage / station 04',

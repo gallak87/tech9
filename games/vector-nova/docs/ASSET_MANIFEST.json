@@ -1051,9 +1051,9 @@
       "id": "asterion-track-production",
       "source": "src/levels/orbital/track/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original induction cassette deck materials, open magnetic lattice spans, full-color neon treatment, taller U containment frames, integrated practical-light housings, portal/signage and service construction. Adapts project-owned sweep/beam/seal/stable-fixture helpers; no copied reference assets.",
+      "provenance": "Original induction cassette deck materials, open magnetic lattice spans, full-color neon treatment, rolled alloy U containment frames with integrated emitter faces, Worldkit beveled cable housings, portal/signage and service construction. Adapts project-owned sweep/beam/seal/stable-fixture helpers; no copied reference assets.",
       "rights": "Project-authored; no third-party asset restrictions",
-      "runtimeDependencies": ["three"]
+      "runtimeDependencies": ["three", "@worldkit/environment/industrial"]
     },
     {
       "id": "zephyr-skywell",
@@ -1414,9 +1414,9 @@
       "id": "asterion-shipyard",
       "source": "src/levels/orbital/environment/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original layered survey tenders, skeletal construction hull, drydock cradles, freight/habitat/relay/solar and radiator assemblies; fitted ceramic panels, pressure shells, recessed control cabins and distinct metal/composite/glass finishes; generated owned geometry and material maps.",
+      "provenance": "Original layered survey tenders, skeletal construction hull, drydock cradles, docking iris, cryogenic tanker berth, paired observatory, freight tug, habitat, relay, solar and radiator assemblies. Worldkit industrial orbital hull shader for fabricated panels and solar cells with local metric UVs. Includes fitted ceramic panels, pressure shells, recessed control cabins and distinct metal/composite/glass finishes; generated owned geometry and material maps.",
       "rights": "Project-authored; no third-party asset restrictions",
-      "runtimeDependencies": ["three"]
+      "runtimeDependencies": ["three", "@worldkit/environment/industrial"]
     },
     {
       "id": "asterion-planet",
@@ -1443,7 +1443,7 @@
       "id": "asterion-stellar-sky",
       "source": "src/levels/orbital/backdrop/sky.js",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original source-native galactic radiance/dust shader, 17500 seeded point stars, spherical moon and deterministic packed lunar albedo/crater-height map generated at runtime. No imagegen, downloads or external astronomical imagery used for this addition.",
+      "provenance": "Original source-native galactic radiance and layered molecular cloud shader, 17500 seeded point stars, spherical moon and deterministic packed lunar albedo/crater-height map generated at runtime. No imagegen, downloads or external astronomical imagery used for this addition.",
       "rights": "Project-authored; no third-party asset restrictions",
       "runtimeDependencies": ["three"],
       "runtimeGeneratedMaps": [
@@ -1452,6 +1452,12 @@
           "dimensions": [1024, 512],
           "seed": 89347,
           "textureMemoryEstimateMiB": 2.6667
+        },
+        {
+          "kind": "packed adjacent molecular cloud density slices (RG8)",
+          "dimensions": [256, 256],
+          "seed": 7163,
+          "textureMemoryEstimateMiB": 0.125
         }
       ],
       "starCount": 17500,

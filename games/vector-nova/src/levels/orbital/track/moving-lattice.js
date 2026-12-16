@@ -223,7 +223,8 @@ export function createMovingLattice(track, { protectedSpans = [] } = {}) {
               shader.fragmentShader,
               '#include <opaque_fragment>',
               `outgoingLight = mix(outgoingLight,
-              outgoingLight * vec3(0.55, 0.83, 1.0) + vec3(0.018, 0.23, 0.33),
+              outgoingLight * vec3(0.55, 0.83, 1.0) + vec3(0.018, 0.23, 0.33)
+              ${roadNeon ? '* (0.38 + 0.74 * runners) * (1.0 - 0.85 * cut)' : ''},
               orbitalWindow${roadNeon ? ' * (1.0 - vRoadNeon.a)' : ''});
             #include <opaque_fragment>`,
             );

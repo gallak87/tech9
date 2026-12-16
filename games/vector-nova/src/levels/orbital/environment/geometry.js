@@ -138,7 +138,7 @@ export function partBounds(parts, matrix) {
 
 export function compileSite(parts, materials, matrix, name) {
   const buckets = new Map();
-  const transform = new THREE.Matrix4();
+
   for (const entry of parts.entries) {
     const key = `${entry.material}:${entry.detail ? 'detail' : 'structure'}`;
     const bucket = buckets.get(key) ?? {
@@ -156,8 +156,7 @@ export function compileSite(parts, materials, matrix, name) {
     for (const attribute of Object.keys(geometry.attributes))
       if (!['position', 'normal'].includes(attribute))
         geometry.deleteAttribute(attribute);
-    transform.multiplyMatrices(matrix, entry.matrix);
-    geometry.applyMatrix4(transform);
+    geometry.applyMatrix4(entry.matrix);
     const points = geometry.attributes.position;
     const normals = geometry.attributes.normal;
     const uv = new Float32Array(points.count * 2);
@@ -165,12 +164,13 @@ export function compileSite(parts, materials, matrix, name) {
       const nx = Math.abs(normals.getX(i));
       const ny = Math.abs(normals.getY(i));
       const nz = Math.abs(normals.getZ(i));
-      // World metre-scaled microfinish; no stretched texture on long girders.
+      // Metre-scaled plating follows the yard before world rotation.
       uv[i * 2] = (nx > ny && nx > nz ? points.getZ(i) : points.getX(i)) / 8;
       uv[i * 2 + 1] =
         (ny > nx && ny > nz ? points.getZ(i) : points.getY(i)) / 8;
     }
     geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geometry.applyMatrix4(matrix);
     bucket.geometries.push(geometry);
     buckets.set(key, bucket);
   }

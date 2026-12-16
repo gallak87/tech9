@@ -136,6 +136,17 @@ try {
         camera.up.set(0, 1, 0);
         camera.fov = 58;
         camera.clearViewOffset();
+        if (id === 'orbital') {
+          // Look over the induction deck at the freight quay and planet limb.
+          const lip = track.sample(3340);
+          camera.position
+            .copy(lip.position)
+            .addScaledVector(lip.up, 15)
+            .addScaledVector(lip.right, -21);
+          target.copy(lip.position).addScaledVector(lip.tangent, 95);
+          camera.up.copy(lip.up);
+          camera.fov = 66;
+        }
         if (id === 'zephyr-skywell') {
           // Crown's flight corridor reveals the court and receiving bank;
           // the generic starting overview is blocked by a foreground shore.

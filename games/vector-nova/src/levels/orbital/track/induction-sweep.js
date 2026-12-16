@@ -56,13 +56,31 @@ export function createInductionSweep(trackLength) {
           // Fade only subpixel detail so an approaching bar stays crisp.
           float grid = max(runners * (1.0 - smoothstep(0.25, 0.85, runnerAA)),
                            bars * (1.0 - smoothstep(0.52, 1.8, barAA)));
+          // Inset insulated conductors into each coloured rail. Keep the
+          // centre of the running strips clear for pads and directional marks.
+          float recess = (1.-smoothstep(.045-runnerAA,.045+runnerAA,abs(fromRunner-.55)))
+                         * (1.-smoothstep(.06,.25,runnerAA));
+          float coupler = 1.-smoothstep(.08-barAA,.08+barAA,abs(barMetres-.72));
+          float cut = max(recess,coupler*(1.-smoothstep(.07,.32,barAA)));
+          diffuseColor.rgb *= 1.-zone*.74*cut;
+          totalEmissiveRadiance *= 1.-zone*.91*cut;
           float printed = grid * (1.0 - zone) * (0.29 + 0.82 * wave);
           totalEmissiveRadiance += vec3(0.09, 0.42, 0.62) * printed * cassetteFinish;
-            totalEmissiveRadiance += vRoadNeon.rgb * zone * wave * (1.28 * cassetteFinish);`
-              : `totalEmissiveRadiance += vRoadNeon.rgb * zone * wave * 0.95;`
+            totalEmissiveRadiance += vRoadNeon.rgb * zone * wave * ((.34 + .78*runners) * cassetteFinish * (1.-cut));`
+              : `totalEmissiveRadiance += vRoadNeon.rgb * zone * wave * ${material.emissive.getHex() ? '1.25' : '.05'};`
           }
           #include <lights_physical_fragment>`,
           );
+          if (deck)
+            shader.fragmentShader = replaceShader(
+              shader.fragmentShader,
+              '#include <lights_fragment_end>',
+              `#include <lights_fragment_end>
+            // Compress the glancing solar reflection on the satin clear film.
+            vec3 glint = reflectedLight.directSpecular;
+            float peak = max(glint.r, max(glint.g, glint.b));
+            reflectedLight.directSpecular = glint / (1. + peak * 1.45);`,
+            );
         },
       );
     },

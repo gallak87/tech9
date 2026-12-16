@@ -1,3 +1,4 @@
+import { beveledBoxGeometry } from '@worldkit/environment/industrial';
 import * as THREE from 'three';
 import { framePoint } from '../../../track/frames.js';
 import {
@@ -9,6 +10,7 @@ import { selectPracticalFixtures } from '../../../track/lighting.js';
 import {
   orbitalSignsTexture,
   orbitalGuidanceTexture,
+  bindContainmentLens,
   roadNeonSections,
   applyRoadNeon,
   fullRoadNeonMaterial,
@@ -509,21 +511,32 @@ export function buildOrbitalTrack(track, renderer = null) {
     : lattice.surfaceCoverage;
   group.userData.surfaceStep = lattice.step;
   group.userData.neonSections = neonSections;
-  addNeon(
+  const guards = addNeon(
     'Orbital U containment frames / outward-canted alloy',
     containmentGeometry(track),
-    titanium,
+    material({ color: 0xc5cbcc, roughness: 0.71, metalness: 0.28 }),
     16,
     true,
   );
-  addNeon(
+  guards.material.vertexColors = true;
+  const lenses = addNeon(
     'Inset U containment emitter faces',
     containmentGeometry(track, true),
-    cyan,
+    material({
+      color: cyan.color,
+      emissive: cyan.emissive,
+      emissiveIntensity: cyan.emissiveIntensity,
+      roughness: 0.48,
+    }),
+    16,
+    true,
   );
+  bindContainmentLens(lenses.material);
 
   const containmentFeet = [],
     reflectors = [],
+    sockets = [],
+    boards = [],
     shoulderLids = [],
     lidInsets = [],
     lidHandles = [],
@@ -545,11 +558,13 @@ export function buildOrbitalTrack(track, renderer = null) {
     portalTopFins = [],
     portalBraces = [],
     directionArrows = [];
-  for (let s = 0; s < track.length; s += 12) {
+  for (let s = 0; s < Math.round(track.length); s += 12) {
     for (const side of [-1, 1]) {
       for (const end of [-1, 1])
         containmentFeet.push(local(s + end * 4.2, side * 14.845, 0.17));
-      reflectors.push(local(s - 4.2, side * 14.73, 1.3));
+      // Stagger insulated socket covers and index lights in groups of three.
+      sockets.push(local(s - 4.2, side * 14.935, 0.87));
+      if (s % 36 === 0) reflectors.push(local(s - 4.2, side * 14.935, 1.32));
       if (s % 24 === 0) {
         shoulderLids.push(local(s + 5, side * 16.3, 0.037));
         lidInsets.push(local(s + 5, side * 16.3, 0.072));
@@ -568,7 +583,7 @@ export function buildOrbitalTrack(track, renderer = null) {
         curbIntervals.push(local(s + 1.5, side * 14.34, 0.44));
     }
   }
-  for (let s = 0; s < track.length; s += 30) {
+  for (let s = 0; s < Math.round(track.length); s += 30) {
     const a = track.sample(s),
       b = track.sample(s + 30);
     keelCrossheads.push(local(s, 0, -7.4));
@@ -622,14 +637,20 @@ export function buildOrbitalTrack(track, renderer = null) {
   }
   instances(
     'Containment frame mounting cassettes',
-    new THREE.BoxGeometry(1, 0.3, 1.1),
-    titanium,
+    new THREE.BoxGeometry(1.09, 0.57, 1.48),
+    dark,
     containmentFeet,
   );
   instances(
+    'Containment insulated cable glands',
+    beveledBoxGeometry(0.93, 1.12, 1.02, 0.135),
+    underframe,
+    sockets,
+  );
+  instances(
     'Containment frame amber locator tabs',
-    new THREE.BoxGeometry(0.07, 0.15, 0.5),
-    amber,
+    new THREE.BoxGeometry(0.97, 0.19, 1.06),
+    optics,
     reflectors,
   );
   conformPanels(
@@ -751,7 +772,7 @@ export function buildOrbitalTrack(track, renderer = null) {
     metalness: 0.12,
     emissive: 0xc6d7df,
     emissiveMap: atlas,
-    emissiveIntensity: 0.18,
+    emissiveIntensity: 0.56,
   });
   for (const distance of portalDistances) {
     const frame = track.sample(distance);
@@ -830,14 +851,15 @@ export function buildOrbitalTrack(track, renderer = null) {
           distance + 35 >= section.start && distance + 35 < section.end,
       ),
     );
+    boards.push(local(distance, 0, 19.76, -1.11));
     const vertexOffset = signPositions.length / 3;
     for (const [x, y, u, v] of [
-      [6, 18.7, 0, 0],
-      [-6, 18.7, 1, 0],
-      [6, 21.1, 0, 1],
-      [-6, 21.1, 1, 1],
+      [7.8, 18.34, 0, 0],
+      [-7.8, 18.34, 1, 0],
+      [7.8, 21.18, 0, 1],
+      [-7.8, 21.18, 1, 1],
     ]) {
-      const point = framePoint(frame, x, y, -0.87);
+      const point = framePoint(frame, x, y, -1.43);
       signPositions.push(point.x, point.y, point.z);
       signUvs.push(u, 1 - (sectionIndex + 1 - v) / track.sections.length);
     }
@@ -905,6 +927,12 @@ export function buildOrbitalTrack(track, renderer = null) {
     ivory,
     portalTopFins,
     true,
+  );
+  instances(
+    'Recessed advisory housings',
+    new THREE.BoxGeometry(15.98, 3.08, 0.54),
+    dark,
+    boards,
   );
   const signGeometry = new THREE.BufferGeometry();
   signGeometry.setAttribute(

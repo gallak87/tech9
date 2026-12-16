@@ -1,3 +1,4 @@
+import { fadeSunShadowEdges } from '../../renderer/sun-shadow-edge.js';
 import metadata from './metadata.js';
 import { createDevices } from './devices.js';
 import * as T from 'three';
@@ -40,6 +41,7 @@ export default function createLevel({ shape }) {
       const group = shape
         ? buildLevel2Blockout(track)
         : buildOrbitalTrack(track, view?.renderer);
+      if (!shape) fadeSunShadowEdges(group, { boundSpotLights: true });
       return legacyPart(group, (frame) => {
         group.userData.update?.(frame.state.distance);
         group.userData.updateRoadAnimation?.(frame);
@@ -47,6 +49,7 @@ export default function createLevel({ shape }) {
     },
     createEnvironment({ track }) {
       const group = shape ? new T.Group() : createOrbitalEnvironment(track);
+      if (!shape) fadeSunShadowEdges(group, { boundSpotLights: true });
       return legacyPart(group, ({ camera }) =>
         group.userData.update?.(camera.position),
       );
@@ -61,6 +64,12 @@ export default function createLevel({ shape }) {
       const backdrop = await createOrbitalBackdrop();
       return {
         ...backdrop,
+        sunColor: '#ffecd1',
+        sunIntensity: 3.15,
+        ambientSky: '#a8b7d6',
+        ambientGround: '#8acbff',
+        ambientIntensity: 1.04,
+        fillIntensity: 0.43,
         update: ({ camera }) => backdrop.update(camera.position),
       };
     },

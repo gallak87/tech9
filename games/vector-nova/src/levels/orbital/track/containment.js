@@ -1,113 +1,89 @@
 import * as THREE from 'three';
 import { framePoint } from '../../../track/frames.js';
 
-function archShape(outer, inner, top, innerTop) {
-  const shape = new THREE.Shape();
-  const corner = 3.3,
-    spring = 2.85;
-  shape.moveTo(-outer, 0.2);
-  shape.lineTo(-outer, spring);
-  shape.quadraticCurveTo(-outer, top, -corner, top);
-  shape.lineTo(corner, top);
-  shape.quadraticCurveTo(outer, top, outer, spring);
-  shape.lineTo(outer, 0.2);
-  shape.lineTo(inner, 0.2);
-  shape.lineTo(inner, spring);
-  shape.quadraticCurveTo(inner, innerTop, corner, innerTop);
-  shape.lineTo(-corner, innerTop);
-  shape.quadraticCurveTo(-inner, innerTop, -inner, spring);
-  shape.lineTo(-inner, 0.2);
-  shape.closePath();
-  return shape;
+// A rolled channel with two polished arrises. Each station carries an
+// outward normal in the longitudinal / height plane of the U.
+const path = [[-4.2, 0.2, -1, 0]];
+for (const side of [-1, 1]) {
+  for (let i = 0; i <= 3; i++) {
+    const angle = ((side < 0 ? i : 3 - i) * Math.PI) / 6;
+    const x = side * Math.cos(angle),
+      y = Math.sin(angle);
+    path.push([side * 3.3 + 0.9 * x, 2.8 + 0.9 * y, x, y]);
+  }
+  if (side < 0) path.push([0, 3.7, 0, 1]);
 }
+path.push([4.2, 0.2, 1, 0]);
+
+// Offset from the channel axis, depth across the shoulder, finish tint
+// of the following face. The mounting blocks close both ends.
+const channel = [
+  [0.205, -0.32, 0.22],
+  [-0.205, -0.32, 1.25],
+  [-0.32, -0.19, 0.49],
+  [-0.32, 0.32, 0.32],
+  [0.32, 0.32, 0.87],
+  [0.32, -0.19, 1.38],
+];
+// The entire inboard face is a single painted lens with a gasket.
+// Share its edges with the bevels so distant arches cannot depth-fight.
+const lens = channel.slice(0, 2);
 
 export function containmentGeometry(track, emitter = false) {
-  // Rounded longitudinal inverted-U frames. Their feet sit outside the racing
-  // edge and the upper body cants outward, leaving broad views through each U.
-  let source = emitter
-    ? new THREE.ShapeGeometry(archShape(4.28, 4.12, 3.77, 3.61), 5)
-    : new THREE.ExtrudeGeometry(archShape(4.5, 3.9, 4, 3.4), {
-        depth: 0.56,
-        steps: 1,
-        bevelEnabled: false,
-        curveSegments: 5,
-      });
-  if (source.index) {
-    const original = source;
-    source = source.toNonIndexed();
-    original.dispose();
-  }
-  const attribute = source.attributes.position;
+  const section = emitter ? lens : channel;
   const positions = [],
     uv = [],
-    distances = [];
-  for (let distance = 0; distance < track.length; distance += 12)
+    distances = [],
+    colors = [];
+  const count = Math.round(track.length / 12);
+  for (let index = 0; index < count; index++) {
+    const distance = index * 12;
+    const rows = path.map(([s, y, nx, ny]) =>
+      section.map(([r, depth]) => {
+        const station = distance + s + r * nx;
+        const height = y + r * ny;
+        return {
+          station,
+          height,
+          offset: 14.8 + height * 0.18 + depth,
+          frame: track.sample(station),
+        };
+      }),
+    );
     for (const side of [-1, 1]) {
-      // The body needs outward normals after the coordinate-axis swap. Flat
-      // insets must face the racing corridor on both sides of the track.
-      for (let triangle = 0; triangle < attribute.count; triangle += 3)
-        for (const offset of (emitter ? side === -1 : side === 1)
-          ? [0, 2, 1]
-          : [0, 1, 2]) {
-          const vertex = triangle + offset;
-          const s = distance + attribute.getX(vertex);
-          const y = attribute.getY(vertex);
-          const depth = emitter ? -0.295 : attribute.getZ(vertex) - 0.28;
-          const x = side * (14.8 + y * 0.18 + depth);
-          const point = framePoint(track.sample(s), x, y);
-          positions.push(...point.toArray());
-          uv.push(
-            y / 4,
-            (((s % track.length) + track.length) % track.length) / 16,
-          );
-          distances.push(s);
+      for (let i = 1; i < rows.length; i++) {
+        for (let j = emitter ? 0 : 1; j < (emitter ? 1 : section.length); j++) {
+          const k = (j + 1) % section.length;
+          const quad = [rows[i - 1][j], rows[i][j], rows[i][k], rows[i - 1][k]];
+          const tint = section[j][2];
+          for (const corner of side === 1
+            ? [0, 2, 1, 0, 3, 2]
+            : [0, 1, 2, 0, 2, 3]) {
+            const { station, height, offset, frame } = quad[corner];
+            positions.push(
+              ...framePoint(frame, side * offset, height).toArray(),
+            );
+            // Do not interpolate across a wrapped distance at the start line.
+            uv.push(emitter ? Number(corner >= 2) : height / 4, station / 16);
+            distances.push(station);
+            if (!emitter) colors.push(tint, tint, tint);
+          }
         }
+      }
     }
-  source.dispose();
+  }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute(
     'position',
     new THREE.Float32BufferAttribute(positions, 3),
   );
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geometry.setAttribute(
     'roadDistance',
     new THREE.Float32BufferAttribute(distances, 1),
   );
-  if (emitter) {
-    // Banking can twist the very thin crown triangles past their original
-    // planar winding. Orient their actual deformed faces toward the corridor.
-    const a = new THREE.Vector3(),
-      b = new THREE.Vector3(),
-      c = new THREE.Vector3(),
-      center = new THREE.Vector3(),
-      normal = new THREE.Vector3();
-    const position = geometry.attributes.position;
-    for (let vertex = 0; vertex < position.count; vertex += 3) {
-      a.fromBufferAttribute(position, vertex);
-      b.fromBufferAttribute(position, vertex + 1);
-      c.fromBufferAttribute(position, vertex + 2);
-      center
-        .copy(a)
-        .add(b)
-        .add(c)
-        .multiplyScalar(1 / 3);
-      const frame = track.sample(
-        (distances[vertex] + distances[vertex + 1] + distances[vertex + 2]) / 3,
-      );
-      const side = Math.sign(center.sub(frame.position).dot(frame.right));
-      normal.subVectors(b, a).cross(c.sub(a));
-      if (side * normal.dot(frame.right) > 0)
-        for (const attribute of Object.values(geometry.attributes))
-          for (let axis = 0; axis < attribute.itemSize; axis += 1) {
-            const first = (vertex + 1) * attribute.itemSize + axis;
-            const second = (vertex + 2) * attribute.itemSize + axis;
-            const value = attribute.array[first];
-            attribute.array[first] = attribute.array[second];
-            attribute.array[second] = value;
-          }
-    }
-  }
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  if (!emitter)
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   return geometry;

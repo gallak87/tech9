@@ -100,3 +100,4 @@ export {
   buildAcceleratorGallery,
   buildReceiverBridge,
 } from '../modules/industrial/src/accelerator-works.js';
+export { bindOrbitalHull } from '../modules/industrial/src/orbital-hull.js';

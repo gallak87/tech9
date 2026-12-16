@@ -294,14 +294,19 @@ export async function createOrbitalBackdrop({
         // Normalized dot products can round above one at nadir. A negative
         // pow base produces NaN alpha, which bloom spreads over the whole frame.
         float mu=clamp(dot(n,view),0.,1.);
-        float limb=pow(1.-mu,7.5);
-        float daylight=smoothstep(-.18,.35,dot(n,sunDirection));
+        float limb=pow(1.-mu,5.);
+        float incidence=dot(n,sunDirection);
+        float daylight=smoothstep(-.22,.29,incidence);
         float forward=pow(max(dot(view,-sunDirection),0.),8.);
-        vec3 tint=mix(vec3(.025,.11,.36),vec3(.075,.32,.83),daylight);
-        tint+=vec3(.2,.19,.14)*forward*daylight;
-        float tangentAltitude=(length(cross(planetCenter-cameraPosition,view))-planetRadius)/48.;
-        float exteriorFade=1.-smoothstep(0.,1.,tangentAltitude);
-        float opacity=(limb*.63+pow(1.-mu,2.)*.025)*(.1+daylight*.9)*exteriorFade;
+        // A long sightline grazes a pale, dense lower layer beneath the
+        // cobalt upper atmosphere. Fall off in true metres above the limb.
+        float altitude=length(cross(planetCenter-cameraPosition,view))-planetRadius;
+        float lower=exp(-abs(altitude+9.)/42.);
+        float exteriorFade=exp(-max(altitude,0.)/34.)*(1.-smoothstep(60.,96.,altitude));
+        vec3 tint=mix(vec3(.018,.09,.39),vec3(.06,.31,.97),daylight);
+        tint+=vec3(.23,.42,.49)*lower*daylight;
+        tint+=vec3(.32,.26,.15)*forward*daylight;
+        float opacity=(limb*.68+lower*.28)*(.24+daylight*.76)*exteriorFade;
         gl_FragColor=vec4(tint,opacity);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -310,7 +315,7 @@ export async function createOrbitalBackdrop({
     { transparent: true, depthWrite: false },
   );
   const atmosphere = new T.Mesh(
-    new T.SphereGeometry(PLANET_RADIUS + 48, 128, 80),
+    new T.SphereGeometry(PLANET_RADIUS + 96, 128, 80),
     atmosphereMaterial,
   );
   atmosphere.name = 'Asterion luminous atmospheric limb';

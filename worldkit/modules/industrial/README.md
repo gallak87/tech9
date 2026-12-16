@@ -56,3 +56,7 @@ The public industrial entry also supports a fleet crossing a graded salt plain. 
 - `createInductionFascia()` supplies a caller-owned double-sided terminal finish. Map a flat end cap from 0 to 1 across its full width and from bottom to top.
 - `bindAcceleratorHousing(material, { ceramic })` applies metre-scale panel joints, fasteners and runoff to standard industrial materials. `createStructuralGlass({ outer, solid })` uses one UV unit per panel for clear polymer skins. Supply separate meshes for opposite faces.
 - `buildFloodlightHead(box)`, `buildAcceleratorGallery(box)` and `buildReceiverBridge(box)` emit local parts to `box(finish, x, y, z, width, height, depth, tilt)`. Coordinates are in metres, with optional tilt in radians around local Z. The consumer places each assembly and can use the same parts in collision geometry.
+
+## Orbital fabrication
+
+`bindOrbitalHull(material, { photovoltaic })` finishes standard or physical materials with sealed cladding, reflective lips and recessed locks. Set `photovoltaic` for finer cells and conductive bus strips. Supply planar UVs with one repeat per eight metres. The binding owns no textures. Apply it before other compile hooks.

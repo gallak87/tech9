@@ -33,7 +33,7 @@ function createStars() {
       const latitude =
         Math.sqrt(-2 * Math.log(Math.max(0.00001, random()))) *
         Math.cos(random() * Math.PI * 2) *
-        0.055;
+        0.076;
       direction
         .copy(along)
         .multiplyScalar(Math.cos(longitude) * Math.cos(latitude))
@@ -41,17 +41,18 @@ function createStars() {
         .addScaledVector(GALACTIC_NORMAL, Math.sin(latitude));
     }
     positions.set(direction.multiplyScalar(35000).toArray(), i * 3);
-    const brightness = (i < fieldCount ? 0.55 : 0.34) + random() ** 7 * 2.5;
+    const brightness = (i < fieldCount ? 0.24 : 0.12) + random() ** 8 * 1.45;
     const warmth = random();
     colors.set(
       [
-        brightness * (0.78 + warmth * 0.22),
-        brightness * 0.91,
-        brightness * (1.07 - warmth * 0.23),
+        brightness * (0.65 + warmth * 0.53),
+        brightness * 0.88,
+        brightness * (1.34 - warmth * 0.74),
       ],
       i * 3,
     );
-    sizes[i] = (i < fieldCount ? 1.15 : 0.85) + random() ** 9 * 1.35;
+    // Keep a resolved footprint as points cross pixel centres on both presets.
+    sizes[i] = 2.8 + random() ** 9 * 1.8;
   }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.BufferAttribute(positions, 3));
@@ -74,7 +75,8 @@ function createStars() {
     fragmentShader: `
       varying vec3 vColor;
       void main() {
-        float alpha=1.-smoothstep(.13,.5,length(gl_PointCoord-.5));
+        vec2 offset=gl_PointCoord-.5;
+        float alpha=.68*exp(-17.*dot(offset,offset));
         gl_FragColor=vec4(vColor,alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -238,9 +240,29 @@ function createMoon(sunDirection) {
   return { moon, map };
 }
 
+// Pack adjacent depth slices into RG for a single bilinear lookup per octave.
+// Sample in direction space to keep the stellar clouds continuous at the poles.
+function createDustField() {
+  const random = randomGenerator(7163);
+  const data = new Uint8Array(256 * 256 * 2);
+  for (let y = 0; y < 256; y++)
+    for (let x = 0; x < 256; x++) {
+      const value = Math.floor(random() * 256);
+      data[2 * (y * 256 + x)] = value;
+      data[2 * (((y - 17) & 255) * 256 + ((x - 37) & 255)) + 1] = value;
+    }
+  const field = new T.DataTexture(data, 256, 256, T.RGFormat);
+  field.name = 'Asterion / molecular cloud density slices';
+  field.wrapS = field.wrapT = T.RepeatWrapping;
+  field.minFilter = field.magFilter = T.LinearFilter;
+  field.needsUpdate = true;
+  return field;
+}
+
 export function createOrbitalSky(sunDirection) {
   const stars = createStars();
   const { moon, map } = createMoon(sunDirection);
+  const dust = createDustField();
   const material = new T.ShaderMaterial({
     name: 'Asterion / stellar disc, dust lanes and distant sun',
     side: T.BackSide,
@@ -248,6 +270,7 @@ export function createOrbitalSky(sunDirection) {
     uniforms: {
       sunDirection: { value: sunDirection },
       galacticNormal: { value: GALACTIC_NORMAL },
+      dustField: { value: dust },
     },
     vertexShader: `
       varying vec3 rayDirection;
@@ -260,27 +283,48 @@ export function createOrbitalSky(sunDirection) {
     fragmentShader: `
       uniform vec3 sunDirection;
       uniform vec3 galacticNormal;
+      uniform sampler2D dustField;
       varying vec3 rayDirection;
-      float hash(vec3 p) { return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
-      float noise(vec3 p) {
-        vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f);
-        return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);
+      float density(vec3 p) {
+        vec3 cell=floor(p), f=fract(p);
+        f=f*f*(3.-2.*f);
+        vec2 uv=(cell.xy+vec2(37.,17.)*cell.z+f.xy+.5)/256.;
+        vec2 layers=texture2D(dustField,uv).rg;
+        return mix(layers.x,layers.y,f.z)-.5;
+      }
+      float cloud(vec3 p) {
+        return density(p)+.71*density(p.zxy*2.13)+.52*density(p.yzx*4.61)
+          +.37*density(p*9.36)+.24*density(p.zxy*19.4);
+      }
+      float falloff(float x) { return exp(-x*x); }
+      vec3 stellarLight(vec3 ray) {
+        float latitude=dot(ray,galacticNormal);
+        float bulge=pow(max(0.,dot(ray,vec3(.432,0.,.902))),5.);
+        float warp=cloud(ray*5.2+19.);
+        float band=latitude+.105*warp;
+        vec3 folded=ray+galacticNormal*(.05*warp+.022*density(ray*47.));
+        float stars=cloud(folded*23.7);
+        float knots=smoothstep(.18,.86,stars);
+        float halo=falloff(band/(.24+.12*bulge));
+        float core=falloff(band/(.083+.075*bulge));
+        // A patchy foreground cloud obscures clusters, with blue light
+        // extinguished first. The warm central bulge only fills one quadrant.
+        float dust=cloud(folded*17.+4.);
+        float lane=falloff((band+.028*stars+.022)/.077);
+        float column=smoothstep(-.29,.53,dust+.53*lane-.22)*halo;
+        vec3 transmission=exp(-column*vec3(1.84,2.3,2.83));
+        vec3 outer=vec3(.015,.023,.047)*halo*(.81+.53*warp);
+        vec3 inner=mix(vec3(.042,.046,.066),vec3(.115,.086,.063),bulge);
+        vec3 clusters=inner*core*max(.06,.88+stars*1.35+knots*.72);
+        return (outer+clusters)*transmission;
       }
       void main() {
         vec3 ray=normalize(rayDirection);
-        float latitude=dot(ray,galacticNormal);
-        float warp=noise(ray*8.+13.2)-.5;
-        float latitudeDust=latitude+warp*.045;
-        float mantle=exp(-pow(latitude/.14,2.));
-        float core=exp(-pow(latitude/.051,2.));
-        float clouds=.42+noise(ray*29.)*.38+noise(ray*79.)*.20;
-        float fissure=exp(-pow((latitudeDust+.006)/.018,2.));
-        float extinction=1.-fissure*(.72+noise(ray*44.)*.2);
-        vec3 galaxy=(vec3(.021,.026,.042)*mantle+vec3(.055,.051,.044)*core)*clouds*extinction;
+        vec3 galaxy=stellarLight(ray);
         float alignment=dot(ray,sunDirection);
         float solarDisc=smoothstep(.999975,.999982,alignment);
         float corona=pow(max(alignment,0.),1800.)*.09;
-        vec3 color=vec3(.0005,.0007,.0012)+galaxy+vec3(1.,.94,.84)*(solarDisc*14.+corona);
+        vec3 color=vec3(.002,.003,.006)+galaxy+vec3(1.,.94,.84)*(solarDisc*14.+corona);
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -290,6 +334,8 @@ export function createOrbitalSky(sunDirection) {
   const radiance = new T.Mesh(new T.SphereGeometry(37000, 32, 16), material);
   radiance.name = 'Broad galactic disc with structured interstellar dust';
   radiance.frustumCulled = false;
-  radiance.renderOrder = -1000;
-  return { radiance, stars, moon, ownedTextures: [map] };
+  // Draw at far depth after opaque ships, road and planet. Early depth
+  // rejection skips cloud sampling there. Transparent stars still draw last.
+  radiance.renderOrder = 1000;
+  return { radiance, stars, moon, ownedTextures: [map, dust] };
 }

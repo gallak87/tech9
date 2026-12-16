@@ -1,4 +1,7 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
+import {
+  appendShaderPatch,
+  replaceShader,
+} from '../../../renderer/shader-patch.js';
 import * as THREE from 'three';
 
 export function roadNeonSections(lattice) {
@@ -37,6 +40,7 @@ export function applyRoadNeon(geometry, sections, uvScale = 16) {
 export function fullRoadNeonMaterial(base) {
   const material = base.clone();
   const deck = base.userData.orbitalDeck === true;
+  const lens = base.emissive.getHex() !== 0;
   material.name = `${base.name || 'Orbital alloy'} / full-color magnetic coating`;
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = replaceShader(
@@ -54,7 +58,7 @@ export function fullRoadNeonMaterial(base) {
         #ifdef USE_MAP
           cassetteFinish = clamp(sampledDiffuseColor.r * ${deck ? '4.8' : '3.3'}, ${deck ? '0.03' : '0.18'}, 1.0);
         #endif
-        diffuseColor.rgb = mix(diffuseColor.rgb, vRoadNeon.rgb * cassetteFinish, vRoadNeon.a);`,
+        diffuseColor.rgb = mix(diffuseColor.rgb, vRoadNeon.rgb * cassetteFinish, vRoadNeon.a * ${deck ? '.78' : lens ? '1.0' : '.34'});`,
         ),
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
@@ -64,12 +68,34 @@ export function fullRoadNeonMaterial(base) {
       `#include <emissivemap_fragment>
         // Broad saturated light-emitting coating, kept below the white bloom
         // threshold. Directional PBR shading still describes its real framing.
-        totalEmissiveRadiance = mix(totalEmissiveRadiance, vRoadNeon.rgb * ${deck ? '0.48' : '1.65'} * cassetteFinish, vRoadNeon.a);`,
+        totalEmissiveRadiance = mix(totalEmissiveRadiance, vRoadNeon.rgb * ${deck ? '0.28' : lens ? '2.55' : '0.018'} * cassetteFinish, vRoadNeon.a);`,
     );
   };
   material.customProgramCacheKey = () =>
-    `orbital-induction-cassette-neon-v3-${deck ? 'pbr-deck' : 'structure'}`;
+    `orbital-induction-cassette-neon-v4-${deck ? 'pbr-deck' : lens ? 'lens' : 'structure'}`;
   return material;
+}
+
+export function bindContainmentLens(material) {
+  appendShaderPatch(material, '-containment-lens', (shader) => {
+    shader.vertexShader = replaceShader(
+      `varying float lensCoord;\n${shader.vertexShader}`,
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n lensCoord = uv.x;',
+    );
+    shader.fragmentShader = replaceShader(
+      `varying float lensCoord;\n${shader.fragmentShader}`,
+      '#include <lights_physical_fragment>',
+      `// Integrate the luminous strip over a pixel and retain its mean at distance.
+      float footprint = max(.001, fwidth(lensCoord));
+      float leftEdge = max(.31, lensCoord - footprint * .5);
+      float rightEdge = min(.69, lensCoord + footprint * .5);
+      float strip = mix(clamp((rightEdge-leftEdge)/footprint,0.,1.),.38,smoothstep(.5,1.,footprint));
+      diffuseColor.rgb = mix(vec3(.018,.031,.05),diffuseColor.rgb,strip);
+      totalEmissiveRadiance *= strip;
+      #include <lights_physical_fragment>`,
+    );
+  });
 }
 
 function canvasTexture(width, height, paint) {

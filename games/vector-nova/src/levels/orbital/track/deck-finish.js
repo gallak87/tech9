@@ -23,7 +23,7 @@ export function createDeckFinish(renderer) {
     material.aoMap = material.roughnessMap = material.metalnessMap = maps[2];
     material.color.set(0xffffff);
     // Broaden the grazing highlight without flattening the seam/face variation.
-    material.roughness = 0.86;
+    material.roughness = 1;
     material.metalness = 1;
     material.needsUpdate = true;
   }
@@ -105,7 +105,7 @@ export function createDeckFinish(renderer) {
           ),
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
-            roughnessFactor = clamp(roughnessFactor + .12 * (cassetteBatch - .5), .15, 1.0);`,
+            roughnessFactor = clamp(roughnessFactor + .08 * (cassetteBatch - .5), .34, 1.0);`,
         );
       });
       materials.add(material);

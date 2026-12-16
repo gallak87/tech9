@@ -1,39 +1,5 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
+import { bindOrbitalHull } from '@worldkit/environment/industrial';
 import * as THREE from 'three';
-
-function surfaceFinish(material, kind) {
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader = replaceShader(
-      `varying vec3 orbitalSurface;\n${shader.vertexShader}`,
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\n orbitalSurface = position;',
-    );
-    shader.fragmentShader = `varying vec3 orbitalSurface;
-      float orbitHash(vec3 p) { p=fract(p*.1031); p+=dot(p,p.yzx+31.32); return fract((p.x+p.y)*p.z); }
-      float orbitNoise(vec3 p) {
-        vec3 a=floor(p), f=fract(p); f=f*f*(3.-2.*f);
-        return mix(mix(mix(orbitHash(a),orbitHash(a+vec3(1,0,0)),f.x),mix(orbitHash(a+vec3(0,1,0)),orbitHash(a+vec3(1,1,0)),f.x),f.y),
-          mix(mix(orbitHash(a+vec3(0,0,1)),orbitHash(a+vec3(1,0,1)),f.x),mix(orbitHash(a+vec3(0,1,1)),orbitHash(a+vec3(1,1,1)),f.x),f.y),f.z);
-      }\n${shader.fragmentShader}`;
-    const response = {
-      ceramic: `float firing=orbitNoise(orbitalSurface*.36); diffuseColor.rgb*=.965+firing*.035;
-        roughnessFactor=clamp(roughnessFactor+(firing-.5)*.10,.22,.42);`,
-      alloy: `float brushing=orbitNoise(orbitalSurface*vec3(6.,.8,28.));
-        float patina=orbitNoise(orbitalSurface*.7); diffuseColor.rgb*=mix(vec3(.91,.94,.97),vec3(1.),patina);
-        roughnessFactor=clamp(roughnessFactor+(brushing-.5)*.11+(patina-.5)*.08,.29,.58);`,
-      composite: `float mould=orbitNoise(orbitalSurface*vec3(.7,1.3,.5));
-        diffuseColor.rgb*=.91+mould*.12; roughnessFactor=clamp(roughnessFactor+(mould-.5)*.11,.52,.8);`,
-    }[kind];
-    shader.fragmentShader = replaceShader(
-      shader.fragmentShader,
-      '#include <roughnessmap_fragment>',
-      `#include <roughnessmap_fragment>\n${response}`,
-    );
-  };
-  material.customProgramCacheKey = () =>
-    `asterion-manufactured-finish-3-${kind}`;
-  return material;
-}
 
 export function createOrbitalMaterials() {
   const width = 256;
@@ -58,8 +24,8 @@ export function createOrbitalMaterials() {
   }
   const standard = (color, roughness, metalness, extra = {}) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
-  const alloy = (color, roughness, metalness, kind = 'alloy', extra = {}) =>
-    surfaceFinish(
+  const alloy = (color, roughness, metalness, extra = {}) =>
+    bindOrbitalHull(
       new THREE.MeshPhysicalMaterial({
         color,
         roughness,
@@ -69,16 +35,15 @@ export function createOrbitalMaterials() {
         normalScale: new THREE.Vector2(0.12, 0.12),
         ...extra,
       }),
-      kind,
     );
   return {
-    ceramic: alloy('#d4d6ce', 0.32, 0.055, 'ceramic', {
+    ceramic: alloy('#d4d6ce', 0.32, 0.055, {
       clearcoat: 0.55,
       clearcoatRoughness: 0.28,
       envMapIntensity: 0.62,
     }),
-    ivory: alloy('#a3acae', 0.47, 0.57, 'alloy', { envMapIntensity: 0.58 }),
-    titanium: alloy('#a0adb3', 0.49, 0.8, 'alloy', { envMapIntensity: 0.7 }),
+    ivory: alloy('#a3acae', 0.47, 0.57, { envMapIntensity: 0.58 }),
+    titanium: alloy('#a0adb3', 0.49, 0.8, { envMapIntensity: 0.7 }),
     structure: standard('#7d8d95', 0.72, 0.48, {
       roughnessMap,
       normalMap,
@@ -95,7 +60,7 @@ export function createOrbitalMaterials() {
       clearcoat: 0.14,
       clearcoatRoughness: 0.48,
       normalMap,
-      normalScale: new THREE.Vector2(0.025, 0.025),
+      normalScale: new THREE.Vector2(0.065, 0.065),
       envMapIntensity: 0.45,
     }),
     edgeAlloy: new THREE.MeshPhysicalMaterial({
@@ -103,31 +68,35 @@ export function createOrbitalMaterials() {
       roughness: 0.38,
       metalness: 0.75,
       normalMap,
-      normalScale: new THREE.Vector2(0.025, 0.025),
+      normalScale: new THREE.Vector2(0.065, 0.065),
       envMapIntensity: 0.58,
     }),
-    dark: alloy('#29343d', 0.69, 0.22, 'composite', { envMapIntensity: 0.45 }),
+    dark: alloy('#29343d', 0.69, 0.22, { envMapIntensity: 0.45 }),
     black: standard('#10171f', 0.83, 0.08, { envMapIntensity: 0.3 }),
     glass: new THREE.MeshPhysicalMaterial({
-      color: '#405c6b',
+      color: '#31485c',
+      emissive: '#427b98',
+      emissiveIntensity: 0.3,
       roughness: 0.13,
       metalness: 0.35,
       clearcoat: 1,
       clearcoatRoughness: 0.065,
       envMapIntensity: 0.85,
       transparent: true,
-      opacity: 0.78,
+      opacity: 0.59,
       depthWrite: false,
     }),
     interior: standard('#b9c3b9', 0.82, 0.02, {
       emissive: '#c0bd9a',
-      emissiveIntensity: 0.12,
+      emissiveIntensity: 1.15,
       envMapIntensity: 0.3,
     }),
-    solar: standard('#172c49', 0.35, 0.64),
+    solar: bindOrbitalHull(standard('#365995', 0.29, 0.58), {
+      photovoltaic: true,
+    }),
     amber: standard('#e5b45e', 0.32, 0.35, {
-      emissive: '#efa54a',
-      emissiveIntensity: 0.65,
+      emissive: '#ff9b3b',
+      emissiveIntensity: 1.75,
     }),
     vermilion: standard('#995541', 0.48, 0.42),
   };

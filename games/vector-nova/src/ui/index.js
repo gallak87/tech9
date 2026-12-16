@@ -788,6 +788,7 @@ export function createUI(
         freestylePractice = null,
         gamepad = false,
         competition = null,
+        resultsPending = false,
         mapPosition = null,
         mapForward = null,
         trial = null,
@@ -819,7 +820,7 @@ export function createUI(
                 ? 'Restart race'
                 : 'Restart practice';
       updateRoster();
-      showSprintFinish(oldMode === 'racing' && !!r.complete);
+      showSprintFinish(oldMode === 'racing' && !!r.complete && !resultsPending);
       const player = competition?.standings.find(
         (entry) => entry.id === 'player',
       );

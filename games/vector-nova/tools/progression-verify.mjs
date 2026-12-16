@@ -1206,6 +1206,24 @@ try {
       );
     },
   );
+  await check(
+    'Shatterline leaves sprint actions hidden until Continue driving',
+    async (page) => {
+      await open(page, 'dev=1&level=shatterline&finish=1');
+      await action(page, 'quick-race');
+      await launch(page);
+      await page.locator('#race-finish').waitFor();
+      assert.equal(
+        await page.locator('#sprint-finish-actions').isVisible(),
+        false,
+      );
+      await page.locator('.result-panel [data-action="change"]').waitFor();
+      await action(page, 'continue');
+      await page.locator('#sprint-home:focus').waitFor();
+      await key(page, 'Enter');
+      assert.equal((await state(page)).screen, 'home');
+    },
+  );
   await check('quick win and retry rewards stay idempotent', async (page) => {
     await open(page, 'dev=1&finish=1');
     await launch(page);
@@ -1421,6 +1439,10 @@ try {
         (await state(page)).screen,
         'race',
         'the sprint award is visible before results',
+      );
+      assert.equal(
+        await page.locator('#sprint-finish-actions').isVisible(),
+        false,
       );
       await page.waitForFunction(
         () => window.__VN_FRONTEND.getState().screen === 'results',

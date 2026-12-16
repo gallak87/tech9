@@ -2243,9 +2243,24 @@ export async function createGame({
         playerRace: race,
         playerPose: runtime.pose(1),
       });
+      // The HUD updates before the finish banner, including on the crossing
+      // frame. Keep its standalone sprint buttons from stealing focus.
+      const usesEventResults = Boolean(
+        freestyle || eliminator || interceptor || timeTrial,
+      );
+      const eventResultsPending =
+        usesEventResults && finishAt !== null && !resultsDismissed;
+      const raceResultsPending =
+        onResults &&
+        !usesEventResults &&
+        !playtest &&
+        !resultsDismissed &&
+        (competition || track.closed === false) &&
+        standings?.playerFinished;
       ui.update(state, race, motionFeedback, {
         practice: definition.practiceSectionsUntimed && scenario !== 'staging',
         competition: standings,
+        resultsPending: raceResultsPending || eventResultsPending,
         mapPosition: ship.group.position,
         mapForward: mapForward
           .copy(forwardAxis)
@@ -2256,25 +2271,9 @@ export async function createGame({
         cup: cupRace,
         freestylePractice,
       });
-      if (
-        mode === 'racing' &&
-        finishAt !== null &&
-        !resultsDismissed &&
-        (freestyle || eliminator || interceptor || timeTrial) &&
-        !rewardToasts.pending
-      )
+      if (mode === 'racing' && eventResultsPending && !rewardToasts.pending)
         showResults();
-      if (
-        onResults &&
-        !freestyle &&
-        !eliminator &&
-        !interceptor &&
-        !timeTrial &&
-        !playtest &&
-        !resultsDismissed &&
-        (competition || track.closed === false) &&
-        standings?.playerFinished
-      ) {
+      if (raceResultsPending) {
         // The field already returns an isolated result snapshot. Carry the ship
         // into award settlement so the front end can reuse it at results reveal.
         const liveResults = { ...standings.results, shipId: state.shipId };

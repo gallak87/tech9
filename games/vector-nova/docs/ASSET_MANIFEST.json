@@ -597,6 +597,15 @@
       "runtimeAssets": ["public/assets/levels/colossus/colossus-sky-v1.png"]
     },
     {
+      "id": "environment-driving-concepts-2026-12-15",
+      "source": "assets/levels/environment-driving-concepts/2026-12-15/",
+      "creator": "Built-in imagegen tool, prompted by VECTOR//NOVA project",
+      "provenance": "Approved chase-camera concepts for Tornado Alley, Costa Aurea and Jackpot Boulevard. The reference set includes the original prompts, image dimensions and SHA-256 hashes.",
+      "rights": "Generated for this project with built-in imagegen. No third-party reference artwork supplied.",
+      "runtimeDependencies": [],
+      "provenanceRecord": "assets/levels/environment-driving-concepts/2026-12-15/provenance.json"
+    },
+    {
       "id": "environment-driving-concepts-2026-10-21",
       "source": "assets/levels/environment-driving-concepts/2026-10-21/",
       "creator": "Built-in imagegen tool, prompted by VECTOR//NOVA project",

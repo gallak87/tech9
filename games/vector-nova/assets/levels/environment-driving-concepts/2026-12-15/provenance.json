@@ -1,0 +1,38 @@
+{
+  "date": "2026-12-15",
+  "generationMode": "Built-in image_gen tool",
+  "purpose": "VECTOR//NOVA driving-view concepts for Tornado Alley, Costa Aurea and Jackpot Boulevard.",
+  "referenceImages": [],
+  "images": [
+    {
+      "id": "tornado-alley",
+      "title": "Tornado Alley",
+      "generationSource": "/Users/g/.codex/generated_images/01a27dad-55ec-7e93-85e1-49201db84e43/exec-27c85cfd-37d7-41a0-a2b1-73dae8ddb359.png",
+      "image": "tornado-alley-v1.png",
+      "prompt": "tornado-alley-v1-prompt.txt",
+      "width": 1672,
+      "height": 941,
+      "sha256": "bf4652ac6669deac41e24e32182f18514f85a0749c4807fce5aa98699e32b55d"
+    },
+    {
+      "id": "costa-aurea",
+      "title": "Costa Aurea",
+      "generationSource": "/Users/g/.codex/generated_images/01a27dad-55ec-7e93-85e1-49201db84e43/exec-3fc79088-0f66-415e-91aa-eecb4be3c2e0.png",
+      "image": "costa-aurea-v1.png",
+      "prompt": "costa-aurea-v1-prompt.txt",
+      "width": 1672,
+      "height": 941,
+      "sha256": "bcc3531d382c6149f9c108492841dcffb3d257c171be418ee02e58a2dfbe798c"
+    },
+    {
+      "id": "jackpot-boulevard",
+      "title": "Jackpot Boulevard",
+      "generationSource": "/Users/g/.codex/generated_images/01a27dad-55ec-7e93-85e1-49201db84e43/exec-ce49dad2-000f-4418-98ce-a355c3de6724.png",
+      "image": "jackpot-boulevard-v1.png",
+      "prompt": "jackpot-boulevard-v1-prompt.txt",
+      "width": 1672,
+      "height": 941,
+      "sha256": "08d4495ff66e61015d64c14b15f0d3c6ecaaa0fd628af237ff84c6febe12d7a7"
+    }
+  ]
+}

@@ -60,25 +60,32 @@
       "id": "landing-freestyle-sfx",
       "source": "assets/audio/sfx/",
       "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",
-      "provenance": "Project-generated magnetic touchdown, Freestyle bank rewards, confirmed Miss and trick click, created with Stable Audio 3 Small-SFX MLX. Current WAV masters and per-cue prompt settings are retained; Good and trick use processed excerpts. Gameplay and developer previews share these samples.",
+      "provenance": "Magnetic touchdown, confirmed Freestyle Miss and rotation-point tally click generated with Stable Audio 3 Small-SFX MLX. The click uses a processed excerpt. The same three recordings play in races and developer previews.",
       "rights": "AI-generated output. Runtime code is MIT; model weights use the Stability AI Community License and the T5Gemma encoder carries Gemma terms. See docs/audio/sfx.md.",
       "runtimeDependencies": [],
       "generationConfigs": [
         "assets/audio/sfx/landing-catch.json",
-        "assets/audio/sfx/freestyle-bank-good.json",
-        "assets/audio/sfx/freestyle-bank-great.json",
-        "assets/audio/sfx/freestyle-bank-perfect.json",
         "assets/audio/sfx/freestyle-bank-miss.json",
         "assets/audio/sfx/freestyle-trick.json"
       ],
       "sourceAssets": ["tools/sfx.py", "tools/sfx-models.json"],
       "runtimeAssets": [
         "assets/audio/sfx/landing-catch.wav",
-        "assets/audio/sfx/freestyle-bank-good.wav",
-        "assets/audio/sfx/freestyle-bank-great.wav",
-        "assets/audio/sfx/freestyle-bank-perfect.wav",
         "assets/audio/sfx/freestyle-bank-miss.wav",
         "assets/audio/sfx/freestyle-trick.wav"
+      ]
+    },
+    {
+      "id": "freestyle-bank-chimes",
+      "source": "tools/render-freestyle-chimes.mjs",
+      "creator": "VECTOR//NOVA project contributors",
+      "provenance": "Original Freestyle glass chimes with a soft mallet attack and stereo overtones. Good, Great and Perfect use one, two and three strikes spaced 140 ms apart. One stereo 44.1 kHz 16-bit PCM master per grade serves races, Sounds and Ship inspector.",
+      "rights": "Project-authored synthesis and audio.",
+      "runtimeDependencies": [],
+      "runtimeAssets": [
+        "assets/audio/sfx/freestyle-bank-good.wav",
+        "assets/audio/sfx/freestyle-bank-great.wav",
+        "assets/audio/sfx/freestyle-bank-perfect.wav"
       ]
     },
     {

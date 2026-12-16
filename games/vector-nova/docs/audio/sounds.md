@@ -46,9 +46,9 @@ The [circuit catalog](../../src/audio/circuit-sounds.js) lists all the layer and
 | Jump Drive · activate              | Equipped launch activates                                                   | Generated compressed thruster kick and short air release     |
 | Jump Drive · landing catch         | Equipped jump reaches supported road                                        | Generated quiet suspension compression and rebound           |
 | Road · magnetic touchdown          | Authored jump reaches confirmed support, including Freestyle                | Mechanical thump and ionic magnetic lock                     |
-| Freestyle · Good bank              | Supported Good landing completes grading                                    | Short rounded electronic confirmation                        |
-| Freestyle · Great bank             | Clean landing completes grading                                             | Two mid electronic tones in quick succession                 |
-| Freestyle · Perfect bank           | Perfect landing completes grading                                           | Two electronic tones with a higher second note               |
+| Freestyle · Good bank              | Supported Good landing completes grading                                    | Single B♭4 glass chime with a soft mallet attack             |
+| Freestyle · Great bank             | Clean landing completes grading                                             | B♭4 then F5, 140 ms apart                                    |
+| Freestyle · Perfect bank           | Perfect landing completes grading                                           | B♭4, F5 and B♭5 with a ringing octave finish                 |
 | Freestyle · Miss                   | A failed catch is confirmed by the final bank verdict                       | Deep hollow drum resonance                                   |
 | Freestyle · points tally           | Each 25 continuous rotation points, capped at 32 ticks per second           | Clean mechanical click at fixed pitch                        |
 | Reserve Injector · activate        | Reserve injection succeeds                                                  | Generated valve click and short pressure intake              |

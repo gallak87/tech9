@@ -1,6 +1,6 @@
 # Sound effects
 
-Keep one current prompt/settings JSON and WAV per effect, replacing revisions in place. See the [sound inventory](sounds.md) for gameplay cues.
+For model-generated effects, keep the current prompt/settings JSON and WAV together. For synthesized masters, keep the rendering code and current WAVs. See the [sound inventory](sounds.md) for gameplay cues.
 
 ## Local setup
 
@@ -72,7 +72,11 @@ Runtime code is MIT. The model weights use the [Stability AI Community License](
 
 ## Landing and Freestyle
 
-Gameplay, Sounds and Ship inspector → Powerups, equipment & contact → Landing & Freestyle share `landing-catch.wav`, the four `freestyle-bank-*.wav` recordings and `freestyle-trick.wav`. Touchdown plays on confirmed support; Good/Great/Perfect follows the 0.3 s grading window. Miss plays only on a confirmed failed bank. The click tallies each 25 continuous rotation points, capped at 32 ticks per second; completed rotations have no separate cue. Jump Drive retains its dedicated landing sample.
+Gameplay, Sounds and **Ship inspector → Powerups, equipment & contact → Landing & Freestyle** share the same WAV files. Confirmed support plays the magnetic touchdown. After the 0.3 s grading window, Good plays B♭4, Great adds F5 and Perfect finishes on B♭5. The strikes are 140 ms apart, so all three notes of Perfect land within 280 ms. Each grade uses one voice, so the final chord can ring out over a completed practice jump.
+
+Run `node tools/render-freestyle-chimes.mjs` to rebuild all three successful bank rewards. The [renderer](../../tools/render-freestyle-chimes.mjs) synthesizes each strike from a soft mallet tap, a rounded glass tone and a pair of stereo overtones. Each higher grade starts with the same notes as the one before it. Listen to the isolated grades in **Sounds → Freestyle** or use the landing demonstrations to hear them after touchdown.
+
+The magnetic catch, confirmed Miss and points tally keep their Small-SFX recordings. The tally plays once per 25 continuous rotation points, capped at 32 ticks per second. Completed rotations have no separate cue. Jump Drive retains its dedicated landing sample.
 
 ## Circuit recordings
 

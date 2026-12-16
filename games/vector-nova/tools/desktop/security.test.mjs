@@ -60,8 +60,8 @@ test('demo contains two worlds and one player ship; shared materials do not ship
   assert.throws(() => editionPolicy('unlocked'));
 });
 test('full packages every original and bonus course without exposing bonus content in the demo', () => {
-  assert.equal(editionPolicy('full').levels.length, 28);
-  for (const id of ['ravel', 'nomad', 'oriel', 'jackpot']) {
+  assert.equal(editionPolicy('full').levels.length, 29);
+  for (const id of ['ravel', 'nomad', 'oriel', 'jackpot', 'costa']) {
     assert.equal(editionPolicy('full').levels.includes(id), true);
     assert.equal(includePublic(`assets/menu/${id}.webp`, 'full'), true);
     assert.equal(includePublic(`assets/levels/${id}/world.glb`, 'full'), true);
@@ -268,7 +268,7 @@ test('custom protocol confines requests to the renderer root', () => {
 });
 
 test('cup art ships only approved runtime exports for each edition', () => {
-  for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
+  for (const cup of ['founders', 'frontier', 'horizon', 'high-stakes', 'apex'])
     for (const kind of ['trophy', 'background']) {
       const path = `assets/menu/cups/${cup}-${kind}.webp`;
       assert.equal(includePublic(path, 'full'), true);

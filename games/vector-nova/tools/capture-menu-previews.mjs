@@ -111,6 +111,15 @@ try {
           };
           game.loadScenario('__calvingPreview');
         }
+        if (id === 'costa') {
+          // Let the yacht clear the raised leaf before framing the harbour.
+          track.scenarios.__harbour = {
+            distance: track.jumps[0].takeoff - 130,
+            time: 11.4,
+            speed: 0,
+          };
+          game.loadScenario('__harbour');
+        }
         if (id === 'nightweir') game.loadScenario('spillway-leap-approach');
         if (game.getSnapshot().mode !== 'fly') game.fly();
         const start = track.sample(0);
@@ -308,6 +317,11 @@ try {
           camera.up.copy(frame.up);
           camera.fov = 64;
         }
+        if (id === 'costa') {
+          camera.position.set(-163, 89, 815);
+          target.set(-134, 48, 998);
+          camera.fov = 72;
+        }
         if (id === 'jackpot') {
           // See the spindle, pockets and star sign before the first bank.
           camera.position.set(-2, 37, 161);
@@ -395,6 +409,7 @@ try {
             'worldspire',
             'shatterline',
             'vesper-forest',
+            'costa',
             'interceptor',
             'helion',
             'interceptor-helion',

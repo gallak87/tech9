@@ -6,8 +6,8 @@ An anti-gravity racer built with Three.js and Vite, playable in the browser or a
 
 This review branch includes:
 
-- Seventeen ordinary racing courses: fourteen available initially and three career-completion bonus courses, plus nine mode courses—three each for Freestyle, Eliminator and Interceptor. Four player ships and nine physical AI rivals remain.
-- Quick Race, four initial championships and the unlockable Encore Cup, Time Trial and Practice. Time Trials use stock ships, manual boost and local standing/flying records with personal ghosts.
+- Twenty racing courses, with seventeen available initially and three unlocked through career completion. Freestyle, Eliminator and Interceptor each add three mode courses. Four player ships and nine physical AI rivals remain.
+- Quick Race, five initial championships and the unlockable Encore Cup, Time Trial and Practice. Time Trials use stock ships, manual boost and local standing/flying records with personal ghosts.
 - One 37-unlock career collection: 28 existing reward items—permanent enhancements, ship unlocks, six equipped abilities and Quad Core—plus nine derived course unlocks. Road devices add automatic boost, shields and combat during races and practice.
 - A manual Start screen, three named career slots, dedicated Race/Garage pages, save export/import, shared Settings and a persistent Tunes player.
 - [Track Workshop](docs/TRACK_EDITOR.md): click and drag roads in 3D, generate Circuit or Downhill courses through 20 km with starter jumps, choose seeded Nightweir world presets, add connected rotation/straight sections, fill pickups and test drive. Track files save separately from careers. Planned biome/prop/hazard expansion is in the [editor roadmap](track-editor-roadmap.md).

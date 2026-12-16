@@ -139,7 +139,7 @@ test('Orbital menu records use the production identity rather than its shape stu
 test('the full desktop catalogue and every championship resolve to the active worlds', async () => {
   const policy = editionPolicy('full');
   const routes = await menuCatalog({ levelIds: policy.levels, warn() {} });
-  assert.equal(routes.length, 28);
+  assert.equal(routes.length, 29);
   assert.deepEqual(
     new Set(policy.levels),
     new Set(routes.map((route) => route.id)),
@@ -147,17 +147,18 @@ test('the full desktop catalogue and every championship resolve to the active wo
   const casino = routes.find((route) => route.id === 'jackpot');
   assert.equal(casino.name, 'Jackpot Boulevard');
   assert.equal(casino.closed, true);
-  assert.equal(
-    ALL_CUPS.some((cup) => cup.tracks.includes(casino.id)),
-    false,
-  );
   assert.equal(casino.preview, 'assets/menu/jackpot.webp');
   const prairie = routes.find((route) => route.id === 'tornado');
   assert.equal(prairie.preview, 'assets/menu/tornado.webp');
-  assert.equal(
-    ALL_CUPS.some((cup) => cup.tracks.includes(prairie.id)),
-    false,
-  );
+  const coast = routes.find((route) => route.id === 'costa');
+  assert.equal(coast.name, 'Costa Aurea');
+  assert.equal(coast.closed, true);
+  assert.equal(coast.preview, 'assets/menu/costa.webp');
+  assert.deepEqual(ALL_CUPS.find((cup) => cup.id === 'high-stakes').tracks, [
+    coast.id,
+    casino.id,
+    prairie.id,
+  ]);
   const forest = routes.find((route) => route.id === 'vesper-forest');
   assert.equal(forest.name, 'Vesper Forest');
   assert.equal(forest.preview, 'assets/menu/vesper-forest.webp');
@@ -171,10 +172,10 @@ test('the full desktop catalogue and every championship resolve to the active wo
   const fullCups = ALL_CUPS.filter((cup) => cup.id !== 'demo');
   assert.deepEqual(
     fullCups.map((cup) => cup.id),
-    ['founders', 'frontier', 'horizon', 'apex', 'encore'],
+    ['founders', 'frontier', 'horizon', 'high-stakes', 'apex', 'encore'],
   );
   assert.deepEqual(
-    new Set([...ALL_CUPS.flatMap((cup) => cup.tracks), 'tornado', 'jackpot']),
+    new Set(ALL_CUPS.flatMap((cup) => cup.tracks)),
     new Set(policy.levels.filter((id) => !COURSE_IDS.includes(id))),
   );
 });
@@ -210,8 +211,8 @@ test('shipped bonus courses and Encore remain gated by career completion or deve
   assert.equal(ALL_REWARDS.length, 28);
   const claims = ALL_REWARDS.map((reward) => reward.id);
   for (const [profile, developer, courseCount, cupCount] of [
-    [{ claims: claims.slice(0, -1) }, false, 16, 4],
-    [{ claims }, false, 16, 4],
+    [{ claims: claims.slice(0, -1) }, false, 17, 5],
+    [{ claims }, false, 17, 5],
     [
       {
         claims,
@@ -219,10 +220,10 @@ test('shipped bonus courses and Encore remain gated by career completion or deve
         finishedCourses: COURSE_IDS,
       },
       false,
-      28,
-      5,
+      29,
+      6,
     ],
-    [{ claims: [] }, true, 28, 5],
+    [{ claims: [] }, true, 29, 6],
   ]) {
     const access = {
       complete: isCareerComplete(profile),
@@ -237,11 +238,11 @@ test('shipped bonus courses and Encore remain gated by career completion or deve
     for (const id of BONUS_LEVEL_IDS)
       assert.equal(
         available.some((route) => route.id === id),
-        cupCount === 5,
+        cupCount === 6,
       );
     assert.equal(
       cups.some((cup) => cup.id === 'encore'),
-      cupCount === 5,
+      cupCount === 6,
     );
   }
 });

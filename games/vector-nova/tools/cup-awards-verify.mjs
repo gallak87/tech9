@@ -157,6 +157,13 @@ try {
   await pad(13);
   assert.equal(
     await page.evaluate(() => document.activeElement.dataset.cup),
+    'high-stakes',
+  );
+  await fits();
+  await capture('high-stakes-menu');
+  await pad(13);
+  assert.equal(
+    await page.evaluate(() => document.activeElement.dataset.cup),
     'apex',
   );
   await fits();

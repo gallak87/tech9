@@ -1,3 +1,4 @@
+import { createCostaAudio } from '../levels/costa/audio.js';
 import { createJackpotAudio } from '../levels/jackpot/audio.js';
 import { createTornadoAudio } from '../levels/tornado/audio.js';
 import { createFlightAudio } from './flight.js';
@@ -34,6 +35,12 @@ function group(prefix, group, createOwner, samples, cues) {
 }
 
 export const circuitSounds = [
+  ...group('costa', 'Costa Aurea', createCostaAudio, {}, [
+    ['hydraulics', 'Drawbridge · hydraulic lift', 1.9],
+    ['bell', 'Drawbridge · amber warning bell', 1.6],
+    ['horn', 'Regina · ocean liner horn', 2.2],
+    ['gallery', 'Bypass · gallery rush', 1.9],
+  ]),
   ...group('jackpot', 'Jackpot Boulevard', createJackpotAudio, jackpotSamples, [
     ['bumper', 'Bumper · full hit', 0.8],
     ['impact', 'Bumper · rubber and brass', 0.32],

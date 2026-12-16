@@ -661,14 +661,14 @@ try {
       { game: true },
     );
     await check(
-      'fresh career hides three bonus tracks and fifth cup, including copied art URLs',
+      'fresh career hides three bonus tracks and sixth cup, including copied art URLs',
       fresh,
       async (page) => {
         await page.goto(url());
         await ready(page);
         await checkTrackCards(page, false);
         await page.getByRole('button', { name: /^Championships/ }).click();
-        assert.equal(await page.locator('[data-cup]').count(), 4);
+        assert.equal(await page.locator('[data-cup]').count(), 5);
         assert.equal(await page.locator('.cup-bonus-badge').count(), 0);
         await page.goto(url('level=oriel&artPass=1'));
         await page.waitForFunction(
@@ -924,7 +924,7 @@ try {
       },
     );
     await check(
-      'all four cups won still advertises the two Time Trial unlocks',
+      'four Quad Core cups won still advertises the two Time Trial unlocks',
       trialsRemaining,
       async (page) => {
         await page.goto(url());
@@ -951,7 +951,7 @@ try {
       },
     );
     await check(
-      'complete career exposes the spanning fifth cup and dimmed, uniquely badged trophy',
+      'complete career exposes the spanning sixth cup and dimmed, uniquely badged trophy',
       complete,
       async (page) => {
         await page.goto(url());
@@ -959,7 +959,7 @@ try {
         await checkTrackCards(page, true);
         await page.getByRole('button', { name: /^Championships/ }).click();
         const encore = page.locator('[data-cup="encore"]');
-        assert.equal(await page.locator('[data-cup]').count(), 5);
+        assert.equal(await page.locator('[data-cup]').count(), 6);
         assert.equal(await page.locator('.cup-bonus-badge').count(), 1);
         assert.equal(
           await encore.evaluate((el) => getComputedStyle(el).gridColumn),
@@ -996,12 +996,23 @@ try {
           'encore',
           'keyboard reaches the spanning card',
         );
+        await page.keyboard.press('ArrowLeft');
+        assert.equal(
+          await page.evaluate(() => document.activeElement.dataset.action),
+          'circuits',
+          'the left edge of Encore returns to the cup selection control',
+        );
+        await padButton(page, 15);
+        assert.equal(
+          await page.evaluate(() => document.activeElement.dataset.cup),
+          'encore',
+          'controller restores the selected spanning card',
+        );
         await padButton(page, 12);
-        assert.ok(
-          ['horizon', 'apex'].includes(
-            await page.evaluate(() => document.activeElement.dataset.cup),
-          ),
-          'controller returns to preceding row',
+        assert.equal(
+          await page.evaluate(() => document.activeElement.dataset.cup),
+          'apex',
+          'controller returns to the preceding row',
         );
         await encore.click();
         for (const selector of [

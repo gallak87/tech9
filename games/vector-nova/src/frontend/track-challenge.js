@@ -29,6 +29,7 @@ const challenges = {
   nomad: 'Hard',
   tornado: 'Hard',
   jackpot: 'Hard',
+  costa: 'Medium',
   oriel: 'Medium',
 };
 

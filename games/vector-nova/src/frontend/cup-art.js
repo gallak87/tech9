@@ -18,6 +18,7 @@ const accents = {
   founders: '#85be99',
   frontier: '#e0d08b',
   horizon: '#de9191',
+  'high-stakes': '#56dedc',
   apex: '#b38ae8',
 };
 export function cupArt(id) {

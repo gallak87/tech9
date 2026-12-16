@@ -1,7 +1,7 @@
 import { createFlightAudio } from './flight.js';
 import { createSampleBank } from './sample-bank.js';
 
-// Both courses mix their own world with the shared flight layer.
+// Each circuit mixes its own world with the shared flight layer.
 export function createCircuitAudio(
   context,
   bus,

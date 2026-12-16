@@ -1,4 +1,5 @@
-import { IS_DEMO, fullCupWins } from './edition.js';
+import { IS_DEMO } from './edition.js';
+import { availableCups } from '../race/cup.js';
 import { assetURL } from '../assets/url.js';
 import { SHIPS } from '../ships/catalog.js';
 import {
@@ -18,7 +19,7 @@ import {
   MODE_UNLOCKS,
 } from '../levels/access.js';
 import { trackChallenge } from '../frontend/track-challenge.js';
-import { careerUnlockProgress } from './completion.js';
+import { careerUnlockProgress, isCareerComplete } from './completion.js';
 export { escapeHTML };
 const paths = {
   speed: 'm4 17 8-10 8 10M7 17l5-6 5 6',
@@ -118,6 +119,12 @@ export function courseResultsView(before, after, catalog = []) {
     escapeHTML(catalog.find((entry) => entry.id === id)?.name ?? id);
   return `<section class="race-reward-progress course-result-progress"><h3>${completed.length ? 'Course complete' : 'New course unlocked'}</h3>${completed.map((course) => `<p>${title(course.id)} completed.</p>`).join('')}${opened.map((course) => `<p><strong>${title(course.id)}</strong> unlocked.</p>`).join('')}${completed.length && !opened.length ? '<p>All three courses in this mode are complete.</p>' : ''}</section>`;
 }
+export function cupProgressText(profile) {
+  const cups = availableCups({ complete: isCareerComplete(profile) });
+  const wins = cups.filter(({ id }) => profile.cups.includes(id)).length;
+  return `${wins} / ${cups.length}`;
+}
+
 export function careerProgressView(profile) {
   const progress = careerUnlockProgress(profile);
   return `<section class="career-progress" aria-label="Career unlock collection"><div class="career-progress-heading"><span>Unlocks</span><span>${progress.collected}<span class="career-progress-total"> / ${progress.total}</span></span></div><div class="career-progress-bar" role="progressbar" aria-label="Career unlocks" aria-valuemin="0" aria-valuemax="${progress.total}" aria-valuenow="${progress.collected}" aria-valuetext="${progress.collected} of ${progress.total} unlocks collected" style="--reward-count:${progress.total}">${Array.from(
@@ -180,7 +187,7 @@ export function careerView(profile, { catalog = [] } = {}) {
             })
             .join('')}</div></section>`,
       ).join('')}</section>`;
-  return `<div class="career-summary menu-card"><strong>${progress.collected}<small> / ${progress.total} unlocks</small></strong>${IS_DEMO ? '' : `<span>${profile.points} race progress</span>`}<span>${profile.finishes} finishes · ${profile.wins} wins</span><span>${IS_DEMO ? Number(profile.cups.includes('demo')) : fullCupWins(profile)} / ${IS_DEMO ? 1 : 4} cup wins</span><span>${Math.min(profile.trialTracks.length, IS_DEMO ? 1 : 2)} / ${IS_DEMO ? 1 : 2} Time Trial tracks</span><span class="career-summary-meter" style="--career-complete:${(progress.collected / progress.total) * 100}%" aria-hidden="true"></span></div><section class="career-unlocks" aria-label="Career unlock collection"><section class="career-collection career-gear" aria-label="Reward unlocks"><header class="career-collection-heading"><h2>Rewards <small>${progress.rewardCount} / ${REWARDS.length} collected</small></h2></header><details class="career-rules"><summary tabindex="0">How to earn rewards</summary><p class="career-intro">${IS_DEMO ? 'Four rewards to earn: finish races, win the Demo Cup and set a clean Time Trial record. Fleet upgrades apply automatically to every ship. Equip two items. Export your save here, then import it in the full game to keep your rewards, trophy and records. Full-game upgrades stay saved while you play the demo.' : 'Fleet upgrades apply automatically to every ship. Races and valid mode results earn reward progress. Race placements award 1st +5, 2nd +4, 3rd +3, 4th–5th +2, 6th–10th +1; Freestyle medals and Interceptor results also contribute. Win championships and set clean Time Trial records on two different tracks to complete your gear collection, then unlock every mode course to complete your career.'}</p></details><div class="career-rewards">${roadmap}</div></section>${courses}</section>`;
+  return `<div class="career-summary menu-card"><strong>${progress.collected}<small> / ${progress.total} unlocks</small></strong>${IS_DEMO ? '' : `<span>${profile.points} race progress</span>`}<span>${profile.finishes} finishes · ${profile.wins} wins</span><span>${cupProgressText(profile)} cup wins</span><span>${Math.min(profile.trialTracks.length, IS_DEMO ? 1 : 2)} / ${IS_DEMO ? 1 : 2} Time Trial tracks</span><span class="career-summary-meter" style="--career-complete:${(progress.collected / progress.total) * 100}%" aria-hidden="true"></span></div><section class="career-unlocks" aria-label="Career unlock collection"><section class="career-collection career-gear" aria-label="Reward unlocks"><header class="career-collection-heading"><h2>Rewards <small>${progress.rewardCount} / ${REWARDS.length} collected</small></h2></header><details class="career-rules"><summary tabindex="0">How to earn rewards</summary><p class="career-intro">${IS_DEMO ? 'Four rewards to earn: finish races, win the Demo Cup and set a clean Time Trial record. Fleet upgrades apply automatically to every ship. Equip two items. Export your save here, then import it in the full game to keep your rewards, trophy and records. Full-game upgrades stay saved while you play the demo.' : 'Fleet upgrades apply automatically to every ship. Races and valid mode results earn reward progress. Race placements award 1st +5, 2nd +4, 3rd +3, 4th–5th +2, 6th–10th +1; Freestyle medals and Interceptor results also contribute. Win championships and set clean Time Trial records on two different tracks to complete your gear collection, then unlock every mode course to complete your career.'}</p></details><div class="career-rewards">${roadmap}</div></section>${courses}</section>`;
 }
 export function shipLockText(profile, id) {
   if (shipUnlocked(profile, id)) return '';

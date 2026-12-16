@@ -1,8 +1,7 @@
-import { cupChampion } from '../race/cup.js';
+import { ALL_CUP_IDS, cupChampion } from '../race/cup.js';
 
 export const CUP_COLLECTION_KEY = 'vector-nova.cup-collection.v1';
 // Preserve awards from the other edition when both share the same profile.
-const ids = ['demo', 'founders', 'frontier', 'horizon', 'apex', 'encore'];
 const copy = (value) => structuredClone(value);
 export function readCupCollection(raw) {
   if (!raw) return {};
@@ -18,7 +17,7 @@ export function readCupCollection(raw) {
     Object.entries(data.cups)
       .filter(
         ([id, value]) =>
-          ids.includes(id) &&
+          ALL_CUP_IDS.includes(id) &&
           value &&
           Number.isSafeInteger(value.earnedAt) &&
           value.earnedAt > 0 &&

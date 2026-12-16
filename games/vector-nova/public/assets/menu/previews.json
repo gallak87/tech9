@@ -252,6 +252,15 @@
       "sourceRevision": "390bd1f0d143b56488019ec06ccb6422d5f5708e",
       "sourceDirty": true,
       "routeSignature": "4cbee0bfc7a69a2c"
+    },
+    "costa": {
+      "file": "costa.webp",
+      "width": 640,
+      "height": 400,
+      "preset": "route-overview-v1",
+      "sourceRevision": "9447f54ce0a0c5e77f42537f03d0f795c3686dab",
+      "sourceDirty": true,
+      "routeSignature": "d70cf766baa92392"
     }
   }
 }

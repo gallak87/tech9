@@ -2,6 +2,27 @@
   "policy": "Project-owned geometry/materials, generated sky/material imagery and explicitly registered CC0 material scans; sources, licences and prompts retained in per-asset provenance. Track current exports and their required sources; remove superseded iterations. No copied reference-game artwork.",
   "assets": [
     {
+      "id": "costa-aurea",
+      "source": "src/levels/costa/",
+      "creator": "VECTOR//NOVA and Worldkit contributors. Three.js contributors for the reflective water surface.",
+      "provenance": "Original procedural Riviera town, fort, viaducts, harbour fleet and lifting bridges with synthesised audio. The game uses the Worldkit Water surface and ocean normals with a local shoreline, shallows and sunlight shader. The concept study informed the scene. The game renders the saved menu image directly from the course.",
+      "rights": "Project-authored art and synthesis. The derived Three.js reflection code retains its MIT licence.",
+      "runtimeDependencies": [
+        "three",
+        "@worldkit/environment/water",
+        "@worldkit/environment/ocean"
+      ],
+      "runtimeAssets": ["public/assets/menu/costa.webp"],
+      "sourceAssets": [
+        "assets/levels/environment-driving-concepts/2026-12-15/costa-aurea-v1.png"
+      ],
+      "provenanceRecords": [
+        "public/assets/menu/previews.json",
+        "../../worldkit/NOTICE.md",
+        "../../worldkit/modules/pond-water/THREE-LICENSE.txt"
+      ]
+    },
+    {
       "id": "tornado-alley",
       "source": "src/levels/tornado/",
       "creator": "VECTOR//NOVA project contributors",
@@ -561,7 +582,7 @@
       "id": "cup-menu-art",
       "source": "public/assets/menu/cups/",
       "creator": "VECTOR//NOVA project contributors using approved imagegen sources",
-      "provenance": "Runtime WebP exports of five distinct trophy silhouettes and four cup backgrounds. Encore uses a platinum Victory Lap crown and retains its code-native graphite/red background. Transparent trophies at 512 square, opaque backgrounds at 960 by 320; browser Canvas high-quality resampling and WebP quality 0.86 via tools/export-cup-art.mjs. Only current PNG sources and runtime WebPs are retained. Source mapping, dimensions and SHA-256 hashes retained.",
+      "provenance": "Runtime WebP exports of six distinct trophy silhouettes and five cup backgrounds. Encore uses a platinum Victory Lap crown and retains its code-native graphite/red background. Transparent trophies at 512 square, opaque backgrounds at 960 by 320; browser Canvas high-quality resampling and WebP quality 0.86 via tools/export-cup-art.mjs. Only current PNG sources and runtime WebPs are retained. Source mapping, dimensions and SHA-256 hashes retained.",
       "rights": "Generated for this project; no third-party reference artwork supplied",
       "runtimeDependencies": [],
       "provenanceRecord": "assets/ui/cups/runtime-exports.json",
@@ -572,6 +593,8 @@
         "public/assets/menu/cups/frontier-background.webp",
         "public/assets/menu/cups/horizon-trophy.webp",
         "public/assets/menu/cups/horizon-background.webp",
+        "public/assets/menu/cups/high-stakes-trophy.webp",
+        "public/assets/menu/cups/high-stakes-background.webp",
         "public/assets/menu/cups/apex-trophy.webp",
         "public/assets/menu/cups/apex-background.webp",
         "public/assets/menu/cups/encore-trophy.webp"
@@ -621,7 +644,7 @@
       "id": "cup-art-sources",
       "source": "assets/ui/cups/",
       "creator": "Built-in imagegen tool, prompted by VECTOR//NOVA project",
-      "provenance": "Current source PNGs: Founders Ignition with a green pigment background, Frontier Sunrise Arc with a gold sunset, Horizon Forge Crown with a red volcanic pit, Apex Singularity with a purple wormhole, and the Encore Victory Lap trophy in polished platinum/palladium with graphite and red details. Encore's transparent cutout and material edit use only original project-generated artwork; only its final source PNG is retained. Exact prompts, palette references, dimensions and SHA-256 hashes retained. Runtime WebP exports are separately registered.",
+      "provenance": "Current source PNGs: Founders Ignition with a green pigment background, Frontier Sunrise Arc with a gold sunset, Horizon Forge Crown with a red volcanic pit, High Stakes Crown Jewel with champagne gold curves around a floating turquoise diamond and a coastal resort skyline beneath a lightning storm, Apex Singularity with a purple wormhole, and the Encore Victory Lap trophy in polished platinum/palladium with graphite and red details. Encore's transparent cutout and material edit use only original project-generated artwork; only its final source PNG is retained. Exact prompts, palette references, dimensions and SHA-256 hashes retained. Runtime WebP exports are separately registered.",
       "rights": "Generated for this project with built-in imagegen; no third-party reference artwork supplied",
       "runtimeDependencies": [],
       "provenanceRecord": "assets/ui/cups/provenance.json"

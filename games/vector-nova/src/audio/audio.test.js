@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCircuitAudio } from './circuit.js';
+import { createCostaAudio } from '../levels/costa/audio.js';
+import { createHarbourSounds } from '../levels/costa/harbour-sounds.js';
+import { createCostaTrack } from '../levels/costa/track/model.js';
+import { span, split } from '../levels/costa/bridges.js';
 import { createJackpotAudio } from '../levels/jackpot/audio.js';
 import { createJackpotTrack } from '../levels/jackpot/track/model.js';
 import { createAudio } from './index.js';
@@ -2380,6 +2384,72 @@ test('world contact audio prepares on unlock and shares effects volume, pause, m
   assert.ok(context.nodes.every((node) => node.disconnected));
 });
 
+test('Costa voices leave headroom and release the horn and bell cleanly', () => {
+  const context = new Context();
+  context.sampleRate = 48000;
+  const sounds = createHarbourSounds(context);
+  for (const [id, sound] of Object.entries(sounds)) {
+    const data = sound.getChannelData(0);
+    const peak = data.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
+    assert.ok(peak > 0.08 && peak < 0.6, id);
+    if (id === 'horn' || id === 'bell') {
+      assert.ok(Math.abs(data.at(-1)) < 0.001, id);
+      assert.equal(data[0], 0);
+    }
+  }
+});
+
+test('Costa follows both lift approaches, the Regina liner and the covered bypass', () => {
+  const context = new Context();
+  context.state = 'running';
+  const track = createCostaTrack();
+  const [porto, regina] = track.jumps;
+  const audio = createCostaAudio(context, {}, { track });
+  function cross(jump, offset, time, lateral = 0) {
+    const state = {
+      distance: jump.takeoff + offset,
+      time,
+      speed: 155,
+      lateral,
+    };
+    context.currentTime += 0.02;
+    audio.update({ mode: 'racing', state: Object.freeze(state) });
+    return audio.getPresentation();
+  }
+  const reset = () => audio.update({ mode: 'paused' });
+  for (const jump of track.jumps) {
+    reset();
+    const start = cross(jump, -span - 94, 6);
+    assert.deepEqual(start.activeLoops, ['hydraulics']);
+    const bell = cross(jump, -span - 91, 6.02);
+    assert.equal(bell.lastCue, 'bell');
+    assert.equal(cross(jump, -span - 91, 6.02).activeVoices, bell.activeVoices);
+    cross(jump, -span - 44, 6.26);
+    assert.equal(
+      cross(jump, -span - 42, 6.28).activeVoices,
+      bell.activeVoices + 1,
+    );
+    assert.deepEqual(cross(jump, 65, 8).activeLoops, []);
+    assert.deepEqual(cross(jump, 68, 8.02, split).activeLoops, ['gallery']);
+    assert.deepEqual(cross(jump, 71, 8.04, split - 0.01).activeLoops, []);
+  }
+  for (const [jump, time, cue] of [
+    [porto, 7, null],
+    [regina, 22, 'horn'],
+    [regina, 74, null],
+  ]) {
+    reset();
+    cross(jump, -39, time);
+    assert.equal(cross(jump, -36, time + 0.02).lastCue, cue);
+    assert.equal(cross(jump, -39, time - 1).lastCue, null, 'seek');
+  }
+  reset();
+  assert.equal(audio.getPresentation().activeVoices, 0);
+  audio.dispose();
+  assert.ok(context.nodes.every((node) => node.disconnected));
+  assert.equal(audio.audition('horn'), false);
+});
+
 test('circuit wind tracks absolute speed, view and flight and releases on pause', async (t) => {
   const context = sampleContext();
   const track = createJackpotTrack();
@@ -2492,6 +2562,8 @@ test('circuit preview only requests the selected layer and reports a missing rec
   try {
     assert.equal(await preview.play('tornado-train'), false);
     assert.equal(status.at(-1), 'Sample unavailable: tornado-train');
+    for (const cue of ['bell', 'hydraulics', 'horn', 'gallery'])
+      assert.equal(await preview.play('costa-' + cue), true);
     assert.equal(await preview.play('tornado-horn'), true);
     assert.equal(await preview.play('tornado-roof'), false);
     assert.equal(status.at(-1), 'Sample unavailable: tornado-roof');

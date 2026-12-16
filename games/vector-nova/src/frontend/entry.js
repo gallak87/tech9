@@ -6,8 +6,11 @@ import {
 } from '../progression/careers.js';
 import { PROFILE_KEY, validateProfile } from '../progression/profile.js';
 import { careerNameIcons } from '../progression/career-name.js';
-import { IS_DEMO, fullCupWins } from '../progression/edition.js';
-import { careerProgressView, escapeHTML } from '../progression/view.js';
+import {
+  careerProgressView,
+  cupProgressText,
+  escapeHTML,
+} from '../progression/view.js';
 import { CUP_STORAGE_KEY, cupDefinition, validateCup } from '../race/cup.js';
 import { bindMenuGamepad } from '../input/menu-gamepad.js';
 import { createMusicPlayer } from '../audio/player.js';
@@ -134,7 +137,7 @@ export async function startEntry(host) {
       : slot.empty
         ? '<span class="entry-career-detail">Start a new career</span>'
         : profile
-          ? `${careerProgressView(profile)}<span class="entry-career-detail">${profile.wins} wins <span>·</span> ${IS_DEMO ? Number(profile.cups.includes('demo')) : fullCupWins(profile)} / ${IS_DEMO ? 1 : 4} cups${championship ? ` <span>·</span> ${escapeHTML(championship.name)} ${Math.min(cup.eventIndex + 1, championship.tracks.length)}/${championship.tracks.length}` : ''}</span>`
+          ? `${careerProgressView(profile)}<span class="entry-career-detail">${profile.wins} wins <span>·</span> ${cupProgressText(profile)} cups${championship ? ` <span>·</span> ${escapeHTML(championship.name)} ${Math.min(cup.eventIndex + 1, championship.tracks.length)}/${championship.tracks.length}` : ''}</span>`
           : '<span class="entry-career-detail">Progress unavailable</span>';
     const editing = renaming === slot.id;
     const titleId = `entry-career-title-${slot.id}`;

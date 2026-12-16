@@ -1,4 +1,5 @@
-import { IS_DEMO, CAREER_SHIPS, FULL_CUPS, fullCupWins } from './edition.js';
+import { IS_DEMO, CAREER_SHIPS, quadCoreWins } from './edition.js';
+import { ALL_CUP_IDS } from '../race/cup.js';
 import { SHIPS } from '../ships/catalog.js';
 import { isCareerComplete } from './completion.js';
 import { COURSE_IDS, courseAvailable } from '../levels/access.js';
@@ -26,7 +27,6 @@ export const equipmentCapacity = (profile, shipId) =>
   !IS_DEMO && profile.exoticShip === shipId
     ? MAX_EQUIPMENT_SLOTS
     : STANDARD_EQUIPMENT_SLOTS;
-const cups = [...FULL_CUPS, 'demo', 'encore'];
 const copy = (value) => structuredClone(value);
 export const starterShip = () =>
   SHIPS.some((ship) => ship.id === 'shrike') ? 'shrike' : SHIPS[0].id;
@@ -69,7 +69,9 @@ export function validateProfile(value) {
     value.wins < 0 ||
     value.wins > 1000000 ||
     !strings(value.raceClaims, 20000) ||
-    !strings(value.cups, cups.length, (id) => cups.includes(id)) ||
+    !strings(value.cups, ALL_CUP_IDS.length, (id) =>
+      ALL_CUP_IDS.includes(id),
+    ) ||
     !strings(value.trialTracks, 100) ||
     (value.finishedCourses !== undefined &&
       !strings(finishedCourses, COURSE_IDS.length, (id) =>
@@ -216,7 +218,7 @@ function earned(profile, requirement) {
   if (requirement.trials)
     return profile.trialTracks.length >= requirement.trials;
   if (requirement.cup) return profile.cups.includes(requirement.cup);
-  return fullCupWins(profile) >= requirement.cups;
+  return quadCoreWins(profile) >= requirement.cups;
 }
 export function rewardProgress(profile, requirement) {
   if (requirement.finishes)
@@ -233,7 +235,7 @@ export function rewardProgress(profile, requirement) {
     ];
   if (requirement.cup)
     return [Number(profile.cups.includes(requirement.cup)), 1];
-  return [Math.min(fullCupWins(profile), requirement.cups), requirement.cups];
+  return [Math.min(quadCoreWins(profile), requirement.cups), requirement.cups];
 }
 export function createProfileStore(storage = () => localStorage) {
   let state = freshProfile(),
@@ -349,12 +351,12 @@ export function createProfileStore(storage = () => localStorage) {
         configurable: true,
         writable: true,
       });
-      if (score === 5 && cups.includes(cup) && !next.cups.includes(cup))
+      if (score === 5 && ALL_CUP_IDS.includes(cup) && !next.cups.includes(cup))
         next.cups.push(cup);
       return award(next);
     },
     recordCup(id) {
-      if (!cups.includes(id) || state.cups.includes(id)) return [];
+      if (!ALL_CUP_IDS.includes(id) || state.cups.includes(id)) return [];
       const next = copy(state);
       next.cups.push(id);
       return award(next);

@@ -125,13 +125,25 @@ test('rival setup uses every unlocked eligible item independently of the equippe
   });
 });
 
-test('Quad Core requires all four campaign cups, excluding Encore and demo', () => {
+test('Quad Core requires the original four cups, excluding High Stakes, Encore and demo', () => {
   const storage = memory(),
     store = createProfileStore(() => storage);
   assert.equal(store.chooseExotic('shrike'), false);
   assert.equal(store.removeExotic(), false);
-  for (const cup of ['encore', 'demo', 'founders', 'frontier', 'horizon'])
+  for (const cup of [
+    'encore',
+    'demo',
+    'founders',
+    'frontier',
+    'horizon',
+    'high-stakes',
+  ])
     store.recordCup(cup);
+  assert.ok(
+    createProfileStore(() => storage)
+      .snapshot()
+      .state.cups.includes('high-stakes'),
+  );
   assert.ok(!store.snapshot().state.claims.includes('exotic-slot'));
   assert.equal(store.chooseExotic('kestrel'), false);
   assert.ok(store.recordCup('apex').some(({ id }) => id === 'exotic-slot'));

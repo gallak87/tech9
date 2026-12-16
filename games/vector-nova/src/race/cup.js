@@ -21,6 +21,11 @@ export const ALL_CUPS = Object.freeze(
       tracks: ['saffron', 'zephyr', 'shatterline'],
     },
     {
+      id: 'high-stakes',
+      name: 'High Stakes Cup',
+      tracks: ['costa', 'jackpot', 'tornado'],
+    },
+    {
       id: 'apex',
       name: 'Apex Cup',
       tracks: ['worldspire', 'helion', 'nightweir', 'umbra', 'colossus'],
@@ -33,6 +38,7 @@ export const ALL_CUPS = Object.freeze(
     },
   ].map(Object.freeze),
 );
+export const ALL_CUP_IDS = Object.freeze(ALL_CUPS.map(({ id }) => id));
 export const CUPS = Object.freeze(
   ALL_CUPS.filter((cup) => (IS_DEMO ? cup.id === 'demo' : cup.id !== 'demo')),
 );
@@ -66,6 +72,7 @@ const GRID_PROGRESSION = Object.freeze({
   founders: { advance: 7, setback: 1 },
   frontier: { advance: 5, setback: 1.25 },
   horizon: { advance: 3.5, setback: 1.5 },
+  'high-stakes': { advance: 3, setback: 1.75 },
   apex: { advance: 2.5, setback: 2 },
   encore: { advance: 2.5, setback: 2 },
 });

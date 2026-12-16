@@ -2222,7 +2222,7 @@ try {
         assert.equal((await front(page)).selected, 'orbital');
         await page.locator('[data-action="cup-hub"]').click();
         assert.equal((await front(page)).intent, 'cup');
-        assert.equal(await page.locator('[data-cup]').count(), 5);
+        assert.equal(await page.locator('[data-cup]').count(), 6);
         await page.locator('[data-action="cup-hub"]').focus();
         await key('ArrowDown', 'practice');
         await key('ArrowDown', 'interceptor');
@@ -2414,7 +2414,7 @@ try {
         await page.locator('[data-action="cup-hub"]').click();
         assert.equal((await front(page)).intent, 'cup');
         assert.equal(await page.locator('.rival-difficulty-note').count(), 1);
-        assert.equal(await page.locator('[data-cup]').count(), 4);
+        assert.equal(await page.locator('[data-cup]').count(), 5);
         await page.locator('[data-action="cup-hub"]').focus();
         await page.keyboard.press('ArrowDown');
         await page.keyboard.press('ArrowDown');
@@ -2625,6 +2625,7 @@ try {
         );
         await press('Space', '[data-level="orbital"]');
         assert.equal((await front(page)).selected, 'orbital');
+        assert.equal(await page.locator('[data-level="costa"]').count(), 1);
         await press('End', '[data-level="jackpot"]');
         await press('Home', '[data-level="halcyon"]');
         await press('Escape', '.menu-selection[data-action="circuits"]');

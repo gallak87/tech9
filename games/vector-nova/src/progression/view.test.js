@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   careerProgressView,
+  cupProgressText,
   careerView,
   courseRequirementText,
   courseResultsView,
@@ -21,6 +22,19 @@ const catalog = COURSE_IDS.map((id, index) => ({
 const access = (profile) => ({
   cupWins: profile.cups,
   finishedCourses: profile.finishedCourses,
+});
+
+test('High Stakes counts toward championship wins separately from Quad Core progress', () => {
+  const profile = freshProfile();
+  profile.cups = ['high-stakes', 'demo'];
+  assert.equal(cupProgressText(profile), '1 / 5');
+  const view = careerView(profile, { catalog });
+  assert.match(view, /1 \/ 5 cup wins/);
+  assert.match(view, /Win Founders, Frontier, Horizon and Apex/);
+  profile.claims = REWARDS.map(({ id }) => id);
+  profile.cups.push('founders', 'frontier', 'horizon', 'apex', 'encore');
+  profile.finishedCourses = [...COURSE_IDS];
+  assert.equal(cupProgressText(profile), '6 / 6');
 });
 
 test('career presents one 37-item unlock collection with all gear and course items', () => {

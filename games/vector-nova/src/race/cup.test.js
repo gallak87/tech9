@@ -19,13 +19,18 @@ const ids = ['player', ...RACE_OPPONENTS.map((r) => r.id)];
 test('Founders uses two circuits and Encore remains an additional gated championship', () => {
   assert.deepEqual(
     availableCups().map(({ id }) => id),
-    ['founders', 'frontier', 'horizon', 'apex'],
+    ['founders', 'frontier', 'horizon', 'high-stakes', 'apex'],
   );
   assert.deepEqual(cupDefinition('founders').tracks, ['orbital', 'nacre']);
   assert.deepEqual(cupDefinition('frontier').tracks, [
     'vesper-forest',
     'glasswake',
     'cindercoil',
+  ]);
+  assert.deepEqual(cupDefinition('high-stakes').tracks, [
+    'costa',
+    'jackpot',
+    'tornado',
   ]);
   assert.deepEqual(cupDefinition('encore').tracks, ['oriel', 'ravel', 'nomad']);
   assert.equal(availableCups({ complete: true }).at(-1).id, 'encore');
@@ -212,6 +217,7 @@ for (const [cupId, positions] of [
   ['founders', [10, 3]],
   ['frontier', [10, 5, 1]],
   ['horizon', [10, 7, 3]],
+  ['high-stakes', [10, 7, 4]],
   ['apex', [10, 8, 5, 3, 1]],
 ]) {
   test(`${cupId}: consecutive wins earn progressively harder grid promotion`, () => {

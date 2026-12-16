@@ -390,7 +390,7 @@ async function run() {
     await click('[data-action="cup-hub"]');
     assert.equal(
       await evaluate(`document.querySelectorAll('[data-cup]').length`),
-      4,
+      5,
     );
     await click('[data-action="quick-race"]');
     await unlockFullFleet();
@@ -603,7 +603,7 @@ async function run() {
   );
   assert.equal(
     await evaluate(`document.querySelectorAll('[data-cup]').length`),
-    manifest.edition === 'demo' ? 1 : 5,
+    manifest.edition === 'demo' ? 1 : 6,
   );
   await click('[data-action="cup-start"]');
   await wait(racing);

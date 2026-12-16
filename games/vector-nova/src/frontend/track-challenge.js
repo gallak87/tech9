@@ -28,6 +28,7 @@ const challenges = {
   ravel: 'Hard',
   nomad: 'Hard',
   tornado: 'Hard',
+  jackpot: 'Hard',
   oriel: 'Medium',
 };
 

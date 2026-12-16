@@ -2625,7 +2625,7 @@ try {
         );
         await press('Space', '[data-level="orbital"]');
         assert.equal((await front(page)).selected, 'orbital');
-        await press('End', '[data-level="tornado"]');
+        await press('End', '[data-level="jackpot"]');
         await press('Home', '[data-level="halcyon"]');
         await press('Escape', '.menu-selection[data-action="circuits"]');
         await press('ArrowDown', '.menu-selection[data-action="ship-step"]');
@@ -2719,17 +2719,17 @@ try {
         await press('Escape', '[data-action="settings"]');
         await page.locator('.menu-selection[data-action="circuits"]').focus();
         await press('ArrowRight', '[data-level="orbital"]');
-        await press('End', '[data-level="tornado"]');
+        await press('End', '[data-level="jackpot"]');
         // Reopening Settings retains the last edited control.
         await press('s', '[data-setting="reducedMotion"]');
-        await press('Escape', '[data-level="tornado"]');
+        await press('Escape', '[data-level="jackpot"]');
         assert.equal((await front(page)).selected, 'orbital');
         await press('Tab', '.music-previous');
         await press('Tab', '.music-play');
         await press('Shift+Tab', '.music-previous');
-        await press('Shift+Tab', '[data-level="tornado"]');
+        await press('Shift+Tab', '[data-level="jackpot"]');
         await press('/', '.music-play');
-        await press('Escape', '[data-level="tornado"]');
+        await press('Escape', '[data-level="jackpot"]');
         await press('Escape', '.menu-selection[data-action="circuits"]');
         await press('ArrowDown', '.menu-selection[data-action="ship-step"]');
         await press('ArrowDown', '[data-action="launch"]');
@@ -4984,9 +4984,9 @@ try {
           await fleetReady(page);
           await page.locator('.menu-selection[data-action="circuits"]').focus();
           await press('Enter', '[data-level="halcyon"]');
-          await press('End', '[data-level="tornado"]');
-          await press('Space', '[data-level="tornado"]');
-          assert.equal((await front(page)).selected, 'tornado');
+          await press('End', '[data-level="jackpot"]');
+          await press('Space', '[data-level="jackpot"]');
+          assert.equal((await front(page)).selected, 'jackpot');
           await press('Escape', '.menu-selection[data-action="circuits"]');
           await page
             .locator('.menu-selection[data-action="ship-step"]')

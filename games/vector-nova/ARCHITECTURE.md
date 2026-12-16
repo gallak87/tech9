@@ -329,6 +329,12 @@ Shatterline’s opaque decks reuse Halcyon’s CC0 asphalt KTX2 files and loader
 
 Load only selected-level assets. The [common level checks](tools/level-checks/README.md) validate CPU track/module contracts and short hidden runtime behavior. Test high/low, reduced motion, pause/reset/replay, resource disposal and relevant real input after runtime changes.
 
+## Jackpot Boulevard
+
+The standalone full-game circuit `jackpot` keeps the existing cup and career tables. Its 9.08 km loop follows a 136 m radius around the roulette wheel, then crosses two rooftop gaps of 176 m and 235 m. The flight model releases the ship at each lip. The guide curve across the gap supplies camera and route stations only. Crown Leap drops 106 m and Jackpot Drop descends 172 m. The Royal Flush roll and overbanked Vault evaluate each lane's changing tangent and distance. Shared geometry drives the rendered viaduct, solid deck edges, piers, landing trestles and beacon pylons.
+
+Four banks of three pinball drums use the same centres and radii for rendering and contact. A grounded strike adds 12 reserve and applies a forward impulse of 25 m/s with an inward rebound. A quarter-second cooldown and a same-drum distance check prevent repeated payouts. The motion snapshot records the strike for replay, recoil and light timing. Each suit has its own synthesized chime. The roulette wheel, fountains and searchlights run through staging on the ambient clock. Reduced motion holds the scenery still and preserves the hit signal.
+
 ## Tornado Alley
 
 The standalone full-game circuit `tornado` leaves the cup and career tables unchanged. Its 11.17 km route uses arc-length stations through a tightening 540° spiral and three changing rolls. On the twists, each lane follows the derivative of the rolled right vector. Each launch slopes down to bring boosted ships onto the shorter receiving decks before the next bend. The gap curves guide station and camera sampling only. The three open transfers use shared ballistic flight and have no road support between the lips. Players, rivals, windsocks and the wind voice share the same station-based gust schedule. Reduced motion preserves the forces and direction cues.

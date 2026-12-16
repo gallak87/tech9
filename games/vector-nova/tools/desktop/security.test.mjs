@@ -60,8 +60,8 @@ test('demo contains two worlds and one player ship; shared materials do not ship
   assert.throws(() => editionPolicy('unlocked'));
 });
 test('full packages every original and bonus course without exposing bonus content in the demo', () => {
-  assert.equal(editionPolicy('full').levels.length, 27);
-  for (const id of ['ravel', 'nomad', 'oriel']) {
+  assert.equal(editionPolicy('full').levels.length, 28);
+  for (const id of ['ravel', 'nomad', 'oriel', 'jackpot']) {
     assert.equal(editionPolicy('full').levels.includes(id), true);
     assert.equal(includePublic(`assets/menu/${id}.webp`, 'full'), true);
     assert.equal(includePublic(`assets/levels/${id}/world.glb`, 'full'), true);

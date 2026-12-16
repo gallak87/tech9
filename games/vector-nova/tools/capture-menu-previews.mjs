@@ -308,6 +308,12 @@ try {
           camera.up.copy(frame.up);
           camera.fov = 64;
         }
+        if (id === 'jackpot') {
+          // See the spindle, pockets and star sign before the first bank.
+          camera.position.set(-2, 37, 161);
+          target.set(50, 31, 255);
+          camera.fov = 66;
+        }
         if (id === 'tornado') {
           const f = track.sample(track.landmarks.highline - 50);
           camera.position.copy(f.position);

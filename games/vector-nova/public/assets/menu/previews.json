@@ -243,6 +243,15 @@
       "sourceRevision": "0b4a7c745844c21fb7719e54d6b77cbc557faf6e",
       "sourceDirty": true,
       "routeSignature": "ccef61e1baf0a343"
+    },
+    "jackpot": {
+      "file": "jackpot.webp",
+      "width": 640,
+      "height": 400,
+      "preset": "route-overview-v1",
+      "sourceRevision": "390bd1f0d143b56488019ec06ccb6422d5f5708e",
+      "sourceDirty": true,
+      "routeSignature": "4cbee0bfc7a69a2c"
     }
   }
 }

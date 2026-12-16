@@ -52,7 +52,7 @@ Keep three distinct settings around the boss silhouettes. Crucible Dispatch shar
 
 Follow the [prairie study](../assets/levels/environment-driving-concepts/2026-12-15/tornado-alley-v1.png). The grain line runs beside a rain-dark county highway. A low amber sun cuts under the green shelf cloud, picking out galvanized silos, faded freight cars, wheat and double yellow paint. Carry the same physical guardrail through the turbine roll and inverted gantry. Orient each bank with the stationary horizon, wind towers and the winding steel viaduct.
 
-The tornado moves across the farms below the road. Its debris and rain stay clear of the jump targets. Orange and cream windsocks signal which way the next gust pushes the ship. Amber lips and pale receiving lights bracket each open transfer.
+The silo spiral opens onto the tornado beside Highline, with the funnel on the right of the second jump and the landing straight ahead. Its debris and rain stay clear of the jump targets. Orange and cream windsocks signal which way the next gust pushes the ship. Amber lips and pale receiving lights bracket each open transfer.
 
 ## Oriel
 

@@ -31,6 +31,33 @@ test('the twister crosses the prairie without reaching the racing line', () => {
   storm.dispose();
 });
 
+test('flight past Highline animates the storm while race progress is still at the lip', (t) => {
+  const storm = createStorm({ track, heightAt });
+  t.after(() => storm.dispose());
+  const roof = storm.group.getObjectByName(
+    'Tornado Alley / red standing seam roof pulled from hayloft',
+  );
+  const lightning = storm.group.getObjectByName(
+    'Tornado Alley / branching lightning',
+  );
+  const distance = track.landmarks.highline;
+  const { position, tangent } = track.sample(distance);
+  const frame = {
+    distance,
+    motion: { motion: { flight: { id: 'highline' } } },
+    ship: { group: { position } },
+  };
+  storm.update(frame);
+  assert.ok(!lightning.visible);
+  const atLip = roof.position.y;
+  position.addScaledVector(tangent, 46);
+  storm.update(frame);
+  assert.ok(lightning.visible && roof.position.y > atLip);
+  position.addScaledVector(tangent, 380);
+  storm.update(frame);
+  assert.ok(!lightning.visible && !roof.visible);
+});
+
 test('farm damage persists across the line and can be rewound', () => {
   const storm = createStorm({ track, heightAt });
   const roof = storm.group.getObjectByName(
@@ -40,13 +67,13 @@ test('farm damage persists across the line and can be rewound', () => {
     'Tornado Alley / farm feeder pole 1',
   );
   const start = roof.position.clone();
-  const { esses } = track.landmarks;
-  storm.update({ distance: esses + 395 });
+  const { highline } = track.landmarks;
+  storm.update({ distance: highline + 75 });
   assert.ok(roof.visible && roof.position.y > start.y + 20);
   storm.update({ lap: 2, distance: 0 });
   assert.ok(!roof.visible);
   assert.equal(pole.rotation.z, 0);
-  storm.update({ lap: 2, distance: esses + 750 });
+  storm.update({ lap: 2, distance: highline + 340 });
   assert.ok(pole.rotation.z > 1.25);
   storm.update({ lap: 1, distance: 0 });
   assert.ok(roof.visible);

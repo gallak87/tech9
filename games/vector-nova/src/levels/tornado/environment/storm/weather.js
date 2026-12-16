@@ -223,7 +223,7 @@ export function createWeather(group, track, rand, { field, seconds, flash }) {
   const bolt = discharge(rand, charge);
   const { lines, amount } = showers(rand, seconds);
   group.add(curtains(field, seconds, charge), bolt, lines);
-  const { esses, inversion, underpass } = track.landmarks;
+  const { highline, esses, inversion, underpass } = track.landmarks;
   return function update(distance, reducedMotion, low) {
     const smooth = T.MathUtils.smoothstep;
     // One flash per exposed reach. Spatial envelopes keep review, pause and
@@ -232,12 +232,13 @@ export function createWeather(group, track, rand, { field, seconds, flash }) {
       const t = distance - center;
       return reducedMotion ? 0 : smooth(t, -31, 0) * (1 - smooth(t, 0, 118));
     }
+    const highlineFlash = pulse(highline + 55);
     charge.value.set(
       pulse(esses + 420),
       Math.max(pulse(100), pulse(2050)),
-      pulse(underpass + 65),
+      Math.max(highlineFlash, pulse(underpass + 65)),
     );
-    flash.value = charge.value.x;
+    flash.value = Math.max(charge.value.x, highlineFlash);
     bolt.visible = charge.value.lengthSq() > 0.00001;
     amount.value = reducedMotion
       ? 0

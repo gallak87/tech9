@@ -60,13 +60,22 @@ test('crosswinds build progressively, reverse direction and leave true shelter',
 function cross(
   context,
   jump,
-  { shipId = 'kestrel', boost = false, side = 0, short = false, miss = false },
+  {
+    shipId = 'kestrel',
+    boost = false,
+    side = 0,
+    short = false,
+    miss = false,
+    approach = false,
+  },
 ) {
   const { cruiseSpeed, boostSpeed } = getShip(shipId).handling;
   const runtime = createTornadoRuntime(context);
   const state = {
     ...createVehicleState(shipId),
-    distance: jump.takeoff - (miss ? 16 : 0.5),
+    distance: approach
+      ? track.scenarios[jump.id + '-approach'].distance
+      : jump.takeoff - (miss ? 16 : 0.5),
     speed: short ? 45 : boost ? boostSpeed : cruiseSpeed,
     lateral: side * (miss ? 16 : 12),
   };
@@ -92,7 +101,12 @@ function cross(
         events.some(
           (e) =>
             e.type === 'impact' &&
-            ['terrain', 'structure'].includes(e.payload.contactKind),
+            (['terrain', 'structure'].includes(e.payload.contactKind) ||
+              // A short Skyfall can hit the lower freight road before the ground.
+              (jump.id === 'skyfall' &&
+                e.payload.contactKind === 'deck' &&
+                e.payload.collider === 'deck-freight' &&
+                e.payload.response === 'crash')),
         ),
         label,
       );
@@ -130,6 +144,7 @@ test('production transfers and offset racing lines use shared Rapier contacts', 
       () => {
         cross(context, jump, { shipId: 'bastion', side: 1 });
         cross(context, jump, { shipId: 'kestrel' });
+        cross(context, jump, { shipId: 'kestrel', approach: true });
         cross(context, jump, { shipId: 'shrike', boost: true, side: 1 });
         cross(context, jump, { shipId: 'needle', boost: true, side: -1 });
       },

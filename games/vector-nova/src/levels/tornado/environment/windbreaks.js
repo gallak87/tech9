@@ -20,7 +20,7 @@ export function createWindbreaks({ land, plots }) {
     if (
       land.roadDistance(x, z) < 49 ||
       Math.abs(railwayZ(x) - z) < 21 ||
-      Math.hypot(x - 1050, z - 520) < 232
+      Math.hypot(x - 1480, z - 752) < 255
     )
       return;
     const y = land.heightAt(x, z);

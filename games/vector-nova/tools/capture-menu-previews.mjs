@@ -309,10 +309,10 @@ try {
           camera.fov = 64;
         }
         if (id === 'tornado') {
-          const f = track.sample(track.landmarks.esses + 386);
+          const f = track.sample(track.landmarks.highline - 50);
           camera.position.copy(f.position);
-          camera.position.y += 17;
-          target.set(1070, 176, 545);
+          camera.position.y += 33;
+          target.set(1450, 148, 995);
           camera.fov = 61;
         }
         if (id === 'oriel') {

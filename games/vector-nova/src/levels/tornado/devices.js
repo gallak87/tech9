@@ -17,12 +17,12 @@ export function createDevices(track) {
   // Keep the wind warnings, transfers and rolls clear. Offer the opposite
   // shield line before each attack, with space to settle before takeoff.
   const gates = [
-    ['Freight', 340, 'arc', 9],
-    ['Wheat bank', 1170, 'repulsor', -9],
-    ['Silo ascent', m.silo + 480, 'ion', 9],
-    ['Conveyor', m.silo + 1410, 'arc', -9],
-    ['Berm', m.esses + 880, 'repulsor', 9],
-    ['Wall exit', m.wall + 1020, 'ion', -9],
+    ['Freight', 184, 'arc', 9],
+    ['Wheat bank', 749, 'repulsor', -9],
+    ['Silo ascent', m.silo + 295, 'ion', 9],
+    ['Conveyor', m.silo + 970, 'arc', -9],
+    ['Berm', m.esses + 615, 'repulsor', 9],
+    ['Wall exit', m.wall + 787, 'ion', -9],
     ['Underpass', m.underpass + 430, 'arc', 9],
   ].flatMap(([label, distance, type, lateral]) => {
     const id = label.toLowerCase().replace(' ', '-');

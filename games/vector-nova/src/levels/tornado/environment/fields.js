@@ -86,7 +86,7 @@ function fieldFinish(tile, clock, mask) {
      albedo=mix(albedo,earth,max(dirt,.83*runoff));
      albedo*=mix(.48,1.22,smoothstep(.1,.81,cloud+.2*patchiness));
      // Cold, rain-soaked soil in the shadow sweeping across the farm.
-     float core=1.-smoothstep(157.,724.,length(p-vec2(1100.,512.))+92.*drifts);
+     float core=1.-smoothstep(157.,724.,length(p-vec2(1480.,752.))+92.*drifts);
      albedo*=mix(vec3(1.),vec3(.46,.53,.66),core);
      albedo+=vec3(.044,.022,.003)*swath*(1.-dirt);
      float distanceFade=smoothstep(110.,265.,length(cameraPosition.xz-p));

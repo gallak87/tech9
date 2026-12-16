@@ -25,7 +25,7 @@ export default function createLevel({ shape = false } = {}) {
       : {
           environment: (context, bus) => createWindAudio(context, bus, windAt),
         },
-    version: '0.1.0-tornado',
+    version: '0.2.0-tornado',
     renderer: {
       world: 'tornado',
       background: '#be9582',
@@ -43,7 +43,7 @@ export default function createLevel({ shape = false } = {}) {
     camera: {
       preserveFlightView: true,
       lookAhead: 56,
-      chaseHeight: (t, s) => jumpView(t, s, 7.2, (j) => 16 + j.drop * 0.074),
+      chaseHeight: (t, s) => jumpView(t, s, 7.2, (j) => 15 + j.drop * 0.032),
       chaseDistance: (t, s) => jumpView(t, s, 17, (j) => 21 + j.drop * 0.023),
       flightViewScale: 0.85,
       flightChaseBlend: 0.67,

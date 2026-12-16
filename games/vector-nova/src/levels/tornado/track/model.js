@@ -3,7 +3,7 @@ import { tornadoRoute } from './route.js';
 
 const WIDTH = 48;
 const labels = {
-  freight: 'Freight Straight',
+  freight: 'Freight S-Bend',
   boxcar: 'Boxcar Hop',
   cut: 'Rail Cut',
   turbine: 'Turbine Switch',
@@ -127,17 +127,17 @@ function wrap(distance, length) {
 function crosswinds({ length, landmarks }) {
   // Positive acceleration in the track basis pushes toward the driver's left.
   const gusts = [
-    { id: 'freight', start: 540, end: 1050, peak: -14 },
+    { id: 'freight', start: 316, end: 609, peak: -14 },
     {
       id: 'ridge',
-      start: landmarks.esses + 120,
-      end: landmarks.esses + 630,
+      start: landmarks.esses + 125,
+      end: landmarks.esses + 452,
       peak: 21,
     },
     {
       id: 'gantry',
-      start: landmarks.esses + 1180,
-      end: landmarks.esses + 1540,
+      start: landmarks.inversion - 398,
+      end: landmarks.inversion - 62,
       peak: -29,
     },
   ].map((gust) => ({ ...gust, warning: gust.start - 115 }));
@@ -163,23 +163,14 @@ export function createTornadoTrack() {
   const { length, landmarks } = route;
   const { sample, sampleSurface } = createSampler(route);
   const { gusts, windAt } = crosswinds(route);
-  const jumps = [
-    ['boxcar', 'cut', 'turbine', 150, 65],
-    ['highline', 'lee', 'esses', 350, 200],
-    ['skyfall', 'floodway', 'hairpin', 440, 300],
-  ].map(([id, receiver, exit, gap, drop]) => ({
-    id,
-    label: labels[id],
-    gap,
-    drop,
-    hero: id !== 'boxcar',
-    takeoff: landmarks[id],
-    landingStart: landmarks[receiver],
-    landingEnd: landmarks[exit],
-    recovery: landmarks[exit] - 45,
+  const jumps = route.jumps.map((jump) => ({
+    ...jump,
+    label: labels[jump.id],
+    hero: jump.id !== 'boxcar',
+    recovery: jump.landingEnd - 45,
     halfWidth: WIDTH / 2,
     launchAlignment: 120,
-    targetSpeed: id === 'boxcar' ? 125 : 145,
+    targetSpeed: jump.id === 'boxcar' ? 125 : 145,
   }));
   const isGap = (distance) => {
     const d = wrap(distance, length);
@@ -255,7 +246,7 @@ export function createTornadoTrack() {
   return {
     id: 'tornado-alley',
     name: 'Tornado Alley',
-    geometryVersion: 'tornado-alley-v2',
+    geometryVersion: 'tornado-alley-v3',
     closed: true,
     width: WIDTH,
     length,

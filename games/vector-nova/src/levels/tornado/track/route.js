@@ -16,7 +16,7 @@ function sweep(t, keys) {
   return keys.at(-1)[1];
 }
 
-// V2 plan coordinates are east (+X) and south (+Z). Y is elevation above
+// Plan coordinates are east (+X) and south (+Z). Y is elevation above
 // the floodway. Recompute all stations in 3D metres, including gap guides.
 export function tornadoRoute() {
   const points = [];
@@ -53,15 +53,40 @@ export function tornadoRoute() {
       typeof bank === 'function' ? bank(t) : bank * Math.sin(Math.PI * t),
     ]);
   }
-  function gap(dx, dz, drop) {
-    // Two quadratic arcs retain the plan's arc length but level the guide
-    // at both ends. There is no support here. Flight is purely ballistic.
-    const knee = 0.8;
-    run(Math.hypot(dx, dz), (t) => [
-      x + dx * t,
-      z + dz * t,
-      y - drop * (t < knee ? (t * t) / knee : 1 - (1 - t) ** 2 / (1 - knee)),
+  const jumps = [];
+  function transfer(id, receiver, dx, dz, approach, fall, span, drop, runout) {
+    // Tip the last few degrees of road into each descent. A boosted ship
+    // can meet a shorter receiving deck without clipping the next turn.
+    run(approach, (t) => [
+      x + dx * approach * t,
+      z + dz * approach * t,
+      y - fall * t * t,
     ]);
+    mark(id);
+    const takeoff = length;
+    const slope = (span * 2 * fall) / approach;
+    // The two parabolas only guide route progress and the chase camera.
+    // Match both lip tangents. The ship flies independently under gravity.
+    const knee = 0.8;
+    run(span, (t) => [
+      x + dx * span * t,
+      z + dz * span * t,
+      y -
+        (t < knee
+          ? slope * t + ((drop - (slope * (1 + knee)) / 2) * t * t) / knee
+          : drop - ((drop - (slope * knee) / 2) * (1 - t) ** 2) / (1 - knee)),
+    ]);
+    mark(receiver);
+    const landingStart = length;
+    straight(dx * runout, dz * runout);
+    jumps.push({
+      id,
+      gap: span,
+      drop,
+      takeoff,
+      landingStart,
+      landingEnd: length,
+    });
   }
   function twist(dx, dz, banks, heights, offsets) {
     const span = Math.hypot(dx, dz);
@@ -77,18 +102,15 @@ export function tornadoRoute() {
   }
   mark('freight');
   add(x, z, y);
-  straight(400, 0);
-  curve(1510, 1400, 1540, 1660, 1810, 1660, 60, 28.65);
-  curve(1970, 1660, 2070, 1577.5, 2200, 1480, 155, -31.51);
-  straight(120, -90);
-  mark('boxcar');
-  gap(120, -90, 65);
-  mark('cut');
-  straight(376, -282);
+  straight(190, 0);
+  curve(1180, 1400, 1200, 1560, 1350, 1560, 65, 39);
+  curve(1490, 1560, 1556, 1514, 1636, 1454, 160, -41);
+  transfer('boxcar', 'cut', 0.8, -0.6, 130, 12, 120, 58, 200);
+
   mark('turbine');
   twist(
-    592,
-    -444,
+    424,
+    -318,
     [
       [0, 0],
       [0.36, 115],
@@ -98,67 +120,63 @@ export function tornadoRoute() {
     ],
     [
       [0, 90],
-      [0.4, 158],
+      [0.4, 153],
       [0.8, 99],
       [1, 110],
     ],
     [
       [0, 0],
-      [0.39, 68],
-      [0.74, 24],
+      [0.39, 46],
+      [0.74, 13],
       [1, 0],
     ],
   );
   mark('silo');
-  run(2150, (t) => {
+  // The 3:4 bearings are tangent to both ends of the spiral. The second
+  // storey tightens around the grain bins as the road rises over the first.
+  run(1460, (t) => {
     const angle = Math.atan2(4, 3) - 3 * Math.PI * t;
-    const radius = lerp(297.5, 148.75, ease(t));
+    const radius = lerp(180, 108, ease(t));
     return [
-      3229.5 + radius * Math.cos(angle),
-      336 + radius * Math.sin(angle),
+      2312 + radius * Math.cos(angle),
+      722 + radius * Math.sin(angle),
       sweep(t, [
         [0, 110],
-        [0.38, 210],
-        [0.56, 170],
-        [1, 265],
+        [0.34, 197],
+        [0.54, 160],
+        [1, 270],
       ]),
       sweep(t, [
         [0, -65],
-        [0.3, -28],
-        [0.53, -61],
-        [0.82, -42],
+        [0.31, -31],
+        [0.54, -64],
+        [0.82, -49],
         [1, 0],
       ]),
     ];
   });
-  straight(-144, 108);
-  mark('highline');
-  gap(-280, 210, 200);
-  mark('lee');
-  straight(-560, 420);
+  // Give the driver time to straighten after the last tight turn. Carry
+  // the landing farther into the first broad bend to keep the runout.
+  transfer('highline', 'lee', -0.8, 0.6, 180, 19, 260, 186, 360);
+
   mark('esses');
-  // Split the first bend at 28% and align only its entry handle with the
-  // receiver. The original plan kinked by 17.5° at the end of the straight.
-  const ridgeBank = (t) => 38.96 * Math.sin(Math.PI * t);
-  curve(2097.79, 998.85, 2012.57, 992.78, 1939.38, 995.03, 65, (t) =>
-    ridgeBank(t * 0.28),
-  );
-  curve(1751.18, 1000.8, 1573.2, 931.8, 1530, 777, 65, (t) =>
-    ridgeBank(0.28 + t * 0.72),
-  );
-  curve(1470, 562, 1790, 475, 1790, 290, 115, (t) =>
+  // Carry the incoming bank around the storm field, then fold back
+  // through a rising right-left slalom ahead of the inversion.
+  curve(1516, 1184, 1460, 1204, 1320, 1190, 80, 41);
+  curve(1190, 1177, 1055, 1150, 1005, 1020, 58, 47);
+  curve(955, 890, 1128, 812, 1130, 676, 112, (t) =>
     sweep(t, [
       [0, 0],
-      [0.24, 46],
-      [0.77, -46],
+      [0.25, 41],
+      [0.77, -48],
       [1, 0],
     ]),
   );
-  curve(1790, 55, 1580, 5, 1390, 30, 135, -42.4);
+  curve(1132, 540, 1117, 417, 977, 432, 135, -54);
   mark('inversion');
   twist(
-    -700,
-    92,
+    -525,
+    56.25,
     [
       [0, 0],
       [0.38, 180],
@@ -167,79 +185,111 @@ export function tornadoRoute() {
     ],
     [
       [0, 135],
-      [0.38, 191],
-      [0.62, 191],
-      [1, 85],
+      [0.38, 184],
+      [0.62, 184],
+      [1, 118],
     ],
     [
       [0, 0],
-      [0.24, 38],
+      [0.24, 19],
       [0.4, 0],
       [0.6, 0],
-      [0.76, 38],
+      [0.76, 19],
       [1, 0],
     ],
   );
   mark('wall');
-  curve(380, 163, 215, 325, 225, 530, 145, -85);
-  curve(235, 735, 395, 760, 545, 890, 240, -39.53);
-  curve(695, 1020, 730, 1092.5, 820, 1160, 300, 18.33);
-  straight(128, 96);
-  mark('skyfall');
-  gap(352, 264, 300);
-  mark('floodway');
-  straight(752, 564);
+  curve(284, 506.25, 201, 647, 240, 776, 174, -85);
+  curve(273, 885.15, 460, 854, 540, 990, 240, (t) =>
+    sweep(t, [
+      [0, 0],
+      [0.26, -42],
+      [0.78, 36],
+      [1, 0],
+    ]),
+  );
+  curve(612, 1112.4, 664, 1166, 736, 1220, 300, -27);
+  transfer('skyfall', 'floodway', 0.8, 0.6, 160, 23, 305, 272, 375);
+
   mark('hairpin');
-  curve(2300, 2270, 2110, 2485, 1800, 2415, 75, 50.42);
+  curve(1480, 1778, 1600, 1780, 1660, 1880, 39, (t) =>
+    sweep(t, [
+      [0, 0],
+      [0.24, -25],
+      [0.78, 36],
+      [1, 0],
+    ]),
+  );
+  curve(1750, 2030, 1569.75, 2220, 1410, 2184, 75, 54);
   mark('spillway');
   twist(
-    -725,
-    -163,
+    -568,
+    -128,
     [
       [0, 0],
-      [0.73, 270],
+      [0.76, 270],
       [1, 270],
     ],
     [
       [0, 75],
-      [0.49, 155],
-      [1, 63],
+      [0.49, 148],
+      [1, 75],
     ],
     [
       [0, 0],
-      [0.28, 54],
-      [0.78, -46],
+      [0.28, 38],
+      [0.78, -36],
       [1, 0],
     ],
   );
-  curve(815, 2193.5, 890, 1950, 620, 1910, 80, (t) =>
+  curve(713, 2026.93, 714, 1912.8, 543, 1890, 80, (t) =>
     sweep(t, [
       [0, 270],
-      [0.28, 270],
-      [0.74, 400],
+      [0.3, 270],
+      [0.76, 399],
       [1, 360],
     ]),
   );
   mark('underpass');
   curve(
-    350,
-    1870,
-    215,
-    1840,
+    348,
+    1864,
+    220,
+    1810,
     255,
     1610,
     35,
-    (t) => 360 + 45.84 * Math.sin(Math.PI * t),
+    (t) => 360 + 48 * Math.sin(Math.PI * t),
   );
   curve(
-    295,
-    1380,
-    510,
+    283,
+    1450,
+    370,
+    1360,
+    485,
+    1396,
+    50,
+    (t) => 360 + 39 * Math.sin(Math.PI * t),
+  );
+  curve(
+    577,
+    1424.8,
+    606,
+    1465,
+    684,
+    1435,
+    76,
+    (t) => 360 - 28 * Math.sin(Math.PI * t),
+  );
+  curve(
+    736,
+    1415,
+    765,
     1400,
     840,
     1400,
     85,
-    (t) => 360 + 25.78 * Math.sin(Math.PI * t),
+    (t) => 360 + 18 * Math.sin(Math.PI * t),
   );
-  return { length, landmarks, points };
+  return { length, landmarks, points, jumps };
 }

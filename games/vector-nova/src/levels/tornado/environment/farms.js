@@ -1,3 +1,4 @@
+import { createAmbientClock } from '../../../presentation/ambient-clock.js';
 import { bridgeFinish, pierProfile } from './pier.js';
 import * as T from 'three';
 import {
@@ -57,13 +58,13 @@ function freightLine() {
 }
 
 function holdings(add) {
-  // V2 silo spiral. Service buildings sit within the inner 149 m radius.
-  add('Elevator', 3229.5, 336, 2.48, 0.4);
-  add('Barn', 3198, 414, 1.45, 1.98);
-  add('Bin', 3168, 309, 1.88, 0.4);
-  add('Bin', 3197, 297, 1.92, 0.4);
-  add('Bin', 3227, 284, 2.14, 0.4);
-  add('House', 3308, 372, 1.68, 0.4);
+  // Service buildings sit inside the spiral’s 108 m inner radius.
+  add('Elevator', 2312, 722, 1.64, 0.4);
+  add('Barn', 2292, 770, 1.14, 1.98);
+  add('Bin', 2270, 706, 1.35, 0.4);
+  add('Bin', 2289, 697, 1.34, 0.4);
+  add('Bin', 2309, 688, 1.42, 0.4);
+  add('House', 2362, 744, 1.19, 0.4);
   // Northern bank seen from the grid beyond the passing freight.
   add('Elevator', 1574, 1212, 1.52, -0.55);
   add('Barn', 1647, 1265, 1.72, -1.04);
@@ -120,15 +121,15 @@ function holdings(add) {
 
   // The first rotor faces the sweeping right roll, its whole swept disc
   // clear of the bank. More distant turbines follow the ridges in rows.
-  add('Turbine', 3115, 967, 1.23, -2.5);
+  add('Turbine', 2360, 1090, 1.23, -2.5);
   for (const [x, z, dx, dz, count, scale] of [
-    [2017, 1216, 213, -106, 3, 0.83],
+    [2540, 1113, 213, -106, 3, 0.83],
     [3483, 1024, 247, -95, 6, 1.17],
     [3614, 45, 269, 121, 3, 1.03],
     [2878, -294, -261, 41, 5, 1.17],
     [1924, -397, -296, 29, 6, 0.96],
     [-162, 323, -217, 211, 4, 1.18],
-    [746, 907, 237, 5, 3, 0.94],
+    [746, 907, 237, 5, 2, 0.94],
     [3124, 1835, -213, 135, 5, 1.05],
     [2471, 2417, -213, 145, 4, 1.24],
     [1004, 2696, -270, -25, 5, 1.06],
@@ -324,8 +325,10 @@ const stockColours = [
 ].map((c) => new T.Color(c));
 
 // Each consist is offset in true rail metres. Wrapping takes place outside
-// the terrain bounds. Time comes exclusively from the level simulation.
-function rollingStock(kit, line) {
+// the terrain bounds. The grid and countdown hold simulation time at zero.
+// Carry their elapsed phase into racing without changing any gameplay clocks.
+export function createFreightTrain(kit, line) {
+  const clock = createAmbientClock();
   const engine = trainLengths.Engine * gauge,
     wagon = trainLengths.Wagon * gauge;
   const trainLength = engine + 81 * wagon,
@@ -334,7 +337,9 @@ function rollingStock(kit, line) {
     q = new T.Quaternion(),
     k = new V().setScalar(gauge),
     m = new T.Matrix4();
-  return (time) => {
+  return (frame, now) => {
+    const phase = clock(frame, now);
+    const time = frame.reducedMotion ? 0 : phase;
     const lead = T.MathUtils.euclideanModulo(
       line.atGrid + 1380 + time * 32,
       headway,
@@ -374,7 +379,7 @@ export async function createFarms({
   const capacity = { Rotor: rotors.length, Engine: 6, Wagon: 355 };
   for (const { name } of buildings) capacity[name] = (capacity[name] ?? 0) + 1;
   const kit = await loadPrairieKit({ capacity });
-  const train = rollingStock(kit, line);
+  const train = createFreightTrain(kit, line);
   const pierMaterial = bridgeFinish();
   const matrix = new T.Matrix4(),
     q = new T.Quaternion();
@@ -403,13 +408,14 @@ export async function createFarms({
     batch(new T.BoxGeometry(), false),
   ];
 
-  function update({
-    time = 0,
-    camera,
-    reducedMotion = false,
-    settings: live = settings,
-    quality = live?.quality,
-  } = {}) {
+  function update(frame = {}) {
+    const {
+      time = 0,
+      camera,
+      reducedMotion = false,
+      settings: live = settings,
+      quality = live?.quality,
+    } = frame;
     kit.begin(camera, quality === 'low');
     for (const { name, matrix } of buildings) kit.submit(name, matrix);
     for (const rotor of rotors) {
@@ -417,7 +423,7 @@ export async function createFarms({
       q.setFromAxisAngle(spin, angle).premultiply(rotor.q);
       kit.submit('Rotor', matrix.compose(rotor.hub, q, rotor.scale));
     }
-    train(reducedMotion ? 0 : time);
+    train(frame);
     kit.end();
   }
   update();

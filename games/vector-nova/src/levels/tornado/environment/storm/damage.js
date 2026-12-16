@@ -102,7 +102,7 @@ function homestead(assemble, heightAt) {
   const roof = assemble('red standing seam roof pulled from hayloft', (beam) =>
     cap(beam, 1),
   );
-  const origin = new T.Vector3(1204, heightAt(1204, 421), 421);
+  const origin = new T.Vector3(1580, heightAt(1580, 790), 790);
   barn.position.copy(origin);
   barn.rotation.y = 0.2;
   return (center, moment) => {
@@ -111,9 +111,9 @@ function homestead(assemble, heightAt) {
     const fall = smoothstep(moment, 95, 443);
     roof.visible = fall < 1;
     roof.position.set(
-      lerp(origin.x + 86 * tear, center.x + 58, fall),
+      lerp(origin.x - 86 * tear, center.x + 58, fall),
       origin.y + 23 + 74 * tear + 95 * fall,
-      lerp(origin.z - 38 * tear, center.z + 15, fall),
+      lerp(origin.z + 38 * tear, center.z + 15, fall),
     );
     roof.rotation.set(
       -1.72 * tear - fall * 4.4,
@@ -130,8 +130,8 @@ function serviceLine(group, assemble, heightAt) {
       beam('#715241', 0, 18.4, 0, 7, 0.59, 0.56);
       for (const x of [-3, 0, 3]) beam('#aab4b8', x, 19, 0, 0.56, 0.9, 0.56);
     });
-    const x = 1245 + 7 * i,
-      z = 493 + 49 * i;
+    const x = 1600 + 39 * i,
+      z = 728 - 19 * i;
     pole.position.set(x, heightAt(x, z), z);
     return pole;
   });
@@ -225,9 +225,9 @@ function scatteredDebris(group, cube, material, rand) {
       const a = p.phase + seconds * p.velocity;
       const y = p.height + 7 * Math.sin(a * 2.2);
       object.position.set(
-        p.radius * Math.cos(a) + 0.22 * y,
+        p.radius * Math.cos(a) - 0.22 * y,
         y,
-        p.radius * Math.sin(a) - 0.105 * y,
+        p.radius * Math.sin(a) + 0.105 * y,
       );
       object.rotation.set(a * 3, p.phase + a, a * 1.73);
       object.scale.copy(p.size);
@@ -252,7 +252,7 @@ export function createDamage(group, track, heightAt, rand) {
   return (center, run, seconds, low, reducedMotion) => {
     // Absolute station controls destruction. Keep damage across laps, but
     // reconstruct the intact farm on restart or when seeking an earlier pass.
-    const event = run - track.landmarks.esses - 258;
+    const event = run - track.landmarks.highline + 65;
     hayloft(center, reducedMotion ? (event > 0 ? 500 : 0) : event);
     const collapse = event - track.length;
     feeder(reducedMotion ? (collapse > 0 ? 400 : 0) : collapse);

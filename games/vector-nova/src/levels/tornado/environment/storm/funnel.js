@@ -100,8 +100,8 @@ function envelope() {
   const p = mesh.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
     const h = Math.max(0, p.getY(i));
-    p.setX(i, p.getX(i) + h * 0.22);
-    p.setZ(i, p.getZ(i) - h * 0.105);
+    p.setX(i, p.getX(i) - h * 0.22);
+    p.setZ(i, p.getZ(i) + h * 0.105);
   }
   return mesh;
 }
@@ -140,7 +140,7 @@ void main(){
     vec3 p=start+d*(travel+stride*(.34+.32*jitter));
     travel+=stride;
     h=max(-20.,p.y);
-    vec2 axis=p.xz-h*vec2(.22,-.105);
+    vec2 axis=p.xz-h*vec2(-.22,.105);
     axis-=vec2(13.*sin(seconds*.19+h*.015),9.*sin(h*.022-seconds*.16));
     float radial=length(axis);
     vec2 outwards=axis/max(.1,radial);

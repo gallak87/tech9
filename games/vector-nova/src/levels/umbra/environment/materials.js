@@ -101,8 +101,8 @@ export function finishUmbraMaterial(
         float sparseSplit=(1.-smoothstep(.008,.035,abs(splitField-.51)))*smoothstep(.48,.73,macro);
         float deposit=smoothstep(.58,.77,macro);
         diffuseColor.rgb*=mix(${kind === 'fresh' ? '.82,1.10' : '.62,1.15'},macro)*mix(.96,1.025,mineral);
-        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.63,.58,.47),deposit*${kind === 'fresh' ? '.08' : '.34'});
-        diffuseColor.rgb*=mix(.90,1.07,mineral)*(1.-sparseSplit*.32);
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.49,.41,.29),deposit*${kind === 'fresh' ? '.08' : '.34'});
+        diffuseColor.rgb*=mix(.90,1.07,mineral)*(1.-sparseSplit*.48);
         relief=(smoothstep(.32,.68,mineral)*.24+strata*.036+grain*.043+fine*.010*visible-sparseSplit*.045)*${kind === 'fresh' ? '.6' : '1.'};
       `
           : metal
@@ -141,34 +141,56 @@ export function finishUmbraMaterial(
         float gasket=1.-smoothstep(-edgePixel,edgePixel,edgeMetres);
         float dirt=1.-smoothstep(.012,.065,panelEdge);
         float polished=(1.-smoothstep(.004,.015,panelEdge))*smoothstep(.35,.7,longitudinal);
-        float wear=exp(-pow((abs(umbraDeck.x)-5.8)/3.3,2.))*(1.-dirt);
+        float pathOffset=(abs(umbraDeck.x)-5.8)/3.3;
+        float wear=exp(-pathOffset*pathOffset)*(1.-dirt);
         vec2 cell=floor(umbraDeck/vec2(1.7,4.8));
         float scratchSeed=umHash(vec3(cell,3.));
         vec2 mark=fract(umbraDeck/vec2(1.7,4.8))-.5;
         mark.x+=(scratchSeed-.5)*.68+mark.y*(umHash(vec3(cell,7.))-.5)*.18;
         float scratchWidth=mix(.006,.016,umHash(vec3(cell,9.)));
         float abrasion=(1.-smoothstep(scratchWidth,scratchWidth+max(fwidth(mark.x)*1.5,.002),abs(mark.x)))*(1.-smoothstep(.17+scratchSeed*.08,.30+scratchSeed*.12,abs(mark.y)))*(1.-dirt)*smoothstep(.18,.5,wear)*step(.58,umHash(vec3(cell,11.)));
-        diffuseColor.rgb*=1.+abrasion*.025;
-        float trackGrain=umNoise(vec3(umbraDeck.x*24.,umbraDeck.y*1.7,2.));
-        diffuseColor.rgb*=mix(.94,1.035,longitudinal)*(1.-dirt*.20)+wear*.028+polished*.12;
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.0203,.0307,.0409),gasket);
-        relief=(longitudinal*.0015+trackGrain*.0013*visible)*(1.-wear*.55);
-        relief+=.06*smoothstep(0.,.14,max(acrossEdge,0.))*(1.-gasket);
+        // The panel UVs extend 85 mm into each longitudinal joint. Measure
+        // the seal and recessed catches in metres, filtering down to a pixel.
+        vec2 edge=vec2(acrossEdge,alongEdge);
+        vec2 pixel=max(vec2(.002),fwidth(umbraPanel.xy)*umbraPanel.zw*.57);
+        float reveal=1.-smoothstep(.064-pixel.x,.064+pixel.x,acrossEdge);
+        float sill=1.-smoothstep(.07-pixel.y,.07+pixel.y,alongEdge);
+        float seal=max(reveal,sill);
+        float lip=1.-smoothstep(.04-pixel.x,.04+pixel.x,abs(acrossEdge-.155));
+        float slot=max(abs(acrossEdge-.385)-.128,abs(alongEdge-.78)-.35);
+        float aa=max(pixel.x,pixel.y);
+        float latch=(1.-smoothstep(-aa,aa,slot))*(1.-smoothstep(.16,.64,aa));
+        float stud=(1.-smoothstep(.05-aa,.05+aa,length(vec2(acrossEdge-.385,abs(alongEdge-.78)-.19))))
+                    * (1.-smoothstep(.06,.2,aa));
+        float trackGrain=umNoise(vec3(umbraDeck.x*11.,umbraDeck.y*.32,2.));
+        float scuff=(longitudinal-.5)*.48+(trackGrain-.5)*.16;
+        float shoulder=abs(umbraDeck.x);
+        float edging=(1.-smoothstep(.045-pixel.x,.045+pixel.x,abs(shoulder-15.3)))
+                     *(1.-smoothstep(.055,.23,pixel.x));
+        float brass=edging*(1.-smoothstep(6.-pixel.y,6.+pixel.y,alongEdge));
+        diffuseColor.rgb*=1.+scuff+abrasion*.27-dirt*.15+wear*.065+polished*.16;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.014,.019,.022),seal*.9);
+        diffuseColor.rgb+=vec3(.069,.082,.09)*lip*(1.-smoothstep(.07,.29,pixel.x));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.009,.016,.022),latch);
+        diffuseColor.rgb+=vec3(.47,.49,.45)*stud;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.64,.39,.14),brass);
+        relief=(longitudinal*.004+trackGrain*.0016*visible)*(1.-wear*.55);
+        relief+=.024*smoothstep(0.,.14,max(acrossEdge,0.))*(1.-gasket)-.035*latch;
       `
               : `
         diffuseColor.rgb*=mix(.89,1.06,macro)*mix(.97,1.015,grain);
         relief=macro*.008+grain*.006+fine*.002*visible;
       `
       }
-      ${surfaceTexture ? `diffuseColor.rgb*=mix(vec3(1.),clamp(authoredSurface/${stone ? 'vec3(.59,.53,.44)' : metal ? 'vec3(.26,.265,.27)' : 'vec3(.085)'},vec3(.68),vec3(1.32)),${kind === 'deck' ? '(.16+dirt*.18+abrasion*.13)' : stone ? '.8' : kind === 'plate' ? '.44' : metal ? '.22' : '.24'});` : ''}
-      ${surfaceTexture ? `relief=relief*${stone ? '.5' : '.25'}+surfaceTone*${stone ? '.06' : metal ? '.0015' : kind === 'deck' ? '.0011' : '.0012'};` : ''}`,
+      ${surfaceTexture ? `diffuseColor.rgb*=mix(vec3(1.),clamp(authoredSurface/${stone ? 'vec3(.59,.53,.44)' : metal ? 'vec3(.26,.265,.27)' : 'vec3(.085)'},vec3(.68),vec3(1.32)),${kind === 'deck' ? '(.52+dirt*.18+abrasion*.13)' : stone ? '.93' : kind === 'plate' ? '.44' : metal ? '.22' : '.24'});` : ''}
+      ${surfaceTexture ? `relief=relief*${stone ? '.5' : '.25'}+surfaceTone*${stone ? '.06' : metal ? '.0015' : kind === 'deck' ? '.011' : '.0012'};` : ''}`,
             ),
             '#include <map_fragment>',
             surfaceTexture ? '' : '#include <map_fragment>',
           ),
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
-        roughnessFactor=clamp(roughnessFactor+${surfaceTexture ? (stone ? '(surfaceTone-.35)*.14+' : '(surfaceTone-.35)*.035+') : ''}(macro-.5)*${stone ? '.14' : '.06'}${metal ? `+patina*.24${kind === 'plate' ? '-edgeWear*.13+protectedFinish*.10+contact*.13+seamDeposit*.09' : ''}` : kind === 'deck' ? '+dirt*.28-wear*.18-polished*.14-abrasion*.028' : ''},${stone ? '.72' : metal ? '.19' : '.24'},.98);`,
+        roughnessFactor=clamp(roughnessFactor+${surfaceTexture ? (stone ? '(surfaceTone-.35)*.14+' : '(surfaceTone-.35)*.035+') : ''}(macro-.5)*${stone ? '.14' : '.06'}${metal ? `+patina*.24${kind === 'plate' ? '-edgeWear*.13+protectedFinish*.10+contact*.13+seamDeposit*.09' : ''}` : kind === 'deck' ? '+dirt*.16-wear*.105-polished*.09-abrasion*.065+seal*.14+scuff*.22' : ''},${stone ? '.72' : metal ? '.19' : '.24'},.98);`,
         ),
         '#include <emissivemap_fragment>',
         '#include <emissivemap_fragment>' +
@@ -180,15 +202,29 @@ export function finishUmbraMaterial(
         #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
           receiverAlbedo/=max(vColor.rgb,vec3(.31));
         #endif
-        totalEmissiveRadiance+=receiverAlbedo*vec3(1.,.46,.17)*umbraLight*2.2;`
+        totalEmissiveRadiance+=receiverAlbedo*vec3(1.,.46,.17)*umbraLight*3.2;`
             : ''),
       ),
       '#include <normal_fragment_begin>',
       '#include <normal_fragment_begin>\nnormal=umBump(normal,relief);',
     );
+    if (kind === 'deck') {
+      shader.fragmentShader = replaceShader(
+        shader.fragmentShader,
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+         // Preserve the warm ring in the clear lane through repair gates.
+         vec3 solar=reflectedLight.directSpecular;
+         reflectedLight.directSpecular=solar/(1.+max(solar.r,max(solar.g,solar.b))*1.28);
+         // Spill from the continuous guide falls away toward the racing line.
+         float rimDistance=max(0.,17.32-shoulder);
+         totalEmissiveRadiance+=vec3(.018,.085,.145)*exp(-rimDistance*.86)*(1.-seal*.7);
+        `,
+      );
+    }
   };
   material.customProgramCacheKey = () =>
-    `${kind === 'deck' ? 'umbra-deck-sheen-v3' : 'umbra-surface-v8'}-${kind}-${!!surfaceTexture}-${bakedLight}`;
+    `${kind === 'deck' ? 'umbra-deck-sheen-v4' : 'umbra-surface-v8'}-${kind}-${!!surfaceTexture}-${bakedLight}`;
   return material;
 }
 

@@ -5,7 +5,7 @@ export function createUmbraCollisionWorld({ track }) {
   return collectProductionSolids({
     track,
     id: 'umbra-jump-solids',
-    geometryId: 'umbra-production-v2-flush-continuous-skin',
+    geometryId: 'umbra-production-v3-underside-spines',
     fullDeck: true,
     road: buildUmbraRoad(track),
     uvScale: 16,
@@ -15,7 +15,11 @@ export function createUmbraCollisionWorld({ track }) {
       if (object.userData.drivingSurface) return { kind: 'deck' };
       if (/impact curb|formed metal curbs/i.test(object.name))
         return { kind: 'rail', roadBoundary: true };
-      if (/deck sides and bottom|structural modules/i.test(object.name))
+      if (
+        /deck sides and bottom|structural modules|tension spine/i.test(
+          object.name,
+        )
+      )
         return { kind: 'structure' };
       return null;
     },

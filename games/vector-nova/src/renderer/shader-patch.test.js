@@ -119,6 +119,22 @@ test('bounded point lights compose with shadow fading and preserve Zephyr’s li
   const combined = compile((group) =>
     fadeSunShadowEdges(group, { boundPointLights: true }),
   );
+  const both = compile((group) =>
+    fadeSunShadowEdges(group, {
+      boundPointLights: true,
+      boundSpotLights: true,
+    }),
+  );
+  assert.notEqual(both.key, combined.key);
+  assert.equal(both.code.split(guard).length, 3);
+  assert.ok(
+    both.code.lastIndexOf(guard) >
+      both.code.indexOf('getSpotLightInfo( spotLight,'),
+  );
+  assert.equal(
+    both.code.replaceAll(guard, 'RE_Direct( directLight,'),
+    faded.code,
+  );
   const zephyr = compile(finishZephyrLighting);
 
   assert.notEqual(faded.key, combined.key);

@@ -147,6 +147,12 @@ try {
           camera.up.copy(lip.up);
           camera.fov = 66;
         }
+        if (id === 'umbra') {
+          // Frame the Lensward bend below the intact instrument and disk.
+          camera.position.set(488, 208, -108);
+          target.set(102, 242, -354);
+          camera.fov = 54;
+        }
         if (id === 'zephyr-skywell') {
           // Crown's flight corridor reveals the court and receiving bank;
           // the generic starting overview is blocked by a foreground shore.

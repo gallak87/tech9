@@ -61,8 +61,9 @@ export function collectUmbraAssets(scene, surfaceTexture = null) {
         if (!['position', 'normal', 'color', '_umbralight'].includes(key))
           geometry.deleteAttribute(key);
       const list = byMaterial.get(node.material) ?? [];
-      list.push(geometry.index ? geometry.toNonIndexed() : geometry);
-      if (geometry.index) geometry.dispose();
+      // The Blender kit shares vertices within each authored batch. Preserve
+      // those indices through both the static and deforming member copies.
+      list.push(geometry);
       byMaterial.set(node.material, list);
     });
     return [...byMaterial].map(([material, entries]) => {
@@ -116,6 +117,7 @@ export async function loadUmbraAssets() {
   try {
     const surfaceTexture = await loadUmbraSurface();
     finishUmbraAssets(asset.scene, surfaceTexture);
+    assets.surfaceTexture = surfaceTexture;
     const disposeKit = assets.dispose;
     let disposed = false;
     assets.dispose = () => {

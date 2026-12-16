@@ -95,7 +95,17 @@ export default function createLevel({ shape = false } = {}) {
             ambientIntensity: 1.4,
             dispose() {},
           }
-        : createUmbraBackdrop(context),
+        : createUmbraBackdrop(context).then((sky) => ({
+            ...sky,
+            // Keep the strongest glancing reflection off the first Aegis pad.
+            sunDirection: new T.Vector3(-0.51, 0.4, -0.78).normalize(),
+            sunColor: '#ffca95',
+            sunIntensity: 2.55,
+            ambientSky: '#b6cce5',
+            ambientGround: '#748da8',
+            ambientIntensity: 1.13,
+            fillIntensity: 0.84,
+          })),
     createRuntime: createUmbraRuntime,
     createOverlay: (context) => createUmbraOverlay({ ...context, shape }),
   };

@@ -101,3 +101,7 @@ export {
   buildReceiverBridge,
 } from '../modules/industrial/src/accelerator-works.js';
 export { bindOrbitalHull } from '../modules/industrial/src/orbital-hull.js';
+export {
+  buildMeridianGallery,
+  buildMeridianBearing,
+} from '../modules/industrial/src/meridian.js';

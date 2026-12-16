@@ -1,3 +1,4 @@
+import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import * as THREE from 'three';
 import { finishUmbraMaterial } from '../environment/materials.js';
 import {
@@ -64,7 +65,7 @@ function panelGeometry(track, runs = track.solidRuns) {
               ? 0x64716e
               : section.id === 'event-fold' && column !== 1
                 ? 0x64757d
-                : [0x3c4649, 0x343c40, 0x434b4b][column];
+                : [0x505a60, 0x454e57, 0x555c61][column];
         const color = new THREE.Color(shade).multiplyScalar(
           0.91 + ((Math.floor(from / 18) + column * 3) % 5) * 0.035,
         );
@@ -187,10 +188,10 @@ export function buildUmbraRoad(
   const panel = makeMaterial({
     color: 0xffffff,
     vertexColors: true,
-    anisotropy: 0.28,
+    anisotropy: 0.19,
     anisotropyRotation: Math.PI / 2,
-    roughness: 0.5,
-    metalness: 0.38,
+    roughness: 0.51,
+    metalness: 0.32,
   });
   const metal = makeMaterial({
     color: shape ? 0x91a0a7 : 0x7c929e,
@@ -217,15 +218,15 @@ export function buildUmbraRoad(
   });
   const guide = makeMaterial({
     color: 0xc9eaf0,
-    emissive: 0x729cac,
-    emissiveIntensity: shape ? 0 : 0.65,
+    emissive: 0x66c4ff,
+    emissiveIntensity: shape ? 0 : 1.8,
     roughness: 0.45,
     metalness: 0.25,
   });
   const amber = makeMaterial({
     color: 0xedbd70,
-    emissive: 0xd78a38,
-    emissiveIntensity: shape ? 0 : 0.9,
+    emissive: 0xff9429,
+    emissiveIntensity: shape ? 0 : 1.85,
     roughness: 0.43,
   });
   const repair = makeMaterial({
@@ -458,7 +459,7 @@ export function buildUmbraRoad(
         const length = Math.min(tall ? 20 : 12, (end - distance) * 1.2);
         const plateMaterial = nearLaunch ? repair : sideMaterial;
         const opticOffset = new THREE.Vector2(
-          -side * 0.38,
+          -side * 0.44,
           height * 0.32,
         ).rotateAround(new THREE.Vector2(), side * -0.14);
         if (!shape && tall)
@@ -527,12 +528,12 @@ export function buildUmbraRoad(
           }
           housingBox(
             nearLaunch ? amber : guide,
-            x - side * 0.38,
+            x - side * 0.44,
             y + height * 0.32,
             0,
             0.1,
-            0.12,
-            length * 0.88,
+            0.21,
+            length * 0.69,
           );
           // Formed perimeter, recessed cassettes and bolted repair patches make
           // the large leaf a manufactured part at ordinary racing distance.
@@ -574,7 +575,7 @@ export function buildUmbraRoad(
           for (const z of [-length * 0.24, length * 0.24]) {
             housingBox(
               underside,
-              faceX + side * 0.19,
+              faceX - side * 0.004,
               y,
               z,
               0.12,
@@ -583,8 +584,8 @@ export function buildUmbraRoad(
               side * -0.14,
             );
             housingBox(
-              plateMaterial,
-              faceX + side * 0.09,
+              nearLanding ? pale : tall ? formedMetal : repair,
+              faceX - side * 0.075,
               y + 0.04,
               z,
               0.12,
@@ -891,7 +892,7 @@ export function buildUmbraRoad(
             incoming ? 7.4 : 18,
             0,
             1.45,
-            0.35,
+            0.95,
             1.45,
           );
         }
@@ -935,7 +936,7 @@ export function buildUmbraRoad(
             amber,
             position.clone().addScaledVector(up, 1.95),
             quaternion,
-            new THREE.Vector3(1.05, 0.32, 1.35),
+            new THREE.Vector3(1.05, 0.54, 1.35),
           );
         }
       }
@@ -1023,9 +1024,14 @@ export function buildUmbraRoad(
         light.color.setHex(fixture.color);
         assignments[slot] = index;
       }
-      light.intensity = 460 * weight;
+      light.intensity = 720 * weight;
     }
   }
+  if (!shape)
+    fadeSunShadowEdges(group, {
+      boundPointLights: true,
+      boundSpotLights: true,
+    });
   group.userData.reviewKind = shape ? 'bare-track' : 'production';
   let disposed = false;
   const dispose = () => {

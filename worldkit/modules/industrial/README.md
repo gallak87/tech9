@@ -60,3 +60,7 @@ The public industrial entry also supports a fleet crossing a graded salt plain. 
 ## Orbital fabrication
 
 `bindOrbitalHull(material, { photovoltaic })` finishes standard or physical materials with sealed cladding, reflective lips and recessed locks. Set `photovoltaic` for finer cells and conductive bus strips. Supply planar UVs with one repeat per eight metres. The binding owns no textures. Apply it before other compile hooks.
+
+## Meridian observatory
+
+`buildMeridianGallery(emit, heights)` constructs a plumb bank of 46 m bays with the apron at Y = 0, facing +Z. Give one height in metres per buttress. `buildMeridianBearing(emit)` builds a broken carrier for an 89 m radius lens in the XY plane. Both call `emit(finish, centre, dimensions, rotation)` in local metres with an optional XYZ Euler rotation in radians. Consumers provide stone, iron, alloy and warm lamp finishes, placement and resource ownership.

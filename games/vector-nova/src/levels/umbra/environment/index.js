@@ -1,5 +1,7 @@
+import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import * as T from 'three';
 import { loadUmbraAssets, createAssetInstances } from './assets.js';
+import { createMeridianWorks } from './precincts.js';
 import { createUmbraAccretion } from './accretion.js';
 import { createUmbraConstruction } from './construction.js';
 import { RING_CENTER } from './constants.js';
@@ -132,6 +134,14 @@ export function createUmbraSceneryLayout(track) {
           : type === 'gallery'
             ? 28
             : 55 + (index % 4) * 12;
+      // Leave the boosted continuation of the first receiver open above
+      // the detached vault, including a wide miss past its outer rail.
+      if (
+        type === 'vault' &&
+        s > track.jumps[0].landingEnd &&
+        s < track.jumps[0].landingEnd + 100
+      )
+        position.y -= 60;
       if (
         add(
           type,
@@ -223,6 +233,14 @@ export function createUmbraSceneryLayout(track) {
       'distant',
     );
   }
+  // Give the rising arc a plumb reference before the roll begins.
+  add(
+    'instrument',
+    new T.Vector3(-275, 505, 8),
+    0.73,
+    [0, 0.26, 0.06],
+    'vault-transit',
+  );
   const lensFrame = track.sample(1680);
   const lensPosition = lensFrame.position
     .clone()
@@ -271,7 +289,7 @@ export async function createUmbraEnvironment({ track, settings = {} }) {
   group.name = 'umbra-environment';
   try {
     const layout = createUmbraSceneryLayout(track);
-    const farGroups = [];
+    const accretion = createUmbraAccretion(assets);
     for (const type of [
       'terrace',
       'lens',
@@ -291,18 +309,24 @@ export async function createUmbraEnvironment({ track, settings = {} }) {
         );
         if (!list.length) continue;
         const batch = createAssetInstances(
-          assets.templates[type],
+          distant && type === 'instrument'
+            ? accretion.distantInstrument
+            : assets.templates[type],
           list.map((entry) => entry.matrix),
           `Umbra / ${distant ? 'far' : 'near'} ${type} architecture`,
         );
         group.add(batch);
-        if (distant) farGroups.push(batch);
       }
     }
+    const works = createMeridianWorks(layout, assets.surfaceTexture);
+    group.add(works.group);
     const construction = createUmbraConstruction(track, assets, layout);
     group.add(construction.group);
-    const accretion = createUmbraAccretion(assets);
     group.add(accretion.group);
+    fadeSunShadowEdges(group, {
+      boundPointLights: true,
+      boundSpotLights: true,
+    });
     // Motivate cooler navigation shelves and warm ring-facing areas without
     // washing every ruin with the same ambient light.
     const routeFixtures = [
@@ -405,9 +429,6 @@ export async function createUmbraEnvironment({ track, settings = {} }) {
             if (entry) light.position.copy(entry.point);
           });
         }
-        // Low retains all large silhouettes. Their material richness and shape
-        // are not quality gated; only small distant accretion counts simplify.
-        for (const far of farGroups) far.visible = true;
       },
       reset() {
         simulationTime = 0;
@@ -417,6 +438,7 @@ export async function createUmbraEnvironment({ track, settings = {} }) {
         });
       },
       dispose() {
+        works.dispose();
         construction.dispose();
         accretion.dispose();
         group.traverse((node) => {

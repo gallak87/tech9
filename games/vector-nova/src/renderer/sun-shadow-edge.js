@@ -29,16 +29,23 @@ const boundedSpots =
     'RE_Direct( directLight,',
     'if ( directLight.visible ) RE_Direct( directLight,',
   );
+const boundedPools = boundPointLightWork(boundedSpots);
 const finished = new WeakSet();
 export function fadeSunShadowEdges(
   group,
   { boundPointLights = false, boundSpotLights = false } = {},
 ) {
-  const key = boundSpotLights
-    ? '/sun-shadow-edge-v1/bounded-spots-v1'
+  const key =
+    '/sun-shadow-edge-v1' +
+    (boundSpotLights ? '/bounded-spots-v1' : '') +
+    (boundPointLights ? '/bounded-lights-v1' : '');
+  const chunk = boundSpotLights
+    ? boundPointLights
+      ? boundedPools
+      : boundedSpots
     : boundPointLights
-      ? '/sun-shadow-edge-v1/bounded-lights-v1'
-      : '/sun-shadow-edge-v1';
+      ? boundedLights
+      : lights;
   group.traverse((object) => {
     if (!object.receiveShadow && !boundPointLights && !boundSpotLights) return;
     for (const material of [object.material].flat()) {
@@ -48,11 +55,7 @@ export function fadeSunShadowEdges(
         shader.fragmentShader = replaceShader(
           shader.fragmentShader,
           '#include <lights_fragment_begin>',
-          boundSpotLights
-            ? boundedSpots
-            : boundPointLights
-              ? boundedLights
-              : lights,
+          chunk,
         );
       });
     }

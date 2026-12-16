@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync } from 'node:zlib';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { meridianParts } from './precincts.js';
+import { createUmbraCollisionWorld } from '../collision.js';
 import { createUmbraTrack } from '../track/model.js';
 import { createUmbraSceneryLayout } from './index.js';
 import { collectUmbraAssets } from './assets.js';
@@ -18,6 +20,7 @@ test('Umbra scenery retains hero structures and reserves road/camera clearance',
   for (const role of [
     'tilted-lens',
     'inversion-vault',
+    'vault-transit',
     'lensward-leap-flight-fragment',
     'knot-leap-flight-fragment',
   ])
@@ -25,6 +28,47 @@ test('Umbra scenery retains hero structures and reserves road/camera clearance',
       layout.some((entry) => entry.role === role),
       role,
     );
+});
+
+test('the complete meridian masonry clears the stacked roads and ballistic centre lines', () => {
+  const track = createUmbraTrack();
+  const parts = meridianParts(createUmbraSceneryLayout(track));
+  const route = Array.from(
+    { length: Math.ceil(track.length / 4) },
+    (_, i) => track.sample(4 * i).position,
+  );
+  for (const jump of track.jumps) {
+    const launch = track.sample(jump.takeoff);
+    const gravity = new T.Vector3(...jump.airAcceleration).setY(-26);
+    for (let t = 0; t < 2; t += 0.025)
+      route.push(
+        launch.position
+          .clone()
+          .addScaledVector(launch.tangent, jump.targetSpeed * t)
+          .addScaledVector(gravity, 0.5 * t * t),
+      );
+  }
+  const unit = new T.Box3(
+    new T.Vector3(-0.5, -0.5, -0.5),
+    new T.Vector3(0.5, 0.5, 0.5),
+  );
+  assert.ok(parts.length);
+  for (const { matrix, name } of parts) {
+    const bounds = unit.clone().applyMatrix4(matrix);
+    assert.ok(
+      route.every((p) => bounds.distanceToPoint(p) > 38),
+      name,
+    );
+  }
+});
+
+test('both tension spines block the hull without granting magnetic support', () => {
+  const world = createUmbraCollisionWorld({ track: createUmbraTrack() });
+  const spines = world.targets.filter(
+    (target) => target.name === 'Paired graphite tension spine',
+  );
+  assert.equal(spines.length, 2);
+  for (const target of spines) assert.equal(target.kind, 'structure');
 });
 
 test('Umbra giant event has coherent intact/stretch/fracture/infall/reset phases', () => {
@@ -150,6 +194,14 @@ test('Accretion backdrop pauses and replay restores absolute disk time', async (
   const disk = backdrop.group.getObjectByName(
     'Layered incandescent orbital accretion',
   );
+  const lens = backdrop.group
+    .getObjectByName('Umbra / localized black hole and accretion disk')
+    .children.find((child) => child.material?.uniforms?.horizon);
+  assert.equal(lens.material.uniforms.time, disk.material.uniforms.time);
+  const noise = lens.material.uniforms.plasmaNoise.value;
+  assert.equal(noise, disk.material.uniforms.plasmaNoise.value);
+  let releases = 0;
+  noise.addEventListener('dispose', () => releases++);
   backdrop.update({ time: 20, dt: 1 / 60, reset: false });
   backdrop.update({ time: 25, dt: 0 });
   assert.equal(disk.material.uniforms.time.value, 20);
@@ -158,6 +210,8 @@ test('Accretion backdrop pauses and replay restores absolute disk time', async (
   backdrop.update({ time: 20, dt: 0, settings: { reducedMotion: true } });
   assert.equal(disk.material.uniforms.time.value, 0);
   backdrop.dispose();
+  backdrop.dispose();
+  assert.equal(releases, 1);
 });
 
 test('Rejected observatory kit releases loaded geometry and materials', () => {

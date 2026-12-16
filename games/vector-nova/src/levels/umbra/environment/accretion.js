@@ -5,6 +5,7 @@ import {
   UMBRA_EVENT_END,
 } from './constants.js';
 import { assetGroup } from './assets.js';
+import { createStreamGeometry } from './stream-geometry.js';
 
 const clamp = (value) => Math.max(0, Math.min(1, value));
 const smooth = (value) => {
@@ -61,37 +62,52 @@ export function createUmbraAccretion(assets) {
     return { object, center: pieceCenter };
   });
   const threadsGeometry = new T.BufferGeometry();
-  const threadPositions = new Float32Array(32 * 2 * 3);
+  const threadPositions = new Float32Array(32 * 9 * 3);
   threadsGeometry.setAttribute(
     'position',
     new T.BufferAttribute(threadPositions, 3),
   );
+  const strandIndices = [];
+  const colors = [];
+  for (let strand = 0; strand < 32; strand++) {
+    for (let k = 0; k <= 8; k++) {
+      const t = k / 8;
+      colors.push(3.4 * (1 - t), 1.43 * (1 - t), 0.31 * (1 - t));
+      if (k < 8) strandIndices.push(strand * 9 + k, strand * 9 + k + 1);
+    }
+  }
+  threadsGeometry.setIndex(strandIndices);
+  threadsGeometry.setAttribute(
+    'color',
+    new T.Float32BufferAttribute(colors, 3),
+  );
   const threads = new T.LineSegments(
     threadsGeometry,
     new T.LineBasicMaterial({
-      color: '#ffd6a0',
+      vertexColors: true,
       transparent: true,
-      opacity: 0.56,
+      opacity: 0.8,
       blending: T.AdditiveBlending,
       depthWrite: false,
     }),
   );
   threads.name = 'Tension strands pulled from instrument ribs';
   group.add(threads);
-  const light = new T.PointLight('#ffd7a4', 130000, 1300, 2);
-  light.position.copy(origin).add(new T.Vector3(-100, 180, -120));
+  const light = new T.PointLight('#ffbf79', 130000, 850, 2);
+  const incident = new T.Vector3(-112, 128, 126);
   group.add(light);
+  const streamGeometry = createStreamGeometry(assets);
   const streams = Array.from({ length: 6 }, (_, index) => {
     const root = new T.Group();
     root.name = `Continuous architectural accretion ${index}`;
     const intact = assetGroup(
-      assets.templates.instrument,
+      streamGeometry.instrument,
       'Intact distant instrument',
     );
     root.add(intact);
     const fragments = Array.from({ length: 4 }, (_, j) => {
       const part = assetGroup(
-        assets.templates.rib,
+        streamGeometry.rib,
         `Separated curved structural fragment ${j}`,
       );
       root.add(part);
@@ -148,6 +164,8 @@ export function createUmbraAccretion(assets) {
     }
     event.updateMatrixWorld(true);
     threads.visible = stretch > 0.04 && infall < 0.97;
+    threads.material.opacity = 0.8 * stretch * (1 - infall);
+    light.position.copy(event.position).add(incident);
     for (let i = 0; i < 32; i++) {
       const p = pieces[i % pieces.length].object;
       worldStart
@@ -156,13 +174,22 @@ export function createUmbraAccretion(assets) {
       worldEnd
         .copy(worldStart)
         .lerp(center, 0.06 + stretch * 0.15 + infall * 0.3);
-      const offset = i * 6;
-      worldStart.toArray(threadPositions, offset);
-      worldEnd.toArray(threadPositions, offset + 3);
+      // Strands begin on the deformed member and turn in the direction
+      // of its orbit. The tip fades before reaching the disk.
+      for (let k = 0; k <= 8; k++) {
+        const t = k / 8;
+        const offset = (i * 9 + k) * 3;
+        const bend = t * t * stretch * (1 - infall);
+        threadPositions[offset] = T.MathUtils.lerp(worldStart.x, worldEnd.x, t);
+        threadPositions[offset + 1] =
+          T.MathUtils.lerp(worldStart.y, worldEnd.y, t) + (32 + (i % 7)) * bend;
+        threadPositions[offset + 2] =
+          T.MathUtils.lerp(worldStart.z, worldEnd.z, t) - 52 * bend;
+      }
     }
     threadsGeometry.attributes.position.needsUpdate = true;
     threadsGeometry.computeBoundingSphere();
-    light.intensity = 85000 + stretch * (1 - infall) * 70000;
+    light.intensity = (140000 + stretch * 96000) * (1 - infall);
     for (const { root, intact, fragments, index } of streams) {
       root.visible = quality !== 'low' || index < 4;
       const cycle = (decorativeTime / (46 + index * 3) + index / 6) % 1;
@@ -204,6 +231,7 @@ export function createUmbraAccretion(assets) {
   return {
     group,
     update,
+    distantInstrument: streamGeometry.instrument,
     getPresentation: () => ({
       eventPhase: last.phase,
       eventProgress: last.progress,
@@ -215,6 +243,7 @@ export function createUmbraAccretion(assets) {
       decorativeTime,
     }),
     dispose() {
+      streamGeometry.dispose();
       threadsGeometry.dispose();
       threads.material.dispose();
       light.dispose();

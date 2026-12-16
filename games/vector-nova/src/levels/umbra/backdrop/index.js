@@ -1,19 +1,81 @@
 import * as T from 'three';
 import { assetURL } from '../../../assets/url.js';
 import { RING_CENTER } from '../environment/constants.js';
+import { leaseUmbraSurfaceNoise } from '../environment/surface-noise.js';
 
-const vertex = `varying vec2 vUv; varying vec3 vDirection;
-void main(){vUv=uv;vDirection=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const diskFragment = `varying vec2 vUv; uniform float time; uniform float outerRadius; uniform float innerRadius; uniform float radiance;
+const horizonRadius = 262;
+const vertex = `varying vec3 vDirection; varying vec3 vEye;
 void main(){
-  vec2 p=vUv*2.-1.;float r=length(p);float a=atan(p.y,p.x);
-  float inner=innerRadius/outerRadius;
-  float mask=smoothstep(inner,inner+.018,r)*(1.-smoothstep(.76,1.,r));
-  float bands=.58+.22*sin(r*170.+sin(a*5.-time*.11)*1.8)+.12*sin(r*393.+a*2.-time*.08);
-  float streak=.6+.4*pow(.5+.5*sin(a*13.+r*28.-time*.12),3.);
-  float asymmetry=.62+.38*sin(a+.5);
-  vec3 hot=mix(vec3(1.,.22,.025),vec3(1.,.82,.43),pow(max(0.,1.-r),1.6));
-  gl_FragColor=vec4(hot*(bands+streak*.3)*radiance*asymmetry,mask*.94);
+  vDirection=position;
+  // Undo rotation and uniform scale, including the distant Workshop sky.
+  vEye=transpose(mat3(modelMatrix))*(cameraPosition-modelMatrix[3].xyz)
+    /dot(modelMatrix[0].xyz,modelMatrix[0].xyz);
+  gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+}`;
+
+// The direct disk and its gravitationally bent image share a clock and a
+// filtered volume. Sampling on a circle keeps the streams seamless in azimuth.
+const plasma = `varying vec3 vDirection; varying vec3 vEye;
+uniform float time;
+uniform highp sampler3D plasmaNoise;
+vec3 incandescent(vec2 azimuth,float depth){
+  float angle=time*.064/(1.+depth*1.8)+depth*1.6;
+  vec2 orbit=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*azimuth;
+  float cloud=texture(plasmaNoise,vec3(.086*orbit,.17*depth)).r-.5;
+  float stream=depth+cloud*.054;
+  float folds=texture(plasmaNoise,vec3(.21*orbit,.51*stream)).r-.5;
+  float veins=texture(plasmaNoise,vec3(.39*orbit,1.55*stream+.03*folds)).r-.5;
+  float flux=max(.12,1.+cloud+folds*1.45+veins*1.65);
+  float core=exp(-abs(stream-.118)*18.);
+  vec3 gas=vec3(.94,.166,.03)*exp(-3.6*max(0.,stream-.14));
+  // A narrow hot inner lane keeps bloom out of the shadow of the hole.
+  return gas*flux+vec3(2.64,1.44,.66)*core*flux;
+}`;
+
+const diskFragment = `${plasma}
+uniform float outerRadius,innerRadius,radiance;
+void main(){
+  float r=length(vDirection.xy);
+  float depth=(r-innerRadius)/(outerRadius-innerRadius);
+  vec2 orbit=vDirection.xy/max(r,.001);
+  // Only the near side crosses the silhouette. The far side reappears
+  // above the horizon in the lensed image.
+  float facing=dot(orbit,normalize(vEye.xy));
+  float opacity=smoothstep(0.,.064,depth)*(1.-smoothstep(.55,1.,depth));
+  opacity*=smoothstep(-.52,.18,facing);
+  vec3 gas=incandescent(orbit,depth)*radiance*(1.+.44*orbit.x);
+  gl_FragColor=vec4(gas,opacity);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+
+const lensFragment = `${plasma}
+uniform vec3 pole;
+uniform float horizon;
+void main(){
+  // Impact parameter in horizon radii. A mesh ring projects as an ellipse
+  // from oblique views, whereas these rays always graze the opaque sphere.
+  vec3 ray=normalize(vDirection-vEye);
+  vec3 impact=(vEye-ray*dot(ray,vEye))/horizon;
+  float r=length(impact);
+  vec3 right=normalize(cross(pole,vEye));
+  vec3 up=cross(normalize(vEye),right);
+  vec2 arc=vec2(dot(impact,right),dot(impact,up))/max(r,.001);
+  float primary=smoothstep(-.4,.23,arc.y);
+  float base=mix(1.24,1.43,primary);
+  float delta=r-base;
+  float width=max(.008,fwidth(r));
+  float rim=exp(-abs(r-1.009)*1.8/width);
+  float strands=sin(arc.x*9.+arc.y*3.+time*.08);
+  float bend=delta+.007*strands;
+  float depth=max(0.,bend*1.56+.072);
+  vec3 image=incandescent(arc,depth);
+  float light=mix(.039,1.,primary)*(.84+.35*arc.x);
+  image*=light*smoothstep(-.027,.014,bend)*(1.-smoothstep(.46,.88,delta));
+  image+=vec3(2.2,.98,.31)*light*exp(-abs(bend)*76.);
+  image+=vec3(.48,.16,.046)*rim+vec3(.025,.013,.009)*exp(-abs(r-1.)*11.);
+  image+=vec3(.07,.024,.012)*light*exp(-abs(delta)*7.);
+  gl_FragColor=vec4(image,1.);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -62,7 +124,9 @@ export async function createUmbraBackdrop({
         float pv=n.y>0. ?.99:.01;
         vec3 pole=(textureLod(stellarSky,vec2(.125,pv),3.).rgb+textureLod(stellarSky,vec2(.375,pv),3.).rgb+textureLod(stellarSky,vec2(.625,pv),3.).rgb+textureLod(stellarSky,vec2(.875,pv),3.).rgb)*.25;
         color=mix(color,pole,smoothstep(.965,.998,abs(n.y)));
-        gl_FragColor=vec4(color*.08,1.);
+        // Lift the painted dust without enlarging the baked stellar cores.
+        color=color*.26/(1.+color*12.)+vec3(.0011,.00155,.0025);
+        gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -75,13 +139,14 @@ export async function createUmbraBackdrop({
   let seed = 1029;
   const random = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-  for (let i = 0; i < 1800; i++) {
+  const starCount = 9400;
+  for (let i = 0; i < starCount; i++) {
     const z = random() * 2 - 1,
       a = random() * Math.PI * 2;
     const r = Math.sqrt(1 - z * z),
       d = 12000;
     starVertices.push(r * Math.cos(a) * d, z * d, r * Math.sin(a) * d);
-    const intensity = 0.34 + random() * 0.7;
+    const intensity = 0.12 + random() ** 8 * 1.25;
     starColors.push(
       intensity * (0.65 + random() * 0.35),
       intensity * 0.85,
@@ -99,13 +164,23 @@ export async function createUmbraBackdrop({
   );
   const stars = new T.Points(
     starGeometry,
-    new T.PointsMaterial({
+    new T.ShaderMaterial({
       vertexColors: true,
-      size: 1.55,
-      sizeAttenuation: false,
       depthWrite: false,
       transparent: true,
-      opacity: 0.9,
+      vertexShader: `varying vec3 vStar;
+        void main(){
+          vStar=color;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+          gl_PointSize=2.8+color.b*1.15;
+        }`,
+      fragmentShader: `varying vec3 vStar;
+        void main(){
+          vec2 p=gl_PointCoord-.5;
+          gl_FragColor=vec4(vStar,.75*exp(-18.*dot(p,p)));
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+        }`,
     }),
   );
   stars.renderOrder = -990;
@@ -124,44 +199,52 @@ export async function createUmbraBackdrop({
   }
   group.add(hole);
   const voidMesh = new T.Mesh(
-    new T.SphereGeometry(262, 64, 40),
+    new T.SphereGeometry(horizonRadius, 64, 40),
     new T.MeshBasicMaterial({ color: '#010103' }),
   );
   hole.add(voidMesh);
-  const photon = new T.Mesh(
-    new T.TorusGeometry(267, 2.7, 8, 160),
-    new T.MeshBasicMaterial({ color: '#ffcb79', toneMapped: false }),
-  );
-  photon.position.z = 3;
-  hole.add(photon);
   const diskMaterial = new T.ShaderMaterial({
     uniforms: {
       time: { value: 0 },
       outerRadius: { value: 810 },
-      innerRadius: { value: 245 },
-      radiance: { value: 1.5 },
+      innerRadius: { value: horizonRadius },
+      radiance: { value: 1.12 },
     },
     vertexShader: vertex,
     fragmentShader: diskFragment,
     transparent: true,
     side: T.DoubleSide,
     depthWrite: false,
+    forceSinglePass: true,
   });
+  diskMaterial.uniforms.plasmaNoise = {
+    value: leaseUmbraSurfaceNoise(diskMaterial),
+  };
   const disk = new T.Mesh(new T.PlaneGeometry(1620, 1620), diskMaterial);
-  disk.rotation.set(1.32, 0.05, -0.22);
+  disk.rotation.set(1.73, 0.1, -0.22);
   disk.name = 'Layered incandescent orbital accretion';
   hole.add(disk);
-  // A thin lensed circular halo remains visible above/below the inclined disk.
+  // The shell bounds shading to the hole's vicinity, behind all track detail.
   const lensMaterial = new T.ShaderMaterial({
-    uniforms: { time: { value: 0 } },
+    uniforms: {
+      time: diskMaterial.uniforms.time,
+      horizon: { value: horizonRadius },
+      pole: { value: new T.Vector3(0, 0, -1).applyEuler(disk.rotation) },
+    },
     vertexShader: vertex,
-    fragmentShader: `varying vec2 vUv;void main(){vec2 p=vUv*2.-1.;float r=length(p);float delta=r-.69;float rim=exp(-(delta/.022)*(delta/.022));float halo=exp(-(delta/.09)*(delta/.09))*.17;float arc=.56+.44*abs(p.y);gl_FragColor=vec4(vec3(1.,.56,.19)*(rim*1.8+halo)*arc,(rim+halo)*.7);}`,
+    fragmentShader: lensFragment,
     transparent: true,
     depthWrite: false,
     blending: T.AdditiveBlending,
   });
-  const lensHalo = new T.Mesh(new T.PlaneGeometry(780, 780), lensMaterial);
-  lensHalo.position.z = 13;
+  lensMaterial.uniforms.plasmaNoise = {
+    value: leaseUmbraSurfaceNoise(lensMaterial),
+  };
+  const lensHalo = new T.Mesh(
+    new T.SphereGeometry(horizonRadius * 2.38, 32, 18),
+    lensMaterial,
+  );
+  lensHalo.renderOrder = -980;
   hole.add(lensHalo);
   let simulationTime = 0;
   let disposed = false;
@@ -191,7 +274,10 @@ export async function createUmbraBackdrop({
       diskMaterial.uniforms.time.value = current.reducedMotion
         ? 0
         : simulationTime;
-      starGeometry.setDrawRange(0, current.quality === 'low' ? 850 : 1800);
+      starGeometry.setDrawRange(
+        0,
+        current.quality === 'low' ? 4200 : starCount,
+      );
     },
     dispose() {
       if (disposed) return;

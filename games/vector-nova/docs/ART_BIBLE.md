@@ -134,6 +134,8 @@ Use actual unequal orbital/cortical openings with rounded thick lips, fractured 
 
 Fractured chalk masonry, graphite deck cassettes and repaired cold-metal ribs sit against a warm luminous accretion ring and fine blue-white stellar depth. Give ordinary connectors layered terraces, deep service portals, unequal piers and thick broken walls. Exposed warm stone and sheltered cool graphite must retain facets, relief and restrained practical lights. Guides remain embedded in actual geometry.
 
+Frame the tilted lens in an open bearing above its mounting pier. Stagger the fractured meridian galleries and keep the stepped towers clear of the second takeoff sightline. Worn graphite, sealed joints, latch recesses and short brass edge inlays should resolve near the ship and soften into a continuous road ahead. Keep glare off the first shield pad. The hot inner disk and its arcing image share the same streaks of plasma. Leave dark sky between the photon rim and the outer arc.
+
 Pale receiving-deck checkers and unequal amber poles introduce the curved gaps before commitment. Repairs connect the road keel to observatory mass; plumb vault ribs provide a world reference during inversion. Keep the lower road and earlier grid legible through the descending fold. The giant intact instrument must have visible mass before stretching into attached strands, separating into structural members and spiralling inward. Reduced motion freezes decorative drift while preserving factual tidal cues and the required event. Retain the original scene, editable Blender source and selected sky provenance.
 
 ## Helion Flare

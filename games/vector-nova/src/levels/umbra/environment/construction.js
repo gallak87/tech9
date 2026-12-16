@@ -146,7 +146,7 @@ export function createUmbraConstruction(track, assets, layout) {
     let clearance = Infinity;
     for (const { geometry } of assets.templates.vault) {
       const vertices = geometry.attributes.position;
-      for (let i = 0; i < vertices.count; i += 3) {
+      for (let i = 0; i < vertices.count; i++) {
         const p = new T.Vector3()
           .fromBufferAttribute(vertices, i)
           .applyMatrix4(matrix);

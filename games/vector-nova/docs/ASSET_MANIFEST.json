@@ -1713,9 +1713,9 @@
       "id": "umbra-observatory",
       "source": "assets/levels/umbra/ and src/levels/umbra/",
       "creator": "VECTOR//NOVA project contributors and built-in imagegen",
-      "provenance": "Original scene-guided Blender observatory kit, authored graphite road and deterministic tidal/accretion presentation. The original scene, native selected sky, exact prompts, generator and editable source are retained.",
+      "provenance": "The original Blender observatory kit supplies the fractured architecture, deforming instrument and simplified distant instruments. Worldkit’s industrial module supplies meridian galleries and an open optical bearing. Procedural finishes give the graphite deck its wear and fittings. The disk and its lensed image share a view-dependent plasma shader. The original scene, native selected sky, exact prompts, generator and editable source are retained.",
       "rights": "Project-authored/generated; no third-party artwork or meshes",
-      "runtimeDependencies": ["three"],
+      "runtimeDependencies": ["three", "@worldkit/environment/industrial"],
       "runtimeAssets": [
         "public/assets/levels/umbra/umbra-observatory.glb.gz",
         "public/assets/levels/umbra/umbra-sky-v2.png",

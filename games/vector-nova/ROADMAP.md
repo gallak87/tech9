@@ -1,6 +1,6 @@
 # VECTOR//NOVA roadmap
 
-Current direction updated on **2026-12-12**. Remaining work covers release integration, specific device faults, code maintenance and presentation. Completed art and critic campaigns remain closed.
+Current direction updated on **2026-12-15**. Remaining work covers the first race, release integration, specific device faults, code maintenance and presentation. Completed art and critic campaigns remain closed.
 
 ## Current baseline
 
@@ -22,6 +22,12 @@ Current direction updated on **2026-12-12**. Remaining work covers release integ
 
 ## Next
 
+### First race and demo proposals
+
+- [ ] Test a skippable **Learn to Fly** introduction in both editions. Let players go straight to racing and replay the lesson later.
+- [ ] Try a two-race Demo Cup with Asterion Orbital and Glasswake Comet. Watch new players try the demo before choosing the lineup or recording store footage.
+- [ ] Follow the [Steam release plan](docs/steam/release.md) for the Windows demo and full game. Prepare the Steamworks SDK outside the repository, verify both builds through SteamPipe and keep offline play working.
+
 ### Controller ergonomics
 
 - [ ] Rework the racing controller button layout across presets. Keep steering, boost, airbrakes, equipment and camera switching reachable during cornering. Test simultaneous inputs on a physical controller and update the in-game prompts and control guide to match.
@@ -36,7 +42,6 @@ Current direction updated on **2026-12-12**. Remaining work covers release integ
 - [ ] Review Saffron surroundings/clearance against its canonical 40 m roadway. Scope Umbra's adjacent scenery, supports and observatory against its canonical 35 m roadway.
 - [ ] **Colossus:** after human review, subordinate the gantry's tall support forest, strengthen the return district's dominant machinery and develop enamel/foundation form shading. The completed broad pass did not earn AAA approval; small machinery detail remains later work.
 - [ ] Fit Arc attachments, projectile origins and surrounding pickup effects to every fleet/rival hull. Review offsets, spread and scale in the desktop developer inspector and gameplay without changing shared timing or combat rules.
-- [ ] **Halcyon:** explore closer buildings, street-canyon scale and grounded city infrastructure. Its asphalt pass is complete; a world/route change needs its own scope.
 - [ ] Reassess Umbra's road-finish direction and older graphite/metal, masonry, recessed-lighting and arrival-framing requests against current visuals before assigning another pass.
 - [ ] Reassess optional Zephyr waterfall/island/masonry polish and Saffron bone erosion, creature armor, sandfall and ordinary scenery. These are retained directions, not permission to resume completed critic loops.
 - [ ] Capture a landmark-focused menu still for Cindercoil’s lava, following the Nacre breach capture. Save poses and event timing using the existing [preview workflow](ARCHITECTURE.md#circuit-preview-refresh); ordinary ship-free previews exist.

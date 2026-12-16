@@ -139,10 +139,16 @@ test('Orbital menu records use the production identity rather than its shape stu
 test('the full desktop catalogue and every championship resolve to the active worlds', async () => {
   const policy = editionPolicy('full');
   const routes = await menuCatalog({ levelIds: policy.levels, warn() {} });
-  assert.equal(routes.length, 26);
+  assert.equal(routes.length, 27);
   assert.deepEqual(
     new Set(policy.levels),
     new Set(routes.map((route) => route.id)),
+  );
+  const prairie = routes.find((route) => route.id === 'tornado');
+  assert.equal(prairie.preview, 'assets/menu/tornado.webp');
+  assert.equal(
+    ALL_CUPS.some((cup) => cup.tracks.includes(prairie.id)),
+    false,
   );
   const forest = routes.find((route) => route.id === 'vesper-forest');
   assert.equal(forest.name, 'Vesper Forest');
@@ -160,7 +166,7 @@ test('the full desktop catalogue and every championship resolve to the active wo
     ['founders', 'frontier', 'horizon', 'apex', 'encore'],
   );
   assert.deepEqual(
-    new Set(fullCups.flatMap((cup) => cup.tracks)),
+    new Set([...ALL_CUPS.flatMap((cup) => cup.tracks), 'tornado']),
     new Set(policy.levels.filter((id) => !COURSE_IDS.includes(id))),
   );
 });
@@ -196,8 +202,8 @@ test('shipped bonus courses and Encore remain gated by career completion or deve
   assert.equal(ALL_REWARDS.length, 28);
   const claims = ALL_REWARDS.map((reward) => reward.id);
   for (const [profile, developer, courseCount, cupCount] of [
-    [{ claims: claims.slice(0, -1) }, false, 14, 4],
-    [{ claims }, false, 14, 4],
+    [{ claims: claims.slice(0, -1) }, false, 15, 4],
+    [{ claims }, false, 15, 4],
     [
       {
         claims,
@@ -205,10 +211,10 @@ test('shipped bonus courses and Encore remain gated by career completion or deve
         finishedCourses: COURSE_IDS,
       },
       false,
-      26,
+      27,
       5,
     ],
-    [{ claims: [] }, true, 26, 5],
+    [{ claims: [] }, true, 27, 5],
   ]) {
     const access = {
       complete: isCareerComplete(profile),

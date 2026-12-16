@@ -2,6 +2,33 @@
   "policy": "Project-owned geometry/materials, generated sky/material imagery and explicitly registered CC0 material scans; sources, licences and prompts retained in per-asset provenance. Track current exports and their required sources; remove superseded iterations. No copied reference-game artwork.",
   "assets": [
     {
+      "id": "tornado-alley",
+      "source": "src/levels/tornado/",
+      "creator": "VECTOR//NOVA project contributors",
+      "provenance": "Original prairie highway, grain line and storm. Worldkit supplies project-authored Blender farm and rail meshes. Three.js builds the highway, terrain, windbreaks, windsocks and progressive storm damage. The funnel uses a procedural density volume. The sky and wheat texture were generated from the retained prompts. Wind audio uses filtered seeded noise.",
+      "rights": "Project-authored code, geometry and generated art. Poly Haven Asphalt 03 is CC0 with attribution in the Halcyon record.",
+      "runtimeDependencies": [
+        "three",
+        "@worldkit/environment/prairie",
+        "halcyon-asphalt"
+      ],
+      "runtimeAssets": [
+        "public/assets/levels/tornado/sky.png",
+        "public/assets/levels/tornado/wheat.png"
+      ],
+      "sourceAssets": [
+        "assets/levels/tornado/sky-prompt.txt",
+        "assets/levels/tornado/wheat-prompt.txt",
+        "../../worldkit/modules/prairie/art/build_prairie.py",
+        "../../worldkit/modules/prairie/assets/prairie.glb"
+      ],
+      "provenanceRecords": [
+        "assets/levels/tornado/provenance.json",
+        "../../worldkit/modules/prairie/art/provenance.json",
+        "assets/levels/halcyon/asphalt/provenance.json"
+      ]
+    },
+    {
       "id": "landing-freestyle-sfx",
       "source": "assets/audio/sfx/",
       "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",

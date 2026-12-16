@@ -234,6 +234,15 @@
       "sourceRevision": "8d8a5440a9d2700a87d79bb4d11ccadb91e13219",
       "sourceDirty": true,
       "routeSignature": "37a93254a696cb8f"
+    },
+    "tornado": {
+      "file": "tornado.webp",
+      "width": 640,
+      "height": 400,
+      "preset": "route-overview-v1",
+      "sourceRevision": "09a7d1a304a36453983375cc55af55f2162597d2",
+      "sourceDirty": true,
+      "routeSignature": "d5e54a1ef4a7fd57"
     }
   }
 }

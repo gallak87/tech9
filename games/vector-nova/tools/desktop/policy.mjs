@@ -1,3 +1,4 @@
+import { prairieURL } from '@worldkit/environment/prairie';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import {
@@ -42,6 +43,7 @@ export const fullLevels = [
   'ravel',
   'nomad',
   'oriel',
+  'tornado',
   ...COURSE_IDS,
 ];
 export function editionPolicy(edition) {
@@ -68,6 +70,7 @@ export async function verifyWorldkitBiomeAssets(files, edition) {
     ancientOakBarkURL,
     ancientOakHeightURL,
     forestSkyURL,
+    prairieURL,
     saltSkyURL,
     iceKitURL,
     glacierSurfaceURL,

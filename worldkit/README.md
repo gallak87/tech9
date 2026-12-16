@@ -57,6 +57,8 @@ Detailed configuration and lifecycle contracts live in the [Living Forest](modul
 
 For kit-only consumers, use `@worldkit/environment/forest/kit`: it exports `loadForestKit`, `disposeForestKit`, `prepareForestParts`, `FOREST_KIT_URL` and `BARK_MATERIAL_ASSETS`. This entry emits only the kit GLB and three bark maps. Vite discovers static asset URLs before JavaScript tree-shaking, so importing a narrow entry matters even when only a few names are selected from the broader `/forest` entry.
 
+The /prairie entry supplies Blender-authored farm buildings, wind turbines and a freight railway. See the [prairie module guide](modules/prairie/README.md).
+
 The /industrial entry supplies original press frames, factory bays, roller banks, drive wheels, ejector housings, channel cassettes, gantries, service towers and motor housings through createIndustrialKit, with optional shared metre-scaled steel and enamel finishes through createIndustrialFinish. See the [industrial module guide](modules/industrial/README.md) for ownership. Colossus Works uses the original machine kit. The same module supplies convoy machinery and wear, rolling steel decks, portal assemblies, salt terrain finishes, tire spray, basin ranges and daylight for Nomad Procession.
 
 ## Art and world ownership

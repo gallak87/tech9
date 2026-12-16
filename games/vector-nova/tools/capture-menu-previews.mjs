@@ -308,6 +308,13 @@ try {
           camera.up.copy(frame.up);
           camera.fov = 64;
         }
+        if (id === 'tornado') {
+          const f = track.sample(track.landmarks.esses + 386);
+          camera.position.copy(f.position);
+          camera.position.y += 17;
+          target.set(1070, 176, 545);
+          camera.fov = 61;
+        }
         if (id === 'oriel') {
           // Stay inside the habitat and show the inhabited ceiling, axial sun,
           // lakes and circumferential route together.

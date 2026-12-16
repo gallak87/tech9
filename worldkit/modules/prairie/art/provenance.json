@@ -1,0 +1,65 @@
+{
+  "creator": "Worldkit contributors for VECTOR//NOVA",
+  "rights": "Original project-owned procedural geometry, vertex color and ambient shading.",
+  "source": "build_prairie.py",
+  "sourceSha256": "592089ef71c00743541dc5289b4ef15950a9d1ed05e399a6f8cb577a43a889e8",
+  "asset": "../assets/prairie.glb",
+  "sha256": "32210806e4acbcfc97dd2322cea4d7fdb400037655671bec9411996074cc2dcb",
+  "blender": "5.2.3 LTS",
+  "meshes": {
+    "Barn": {
+      "triangles": 2424
+    },
+    "House": {
+      "triangles": 1846
+    },
+    "Bin": {
+      "triangles": 1624
+    },
+    "Elevator": {
+      "triangles": 13580
+    },
+    "Turbine": {
+      "triangles": 1452
+    },
+    "Rotor": {
+      "triangles": 890
+    },
+    "Wagon": {
+      "triangles": 3196
+    },
+    "Engine": {
+      "triangles": 3864
+    },
+    "Rail": {
+      "triangles": 540
+    },
+    "BarnFar": {
+      "triangles": 768
+    },
+    "HouseFar": {
+      "triangles": 706
+    },
+    "BinFar": {
+      "triangles": 412
+    },
+    "ElevatorFar": {
+      "triangles": 3264
+    },
+    "TurbineFar": {
+      "triangles": 604
+    },
+    "RotorFar": {
+      "triangles": 448
+    },
+    "WagonFar": {
+      "triangles": 172
+    },
+    "EngineFar": {
+      "triangles": 336
+    },
+    "RailFar": {
+      "triangles": 216
+    }
+  }
+}

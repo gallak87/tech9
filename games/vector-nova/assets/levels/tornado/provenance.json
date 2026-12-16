@@ -1,0 +1,22 @@
+{
+  "generationMode": "Built-in image_gen tool",
+  "referenceImages": [],
+  "images": [
+    {
+      "image": "public/assets/levels/tornado/sky.png",
+      "generationSource": "/Users/g/.codex/generated_images/01a27dad-55ec-7e93-85e1-49201db84e43/exec-a129475e-3327-40a7-90af-b6c4a53eb601.png",
+      "prompt": "sky-prompt.txt",
+      "sha256": "d9cf8fabebf757768383f17e2002389ab1fdcaeffe334ba1cb5fb97d1112a70c",
+      "width": 1774,
+      "height": 887
+    },
+    {
+      "image": "public/assets/levels/tornado/wheat.png",
+      "generationSource": "/Users/g/.codex/generated_images/01a27dad-55ec-7e93-85e1-49201db84e43/exec-f191c42b-6587-4220-acba-e0b21fa51e4f.png",
+      "prompt": "wheat-prompt.txt",
+      "sha256": "df58752ed1c13d6e5a0c51147687bbd5b46a8d80f04b8e1e668d5eb6e5329f05",
+      "width": 1254,
+      "height": 1254
+    }
+  ]
+}

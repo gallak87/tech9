@@ -5,7 +5,7 @@
   "description": "Composable Three.js environment systems and canonical forest art assets.",
   "type": "module",
   "scripts": {
-    "test": "node --test tests/package.test.mjs modules/landscape/tests/*.test.js modules/island-ocean/tests/*.test.js modules/pond-water/tests/*.test.js modules/weather/tests/*.test.js modules/ice/tests/*.test.js modules/volcanic/tests/*.test.js modules/living-forest/tests/*.test.js modules/industrial/tests/*.test.js modules/habitat/tests/*.test.js modules/basilica/tests/*.test.js",
+    "test": "node --test tests/package.test.mjs modules/landscape/tests/*.test.js modules/island-ocean/tests/*.test.js modules/pond-water/tests/*.test.js modules/weather/tests/*.test.js modules/ice/tests/*.test.js modules/volcanic/tests/*.test.js modules/living-forest/tests/*.test.js modules/prairie/tests/*.test.js modules/industrial/tests/*.test.js modules/habitat/tests/*.test.js modules/basilica/tests/*.test.js",
     "build": "node tools/verify-package.mjs",
     "check": "npm test && npm run build",
     "lint": "eslint src tests/package.test.mjs tools/verify-package.mjs --max-warnings 0",
@@ -69,6 +69,7 @@
     "./living-forest/ancient-tree": "./src/living-forest-ancient-tree.js",
     "./basilica": "./src/basilica.js",
     "./habitat": "./src/habitat.js",
+    "./prairie": "./src/prairie.js",
     "./industrial": "./src/industrial.js"
   },
   "peerDependencies": {
@@ -138,6 +139,10 @@
     "modules/basilica/README.md",
     "modules/habitat/src",
     "modules/habitat/README.md",
+    "modules/prairie/src",
+    "modules/prairie/assets",
+    "modules/prairie/art",
+    "modules/prairie/README.md",
     "modules/industrial/src",
     "modules/industrial/README.md",
     "modules/industrial/assets"

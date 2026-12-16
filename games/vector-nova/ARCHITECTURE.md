@@ -329,6 +329,12 @@ Shatterline’s opaque decks reuse Halcyon’s CC0 asphalt KTX2 files and loader
 
 Load only selected-level assets. The [common level checks](tools/level-checks/README.md) validate CPU track/module contracts and short hidden runtime behavior. Test high/low, reduced motion, pause/reset/replay, resource disposal and relevant real input after runtime changes.
 
+## Tornado Alley
+
+The standalone full-game circuit `tornado` leaves the cup and career tables unchanged. Its V2 route uses arc-length stations through a tightening 540° spiral and three changing rolls. On the twists, each lane follows the derivative of the rolled right vector. The three open transfers use shared ballistic flight and have no road support between the lips. Players, rivals, windsocks and the wind voice share the same station-based gust schedule. Reduced motion preserves the forces and direction cues.
+
+The highway skin, receiving posts, bridge bents, rail line and farm placements feed both rendering and collision. The landing terrain uses the render grid's triangle diagonals. The Worldkit prairie module owns the editable Blender kit and view-dependent meshes. The moving train, rotating blades, damage and debris remain outside the driving envelope. The storm advances with total race distance so the second lap retains damage and a restart restores the farm.
+
 ## Nacre flight, water and moving scenery
 
 The editable [coastal basalt kit](assets/levels/nacre/blender/basalt/PROVENANCE.json) supplies two indexed silhouettes with baked mineral tint. The level and editor share this kit and the branching fan geometry. In the campaign, `environment/trench.js` seats colonies on the uppermost triangle of each ledge. `track/structure.js` owns the receiver and the surveyed pier paths used by support spray. Ocean grids store a normalized byte per vertex for the reach of contact foam. On the fixed grid, a conservative clip-plane guard skips wave evaluation beyond the maximum displacement plus one cell diagonal.

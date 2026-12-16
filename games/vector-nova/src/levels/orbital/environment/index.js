@@ -6,10 +6,12 @@ import {
 import {
   dockingWheel,
   horizonArray,
+  loadingArm,
   logisticsQuay,
   transferBerth,
 } from './berth.js';
 import { compileSite, partBounds } from './geometry.js';
+import { createGantryParts } from './gantries.js';
 import { createOrbitalMaterials } from './materials.js';
 import { drydock, solarGarden, habitat, freightPort, relay } from './models.js';
 import { fuelDepot, observatory, wheelStation } from './stations.js';
@@ -70,7 +72,7 @@ const SITES = [
     offset: -116,
     height: -17,
     yaw: -0.3,
-    build: habitat,
+    build: () => loadingArm(habitat(), 18, 42, -18, 1),
   },
   {
     name: 'Apogee / power sails',
@@ -219,10 +221,32 @@ export function createOrbitalEnvironment(track) {
     parts.dispose();
   }
 
+  // These structures deliberately attach to the road. They are checked in
+  // the local driving frame, separately from the free-floating shipyards.
+  const collars = createGantryParts(track);
+  const gantries = compileSite(
+    collars,
+    materials,
+    new THREE.Matrix4(),
+    'Asterion / transfer collars',
+  );
+  group.add(gantries.group);
+  triangleCount += gantries.triangles;
+  meshCount += gantries.meshes;
+  const attachedParts = collars.entries.length;
+  primitiveCount += attachedParts;
+  collars.dispose();
+  lodSites.push({
+    details: gantries.details,
+    center: track.sample(track.jumps[0].takeoff).position,
+    radius: 180,
+  });
+
   group.userData.metrics = {
     meshCount,
     triangleCount,
     primitiveCount,
+    attachedParts,
     sites: SITES.length,
     textures: 2,
     strategy:

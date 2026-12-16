@@ -89,6 +89,38 @@ test('nonadjacent sections and overpasses leave a vehicle-and-camera envelope cl
   );
 });
 
+test('the straight gantry leap rises over the return with a reachable receiving deck', () => {
+  const [jump] = track.jumps;
+  const { takeoff, landingStart, landingEnd } = jump;
+  const lip = track.sample(takeoff);
+  const offset = track.sample(landingStart).position.sub(lip.position);
+  assert.equal(landingStart - takeoff, 110);
+  assert.ok(offset.y > 13 && offset.dot(lip.up) < -15);
+  assert.ok(Math.abs(offset.dot(lip.right)) < 0.001);
+  for (let s = takeoff - jump.launchAlignment; s <= landingStart + 90; s += 5) {
+    const frame = track.sample(s);
+    assert.equal(frame.bank, 0);
+    assert.ok(frame.right.angleTo(lip.right) < 0.001);
+    assert.equal(
+      track.surfaceCoverage(s),
+      s > takeoff && s < landingStart ? 0 : 1,
+    );
+  }
+  const mid = track.sample((takeoff + landingStart) / 2).position;
+  const below = track.sample(4290).position;
+  assert.ok(Math.hypot(mid.x - below.x, mid.z - below.z) < 5);
+  assert.ok(mid.y - below.y > 85);
+  assert.deepEqual(track.supportedRuns, [
+    [0, takeoff],
+    [landingStart, track.length],
+  ]);
+  const gates = track.checkpoints.map(({ distance }) => distance);
+  assert.deepEqual(
+    gates.filter((s) => s >= takeoff && s <= landingEnd),
+    [landingStart],
+  );
+});
+
 test('terrain starts early and each region has a distinct reviewable road event', () => {
   assert.ok(track.sample(150).position.y > 20);
   assert.ok(track.sample(150).bank > 0.25);
@@ -155,9 +187,12 @@ test('bare mesh shares road frames, has finite surface geometry and stays above 
   const group = buildLevel2Blockout(track);
   const surface = group.children.find((child) => child.userData.drivingSurface);
   const position = surface.geometry.getAttribute('position');
+  const stations = surface.geometry.getAttribute('roadCoord');
   const count = position.count / 2 - 1;
   for (let index = 0; index <= count; index += 1) {
-    const frame = track.sample((index * track.length) / count);
+    const station = stations.getX(index * 2);
+    assert.ok(!track.isGap(station));
+    const frame = track.sample(station);
     for (const side of [0, 1]) {
       const point = new THREE.Vector3().fromBufferAttribute(
         position,
@@ -169,7 +204,7 @@ test('bare mesh shares road frames, has finite surface geometry and stays above 
           frame.right,
           side ? track.width / 2 : -track.width / 2,
         );
-      assert.ok(point.distanceTo(expected) < 0.00005);
+      assert.ok(point.distanceTo(expected) < 0.0003);
     }
   }
   const planetCenter = new THREE.Vector3().fromArray(

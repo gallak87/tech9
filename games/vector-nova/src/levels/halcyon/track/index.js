@@ -3,7 +3,10 @@ import { createPortalTrusses } from './portal-detail.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createArchitectureMaps } from '../environment/architectural-finish.js';
 import { createAsphalt } from './asphalt.js';
-import { createLanePaintGeometry } from './lane-paint.js';
+import {
+  createLanePaintGeometry,
+  createViaductMarkings,
+} from './lane-paint.js';
 import { concreteTexture, signTexture } from './textures.js';
 import * as THREE from 'three';
 import { RACE_GRID } from '../../../race/racers.js';
@@ -13,9 +16,9 @@ import {
   sweepGeometry,
   boxProfile,
   beamTransform,
-  roadSealGeometry,
 } from '../../../track/geometry.js';
 import { createSupportLayout } from './supports.js';
+import { buildHalcyonSolids, roadBuilders } from './viaduct.js';
 import { createPracticalFixtures } from './fixtures.js';
 import { selectPracticalFixtures } from '../../../track/lighting.js';
 export { createTrack };
@@ -50,10 +53,10 @@ export function buildTrackVisual(track, settings, renderer) {
     shader.fragmentShader = replaceShader(
       shader.fragmentShader,
       '#include <lights_fragment_end>',
-      '#include <lights_fragment_end>\nreflectedLight.directSpecular *= .3;',
+      '#include <lights_fragment_end>\nreflectedLight.directSpecular /= 3.33 + max(dot(reflectedLight.directSpecular, vec3(.2126, .7152, .0722)), 0.) * 1.1;',
     );
   };
-  road.customProgramCacheKey = () => asphaltKey + '-halcyon-damp-solar-v1';
+  road.customProgramCacheKey = () => asphaltKey + '-halcyon-damp-solar-v2';
   // The district probe is owned/baked by the renderer; never dispose it here.
   let districtReflection = null;
   let finishSettings = settings;
@@ -140,50 +143,11 @@ export function buildTrackVisual(track, settings, renderer) {
     roughness: 0.4,
   });
 
-  function addMesh(name, geometry, surface, castShadow = false) {
-    geometries.add(geometry);
-    const mesh = new THREE.Mesh(geometry, surface);
-    mesh.name = name;
-    mesh.castShadow = castShadow;
-    mesh.receiveShadow = true;
-    group.add(mesh);
-    return mesh;
-  }
-  function addInstances(
-    name,
-    geometry,
-    surface,
-    transforms,
-    castShadow = false,
-  ) {
-    geometries.add(geometry);
-    const mesh = new THREE.InstancedMesh(geometry, surface, transforms.length);
-    mesh.name = name;
-    mesh.castShadow = castShadow;
-    mesh.receiveShadow = true;
-    const matrix = new THREE.Matrix4();
-    const unit = new THREE.Vector3(1, 1, 1);
-    transforms.forEach((entry, index) => {
-      matrix.compose(
-        entry.position,
-        entry.quaternion ?? new THREE.Quaternion(),
-        entry.scale ?? unit,
-      );
-      mesh.setMatrixAt(index, matrix);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingSphere();
-    group.add(mesh);
-    return mesh;
-  }
-  function localTransform(s, x, y, z = 0, scale) {
-    const frame = track.sample(s);
-    return {
-      position: framePoint(frame, x, y, z),
-      quaternion: frame.quaternion,
-      scale,
-    };
-  }
+  const { addMesh, addInstances, localTransform } = roadBuilders(
+    track,
+    group,
+    geometries,
+  );
   function sweep(name, profile, surface, options, shadows = false) {
     return addMesh(
       name,
@@ -193,102 +157,33 @@ export function buildTrackVisual(track, settings, renderer) {
     );
   }
 
-  const surfaceStep = 6;
-  const runningSurface = sweep(
-    'Asphalt running surface / 28 metres',
-    [
-      [-14, 0],
-      [14, 0],
-    ],
+  const supportLayout = track.supportLayout ?? createSupportLayout(track);
+  const viaduct = buildHalcyonSolids(track, {
     road,
-    { step: surfaceStep },
-  );
-  runningSurface.userData.roadSurface = true;
-  sweep(
-    'Precast segmented box girder / complete underside',
-    [
-      [15.8, -0.04],
-      [15.8, -1.35],
-      [10.5, -2.7],
-      [8.2, -5.5],
-      [-8.2, -5.5],
-      [-10.5, -2.7],
-      [-15.8, -1.35],
-      [-15.8, -0.04],
-    ],
     concrete,
-    { uvScale: 12 },
-    true,
+    edgeConcrete,
+    steel,
+    darkSteel,
+    stripe,
+    lamp,
+    blueLamp,
+    vermilion,
+  });
+  group.add(viaduct);
+  const runningSurface = viaduct.children.find(
+    (mesh) => mesh.userData.roadSurface,
   );
-  for (const side of [-1, 1]) {
-    sweep(
-      'Service shoulder with removable concrete panels',
-      [
-        [side * 14 - 0.001, 0.008],
-        [side * 15.8, 0.008],
-      ].sort((a, b) => a[0] - b[0]),
-      edgeConcrete,
-      { uvScale: 6 },
-    );
-    sweep(
-      'Edge running boundary',
-      [
-        [side * 13.25 - 0.11, 0.025],
-        [side * 13.25 + 0.11, 0.025],
-      ],
-      stripe,
-    );
-    sweep(
-      'Concrete safety curb',
-      boxProfile(side * 14.35, 0.2, 0.44, 0.4),
-      edgeConcrete,
-      { uvScale: 9 },
-    );
-    sweep(
-      'Crash rail lower folded steel beam',
-      [
-        [side * 14.75 - 0.16, 0.63],
-        [side * 14.75 + 0.19, 0.65],
-        [side * 14.75 + 0.25, 0.92],
-        [side * 14.75 + 0.16, 1.08],
-        [side * 14.75 - 0.19, 1.06],
-        [side * 14.75 - 0.25, 0.78],
-        [side * 14.75 - 0.16, 0.63],
-      ],
-      steel,
-    );
-    sweep(
-      'Upper safety handrail',
-      boxProfile(side * 14.75, 1.66, 0.25, 0.22),
-      steel,
-    );
-    sweep(
-      'Concealed service duct',
-      boxProfile(side * 15.55, -0.64, 0.34, 0.42),
-      darkSteel,
-    );
-    sweep(
-      'Underside utility trunk',
-      boxProfile(side * 7.4, -5.57, 0.28, 0.2),
-      darkSteel,
-      { step: 8 },
-    );
-  }
   const posts = [],
     reflectors = [],
     baseplates = [],
     bolts = [],
     grates = [],
     drainSlots = [],
-    crossheads = [],
-    piers = [],
-    footings = [],
-    pierCaps = [],
-    pierBands = [],
     girderSeams = [],
     curbMarkings = [],
     serviceCovers = [];
   for (let s = 0; s < track.length; s += 12) {
+    if (track.isGap(s) || track.isGap(s + 10)) continue;
     for (const side of [-1, 1]) {
       posts.push(localTransform(s, side * 14.75, 0.88));
       reflectors.push(localTransform(s, side * 14.48, 1.61));
@@ -309,28 +204,8 @@ export function buildTrackVisual(track, settings, renderer) {
     }
   }
   for (let s = 0; s < track.length; s += 36) {
+    if (track.isGap(s)) continue;
     girderSeams.push(localTransform(s, 0, -5.535));
-  }
-  const supportLayout = track.supportLayout ?? createSupportLayout(track);
-  for (const { distance: s, tops } of supportLayout.standard) {
-    crossheads.push(localTransform(s, 0, -6.15));
-    for (const top of tops) {
-      const height = top.y - track.groundY - 1.25;
-      piers.push({
-        position: new THREE.Vector3(
-          top.x,
-          track.groundY + 1.25 + height / 2,
-          top.z,
-        ),
-        scale: new THREE.Vector3(3.3, height, 4.9),
-      });
-      footings.push({
-        position: new THREE.Vector3(top.x, track.groundY + 0.65, top.z),
-      });
-      pierCaps.push({ position: new THREE.Vector3(top.x, top.y - 0.7, top.z) });
-      for (let y = track.groundY + 14; y < top.y - 8; y += 24)
-        pierBands.push({ position: new THREE.Vector3(top.x, y, top.z) });
-    }
   }
   addInstances(
     'Barrier posts / bolted folded steel',
@@ -383,9 +258,13 @@ export function buildTrackVisual(track, settings, renderer) {
     polygonOffsetUnits: -1,
     depthWrite: false,
   });
+  const markings = createViaductMarkings(track, runningSurface.geometry);
+  addMesh('Foundry / amber launch wings', markings.approach, amber);
+  addMesh('Foundry / illuminated approach inlays', markings.optics, lamp);
+  addMesh('Foundry / painted landing threshold', markings.thresholds, stripe);
   const seals = addMesh(
     'Deck expansion seals / surface-conforming',
-    roadSealGeometry(track, runningSurface.geometry),
+    markings.seals,
     jointMaterial,
   );
   seals.renderOrder = 1;
@@ -406,40 +285,6 @@ export function buildTrackVisual(track, settings, renderer) {
     vermilion,
     curbMarkings,
   );
-  addInstances(
-    'Concrete transverse pier heads',
-    new THREE.BoxGeometry(20.7, 1.8, 5.6),
-    concrete,
-    crossheads,
-    true,
-  );
-  addInstances(
-    'Grounded vertical twin piers',
-    new THREE.BoxGeometry(1, 1, 1),
-    concrete,
-    piers,
-    true,
-  );
-  addInstances(
-    'Grounded spread foundations',
-    new THREE.BoxGeometry(8.1, 1.3, 9.3),
-    concrete,
-    footings,
-    true,
-  );
-  addInstances(
-    'Pier upper bearing collars',
-    new THREE.BoxGeometry(4.1, 1.5, 5.6),
-    edgeConcrete,
-    pierCaps,
-  );
-  addInstances(
-    'Pier formwork collars',
-    new THREE.BoxGeometry(3.4, 0.17, 5.0),
-    edgeConcrete,
-    pierBands,
-  );
-
   // A repeated road-light family, with only the three nearest practical lights
   // evaluated by the renderer. Every visible light has authored physical hardware.
   const lampPoles = [],
@@ -479,6 +324,35 @@ export function buildTrackVisual(track, settings, renderer) {
     new THREE.BoxGeometry(0.67, 0.038, 2.06),
     lamp,
     lampFaces,
+  );
+
+  const railSockets = [],
+    railGlasses = [],
+    railShoes = [];
+  for (const fixture of lightFixtures) {
+    if (fixture.kind !== 'rail') continue;
+    const { distance: s, side } = fixture;
+    railSockets.push(localTransform(s, side * 14.46, 1.31));
+    railGlasses.push(localTransform(s, side * 14.24, 1.32));
+    railShoes.push(localTransform(s, side * 14.55, 0.57));
+  }
+  addInstances(
+    'Inboard rail light recesses',
+    new THREE.BoxGeometry(0.4, 0.54, 3.42),
+    darkSteel,
+    railSockets,
+  );
+  addInstances(
+    'Amber grazing optics',
+    new THREE.BoxGeometry(0.085, 0.19, 3.02),
+    lamp,
+    railGlasses,
+  );
+  addInstances(
+    'Cast lower rail shoes',
+    new THREE.BoxGeometry(0.53, 0.77, 3.84),
+    steel,
+    railShoes,
   );
 
   const portalRoof = material({
@@ -1031,6 +905,7 @@ export function buildTrackVisual(track, settings, renderer) {
     ladderStiles = [],
     outboardBraces = [];
   for (let s = 170; s < track.length; s += 252) {
+    if (track.isGap(s - 4) || track.isGap(s + 4)) continue;
     if (supportLayout.zones.some(({ start, end }) => s > start && s < end))
       continue;
     const side = Math.round(s / 252) % 2 ? -1 : 1;
@@ -1301,7 +1176,7 @@ export function buildTrackVisual(track, settings, renderer) {
     for (const [start, end, side, turn] of [
       [0.062, 0.162, -1, 1],
       [0.184, 0.223, -1, 1],
-      [0.596, 0.664, -1, 1],
+      [0.647, 0.664, -1, 1],
       [0.865, 0.955, -1, 1],
     ]) {
       if (turn !== direction) continue;
@@ -1378,7 +1253,7 @@ export function buildTrackVisual(track, settings, renderer) {
   }
   group.userData = {
     asset: 'authored Halcyon circuit / CC0 asphalt',
-    surfaceStep,
+    surfaceStep: 6,
     representativeSection: { start: 0, end: track.length },
     groundY: track.groundY,
     sectionShowcases: track.showcases,
@@ -1392,6 +1267,9 @@ export function buildTrackVisual(track, settings, renderer) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      viaduct.userData.dispose();
+      for (const mesh of group.children)
+        if (mesh.isInstancedMesh) mesh.dispose();
       asphalt.dispose();
       architecture.dispose();
       for (const geometry of geometries) geometry.dispose();

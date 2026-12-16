@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRacers } from './racers.js';
 import { createDeviceRuntime } from '../pickups/runtime.js';
-import { createMagneticRuntime } from '../core/session-runtime.js';
+import { createCircuitTransfer } from '../levels/circuit-transfer.js';
 import { createVehicleState } from '../physics/index.js';
 import {
   glasswakeFlightState,
@@ -12,7 +12,7 @@ import { createGlasswakeTrack } from '../levels/glasswake/track/model.js';
 
 const circuits = [
   ['nacre', 'createLevel3Track', 'createNacreRuntime'],
-  ['orbital', 'createLevel2Track', null],
+  ['orbital', 'createLevel2Track', createCircuitTransfer],
   ['vesper-forest', 'createVesperTrack', 'createVesperRuntime'],
   ['glasswake', 'createGlasswakeTrack', 'createGlasswakeRuntime'],
   ['cindercoil', 'createCindercoilTrack', 'createCindercoilRuntime'],
@@ -26,13 +26,14 @@ for (const [slug, trackName, motionName] of circuits) {
       const devices = (
         await import(`../levels/${slug}/devices.js`)
       ).createDevices(track);
-      const createMotion = motionName
-        ? (
-            await import(
-              `../levels/${slug}/${slug === 'nacre' ? 'track/' : ''}runtime.js`
-            )
-          )[motionName]
-        : createMagneticRuntime;
+      const createMotion =
+        typeof motionName === 'string'
+          ? (
+              await import(
+                `../levels/${slug}/${slug === 'nacre' ? 'track/' : ''}runtime.js`
+              )
+            )[motionName]
+          : motionName;
       const records = [];
       const createRuntime = () => {
         const runtime = createDeviceRuntime({

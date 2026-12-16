@@ -12,9 +12,9 @@ export default {
     eyebrow: 'HIGH ORBIT · COMMISSIONING RUN',
     heading: ['ASTERION', 'ORBITAL.'],
     intro:
-      'A living world below. Open space ahead. Race the Kestrel through Asterion’s crown decks and orbital shipyards.',
+      'Ride the planetary limb, fly between the shipyard rings and dive toward the ocean.',
     detail:
-      'Bank along the planetary limb. Climb through the yards. Brake before the final docking turn. W / ↑ to accelerate.',
+      'Hold throttle through the launch ring. Aim for the blue lights and brake before the final docking turn.',
     start: 'ENTER ORBITAL CIRCUIT',
     tag: 'ASTERION',
     tagDetail: '02 / ORBITAL SHIPYARD',

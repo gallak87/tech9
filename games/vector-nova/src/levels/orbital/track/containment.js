@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { transferBed } from './transfer.js';
 import { framePoint } from '../../../track/frames.js';
 
 // A rolled channel with two polished arrises. Each station carries an
@@ -34,10 +35,12 @@ export function containmentGeometry(track, emitter = false) {
   const positions = [],
     uv = [],
     distances = [],
+    roadCoord = [],
     colors = [];
   const count = Math.round(track.length / 12);
   for (let index = 0; index < count; index++) {
     const distance = index * 12;
+    if (transferBed(track, distance)) continue;
     const rows = path.map(([s, y, nx, ny]) =>
       section.map(([r, depth]) => {
         const station = distance + s + r * nx;
@@ -66,6 +69,7 @@ export function containmentGeometry(track, emitter = false) {
             // Do not interpolate across a wrapped distance at the start line.
             uv.push(emitter ? Number(corner >= 2) : height / 4, station / 16);
             distances.push(station);
+            roadCoord.push(station, side * offset);
             if (!emitter) colors.push(tint, tint, tint);
           }
         }
@@ -80,6 +84,10 @@ export function containmentGeometry(track, emitter = false) {
   geometry.setAttribute(
     'roadDistance',
     new THREE.Float32BufferAttribute(distances, 1),
+  );
+  geometry.setAttribute(
+    'roadCoord',
+    new THREE.Float32BufferAttribute(roadCoord, 2),
   );
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   if (!emitter)

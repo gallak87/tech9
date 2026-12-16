@@ -1,10 +1,52 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { OBB } from 'three/addons/math/OBB.js';
 import { createLevel2Track } from '../track/model.js';
 import { createRouteClearance } from '../../../environment/placement.js';
 import { createOrbitalEnvironment } from './index.js';
 import { createParts } from './geometry.js';
+import { createGantryParts } from './gantries.js';
+
+test('both transfer collars clear the flight path, racing line and lower crossing', () => {
+  const track = createLevel2Track();
+  const parts = createGantryParts(track);
+  const bounds = parts.entries.map(({ geometry, matrix }) =>
+    new OBB().fromBox3(geometry.boundingBox).applyMatrix4(matrix),
+  );
+  const lane = new OBB(new THREE.Vector3(), new THREE.Vector3(14, 9, 2));
+  const matrix = new THREE.Matrix4();
+  const { takeoff, landingStart } = track.jumps[0];
+  for (let s = 0; s < track.length; s += 3) {
+    const f = track.sample(s);
+    lane.center.copy(f.position).addScaledVector(f.up, 9);
+    lane.rotation.setFromMatrix4(
+      matrix.makeRotationFromQuaternion(f.quaternion),
+    );
+    assert.ok(
+      !bounds.some((b) => b.intersectsOBB(lane)),
+      'collar over lane at ' + s,
+    );
+  }
+  for (const [s, id] of [
+    [takeoff - 18, 'launch'],
+    [landingStart + 15, 'catch'],
+  ]) {
+    const f = track.sample(s);
+    for (const side of [-1, 1]) {
+      const mount = f.position
+        .clone()
+        .addScaledVector(f.right, side * 17)
+        .addScaledVector(f.up, -0.8);
+      assert.ok(
+        bounds.some(
+          (b, i) => parts.entries[i].collar === id && b.containsPoint(mount),
+        ),
+      );
+    }
+  }
+  parts.dispose();
+});
 
 test('beveled unit shells match the authored unit dimensions so facade detail stays outside', () => {
   const parts = createParts();
@@ -47,7 +89,8 @@ test('every complete orbital assembly clears the rolled road, ship, and camera f
     checked > 2000,
     'clearance covers construction details as well as major hulls',
   );
-  assert.equal(checked, environment.userData.metrics.primitiveCount);
+  const { primitiveCount, attachedParts } = environment.userData.metrics;
+  assert.equal(checked + attachedParts, primitiveCount);
   environment.userData.dispose();
 });
 

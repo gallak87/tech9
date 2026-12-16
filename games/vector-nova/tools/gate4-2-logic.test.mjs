@@ -65,7 +65,7 @@ test('Halcyon keeps four boost strips and pairs each optional weapon gate with a
     [
       [70, 0, 14, 54],
       [1240, -2, 10, 54],
-      [2960, 2, 10, 54],
+      [2855, 0, 20, 54],
       [4500, -2, 10, 54],
     ],
   );

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { sweepGeometry, boxProfile } from '../../../track/geometry.js';
+import { orbitalSweep } from './sweep.js';
+import { addBlockoutStructure } from './solids.js';
 import { framePoint } from '../../../track/frames.js';
 export { createLevel2Track } from './model.js';
 
@@ -28,38 +29,16 @@ export function buildLevel2Blockout(track) {
     return mesh;
   };
   const half = track.width / 2;
-  const surface = add(
-    'Bare running surface',
-    sweepGeometry(
-      track,
-      [
-        [-half, 0],
-        [half, 0],
-      ],
-      { step: 3 },
-    ),
-    road,
+  const finishes = { deck: road, rail, structure: underside };
+  const surface = addBlockoutStructure(track, (name, geometry, kind) =>
+    add(name, geometry, finishes[kind]),
   );
   surface.userData.drivingSurface = true;
   surface.userData.roadSurface = true;
-  add(
-    'Visible slab sides and underside',
-    sweepGeometry(
-      track,
-      [
-        [half, 0],
-        [half, -2.6],
-        [-half, -2.6],
-        [-half, 0],
-      ],
-      { step: 3 },
-    ),
-    underside,
-  );
   for (const side of [-1, 1]) {
     add(
       'Light road edge',
-      sweepGeometry(
+      orbitalSweep(
         track,
         [
           [side * (half - 0.6) - 0.25, 0.035],
@@ -69,13 +48,6 @@ export function buildLevel2Blockout(track) {
       ),
       edge,
     );
-    add(
-      'Simple safety rail',
-      sweepGeometry(track, boxProfile(side * (half + 0.4), 0.65, 0.65, 1.3), {
-        step: 3,
-      }),
-      rail,
-    );
   }
 
   // Sparse raised chevrons identify travel direction without decorating the road.
@@ -84,6 +56,7 @@ export function buildLevel2Blockout(track) {
   const markerPositions = [];
   const markerNormals = [];
   for (let distance = 30; distance < track.length; distance += 90) {
+    if (track.isGap(distance)) continue;
     const frame = track.sample(distance);
     for (const [x, z] of [
       [-0.85, -1],

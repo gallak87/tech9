@@ -18,25 +18,12 @@ export function buildOuterBoroughs(batch, bounds, centre, ground, random) {
       '#9ca5a4',
       true,
     );
-  const mass = (x, z, w, d, h, tone) => {
+  const mass = (x, z, w, d, h, tone, base = ground) => {
     const wall = facadeGeometry(w, d, h, 1, 0.025);
-    batch.add(
-      wall,
-      'stoneWindows',
-      x,
-      ground,
-      z,
-      1,
-      1,
-      1,
-      0,
-      false,
-      tone,
-      true,
-    );
+    batch.add(wall, 'stoneWindows', x, base, z, 1, 1, 1, 0, false, tone, true);
     wall.dispose();
     const roof = roofGeometry(w, d, 0.025);
-    batch.add(roof, 'roof', x, ground + h, z, 1, 1, 1, 0, false, tone, true);
+    batch.add(roof, 'roof', x, base + h, z, 1, 1, 1, 0, false, tone, true);
     roof.dispose();
   };
   for (let x = -3168; x <= 3168; x += 176)
@@ -72,7 +59,22 @@ export function buildOuterBoroughs(batch, bounds, centre, ground, random) {
         height,
         tone,
       );
-      mass(px + 29, pz + 33, 70, 60, height * 0.65, tone);
+      // Broken clusters of high-rise offices reach through the river haze
+      // when seen from the much higher Foundry district.
+      const cluster = Math.sin(x * 0.006) + Math.cos(z * 0.005);
+      if (cluster > 0.22 && parcel % 3 !== 0) {
+        const top = height * 2.6 + 136 * cluster + (parcel % 7) * 23;
+        mass(px + 29, pz + 33, 70, 60, top, tone);
+        mass(
+          px + 29,
+          pz + 33,
+          51,
+          45,
+          27 + (parcel % 4) * 24,
+          '#869399',
+          ground + top,
+        );
+      } else mass(px + 29, pz + 33, 70, 60, height * 0.65, tone);
       if (parcel % 3 !== 0)
         mass(px + 32, pz - 46, 64, 38, 23 + random() * 47, tone);
     }

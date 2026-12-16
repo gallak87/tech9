@@ -1,5 +1,11 @@
 import { buildOuterBoroughs } from './boroughs.js';
-import { skylineSites, buildSkyline } from './skyline.js';
+import { buildFoundry, foundrySites } from './foundry.js';
+import {
+  skylineSites,
+  buildSkyline,
+  transitSites,
+  buildTransitTowers,
+} from './skyline.js';
 import { roadsideSites, buildRoadsideArchitecture } from './roadside.js';
 import * as THREE from 'three';
 import {
@@ -64,10 +70,13 @@ export function createEnvironment(track, renderer) {
     landmark.addScaledVector(first.tangent, 40);
   const authoredSites = roadsideSites(track, clearsRoute);
   const skyline = skylineSites(track, clearsRoute);
+  const transit = transitSites(track);
   const reserved = [
     { x: landmark.x, z: landmark.z, radius: 130 },
     ...authoredSites,
     ...skyline,
+    ...foundrySites(track),
+    ...transit,
   ];
   const concourseFrame = groundFrame(track, precinct.layout.concourseDistance);
   const concourseSite = concourseFrame.position
@@ -1703,6 +1712,8 @@ export function createEnvironment(track, renderer) {
   }
   buildRoadsideArchitecture(track, batch, authoredSites);
   buildSkyline(track, batch, skyline);
+  buildTransitTowers(track, batch, transit);
+  buildFoundry(track, batch.add);
   const geometry = batch.finish();
   let disposed = false;
   group.userData = {

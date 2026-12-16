@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { sweepGeometry, roadSealGeometry } from '../../../track/geometry.js';
+import { orbitalSweep } from './sweep.js';
+import { createSurfaceProjector } from '../../../pickups/surface-projector.js';
+import { sweepGeometry } from '../../../track/geometry.js';
 import { framePoint } from '../../../track/frames.js';
 
 const DESIRED_SPANS = [
@@ -77,6 +79,7 @@ export function createLatticeLayout(track) {
   const surfaceCoverage = (distance, lateral) => {
     if (Math.abs(lateral) > 14) return 0;
     const s = wrap(distance, track.length);
+    if (track.isGap(s)) return 0;
     const span = spanAt(s);
     if (!span) return 1;
     let hole = 0;
@@ -141,18 +144,23 @@ export function latticeRunningGeometry(track, base, layout) {
   const position = base.getAttribute('position'),
     normal = base.getAttribute('normal');
   const segments = position.count / 2 - 1;
-  const emit = (polygon, segment) => {
+  const coordinates = base.getAttribute('roadCoord');
+  const emit = (polygon, start, length) => {
     for (let i = 1; i < polygon.length - 1; i += 1)
       for (const vertex of [polygon[0], polygon[i], polygon[i + 1]]) {
         positions.push(...vertex.point.toArray());
         normals.push(...vertex.normal.toArray());
-        uv.push(vertex.u, ((segment + vertex.v) * layout.step) / 12);
-        roadCoord.push((segment + vertex.v) * layout.step, vertex.u * 28 - 14);
+        const distance = start + vertex.v * length;
+        uv.push(vertex.u, distance / 12);
+        roadCoord.push(distance, vertex.u * 28 - 14);
       }
   };
   for (let segment = 0; segment < segments; segment += 1) {
-    const s = segment * layout.step;
-    const span = layout.spanAt(s + layout.step / 2);
+    const s = coordinates.getX(segment * 2);
+    const interval = coordinates.getX(segment * 2 + 2) - s;
+    // Adjacent sweep pieces duplicate a row or straddle the actual launch gap.
+    if (interval <= 0 || track.isGap(s + interval / 2)) continue;
+    const span = layout.spanAt(s + interval / 2);
     const vertices = [
       [0, 0, 0],
       [1, 0, 1],
@@ -175,26 +183,26 @@ export function latticeRunningGeometry(track, base, layout) {
       [1, 2, 3],
     ].map((indices) => indices.map((i) => vertices[i]));
     if (!span) {
-      for (const triangle of triangles) emit(triangle, segment);
+      for (const triangle of triangles) emit(triangle, s, interval);
       continue;
     }
     const cuts = [0, 1];
     for (const rib of layout.ribs)
       for (const edge of [-RIB_WIDTH / 2, RIB_WIDTH / 2]) {
-        const v = (rib + edge - s) / layout.step;
+        const v = (rib + edge - s) / interval;
         if (v > 0 && v < 1) cuts.push(v);
       }
     cuts.sort((a, b) => a - b);
     for (let band = 0; band < cuts.length - 1; band += 1) {
       const v0 = cuts[band],
         v1 = cuts[band + 1];
-      const center = s + ((v0 + v1) / 2) * layout.step;
+      const center = s + ((v0 + v1) / 2) * interval;
       const onRib = layout.ribs.some(
         (rib) => Math.abs(rib - center) <= RIB_WIDTH / 2,
       );
       const bandsAt = (v) => {
         if (onRib) return [[-14, 14]];
-        const gaps = layout.gapsAt(span, s + v * layout.step);
+        const gaps = layout.gapsAt(span, s + v * interval);
         return [
           [-14, gaps[0][0]],
           [gaps[0][1], gaps[1][0]],
@@ -213,7 +221,7 @@ export function latticeRunningGeometry(track, base, layout) {
           { u: u(end[strip][0]), v: v1 },
         ];
         for (const triangle of triangles)
-          emit(clip(triangle, boundary), segment);
+          emit(clip(triangle, boundary), s, interval);
       }
     }
   }
@@ -239,60 +247,45 @@ export function maskedSweepGeometry(
   open,
   options = {},
 ) {
-  const geometry = sweepGeometry(track, profile, { step: 4, ...options });
-  const count =
-    geometry.attributes.position.count / ((profile.length - 1) * 2) - 1;
-  const indices = [];
-  for (let face = 0; face < profile.length - 1; face += 1)
-    for (let segment = 0; segment < count; segment += 1) {
-      const s = ((segment + 0.5) * track.length) / count;
-      if (Boolean(layout.spanAt(s)) !== open) continue;
-      const offset = (face * count + segment) * 6;
-      for (let i = 0; i < 6; i += 1)
-        indices.push(geometry.index.getX(offset + i));
-    }
-  geometry.setIndex(indices);
-  return geometry;
+  return orbitalSweep(
+    track,
+    profile,
+    options,
+    (s) => Boolean(layout.spanAt(s)) === open,
+  );
 }
 
 export function solidRoadSeals(track, base, layout) {
-  const geometry = roadSealGeometry(track, base, {
-    spacing: 30,
-    breadth: 0.068,
-    offset: 0.008,
-    roadCoordinates: true,
-  });
-  const positions = geometry.attributes.position;
-  const centers = Array.from(
-    { length: Math.ceil(track.length / 15) },
-    (_, i) => ({ s: i * 15, p: track.sample(i * 15).position }),
-  );
-  const indices = [];
-  for (let i = 0; i < positions.count; i += 3) {
-    const center = new THREE.Vector3();
-    for (let j = 0; j < 3; j += 1)
-      center.add(new THREE.Vector3().fromBufferAttribute(positions, i + j));
-    center.multiplyScalar(1 / 3);
-    let nearest = centers[0],
-      squared = Infinity;
-    for (const candidate of centers) {
-      const d = candidate.p.distanceToSquared(center);
-      if (d < squared) {
-        squared = d;
-        nearest = candidate;
-      }
-    }
-    // Keep module seals only on uninterrupted solid decks, including a margin
-    // at lattice transitions so a seal cannot appear across an aperture.
+  const projector = createSurfaceProjector(track, [
+    { geometry: base, matrixWorld: new THREE.Matrix4() },
+  ]);
+  const footprints = [];
+  const x = track.width / 2 - 0.02;
+  for (let s = 0; s < track.length; s += 30) {
     if (
-      !layout.spanAt(nearest.s) &&
-      !layout.spanAt(nearest.s - 16) &&
-      !layout.spanAt(nearest.s + 16)
+      layout.spanAt(s) ||
+      layout.spanAt(s - 16) ||
+      layout.spanAt(s + 16) ||
+      track.isGap(s)
     )
-      indices.push(i, i + 1, i + 2);
+      continue;
+    footprints.push([
+      [-x, s - 0.034],
+      [x, s - 0.034],
+      [x, s + 0.034],
+      [-x, s + 0.034],
+    ]);
   }
-  geometry.setIndex(indices);
-  return geometry;
+  try {
+    const geometry = projector.geometry(footprints, 0.008);
+    // The projector emits [lateral, station], the lattice uses [station, lateral].
+    const coord = geometry.attributes.roadCoord;
+    for (let i = 0; i < coord.count; i++)
+      coord.setXY(i, coord.getY(i), coord.getX(i));
+    return geometry;
+  } finally {
+    projector.dispose();
+  }
 }
 
 export function latticeApertureWalls(track, layout) {

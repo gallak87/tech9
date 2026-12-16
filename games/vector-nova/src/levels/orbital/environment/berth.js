@@ -5,6 +5,39 @@ import { fuelDepot } from './stations.js';
 const axial = [Math.PI / 2, 0, 0];
 const across = [0, 0, Math.PI / 2];
 
+// A dockside manipulator folded back on itself. Paired links straddle the
+// bearings so the elbow reads against space even from the return road.
+export function loadingArm(parts, x, y, z, side) {
+  const { add, beam } = parts;
+  const at = (u, v, w = 0) => [x + side * u, y + v, z + w];
+  const joints = [
+    [0, 10],
+    [22, 54],
+    [46, 33],
+  ];
+  add('tube', 'dark', at(0, 3), [16, 8, 16]);
+  add('tube', 'ceramic', at(0, 7), [14, 3, 14]);
+  for (const [u, v] of joints) {
+    add('tube', 'dark', at(u, v), [10, 14, 10], axial);
+    add('tube', 'ceramic', at(u, v), [7, 15, 7], axial);
+    add('tube', 'amber', at(u, v), [3, 15.4, 3], axial);
+  }
+  for (const dz of [-4, 4]) {
+    beam('titanium', at(-5, 6, dz), at(17, 54, dz), 2.5);
+    beam('ceramic', at(0, 10, dz), at(22, 54, dz), 4);
+    beam('dark', at(3, 6, dz), at(26, 51, dz), 2);
+    beam('ceramic', at(22, 54, dz), at(46, 33, dz), 4);
+    beam('titanium', at(26, 44, dz), at(46, 33, dz), 2);
+    beam('dark', at(46, 33, dz), at(46, 19, dz), 2.4);
+  }
+  add('panel', 'dark', at(46, 18), [9, 6, 14]);
+  for (const dz of [-6, 6]) {
+    add('panel', 'ceramic', at(46, 14, dz), [7, 9, 3]);
+    add('box', 'amber', at(46, 10, dz), [7.2, 1.5, 3.2]);
+  }
+  return parts;
+}
+
 // The hub faces the approach. The angled blades close over a pressure door
 // inside a raised collar with four illuminated capture jaws.
 export function dockingWheel(parts) {
@@ -42,6 +75,7 @@ export function dockingWheel(parts) {
 // the loading mast to the ship. The tanker sits broadside to the uphill arc.
 export function transferBerth() {
   const parts = fuelDepot();
+  loadingArm(parts, 59, -15, -16, -1);
   const { add, beam } = parts;
   for (const z of [-103, -71]) add('box', 'dark', [0, -46, z], [125, 2, 3]);
   for (const z of [-26, -6]) {
@@ -131,6 +165,24 @@ function tanker({ add, beam }, cx, cy) {
         add('tube', 'dark', p(x, 0, z + end * 15), [34, 3, 34], axial);
       }
       add('tube', 'vermilion', p(x, 0, z), [32.8, 6, 32.8], axial);
+      // Pressure returns run below each flask through reinforced saddles.
+      for (const y of [-16, -12]) {
+        add('tube', 'titanium', p(side * 44, y, z), [2.5, 60, 2.5], axial);
+        for (const dz of [-21, 0, 21]) {
+          add('tube', 'dark', p(side * 44, y, z + dz), [3.7, 2.4, 3.7], axial);
+          add(
+            'tube',
+            'vermilion',
+            p(side * 44, y, z + dz),
+            [3.9, 1, 3.9],
+            axial,
+          );
+        }
+      }
+      for (const dz of [-21, 21]) {
+        panel('dark', side * 44, -14, z + dz, 4, 12, 4);
+        add('box', 'amber', p(side * 46, -14, z + dz), [0.56, 5, 1.5]);
+      }
       for (const y of [-1, 1]) {
         panel('ivory', x, y * 23, z, 32, 6, 51);
         panel('black', x, y * 26, z, 22, 1.4, 45);
@@ -157,6 +209,23 @@ function tanker({ add, beam }, cx, cy) {
       add('box', 'amber', p(side * 47, -10, z), [1.4, 6, 1.5]);
     }
     for (const y of [-1, 1]) panel('dark', side * 18, y * 22, 223, 11, 7, 211);
+
+    // Recessed service bays below the control room, between tank and bow.
+    panel('dark', side * 35, 2, 336, 6, 21, 36);
+    for (const y of [-8, 12]) panel('ivory', side * 36, y, 336, 7, 2.6, 38);
+    for (let i = -2; i <= 2; i++) {
+      panel('ceramic', side * 38, 1, 336 + i * 7, 4, 16, 1.8);
+      if (i !== 2) {
+        add('box', 'amber', p(side * 38.1, 8, 339.5 + i * 7), [0.5, 2.2, 4.8]);
+        for (let k = 0; k < 4; k++)
+          add(
+            'box',
+            'titanium',
+            p(side * 38.3, 3 - k * 2.4, 339.5 + i * 7),
+            [1, 1, 5.3],
+          );
+      }
+    }
 
     panel('dark', side * 40, 1, 103, 7, 21, 42);
     for (const y of [-6, -2, 2, 6]) panel('ivory', side * 44, y, 103, 3, 2, 35);

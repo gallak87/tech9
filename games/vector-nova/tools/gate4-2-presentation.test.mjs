@@ -30,7 +30,7 @@ test('pickup panels conform to real road triangle planes through banking, invers
   const vertex = new THREE.Vector3();
   let checked = 0;
   for (const s of [
-    0, 70, 360, 1100, 1760, 2210, 2450, 2960, 3770, 4500, 5000,
+    0, 70, 360, 1100, 1760, 2210, 2450, 2855, 3770, 4500, 5000,
   ]) {
     const shapes = [
       [
@@ -449,7 +449,7 @@ test('later unprotected contact replaces protection feedback immediately; pause 
     track,
     road,
     scene,
-    ship,
+    ship: { airframe: ship },
     host: new Element(),
     settings: { volume: 0 },
   });

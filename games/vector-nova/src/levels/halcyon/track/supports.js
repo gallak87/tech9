@@ -72,7 +72,18 @@ export function createSupportLayout(track) {
   const anchors = [];
   const segments = [];
   const zones = track.structuralZones;
-  for (let s = 24; s < track.length; s += 72) {
+  for (let grid = 24; grid < track.length; grid += 72) {
+    // The first pier beyond the roof needs to clear East Cascade below.
+    // Move this pair along the exit without shifting the remaining bays.
+    const s = grid === 3264 ? 3284 : grid;
+    // The landing rests on the Foundry roof between these stations.
+    if (
+      track.jumps?.some(
+        ({ takeoff, landingStart }) =>
+          s > takeoff - 3 && s < landingStart + 120,
+      )
+    )
+      continue;
     if (zones.some(({ start, end }) => s > start && s < end)) continue;
     const frame = track.sample(s);
     const tops = [-1, 1].map((side) => framePoint(frame, side * 6.2, -7.2));

@@ -184,7 +184,9 @@ export function compileSite(parts, materials, matrix, name) {
     geometry.computeBoundingSphere();
     const mesh = new THREE.Mesh(geometry, materials[bucket.material]);
     mesh.name = `${name} / ${key}`;
-    mesh.castShadow = !['glass', 'amber', 'solar'].includes(bucket.material);
+    mesh.castShadow = !['glass', 'amber', 'solar', 'induction'].includes(
+      bucket.material,
+    );
     mesh.receiveShadow = true;
     mesh.matrixAutoUpdate = false;
     group.add(mesh);

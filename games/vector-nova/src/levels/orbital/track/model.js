@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createReferenceFrames } from '../../../track/frames.js';
+import { GANTRY_LEAP, gantryPath } from './gantry.js';
 
 const WIDTH = 28;
 const TARGET_LENGTH = 4500;
@@ -56,7 +57,9 @@ export function createLevel2Track() {
     horizontalScale *= TARGET_LENGTH / curve.getLength();
   }
   const length = curve.getLength();
-  const positionAt = (s) => curve.getPointAt(wrap(s, length) / length);
+  const positionAt = gantryPath((s) =>
+    curve.getPointAt(wrap(s, length) / length),
+  );
   const tangentAt = (s) =>
     positionAt(s + 0.5)
       .sub(positionAt(s - 0.5))
@@ -64,8 +67,8 @@ export function createLevel2Track() {
   const bankAt = (s) =>
     bankEnvelope(s, 45, 230, 370, 555, 36) +
     bankEnvelope(s, 620, 825, 955, 1180, 98) +
-    bankEnvelope(s, 1240, 1430, 1540, 1740, 30) +
-    bankEnvelope(s, 1780, 1970, 2140, 2350, 28) +
+    bankEnvelope(s, 1240, 1430, 1515, 1640, 30) +
+    bankEnvelope(s, 1945, 2070, 2140, 2350, 28) +
     bankEnvelope(s, 2360, 2560, 2690, 2860, -38) +
     bankEnvelope(s, 2880, 3010, 3150, 3320, -28) +
     bankEnvelope(s, 3700, 3850, 3970, 4100, -35) +
@@ -142,11 +145,11 @@ export function createLevel2Track() {
     ],
     [
       'transfer',
-      'Rising transfer',
+      'Gantry leap',
       1740,
       2350,
       2120,
-      'A sustained climb crosses above the low return with open approach sightlines.',
+      'Aim between the gantries and clear the low return at speed.',
     ],
     [
       'crown',
@@ -203,8 +206,15 @@ export function createLevel2Track() {
     }),
   );
   const parked = (distance) => ({ distance, lateral: 0, speed: 0, heading: 0 });
+  const jump = { ...GANTRY_LEAP, halfWidth: WIDTH / 2 };
+  const isGap = (s) => {
+    const d = wrap(s, length);
+    return d > jump.takeoff && d < jump.landingStart;
+  };
   const scenarios = {
     staging: parked(0),
+    'jump1-approach': parked(jump.takeoff - jump.launchAlignment),
+    'jump1-straight-setup': parked(jump.takeoff - jump.launchAlignment),
     inspection: parked(32),
     bank: parked(885),
     'bank-rest': parked(885),
@@ -212,10 +222,24 @@ export function createLevel2Track() {
     'fast-corner': { ...parked(4240), speed: 75 },
     impact: { ...parked(85), lateral: 11, speed: 86, heading: 0.12 },
   };
+  for (const [name, speed, heading] of [
+    ['success', 112, 0],
+    ['cruise70', 78.4, 0],
+    ['boost70', 109.9, 0],
+    ['short', 90, 0],
+    ['lateral', 135, 0.22],
+    ['long', 170, 0],
+  ]) {
+    scenarios[`jump1-${name}`] = {
+      ...parked(jump.takeoff - 0.8),
+      speed,
+      heading,
+    };
+  }
   for (const section of sections)
     scenarios[`${section.id}-showcase`] = parked(section.showcase);
   const checkpoints = Array.from({ length: 8 }, (_, index) => {
-    const distance = (index * length) / 8;
+    const distance = index === 3 ? jump.landingStart : (index * length) / 8;
     const { position, quaternion } = sample(distance);
     return { index, distance, s: distance, position, quaternion };
   });
@@ -225,11 +249,25 @@ export function createLevel2Track() {
   bounds.expandByScalar(WIDTH / 2 + 2);
   return {
     id: 'asterion-orbital-1-blockout',
+    geometryVersion: 'orbital-gantry-leap-v1',
     name: 'Asterion Orbital',
     length,
     width: WIDTH,
     groundY: -150,
     sample,
+    pace: {
+      cruiseScale: 1.12,
+      boostScale: 1.08,
+      aerodynamicDragScale: 0.8,
+      overspeedDeceleration: 0.65,
+    },
+    jumps: [jump],
+    isGap,
+    surfaceCoverage: (distance) => (isGap(distance) ? 0 : 1),
+    supportedRuns: [
+      [0, jump.takeoff],
+      [jump.landingStart, length],
+    ],
     sections,
     scenarios,
     checkpoints,
@@ -248,7 +286,7 @@ export function createLevel2Track() {
         {
           launch: 'rise',
           wallride: 'wallride',
-          transfer: 'climb',
+          transfer: 'jump',
           crown: 'crest',
           dive: 'plunge',
           catch: 'recovery',
@@ -259,7 +297,7 @@ export function createLevel2Track() {
     review: {
       kind: 'bare-track',
       phase: 'human-shape-review',
-      summary: '4.5 km · 98° wall ride · raised crossover · steep horizon dive',
+      summary: '4.5 km · 98° wall ride · gantry leap · steep horizon dive',
       planet: { radius: 3600, center: [0, -3750, 100] },
       featureEntry: 560,
     },

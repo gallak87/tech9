@@ -1,5 +1,6 @@
 import { createHalcyonDevices, HALCYON_DEVICE_SCENARIOS } from './devices.js';
-import { HALCYON_DEVICE_IDENTITY } from './device-runtime.js';
+import { createCircuitTransfer } from '../circuit-transfer.js';
+import { createHalcyonCollisionWorld } from './collision.js';
 import { createTrack, buildTrackVisual } from './track/index.js';
 import { createEnvironment } from './environment/index.js';
 import { createSky } from './backdrop/index.js';
@@ -7,10 +8,20 @@ import { legacyPart } from '../legacy.js';
 
 export default function createLevel() {
   return {
-    version: '0.3.4-shared-racing',
+    version: '0.4.0-foundry-leap',
+    playtests: {
+      jump: {
+        scenario: 'jump1-approach',
+        label: 'Foundry rooftop crossing',
+        description: 'Align on the Vector strip and hold the throttle.',
+        automaticRecovery: false,
+      },
+    },
+    createCollisionWorld: createHalcyonCollisionWorld,
+    createRuntime: createCircuitTransfer,
     racing: {
       createDevices: createHalcyonDevices,
-      identity: HALCYON_DEVICE_IDENTITY,
+      createMotion: createCircuitTransfer,
       scenarios: HALCYON_DEVICE_SCENARIOS,
     },
     renderer: {

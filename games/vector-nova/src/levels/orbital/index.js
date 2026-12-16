@@ -1,6 +1,8 @@
 import { fadeSunShadowEdges } from '../../renderer/sun-shadow-edge.js';
 import metadata from './metadata.js';
 import { createDevices } from './devices.js';
+import { createCircuitTransfer } from '../circuit-transfer.js';
+import { createOrbitalCollisionWorld } from './collision.js';
 import * as T from 'three';
 import {
   createLevel2Track,
@@ -13,8 +15,19 @@ import { legacyPart } from '../legacy.js';
 
 export default function createLevel({ shape }) {
   return {
-    version: shape ? '0.3.0-level2-blockout' : '0.3.1-orbital-racing',
-    racing: { createDevices },
+    version: shape ? '0.4.0-orbital-blockout' : '0.4.0-gantry-leap',
+    playtests: {
+      jump: {
+        scenario: 'jump1-approach',
+        label: 'Orbital transfer',
+        description: 'Cross the launch strip and aim through the blue ring.',
+        automaticRecovery: false,
+      },
+    },
+    createCollisionWorld: ({ track }) =>
+      createOrbitalCollisionWorld({ track, shape }),
+    createRuntime: createCircuitTransfer,
+    racing: { createDevices, createMotion: createCircuitTransfer },
     camera: { preserveFlightView: true },
     renderer: {
       world: shape ? 'orbital-blockout' : 'asterion-orbital',

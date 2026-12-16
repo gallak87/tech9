@@ -14,6 +14,26 @@ const weightsAt = (distance) =>
     ),
   );
 
+test('rail lights alternate through the viaduct and all fixtures have a mounting surface', () => {
+  const rails = fixtures.filter(({ kind }) => kind === 'rail');
+  assert.ok(rails.length > 20);
+  assert.deepEqual(new Set(rails.map(({ side }) => side)), new Set([-1, 1]));
+  const { landingStart, landingEnd } = track.jumps[0];
+  const onLanding = ({ distance }) =>
+    distance >= landingStart && distance < landingEnd;
+  assert.ok(rails.some(onLanding), 'landing has low rail lights');
+  assert.ok(
+    fixtures.filter(onLanding).every(({ kind }) => kind === 'rail'),
+    'no cantilevered lamp arms in the flight corridor',
+  );
+  for (const { distance, kind } of fixtures) {
+    assert.ok(
+      !track.isGap(distance - 2) && !track.isGap(distance + 2),
+      `${kind} over air at ${distance}m`,
+    );
+  }
+});
+
 test('real mixed-spacing fixture handoffs enter and leave at zero brightness', () => {
   const gaps = new Set();
   for (let index = 0; index < fixtures.length; index += 1) {

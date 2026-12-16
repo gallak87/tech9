@@ -11,9 +11,9 @@ export default {
     eyebrow: 'HALCYON INFRASTRUCTURE AUTHORITY · TEST 001',
     heading: ['FIND YOUR', 'LIMIT.'],
     intro:
-      'Above the city. On the edge. Take the Kestrel through Halcyon’s elevated proving loop.',
+      'Climb through the skyline, roll above the city and jump the rooftops before the plunge.',
     detail:
-      'Climb through the skyline. Roll above the city. Dive toward the canal. W / ↑ to accelerate.',
+      'Line up with the gold strip after the roll. Hold throttle and aim between the rooftop lights below.',
     start: 'ENTER PROVING LOOP',
     tag: 'HALCYON SPEEDWAY',
     tagDetail: '01 / CITY CIRCUIT',

@@ -8,6 +8,7 @@ import { createRapierWorld } from '../physics/rapier-world.js';
 import { createDeviceRuntime } from '../pickups/runtime.js';
 import { createVehicleState } from '../physics/index.js';
 import { createRace } from './index.js';
+import { recordTestLaps } from './lap-fixture.js';
 import { createRacers } from './racers.js';
 
 const DT = 1 / 120;
@@ -27,8 +28,7 @@ test('continuous event fields keep racing past ordinary two-lap finishes and iso
       playerRace,
       ...racers.opponents.map((entry) => entry.race),
     ]) {
-      race.step(0, track.length, 45);
-      race.step(track.length, track.length * 2, 44);
+      recordTestLaps(race, track, [45, 44]);
       assert.equal(race.history.length, 2);
     }
     const context = { playerState, playerRace };

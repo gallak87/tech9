@@ -8,6 +8,43 @@ import { sweepGeometry } from '../../../track/geometry.js';
 
 const track = createTrack();
 
+test('Foundry has a level approach, one clear roof gap and a settled landing before the plunge', () => {
+  const [jump] = track.jumps;
+  const { takeoff, landingStart, landingEnd, recovery } = jump;
+  const lip = track.sample(takeoff);
+  const roof = track.sample(landingStart);
+  const offset = roof.position.clone().sub(lip.position);
+  assert.ok(Math.abs(offset.dot(lip.right)) < 1e-6);
+  assert.equal(landingStart - takeoff, 175);
+  assert.ok(Math.hypot(offset.x, offset.z) > 170);
+  assert.ok(Math.abs(offset.y + 30) < 0.05);
+  assert.ok(track.signature.rollEnd < takeoff - jump.launchAlignment);
+  assert.ok(track.scenarios['south-showcase'].distance < takeoff);
+  assert.deepEqual(track.supportedRuns, [
+    [0, takeoff],
+    [landingStart, track.length],
+  ]);
+  for (const s of [takeoff, landingStart, landingEnd, recovery]) {
+    assert.equal(track.surfaceCoverage(s), 1);
+  }
+  for (const lap of [-1, 0, 1]) {
+    assert.equal(track.surfaceCoverage(takeoff + 25 + lap * track.length), 0);
+  }
+  for (let s = takeoff - 110; s <= landingStart + 115; s += 1) {
+    if (track.isGap(s)) continue;
+    const frame = track.sample(s);
+    assert.ok(frame.up.y > 0.99999);
+    assert.ok(Math.abs(frame.curvature) < 1e-6);
+  }
+  assert.deepEqual(
+    track.checkpoints
+      .map(({ distance }) => distance)
+      .filter((s) => s > takeoff && s <= recovery),
+    [landingStart],
+  );
+  assert.ok(recovery < track.signature.plungeStart);
+});
+
 test('all nonadjacent crossing decks provide a full vehicle and camera clearance', () => {
   const samples = Array.from({ length: 900 }, (_, i) =>
     track.sample((i * track.length) / 900),

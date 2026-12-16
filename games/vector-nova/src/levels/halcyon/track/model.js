@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import { createReferenceFrames } from '../../../track/frames.js';
 import { createSupportLayout } from './supports.js';
+import { foundryPath, FOUNDRY_LEAP } from './foundry.js';
 
 const TARGET_LENGTH = 5000;
 const WIDTH = 28;
 const GROUND_Y = -78;
+const ROLL_END = 0.556;
 const wrap = (value, length) => ((value % length) + length) % length;
 const smooth = (value) => {
   const t = THREE.MathUtils.clamp(value, 0, 1);
@@ -22,7 +24,7 @@ function rollEnvelope(fraction, start, riseEnd, fallStart, end, degrees) {
 function signatureRoll(fraction) {
   return (
     Math.PI * smooth((fraction - 0.352) / (0.438 - 0.352)) +
-    Math.PI * smooth((fraction - 0.467) / (0.576 - 0.467))
+    Math.PI * smooth((fraction - 0.467) / (ROLL_END - 0.467))
   );
 }
 
@@ -32,7 +34,8 @@ function bankAt(fraction) {
     rollEnvelope(fraction, 0.177, 0.205, 0.239, 0.267, -24) +
     rollEnvelope(fraction, 0.272, 0.297, 0.32, 0.345, -18) +
     signatureRoll(fraction) +
-    rollEnvelope(fraction, 0.581, 0.609, 0.642, 0.677, -24) +
+    // Allow the hull to settle on both sides of the roof transfer.
+    rollEnvelope(fraction, 0.645, 0.659, 0.663, 0.68, -24) +
     rollEnvelope(fraction, 0.843, 0.877, 0.917, 0.967, -22)
   );
 }
@@ -79,7 +82,9 @@ export function createTrack() {
     horizontalScale *= TARGET_LENGTH / curve.getLength();
   }
   const length = curve.getLength();
-  const positionAt = (s) => curve.getPointAt(wrap(s, length) / length);
+  const positionAt = foundryPath((s) =>
+    curve.getPointAt(wrap(s, length) / length),
+  );
   const tangentAt = (s) =>
     positionAt(s + 0.5)
       .sub(positionAt(s - 0.5))
@@ -185,17 +190,17 @@ export function createTrack() {
       'crossing',
       'Meridian corkscrew',
       0.352,
-      0.576,
+      ROLL_END,
       'Full rotation and sustained inverted crossing in the middle of the lap',
       0.452,
     ],
     [
       'south',
-      'Foundry sky sweep',
-      0.576,
+      'Foundry rooftop leap',
+      ROLL_END,
       0.68,
-      'Banked skyline connector leading directly to the plunge',
-      0.632,
+      'Follow the centre strip across the roof gap before the plunge.',
+      0.563,
     ],
     [
       'switchbacks',
@@ -229,8 +234,13 @@ export function createTrack() {
       showcase: showcase * length,
     }),
   );
+  const jump = { ...FOUNDRY_LEAP, halfWidth: WIDTH / 2 };
+  const isGap = (s) => {
+    const d = wrap(s, length);
+    return d > jump.takeoff && d < jump.landingStart;
+  };
   const checkpoints = Array.from({ length: 8 }, (_, index) => {
-    const distance = (index * length) / 8;
+    const distance = index === 5 ? jump.landingStart : (index * length) / 8;
     const frame = sample(distance);
     return {
       index,
@@ -240,8 +250,16 @@ export function createTrack() {
       quaternion: frame.quaternion,
     };
   });
+  const approach = {
+    distance: jump.takeoff - jump.launchAlignment,
+    lateral: 0,
+    speed: 0,
+    heading: 0,
+  };
   const scenarios = {
     staging: { distance: 0, lateral: 0, speed: 0, heading: 0 },
+    'jump1-approach': approach,
+    'jump1-straight-setup': { ...approach },
     'fast-corner': {
       distance: length * 0.938,
       lateral: 0,
@@ -289,6 +307,21 @@ export function createTrack() {
       heading: 0,
     },
   };
+  for (const [name, speed, heading] of [
+    ['success', 123, 0],
+    ['cruise70', 78.4, 0],
+    ['boost70', 109.9, 0],
+    ['short', 107, 0],
+    ['lateral', 145, 0.16],
+    ['long', 157, 0],
+  ]) {
+    scenarios[`jump1-${name}`] = {
+      distance: jump.takeoff - 0.8,
+      lateral: 0,
+      speed,
+      heading,
+    };
+  }
   for (const section of sections)
     scenarios[`${section.id}-showcase`] = {
       distance: section.showcase,
@@ -298,11 +331,25 @@ export function createTrack() {
     };
   const track = {
     id: 'halcyon-viaduct-4-compact',
+    geometryVersion: 'halcyon-foundry-leap-v2',
     name: 'Halcyon Speedway',
     length,
     width: WIDTH,
     groundY: GROUND_Y,
     sample,
+    pace: {
+      cruiseScale: 1.09,
+      boostScale: 1.04,
+      aerodynamicDragScale: 0.85,
+      overspeedDeceleration: 0.7,
+    },
+    jumps: [jump],
+    isGap,
+    surfaceCoverage: (distance) => (isGap(distance) ? 0 : 1),
+    supportedRuns: [
+      [0, jump.takeoff],
+      [jump.landingStart, length],
+    ],
     checkpoints,
     sections,
     scenarios,
@@ -311,7 +358,7 @@ export function createTrack() {
       rollStart: length * 0.352,
       invertedStart: length * 0.438,
       invertedEnd: length * 0.467,
-      rollEnd: length * 0.576,
+      rollEnd: length * ROLL_END,
       plungeStart: length * 0.68,
       plungeEnd: length * 0.836,
       end: length * 0.97,
@@ -349,15 +396,22 @@ export function createTrack() {
         id: 'corkscrew',
         type: 'roll',
         start: length * 0.352,
-        end: length * 0.576,
+        end: length * ROLL_END,
         peak: length * 0.452,
+      },
+      {
+        id: jump.id,
+        type: 'jump',
+        start: jump.takeoff,
+        end: jump.landingEnd,
+        peak: jump.landingStart,
       },
       {
         id: 'sky-bank',
         type: 'bank',
-        start: length * 0.581,
-        end: length * 0.677,
-        peak: length * 0.632,
+        start: length * 0.645,
+        end: length * 0.68,
+        peak: length * 0.66,
       },
       {
         id: 'major-plunge',
@@ -375,7 +429,11 @@ export function createTrack() {
       },
     ],
     structuralZones: [
-      { id: 'corkscrew-supports', start: length * 0.323, end: length * 0.595 },
+      {
+        id: 'corkscrew-supports',
+        start: length * 0.323,
+        end: jump.takeoff - 52,
+      },
       { id: 'plunge-supports', start: length * 0.674, end: length * 0.845 },
     ],
     showcases: sections.map(({ id, name, showcase }) => ({
@@ -408,7 +466,7 @@ export function createTrack() {
     heading: 0,
   };
   scenarios['sky-bank'] = {
-    distance: length * 0.632,
+    distance: length * 0.66,
     lateral: 0,
     speed: 90,
     heading: 0,

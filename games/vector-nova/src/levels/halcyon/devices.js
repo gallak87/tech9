@@ -102,13 +102,13 @@ const PLAN = [
   {
     id: 'vector-sky-exit',
     type: 'vector',
-    distance: 2960,
-    lateral: 2,
-    width: 10,
+    distance: 2855,
+    lateral: 0,
+    width: 20,
     length: 54,
     label: 'Sky exit vector',
     rationale:
-      'Readable low-curvature exit after the roll has returned upright.',
+      'Wide central approach to the Foundry rooftop leap after the roll.',
   },
   {
     id: 'aegis-plunge',

@@ -136,16 +136,33 @@ try {
         camera.up.set(0, 1, 0);
         camera.fov = 58;
         camera.clearViewOffset();
-        if (id === 'orbital') {
-          // Look over the induction deck at the freight quay and planet limb.
-          const lip = track.sample(3340);
+        if (id === 'halcyon') {
+          const jump = track.jumps[0];
+          const lip = track.sample(jump.takeoff);
           camera.position
             .copy(lip.position)
-            .addScaledVector(lip.up, 15)
-            .addScaledVector(lip.right, -21);
-          target.copy(lip.position).addScaledVector(lip.tangent, 95);
+            .addScaledVector(lip.right, -64)
+            .addScaledVector(lip.up, 27)
+            .addScaledVector(lip.tangent, -45);
+          target
+            .copy(lip.position)
+            .lerp(track.sample(jump.landingStart).position, 0.53);
           camera.up.copy(lip.up);
-          camera.fov = 66;
+          camera.fov = 65;
+        }
+        if (id === 'orbital') {
+          // Frame the moon in the receiving collar, with the return road below.
+          const lip = track.sample(track.jumps[0].takeoff);
+          camera.position
+            .copy(lip.position)
+            .addScaledVector(lip.up, 5.4)
+            .addScaledVector(lip.tangent, -6);
+          target
+            .copy(lip.position)
+            .addScaledVector(lip.tangent, 102)
+            .addScaledVector(lip.up, -11);
+          camera.up.copy(lip.up);
+          camera.fov = 54;
         }
         if (id === 'umbra') {
           // Frame the Lensward bend below the intact instrument and disk.

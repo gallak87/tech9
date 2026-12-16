@@ -773,7 +773,7 @@
       "id": "halcyon-circuit",
       "source": "src/levels/halcyon/track/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original authored control points, frame-based geometry, procedural construction materials and signage. The running surface uses the separately registered halcyon-asphalt CC0 scan.",
+      "provenance": "Original authored control points, frame-based viaduct geometry, Foundry jump bearings and approach lamps, procedural construction materials and signage. The running surface uses the separately registered halcyon-asphalt CC0 scan.",
       "rights": "Project-authored; no third-party asset restrictions",
       "runtimeDependencies": ["three"]
     },
@@ -781,7 +781,7 @@
       "id": "halcyon-city",
       "source": "src/levels/halcyon/environment/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original seeded and authored city districts, tapered/setback architecture, facade and occupied-room maps, roof services, lower streets, landscape courts and split-crown landmark",
+      "provenance": "Original seeded and authored city districts, Foundry station and transit galleries, tapered/setback architecture, facade and occupied-room maps, roof services, lower streets, landscape courts and split-crown landmark",
       "rights": "Project-authored; no third-party asset restrictions",
       "runtimeDependencies": ["three"]
     },
@@ -1051,7 +1051,7 @@
       "id": "asterion-track-production",
       "source": "src/levels/orbital/track/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original induction cassette deck materials, open magnetic lattice spans, full-color neon treatment, rolled alloy U containment frames with integrated emitter faces, Worldkit beveled cable housings, portal/signage and service construction. Adapts project-owned sweep/beam/seal/stable-fixture helpers; no copied reference assets.",
+      "provenance": "Original induction cassette deck materials, launch and landing markings, trussed end plates, open magnetic lattice spans, full-color neon treatment, rolled alloy U containment frames with integrated emitter faces, Worldkit beveled cable housings, portal/signage and service construction. Adapts project-owned sweep/beam/seal/stable-fixture helpers; no copied reference assets.",
       "rights": "Project-authored; no third-party asset restrictions",
       "runtimeDependencies": ["three", "@worldkit/environment/industrial"]
     },
@@ -1414,7 +1414,7 @@
       "id": "asterion-shipyard",
       "source": "src/levels/orbital/environment/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original layered survey tenders, skeletal construction hull, drydock cradles, docking iris, cryogenic tanker berth, paired observatory, freight tug, habitat, relay, solar and radiator assemblies. Worldkit industrial orbital hull shader for fabricated panels and solar cells with local metric UVs. Includes fitted ceramic panels, pressure shells, recessed control cabins and distinct metal/composite/glass finishes; generated owned geometry and material maps.",
+      "provenance": "Original layered survey tenders, skeletal construction hull, drydock cradles, docking iris, cryogenic tanker berth, loading arms, segmented launch and catch collars, paired observatory, freight tug, habitat, relay, solar and radiator assemblies. Worldkit industrial orbital hull shader for fabricated panels and solar cells with local metric UVs. Includes fitted ceramic panels, pressure shells, recessed control cabins and distinct metal/composite/glass finishes; generated owned geometry and material maps.",
       "rights": "Project-authored; no third-party asset restrictions",
       "runtimeDependencies": ["three", "@worldkit/environment/industrial"]
     },

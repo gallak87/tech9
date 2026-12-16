@@ -1,11 +1,7 @@
 import { beveledBoxGeometry } from '@worldkit/environment/industrial';
 import * as THREE from 'three';
 import { framePoint } from '../../../track/frames.js';
-import {
-  sweepGeometry,
-  boxProfile,
-  beamTransform,
-} from '../../../track/geometry.js';
+import { boxProfile, beamTransform } from '../../../track/geometry.js';
 import { selectPracticalFixtures } from '../../../track/lighting.js';
 import {
   orbitalSignsTexture,
@@ -23,7 +19,10 @@ import {
   latticeApertureWalls,
   createMovingLatticeSurfaces,
 } from './lattice.js';
-import { containmentGeometry } from './containment.js';
+import { orbitalStructure, orbitalTrusses } from './solids.js';
+import { portalBatches, portalDistances, transferSign } from './portals.js';
+import { orbitalSweep, orbitalRuns } from './sweep.js';
+import { transferBed, runwayMarkings } from './transfer.js';
 import { createDeckFinish } from './deck-finish.js';
 import { createInductionSweep } from './induction-sweep.js';
 import { createMovingLattice } from './moving-lattice.js';
@@ -42,6 +41,10 @@ export function buildOrbitalTrack(track, renderer = null) {
   const movingLattice = createMovingLattice(track, {
     protectedSpans: [
       ...lattice.spans,
+      ...track.jumps.map(({ takeoff, landingStart }) => ({
+        start: takeoff - 105,
+        end: landingStart + 105,
+      })),
       ...createDevices(track).map(({ distance, length }) => ({
         start: distance - length / 2 - 5,
         end: distance + length / 2 + 5,
@@ -274,16 +277,11 @@ export function buildOrbitalTrack(track, renderer = null) {
     return add(name, geometry, surface);
   };
   const sweep = (name, profile, surface, options = {}, shadows = false) =>
-    add(
-      name,
-      sweepGeometry(track, profile, { step: 4, ...options }),
-      surface,
-      shadows,
-    );
+    add(name, orbitalSweep(track, profile, options), surface, shadows);
   const neonSweep = (name, profile, surface, options = {}, shadows = false) =>
     addNeon(
       name,
-      sweepGeometry(track, profile, { step: 4, ...options }),
+      orbitalSweep(track, profile, options),
       surface,
       options.uvScale ?? 16,
       shadows,
@@ -297,14 +295,36 @@ export function buildOrbitalTrack(track, renderer = null) {
     return beamTransform(from, to, thickness, depth);
   };
 
-  const baseSurface = sweepGeometry(
-    track,
-    [
-      [-14, 0],
-      [14, 0],
-    ],
-    { step: 4, uvScale: 12 },
-  );
+  const structure = orbitalStructure(track, lattice);
+  const baseSurface = structure.deck;
+  // Photoluminescent runway paint retains a cool white in the ring shadow.
+  const ceramic = material({
+    color: 0xd4dedf,
+    emissive: 0xcde9f9,
+    emissiveIntensity: 0.25,
+    roughness: 0.64,
+  });
+  const finishes = {
+    dark,
+    cavity,
+    portalFinish,
+    portalHardware,
+    cyan,
+    vermilion,
+    optics,
+    ceramic,
+  };
+  for (const { name, geometry, finish } of structure.terminal)
+    add(
+      name,
+      geometry,
+      finishes[finish],
+      finish !== 'cyan' && finish !== 'optics',
+    );
+  for (const [finish, geometry] of Object.entries(
+    runwayMarkings(track, baseSurface),
+  ))
+    add('Transfer / launch and catch / ' + finish, geometry, finishes[finish]);
   const runningSurface = addNeon(
     'Blue graphite running panels and magnetic runners / approved 28 m surface',
     latticeRunningGeometry(track, baseSurface, lattice),
@@ -316,29 +336,14 @@ export function buildOrbitalTrack(track, renderer = null) {
   movingLattice.bindMesh(runningSurface, 'road', { roadNeon: true });
   addMovingSurface(
     'Folded alloy deck shell / solid districts only',
-    maskedSweepGeometry(
-      track,
-      [
-        [17.4, -0.03],
-        [17.4, -1.6],
-        [12.1, -3.8],
-        [9, -7.1],
-        [-9, -7.1],
-        [-12.1, -3.8],
-        [-17.4, -1.6],
-        [-17.4, -0.03],
-      ],
-      lattice,
-      false,
-      { uvScale: 24 },
-    ),
+    structure.shell,
     ivory,
     'shell',
     true,
   );
   addMovingSurface(
     'Graphite keel enclosure / solid districts only',
-    maskedSweepGeometry(track, boxProfile(0, -7.8, 12.5, 1.35), lattice, false),
+    structure.keel,
     dark,
     'shell',
   );
@@ -351,6 +356,7 @@ export function buildOrbitalTrack(track, renderer = null) {
   });
   const movingSurfaces = createMovingLatticeSurfaces(track, {
     permanentLayout: lattice,
+    runs: orbitalRuns(track),
   });
   addMovingSurface(
     'Traveling lattice / recessed aperture walls',
@@ -370,15 +376,8 @@ export function buildOrbitalTrack(track, renderer = null) {
     underframe,
     'rib',
   );
-  for (const side of [-1, 1]) {
-    neonSweep(
-      'Inset ivory service shoulder',
-      [
-        [side * 15.7 - 1.68, 0.013],
-        [side * 15.7 + 1.68, 0.013],
-      ],
-      ivory,
-    );
+  for (const { side, shoulder, curb, longeron } of structure.sides) {
+    addNeon('Inset ivory service shoulder', shoulder, ivory);
     neonSweep(
       'Cyan magnetic race boundary',
       [
@@ -395,11 +394,7 @@ export function buildOrbitalTrack(track, renderer = null) {
       ],
       cavity,
     );
-    neonSweep(
-      'Titanium low curb',
-      boxProfile(side * 14.35, 0.19, 0.45, 0.38),
-      titanium,
-    );
+    addNeon('Titanium low curb', curb, titanium);
     addNeon(
       'Lattice outer service sill',
       maskedSweepGeometry(
@@ -420,12 +415,7 @@ export function buildOrbitalTrack(track, renderer = null) {
       boxProfile(side * 17.32, -1.04, 0.19, 0.24),
       dark,
     );
-    sweep(
-      'Exposed underside longeron',
-      boxProfile(side * 9.9, -7.0, 0.45, 0.55),
-      underframe,
-      { step: 5 },
-    );
+    add('Exposed underside longeron', longeron, underframe);
   }
   const joints = addMovingSurface(
     'Surface-conforming module seals',
@@ -513,7 +503,7 @@ export function buildOrbitalTrack(track, renderer = null) {
   group.userData.neonSections = neonSections;
   const guards = addNeon(
     'Orbital U containment frames / outward-canted alloy',
-    containmentGeometry(track),
+    structure.guards,
     material({ color: 0xc5cbcc, roughness: 0.71, metalness: 0.28 }),
     16,
     true,
@@ -521,7 +511,7 @@ export function buildOrbitalTrack(track, renderer = null) {
   guards.material.vertexColors = true;
   const lenses = addNeon(
     'Inset U containment emitter faces',
-    containmentGeometry(track, true),
+    structure.lenses,
     material({
       color: cyan.color,
       emissive: cyan.emissive,
@@ -536,7 +526,6 @@ export function buildOrbitalTrack(track, renderer = null) {
   const containmentFeet = [],
     reflectors = [],
     sockets = [],
-    boards = [],
     shoulderLids = [],
     lidInsets = [],
     lidHandles = [],
@@ -545,20 +534,15 @@ export function buildOrbitalTrack(track, renderer = null) {
     flankPlates = [],
     flankRecesses = [],
     flankLocks = [],
-    upperTrusses = [],
+    upperTrusses = orbitalTrusses(track, beam),
     keelCrossheads = [],
     undersideJoints = [],
     curbIntervals = [],
     lampBodies = [],
     lampFaces = [],
-    portalFrames = [],
-    portalCladding = [],
-    portalCollars = [],
-    portalFasteners = [],
-    portalTopFins = [],
-    portalBraces = [],
     directionArrows = [];
   for (let s = 0; s < Math.round(track.length); s += 12) {
+    if (transferBed(track, s)) continue;
     for (const side of [-1, 1]) {
       for (const end of [-1, 1])
         containmentFeet.push(local(s + end * 4.2, side * 14.845, 0.17));
@@ -584,36 +568,9 @@ export function buildOrbitalTrack(track, renderer = null) {
     }
   }
   for (let s = 0; s < Math.round(track.length); s += 30) {
-    const a = track.sample(s),
-      b = track.sample(s + 30);
+    if (track.isGap(s)) continue;
     keelCrossheads.push(local(s, 0, -7.4));
     undersideJoints.push(local(s, 0, -7.16));
-    for (const side of [-1, 1]) {
-      upperTrusses.push(
-        beam(
-          framePoint(a, side * 9.7, -7.35),
-          framePoint(b, side * 9.7, -10.8),
-          0.42,
-          0.5,
-        ),
-      );
-      upperTrusses.push(
-        beam(
-          framePoint(a, side * 9.7, -10.8),
-          framePoint(b, side * 9.7, -7.35),
-          0.42,
-          0.5,
-        ),
-      );
-      upperTrusses.push(
-        beam(
-          framePoint(a, side * 9.7, -10.8),
-          framePoint(b, side * 9.7, -10.8),
-          0.52,
-          0.62,
-        ),
-      );
-    }
   }
   for (
     let distance = 18, index = 0;
@@ -622,6 +579,7 @@ export function buildOrbitalTrack(track, renderer = null) {
   ) {
     const side = index % 2 ? -1 : 1;
     const fixtureDistance = Math.round(distance / 12) * 12;
+    if (transferBed(track, fixtureDistance)) continue;
     const frame = track.sample(fixtureDistance);
     lampBodies.push(local(fixtureDistance, side * 15.48, 3.85));
     lampFaces.push(local(fixtureDistance, side * 15.06, 3.8));
@@ -750,17 +708,6 @@ export function buildOrbitalTrack(track, renderer = null) {
     directionArrows,
   );
 
-  const portalDistances = [
-    32, 120, 208, 560, 1200, 1748, 2848, 3316, 3690, 4106,
-  ];
-  const portalProfile = [
-    [-20, -3.5],
-    [-20, 10.5],
-    [-13, 19],
-    [13, 19],
-    [20, 10.5],
-    [20, -3.5],
-  ];
   const signPositions = [],
     signUvs = [],
     signIndices = [];
@@ -776,82 +723,14 @@ export function buildOrbitalTrack(track, renderer = null) {
   });
   for (const distance of portalDistances) {
     const frame = track.sample(distance);
-    // The portal's depth follows the road tangent even on rolled sections.
-    // Split cladding exposes the darker load-bearing member at service joints.
-    const portalBeam = (from, to, width, depth) => {
-      const entry = beam(from, to, width, depth);
-      const along = to.clone().sub(from).normalize();
-      const across = along.clone().cross(frame.tangent).normalize();
-      entry.quaternion.setFromRotationMatrix(
-        new THREE.Matrix4().makeBasis(across, along, frame.tangent),
-      );
-      return entry;
-    };
-    for (let i = 0; i < portalProfile.length - 1; i += 1) {
-      const from = framePoint(frame, ...portalProfile[i]);
-      const to = framePoint(frame, ...portalProfile[i + 1]);
-      portalFrames.push(portalBeam(from, to, 0.64, 1.45));
-      const span = to.clone().sub(from);
-      const along = span.clone().normalize();
-      const across = along.clone().cross(frame.tangent).normalize();
-      const count = Math.ceil(span.length() / 2.8);
-      const joint = 0.045 / span.length();
-      for (let panel = 0; panel < count; panel += 1) {
-        const begin = from.clone().addScaledVector(span, panel / count + joint);
-        const end = from
-          .clone()
-          .addScaledVector(span, (panel + 1) / count - joint);
-        portalCladding.push(
-          portalBeam(
-            begin.clone().addScaledVector(frame.tangent, -0.81),
-            end.clone().addScaledVector(frame.tangent, -0.81),
-            0.78,
-            0.18,
-          ),
-        );
-        for (const endpoint of [begin, end]) {
-          const inset = endpoint === begin ? 0.15 : -0.15;
-          for (const side of [-1, 1])
-            portalFasteners.push({
-              position: endpoint
-                .clone()
-                .addScaledVector(along, inset)
-                .addScaledVector(across, side * 0.24)
-                .addScaledVector(frame.tangent, -0.925),
-              quaternion: frame.quaternion,
-            });
-        }
-      }
-      // Connection saddles give changes of direction a load-bearing assembly.
-      if (i > 0)
-        portalCollars.push(
-          portalBeam(
-            from.clone().addScaledVector(along, 0.04),
-            from.clone().addScaledVector(along, 0.38),
-            0.9,
-            1.58,
-          ),
-        );
-    }
-    for (const side of [-1, 1]) {
-      portalBraces.push(
-        beam(
-          framePoint(track.sample(distance - 7), side * 19, -3.5),
-          framePoint(frame, side * 20, 10.5),
-          0.36,
-          0.5,
-        ),
-      );
-      portalTopFins.push(local(distance, side * 11.1, 20.5, 1.1));
-    }
+    const preview =
+      distance === transferSign ? track.jumps[0].takeoff : distance + 35;
     const sectionIndex = Math.max(
       0,
       track.sections.findIndex(
-        (section) =>
-          distance + 35 >= section.start && distance + 35 < section.end,
+        (section) => preview >= section.start && preview < section.end,
       ),
     );
-    boards.push(local(distance, 0, 19.76, -1.11));
     const vertexOffset = signPositions.length / 3;
     for (const [x, y, u, v] of [
       [7.8, 18.34, 0, 0],
@@ -872,68 +751,22 @@ export function buildOrbitalTrack(track, renderer = null) {
       vertexOffset + 2,
     );
   }
-  instances(
-    'Orbital service portals / open sky frames',
-    new THREE.BoxGeometry(1, 1, 1),
+  const portalFinishes = {
     dark,
-    portalFrames,
-    true,
-  );
-  const panelShape = new THREE.Shape();
-  panelShape.moveTo(-0.46, -0.46);
-  panelShape.lineTo(0.46, -0.46);
-  panelShape.lineTo(0.46, 0.46);
-  panelShape.lineTo(-0.46, 0.46);
-  panelShape.closePath();
-  const panelGeometry = new THREE.ExtrudeGeometry(panelShape, {
-    depth: 0.94,
-    bevelEnabled: true,
-    bevelThickness: 0.03,
-    bevelSize: 0.04,
-    bevelSegments: 1,
-    steps: 1,
-  });
-  panelGeometry.translate(0, 0, -0.47);
-  instances(
-    'Portal titanium face plates',
-    panelGeometry,
     portalFinish,
-    portalCladding,
-    true,
-  );
-  instances(
-    'Portal connection saddles',
-    new THREE.BoxGeometry(1, 1, 1),
     portalHardware,
-    portalCollars,
-    true,
-  );
-  instances(
-    'Portal captive panel locks',
-    new THREE.CylinderGeometry(0.056, 0.056, 0.035, 6).rotateX(Math.PI / 2),
-    portalHardware,
-    portalFasteners,
-  );
-  instances(
-    'Portal triangular stabilizers',
-    new THREE.BoxGeometry(1, 1, 1),
     titanium,
-    portalBraces,
-    true,
-  );
-  instances(
-    'Split portal roof fins / open centre',
-    new THREE.BoxGeometry(6.2, 0.35, 5.8),
     ivory,
-    portalTopFins,
-    true,
-  );
-  instances(
-    'Recessed advisory housings',
-    new THREE.BoxGeometry(15.98, 3.08, 0.54),
-    dark,
-    boards,
-  );
+  };
+  for (const part of portalBatches(track, beam)) {
+    instances(
+      part.name,
+      part.geometry,
+      portalFinishes[part.finish],
+      part.entries,
+      part.cast,
+    );
+  }
   const signGeometry = new THREE.BufferGeometry();
   signGeometry.setAttribute(
     'position',
@@ -1154,6 +987,7 @@ export function buildOrbitalTrack(track, renderer = null) {
     if (disposed) return;
     disposed = true;
     deckFinish.dispose();
+    for (const mesh of group.children) if (mesh.isInstancedMesh) mesh.dispose();
     for (const geometry of geometries) geometry.dispose();
     for (const surface of materials) surface.dispose();
     for (const map of textures) map.dispose();

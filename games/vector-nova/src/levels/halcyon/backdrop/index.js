@@ -19,6 +19,7 @@ export async function createSky() {
     uniforms: {
       cloudSky: { value: texture },
       sunDirection: { value: sunDirection },
+      horizon: { value: new T.Color('#8195af') },
     },
     vertexShader: `varying vec3 skyDirection;
       void main(){skyDirection=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}`,
@@ -26,13 +27,20 @@ export async function createSky() {
       varying vec3 skyDirection;
       uniform sampler2D cloudSky;
       uniform vec3 sunDirection;
+      uniform vec3 horizon;
       const float PI=3.141592653589793;
       void main(){
         vec3 ray=normalize(skyDirection);
         // Sunset in the panorama is aligned to the scene's western solar key.
-        float u=fract(atan(ray.z,ray.x)/(2.*PI)+.34);
+        float u=atan(ray.z,ray.x)/(2.*PI)+.34;
         float v=asin(clamp(ray.y,-1.,1.))/PI+.5;
-        vec3 radiance=texture2D(cloudSky,vec2(u,v)).rgb*.82;
+        vec2 dx=dFdx(vec2(u,v)), dy=dFdy(vec2(u,v));
+        dx.x-=round(dx.x);
+        dy.x-=round(dy.x);
+        vec3 radiance=textureGrad(cloudSky,vec2(u,v),dx,dy).rgb*.82;
+        // At rooftop height the far edge of the city plane is in view.
+        // Match its fully fogged colour, keeping the sunset above the haze.
+        radiance=mix(horizon,radiance,smoothstep(-.004,.081,ray.y));
         // The bounded image is not an HDR source. A compact analytical solar
         // contribution restores bright reflection energy in the same direction.
         float disk=dot(ray,sunDirection);
@@ -44,7 +52,7 @@ export async function createSky() {
   });
   const mesh = new T.Mesh(new T.SphereGeometry(10000, 32, 16), material);
   mesh.name = 'Halcyon atmospheric sky';
-  mesh.renderOrder = -1000;
+  mesh.renderOrder = 1000;
   mesh.frustumCulled = false;
   return {
     mesh,

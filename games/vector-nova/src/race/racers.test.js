@@ -7,6 +7,7 @@ import { createVehicleState, STEERING_ASSIST } from '../physics/index.js';
 import { createHalcyonSimulationRuntime } from '../levels/halcyon/device-runtime.js';
 import { createHalcyonDevices } from '../levels/halcyon/devices.js';
 import { createRace } from './index.js';
+import { recordTestLaps } from './lap-fixture.js';
 import { SHIPS } from '../ships/catalog.js';
 import {
   RACE_FIELD_SIZE,
@@ -107,8 +108,7 @@ function playerWithTwoLaps({ valid = true } = {}) {
   const playerState = createVehicleState();
   const playerRace = createRace(track);
   if (!valid) playerRace.recover();
-  playerRace.step(0, track.length, 60);
-  playerRace.step(track.length, track.length * 2, 59);
+  recordTestLaps(playerRace, track, [60, 59]);
   playerState.distance = track.length * 2;
   return { playerState, playerRace };
 }

@@ -1,3 +1,4 @@
+import { circuitSounds } from './circuit-sounds.js';
 import { EQUIPMENT } from '../progression/catalog.js';
 import { FLEET_UPGRADE_SAMPLES } from './sample-cues.js';
 
@@ -26,6 +27,7 @@ const rewardPreview = (id, label, seconds) => ({
 });
 
 export const soundEffects = [
+  ...circuitSounds,
   race(
     'landing-catch',
     'Landing · magnetic touchdown',

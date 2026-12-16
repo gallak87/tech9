@@ -12,8 +12,14 @@ import {
   turn,
   workshop,
 } from './workshop.js';
+import {
+  ballRadius,
+  orbit,
+  pockets as sectors,
+  rails,
+  roulettePose,
+} from '../../roulette.js';
 
-const sectors = 37;
 const step = turn / sectors;
 
 // In plan this is a 228 m drum set into the edge of the boulevard. The
@@ -329,6 +335,23 @@ function pockets() {
     ],
     192,
   );
+  // Narrow rounded runners straddle the gold kites. The ball can cross
+  // the rotating pocket dividers without cutting through their raised tips.
+  for (const { radius: r, height: h } of rails) {
+    cut(
+      brass,
+      [
+        [r + 0.24, h - 1.25],
+        [r + 0.24, h - 0.16],
+        [r + 0.14, h - 0.04],
+        [r, h],
+        [r - 0.14, h - 0.04],
+        [r - 0.24, h - 0.16],
+        [r - 0.24, h - 1.25],
+      ],
+      288,
+    );
+  }
   return assemble('Jackpot / 37 enamel pockets with radial brass dividers');
 }
 
@@ -477,21 +500,27 @@ function spindle() {
 
 function ball() {
   const { fit, assemble } = workshop();
-  fit(ivory, new T.SphereGeometry(3.65, 40, 24));
+  fit(ivory, new T.SphereGeometry(ballRadius, 64, 40));
   return assemble('Jackpot / polished ivory ball');
 }
 
+const contactRadius = (rails[0].radius + rails[1].radius) / 2;
+
 function ballShadow() {
-  const g = new T.RingGeometry(0, 7, 32, 6).rotateX(-Math.PI / 2);
+  const reach = 9;
+  const g = new T.RingGeometry(0, reach, 40, 8).rotateX(-Math.PI / 2);
   const p = g.getAttribute('position'),
     colors = [];
   for (let i = 0; i < p.count; i++) {
     const r = Math.hypot(p.getX(i), p.getZ(i));
+    // Follow the outward slope of the pocket deck, including its curvature.
+    const radial = Math.hypot(p.getX(i), contactRadius + p.getZ(i));
+    p.setY(i, -1.69 + (radial - contactRadius) * 0.165);
     colors.push(
       0.008,
       0.003,
       0.014,
-      0.88 * (1 - T.MathUtils.smoothstep(r, 0, 7)),
+      0.88 * (1 - T.MathUtils.smoothstep(r, 0, reach)),
     );
   }
   g.setAttribute('color', new T.Float32BufferAttribute(colors, 4));
@@ -525,18 +554,22 @@ export function roulette({ group, track, material }) {
   const ivoryBall = mount(ball());
   const contact = ballShadow();
   wheel.add(contact);
-  return (time) => {
-    // Independent counter-rotation. The revolved bowl is level between
-    // radii 65.83 and 76.3, including the ball's slight radial drift.
-    rotor.rotation.y = -time * 0.139;
-    hub.rotation.y = rotor.rotation.y;
-    const angle = -1.33 + time * 0.347;
-    const radius = 71.5 + Math.cos(angle * 3) * 1.29;
-    ivoryBall.position.set(
-      Math.sin(angle) * radius,
-      -2.5,
-      Math.cos(angle) * radius,
+  return (time, distance = 0, still = false) => {
+    const pose = roulettePose(track, distance, time, still);
+    rotor.rotation.y = hub.rotation.y = pose.rotor;
+    ivoryBall.position.set(pose.x, pose.y, pose.z);
+    // Rolling is relative to the spinning bed beneath the ball.
+    ivoryBall.rotation.set(
+      0,
+      pose.angle,
+      -((pose.angle - pose.rotor) * orbit) / ballRadius,
+      'YXZ',
     );
-    contact.position.set(ivoryBall.position.x, -6.08, ivoryBall.position.z);
+    contact.rotation.y = pose.angle;
+    contact.position.set(
+      contactRadius * Math.sin(pose.angle),
+      0,
+      contactRadius * Math.cos(pose.angle),
+    );
   };
 }

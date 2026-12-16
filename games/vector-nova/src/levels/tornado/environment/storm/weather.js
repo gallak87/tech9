@@ -1,12 +1,5 @@
 import * as T from 'three';
-
-// A rear storm front and another across the eastern horizon. The curtains
-// occupy world space so that a driver looking through the turn sees parallax.
-const storms = [
-  { x: -1430, z: -1840, dx: 1850, dz: -1230 },
-  { x: 5140, z: 2170, dx: -500, dz: 1790 },
-  { x: -1800, z: 2260, dx: -540, dz: -1280 },
-];
+import { lightningStations, storms } from '../signals.js';
 
 function curtains(field, seconds, charge) {
   const points = [],
@@ -223,7 +216,8 @@ export function createWeather(group, track, rand, { field, seconds, flash }) {
   const bolt = discharge(rand, charge);
   const { lines, amount } = showers(rand, seconds);
   group.add(curtains(field, seconds, charge), bolt, lines);
-  const { highline, esses, inversion, underpass } = track.landmarks;
+  const { esses, inversion } = track.landmarks;
+  const stations = lightningStations(track);
   return function update(distance, reducedMotion, low) {
     const smooth = T.MathUtils.smoothstep;
     // One flash per exposed reach. Spatial envelopes keep review, pause and
@@ -232,11 +226,11 @@ export function createWeather(group, track, rand, { field, seconds, flash }) {
       const t = distance - center;
       return reducedMotion ? 0 : smooth(t, -31, 0) * (1 - smooth(t, 0, 118));
     }
-    const highlineFlash = pulse(highline + 55);
+    const highlineFlash = pulse(stations.highline);
     charge.value.set(
-      pulse(esses + 420),
-      Math.max(pulse(100), pulse(2050)),
-      Math.max(highlineFlash, pulse(underpass + 65)),
+      pulse(stations.ridge),
+      Math.max(pulse(stations.freight), pulse(stations.silo)),
+      Math.max(highlineFlash, pulse(stations.underpass)),
     );
     flash.value = Math.max(charge.value.x, highlineFlash);
     bolt.visible = charge.value.lengthSq() > 0.00001;

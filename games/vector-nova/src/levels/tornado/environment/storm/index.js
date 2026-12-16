@@ -1,3 +1,4 @@
+import { createStormPhase } from '../signals.js';
 import * as T from 'three';
 import { createDamage } from './damage.js';
 import { createFunnel } from './funnel.js';
@@ -19,27 +20,7 @@ export function createStorm({ track, settings = {}, heightAt, shape = false }) {
   const weather = createWeather(group, track, random, uniforms);
   const damage = createDamage(group, track, heightAt, random);
   let disposed = false;
-  const highline = track.jumps.find((j) => j.id === 'highline');
-  const lip = track.sample(highline.takeoff);
-  const bearing = lip.tangent.clone().setY(0).normalize();
-
-  // Race progress stays at the lip until touchdown. Follow the rendered ship
-  // across the gap so the lightning and torn roof keep moving during flight.
-  function weatherStation(frame, distance) {
-    const motion = frame.motion?.motion ?? frame.motion;
-    const p = frame.ship?.group?.position;
-    if (!p || motion?.flight?.id !== highline.id) return distance;
-    const forward =
-      (p.x - lip.position.x) * bearing.x + (p.z - lip.position.z) * bearing.z;
-    const { takeoff, landingStart, landingEnd, gap } = highline;
-    if (forward < gap)
-      return T.MathUtils.lerp(
-        takeoff,
-        landingStart,
-        Math.max(0, forward / gap),
-      );
-    return Math.min(landingEnd, landingStart + forward - gap);
-  }
+  const phase = createStormPhase(track);
 
   function update(frame = {}) {
     if (disposed) return;
@@ -51,17 +32,7 @@ export function createStorm({ track, settings = {}, heightAt, shape = false }) {
       quality = frame.settings?.quality ?? settings.quality,
     } = frame;
     const low = quality === 'low';
-    const d = T.MathUtils.clamp(
-      weatherStation(frame, distance),
-      0,
-      track.length,
-    );
-    const run = Math.max(0, lap - 1) * track.length + d;
-    // Cross the field to the right of Highline. Keep the funnel in sight
-    // from the launch on both laps and its debris outside the landing.
-    const progress = Math.min(1, run / (2 * track.length));
-    const x = 1430 + 100 * progress,
-      z = 843 - 183 * progress;
+    const { d, run, x, z } = phase(frame, distance, lap);
     mesh.position.set(x, heightAt(x, z), z);
     uniforms.seconds.value = reducedMotion ? 0 : time;
     uniforms.budget.value = low ? 20 : 26;

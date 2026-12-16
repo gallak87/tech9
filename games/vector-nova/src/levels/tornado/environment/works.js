@@ -18,16 +18,25 @@ const cement = '#91867a',
   steel = '#383b3e';
 
 // Local station frames at both ends of the transfer, shared with collision.
+function signalStation(jump, landing, i) {
+  return landing ? jump.landingStart + 4 + i * 44 : jump.takeoff - 4 - i * 26;
+}
+
+// Use the outermost pairs for the audible rush into and out of each gap.
+export function signalStations(track) {
+  return track.jumps.flatMap((jump) => [
+    signalStation(jump, false, 2),
+    signalStation(jump, true, 2),
+  ]);
+}
+
 export function* signals(track) {
   for (const j of track.jumps)
     for (const side of [-1, 1])
       for (let i = 0; i < 3; i++)
         for (const landing of [true, false]) {
-          const f = track.sample(
-            landing ? j.landingStart + 4 + i * 44 : j.takeoff - 4 - i * 26,
-          );
           yield {
-            f,
+            f: track.sample(signalStation(j, landing, i)),
             landing,
             x: side * (track.width / 2 + 3.3),
             height: (landing ? 20 : 13) * (1 - i * 0.16),

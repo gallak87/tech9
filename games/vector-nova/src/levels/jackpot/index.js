@@ -1,8 +1,11 @@
-import { createChimes } from './audio.js';
+import { createJackpotAudio } from './audio.js';
+import { createCircuitAudio } from '../../audio/circuit.js';
+import { jackpotSamples } from '../../audio/circuit-samples.js';
 import { createJackpotTrack } from './track/model.js';
 import { createJackpotRoad } from './track/road.js';
 import { createJackpotRuntime } from './runtime.js';
 import { createDevices } from './devices.js';
+import { archStations } from './environment/theatre.js';
 import { createBoulevard } from './environment/index.js';
 import { createMidnightSky } from './sky.js';
 import { createJackpotCollisionWorld } from './collision.js';
@@ -16,9 +19,23 @@ function jumpView(track, state, cruise, launch) {
 }
 
 export default function createLevel({ shape = false } = {}) {
+  let track,
+    showTime = 0;
   return {
     version: '0.1.0-jackpot',
-    audio: shape ? undefined : { environment: createChimes },
+    audio: shape
+      ? undefined
+      : {
+          environment: (context, bus, { fetchAudio }) =>
+            createCircuitAudio(context, bus, {
+              createWorld: createJackpotAudio,
+              track,
+              showTime: () => showTime,
+              flybys: archStations,
+              samples: jackpotSamples,
+              fetchAudio,
+            }),
+        },
     renderer: {
       world: 'jackpot',
       background: '#0a1028',
@@ -61,9 +78,19 @@ export default function createLevel({ shape = false } = {}) {
         ),
       },
     },
-    createTrack: createJackpotTrack,
+    createTrack() {
+      track = createJackpotTrack();
+      return track;
+    },
     createRoad: (c) => createJackpotRoad({ ...c, shape }),
-    createEnvironment: (c) => createBoulevard({ ...c, shape }),
+    createEnvironment: (c) =>
+      createBoulevard({
+        ...c,
+        shape,
+        onShowTime: (value) => {
+          showTime = value;
+        },
+      }),
     createBackdrop: createMidnightSky,
     createCollisionWorld: createJackpotCollisionWorld,
     createRuntime: createJackpotRuntime,

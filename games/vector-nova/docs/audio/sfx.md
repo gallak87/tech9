@@ -73,3 +73,18 @@ Runtime code is MIT. The model weights use the [Stability AI Community License](
 ## Landing and Freestyle
 
 Gameplay, Sounds and Ship inspector → Powerups, equipment & contact → Landing & Freestyle share `landing-catch.wav`, the four `freestyle-bank-*.wav` recordings and `freestyle-trick.wav`. Touchdown plays on confirmed support; Good/Great/Perfect follows the 0.3 s grading window. Miss plays only on a confirmed failed bank. The click tallies each 25 continuous rotation points, capped at 32 ticks per second; completed rotations have no separate cue. Jump Drive retains its dedicated landing sample.
+
+## Circuit recordings
+
+Tornado Alley uses the funnel, diesel engine, roof and pole takes. Jackpot Boulevard uses the fountain recording in three spatial mixes. All five came from local Small-SFX with the pinned MLX runtime and no reference audio. Each [configuration](../../assets/audio/sfx/circuits/) records its prompt, seed and generation settings. Keep the raw renders separate from the game masters.
+
+```sh
+mkdir -p .experiments/circuit-takes
+for cue in diesel fountain funnel pole roof
+do
+  npm run sfx:generate -- --config "assets/audio/sfx/circuits/$cue.json" --output ".experiments/circuit-takes/$cue.wav" || exit 1
+done
+.audio-model/stable-audio-3/optimized/mlx/.venv/bin/python tools/master_circuit_sfx.py .experiments/circuit-takes
+```
+
+The [mastering script](../../tools/master_circuit_sfx.py) trims the model fades and overlaps the loop ends with equal-power crossfades. It centers each loop at −18 dBFS RMS per channel and softens peaks. The 4.5 s wind, 5 s engine and 5.6 s water loops run at variable rates in the game. The 2.615 s roof and 1.023 s pole strikes have short edge fades and −2 dBFS peaks. All five masters are 44.1 kHz stereo 16-bit PCM. Review by ear in [Sounds](sounds.md#circuit-auditions) and in races before treating these takes as approved.

@@ -48,6 +48,7 @@ export function createBoulevard(context) {
         const live = frame.settings ?? settings ?? {};
         const reducedMotion = !!live.reducedMotion;
         const showTime = reducedMotion ? 0 : clock(frame);
+        context.onShowTime?.(showTime);
         const distance = (frame.state?.distance ?? 0) % track.length;
         const hit = (frame.motion?.motion ?? frame.motion)?.bumper;
         const strike = hit ? { id: hit.id, age: frame.time - hit.time } : null;

@@ -18,7 +18,7 @@ export const cyan = finish('#00bcff', 0, 1.58, 2);
 export const marquee = finish('#ffd093', 0, 4.6, 3);
 export const dish = finish('#922533', 0.42, 0, 4);
 export const emerald = finish('#019672', 0.12);
-export const ivory = finish('#fff0d7', 0.02, 0.17);
+export const ivory = finish('#fff4e3', 0.02, 0.05, 7);
 export const rubber = finish('#ffebca', 0, 0.11);
 export const nickel = finish('#a4a0b1', 0.88);
 

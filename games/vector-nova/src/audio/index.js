@@ -258,12 +258,18 @@ export function createAudio({
     },
     event(event) {
       if (event?.type === 'landing-catch') {
-        return resources && !disposed && environmentActive
-          ? resources.landing.trigger(event)
-          : false;
+        if (!resources || disposed || !environmentActive) return false;
+        // Only an accepted contact may add the optional compression layer.
+        if (!resources.landing.trigger(event)) return false;
+        resources.environment?.onLanding?.(event);
+        return true;
       }
-      if (resources && !disposed && environmentActive)
+      const handled =
+        resources &&
+        !disposed &&
+        environmentActive &&
         resources.environment?.trigger?.(event);
+      if (event?.type === 'circuit-audition') return !!handled;
       if (event?.type === 'nacre-thunder') {
         if (resources && !disposed && environmentActive)
           resources.thunder?.trigger(event);

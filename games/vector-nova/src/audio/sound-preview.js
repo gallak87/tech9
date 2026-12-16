@@ -73,6 +73,9 @@ export function createSoundPreview({
           : createRaceAudio({
               engine: Boolean(sound.state),
               samples: sound.samples,
+              ...(sound.circuit
+                ? { samples: {}, environment: sound.circuit }
+                : {}),
               ...(sound.id === 'landing-catch' ? { samples: {} } : {}),
               ...(sound.freestyle
                 ? { samples: {}, environment: createGradedAudio }
@@ -107,12 +110,10 @@ export function createSoundPreview({
         onStatus(`Sample unavailable: ${sample.id}`);
         return false;
       }
-      if (sound.hazard && audio.getPresentation()?.loaded !== true) {
-        stop();
-        onStatus(`Sample unavailable: ${sound.id}`);
-        return false;
-      }
-      if (sound.freestyle && audio.getPresentation()?.loaded !== true) {
+      if (
+        (sound.hazard || sound.freestyle || sound.circuit) &&
+        audio.getPresentation()?.loaded !== true
+      ) {
         stop();
         onStatus(`Sample unavailable: ${sound.id}`);
         return false;
@@ -127,7 +128,12 @@ export function createSoundPreview({
       }
       if (!configure()) return false;
       if (sound.effects) audio.setEffects(sound.effects);
-      if (sound.event) audio.event(sound.event);
+      const played = sound.event && audio.event(sound.event);
+      if (sound.circuit && played === false) {
+        stop();
+        onStatus('Audio unavailable');
+        return false;
+      }
       onStatus('Playing');
       timer = schedule(
         () => {

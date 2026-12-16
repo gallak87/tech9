@@ -5,7 +5,7 @@
       "id": "tornado-alley",
       "source": "src/levels/tornado/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original prairie highway, grain line and storm. Worldkit supplies project-authored Blender farm and rail meshes. Three.js builds the highway, terrain, windbreaks, windsocks and progressive storm damage. The funnel uses a procedural density volume. The sky and wheat texture were generated from the retained prompts. Wind audio uses filtered seeded noise.",
+      "provenance": "Original prairie highway, grain line and storm. Worldkit supplies project-authored Blender farm and rail meshes. Three.js builds the highway, terrain, windbreaks, windsocks and progressive storm damage. The funnel uses a procedural density volume. The sky and wheat texture were generated from the retained prompts. The wind, train and storm use procedural audio and the circuit sound recordings.",
       "rights": "Project-authored code, geometry and generated art. Poly Haven Asphalt 03 is CC0 with attribution in the Halcyon record.",
       "runtimeDependencies": [
         "three",
@@ -27,6 +27,34 @@
         "../../worldkit/modules/prairie/art/provenance.json",
         "assets/levels/halcyon/asphalt/provenance.json"
       ]
+    },
+    {
+      "id": "circuit-sfx",
+      "source": "assets/audio/sfx/circuits/",
+      "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",
+      "provenance": "Locally generated Tornado Alley and Jackpot Boulevard audio. Pinned Small-SFX FP16 with SAME-S FP32 decoding via MLX, without reference audio. Three equal-power crossfaded loops and two trimmed structural strikes share their masters between gameplay and Sounds. Project-authored synthesis supplies the remaining layers. See the circuit recording recipe for mastering details.",
+      "rights": "AI-generated output. Runtime code is MIT; model weights use the Stability AI Community License and the T5Gemma encoder carries Gemma terms. See docs/audio/sfx.md.",
+      "runtimeDependencies": [],
+      "generationConfigs": [
+        "assets/audio/sfx/circuits/diesel.json",
+        "assets/audio/sfx/circuits/fountain.json",
+        "assets/audio/sfx/circuits/funnel.json",
+        "assets/audio/sfx/circuits/pole.json",
+        "assets/audio/sfx/circuits/roof.json"
+      ],
+      "sourceAssets": [
+        "tools/sfx.py",
+        "tools/sfx-models.json",
+        "tools/master_circuit_sfx.py"
+      ],
+      "runtimeAssets": [
+        "assets/audio/sfx/circuits/diesel.wav",
+        "assets/audio/sfx/circuits/fountain.wav",
+        "assets/audio/sfx/circuits/funnel.wav",
+        "assets/audio/sfx/circuits/pole.wav",
+        "assets/audio/sfx/circuits/roof.wav"
+      ],
+      "provenanceRecord": "docs/audio/sfx.md"
     },
     {
       "id": "landing-freestyle-sfx",

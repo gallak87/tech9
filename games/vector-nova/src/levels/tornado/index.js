@@ -1,4 +1,7 @@
-import { createWindAudio } from './audio.js';
+import { createTornadoAudio } from './audio.js';
+import { createCircuitAudio } from '../../audio/circuit.js';
+import { tornadoSamples } from '../../audio/circuit-samples.js';
+import { signalStations } from './environment/works.js';
 import { createTornadoTrack } from './track/model.js';
 import { createTornadoRoad } from './track/road.js';
 import { createTornadoRuntime } from './runtime.js';
@@ -18,12 +21,19 @@ function jumpView(track, state, cruise, launch) {
 }
 
 export default function createLevel({ shape = false } = {}) {
-  let windAt;
+  let track;
   return {
     audio: shape
       ? undefined
       : {
-          environment: (context, bus) => createWindAudio(context, bus, windAt),
+          environment: (context, bus, { fetchAudio }) =>
+            createCircuitAudio(context, bus, {
+              createWorld: createTornadoAudio,
+              track,
+              flybys: signalStations(track),
+              samples: tornadoSamples,
+              fetchAudio,
+            }),
         },
     version: '0.2.0-tornado',
     renderer: {
@@ -72,8 +82,7 @@ export default function createLevel({ shape = false } = {}) {
       },
     },
     createTrack() {
-      const track = createTornadoTrack();
-      windAt = track.windAt;
+      track = createTornadoTrack();
       return track;
     },
     createRoad: (c) => createTornadoRoad({ ...c, shape }),

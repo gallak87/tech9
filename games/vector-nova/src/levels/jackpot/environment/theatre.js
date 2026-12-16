@@ -78,6 +78,8 @@ function pylon(catchDeck) {
   );
 }
 
+export const archStations = [28, 81, 2350, 2610, 4700, 5460, 8786, 8990];
+
 export function createTheatre({ track, marquee }) {
   const group = new T.Group(),
     time = { value: 0 };
@@ -96,7 +98,7 @@ export function createTheatre({ track, marquee }) {
     place(kind, buildSupport, matrix);
   }
   place('crown', crown, translation(1100, 0, -500));
-  for (const s of [28, 81, 2350, 2610, 4700, 5460, 8786, 8990]) {
+  for (const s of archStations) {
     place('arch', arch, pose(s));
     place('crossbeam', crossbeam, pose(s));
   }

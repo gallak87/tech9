@@ -1,3 +1,4 @@
+import { freightPositions } from './signals.js';
 import { createAmbientClock } from '../../../presentation/ambient-clock.js';
 import { bridgeFinish, pierProfile } from './pier.js';
 import * as T from 'three';
@@ -327,7 +328,9 @@ const stockColours = [
 // Each consist is offset in true rail metres. Wrapping takes place outside
 // the terrain bounds. The grid and countdown hold simulation time at zero.
 // Carry their elapsed phase into racing without changing any gameplay clocks.
-export function createFreightTrain(kit, line) {
+export function createFreightTrain(kit, line, track) {
+  const nearest = { engine: new V(), wagon: new V() };
+  if (track) freightPositions.set(track, nearest);
   const clock = createAmbientClock();
   const engine = trainLengths.Engine * gauge,
     wagon = trainLengths.Wagon * gauge;
@@ -338,6 +341,9 @@ export function createFreightTrain(kit, line) {
     k = new V().setScalar(gauge),
     m = new T.Matrix4();
   return (frame, now) => {
+    const listener = frame.ship?.group?.position;
+    let engineSq = Infinity,
+      wagonSq = Infinity;
     const phase = clock(frame, now);
     const time = frame.reducedMotion ? 0 : phase;
     const lead = T.MathUtils.euclideanModulo(
@@ -350,6 +356,16 @@ export function createFreightTrain(kit, line) {
         if (s < 0) break;
         if (s > line.length) continue;
         line.pose(s, p, q);
+        if (listener) {
+          const distanceSq = p.distanceToSquared(listener);
+          if (car && distanceSq < wagonSq) {
+            wagonSq = distanceSq;
+            nearest.wagon.copy(p);
+          } else if (!car && distanceSq < engineSq) {
+            engineSq = distanceSq;
+            nearest.engine.copy(p);
+          }
+        }
         m.compose(p, q, k);
         kit.submit(
           car ? 'Wagon' : 'Engine',
@@ -379,7 +395,7 @@ export async function createFarms({
   const capacity = { Rotor: rotors.length, Engine: 6, Wagon: 355 };
   for (const { name } of buildings) capacity[name] = (capacity[name] ?? 0) + 1;
   const kit = await loadPrairieKit({ capacity });
-  const train = createFreightTrain(kit, line);
+  const train = createFreightTrain(kit, line, track);
   const pierMaterial = bridgeFinish();
   const matrix = new T.Matrix4(),
     q = new T.Quaternion();
@@ -431,6 +447,7 @@ export async function createFarms({
   function dispose() {
     if (disposed) return;
     disposed = true;
+    freightPositions.delete(track);
     kit.dispose();
     for (const mesh of trestles) {
       mesh.dispose();

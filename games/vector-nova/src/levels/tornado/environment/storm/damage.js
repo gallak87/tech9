@@ -1,3 +1,4 @@
+import { damageStation } from '../signals.js';
 import * as T from 'three';
 
 const tau = Math.PI * 2;
@@ -252,7 +253,7 @@ export function createDamage(group, track, heightAt, rand) {
   return (center, run, seconds, low, reducedMotion) => {
     // Absolute station controls destruction. Keep damage across laps, but
     // reconstruct the intact farm on restart or when seeking an earlier pass.
-    const event = run - track.landmarks.highline + 65;
+    const event = run - damageStation(track);
     hayloft(center, reducedMotion ? (event > 0 ? 500 : 0) : event);
     const collapse = event - track.length;
     feeder(reducedMotion ? (collapse > 0 ? 400 : 0) : collapse);

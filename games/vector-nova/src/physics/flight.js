@@ -2301,7 +2301,12 @@ export function createFlightModel(overrides = {}) {
               }
             : null,
           flight: flight
-            ? { id: flight.id, manualRecovery: flight.manualRecovery }
+            ? {
+                id: flight.id,
+                manualRecovery: flight.manualRecovery,
+                elapsed: flight.elapsed,
+                velocity: flight.velocity.toArray(),
+              }
             : null,
         };
       },

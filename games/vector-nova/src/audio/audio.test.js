@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createCircuitAudio } from './circuit.js';
 import { createAudio } from './index.js';
 import {
   createLandingAudio,
@@ -1696,6 +1697,20 @@ test('every Sounds entry reaches a live cue or bed, using the current sample whe
       }
     } else {
       assert.equal(driver.getStatus().audible, true, sound.id);
+      if (sound.circuit) {
+        assert.equal(driver.getPresentation().loaded, true, sound.id);
+        const sources = context.nodes.filter(
+          (node) => node.kind === 'buffer' && node.buffer && node.starts,
+        );
+        assert.ok(sources.length, sound.id);
+        preview.stop();
+        await driver.dispose();
+        assert.ok(
+          sources.every((source) => source.disconnected),
+          sound.id,
+        );
+        continue;
+      }
       if (sound.hazard) {
         const source = context.nodes.find(
           (node) => node.kind === 'buffer' && node.loop,
@@ -2361,4 +2376,119 @@ test('world contact audio prepares on unlock and shares effects volume, pause, m
   assert.equal(audio.getPresentation().activeVoices, 0);
   await audio.dispose();
   assert.ok(context.nodes.every((node) => node.disconnected));
+});
+
+test('circuit wind tracks absolute speed, view and flight and releases on pause', async (t) => {
+  const context = sampleContext();
+  const audio = createAudio({
+    createContext: () => context,
+    samples: {},
+    engine: false,
+    fetchAudio,
+    environment: (ctx, bus) =>
+      createCircuitAudio(ctx, bus, {
+        track: { length: 1000 },
+        samples: {},
+        flybys: [90],
+        fetchAudio,
+      }),
+  });
+  t.after(() => audio.dispose());
+  await audio.unlock();
+  const read = () => audio.getPresentation().flight;
+  function step(kmh, distance, flight, cockpit = false) {
+    const time = (context.currentTime += 0.02);
+    const state = { speed: kmh / 3.6, distance, time };
+    audio.update(state, 0.5, true);
+    audio.setEnvironment({
+      mode: 'racing',
+      state,
+      cockpit,
+      motion: { motion: { mode: flight ? 'flight' : 'magnetic', flight } },
+    });
+    return read();
+  }
+  assert.equal(step(50, 72).pressure, 0);
+  const cruise = step(400, 74).pressure;
+  const fast = step(700, 78).pressure;
+  assert.ok(cruise > 0 && fast > cruise);
+  assert.ok(step(700, 82, null, true).pressure < fast);
+  assert.equal(read().passes, 1);
+  assert.equal(step(700, 82).passes, 1);
+  assert.equal(step(700, 1095).passes, 1, 'no flyby on seek');
+  const jump = { elapsed: 0.1, velocity: [0, 19, 170] };
+  audio.event({ type: 'jump-launch', payload: { id: 'highline', speed: 170 } });
+  assert.equal(read().lastCue, 'release');
+  const lift = step(700, 1096, jump).turbulence;
+  jump.elapsed = 1.1;
+  const level = step(700, 1096, jump).turbulence;
+  jump.velocity[1] = -56;
+  assert.ok(
+    lift > 0 && level > lift && step(700, 1096, jump).turbulence > level,
+  );
+  assert.equal(step(700, 1300).turbulence, 0);
+  audio.event({ type: 'jump-transfer', payload: { outcome: 'landed' } });
+  assert.equal(read().lastCue, 'release', 'no sound on tentative contact');
+  const catchAt = (at, strength) => ({
+    type: 'landing-catch',
+    payload: { id: 'highline', at, strength },
+  });
+  audio.event(catchAt(1, 0.7));
+  assert.equal(
+    read().lastCue,
+    'release',
+    'short flights retain the original catch',
+  );
+  audio.event(catchAt(2, 1));
+  assert.equal(read().lastCue, 'compression');
+  const count = context.nodes.length;
+  assert.equal(audio.event(catchAt(2, 1)), false);
+  assert.equal(context.nodes.length, count);
+  audio.update(state, 0.5, false);
+  assert.equal(read().pressure, 0);
+  assert.ok(
+    context.nodes
+      .filter((n) => n.kind === 'buffer')
+      .every((n) => n.disconnected),
+  );
+  step(700, 81.5);
+  assert.equal(read().passes, 0);
+  audio.event({
+    type: 'jump-launch',
+    payload: { id: 'equipment-jump', speed: 170 },
+  });
+  assert.equal(read().lastCue, null);
+  audio.update(state, 0, true);
+  assert.equal(read().pressure, 0);
+});
+
+test('circuit preview only requests the selected layer and reports a missing recording', async () => {
+  const fetched = [],
+    status = [];
+  const preview = createSoundPreview({
+    onStatus: (message) => status.push(message),
+    createRaceAudio: (options) =>
+      createAudio({
+        ...options,
+        createContext: () => sampleContext(),
+        fetchAudio: async (url) => {
+          if (url.includes('/circuits/')) {
+            fetched.push(url.split('/').pop());
+            return { ok: false };
+          }
+          return fetchAudio(url);
+        },
+      }),
+  });
+  try {
+    assert.equal(await preview.play('tornado-train'), false);
+    assert.equal(status.at(-1), 'Sample unavailable: tornado-train');
+    assert.equal(await preview.play('tornado-horn'), true);
+    assert.equal(await preview.play('jackpot-crown'), false);
+    assert.equal(status.at(-1), 'Sample unavailable: jackpot-crown');
+    assert.equal(await preview.play('jackpot-motor'), true);
+    assert.deepEqual(fetched, ['diesel.wav', 'fountain.wav']);
+  } finally {
+    preview.dispose();
+  }
 });

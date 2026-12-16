@@ -37,6 +37,33 @@ test('the roulette show and drum recoil follow the race clock and live motion se
   assert.equal(drum.material.uniforms.strike.value, 0);
 });
 
+test('the ball runs beside the first three bumpers every lap, clear of the road', (t) => {
+  const env = createBoulevard({ track });
+  t.after(() => env.dispose());
+  const ball = env.group.getObjectByName('Jackpot / polished ivory ball');
+  const radius = ball.geometry.boundingSphere.radius;
+  assert.ok(radius >= 10);
+  const station = track.landmarks.roulette + 135;
+  const road = track.sample(station);
+  assert.ok(station > track.bumpers[2].distance);
+  const sample = (distance, time, reducedMotion = false) => {
+    env.update({ time, state: { distance }, settings: { reducedMotion } });
+    return ball.getWorldPosition(new Vector3());
+  };
+  const first = sample(station, 3.8);
+  const second = sample(track.length + station, 76.3);
+  assert.ok(first.distanceTo(second) < 1e-6);
+  const offset = first.clone().sub(road.position);
+  assert.ok(Math.abs(offset.dot(road.tangent)) < 0.1);
+  const clearance = offset.dot(road.right) - track.width / 2 - radius;
+  assert.ok(clearance > 5 && clearance < 10);
+  assert.ok(sample(station, 127).distanceTo(first) < 1e-6);
+  const before = sample(track.length - 0.01, 62);
+  const after = sample(track.length + 0.01, 62.001);
+  assert.ok(before.distanceTo(after) < 0.01);
+  assert.ok(sample(130, 2, true).equals(sample(465, 7, true)));
+});
+
 test('the pier capitals follow both shoulders under the banked deck', () => {
   const point = new Vector3();
   const rows = foundations(track).filter((p) => p.kind === 'pier');

@@ -17,7 +17,7 @@ export function createGames({ track, settings, marquee: map }) {
     update(frame, hit) {
       const still = (frame.settings ?? settings)?.reducedMotion;
       clock.value = still ? 0 : (frame.showTime ?? frame.time ?? 0);
-      turnWheel(clock.value);
+      turnWheel(clock.value, frame.state?.distance, still);
       strike(hit, still, frame.camera);
     },
   };

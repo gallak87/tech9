@@ -172,7 +172,15 @@ const fragment = /* glsl */ `
       float edge=smoothstep(.58,1.,u);
       body=(body*.55+.42*tint)*(1.-.55*edge);
     }
-    if(abs(kind-6.)<.5){
+    if(abs(kind-7.)<.5){
+      // Polished ivory picks up the brass lights above the lacquered red bed.
+      float apron=smoothstep(.04,.94,-N.y);
+      float gloss=max(0.,dot(ray,normalize(vec3(.36,.86,-.43))));
+      body*=1.-.55*apron;
+      body+=vec3(.27,.038,.017)*apron*(1.-apron);
+      body+=room*(.13+.15*fresnel);
+      body+=vec3(1.,.91,.79)*(.58*pow(gloss,9.)+2.6*pow(gloss,125.));
+    }else if(abs(kind-6.)<.5){
       vec2 p=vec2(vLocal.x+vLocal.z,vLocal.y*.66);
       vec2 uv=vec2(p.x+p.y,p.x-p.y);
       vec2 cuts=abs(fract(uv)-.5);

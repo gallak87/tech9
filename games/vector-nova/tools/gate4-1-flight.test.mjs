@@ -680,7 +680,7 @@ test('unwrapped later-lap takeoffs transfer only their authored interval once an
     const input = { ...empty, throttle: 1, steer: -0.2 };
     assert.deepEqual(
       adapter.advance(a, input, DT),
-      stepVehicle(b, input, track, DT),
+      stepVehicle(b, input, track, DT, { pace: track.pace }),
     );
   }
   assert.deepEqual(a, b);
@@ -882,9 +882,9 @@ test('parked straight approaches land with ordinary throttle and with boost', ()
         'landed',
         `jump ${index + 1} parked runup, boost ${boost}`,
       );
-      assert.ok(
-        launch.speed > (boost ? 102 : 81) && launch.speed < (boost ? 106 : 84),
-      );
+      // These approach scenarios start at rest and use Nacre's course pace.
+      const expectedSpeed = boost ? 106.27 : 85.88;
+      assert.ok(Math.abs(launch.speed - expectedSpeed) < 0.25);
     }
 });
 

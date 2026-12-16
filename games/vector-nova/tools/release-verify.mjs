@@ -12,7 +12,11 @@ import { createProfileStore } from '../src/progression/profile.js';
 import { getShip, saveShipSelection } from '../src/ships/catalog.js';
 import { createCupStore, cupRewardRaceId } from '../src/race/cup.js';
 import { RACE_ORDER } from '../src/race/roster.js';
-import { COURSE_IDS, MODE_UNLOCKS } from '../src/levels/access.js';
+import {
+  COURSE_IDS,
+  MODE_UNLOCKS,
+  filterAvailableLevels,
+} from '../src/levels/access.js';
 import { careerUnlockProgress } from '../src/progression/completion.js';
 import { createEliminatorEvent } from '../src/events/eliminator.js';
 import { createInterceptorEvent } from '../src/events/interceptor.js';
@@ -104,6 +108,14 @@ const url = (query = '') => {
   return target.href;
 };
 const state = (page) => page.evaluate(() => window.__VN_FRONTEND.getState());
+async function checkTrackCards(page, complete) {
+  const routes = await page.evaluate(() => window.__VN_FRONTEND.routes);
+  const expected = filterAvailableLevels(routes, { complete });
+  const cards = await page
+    .locator('[data-level]')
+    .evaluateAll((nodes) => nodes.map((node) => node.dataset.level));
+  assert.deepEqual(cards.sort(), expected.map(({ id }) => id).sort());
+}
 const ready = (page) =>
   page.waitForFunction(
     () => window.__VN_FRONTEND?.getState().screen === 'home',
@@ -654,7 +666,7 @@ try {
       async (page) => {
         await page.goto(url());
         await ready(page);
-        assert.equal(await page.locator('[data-level]').count(), 14);
+        await checkTrackCards(page, false);
         await page.getByRole('button', { name: /^Championships/ }).click();
         assert.equal(await page.locator('[data-cup]').count(), 4);
         assert.equal(await page.locator('.cup-bonus-badge').count(), 0);
@@ -674,7 +686,7 @@ try {
         await ready(page);
         for (const id of ['ravel', 'nomad', 'oriel'])
           assert.equal(await page.locator(`[data-level="${id}"]`).count(), 1);
-        assert.equal(await page.locator('[data-level]').count(), 17);
+        await checkTrackCards(page, true);
         assert.equal((await state(page)).developer, true);
         await page.goto(url());
         await ready(page);
@@ -944,7 +956,7 @@ try {
       async (page) => {
         await page.goto(url());
         await ready(page);
-        assert.equal(await page.locator('[data-level]').count(), 17);
+        await checkTrackCards(page, true);
         await page.getByRole('button', { name: /^Championships/ }).click();
         const encore = page.locator('[data-cup="encore"]');
         assert.equal(await page.locator('[data-cup]').count(), 5);

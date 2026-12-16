@@ -5,8 +5,10 @@ import {
   careerView,
   courseRequirementText,
   courseResultsView,
+  performanceView,
 } from './view.js';
 import { freshProfile } from './profile.js';
+import { getShip } from '../ships/catalog.js';
 import { REWARDS } from './catalog.js';
 import { COURSE_IDS, MODE_UNLOCKS } from '../levels/access.js';
 import { trackChallenge } from '../frontend/track-challenge.js';
@@ -154,4 +156,51 @@ test('results name the newly opened course and distinguish completing the mode',
     courseResultsView(middle, complete, catalog),
     /All three courses in this mode are complete/,
   );
+});
+
+test('Garage compares stock ratings against the fully upgraded fleet', () => {
+  const profile = freshProfile();
+  profile.claims = ['speed-1', 'acceleration-1'];
+  const view = performanceView(getShip('kestrel'), profile, { stock: true });
+  assert.match(view, /<span>Speed<\/span><b>7\.4 <small>\/10/);
+  assert.match(view, /<span>Acceleration<\/span><b>7\.2 <small>\/10/);
+  assert.match(view, /<span>Handling<\/span><b>8\.7 <small>\/10/);
+  assert.match(view, /<span>Braking<\/span><b>8\.4 <small>\/10/);
+  assert.doesNotMatch(view, /stat-notch|Top speed|km\/h|m\/s²/);
+});
+
+test('Garage awards 10 to the best upgraded chassis for each rated stat', () => {
+  const profile = freshProfile();
+  for (const [id, leader] of [
+    ['speed', 'needle'],
+    ['acceleration', 'shrike'],
+    ['handling', 'shrike'],
+    ['braking', 'shrike'],
+  ]) {
+    profile.claims = [id + '-3'];
+    const view = performanceView(getShip(leader), profile);
+    const row = view.split('data-stat="' + id + '"')[1].split('data-stat=')[0];
+    assert.match(row, /aria-valuemax="10" aria-valuenow="10\.0"/);
+    const [, base, delta] = row.match(
+      /<b>([\d.]+)<em> \+([\d.]+)<\/em> <small>\/10/,
+    );
+    assert.equal(Number(base) + Number(delta), 10);
+    const widths = [...row.matchAll(/style="width:([\d.]+)%"/g)];
+    assert.equal(widths.length, 4, 'stock and three upgrade segments');
+    const filled = widths.reduce((sum, match) => sum + Number(match[1]), 0);
+    assert.ok(Math.abs(filled - 100) < 1e-8);
+  }
+});
+
+test('Garage shows the earned difference between rounded endpoints and keeps seconds and percent', () => {
+  const profile = freshProfile();
+  profile.claims = ['speed-1', 'speed-2', 'boost-3', 'toughness-2'];
+  const view = performanceView(getShip('kestrel'), profile);
+  assert.match(view, /aria-valuetext="Speed 8\.1 \/10, 10% fleet improvement"/);
+  assert.match(view, /<span>Speed<\/span><b>7\.4<em> \+0\.7<\/em> <small>\/10/);
+  assert.match(
+    view,
+    /<span>Boost duration<\/span><b>4\.8<em> \+0\.9<\/em> <small>s/,
+  );
+  assert.match(view, /<span>Toughness<\/span><b>0<em> \+10<\/em> <small>%/);
 });

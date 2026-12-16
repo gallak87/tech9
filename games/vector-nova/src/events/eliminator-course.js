@@ -29,7 +29,7 @@ export function createEliminatorDevices(track) {
       length,
       label: `${type} lane`,
     })),
-  );
+  ).sort((a, b) => a.distance - b.distance);
 }
 
 export function createEliminatorCourse({

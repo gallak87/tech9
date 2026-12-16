@@ -6,6 +6,7 @@ import { createRapierWorld } from '../src/physics/rapier-world.js';
 import { withMagneticBoundaries } from '../src/physics/magnetic-boundaries.js';
 import { createVehicleState } from '../src/physics/index.js';
 import { getShip } from '../src/ships/catalog.js';
+import { getRacerControl } from '../src/race/racers.js';
 
 for (const [id, createLevel] of [
   ['glasswake', createGlasswake],
@@ -65,7 +66,11 @@ for (const [id, createLevel] of [
       maxStep = 0,
       windows = 0,
       peakAt;
-    for (const shipId of ['kestrel', 'shrike'])
+    const vesper = id === 'vesper-forest';
+    const hulls = vesper
+      ? ['kestrel', 'shrike', 'bastion', 'needle']
+      : ['kestrel', 'shrike'];
+    for (const shipId of hulls)
       for (const boost of [false, true])
         for (const lateral of [-8, 0, 8]) {
           const speed =
@@ -83,11 +88,28 @@ for (const [id, createLevel] of [
             runtime.reset({ reason: 'initialize', state, seed: 7 });
             const heights = [];
             for (let tick = 0; tick < 30; tick++) {
+              // A straight input through Bloomspan's reversing bank can
+              // drive the hull into the rail. Steer for the sampled lane
+              // without letting the driver slow down to hide support faults.
+              const steer = vesper
+                ? getRacerControl(state, track, {
+                    runtime,
+                    difficulty: 'hard',
+                    lane: lateral,
+                  }).steer
+                : 0;
               const events = runtime.advance(
                 state,
-                { throttle: 1, steer: 0, boost },
+                { throttle: 1, steer, boost },
                 1 / 120,
               );
+              if (vesper) {
+                assert.ok(
+                  Math.abs(state.lateral - lateral) < 3,
+                  `${label}: left the sampled lane`,
+                );
+                assert.ok(state.speed > speed * 0.95, `${label}: lost pace`);
+              }
               const body = actor.read(),
                 visual = runtime.pose(1);
               const skin = native.sampleRoadSurface(

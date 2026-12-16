@@ -248,6 +248,7 @@ test('migrating visible deposit samples match drag, preserve exposed glass and a
     );
   }
   const runtime = createSaffronRuntime(context);
+  const clearRoad = { ...context.settings, pace: track.pace };
   assert.equal(SAFFRON_SAND_SEVERITY, 0.5);
   for (const speed of [30, 85, 150])
     for (const input of [neutral, { ...neutral, throttle: 1, boost: true }]) {
@@ -262,10 +263,10 @@ test('migrating visible deposit samples match drag, preserve exposed glass and a
       runtime.reset({ state: sandy });
       runtime.advance(sandy, input, 1 / 120);
       stepVehicle(expected, input, track, 1 / 120, {
-        steeringAssist: 0.3,
+        ...clearRoad,
         surface: sampleHazardSurface(speed, SAFFRON_SAND_SEVERITY),
       });
-      stepVehicle(baseline, input, track, 1 / 120, { steeringAssist: 0.3 });
+      stepVehicle(baseline, input, track, 1 / 120, clearRoad);
       assert.ok(
         Math.abs(expected.speed - sandy.speed) < 1e-9,
         'visible sand uses the shared speed-scaled resistance and thrust loss',
@@ -277,7 +278,7 @@ test('migrating visible deposit samples match drag, preserve exposed glass and a
       const clear = { ...glass };
       runtime.reset({ state: glass });
       runtime.advance(glass, input, 1 / 120);
-      stepVehicle(clear, input, track, 1 / 120, { steeringAssist: 0.3 });
+      stepVehicle(clear, input, track, 1 / 120, clearRoad);
       assert.ok(Math.abs(glass.speed - clear.speed) < 1e-9);
       assert.equal(runtime.snapshot().saffron.surfaceId, null);
     }

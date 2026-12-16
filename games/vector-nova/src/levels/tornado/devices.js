@@ -18,19 +18,20 @@ export function createDevices(track) {
   // shield line before each attack, with space to settle before takeoff.
   const gates = [
     ['Freight', 184, 'arc', 9],
-    ['Wheat bank', 749, 'repulsor', -9],
-    ['Silo ascent', m.silo + 295, 'ion', 9],
-    ['Conveyor', m.silo + 970, 'arc', -9],
+    // The short gap after the first gust needs a closer shield pair.
+    ['Wheat bank', 655, 'repulsor', -9, 35],
+    ['Silo ascent', m.silo + 100, 'ion', 9],
+    ['Conveyor', m.silo + 1130, 'arc', -9],
     ['Berm', m.esses + 615, 'repulsor', 9],
-    ['Wall exit', m.wall + 787, 'ion', -9],
+    ['Wall exit', m.wall + 420, 'ion', -9],
     ['Underpass', m.underpass + 430, 'arc', 9],
-  ].flatMap(([label, distance, type, lateral]) => {
+  ].flatMap(([label, distance, type, lateral, lead = 65]) => {
     const id = label.toLowerCase().replace(' ', '-');
     return [
       {
         id: id + '-aegis',
         type: 'aegis',
-        distance: distance - 65,
+        distance: distance - lead,
         lateral: -lateral,
         width: 7,
         length: 8,

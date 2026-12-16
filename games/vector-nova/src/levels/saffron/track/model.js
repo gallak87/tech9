@@ -8,9 +8,14 @@ const smooth = (value) => {
   const t = THREE.MathUtils.clamp(value, 0, 1);
   return t * t * (3 - 2 * t);
 };
-const envelope = (s, a, b, c, d, degrees) =>
+// This 65 m roll-in is short enough for the cubic's end acceleration to
+// drop the outside hull at boost speed. Blend in a quintic to soften both
+// ends while limiting the peak roll rate across the middle of the bank.
+const amberRollIn = (t) =>
+  THREE.MathUtils.lerp(smooth(t), THREE.MathUtils.smootherstep(t, 0, 1), 0.85);
+const envelope = (s, a, b, c, d, degrees, rollIn = smooth) =>
   THREE.MathUtils.degToRad(degrees) *
-  smooth((s - a) / (b - a)) *
+  rollIn((s - a) / (b - a)) *
   (1 - smooth((s - c) / (d - c)));
 
 // Fossil-facing outer panorama, an inward skull descent, then the broken spine.
@@ -162,6 +167,7 @@ export function createSaffronTrack() {
       station(17) - 30,
       station(18) - 20,
       -34,
+      amberRollIn,
     ) +
     envelope(
       h,
@@ -412,7 +418,7 @@ export function createSaffronTrack() {
     id: 'saffron-leviathan',
     name: 'Saffron Leviathan',
     pace: Object.freeze({ cruiseScale: 1.12, boostScale: 1.08 }),
-    geometryVersion: 'saffron-fossil-route-v4-supported-bands',
+    geometryVersion: 'saffron-fossil-route-v5-amber-bank',
     deviceProjection: 'rendered-surface',
     length,
     width: WIDTH,

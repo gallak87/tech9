@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import createLevel from '../src/levels/colossus/index.js';
 import { createVehicleState, getVehiclePace } from '../src/physics/index.js';
 import { getRacerControl } from '../src/race/racers.js';
+import { VEHICLE_HULL } from '../src/physics/hull.js';
+import { landingZoneEnd } from '../src/physics/landing-zone.js';
 import { inspectJump, COAST } from './shatterline-inspect.mjs';
 import {
   samplePress,
@@ -85,7 +87,10 @@ test('all hulls cross every transfer at cruise and boost without scripted flight
           runtime: level.createRuntime({ track, presentation: false }),
         });
         assert.equal(result.outcome, 'landed', JSON.stringify(result));
-        assert.ok(result.landingRemainder > 100);
+        // The receiver flows directly into supported road. The hull must
+        // still fit the straight deck at touchdown before using that runout.
+        assert.ok(result.landingRemainder > VEHICLE_HULL.halfLength);
+        assert.ok(landingZoneEnd(track, jump) - result.landedDistance > 100);
         if (jump.hero) assert.ok(result.airtime > 3.3);
       }
   }

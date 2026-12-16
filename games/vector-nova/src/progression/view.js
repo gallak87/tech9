@@ -43,7 +43,7 @@ export function rewardIcon(id, className = '') {
 }
 const statValue = (handling, id) =>
   ({
-    speed: handling.cruiseSpeed * 3.6,
+    speed: handling.cruiseSpeed,
     acceleration: handling.thrust,
     handling: handling.turn,
     braking: handling.braking,
@@ -57,24 +57,34 @@ export function performanceView(ship, profile, { stock = false } = {}) {
     (stat) => {
       const rank = ranks[stat.id] ?? 0;
       const gain = stat.gains[rank];
-      const base =
-        stat.id === 'toughness' ? 0 : statValue(ship.handling, stat.id);
+      const rated = ['speed', 'acceleration', 'handling', 'braking'].includes(
+        stat.id,
+      );
+      const name = stat.id === 'speed' ? 'Speed' : stat.name;
+      const unit = rated ? '/10' : stat.unit;
+      const base = statValue(ship.handling, stat.id);
       const maximum =
         stat.id === 'toughness'
           ? 100
           : Math.max(...SHIPS.map((s) => statValue(s.handling, stat.id))) *
-            (1 + stat.gains[3]);
+            (1 + stat.gains.at(-1));
       const value =
         stat.id === 'toughness' ? gain * 100 : statValue(effective, stat.id);
-      const display = (v) =>
-        ['handling', 'braking'].includes(stat.id)
-          ? ((v / maximum) * 10).toFixed(1)
-          : ['speed', 'toughness'].includes(stat.id)
-            ? Math.round(v)
-            : v.toFixed(1);
+      const digits = stat.id === 'toughness' ? 0 : 1;
+      const display = (v) => (rated ? (v / maximum) * 10 : v).toFixed(digits);
+      // Round endpoints before subtracting so the visible parts add up to
+      // the announced total. Keep the actual ratios for the segmented bar.
+      const stockValue = display(base);
+      const total = display(value);
+      const delta = (Number(total) - Number(stockValue)).toFixed(digits);
       const baseWidth = (base / maximum) * 100;
-      const label = `${stat.name}: ${display(value)} ${stat.unit}${rank ? `; ${Math.round(gain * 100)}% fleet improvement` : '; stock'}`;
-      return `<div class="performance-stat" data-stat="${stat.id}"><div class="performance-label"><span>${stat.name}</span><b>${display(base)}${rank ? `<em> +${display(value - base)}</em>` : ''} <small>${stat.unit}</small></b></div><div class="enhancement-meter" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${maximum}" aria-valuenow="${value}" aria-valuetext="${label}"><span class="stat-base" style="width:${baseWidth}%"></span>${Array.from({ length: rank }, (_, i) => `<span class="stat-notch" style="width:${stat.id === 'toughness' ? (stat.gains[i + 1] - stat.gains[i]) * 100 : (base / maximum) * (stat.gains[i + 1] - stat.gains[i]) * 100}%" title="${stat.name} ${i + 1}"></span>`).join('')}</div></div>`;
+      const notchScale = stat.id === 'toughness' ? 100 : baseWidth;
+      const notches = Array.from({ length: rank }, (_, i) => {
+        const width = notchScale * (stat.gains[i + 1] - stat.gains[i]);
+        return `<span class="stat-notch" style="width:${width}%" title="${name} ${i + 1}"></span>`;
+      }).join('');
+      const label = `${name} ${total} ${unit}, ${rank ? `${Math.round(gain * 100)}% fleet improvement` : 'stock'}`;
+      return `<div class="performance-stat" data-stat="${stat.id}"><div class="performance-label"><span>${name}</span><b>${stockValue}${rank ? `<em> +${delta}</em>` : ''} <small>${unit}</small></b></div><div class="enhancement-meter" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${rated ? 10 : maximum}" aria-valuenow="${total}" aria-valuetext="${label}"><span class="stat-base" style="width:${baseWidth}%"></span>${notches}</div></div>`;
     },
   ).join('')}</div>`;
 }

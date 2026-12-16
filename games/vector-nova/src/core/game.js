@@ -2257,6 +2257,7 @@ export async function createGame({
         (competition || track.closed === false) &&
         standings?.playerFinished;
       ui.update(state, race, motionFeedback, {
+        boostSpeed: frame.boostSpeed,
         practice: definition.practiceSectionsUntimed && scenario !== 'staging',
         competition: standings,
         resultsPending: raceResultsPending || eventResultsPending,

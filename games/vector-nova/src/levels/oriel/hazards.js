@@ -91,11 +91,12 @@ export function orielRoadBounds(track, distance) {
 
 export function orielAvoidanceLane(track, state) {
   const s = THREE.MathUtils.euclideanModulo(state.distance, track.length);
+  // Look through the apex to the next island. Waiting for the entire flat
+  // crest leaves too little time to change sides in the faster orchard weave.
+  // The current road bounds still constrain the lane until the exit opens.
   const next = track.challenges.find(
     (island) =>
-      island.kind === 'garden' &&
-      s >= island.start - 135 &&
-      s <= island.center + island.plateau,
+      island.kind === 'garden' && s >= island.start - 135 && s <= island.center,
   );
   if (next) return -next.side * 11;
   const bounds = orielRoadBounds(track, s);

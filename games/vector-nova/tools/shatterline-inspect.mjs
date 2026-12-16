@@ -298,6 +298,7 @@ export function inspectSprint({
       finishedAt,
       elapsed: state.time,
       stopped: state.speed === 0,
+      grounded: runtime.pose(1).grounded,
       distance: state.distance,
       peakSpeed,
       result: race.history.map(({ duration, valid }) => ({ duration, valid })),

@@ -11,9 +11,10 @@ import {
 } from '../src/physics/collision-world.js';
 import { projectedHullExtent } from '../src/physics/hull.js';
 import { createFlightModel } from '../src/physics/flight.js';
-import { createVehicleState } from '../src/physics/index.js';
+import { createVehicleState, getVehiclePace } from '../src/physics/index.js';
 import { createRace } from '../src/race/index.js';
 import { createDeviceRuntime } from '../src/pickups/runtime.js';
+import { VECTOR_PROPULSION } from '../src/pickups/simulation.js';
 import {
   advanceSession,
   captureInitial,
@@ -627,10 +628,27 @@ test('Saffron grounded 320 m jump playtest reaches launch speed with real device
         if (events.some((event) => event.type === 'jump-transfer')) break;
       }
       const launch = events.find((event) => event.type === 'jump-launch');
-      assert.ok(launch.payload.speed > 155 && launch.payload.speed < 167);
-      assert.equal(
-        events.find((event) => event.type === 'jump-transfer')?.payload.outcome,
-        'landed',
+      assert.ok(
+        events.some(
+          (event) =>
+            event.type === 'pickup-activate' && event.payload.kind === 'vector',
+        ),
+      );
+      // Manual boost now outruns the Vector strip. Allow up to 6 m/s of
+      // coast and uphill loss between the strip exit and the lip.
+      const pace = getVehiclePace(state.shipId, saffronTrack.pace);
+      const target = Math.max(
+        VECTOR_PROPULSION.cruiseSpeed,
+        boost ? pace.boostSpeed : pace.cruiseSpeed,
+      );
+      assert.ok(
+        launch.payload.speed > target - 6 && launch.payload.speed <= target,
+      );
+      const transfer = events.find((event) => event.type === 'jump-transfer');
+      assert.equal(transfer?.payload.outcome, 'landed');
+      assert.ok(!transfer.payload.edgeCaught);
+      assert.ok(
+        !events.some(({ type }) => ['impact', 'jump-miss'].includes(type)),
       );
       return { state: { ...state }, snapshot: runtime.snapshot(), events };
     };

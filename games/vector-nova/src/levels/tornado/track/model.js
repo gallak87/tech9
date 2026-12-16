@@ -2,6 +2,12 @@ import { Box3, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 import { tornadoRoute } from './route.js';
 
 const WIDTH = 48;
+const TORNADO_PACE = Object.freeze({
+  cruiseScale: 2,
+  boostScale: 2,
+  aerodynamicDragScale: 0.65,
+  overspeedDeceleration: 0.45,
+});
 const labels = {
   freight: 'Freight S-Bend',
   boxcar: 'Boxcar Hop',
@@ -247,6 +253,7 @@ export function createTornadoTrack() {
     id: 'tornado-alley',
     name: 'Tornado Alley',
     geometryVersion: 'tornado-alley-v3',
+    pace: TORNADO_PACE,
     closed: true,
     width: WIDTH,
     length,

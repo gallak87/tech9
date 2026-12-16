@@ -22,11 +22,13 @@ export function createTornadoRuntime(context) {
       'tornado-wind-v1:' +
       JSON.stringify({
         geometry: track.geometryVersion,
+        pace: track.pace,
         rules: flight.rules,
         jumps: track.jumps,
         gusts: track.gusts,
       }),
     groundOptions: ({ state }) => ({
+      pace: track.pace,
       surface: {
         lateralAcceleration: track.windAt(state.distance, state.time),
       },

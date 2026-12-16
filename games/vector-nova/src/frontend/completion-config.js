@@ -8,12 +8,12 @@ export const COMPLETION_SHIPS = Object.freeze([
   'needle',
 ]);
 export const COMPLETION_CAPTURE = Object.freeze({
-  version: 6,
+  version: 8,
   course: 'shatterline',
   trackId: 'shatterline-mass-driver',
   geometryVersion: 'shatterline-tube-weave-v2',
   hullsId:
-    'compound-v2-f5d706b44afc53a2abad7c55621e481f86007b3af71a67ccf602e35088558a49',
+    'compound-v2-0ab5ab4cb84b4a4996890a08f64a4f5f74d928fd53e568d94f48a2b55b72c54f',
   step: 1 / 120,
   directory: 'assets/completion/shatterline-v1',
   maxManifestBytes: 64 * 1024,

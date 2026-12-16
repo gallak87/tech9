@@ -536,11 +536,19 @@ try {
             if (mode === '1') await key(page, 'Enter');
             else await pad(page, 0);
           } else await page.locator('[data-trigger]').click();
-          await page.waitForFunction(() =>
-            document
-              .querySelector('.inspection-pickups [role="status"]')
-              .textContent.match(/^(Playing|Demo)/),
-          );
+          // Landing previews label the current flight stage directly.
+          await page.waitForFunction((kind) => {
+            const demo =
+              window.__VN_INSPECTOR?.getSnapshot().inspection.demonstration;
+            const status = document.querySelector(
+              '.inspection-pickups [role="status"]',
+            )?.textContent;
+            return (
+              demo?.kind === kind &&
+              status === demo.stage &&
+              (!!demo.landing || /^(Playing|Demo)/.test(status))
+            );
+          }, kind);
           await page.waitForTimeout(
             kind === 'arc' || kind === 'repulsor' ? 1800 : 300,
           );

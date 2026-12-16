@@ -4,6 +4,7 @@ export function createSaffronEliminatorTrack() {
   return createEliminatorTrack({
     id: 'eliminator-saffron',
     name: 'Saffron Ossuary',
+    pace: Object.freeze({ cruiseScale: 1.12, boostScale: 1.08 }),
     targetLength: 5600,
     width: 48,
     bankLimit: 0.78,

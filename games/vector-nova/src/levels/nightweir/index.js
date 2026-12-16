@@ -31,7 +31,6 @@ export default function createLevel({ shape = false } = {}) {
     renderer: {
       ...nightweirLighting(),
       reflectionFar: 22000,
-      catapultBlurScale: 0.12,
       // The retained city already carries contact/sky visibility shading.
       // Avoid drawing its complete districts again for screen-space normals.
       ambientOcclusion: { enabled: false },

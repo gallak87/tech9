@@ -143,6 +143,7 @@ export function createUI(
   const reserveMeter = $('energy-meter');
   const speedValue = $('speed');
   const speedGauge = speedValue.closest('.speed');
+  let lastSpeedProgress;
   const boostStatus = $('boost-status');
   let hudShipId = null;
   let racerColors = classificationColors();
@@ -784,6 +785,7 @@ export function createUI(
       r,
       motion = null,
       {
+        boostSpeed,
         practice = false,
         freestylePractice = null,
         gamepad = false,
@@ -870,10 +872,11 @@ export function createUI(
       if (speedValue.textContent !== digits) {
         speedValue.textContent = digits;
         speedGauge.classList.toggle('has-four-digits', digits.length > 3);
-        speedGauge.style.setProperty(
-          '--speed-progress',
-          String(speedProgress(speed)),
-        );
+      }
+      const progress = speedProgress(speed, boostSpeed);
+      if (progress !== lastSpeedProgress) {
+        speedGauge.style.setProperty('--speed-progress', String(progress));
+        lastSpeedProgress = progress;
       }
       $('time').textContent = fmt(r.elapsed);
       $('lap').textContent = sprint

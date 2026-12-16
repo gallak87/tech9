@@ -13,6 +13,17 @@ const memory = () => {
   const m = new Map();
   return { getItem: (k) => m.get(k), setItem: (k, v) => m.set(k, v) };
 };
+test('High Stakes never promises the final Quad Core win', () => {
+  const profile = freshProfile();
+  profile.cups = ['founders', 'frontier', 'horizon'];
+  const offers = (cupId) =>
+    rewardGoals(profile, { mode: 'cup', cupId }).some(
+      ({ id }) => id === 'exotic-slot',
+    );
+  assert.equal(offers('high-stakes'), false);
+  assert.equal(offers('apex'), true);
+});
+
 test('all ten valid places earn progress, while invalid runs and missing finishes earn nothing', () => {
   for (const [index, points] of [5, 4, 3, 2, 2, 1, 1, 1, 1, 1].entries()) {
     const storage = memory(),

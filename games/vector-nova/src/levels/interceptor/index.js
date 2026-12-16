@@ -18,7 +18,6 @@ export default function createLevel() {
       sunShadowExtent: 320,
       sunShadowNormalBias: 0.35,
       sunShadowBias: -0.00012,
-      catapultBlurScale: 0.4,
       ambientOcclusion: { radius: 12, thickness: 4, blendIntensity: 0.78 },
       bloomStrength: 0.073,
       bloomThreshold: 1.32,

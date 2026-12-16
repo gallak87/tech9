@@ -18,7 +18,6 @@ export default function createLevel() {
       bloomThreshold: 1.4,
       reflectionFar: 22000,
       fillHeight: 90,
-      catapultBlurScale: 0.28,
       sunShadowExtent: 200,
       // The wide foil beds expose grazing-angle self-shadow bands at the
       // shared tiny-road bias. Keep contact shadows, with metre-scale offset.

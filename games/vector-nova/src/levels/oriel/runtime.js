@@ -29,12 +29,13 @@ export function createOrielRuntime(context) {
   const runtime = model.createRuntime(context, {
     id: 'oriel-centrifugal-flight',
     version: 4,
-    rulesId: `oriel-v4:${JSON.stringify({ geometry: context.track.geometryVersion, challenge: context.track.challengeVersion, islands: context.track.challenges, jumps: context.track.jumps, rules: model.rules, gravity: 'cylindrical-outward-18-native-cancel-v2' })}`,
+    rulesId: `oriel-v4:${JSON.stringify({ geometry: context.track.geometryVersion, pace: context.track.pace, challenge: context.track.challengeVersion, islands: context.track.challenges, jumps: context.track.jumps, rules: model.rules, gravity: 'cylindrical-outward-18-native-cancel-v2' })}`,
     testLaunch: Boolean(context.playtest),
     forgivingContacts: Boolean(context.collisionWorld),
     automaticRecovery: context.playtest?.automaticRecovery !== false,
     supportHeight: 0.04,
     groundOptions: ({ state }) => ({
+      pace: context.track.pace,
       supportHeight: 0.04,
       roadBounds: orielRoadBounds(context.track, state.distance),
     }),

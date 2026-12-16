@@ -85,7 +85,7 @@ test('the demo keeps four unlocks while a completed thirty-seven-item career and
   const source = stores(full);
   for (let i = 0; i < 24; i++)
     source.profile.recordRace({ id: `complete-${i}`, won: true });
-  for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
+  for (const cup of ['founders', 'frontier', 'horizon', 'high-stakes', 'apex'])
     source.profile.recordCup(cup);
   for (const track of ['halcyon', 'orbital'])
     source.profile.recordTrial(track, true);

@@ -1,7 +1,7 @@
 {
   "generator": "Built-in image_gen",
   "rights": "Generated for VECTOR//NOVA with built-in imagegen; no third-party reference artwork supplied.",
-  "usage": "Current source artwork for cup selection, the trophy cabinet and championship reveals. Five transparent trophies and four opaque backgrounds; Encore retains its code-native background. Runtime WebP exports and source mappings are recorded in runtime-exports.json.",
+  "usage": "Current source artwork for cup selection, the trophy cabinet and championship reveals. Six transparent trophies and five opaque backgrounds; Encore retains its code-native background. Runtime WebP exports and source mappings are recorded in runtime-exports.json.",
   "images": [
     {
       "cupId": "founders",
@@ -78,6 +78,30 @@
       "size": [2172, 724],
       "mode": "RGB",
       "sha256": "630d050b54cb0637ff3ee6834cced252d8632ff34be0ed243c9d29c94b049c19"
+    },
+    {
+      "cupId": "high-stakes",
+      "kind": "trophy",
+      "concept": "Crown Jewel",
+      "complexityTier": 4,
+      "file": "high-stakes-trophy.png",
+      "accentReference": "#56DEDC",
+      "originalOutput": "/Users/g/.codex/generated_images/01a280ae-7804-7262-a36e-19803f2a4318/exec-a5e4b2b5-731c-4313-98b1-3c52c3444cf2.png",
+      "prompt": "Create one original luxury futuristic motorsport trophy for the High Stakes Cup of an anti-gravity racing videogame. A striking iconic champagne-gold and polished dark titanium award sculpture. A dynamic pair of broad swept gold blades with bright glossy turquoise enamel inlay twisting skywards, like a whirl of racing slipstreams, unfurl into an open goblet shape. At the heart framed between the spiralling flutes, an enormous teal faceted floating geometric diamond crystal, glowing subtly from within, point down. The asymmetrically rising blades are detailed close up with radial roulette-wheel segments in turquoise and brushed gold. Shape designed around one big distinctive teal diamond, clear as a thumbnail. Strong rich highlights and jewel tones against charcoal in the gaps, visible material depth, immaculate manufactured bevels, weighty engineered cylindrical graphite pedestal with two fine champagne-gold concentric trims and a lustrous turquoise enamel center stripe. It should look like an expensive sculptural award photographed with a high-end camera. Entire object visible centered in a square canvas with 9 percent margin on all sides, balancing front product view and a subtle three-quarter perspective showing the top of the base. Studio soft-box reflections, ultra crisp silhouette. Real transparent background including spaces through the sculpture. Isolated object. No floor, no environment, no drop shadow, no haze or streaks, no detached particles, no typography, no letters or numerals, no logo, no borders or UI.",
+      "size": [1254, 1254],
+      "mode": "RGBA",
+      "sha256": "0613ea7b5395121a2b76e78bf804442beaa3d8ebe6a5ac2e80dade92188c70de"
+    },
+    {
+      "cupId": "high-stakes",
+      "kind": "background",
+      "file": "high-stakes-background.png",
+      "accentReference": "#56DEDC",
+      "originalOutput": "/Users/g/.codex/generated_images/01a280ae-7804-7262-a36e-19803f2a4318/exec-62a2be13-7d1e-43f8-a0e0-c36b92bd49df.png",
+      "prompt": "A wide 3:1 panorama, approximately 2172 by 724 pixels, of one cinematic scene to be used as an opaque full-bleed backdrop for the High Stakes Cup in a premium futuristic anti-gravity racing game. A midnight Mediterranean coastal strip seen from sea level across the shimmering harbor. Gorgeous dense art deco casino resort architecture in champagne gold and glowing teal, sweeping polished neon arcs on a dominant gilded skyscraper with a giant brilliant gradated turquoise diamond crowning the silhouette. A looming bank of giant atmospheric storm clouds in the deep blue above, a faint distant lightning bolt behind the towers. Reflections of lamplit hotels and the cyan skyline trail across velvet dark water in the foreground. Vivid moody high-end production concept art. Panoramic edge-to-edge composition, key structures cluster at the middle-right and read at tiny thumbnail size, with dark headlands and a quiet sea in the left third reserved for a UI overlay later. Controlled small highlights and restrained bloom. Mostly midnight navy, petrol blue and luminous turquoise with fine highlights in champagne gold. Scene alone, no foreground objects, trophies, typography or symbols laid over the scene. No text, no visible signage, no letters, no numbers, no logo, no UI, no frame or title, no people, no ships or vehicles, no road, no contact sheet.",
+      "size": [2172, 724],
+      "mode": "RGB",
+      "sha256": "1b59d6d9ad1214ab67e7acbe0bc57d9bf10210dcb88f92866886a5d1d06fad76"
     },
     {
       "cupId": "apex",

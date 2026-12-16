@@ -434,7 +434,7 @@ test('later unprotected contact replaces protection feedback immediately; pause 
     removeEventListener() {},
   };
   globalThis.window = { addEventListener() {}, removeEventListener() {} };
-  const ship = new THREE.Group();
+  const airframe = new THREE.Group();
   const scene = new THREE.Scene();
   const track = createTrack();
   const road = new THREE.Mesh(
@@ -449,14 +449,14 @@ test('later unprotected contact replaces protection feedback immediately; pause 
     track,
     road,
     scene,
-    ship: { airframe: ship },
+    ship: { group: airframe, airframe },
     host: new Element(),
     settings: { volume: 0 },
   });
-  const field = ship.children[0].children.find(
+  const field = airframe.children[0].children.find(
     (object) => object.name === 'Aegis / hull field and outward pulses',
   );
-  const drive = ship.children[0].children.find(
+  const drive = airframe.children[0].children.find(
     (object) => object.name === 'Vector / soft twin nozzle volume',
   );
   const notice = view.hud.querySelector('.race-device-message');
@@ -561,7 +561,7 @@ test('later unprotected contact replaces protection feedback immediately; pause 
     road.geometry.dispose();
     road.material.dispose();
     assert.equal(scene.children.length, 0);
-    assert.equal(ship.children.length, 0);
+    assert.equal(airframe.children.length, 0);
     assert.equal(view.hud.removed, true);
     globalThis.document = previousDocument;
     globalThis.window = previousWindow;

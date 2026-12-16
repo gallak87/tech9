@@ -1,4 +1,5 @@
 import { createFlightModel } from '../../physics/flight.js';
+import { brakingEnvelope } from '../../race/ai-course.js';
 import { SHATTERLINE_PACE } from './pace.js';
 
 export const SHATTERLINE_RULES = Object.freeze({
@@ -18,10 +19,18 @@ const EXIT_RECOVERY = Object.freeze({
   yawRate: 3.5,
   energyScale: 0.25,
 });
+const SERVICE_CUT = Object.freeze({
+  receiver: 'service-transfer',
+  difficulty: 'medium',
+  entrySpeed: 125,
+});
 const model = createFlightModel(SHATTERLINE_RULES);
 export function createShatterlineRuntime(context) {
   const pace = context.track.pace ?? SHATTERLINE_PACE;
-  return model.createRuntime(context, {
+  const receiver = context.track.jumps.find(
+    (j) => j.id === SERVICE_CUT.receiver,
+  );
+  const runtime = model.createRuntime(context, {
     id: 'shatterline-ballistic-sprint',
     version: 4,
     rulesId: `shatterline-v4:surface-metric-v1:${JSON.stringify({ geometry: context.track.geometryVersion, pace, exitRecovery: EXIT_RECOVERY, rules: model.rules, jumps: context.track.jumps })}`,
@@ -50,4 +59,26 @@ export function createShatterlineRuntime(context) {
       ]),
     ),
   });
+  return {
+    ...runtime,
+    aiRulesId: JSON.stringify({ serviceCut: SERVICE_CUT }),
+    aiHazardPlan({ distance }, { braking, difficulty }) {
+      // Medium's single lookahead can skip the sharp turn at the end of
+      // this straight. Budget braking from touchdown up to the turn.
+      if (
+        !receiver ||
+        difficulty !== SERVICE_CUT.difficulty ||
+        distance < receiver.landingStart ||
+        distance > receiver.landingEnd
+      )
+        return null;
+      return {
+        speedLimit: brakingEnvelope(
+          SERVICE_CUT.entrySpeed,
+          { braking },
+          receiver.landingEnd - distance,
+        ),
+      };
+    },
+  };
 }

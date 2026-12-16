@@ -34,9 +34,11 @@ const ACTORS = Object.freeze([
     id: 'rook',
     combatId: 'rook',
     shipId: 'kestrel',
-    offset: -28,
+    // Keep Rook in the opening shot, accelerating into the faster approach
+    // from behind the player instead of entering the jump at full speed.
+    offset: -55,
     lateral: -6,
-    speed: 145,
+    speed: 58,
     lane: -6,
     pace: 0.91,
     difficulty: 'medium',

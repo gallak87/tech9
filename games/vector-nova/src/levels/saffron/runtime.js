@@ -50,13 +50,14 @@ export function createSaffronRuntime(context) {
     forgivingContacts: Boolean(context.dynamics),
     id: 'saffron-sand-flight',
     version: context.dynamics ? 7 : 5,
-    rulesId: `saffron-width40-v${context.dynamics ? 7 : 5}:${JSON.stringify({ track: track.id, geometry: track.geometryVersion, jumps: track.jumps, rules: flightModel.rules, sand: { pattern: 'migrating-four-v1', severity: SAFFRON_SAND_SEVERITY, response: HAZARD_SURFACE_RULES }, grazer: { event: 'forward-breach-v1', trigger: grazerTrigger(track) } })}`,
+    rulesId: `saffron-width40-v${context.dynamics ? 7 : 5}:${JSON.stringify({ track: track.id, geometry: track.geometryVersion, pace: track.pace, jumps: track.jumps, rules: flightModel.rules, sand: { pattern: 'migrating-four-v1', severity: SAFFRON_SAND_SEVERITY, response: HAZARD_SURFACE_RULES }, grazer: { event: 'forward-breach-v1', trigger: grazerTrigger(track) } })}`,
     edgeSource: 'saffron-baffle-catch',
     automaticRecovery: context.playtest?.automaticRecovery !== false,
     scenarios: createScenarioDescriptors(track.scenarios),
     shouldLaunch: ({ jump, state }) =>
       !jump.optional || state.lateral >= jump.lateralMin,
     groundOptions: ({ state }) => ({
+      pace: track.pace,
       surface: sampleHazardSurface(
         state.speed,
         SAFFRON_SAND_SEVERITY,

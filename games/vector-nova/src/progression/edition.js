@@ -6,7 +6,7 @@ export const CAREER_SHIPS = Object.freeze([
   'bastion',
   'needle',
 ]);
-export const FULL_CUPS = Object.freeze([
+export const QUAD_CORE_CUPS = Object.freeze([
   'founders',
   'frontier',
   'horizon',
@@ -18,5 +18,5 @@ export const DEMO_REQUIREMENTS = Object.freeze({
   'equipment-deflector': { cup: 'demo' },
   'boost-1': { trials: 1 },
 });
-export const fullCupWins = (profile) =>
-  profile.cups.filter((id) => FULL_CUPS.includes(id)).length;
+export const quadCoreWins = (profile) =>
+  profile.cups.filter((id) => QUAD_CORE_CUPS.includes(id)).length;

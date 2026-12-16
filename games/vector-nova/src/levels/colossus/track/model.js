@@ -9,8 +9,8 @@ const windowAt = (h, start, end, fade = 80) =>
   smooth((h - start) / fade) * (1 - smooth((h - end) / fade));
 const SOURCE_LENGTH = 6100;
 export const COLOSSUS_PACE = Object.freeze({
-  cruiseScale: 1.12,
-  boostScale: 1.08,
+  cruiseScale: 1.55,
+  boostScale: 1.4,
   aerodynamicDragScale: 0.75,
   overspeedDeceleration: 0.7,
 });

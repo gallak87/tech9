@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import createLevel from '../src/levels/zephyr-skywell/index.js';
+import { createSimulationWorld } from '../src/core/simulation.js';
 import { createDeviceRuntime } from '../src/pickups/runtime.js';
 import { createVehicleState } from '../src/physics/index.js';
 import { SHIPS } from '../src/ships/catalog.js';
@@ -9,10 +10,9 @@ import { createTransferPilot } from './freestyle-pilot.mjs';
 // Real production triangles, world gravity and finite hull contacts. The pilot
 // only supplies held, quantized inputs; it never places a ship on its receiver.
 test('the long-air course receives every stock hull and boosted transfers without recovery snaps', async (t) => {
-  const level = createLevel(),
-    track = level.createTrack();
-  const collisionWorld = await level.createCollisionWorld({ track });
-  const dynamics = await level.createDynamics({ track, collisionWorld });
+  const level = createLevel();
+  const world = await createSimulationWorld(level);
+  const { track, collisionWorld, dynamics } = world;
   const runtime = createDeviceRuntime({
     track,
     devices: level.racing.createDevices(track),
@@ -27,8 +27,7 @@ test('the long-air course receives every stock hull and boosted transfers withou
   });
   t.after(() => {
     runtime.dispose();
-    dynamics.dispose();
-    collisionWorld.dispose();
+    world.dispose();
   });
   assert.equal(
     dynamics.gravity,
@@ -48,6 +47,7 @@ test('the long-air course receives every stock hull and boosted transfers withou
       const pilot = createTransferPilot(track, {
         reaction: 0.15,
         quantum: 0.25,
+        aimHighOnBanks: true,
       });
       const events = [];
       let launchedAt = null,
@@ -80,11 +80,12 @@ test('the long-air course receives every stock hull and boosted transfers withou
         'landed',
         label,
       );
-      assert.equal(
-        events.some((event) => event.type === 'road-recovery'),
-        false,
-        label,
-      );
+      for (const type of ['impact', 'road-departure', 'road-recovery'])
+        assert.equal(
+          events.some((event) => event.type === type),
+          false,
+          `${label} should clear the receiver without ${type}`,
+        );
       assert.ok(
         touchdownAt - launchedAt >= 3.8,
         `${label}: genuine airtime, not a wider catch trigger`,

@@ -115,16 +115,43 @@ export function sampledRoadHullSeparation(
   const up = frame.up.clone(),
     right = frame.right.clone(),
     tangent = frame.tangent.clone();
-  const point = new T.Vector3();
+  const point = new T.Vector3(),
+    residual = new T.Vector3();
   let lift = 0;
   for (let i = 0; i < vertices.length; i += 3) {
     point.fromArray(vertices, i).applyQuaternion(pose.quaternion);
     const along = point.dot(tangent) / (frame.longitudinalMetric ?? 1);
-    const at = projected.distance + along;
-    const across =
+    const seedDistance = projected.distance + along;
+    const seedLateral =
       projected.lateral +
       (point.dot(right) - (frame.longitudinalShear ?? 0) * along) /
         (frame.lateralMetric ?? 1);
+    // The centre tangent plane only estimates a corner's station on a bend.
+    // Skip vertices well above the deck (within 30° of the local normal).
+    // For possible contacts, solve the real station before testing coverage.
+    point.add(pose.position);
+    const seed = magneticFrame(
+      track,
+      seedDistance,
+      seedLateral,
+      sampleRoad,
+      true,
+    );
+    residual.subVectors(point, seed.position);
+    const separation = residual.dot(seed.up);
+    if (separation > 0 && separation * separation > 0.75 * residual.lengthSq())
+      continue;
+    const {
+      distance: at,
+      lateral: across,
+      frame: road,
+    } = projectMagneticBody(
+      track,
+      point,
+      seedDistance,
+      seedLateral,
+      sampleRoad,
+    );
     const station =
       track.closed === false
         ? at
@@ -141,9 +168,8 @@ export function sampledRoadHullSeparation(
       )
     )
       continue;
-    const road = magneticFrame(track, at, across, sampleRoad, true);
     const alignment = up.dot(road.up);
-    const height = point.add(pose.position).sub(road.position).dot(road.up);
+    const height = point.sub(road.position).dot(road.up);
     if (height < -1e-8 && alignment > 0.5)
       lift = Math.max(lift, (-height + 1e-5) / alignment);
   }

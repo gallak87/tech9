@@ -1,0 +1,4 @@
+interface:
+  display_name: "New Track"
+  short_description: "Design and build new Vector Nova racing circuits"
+  default_prompt: "Use $new-track to design a new Vector Nova circuit and show me the layout before building it."

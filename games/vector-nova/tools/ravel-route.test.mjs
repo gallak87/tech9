@@ -75,8 +75,8 @@ test('Ravel is a closed physical 13.5 km reference circuit with a smooth lap sea
   assert.ok(a.position.distanceTo(b.position) < 0.0011);
   assert.ok(a.quaternion.angleTo(b.quaternion) < 0.001);
   assert.deepEqual(track.pace, {
-    cruiseScale: 1.25,
-    boostScale: 1.15,
+    cruiseScale: 1.6,
+    boostScale: 1.45,
     aerodynamicDragScale: 0.55,
     overspeedDeceleration: 0.4,
   });

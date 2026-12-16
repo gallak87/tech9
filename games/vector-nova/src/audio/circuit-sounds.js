@@ -1,0 +1,93 @@
+import { createCostaAudio } from '../levels/costa/audio.js';
+import { createJackpotAudio } from '../levels/jackpot/audio.js';
+import { createTornadoAudio } from '../levels/tornado/audio.js';
+import { createFlightAudio } from './flight.js';
+import { createSampleBank } from './sample-bank.js';
+import { jackpotSamples, tornadoSamples } from './circuit-samples.js';
+
+// Auditions have their own owners. No synthetic race events are injected
+// into the active level and no track or renderer needs to be instantiated.
+function group(prefix, group, createOwner, samples, cues) {
+  return cues.map(([id, label, seconds, sample]) => ({
+    id: prefix + '-' + id,
+    label,
+    group,
+    seconds,
+    bus: 'race',
+    event: { type: 'circuit-audition' },
+    circuit(context, bus, { fetchAudio }) {
+      const files = sample ? { [sample]: samples[sample] } : {};
+      const bank = createSampleBank(context, files, { fetchAudio });
+      const owner = createOwner(context, bus, { sample: bank.get });
+      return {
+        prepare: bank.prepare,
+        trigger: (event) =>
+          event.type === 'circuit-audition' && owner.audition(id),
+        getPresentation: () => ({ loaded: bank.missing().length === 0 }),
+        stop: owner.stop,
+        dispose() {
+          owner.dispose();
+          bank.dispose();
+        },
+      };
+    },
+  }));
+}
+
+export const circuitSounds = [
+  ...group('costa', 'Costa Aurea', createCostaAudio, {}, [
+    ['hydraulics', 'Drawbridge · hydraulic lift', 1.9],
+    ['bell', 'Drawbridge · amber warning bell', 1.6],
+    ['horn', 'Regina · ocean liner horn', 2.2],
+    ['gallery', 'Bypass · gallery rush', 1.9],
+  ]),
+  ...group('jackpot', 'Jackpot Boulevard', createJackpotAudio, jackpotSamples, [
+    ['bumper', 'Bumper · full hit', 0.8],
+    ['impact', 'Bumper · rubber and brass', 0.32],
+    ['spring', 'Bumper · spring recoil', 0.45],
+    ['kick', 'Bumper · propulsion kick', 0.48],
+    ['spade', 'Chime · spade', 0.67],
+    ['heart', 'Chime · heart', 0.67],
+    ['club', 'Chime · club', 0.67],
+    ['diamond', 'Chime · diamond', 0.67],
+    ['combo', 'Chain · two hits', 1.3],
+    ['flourish', 'Chain · three hits and payout', 1.85],
+    ['accent', 'Chain · second hit accent', 1],
+    ['coins', 'Chain · coin flourish', 1],
+    ['roulette', 'Roulette · full wheel', 3],
+    ['motor', 'Roulette · wheel motor', 3],
+    ['ball', 'Roulette · ivory ball roll', 3],
+    ['clicks', 'Roulette · pocket clicks', 3],
+    ['parade', 'Fountains · Parade and Horseshoe', 3, 'fountain'],
+    ['crown', 'Fountains · Crown Leap', 3, 'fountain'],
+    ['chute', 'Fountains · Jackpot Drop', 3, 'fountain'],
+  ]),
+  ...group('tornado', 'Tornado Alley', createTornadoAudio, tornadoSamples, [
+    ['tornado', 'Highline · full tornado', 3.5, 'funnel'],
+    ['pressure', 'Highline · low pressure', 2.8],
+    ['swirl', 'Highline · swirling air', 2.8],
+    ['funnel', 'Highline · funnel roar', 2.8, 'funnel'],
+    ['debris', 'Highline · flying debris', 1.3],
+    ['thunder', 'Storm · thunder', 3.1],
+    ['warning', 'Crosswind · early warning', 1.2],
+    ['gust', 'Crosswind · gust', 2.8],
+    ['train', 'Train · full pass', 3.5, 'diesel'],
+    ['diesel', 'Train · diesel engine', 2.8, 'diesel'],
+    ['clatter', 'Train · rail clatter', 2.8],
+    ['horn', 'Train · horn', 2.2],
+    ['roof', 'Barn · roof tearing off', 2.8, 'roof'],
+    ['timber', 'Barn · panel strain', 2.6],
+    ['roof-sample', 'Barn · roof recording', 2.7, 'roof'],
+    ['pole', 'Power line · pole collapse', 2.8, 'pole'],
+    ['pole-sample', 'Power line · timber snap', 1.1, 'pole'],
+    ['wire', 'Power line · live wire', 2.5],
+  ]),
+  ...group('flight', 'Speed & flight', createFlightAudio, {}, [
+    ['speed', 'Air pressure · 400 to 800 km/h', 3],
+    ['cockpit', 'Air pressure · cockpit', 3],
+    ['release', 'Jump · magnetic release', 0.56],
+    ['turbulence', 'Jump · airborne turbulence', 3],
+    ['compression', 'Landing · heavy compression', 0.55],
+    ['pass', 'Flyby · trackside supports', 1.15],
+  ]),
+];

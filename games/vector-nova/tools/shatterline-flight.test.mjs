@@ -686,7 +686,9 @@ test('all four ships drive the complete sprint with twelve landings, one valid f
       `${ship.id} clears every supported connector: ${JSON.stringify(result.impactEvents)}`,
     );
     assert.equal(result.result.length, 1, 'results are retained once');
+    assert.equal(result.result[0].valid, true);
     assert.equal(result.stopped, true);
+    assert.equal(result.grounded, true);
     assert.ok(
       result.distance > track.finishDistance && result.distance < track.length,
       'braking remains on the supported runout',

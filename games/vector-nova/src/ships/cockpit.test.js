@@ -113,9 +113,9 @@ test('the pod fills both rails from the bottom and stops the needle without capp
   t.after(() => lifetime.dispose());
   const screen = {};
   const display = createInstruments(screen, SHIPS[0], lifetime);
-  function render(kmh, energy) {
+  function render(kmh, energy, boostSpeed) {
     labels.length = bars.length = sweeps.length = 0;
-    display({ state: { speed: kmh / 3.6, energy } });
+    display({ state: { speed: kmh / 3.6, energy }, boostSpeed });
     // Only count lit segments matching the reserve percentage.
     return bars.filter((bar) => bar.color === ctx.reserveColor);
   }
@@ -146,6 +146,13 @@ test('the pod fills both rails from the bottom and stops the needle without capp
   assert.equal(full.length, 20);
   assert.ok(labels.includes('1040') && labels.includes('CORE'));
   assert.deepEqual(sweeps, [1.5 * Math.PI, 1.5 * Math.PI]);
+
+  // The same readout needs a new needle angle when the course changes.
+  render(1040, 100, SHIPS[0].handling.boostSpeed * 2);
+  assert.ok(labels.includes('1040'));
+  assert.ok(Math.abs(sweeps[1] - (1.5 * Math.PI * 1040) / 1500) < 1e-10);
+  render(1040, 100, SHIPS[0].handling.boostSpeed * 2);
+  assert.equal(sweeps.length, 0, 'an unchanged dial stays cached');
 });
 
 function resources(model) {

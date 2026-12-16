@@ -266,7 +266,7 @@ for (const [id, create, start, maximum] of definitions)
             );
             if (!active && !physical) {
               for (let i = 0; i < 120; i++)
-                stepVehicle(control, drive, track, DT);
+                stepVehicle(control, drive, track, DT, { pace: track.pace });
               assert.deepEqual(
                 state,
                 control,

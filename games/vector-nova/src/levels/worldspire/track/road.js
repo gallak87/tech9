@@ -127,29 +127,32 @@ export function createWorldspireRoad({
   for (const [i, run] of roadIntervals(track).entries()) {
     const range = { ...run, step: 4, uvScale: 12 },
       route = { start: Math.max(0, run.start), end: run.end };
-    const twisting = track.inversions.some(
-      (roll) => roll.start < run.end && roll.end > run.start,
-    );
-    add(
-      'Deck ' + i,
-      sweepGeometry(
-        track,
-        [
-          [-half, 0],
-          [half, 0],
-        ],
-        // Twisting quads are not planar. Refine both axes in roll-bearing
-        // spans so hull support cannot follow full-width diagonal ridges.
-        // The gentler opening bank keeps its existing transverse subdivision.
-        twisting
-          ? { ...range, step: 3, transverseStep: 1 }
-          : i === 0
-            ? { ...range, transverseStep: 4 }
-            : range,
-      ),
-      ivory,
-      { kind: 'deck', ...route },
-    );
+    // A changing bank twists even a short panel. Keep the diagonals short
+    // across the entire width, including the slaloms between jumps.
+    function deck(start, end, step, suffix = '') {
+      if (end <= start) return;
+      add(
+        'Deck ' + i + suffix,
+        sweepGeometry(
+          track,
+          [
+            [-half, 0],
+            [half, 0],
+          ],
+          { start, end, step, transverseStep: 1, uvScale: range.uvScale },
+        ),
+        ivory,
+        { kind: 'deck', start: Math.max(0, start), end },
+      );
+    }
+    // Keep matching columns at the joins. The gentle landing fans and
+    // braking straight need fewer rows. Resume fine spacing before the
+    // heading lock releases in the final 30 m of each receiver.
+    const turnStart = i ? track.jumps[i - 1].landingEnd - 50 : run.start;
+    const turnEnd = Math.min(run.end, track.finishDistance);
+    deck(run.start, turnStart, 8, ' receiver');
+    deck(turnStart, turnEnd, 3);
+    deck(turnEnd, run.end, 8, ' runout');
     add(
       'Keel ' + i,
       sweepGeometry(

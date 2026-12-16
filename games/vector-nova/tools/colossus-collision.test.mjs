@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import createLevel from '../src/levels/colossus/index.js';
 import { createVehicleState, getVehiclePace } from '../src/physics/index.js';
-import { inspectJump, COAST } from './shatterline-inspect.mjs';
+import { VEHICLE_HULL } from '../src/physics/hull.js';
+import { landingZoneEnd } from '../src/physics/landing-zone.js';
+import { COAST, FLIGHT_STEP } from './shatterline-inspect.mjs';
 
 const level = createLevel({ shape: true });
 const track = level.createTrack();
@@ -153,37 +155,66 @@ test('off-line flights rebound from both visible receiving plinths at every jump
   }
 });
 
+const boost = { ...COAST, throttle: 1, boost: true };
+
+function driveTransfer(dynamics, jump, shipId, speed, input) {
+  const label = [jump.id, shipId, speed, input.boost ? 'boost' : 'coast'].join(
+    '/',
+  );
+  const runtime = level.createRuntime({
+    track,
+    collisionWorld: world,
+    dynamics,
+    presentation: false,
+  });
+  const state = {
+    ...createVehicleState(shipId),
+    distance: jump.takeoff - 0.1,
+    speed,
+  };
+  try {
+    runtime.reset({ state });
+    let touchdown;
+    for (let tick = 0; tick < 8 / FLIGHT_STEP; tick++) {
+      const controls = touchdown == null ? input : boost;
+      for (const event of runtime.advance(state, controls, FLIGHT_STEP)) {
+        assert.notEqual(event.type, 'impact', label);
+        assert.notEqual(event.type, 'jump-miss', label);
+        if (event.type !== 'jump-transfer') continue;
+        assert.equal(event.payload.outcome, 'landed', label);
+        touchdown = state.distance;
+        // Launching at cruise or boost speed must clear the gap and land
+        // on the original deck. Sustained thrust in flight can use runout.
+        if (!input.boost)
+          assert.ok(
+            jump.landingEnd - touchdown > VEHICLE_HULL.halfLength,
+            label,
+          );
+        assert.ok(landingZoneEnd(track, jump) - touchdown > 100, label);
+      }
+      if (touchdown == null) continue;
+      assert.ok(runtime.pose(1).grounded, label);
+      if (state.distance >= touchdown + 100) return;
+    }
+    assert.fail(label + ' failed to drive 100 m beyond touchdown');
+  } finally {
+    runtime.dispose();
+  }
+}
+
 test('every hull retains cruise and boosted landings with physical jump-side scenery', async () => {
   const dynamics = await level.createDynamics({ track, collisionWorld: world });
   try {
     for (const shipId of ships) {
       const pace = getVehiclePace(shipId, track.pace);
       for (const jump of track.jumps)
-        for (const speed of [pace.cruiseSpeed, pace.boostSpeed]) {
+        for (const [speed, input] of [
+          [pace.cruiseSpeed, COAST],
+          [pace.boostSpeed, COAST],
+          [pace.boostSpeed, boost],
+        ]) {
           dynamics.reset();
-          const result = inspectJump({
-            track,
-            jump,
-            shipId,
-            speed,
-            runtime: level.createRuntime({
-              track,
-              collisionWorld: world,
-              dynamics,
-              presentation: false,
-            }),
-          });
-          assert.equal(result.outcome, 'landed', JSON.stringify(result));
-          assert.ok(result.landingRemainder > 100);
-          assert.equal(
-            result.events.filter(
-              (event) =>
-                event.type === 'impact' &&
-                event.payload.contactKind === 'structure',
-            ).length,
-            0,
-            `${jump.id}/${shipId}/${speed} remains clear of structures`,
-          );
+          driveTransfer(dynamics, jump, shipId, speed, input);
         }
     }
   } finally {

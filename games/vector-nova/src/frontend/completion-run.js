@@ -147,7 +147,7 @@ export function validateCompletionRun(run, { shipId, track } = {}) {
     Array.isArray(run.events) &&
       run.events.length < 2048 &&
       Array.isArray(run.devices) &&
-      run.devices.length === 3,
+      run.devices.length === 4,
     'has invalid events or devices',
   );
   demand(finiteTree(run), 'contains invalid numeric data');

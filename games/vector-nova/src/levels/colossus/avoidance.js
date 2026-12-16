@@ -6,6 +6,8 @@ export const COLOSSUS_AI_RULES = Object.freeze({
   policy: 'earliest-grounded-hazard:tail-clear:press-height:swept-ejector',
   laneSettleSeconds: 0.75,
   racingLane: 4,
+  diveLane: 10,
+  diveSpeed: 95,
   pressLane: 16,
   beltLane: 19,
   ejectorLane: 22,
@@ -62,6 +64,7 @@ export function createColossusHazardPlanner(track) {
       end: spec.end,
     })),
   ].sort((a, b) => a.start - b.start);
+  const dive = track.sections?.find((section) => section.id === 'dive');
   const shapes = new Map();
   const rules = COLOSSUS_AI_RULES;
 
@@ -257,6 +260,23 @@ export function createColossusHazardPlanner(track) {
         }
         break;
       }
+    }
+    // The first crossfeed's clear lane is on the outside of Discharge
+    // Dive. Hold the inside through the opening hook and shed speed before
+    // crossing the bed on the reversing half of the bend.
+    if (
+      first?.type === 'belt' &&
+      dive &&
+      distance < (dive.start + dive.end) / 2
+    ) {
+      const approach = Math.max(0, dive.start - distance);
+      const entrySpeed = Math.sqrt(
+        rules.diveSpeed ** 2 + 2 * braking * rules.brakingFraction * approach,
+      );
+      return {
+        lane: rules.diveLane,
+        speedLimit: Math.min(limit, entrySpeed),
+      };
     }
     return first
       ? {

@@ -23,7 +23,6 @@ export default function createNomadLevel({ shape = false } = {}) {
       sunShadowExtent: 420,
       sunShadowNormalBias: 0.35,
       sunShadowBias: -0.00012,
-      catapultBlurScale: 0.12,
     },
     camera: NOMAD_CAMERA,
     createTrack() {

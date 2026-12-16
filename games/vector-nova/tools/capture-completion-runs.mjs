@@ -10,6 +10,7 @@ import * as T from 'three';
 import { getCollisionHull } from '../src/ships/collision-hulls.js';
 import createLevel from '../src/levels/shatterline/index.js';
 import { generateCompletionRun } from './completion-capture.mjs';
+import { validateCompletionRun } from '../src/frontend/completion-run.js';
 import {
   COMPLETION_CAPTURE,
   COMPLETION_DURATION,
@@ -19,8 +20,29 @@ import {
 const root = fileURLToPath(new URL('../', import.meta.url));
 const directory = path.join(root, 'public', COMPLETION_CAPTURE.directory);
 const {
-  values: { 'refresh-finish-rule-id': refreshFinishRuleId },
-} = parseArgs({ options: { 'refresh-finish-rule-id': { type: 'boolean' } } });
+  values: {
+    'refresh-finish-rule-id': refreshFinishRuleId,
+    'new-race': newRace,
+  },
+} = parseArgs({
+  options: {
+    'refresh-finish-rule-id': { type: 'boolean' },
+    'new-race': { type: 'boolean' },
+  },
+});
+if (newRace) {
+  assert.ok(
+    !refreshFinishRuleId,
+    'Choose either a new race or a rule ID refresh',
+  );
+  const prior = JSON.parse(
+    await readFile(path.join(directory, 'manifest.json'), 'utf8'),
+  );
+  assert.ok(
+    COMPLETION_CAPTURE.version > prior.captureVersion,
+    'Bump the capture version before recording a changed race',
+  );
+}
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 async function sources(file, retained = new Map()) {
   if (retained.has(file)) return retained;
@@ -196,13 +218,18 @@ function validateSlide(run, track) {
 await mkdir(directory, { recursive: true });
 const track = createLevel().createTrack();
 const entries = {};
+const recordings = new Map();
 const compareFinish = refreshFinishRuleId ? omitSprintFinishRuleId : undefined;
 for (const shipId of COMPLETION_SHIPS) {
-  const previous = JSON.parse(
-    gunzipSync(
-      await readFile(path.join(directory, `${shipId}.json.gz`)),
-    ).toString('utf8'),
-  );
+  // A new version must reproduce the same race independently. Routine
+  // rebuilds still have to match the committed race through the checker.
+  const previous = newRace
+    ? await generateCompletionRun({ track, shipId })
+    : JSON.parse(
+        gunzipSync(
+          await readFile(path.join(directory, `${shipId}.json.gz`)),
+        ).toString('utf8'),
+      );
   const run = await generateCompletionRun({ track, shipId });
   assert.equal(
     prefix(run, compareFinish),
@@ -238,11 +265,12 @@ for (const shipId of COMPLETION_SHIPS) {
     false,
   );
   const raw = Buffer.from(JSON.stringify(run));
+  validateCompletionRun(JSON.parse(raw.toString('utf8')), { shipId, track });
   const compressed = gzipSync(raw, { level: 9 });
   assert.ok(raw.length <= COMPLETION_CAPTURE.maxRawBytes);
   assert.ok(compressed.length <= COMPLETION_CAPTURE.maxCompressedBytes);
   const file = `${shipId}.json.gz`;
-  await writeFile(path.join(directory, file), compressed);
+  recordings.set(file, compressed);
   entries[shipId] = {
     file,
     rawBytes: raw.length,
@@ -310,6 +338,9 @@ const manifest = {
 };
 const json = JSON.stringify(manifest, null, 2) + '\n';
 assert.ok(Buffer.byteLength(json) <= COMPLETION_CAPTURE.maxManifestBytes);
+// Keep the prior set intact if any chassis fails validation.
+for (const [file, bytes] of recordings)
+  await writeFile(path.join(directory, file), bytes);
 await writeFile(path.join(directory, 'manifest.json'), json);
 console.log(
   'Wrote the four final race recordings with choreographed finish drifts and provenance.',

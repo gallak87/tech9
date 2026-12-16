@@ -52,6 +52,25 @@ test('hazard anticipation grows with the real lane transition time and approach 
   );
 });
 
+test('Discharge Dive sets up the turn before crossing for the first belt on either lap', () => {
+  const track = createColossusTrack();
+  const dive = track.sections.find((section) => section.id === 'dive');
+  const plan = createColossusHazardPlanner(track);
+  for (const lap of [0, track.length]) {
+    const entry = vehicle({ distance: lap + dive.start + 10, speed: 240 });
+    const approach = plan({ ...entry, distance: entry.distance - 80 });
+    const setup = plan(entry);
+    assert.ok(setup.lane > entry.lateral);
+    assert.equal(approach.lane, setup.lane);
+    assert.ok(
+      setup.speedLimit < approach.speedLimit &&
+        approach.speedLimit < entry.speed,
+    );
+    const exit = vehicle({ distance: lap + dive.end, speed: 110 });
+    assert.ok(plan(exit).lane < 0, 'move outside before the first conveyor');
+  }
+});
+
 test('the earliest physical interval owns the lane until the actual hull tail clears', () => {
   const plan = createColossusHazardPlanner(course({ belts }));
   assert.equal(plan(vehicle({ distance: 2150, lateral: -19 })).lane, -19);

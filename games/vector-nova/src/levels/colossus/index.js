@@ -21,7 +21,6 @@ export default function createLevel({ shape = false } = {}) {
       sunShadowExtent: 320,
       sunShadowNormalBias: 0.35,
       sunShadowBias: -0.00012,
-      catapultBlurScale: 0.12,
     },
     camera: {
       preserveFlightView: true,

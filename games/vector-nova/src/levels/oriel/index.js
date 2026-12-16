@@ -34,7 +34,6 @@ export default function createLevel({ shape = false } = {}) {
       fog: { color: '#b7d1e3', density: 0.000354 },
       bloomStrength: 0.045,
       bloomThreshold: 1.8,
-      catapultBlurScale: 0.28,
       reflectionFar: 6000,
       sunShadowExtent: 190,
       ambientOcclusion: { radius: 3, thickness: 1.2, blendIntensity: 0.48 },

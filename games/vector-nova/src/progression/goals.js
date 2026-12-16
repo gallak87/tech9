@@ -1,4 +1,4 @@
-import { IS_DEMO, fullCupWins } from './edition.js';
+import { IS_DEMO, QUAD_CORE_CUPS, quadCoreWins } from './edition.js';
 import { REWARDS, ENHANCEMENTS, requirementText } from './catalog.js';
 import { rewardProgress } from './profile.js';
 import { rewardIcon, escapeHTML } from './view.js';
@@ -124,8 +124,11 @@ export function rewardGoals(profile, { mode = 'race', trackId, cupId } = {}) {
     : null;
   const exotic = remaining.find((reward) => reward.requirement.cups);
   const finalCup =
-    exotic && !profile.cups.includes(cupId) && fullCupWins(profile) === 3
-      ? goal(exotic, 'Win your final championship · Four equipment slots')
+    exotic &&
+    QUAD_CORE_CUPS.includes(cupId) &&
+    !profile.cups.includes(cupId) &&
+    quadCoreWins(profile) === exotic.requirement.cups - 1
+      ? goal(exotic, 'Win this cup · Four equipment slots')
       : null;
   return [cupGoal, finalCup, ...raceGoals].filter(Boolean).slice(0, 2);
 }

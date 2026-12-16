@@ -5,7 +5,13 @@ import * as T from 'three';
 // frame-perfect input recording. Neither variant changes contacts or outcomes.
 export function createTransferPilot(
   track,
-  { reaction = 0, quantum = 0, airAlignment = true, targetSpeed = null } = {},
+  {
+    reaction = 0,
+    quantum = 0,
+    airAlignment = true,
+    targetSpeed = null,
+    aimHighOnBanks = false,
+  } = {},
 ) {
   let nextDecision = -Infinity,
     held = null;
@@ -46,17 +52,23 @@ export function createTransferPilot(
         .fromArray(flight.velocity)
         .setY(0)
         .normalize();
-      const towards = track
-        .sample(jump.target)
-        .position.clone()
-        .sub(pose.position)
-        .setY(0)
-        .normalize();
+      const receiver = track.sample(jump.target);
+      const towards = receiver.position.clone();
+      // Leave room for downhill drift while the hull settles. On level decks
+      // the same line aims dead centre, even with this option enabled.
+      if (aimHighOnBanks)
+        towards.addScaledVector(
+          receiver.right,
+          receiver.right.y * jump.halfWidth * 0.5,
+        );
+      towards.sub(pose.position).setY(0).normalize();
       const yawError = Math.atan2(
         new T.Vector3().crossVectors(velocity, towards).y,
         velocity.dot(towards),
       );
-      steering = clamp(-yawError * 10);
+      // React to the smaller uphill offset before coarse stick quantization
+      // rounds the correction away. Stick travel and reaction time stay fixed.
+      steering = clamp(-yawError * (aimHighOnBanks ? 28 : 10));
       const targetFrame =
         track.sampleSurface?.(at, jump.targetLateral ?? 0) ?? track.sample(at);
       const delta = pose.quaternion

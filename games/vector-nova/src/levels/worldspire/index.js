@@ -41,7 +41,6 @@ export default function createLevel({ shape = false } = {}) {
       sunShadowExtent: 600,
       sunShadowNormalBias: 0.1,
       sunShadowBias: -0.0004,
-      catapultBlurScale: 0.12,
       // Mineral vertex colors already carry the retained contact-light bake.
       ambientOcclusion: { enabled: false },
     },

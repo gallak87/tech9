@@ -1,3 +1,4 @@
+import { prairieURL } from '@worldkit/environment/prairie';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import {
@@ -42,6 +43,9 @@ export const fullLevels = [
   'ravel',
   'nomad',
   'oriel',
+  'tornado',
+  'jackpot',
+  'costa',
   ...COURSE_IDS,
 ];
 export function editionPolicy(edition) {
@@ -68,6 +72,7 @@ export async function verifyWorldkitBiomeAssets(files, edition) {
     ancientOakBarkURL,
     ancientOakHeightURL,
     forestSkyURL,
+    prairieURL,
     saltSkyURL,
     iceKitURL,
     glacierSurfaceURL,
@@ -146,7 +151,7 @@ export function includePublic(path, edition) {
     return true;
   if (path === 'assets/menu/cups/encore-trophy.webp') return edition === 'full';
   if (
-    /^assets\/menu\/cups\/(founders|frontier|horizon|apex)-(trophy|background)\.webp$/.test(
+    /^assets\/menu\/cups\/(founders|frontier|horizon|high-stakes|apex)-(trophy|background)\.webp$/.test(
       path,
     )
   )

@@ -27,6 +27,9 @@ const challenges = {
   'interceptor-nightweir': 'Hard',
   ravel: 'Hard',
   nomad: 'Hard',
+  tornado: 'Hard',
+  jackpot: 'Hard',
+  costa: 'Medium',
   oriel: 'Medium',
 };
 

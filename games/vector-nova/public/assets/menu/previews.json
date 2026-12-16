@@ -60,7 +60,7 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "5a4fd11c6a5b314ae8eef7519140785cb1703868",
+      "sourceRevision": "0b4a7c745844c21fb7719e54d6b77cbc557faf6e",
       "sourceDirty": true,
       "routeSignature": "745e0ccba1b1d203"
     },
@@ -96,7 +96,7 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "b55c8a85a67507a3fa4f876ccda7b5e3d911afcd",
+      "sourceRevision": "724fa055081951bcdee77642eebb4f05003f8b18",
       "sourceDirty": true,
       "routeSignature": "eb64e2a517948914"
     },
@@ -234,6 +234,33 @@
       "sourceRevision": "8d8a5440a9d2700a87d79bb4d11ccadb91e13219",
       "sourceDirty": true,
       "routeSignature": "37a93254a696cb8f"
+    },
+    "tornado": {
+      "file": "tornado.webp",
+      "width": 640,
+      "height": 400,
+      "preset": "route-overview-v1",
+      "sourceRevision": "0b4a7c745844c21fb7719e54d6b77cbc557faf6e",
+      "sourceDirty": true,
+      "routeSignature": "ccef61e1baf0a343"
+    },
+    "jackpot": {
+      "file": "jackpot.webp",
+      "width": 640,
+      "height": 400,
+      "preset": "route-overview-v1",
+      "sourceRevision": "390bd1f0d143b56488019ec06ccb6422d5f5708e",
+      "sourceDirty": true,
+      "routeSignature": "4cbee0bfc7a69a2c"
+    },
+    "costa": {
+      "file": "costa.webp",
+      "width": 640,
+      "height": 400,
+      "preset": "route-overview-v1",
+      "sourceRevision": "1db5e2e3b42808f6222a4188dfba9dc8f02e8cb9",
+      "sourceDirty": true,
+      "routeSignature": "d70cf766baa92392"
     }
   }
 }

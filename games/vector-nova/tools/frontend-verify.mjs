@@ -91,6 +91,8 @@ const url = (query = '') => {
   return target.href;
 };
 const front = (page) => page.evaluate(() => window.__VN_FRONTEND.getState());
+const availableTracks = async (page) =>
+  filterAvailableLevels(await page.evaluate(() => window.__VN_FRONTEND.routes));
 const seedMenuPad = (page, name) =>
   page.addInitScript((name) => {
     window[name] = {
@@ -2220,7 +2222,7 @@ try {
         assert.equal((await front(page)).selected, 'orbital');
         await page.locator('[data-action="cup-hub"]').click();
         assert.equal((await front(page)).intent, 'cup');
-        assert.equal(await page.locator('[data-cup]').count(), 5);
+        assert.equal(await page.locator('[data-cup]').count(), 6);
         await page.locator('[data-action="cup-hub"]').focus();
         await key('ArrowDown', 'practice');
         await key('ArrowDown', 'interceptor');
@@ -2412,7 +2414,7 @@ try {
         await page.locator('[data-action="cup-hub"]').click();
         assert.equal((await front(page)).intent, 'cup');
         assert.equal(await page.locator('.rival-difficulty-note').count(), 1);
-        assert.equal(await page.locator('[data-cup]').count(), 4);
+        assert.equal(await page.locator('[data-cup]').count(), 5);
         await page.locator('[data-action="cup-hub"]').focus();
         await page.keyboard.press('ArrowDown');
         await page.keyboard.press('ArrowDown');
@@ -2542,10 +2544,11 @@ try {
       await check(
         `course previews and collection fit desktop ${viewport.width}×${viewport.height}`,
         async (page) => {
-          await page.goto(url('level=halcyon&music=0'));
-          await page.locator('.career-progress-bar').waitFor();
-          for (const { mode, levelIds } of MODE_UNLOCKS) {
-            await page.locator(`[data-action="${mode}"]`).press('Enter');
+          // Fresh profiles hide the mode button until its cup is won.
+          // A direct preview still exposes all three locked course cards.
+          for (const { levelIds } of MODE_UNLOCKS) {
+            await page.goto(url('level=' + levelIds[0] + '&music=0'));
+            await page.locator('.career-progress-bar').waitFor();
             assert.equal(await page.locator('.circuit-card').count(), 3);
             for (const id of levelIds) {
               await page.locator(`[data-level="${id}"]`).press('Enter');
@@ -2622,7 +2625,8 @@ try {
         );
         await press('Space', '[data-level="orbital"]');
         assert.equal((await front(page)).selected, 'orbital');
-        await press('End', '[data-level="colossus"]');
+        assert.equal(await page.locator('[data-level="costa"]').count(), 1);
+        await press('End', '[data-level="jackpot"]');
         await press('Home', '[data-level="halcyon"]');
         await press('Escape', '.menu-selection[data-action="circuits"]');
         await press('ArrowDown', '.menu-selection[data-action="ship-step"]');
@@ -2716,17 +2720,17 @@ try {
         await press('Escape', '[data-action="settings"]');
         await page.locator('.menu-selection[data-action="circuits"]').focus();
         await press('ArrowRight', '[data-level="orbital"]');
-        await press('End', '[data-level="colossus"]');
+        await press('End', '[data-level="jackpot"]');
         // Reopening Settings retains the last edited control.
         await press('s', '[data-setting="reducedMotion"]');
-        await press('Escape', '[data-level="colossus"]');
+        await press('Escape', '[data-level="jackpot"]');
         assert.equal((await front(page)).selected, 'orbital');
         await press('Tab', '.music-previous');
         await press('Tab', '.music-play');
         await press('Shift+Tab', '.music-previous');
-        await press('Shift+Tab', '[data-level="colossus"]');
+        await press('Shift+Tab', '[data-level="jackpot"]');
         await press('/', '.music-play');
-        await press('Escape', '[data-level="colossus"]');
+        await press('Escape', '[data-level="jackpot"]');
         await press('Escape', '.menu-selection[data-action="circuits"]');
         await press('ArrowDown', '.menu-selection[data-action="ship-step"]');
         await press('ArrowDown', '[data-action="launch"]');
@@ -2778,8 +2782,7 @@ try {
         await page.evaluate(() => {
           window.retainedPlayer = document.querySelector('[data-music-player]');
         });
-        const routes = await page.evaluate(() => window.__VN_FRONTEND.routes);
-        const circuits = filterAvailableLevels(routes);
+        const circuits = await availableTracks(page);
         assert.equal(
           await page.locator('.circuit-card').count(),
           circuits.length,
@@ -2830,6 +2833,12 @@ try {
         );
         await page.locator('.menu-top-tabs [data-action="garage-tab"]').click();
         assert.equal(await page.locator('.performance-grid > div').count(), 6);
+        const speedRow = page.locator('.performance-stat[data-stat="speed"]');
+        assert.match(await speedRow.textContent(), /Speed\s*7\.4\s*\/10/);
+        assert.equal(
+          await speedRow.getByRole('meter').getAttribute('aria-valuemax'),
+          '10',
+        );
         assert.equal(
           await page.evaluate(() => !!window.__VN),
           false,
@@ -2892,14 +2901,17 @@ try {
           true,
         );
         await page.locator('.menu-top-tabs [data-action="race-tab"]').click();
-        assert.equal(await page.locator('.circuit-card').count(), 14);
+        assert.equal(
+          await page.locator('.circuit-card').count(),
+          circuits.length,
+        );
         assert.equal(
           await page.locator('.circuit-card [data-type="sprint"]').count(),
           3,
         );
         assert.equal(
           await page.locator('.circuit-card [data-type="circuit"]').count(),
-          11,
+          circuits.length - 3,
         );
         assert.equal(await page.locator('.track-group').count(), 3);
         assert.equal(await page.locator('.card-challenge').count(), 0);
@@ -2955,7 +2967,10 @@ try {
         async (page) => {
           await page.goto(url('level=zephyr'));
           await fleetReady(page);
-          assert.equal(await page.locator('.circuit-card').count(), 14);
+          assert.equal(
+            await page.locator('.circuit-card').count(),
+            (await availableTracks(page)).length,
+          );
           assert.ok(
             await page
               .locator('.circuit-hero')
@@ -3353,9 +3368,10 @@ try {
     await check(
       'held countdown controls survive green and release normally',
       async (page) => {
-        for (const [level, boostKey] of [
-          ['halcyon', 'ShiftLeft'],
-          ['nacre', 'ShiftRight'],
+        // The same fresh-career Shrike has a higher dial range on Nacre.
+        for (const [level, boostKey, dialLimit] of [
+          ['halcyon', 'ShiftLeft', 700],
+          ['nacre', 'ShiftRight', 800],
         ]) {
           await page.goto(url(`level=${level}&music=0`));
           await page.locator('[data-action="launch"]').click();
@@ -3397,7 +3413,22 @@ try {
             null,
             { timeout: 4000 },
           );
-          assert.ok((await snapshot(page)).vehicle.energy < 100);
+          const hud = await page.evaluate(() => {
+            const { vehicle } = window.__VN.getSnapshot();
+            const gauge = document.querySelector('.telemetry .speed');
+            return {
+              kmh: Math.round(vehicle.speed * 3.6),
+              digits: Number(gauge.querySelector('#speed').textContent),
+              progress: Number(
+                gauge.style.getPropertyValue('--speed-progress'),
+              ),
+              reserve: vehicle.energy,
+            };
+          });
+          assert.ok(hud.reserve < 100);
+          assert.ok(hud.kmh > 0);
+          assert.equal(hud.digits, hud.kmh);
+          assert.equal(hud.progress, hud.kmh / dialLimit);
           await page.keyboard.up(boostKey);
           await page.waitForFunction(
             () => !window.__VN.getSnapshot().vehicle.boosting,
@@ -4954,9 +4985,9 @@ try {
           await fleetReady(page);
           await page.locator('.menu-selection[data-action="circuits"]').focus();
           await press('Enter', '[data-level="halcyon"]');
-          await press('End', '[data-level="colossus"]');
-          await press('Space', '[data-level="colossus"]');
-          assert.equal((await front(page)).selected, 'colossus');
+          await press('End', '[data-level="jackpot"]');
+          await press('Space', '[data-level="jackpot"]');
+          assert.equal((await front(page)).selected, 'jackpot');
           await press('Escape', '.menu-selection[data-action="circuits"]');
           await page
             .locator('.menu-selection[data-action="ship-step"]')
@@ -5068,7 +5099,10 @@ try {
           await page.locator('[data-action="race-tab"]').click();
           assert.equal(await page.locator('.ship-preview canvas').count(), 0);
           await page.locator('.menu-selection[data-action="circuits"]').click();
-          assert.equal(await page.locator('.circuit-card').count(), 14);
+          assert.equal(
+            await page.locator('.circuit-card').count(),
+            (await availableTracks(page)).length,
+          );
           assert.equal(
             await page.locator('[data-level="vesper-forest"]').count(),
             1,

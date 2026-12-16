@@ -1,6 +1,6 @@
 # Art direction
 
-Use the [art-pass skill](../.agents/skills/art-pass/SKILL.md) for new assignments. [Completed passes](levels/art-passes.md) record earlier work.
+Design new circuits with the [new-track skill](../.agents/skills/new-track/SKILL.md). Use the [art-pass skill](../.agents/skills/art-pass/SKILL.md) for visual review and refinement of a complete course. [Completed passes](levels/art-passes.md) record earlier work.
 
 ## Shared principles
 
@@ -47,6 +47,24 @@ Bulwark is a moving vault: ochre shields, dark bronze auxiliary hardware, mint e
 ## Interceptor courses
 
 Keep three distinct settings around the boss silhouettes. Crucible Dispatch shares Colossus Works’ quarry, sky, lighting and Worldkit steel finishes. Frame the chase with copper terminal risers, the capped pressure vessel at the crest, a plume over the recovery plant and the cooling fan on the return. Keep the plume outside the chase corridor. Project pickup plates onto the rendered haul road through both banks. Helion Breach races through the complete Helion Flare observatory. Keep Wraith’s open diamond readable against the amber limb and its twin exhausts distinct from the deck lamps. Nightweir Lockdown is a separate occupied basin circuit: rain-dark streets, rooted civic crossings, generating/intake halls, retained quays and visible pressure-fed discharge into a receiving basin. Share the sprint’s wet municipal deck, pressure risers, sheltered basin water and storm lighting. Keep the grid powered through both laps. Raise the sun over the basin to leave the hull and pickup plates readable on the wet return straight. Seat the shielded lamps on their actual posts. Keep their amber streaks legible on damp aggregate, including through the roll. Dim the upper wards in the mist and carry the red hoists and sluice rails down into the masonry. High and Low retain the same structure, water and navigation cues; contact seals, curved ceramic returns, dark glazing and controlled metal response supply finish rather than bloom or random trim.
+
+## Costa Aurea
+
+Use the [Riviera study](../assets/levels/environment-driving-concepts/2026-12-15/costa-aurea-v1.png) for the contrast between turquoise shallows, blue water and warm hillside villages. Keep the liner and yacht in the open view from the bridges. Worldkit supplies the mirror surface and ocean normals. The Costa shoreline sets the colour of the shelf, the limestone cuts, the wharves and the position of the cliff towns.
+
+Yellow chevrons and amber trunnion lights mark the moving launch leaf. White arrows on blue trace the fixed left gallery through both crossings. Keep the receiving deck visible from the lip and the warning sequence tied to the hinge. The wall ride and inverted return climb past the trees into the hill towns. The clock and castellated towers mark the descent from Via Limone. Keep the villages upright while the race markers turn with the road.
+
+## Jackpot Boulevard
+
+Follow the [midnight casino study](../assets/levels/environment-driving-concepts/2026-12-15/jackpot-boulevard-v1.png). Let the grid arches frame the star hotel. Open up the left side early enough to see the spindle, counter-rotating ivory ball and red and black pockets. Separate the cyan strike bands from the ivory rubber and cherry enamel. Keep the racing line dark between narrow gold inlays and carry broken reflections along the banks.
+
+Crown Leap looks down through white fountain fans into the warm hotel district. Jackpot Drop opens over pink and blue jets, a stepped skyline and purple desert ridges. Keep both receiving decks framed by cyan beacons. Gold ribs turn with the roll and the Vault while the searchlights and distant mountains stay upright.
+
+## Tornado Alley
+
+Follow the [prairie study](../assets/levels/environment-driving-concepts/2026-12-15/tornado-alley-v1.png). The grain line runs beside a rain-dark county highway. A low amber sun cuts under the green shelf cloud, picking out galvanized silos, faded freight cars, wheat and double yellow paint. Carry the same physical guardrail through the turbine roll and inverted gantry. Orient each bank with the stationary horizon, wind towers and the winding steel viaduct.
+
+The silo spiral opens onto the tornado beside Highline, with the funnel on the right of the second jump and the landing straight ahead. Its debris and rain stay clear of the jump targets. Orange and cream windsocks signal which way the next gust pushes the ship. Amber lips and pale receiving lights bracket each open transfer.
 
 ## Oriel
 

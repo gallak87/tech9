@@ -3268,26 +3268,7 @@ export async function createFrontend(
             ? '[data-cup]'
             : '[data-difficulty]';
       const items = [...shell.querySelectorAll(selector)];
-      const columns = card.dataset.cup
-        ? items.filter(
-            (item) =>
-              Math.abs(
-                item.getBoundingClientRect().top -
-                  items[0].getBoundingClientRect().top,
-              ) < 1,
-          ).length
-        : card.dataset.level || card.dataset.ship
-          ? getComputedStyle(card.parentElement).gridTemplateColumns.split(' ')
-              .length
-          : 1;
-      const step =
-        e.code === 'ArrowDown'
-          ? columns
-          : e.code === 'ArrowUp'
-            ? -columns
-            : e.code === 'ArrowLeft'
-              ? -1
-              : 1;
+      const step = e.code === 'ArrowUp' || e.code === 'ArrowLeft' ? -1 : 1;
       const index =
         e.code === 'Home'
           ? 0
@@ -3300,7 +3281,6 @@ export async function createFrontend(
       e.preventDefault();
       let next = items[index];
       if (card.dataset.cup) {
-        const current = items.indexOf(card);
         const bounds = card.getBoundingClientRect();
         if (vertical) {
           const direction = e.code === 'ArrowDown' ? 1 : -1;
@@ -3323,14 +3303,6 @@ export async function createFrontend(
         }
         if (e.code === 'ArrowDown' && next === card) {
           focusMenu('[data-action="cup-start"]');
-          return;
-        }
-        if (
-          e.code === 'ArrowLeft' &&
-          current % columns === 0 &&
-          wideMenu.matches
-        ) {
-          focusMenu('.menu-selection[data-action="circuits"]');
           return;
         }
       }
@@ -3364,7 +3336,13 @@ export async function createFrontend(
         else focusMenu('.ship-preview canvas');
         return;
       }
-      if (card.dataset.level && e.code === 'ArrowLeft' && wideMenu.matches) {
+      // A full-width championship or a difficulty break starts a new row
+      // independently of the item's index in the picker.
+      if (
+        (card.dataset.level || card.dataset.cup) &&
+        e.code === 'ArrowLeft' &&
+        wideMenu.matches
+      ) {
         const bounds = card.getBoundingClientRect();
         const firstInRow = !items.some((item) => {
           const other = item.getBoundingClientRect();

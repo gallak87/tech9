@@ -118,7 +118,8 @@ test('course pace preserves distinct fleet equilibria, reserve costs and launch 
 
 test('earned downhill speed carries smoothly, coasts passively and obeys both brakes', () => {
   for (const ship of SHIPS) {
-    const start = { ...createVehicleState(ship.id), speed: 220 };
+    const pace = getVehiclePace(ship.id, SHATTERLINE_PACE);
+    const start = { ...createVehicleState(ship.id), speed: pace.boostSpeed };
     const powered = { ...start },
       coast = { ...start },
       brake = { ...start },
@@ -134,8 +135,8 @@ test('earned downhill speed carries smoothly, coasts passively and obeys both br
       `${ship.id} distinguishes engine, passive carry, airbrake and wheel brake`,
     );
     assert.ok(
-      powered.speed < start.speed &&
-        powered.speed > getVehiclePace(ship.id, SHATTERLINE_PACE).cruiseSpeed,
+      powered.speed < start.speed && powered.speed > pace.cruiseSpeed,
+      `${ship.id} retains some boost speed on the descent after release`,
     );
     assert.equal(brake.boosting, false, 'brake overrides requested boost');
     advance(brake, { brake: 1 }, 10, plane(-0.75));
@@ -150,41 +151,46 @@ test('earned downhill speed carries smoothly, coasts passively and obeys both br
     const next = { ...start };
     advance(next, { throttle: 1 }, dt, plane(-0.75));
     assert.ok(
-      start.speed - next.speed < 0.5,
+      next.speed < start.speed && start.speed - next.speed < 0.5,
       'boost release does not clamp retained speed',
     );
   }
 });
 
 test('pace has stable long-grade speed and deterministic control replay', () => {
+  const grade = -0.8;
+  const road = plane(grade);
   for (const ship of SHIPS) {
+    const { cruiseSpeed, overspeedDeceleration } = getVehiclePace(
+      ship.id,
+      SHATTERLINE_PACE,
+    );
+    // At full throttle above cruise, gravity along the road balances
+    // the excess-speed resistance. Each chassis has its own terminal speed.
+    const resistance = (ship.handling.thrust - 4.4) * overspeedDeceleration;
+    const terminal = cruiseSpeed * Math.sqrt(1 - (9.81 * grade) / resistance);
     const state = { ...createVehicleState(ship.id), speed: 220 };
-    advance(state, { throttle: 1 }, 120, plane(-0.8));
+    advance(state, { throttle: 1 }, 120, road);
     const before = state.speed;
-    advance(state, { throttle: 1 }, 30, plane(-0.8));
+    advance(state, { throttle: 1 }, 30, road);
     assert.ok(
       Math.abs(state.speed - before) < 0.001,
       'powered descent converges rather than accelerating without limit',
     );
     assert.ok(
-      state.speed < 240 &&
-        state.speed > getVehiclePace(ship.id, SHATTERLINE_PACE).cruiseSpeed,
+      state.speed > cruiseSpeed && Math.abs(state.speed - terminal) < 0.001,
+      `${ship.id} settles at ${terminal} m/s on the long grade, got ${state.speed}`,
     );
     const saved = structuredClone(state);
     const events = advance(
       state,
       { throttle: 1, boost: true, steer: 0.01 },
       2,
-      plane(-0.8),
+      road,
     );
     const repeat = structuredClone(saved);
     assert.deepEqual(
-      advance(
-        repeat,
-        { throttle: 1, boost: true, steer: 0.01 },
-        2,
-        plane(-0.8),
-      ),
+      advance(repeat, { throttle: 1, boost: true, steer: 0.01 }, 2, road),
       events,
     );
     assert.deepEqual(repeat, state);

@@ -38,6 +38,18 @@
       "sha256": "4b066a5b3ee86355bc83f0abcf080927878f333cafe9ce3727d0e9d167a7dd1e"
     },
     {
+      "source": "assets/ui/cups/high-stakes-trophy.png",
+      "file": "public/assets/menu/cups/high-stakes-trophy.webp",
+      "bytes": 54148,
+      "sha256": "8f5d2e98103bc27b0be9d0c20a1ed96b97c53673c3b08f09e95e60d55de34eaa"
+    },
+    {
+      "source": "assets/ui/cups/high-stakes-background.png",
+      "file": "public/assets/menu/cups/high-stakes-background.webp",
+      "bytes": 55508,
+      "sha256": "11cc1ba1c8d134921841ffdb334d45bd4dd471ec88d8ed9e59752a24e47ba1f9"
+    },
+    {
       "source": "assets/ui/cups/apex-trophy.png",
       "file": "public/assets/menu/cups/apex-trophy.webp",
       "bytes": 79718,

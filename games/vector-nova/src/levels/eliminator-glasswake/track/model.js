@@ -4,6 +4,7 @@ export function createGlasswakeEliminatorTrack() {
   return createEliminatorTrack({
     id: 'eliminator-glasswake',
     name: 'Glasswake Fracture',
+    pace: Object.freeze({ cruiseScale: 1.15, boostScale: 1.1 }),
     targetLength: 4900,
     width: 50,
     bankLimit: 0.44,

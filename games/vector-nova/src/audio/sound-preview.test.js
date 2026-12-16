@@ -144,6 +144,15 @@ test('missing generated cues report a load failure instead of auditioning old sy
   h.preview.dispose();
 });
 
+test('an unconfirmed circuit cue never reports playback', async () => {
+  const h = harness();
+  assert.equal(await h.preview.play('jackpot-ball'), false);
+  assert.equal(h.statuses.at(-1), 'Audio unavailable');
+  assert.equal(h.drivers[0].disposals, 1);
+  assert.equal(h.timers.size, 0);
+  h.preview.dispose();
+});
+
 test('a decoded cue keeps its full tail even when longer than the catalog estimate', async () => {
   const h = harness();
   const resume = h.deferUnlock();

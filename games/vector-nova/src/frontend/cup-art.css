@@ -27,12 +27,13 @@
 .cup-cabinet li {
   display: grid;
   justify-items: center;
+  text-align: center;
   gap: 3px;
   color: #858585;
   font-size: 10px;
 }
 .cup-cabinet img {
-  width: 52px;
+  width: min(100%, 52px);
   height: 52px;
   object-fit: contain;
   opacity: 0.22;
@@ -141,14 +142,17 @@
   color: var(--cup-accent);
   font-size: 10px;
 }
-.menu-layout .cup-picker .cup-card.is-bonus,
-.cup-picker .cup-card.is-bonus {
-  --cup-card-edge: #896b50;
+.menu-layout .cup-picker .cup-card:is(.is-bonus, [data-cup='apex']),
+.cup-picker .cup-card:is(.is-bonus, [data-cup='apex']) {
   grid-column: 1 / -1;
   width: 100%;
   max-width: 100%;
   aspect-ratio: 6 / 1;
-  min-height: 94px;
+  min-height: 84px;
+}
+.menu-layout .cup-picker .cup-card.is-bonus,
+.cup-picker .cup-card.is-bonus {
+  --cup-card-edge: #896b50;
   padding-inline-end: 84px;
   border-color: #c79c6e55;
 }
@@ -497,6 +501,35 @@
   }
   .cup-victory-earned {
     margin: 20px 0;
+  }
+}
+
+/* Five initial championships fill three rows. Keep room for Encore's
+   separate banner and the selected course strip on desktop. */
+.menu-wide .cup-picker:has([data-cup='high-stakes']) .cup-card {
+  width: 100%;
+  max-height: clamp(86px, 11.5vh, 130px);
+}
+.menu-wide .cup-picker:has(.is-bonus) .cup-card {
+  max-height: clamp(84px, 10vh, 120px);
+}
+@media (max-height: 870px) {
+  .menu-wide .menu-cup-picker:has([data-cup='high-stakes']) {
+    padding-top: 8px;
+  }
+  .menu-wide .cup-menu-panel:has(.is-bonus) .cup-art-hero {
+    min-height: 150px;
+  }
+}
+@container cup-menu (min-width: 555px) {
+  .cup-menu-panel:has([data-cup='high-stakes']) .cup-route {
+    grid-template-columns: repeat(min(3, var(--cup-events)), minmax(0, 1fr));
+    column-gap: 12px;
+  }
+  .cup-menu-panel:has([data-cup='high-stakes']) .cup-route li {
+    grid-template-columns: 14px 46px minmax(0, 1fr);
+    column-gap: 6px;
+    padding-inline: 0;
   }
 }
 

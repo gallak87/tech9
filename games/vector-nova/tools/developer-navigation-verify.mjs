@@ -57,7 +57,7 @@ const button = {
   right: 15,
 };
 
-async function check(name, checkPage) {
+async function check(name, checkPage, { volume = 0 } = {}) {
   if (process.env.VN_CHECK && !new RegExp(process.env.VN_CHECK).test(name))
     return;
   const context = await browser.newContext({
@@ -66,12 +66,12 @@ async function check(name, checkPage) {
   });
   try {
     await context.routeWebSocket('**/*', () => {});
-    await context.addInitScript(() => {
+    await context.addInitScript((volume) => {
       localStorage.setItem(
         'vector-nova.settings',
         JSON.stringify({
           quality: 'low',
-          volume: 0,
+          volume,
           reducedMotion: true,
         }),
       );
@@ -90,7 +90,7 @@ async function check(name, checkPage) {
         configurable: true,
         value: () => [window.__devToolPad],
       });
-    });
+    }, volume);
     const page = await context.newPage();
     const errors = collectPageErrors(page);
     await checkPage(page);
@@ -250,6 +250,66 @@ try {
       await pressPad(page, button.back);
       await screen(page, 'home');
     },
+  );
+
+  await check(
+    'searchable sound auditions retain selection in Ship Inspector',
+    async (page) => {
+      await opening(page, 'dev=2');
+      const panel = page.locator('[data-sound-panel]');
+      const picker = panel.locator('#sound-picker');
+      const search = panel.getByRole('searchbox');
+      const group = panel.getByRole('combobox', { name: 'Sound group' });
+      const status = panel.getByRole('status');
+      await picker.waitFor();
+      const total = await picker.locator('option').count();
+
+      await panel.getByRole('button', { name: 'Browse' }).focus();
+      await pressPad(page, button.accept);
+      await focused(page, '#sound-filters input');
+      await pressPad(page, button.down);
+      await focused(page, '#sound-filters select');
+      await pressPad(page, button.right);
+      assert.notEqual(await group.inputValue(), '');
+      assert.ok((await picker.locator('option').count()) < total);
+
+      await group.selectOption('Propulsion');
+      await search.fill('sHiP engine-');
+      assert.equal(await picker.inputValue(), 'engine-cruise');
+      await page.keyboard.press('ArrowDown');
+      assert.equal(await picker.inputValue(), 'engine-idle');
+      await page.keyboard.press('Enter');
+      await status.filter({ hasText: 'Playing' }).waitFor();
+      await picker.focus();
+      await pressPad(page, button.accept);
+      await status.filter({ hasText: 'Playing' }).waitFor();
+      await pressPad(page, button.down);
+      await focused(page, '[data-play-sound]');
+      await pressPad(page, button.down);
+      await focused(page, '[data-stop-sound]');
+      await pressPad(page, button.accept);
+      assert.equal(await status.innerText(), 'Ready');
+      await page.keyboard.press('Escape');
+      await focused(page, '[data-browse-sounds]');
+
+      await page.locator('[data-action="inspect"]').click();
+      await page.waitForFunction(() => window.__VN_INSPECTOR?.ready);
+      assert.equal(await picker.inputValue(), 'engine-idle');
+      assert.equal(await group.inputValue(), 'Propulsion');
+      await picker.press('/');
+      await focused(page, '#sound-filters input');
+      await search.fill('no such cue');
+      assert.ok(await picker.isDisabled());
+      assert.ok(await panel.locator('[data-play-sound]').isDisabled());
+      await panel.getByRole('button', { name: 'Reset sound filters' }).focus();
+      await pressPad(page, button.accept);
+      await focused(page, '#sound-filters input');
+      assert.equal(await search.inputValue(), '');
+      assert.equal(await group.inputValue(), '');
+      assert.equal(await picker.locator('option').count(), total);
+      assert.equal(await picker.inputValue(), 'engine-idle');
+    },
+    { volume: 0.35 },
   );
 
   await check(

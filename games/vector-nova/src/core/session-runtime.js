@@ -13,6 +13,10 @@ export function createMagneticRuntime({
   collisionWorld = null,
   equipment = false,
 }) {
+  const { pace } = track;
+  const rulesId = pace
+    ? `${BASELINE_RULES}:pace-${JSON.stringify(pace)}`
+    : BASELINE_RULES;
   if (dynamics && equipment) {
     const runtime = createFlightModel().createRuntime(
       {
@@ -24,13 +28,14 @@ export function createMagneticRuntime({
       {
         id: 'magnetic',
         version: 2,
-        rulesId: BASELINE_RULES,
+        rulesId,
+        groundOptions: () => ({ pace }),
         forgivingContacts: true,
       },
     );
     // The ground controller is unchanged. Equipment builds carry their own
     // identity; stock Time Trials retain their existing namespace.
-    runtime.rulesId = `${BASELINE_RULES}:${MAGNETIC_BODY_RULES}:${dynamics.rulesId}:equipment-jump-v2-${JSON.stringify(EQUIPMENT_JUMP_RULES)}`;
+    runtime.rulesId = `${rulesId}:${MAGNETIC_BODY_RULES}:${dynamics.rulesId}:equipment-jump-v2-${JSON.stringify(EQUIPMENT_JUMP_RULES)}`;
     return runtime;
   }
   if (dynamics) {
@@ -39,10 +44,11 @@ export function createMagneticRuntime({
     return {
       id: 'magnetic',
       version: 2,
-      rulesId: `${BASELINE_RULES}:${MAGNETIC_BODY_RULES}:${dynamics.rulesId}`,
+      rulesId: `${rulesId}:${MAGNETIC_BODY_RULES}:${dynamics.rulesId}`,
       scenarios: {},
       beginAdvance(state, input, dt, modifiers) {
         body.stage(state, input, dt, {
+          pace,
           steeringAssist: settings.steeringAssist,
           ...modifiers,
         });
@@ -79,10 +85,10 @@ export function createMagneticRuntime({
   return {
     id: 'magnetic',
     version: 1,
-    rulesId: BASELINE_RULES,
+    rulesId,
     scenarios: {},
     advance: (state, input, dt, modifiers) =>
-      stepVehicle(state, input, track, dt, modifiers),
+      stepVehicle(state, input, track, dt, { pace, ...modifiers }),
     reset() {},
     snapshot: () => null,
     status: () => ({ mode: 'magnetic' }),

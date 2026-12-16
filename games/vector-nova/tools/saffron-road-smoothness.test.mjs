@@ -81,7 +81,8 @@ test('Saffron later banks keep whole-hull facet ripple below one centimetre', as
   const peak = { body: 0, visual: 0 };
   // Ordinary amber/return banks, away from gaps and rails. These spans exposed
   // 14 cm periodic support changes beneath the former full-width triangles.
-  for (const start of [4233, 4603, 4793, 5043])
+  // Overlap the amber probes to cover both ends of its short roll-in.
+  for (const start of [4190, 4210, 4233, 4254, 4603, 4793, 5043])
     for (const shipId of ['kestrel', 'shrike'])
       for (const boost of [false, true])
         for (const lateral of [-12, 4, 12]) {

@@ -86,8 +86,8 @@ export function createInstruments(screen, spec, lifetime) {
     ctx.stroke();
   }
 
-  function dial(speed) {
-    const angle = start + sweep * speedProgress(speed);
+  function dial(speed, boostSpeed) {
+    const angle = start + sweep * speedProgress(speed, boostSpeed);
     ctx.beginPath();
     ctx.arc(384, 160, 151, 0, 2 * Math.PI);
     ctx.fillStyle = face;
@@ -181,7 +181,7 @@ export function createInstruments(screen, spec, lifetime) {
   }
 
   let previous = '';
-  return ({ state, motion }) => {
+  return ({ state, motion, boostSpeed = spec.handling.boostSpeed }) => {
     const speed = Math.round(state.speed * 3.6);
     const reserve = Math.round(state.energy);
     const color =
@@ -191,12 +191,12 @@ export function createInstruments(screen, spec, lifetime) {
           ? '#ffb94c'
           : cyan;
     const status = driveStatus(motion, state.boosting);
-    const key = speed + ' ' + reserve + ' ' + color + ' ' + status;
+    const key = `${speed} ${boostSpeed} ${reserve} ${color} ${status}`;
     if (key === previous) return;
     previous = key;
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, 768, 320);
-    dial(speed);
+    dial(speed, boostSpeed);
     modePanel(status);
     rails(reserve, color);
     map.needsUpdate = true;

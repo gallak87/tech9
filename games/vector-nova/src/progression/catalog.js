@@ -1,4 +1,4 @@
-import { IS_DEMO, DEMO_REQUIREMENTS } from './edition.js';
+import { IS_DEMO, DEMO_REQUIREMENTS, QUAD_CORE_CUPS } from './edition.js';
 
 // Earned ranks are explicit session data. Rival sessions may scale their bonuses.
 export const ENHANCEMENTS = Object.freeze([
@@ -165,7 +165,7 @@ export const ALL_REWARDS = Object.freeze([
     rarity: 4,
     description:
       'Equip four items instead of two on one ship. Refit to another ship anytime.',
-    requirement: { cups: 4 },
+    requirement: { cups: QUAD_CORE_CUPS.length },
   },
 ]);
 export const REWARDS = IS_DEMO
@@ -192,7 +192,7 @@ export function requirementText(requirement) {
     return `Set clean Time Trial records on ${requirement.trials} different map${requirement.trials === 1 ? '' : 's'}${requirement.after ? ` · Requires Boost duration ${ranks[Number(requirement.after.split('-')[1]) - 1]}` : ''}`;
   if (requirement.cup)
     return `Win ${requirement.cup[0].toUpperCase() + requirement.cup.slice(1)} Cup`;
-  return `Win all four cups`;
+  return 'Win Founders, Frontier, Horizon and Apex';
 }
 export function enhancementRanks(profile) {
   const claims = new Set(

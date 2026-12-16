@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Vector3 } from 'three';
 import { createWorldspireTrack } from '../src/levels/worldspire/track/model.js';
-import { createWorldspireRoad } from '../src/levels/worldspire/track/road.js';
+import {
+  createWorldspireRoad,
+  roadIntervals,
+} from '../src/levels/worldspire/track/road.js';
 import { createWorldspireRuntime } from '../src/levels/worldspire/runtime.js';
 import {
   createCollisionWorld,
@@ -62,22 +66,66 @@ async function nativeRide(t, track) {
   return { native, runtime, readBody: () => actor.read() };
 }
 
-test('Worldspire full corkscrews keep native and visible hull ripple below 1.5 centimetres', async (t) => {
+// The face diagonal crosses the middle of each swept panel. On a twisted
+// quad its midpoint sits above or below the four-corner average. Check the
+// full width, including shoulders that a neutral hull cannot safely follow.
+test('Worldspire deck diagonals stay within 15 mm of the panel centre', (t) => {
+  const track = createWorldspireTrack();
+  const delta = new Vector3(),
+    vertex = new Vector3();
+  let checked = 0;
+  const road = createWorldspireRoad({
+    track,
+    collectSolid({ name, geometry, kind }) {
+      if (kind !== 'deck') return;
+      const { position, roadCoord } = geometry.attributes;
+      const {
+        rows,
+        columns: [width],
+      } = geometry.userData.sweep;
+      for (let row = 0; row < rows - 1; row++) {
+        const first = row * width;
+        const s = (roadCoord.getX(first) + roadCoord.getX(first + width)) / 2;
+        const { up } = track.sample(s);
+        for (let i = first; i < first + width - 1; i++) {
+          delta
+            .fromBufferAttribute(position, i)
+            .sub(vertex.fromBufferAttribute(position, i + 1))
+            .sub(vertex.fromBufferAttribute(position, i + width))
+            .add(vertex.fromBufferAttribute(position, i + width + 1));
+          const ridge = Math.abs(delta.dot(up)) / 4;
+          assert.ok(
+            ridge < 0.015,
+            `${name} at ${s}m, lane ${roadCoord.getY(i)}m: ${ridge * 1000}mm ridge`,
+          );
+          checked++;
+        }
+      }
+    },
+  });
+  road.dispose();
+  assert.ok(checked > 0);
+  t.diagnostic(`Checked ${checked} road panels`);
+});
+
+test('Worldspire banks, receivers and corkscrews keep native and visible hull ripple below 1.5 centimetres', async (t) => {
   const track = createWorldspireTrack();
   const { native, runtime, readBody } = await nativeRide(t, track);
   const peaks = [];
-  for (const roll of track.inversions) {
-    const peak = { roll: roll.id, body: 0, visual: 0, windows: 0 };
+  for (const [deck, run] of roadIntervals(track).entries()) {
+    const peak = { deck, body: 0, visual: 0, windows: 0 };
+    // Leave a hull's clearance at each lip. Flight has its own coverage.
+    const first = Math.max(0, run.start) + 4;
+    const end = run.end - 6;
     for (const shipId of ['kestrel', 'shrike'])
       for (const boost of [false, true])
-        for (const lateral of [-12, 4, 12]) {
+        for (const lateral of [-12, 0, 4, 12]) {
           const pace = getVehiclePace(shipId, track.pace);
           const speed = boost ? pace.boostSpeed : pace.cruiseSpeed;
-          let covered = roll.start;
-          // Overlapping windows sample the entire roll without steering a
-          // neutral craft around a complete turn or running a real-time lap.
-          for (let start = roll.start - 24; start < roll.end; start += 24) {
-            const label = `${roll.id}, ${shipId}, lane ${lateral}, ${boost ? 'boost' : 'cruise'}, window ${start.toFixed(2)}m`;
+          let covered = first;
+          // Overlap short windows so a neutral craft stays on its lane.
+          for (let start = first; start < end - 6; start += 24) {
+            const label = `Deck ${deck}, ${shipId}, lane ${lateral}, ${boost ? 'boost' : 'cruise'}, window ${start.toFixed(2)}m`;
             const state = {
               ...createVehicleState(shipId),
               distance: start,
@@ -87,7 +135,7 @@ test('Worldspire full corkscrews keep native and visible hull ripple below 1.5 c
             native.reset();
             runtime.reset({ reason: 'initialize', state, seed: 7 });
             const heights = [];
-            for (let tick = 0; tick < 30; tick++) {
+            for (let tick = 0; tick < 32 && state.distance < end; tick++) {
               const events = runtime.advance(
                 state,
                 { throttle: 1, steer: 0, boost },
@@ -130,7 +178,7 @@ test('Worldspire full corkscrews keep native and visible hull ripple below 1.5 c
               });
             }
             assert.ok(
-              state.distance >= start + 24,
+              state.distance >= Math.min(start + 24, end),
               `${label}: overlapping forward coverage`,
             );
             covered = Math.max(covered, state.distance);
@@ -155,7 +203,7 @@ test('Worldspire full corkscrews keep native and visible hull ripple below 1.5 c
                 }
               }
           }
-          assert.ok(covered >= roll.end, `${roll.id}: full roll coverage`);
+          assert.ok(covered >= end - 6, `Deck ${deck}: incomplete coverage`);
         }
     peaks.push(peak);
     t.diagnostic(JSON.stringify(peak));

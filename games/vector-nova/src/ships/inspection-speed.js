@@ -38,6 +38,8 @@ export function createInspectionSpeedPreview(stage) {
             1 - Math.exp(-dt * (moving ? 4.5 : 13)),
           )
         : 0;
+      // Exponential easing never quite reaches rest after an audition.
+      if (!moving && speed < 0.01) speed = 0;
       const { pressure } = respond({
         time,
         boosting: visible && boost,
@@ -65,13 +67,7 @@ export function createInspectionSpeedPreview(stage) {
       imprint.active = imprint.fadeScale > 0;
       trail.update(imprint);
       lens.strength =
-        visible && high
-          ? racingBlurStrength({
-              speed,
-              cruiseSpeed: INSPECTION_DRIVING_SPEED,
-              boost: surge,
-            })
-          : 0;
+        visible && high ? racingBlurStrength({ speed, boost: surge }) : 0;
       lens.pressure = surge;
       lens.time = time;
     },

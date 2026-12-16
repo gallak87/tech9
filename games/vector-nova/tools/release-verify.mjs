@@ -12,7 +12,11 @@ import { createProfileStore } from '../src/progression/profile.js';
 import { getShip, saveShipSelection } from '../src/ships/catalog.js';
 import { createCupStore, cupRewardRaceId } from '../src/race/cup.js';
 import { RACE_ORDER } from '../src/race/roster.js';
-import { COURSE_IDS, MODE_UNLOCKS } from '../src/levels/access.js';
+import {
+  COURSE_IDS,
+  MODE_UNLOCKS,
+  filterAvailableLevels,
+} from '../src/levels/access.js';
 import { careerUnlockProgress } from '../src/progression/completion.js';
 import { createEliminatorEvent } from '../src/events/eliminator.js';
 import { createInterceptorEvent } from '../src/events/interceptor.js';
@@ -104,6 +108,14 @@ const url = (query = '') => {
   return target.href;
 };
 const state = (page) => page.evaluate(() => window.__VN_FRONTEND.getState());
+async function checkTrackCards(page, complete) {
+  const routes = await page.evaluate(() => window.__VN_FRONTEND.routes);
+  const expected = filterAvailableLevels(routes, { complete });
+  const cards = await page
+    .locator('[data-level]')
+    .evaluateAll((nodes) => nodes.map((node) => node.dataset.level));
+  assert.deepEqual(cards.sort(), expected.map(({ id }) => id).sort());
+}
 const ready = (page) =>
   page.waitForFunction(
     () => window.__VN_FRONTEND?.getState().screen === 'home',
@@ -649,14 +661,14 @@ try {
       { game: true },
     );
     await check(
-      'fresh career hides three bonus tracks and fifth cup, including copied art URLs',
+      'fresh career hides three bonus tracks and sixth cup, including copied art URLs',
       fresh,
       async (page) => {
         await page.goto(url());
         await ready(page);
-        assert.equal(await page.locator('[data-level]').count(), 14);
+        await checkTrackCards(page, false);
         await page.getByRole('button', { name: /^Championships/ }).click();
-        assert.equal(await page.locator('[data-cup]').count(), 4);
+        assert.equal(await page.locator('[data-cup]').count(), 5);
         assert.equal(await page.locator('.cup-bonus-badge').count(), 0);
         await page.goto(url('level=oriel&artPass=1'));
         await page.waitForFunction(
@@ -674,7 +686,7 @@ try {
         await ready(page);
         for (const id of ['ravel', 'nomad', 'oriel'])
           assert.equal(await page.locator(`[data-level="${id}"]`).count(), 1);
-        assert.equal(await page.locator('[data-level]').count(), 17);
+        await checkTrackCards(page, true);
         assert.equal((await state(page)).developer, true);
         await page.goto(url());
         await ready(page);
@@ -912,7 +924,7 @@ try {
       },
     );
     await check(
-      'all four cups won still advertises the two Time Trial unlocks',
+      'four Quad Core cups won still advertises the two Time Trial unlocks',
       trialsRemaining,
       async (page) => {
         await page.goto(url());
@@ -939,15 +951,15 @@ try {
       },
     );
     await check(
-      'complete career exposes the spanning fifth cup and dimmed, uniquely badged trophy',
+      'complete career exposes the spanning sixth cup and dimmed, uniquely badged trophy',
       complete,
       async (page) => {
         await page.goto(url());
         await ready(page);
-        assert.equal(await page.locator('[data-level]').count(), 17);
+        await checkTrackCards(page, true);
         await page.getByRole('button', { name: /^Championships/ }).click();
         const encore = page.locator('[data-cup="encore"]');
-        assert.equal(await page.locator('[data-cup]').count(), 5);
+        assert.equal(await page.locator('[data-cup]').count(), 6);
         assert.equal(await page.locator('.cup-bonus-badge').count(), 1);
         assert.equal(
           await encore.evaluate((el) => getComputedStyle(el).gridColumn),
@@ -984,12 +996,23 @@ try {
           'encore',
           'keyboard reaches the spanning card',
         );
+        await page.keyboard.press('ArrowLeft');
+        assert.equal(
+          await page.evaluate(() => document.activeElement.dataset.action),
+          'circuits',
+          'the left edge of Encore returns to the cup selection control',
+        );
+        await padButton(page, 15);
+        assert.equal(
+          await page.evaluate(() => document.activeElement.dataset.cup),
+          'encore',
+          'controller restores the selected spanning card',
+        );
         await padButton(page, 12);
-        assert.ok(
-          ['horizon', 'apex'].includes(
-            await page.evaluate(() => document.activeElement.dataset.cup),
-          ),
-          'controller returns to preceding row',
+        assert.equal(
+          await page.evaluate(() => document.activeElement.dataset.cup),
+          'apex',
+          'controller returns to the preceding row',
         );
         await encore.click();
         for (const selector of [

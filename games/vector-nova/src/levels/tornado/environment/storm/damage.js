@@ -111,13 +111,13 @@ function homestead(assemble, heightAt) {
     const fall = smoothstep(moment, 95, 443);
     roof.visible = fall < 1;
     roof.position.set(
-      lerp(origin.x + 44 * tear, center.x + 58, fall),
+      lerp(origin.x + 86 * tear, center.x + 58, fall),
       origin.y + 23 + 74 * tear + 95 * fall,
-      lerp(origin.z - 74 * tear, center.z + 15, fall),
+      lerp(origin.z - 38 * tear, center.z + 15, fall),
     );
     roof.rotation.set(
       -1.72 * tear - fall * 4.4,
-      0.2 + 0.7 * tear + fall * 2.1,
+      0.2 + 0.29 * tear + fall * 1.74,
       -0.21 * tear + fall * 2.2,
     );
   };

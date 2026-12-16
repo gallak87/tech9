@@ -39,7 +39,7 @@ export function createStorm({ track, settings = {}, heightAt, shape = false }) {
       z = 420 + 230 * progress;
     mesh.position.set(x, heightAt(x, z), z);
     uniforms.seconds.value = reducedMotion ? 0 : time;
-    uniforms.budget.value = low ? 20 : 32;
+    uniforms.budget.value = low ? 20 : 26;
     weather(d, reducedMotion, low);
     damage(mesh.position, run, uniforms.seconds.value, low, reducedMotion);
   }

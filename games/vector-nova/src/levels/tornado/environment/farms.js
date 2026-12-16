@@ -1,3 +1,4 @@
+import { bridgeFinish, pierProfile } from './pier.js';
 import * as T from 'three';
 import {
   loadPrairieKit,
@@ -289,12 +290,26 @@ function layout({ track, heightAt, reserve }) {
     const pier = (h, w, r, d, shade) => {
       const center = new V(p.x, h, p.z),
         size = new V(w, r, d);
-      piers.push({ center, size, quaternion: yaw, shade });
+      piers.push({ center, size, quaternion: yaw, shade, pier: true });
       if (p.x > 0 && p.x < 3300) solid(center, size, yaw);
     };
-    pier((top + bottom) / 2, 2.68, top - bottom, 4.81, 0xb7aa95);
+    pier((top + bottom) / 2, 2.68, top - bottom, 4.81, 0x928675);
     pier(top - 0.91, 4.32, 2.06, 7.12, 0x807566);
     if (top - bottom > 7) pier(bottom + 1.71, 4.88, 3.64, 6.73, 0x8f8374);
+    for (let y = top - 3; y > bottom + 4; y -= 14) {
+      piers.push({
+        center: new V(p.x, y, p.z),
+        size: new V(2.91, 0.44, 5.02),
+        quaternion: yaw,
+        shade: 0x663e2a,
+      });
+      piers.push({
+        center: new V(p.x, y + 0.17, p.z),
+        size: new V(3, 0.12, 5.09),
+        quaternion: yaw,
+        shade: 0xe7a651,
+      });
+    }
   }
   return { buildings, rotors, piers, solids, line };
 }
@@ -360,19 +375,33 @@ export async function createFarms({
   for (const { name } of buildings) capacity[name] = (capacity[name] ?? 0) + 1;
   const kit = await loadPrairieKit({ capacity });
   const train = rollingStock(kit, line);
-  const pierGeometry = new T.BoxGeometry(),
-    pierMaterial = new T.MeshStandardMaterial({ roughness: 0.87 });
-  const trestle = new T.InstancedMesh(pierGeometry, pierMaterial, piers.length);
+  const pierMaterial = bridgeFinish();
   const matrix = new T.Matrix4(),
     q = new T.Quaternion();
-  trestle.name = 'Freight trestle · caps, stems and footings';
-  trestle.receiveShadow = true;
-  trestle.castShadow = true;
-  for (const [i, p] of piers.entries()) {
-    trestle.setMatrixAt(i, matrix.compose(p.center, p.quaternion, p.size));
-    trestle.setColorAt(i, new T.Color(p.shade));
+  group.add(kit.group);
+  function batch(geometry, cast) {
+    const parts = piers.filter((p) => !!p.pier === cast);
+    const kind = new Float32Array(parts.length).fill(cast ? 1 : 0);
+    geometry.setAttribute(
+      'surfaceClass',
+      new T.InstancedBufferAttribute(kind, 1),
+    );
+    const mesh = new T.InstancedMesh(geometry, pierMaterial, parts.length);
+    mesh.name = cast
+      ? 'Freight trestle / pier and cap'
+      : 'Freight trestle / truss and splice plates';
+    mesh.receiveShadow = mesh.castShadow = true;
+    for (const [i, p] of parts.entries()) {
+      mesh.setMatrixAt(i, matrix.compose(p.center, p.quaternion, p.size));
+      mesh.setColorAt(i, new T.Color(p.shade));
+    }
+    group.add(mesh);
+    return mesh;
   }
-  group.add(kit.group, trestle);
+  const trestles = [
+    batch(pierProfile(true), true),
+    batch(new T.BoxGeometry(), false),
+  ];
 
   function update({
     time = 0,
@@ -397,8 +426,10 @@ export async function createFarms({
     if (disposed) return;
     disposed = true;
     kit.dispose();
-    trestle.dispose();
-    pierGeometry.dispose();
+    for (const mesh of trestles) {
+      mesh.dispose();
+      mesh.geometry.dispose();
+    }
     pierMaterial.dispose();
     group.clear();
   }

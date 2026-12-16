@@ -35,7 +35,8 @@ export async function createSupercellSky({
  float light=max(dot(d,key),0.);
  col=col*(1.+.95*smoothstep(.38,.95,light)) + vec3(1.,.61,.26)*(pow(light,140.)*.72+pow(light,4100.)*12.);
  col=mix(col,vec3(.038,.058,.065),smoothstep(.80,1.,d.y));
- col=mix(vec3(.417,.344,.256),col,smoothstep(-.13,.046,d.y));
+ vec3 haze=mix(vec3(.138,.15,.137),vec3(.65,.37,.176),pow(light,3.));
+ col=mix(haze,col,smoothstep(-.066,.105,d.y));
  gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -53,11 +54,11 @@ export async function createSupercellSky({
     sunColor: '#ffd592',
     sunIntensity: 4.4,
     ambientSky: '#ccdfef',
-    ambientGround: '#aa8268',
-    ambientIntensity: 1.29,
+    ambientGround: '#8e7e72',
+    ambientIntensity: 1.06,
     fillColor: '#a2bfd3',
     fillIntensity: 0.52,
-    environmentIntensity: 1.02,
+    environmentIntensity: 0.93,
     update({ camera }) {
       if (camera) group.position.copy(camera.position);
     },

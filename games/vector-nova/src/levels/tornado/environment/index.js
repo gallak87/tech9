@@ -1,3 +1,5 @@
+import { createFences } from './fences.js';
+import { createGrain } from './grain.js';
 import * as T from 'three';
 import { createLifetime } from '../../../core/lifecycle.js';
 import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
@@ -32,10 +34,13 @@ export async function createPrairie({ track, settings = {}, shape = false }) {
       reserve: (x, z, r) => plots.push({ x, z, r }),
     };
     if (!shape) {
-      add(await createFarms(context));
+      const farms = await createFarms(context);
+      add(farms);
       add(createWorks(context));
-      add(await createFields(context));
+      add(createFences(context));
       add(createWindbreaks(context));
+      add(await createFields({ ...context, solids: farms.solids }));
+      add(createGrain(context));
       fadeSunShadowEdges(group);
       add(createStorm(context));
       add(createWindsocks(context));

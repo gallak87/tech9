@@ -136,7 +136,7 @@ void main(){
     float h=max(0.,y);
     float radius=radiusAt(h);
     float skirt=1.-smoothstep(10.,135.,h);
-    float stride=(min(22.,radius*.083)+skirt*5.)*(1.+low*.84);
+    float stride=(min(22.,radius*.083)+skirt*5.)*(32./float(budget));
     vec3 p=start+d*(travel+stride*(.34+.32*jitter));
     travel+=stride;
     h=max(-20.,p.y);
@@ -145,7 +145,7 @@ void main(){
     float radial=length(axis);
     vec2 outwards=axis/max(.1,radial);
     float shelf=smoothstep(332.,642.,h);
-    float angle=4.85*log(1.+.0031*h)-seconds*.246+.15*sin(.018*h-seconds*.23);
+    float angle=6.2*log(1.+.0031*h)-seconds*.246+.15*sin(.018*h-seconds*.23);
     vec4 curl=textureLod(field,vec3(axis.x+seconds*5.,h-seconds*7.,axis.y)*.0028,lod);
     vec2 knots=(curl.gb-.5)*(15.+shelf*37.);
     axis+=knots;
@@ -181,18 +181,18 @@ void main(){
     float sparkle=max(.25,.93+coarse+fine*.65);
     float light=(wrap*wrap*(.18+sunward)+.28*rim)*sparkle*(.55+smoothstep(.17,.7,sunward)*.60);
     float soil=max(1.-smoothstep(59.,198.,h),dust);
-    vec3 ambient=mix(vec3(.026,.033,.035),vec3(.024,.042,.046),shelf);
-    ambient=mix(ambient,vec3(.081,.058,.035),soil);
+    vec3 ambient=mix(vec3(.017,.021,.023),vec3(.024,.042,.046),shelf);
+    ambient=mix(ambient,vec3(.065,.038,.017),soil);
     vec3 sunColor=mix(vec3(.56,.366,.183),vec3(.227,.222,.194),shelf);
-    sunColor=mix(sunColor,vec3(.63,.35,.15),soil);
+    sunColor=mix(sunColor,vec3(.53,.265,.098),soil);
     vec3 radiance=(ambient*(.86+.71*ridge)+sunColor*light)*(1.+dust*earth*1.67);
     radiance+=vec3(.018,.034,.057)*flicker*(.25+rim);
     sum+=remaining*alpha*radiance;
     remaining*=1.-alpha;
   }
   if(remaining>.997) discard;
-  float haze=.64*smoothstep(500.,3850.,distanceToEye);
-  vec3 rgb=mix(sum/(1.-remaining),vec3(.23,.245,.24),haze);
+  float haze=.54*smoothstep(610.,3990.,distanceToEye);
+  vec3 rgb=mix(sum/(1.-remaining),vec3(.19,.197,.196),haze);
   gl_FragColor=vec4(rgb,1.-remaining);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>

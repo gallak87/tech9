@@ -15,7 +15,7 @@ export function createTornadoRoad({ track, shape = false, view }) {
   const deck =
     pavement?.material ?? new T.MeshStandardMaterial({ color: '#55565a' });
   const concrete = new T.MeshStandardMaterial({
-    color: '#827c70',
+    color: '#514f49',
     roughness: 0.83,
   });
   const underside = new T.MeshStandardMaterial({
@@ -24,7 +24,7 @@ export function createTornadoRoad({ track, shape = false, view }) {
     roughness: 0.52,
   });
   const steel = new T.MeshStandardMaterial({
-    color: '#aaa9a0',
+    color: '#959894',
     roughness: 0.34,
     metalness: 0.64,
   });
@@ -37,11 +37,12 @@ export function createTornadoRoad({ track, shape = false, view }) {
     color: new T.Color('#ff9d39').multiplyScalar(3.3),
   });
   const signal = new T.MeshBasicMaterial({
-    color: new T.Color('#f0fffc').multiplyScalar(3.7),
+    color: new T.Color('#bcf6ff').multiplyScalar(2.2),
   });
   const rust = new T.MeshStandardMaterial({ color: '#c45e22' });
   const h = track.width / 2;
-  const meshes = [];
+  const meshes = [],
+    clips = [];
   function add(name, g, m) {
     const o = new T.Mesh(g, m);
     o.name = 'Tornado Alley / ' + name;
@@ -68,13 +69,13 @@ export function createTornadoRoad({ track, shape = false, view }) {
   });
   const unit = new T.BoxGeometry(),
     batches = new Map();
-  function box(m, f, x, y, w, height, d) {
+  function box(m, f, x, y, w, height, d, z = 0) {
     if (!batches.has(m)) batches.set(m, []);
     batches
       .get(m)
       .push(
         new T.Matrix4().compose(
-          framePoint(f, x, y),
+          framePoint(f, x, y).addScaledVector(f.tangent, z),
           f.quaternion,
           new T.Vector3(w, height, d),
         ),
@@ -119,11 +120,23 @@ export function createTornadoRoad({ track, shape = false, view }) {
     }
   }
   for (const { f, landing, x, height } of signals(track)) {
+    // A riveted cage and handrail around each stack keep the target
+    // legible against a pale sky, even where the bloom pass is disabled.
     box(underside, f, x, 0, 5, 6, 5);
-    box(steel, f, x, height * 0.5, 2.35, height, 2.5);
-    box(landing ? signal : lamp, f, x, height * 0.66, 2.75, height * 0.47, 2.9);
+    box(steel, f, x, 2.93, 5.16, 0.32, 5.16);
+    box(socket, f, x, height * 0.5, 2.06, height, 2.18);
+    for (const side of [-1, 1]) {
+      box(steel, f, x + side * 1.1, height * 0.5, 0.25, height, 0.56, -1.08);
+      box(rust, f, x + side * 1.1, height * 0.5, 0.25, height, 0.56, 1.08);
+    }
+    for (let i = 0; i < 4; i++) {
+      const y = height * (0.435 + i * 0.124);
+      box(landing ? signal : lamp, f, x, y, 2.37, height * 0.072, 2.36);
+      box(socket, f, x, y + height * 0.05, 2.85, 0.28, 2.85);
+    }
     box(socket, f, x, height * 0.91, 3.12, 0.66, 3.2);
-    box(rust, f, x, height * 0.96, 2.8, height * 0.1, 3);
+    box(rust, f, x, height * 0.96, 2.8, height * 0.063, 3);
+    box(lamp, f, x, height + 0.19, 0.59, 0.46, 0.59);
   }
   for (const [material, list] of batches) {
     const batch = new T.InstancedMesh(unit, material, list.length);
@@ -137,13 +150,64 @@ export function createTornadoRoad({ track, shape = false, view }) {
     list.forEach((matrix, i) => batch.setMatrixAt(i, matrix));
     batch.receiveShadow = batch.castShadow =
       material.isMeshStandardMaterial === true;
+    if (list.length > 250) {
+      // Rail fittings share one material across the entire course. Keep
+      // the small sections in view and the adjacent sun-shadow casters.
+      const slices = [],
+        m = batch.instanceMatrix,
+        point = new T.Vector3();
+      for (let i = 0; i < list.length; i += 64) {
+        const box = new T.Box3(),
+          end = Math.min(list.length, i + 64);
+        for (let j = i; j < end; j++)
+          box.expandByPoint(point.setFromMatrixPosition(list[j]));
+        slices.push({
+          box: box.expandByScalar(6),
+          data: m.array.slice(16 * i, 16 * end),
+          show: true,
+        });
+      }
+      batch.frustumCulled = false;
+      m.setUsage(T.DynamicDrawUsage);
+      clips.push((frustum, eye) => {
+        let changed = false;
+        for (const part of slices) {
+          const visible =
+            frustum.intersectsBox(part.box) ||
+            part.box.distanceToPoint(eye) < 240;
+          changed ||= visible !== part.show;
+          part.show = visible;
+        }
+        if (!changed) return;
+        let n = 0;
+        for (const part of slices)
+          if (part.show) {
+            m.array.set(part.data, n);
+            n += part.data.length;
+          }
+        batch.count = n / 16;
+        m.clearUpdateRanges();
+        if (n) m.addUpdateRange(0, n);
+        m.needsUpdate = true;
+      });
+    }
     group.add(batch);
     meshes.push(batch);
   }
+  const frustum = new T.Frustum(),
+    vp = new T.Matrix4();
   fadeSunShadowEdges(group);
   return {
     group,
     ready: pavement?.ready,
+    update({ camera }) {
+      if (!camera?.isCamera) return;
+      camera.updateWorldMatrix(true, false);
+      frustum.setFromProjectionMatrix(
+        vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      );
+      for (const clip of clips) clip(frustum, camera.position);
+    },
     dispose() {
       for (const o of meshes)
         if (o.isInstancedMesh) o.dispose();

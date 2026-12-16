@@ -3,12 +3,13 @@ import { railwayZ } from './farms.js';
 
 // Shelter belts mark plot boundaries and protect the small farmsteads.
 // A windward trunk with an irregular, split crown. All lobes share one
-// faceted mesh and pick up a darker ochre along the underside.
+// branched mesh and pick up a darker ochre along the underside.
 export function createWindbreaks({ land, plots }) {
   let seed = 45382;
   const random = () =>
     (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
-  const group = new T.Group();
+  const group = new T.Group(),
+    roots = [];
   group.name = 'Tornado Alley / cottonwood windbreaks';
   const crowns = [],
     trunks = [],
@@ -23,6 +24,7 @@ export function createWindbreaks({ land, plots }) {
     )
       return;
     const y = land.heightAt(x, z);
+    roots.push({ x, z, r: h * 0.43 });
     const turn = random() * Math.PI * 2;
     trunks.push([
       m
@@ -78,38 +80,104 @@ export function createWindbreaks({ land, plots }) {
         9 + random() * 11,
       );
   }
-  function instances(geometry, list) {
-    const m = new T.MeshStandardMaterial({
+  plots.push(...roots);
+  // Project only the visible stands. Crown lobes split into branching
+  // sprays in the near field, and merge into a dark canopy at distance.
+  function crown(detail) {
+    const geo = new T.IcosahedronGeometry(1, detail),
+      p = geo.attributes.position;
+    const colors = [];
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i),
+        y = p.getY(i),
+        z = p.getZ(i);
+      const f = Math.sin(x * 22 + z * 73 + y * 56);
+      const r = 1 + 0.17 * f;
+      p.setXYZ(i, x * r - y * 0.22, y * r, z * r);
+      const l = 0.61 + 0.46 * y + 0.23 * f;
+      colors.push(l * 1.09, l, l * 0.89);
+    }
+    geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    return geo;
+  }
+  function instances(geometry, count) {
+    const mat = new T.MeshStandardMaterial({
       vertexColors: !!geometry.attributes.color,
-      roughness: 0.91,
+      roughness: 0.94,
+      envMapIntensity: 0.5,
     });
-    const batch = new T.InstancedMesh(geometry, m, list.length);
-    list.forEach(([matrix, color], i) => {
-      batch.setMatrixAt(i, matrix);
-      batch.setColorAt(i, color.isColor ? color : new T.Color(color));
-    });
+    const batch = new T.InstancedMesh(geometry, mat, count);
+    batch.frustumCulled = false;
     batch.receiveShadow = batch.castShadow = true;
+    batch.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    batch.count = 0;
     group.add(batch);
+    return batch;
   }
-  const geo = new T.IcosahedronGeometry(1, 1),
-    pos = geo.attributes.position;
-  const colors = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i),
-      y = pos.getY(i),
-      z = pos.getZ(i);
-    const noise = Math.sin(x * 126 + y * 72 + z * 58);
-    const radius = 1 + noise * 0.19;
-    pos.setXYZ(i, x * radius - y * 0.3, y * radius, z * radius);
-    const l = 0.8 + y * 0.42 + noise * 0.15;
-    colors.set([l, l, l], 3 * i);
+  const trunk = instances(
+    new T.CylinderGeometry(0.42, 1, 1, 5, 1, true),
+    trunks.length,
+  );
+  const near = instances(crown(2), crowns.length),
+    far = instances(crown(0), crowns.length);
+  const foliage = instances(crown(0), crowns.length * 8);
+  const offsets = [];
+  for (let i = 0; i < 8; i++) {
+    const a = i * 2.4,
+      h = -0.7 + i * 0.2,
+      r = Math.sqrt(1 - h * h) * 0.92;
+    offsets.push(
+      new T.Matrix4()
+        .makeScale(0.38, 0.44, 0.43)
+        .setPosition(r * Math.cos(a), h, Math.sin(a) * r),
+    );
   }
-  geo.setAttribute('color', new T.BufferAttribute(colors, 3));
-  geo.computeVertexNormals();
-  instances(geo, crowns);
-  instances(new T.CylinderGeometry(0.42, 1, 1, 5, 1, true), trunks);
+  const stemColor = new T.Color(0x49322a),
+    tintLeaf = new T.Color();
+  const frustum = new T.Frustum(),
+    sphere = new T.Sphere(),
+    vp = new T.Matrix4();
+  function put(batch, m, c) {
+    const i = batch.count++;
+    batch.setMatrixAt(i, m);
+    batch.setColorAt(i, c);
+  }
   return {
     group,
+    update({ camera, quality }) {
+      if (!camera) return;
+      for (const b of group.children) b.count = 0;
+      frustum.setFromProjectionMatrix(
+        vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      );
+      const close = (quality === 'low' ? 325 : 510) ** 2;
+      sphere.radius = 28;
+      for (let i = 0; i < trunks.length; i++) {
+        const matrix = trunks[i][0];
+        sphere.center.setFromMatrixPosition(matrix);
+        const d = sphere.center.distanceToSquared(camera.position);
+        if (d > 2500 ** 2 || !frustum.intersectsSphere(sphere)) continue;
+        put(trunk, matrix, stemColor);
+        for (let k = 0; k < 4; k++) {
+          const [pose, c] = crowns[i * 4 + k];
+          put(d < close ? near : far, pose, c);
+          if (d < close)
+            for (const off of offsets) {
+              tintLeaf.copy(c).multiplyScalar(1.21 + off.elements[13] * 0.68);
+              put(foliage, m.multiplyMatrices(pose, off), tintLeaf);
+            }
+        }
+      }
+      for (const b of group.children) {
+        if (!b.count) continue;
+        for (const a of [b.instanceMatrix, b.instanceColor]) {
+          a.clearUpdateRanges();
+          a.addUpdateRange(0, b.count * a.itemSize);
+          a.needsUpdate = true;
+        }
+      }
+    },
     dispose() {
       for (const o of group.children) {
         o.dispose();

@@ -3,7 +3,7 @@ import * as T from 'three';
 // A rear storm front and another across the eastern horizon. The curtains
 // occupy world space so that a driver looking through the turn sees parallax.
 const storms = [
-  { x: -580, z: -1860, dx: 1850, dz: -1230 },
+  { x: -1430, z: -1840, dx: 1850, dz: -1230 },
   { x: 5140, z: 2170, dx: -500, dz: 1790 },
   { x: -1800, z: 2260, dx: -540, dz: -1280 },
 ];
@@ -57,15 +57,15 @@ function curtains(field, seconds, charge) {
       void main(){
         vec3 p=vec3(st.x-st.y*.071,st.y+seconds*.021,seed*.348);
         float ridges=texture(field,p*vec3(1.84,.36,1.)).r;
-        float rain=texture(field,p*vec3(24.,.67,1.)+ridges*.009).r;
+        float rain=texture(field,p*vec3(10.,.67,1.)+ridges*.036).r;
         float veil=texture(field,p*vec3(120.,1.,1.)).r;
-        float mass=clamp(ridges*.73+rain*.41+veil*.17-.24,.0,1.);
+        float mass=clamp(ridges*.66+rain*.26+veil*.15-.16,.0,1.);
         float outward=smoothstep(.0,.24,min(st.x,1.-st.x));
         float fade=1.-smoothstep(.39,1.,st.y);
         float glow=exp(-length((st-vec2(.5,.56))*vec2(15.,4.7)))*haze;
         vec3 shade=mix(vec3(.066,.086,.088),vec3(.165,.20,.215),rain);
         shade+=vec3(.43,.68,.98)*glow;
-        gl_FragColor=vec4(shade,outward*fade*min(.78,mass*.77+glow*.66));
+        gl_FragColor=vec4(shade,outward*fade*min(.78,mass*.35+glow*.66));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
@@ -148,7 +148,7 @@ function discharge(rand, charge) {
         lateral=energy.x;
         light=charge[int(energy.z)]*energy.y;
         vec3 transverse=normalize(cross(cameraPosition-position,along));
-        vec3 p=position+transverse*energy.x*14.*sqrt(energy.y);
+        vec3 p=position+transverse*energy.x*18.*sqrt(energy.y);
         gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
       }
     `,
@@ -230,7 +230,7 @@ export function createWeather(group, track, rand, { field, seconds, flash }) {
     // replay deterministic and never produce a full-screen white-out.
     function pulse(center) {
       const t = distance - center;
-      return reducedMotion ? 0 : smooth(t, -31, 0) * (1 - smooth(t, 0, 96));
+      return reducedMotion ? 0 : smooth(t, -31, 0) * (1 - smooth(t, 0, 118));
     }
     charge.value.set(
       pulse(esses + 420),

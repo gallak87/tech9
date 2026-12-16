@@ -7,14 +7,14 @@ import { createPrairie } from './environment/index.js';
 import { createSupercellSky } from './sky.js';
 import { createTornadoCollisionWorld } from './collision.js';
 
-// Keep the horizon in view at the two high launches, including while the
-// route guide drops away much more abruptly than the ship's flight path.
+// Lift the chase eye far enough to see past the lip to the lower receiver.
+// Ease over the approach and carry the same angle into ballistic flight.
 function jumpView(track, state, cruise, launch) {
   const s = state.distance % track.length;
-  const jump = track.jumps.find((j) => j.takeoff >= s && j.takeoff - s < 240);
+  const jump = track.jumps.find((j) => j.takeoff >= s && j.takeoff - s < 292);
   if (!jump) return cruise;
-  const t = Math.min(1, (240 - jump.takeoff + s) / 128);
-  return cruise + (launch - cruise) * t * t * (3 - 2 * t);
+  const t = Math.min(1, (292 - jump.takeoff + s) / 230);
+  return cruise + (launch(jump) - cruise) * t * t * (3 - 2 * t);
 }
 
 export default function createLevel({ shape = false } = {}) {
@@ -30,21 +30,21 @@ export default function createLevel({ shape = false } = {}) {
       world: 'tornado',
       background: '#be9582',
       near: 0.85,
-      fog: { color: '#ac9987', density: 0.00042 },
-      sunShadowSize: 2048,
+      fog: { color: '#776e65', density: 0.00034 },
+      sunShadowSize: 1792,
       sunShadowExtent: 208,
       sunShadowIntensity: 0.89,
       reflectionFar: 8000,
       catapultBlurScale: 0.24,
-      bloomStrength: 0.12,
+      bloomStrength: 0.091,
       bloomThreshold: 1.25,
       ambientOcclusion: { enabled: false },
     },
     camera: {
       preserveFlightView: true,
       lookAhead: 56,
-      chaseHeight: (t, s) => jumpView(t, s, 7.2, 12.5),
-      chaseDistance: (t, s) => jumpView(t, s, 17, 25),
+      chaseHeight: (t, s) => jumpView(t, s, 7.2, (j) => 16 + j.drop * 0.074),
+      chaseDistance: (t, s) => jumpView(t, s, 17, (j) => 21 + j.drop * 0.023),
       flightViewScale: 0.85,
       flightChaseBlend: 0.67,
       safeFrame: (aspect) => ({

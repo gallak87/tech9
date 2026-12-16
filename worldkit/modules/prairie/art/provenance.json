@@ -2,7 +2,7 @@
   "creator": "Worldkit contributors for VECTOR//NOVA",
   "rights": "Original project-owned procedural geometry, vertex color and ambient shading.",
   "source": "build_prairie.py",
-  "sourceSha256": "592089ef71c00743541dc5289b4ef15950a9d1ed05e399a6f8cb577a43a889e8",
+  "sourceSha256": "5642298baabcf7bb67c5d915420bb669471b4bb1c2f938c7517850e90a7ebb17",
   "asset": "../assets/prairie.glb",
   "sha256": "32210806e4acbcfc97dd2322cea4d7fdb400037655671bec9411996074cc2dcb",
   "blender": "5.2.3 LTS",

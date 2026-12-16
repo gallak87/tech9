@@ -333,7 +333,7 @@ Load only selected-level assets. The [common level checks](tools/level-checks/RE
 
 The standalone full-game circuit `tornado` leaves the cup and career tables unchanged. Its V2 route uses arc-length stations through a tightening 540° spiral and three changing rolls. On the twists, each lane follows the derivative of the rolled right vector. The three open transfers use shared ballistic flight and have no road support between the lips. Players, rivals, windsocks and the wind voice share the same station-based gust schedule. Reduced motion preserves the forces and direction cues.
 
-The highway skin, receiving posts, bridge bents, rail line and farm placements feed both rendering and collision. The landing terrain uses the render grid's triangle diagonals. The Worldkit prairie module owns the editable Blender kit and view-dependent meshes. The moving train, rotating blades, damage and debris remain outside the driving envelope. The storm advances with total race distance so the second lap retains damage and a restart restores the farm.
+The highway skin, receiving posts, bridge bents, rail line and farm placements feed both rendering and collision. The landing terrain uses the render grid's triangle diagonals. The field material receives a filtered mask of distant bridge and farm shadows, projected at load time against that grid. Close to the ship, live shadows and wind-bent wheat take over. The Worldkit prairie module owns the editable Blender kit and view-dependent meshes. The moving train, rotating blades, damage and debris remain outside the driving envelope. The storm advances with total race distance so the second lap retains damage and a restart restores the farm.
 
 ## Nacre flight, water and moving scenery
 

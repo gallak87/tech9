@@ -163,6 +163,7 @@ export function createWorldspireTrack() {
   };
   // Integrate heading at unit distance instead of snapping positions back to
   // the old curve after each receiver. That avoids a hidden hairpin at its end.
+  const releaseAt = (j) => j.h + j.gap + j.receiving - 30;
   const routeStep = 0.5;
   const horizontal = [points[0].clone()];
   let heading = Math.atan2(curveTangent(0).z, curveTangent(0).x);
@@ -170,9 +171,7 @@ export function createWorldspireTrack() {
     heldJump = null;
   for (let i = 1; i <= Math.ceil(sourceLength / routeStep); i++) {
     const h = (i - 0.5) * routeStep;
-    const jump = definitions.find(
-      (j) => h >= j.h - 35 && h <= j.h + j.gap + j.receiving - 30,
-    );
+    const jump = definitions.find((j) => h >= j.h - 35 && h <= releaseAt(j));
     if (jump && jump !== heldJump) heldHeading = heading;
     const tangent = curveTangent(h);
     // Follow the authored lobe after each receiver without position snapping.
@@ -316,10 +315,22 @@ export function createWorldspireTrack() {
     return (lo + (d - arcs[lo]) / (arcs[hi] - arcs[lo])) * step;
   };
   const positionAt = (s) => rawPoint(sourceAt(s));
-  const tangentAt = (s) =>
-    positionAt(Math.min(length, s + 0.15))
-      .sub(positionAt(Math.max(0, s - 0.15)))
+  const chord = (s, radius) =>
+    positionAt(Math.min(length, s + radius))
+      .sub(positionAt(Math.max(0, s - radius)))
       .normalize();
+  // The heading lock releases into a bend at each receiver exit. Ease
+  // the outer lanes through that change with a longer local chord while
+  // keeping the centreline and launch frames intact.
+  const releases = definitions.map((j) => distanceAt(releaseAt(j)));
+  const tangentAt = (s) => {
+    const release = releases.find((d) => Math.abs(d - s) < 24);
+    const radius =
+      release === undefined
+        ? 0.15
+        : T.MathUtils.lerp(0.15, 6, smooth((24 - Math.abs(s - release)) / 16));
+    return chord(s, radius);
+  };
   const rollStart = at(0.09),
     rollEnd = at(0.16);
   const rollDefs = [
@@ -478,7 +489,7 @@ export function createWorldspireTrack() {
   return {
     id: 'worldspire-sprint',
     name: 'Worldspire',
-    geometryVersion: 'worldspire-sprint-v7-coil-sheet',
+    geometryVersion: 'worldspire-sprint-v8-banked-decks',
     deviceProjection: 'rendered-surface',
     closed: false,
     width: WIDTH,

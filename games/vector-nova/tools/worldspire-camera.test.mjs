@@ -133,9 +133,11 @@ test('Worldspire supported S-bend begins safe-frame aim before a hard camera cor
           }
         }
       }
+      // Both rigs can now clear the smooth bend without a hard correction.
+      // Require the relative improvement when the control still spikes.
       assert.ok(
-        peaks[1] < peaks[0] * 0.85,
-        `${shipId}/${boost}: early aim must reduce the reproduced correction spike`,
+        peaks[1] < 0.006 || peaks[1] < peaks[0] * 0.85,
+        `${shipId}/${boost}: early aim must prevent or reduce a correction spike`,
       );
       assert.ok(
         peaks[1] < 0.0085,

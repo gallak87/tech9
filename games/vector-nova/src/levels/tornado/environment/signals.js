@@ -32,9 +32,8 @@ export function createStormPhase(track) {
   // Race progress stays at the lip until touchdown. Follow the rendered ship
   // across the gap so the lightning and torn roof keep moving during flight.
   function weatherStation(frame, distance) {
-    const motion = frame.motion?.motion ?? frame.motion;
-    const p = frame.ship?.group?.position;
-    if (!p || motion?.flight?.id !== highline.id) return distance;
+    if (frame.motion?.flight?.id !== highline.id) return distance;
+    const p = frame.ship.group.position;
     const forward =
       (p.x - lip.position.x) * bearing.x + (p.z - lip.position.z) * bearing.z;
     const { takeoff, landingStart, landingEnd, gap } = highline;

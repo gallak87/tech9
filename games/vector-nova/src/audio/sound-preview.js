@@ -129,7 +129,7 @@ export function createSoundPreview({
       if (!configure()) return false;
       if (sound.effects) audio.setEffects(sound.effects);
       const played = sound.event && audio.event(sound.event);
-      if (sound.circuit && played === false) {
+      if (sound.circuit && played !== true) {
         stop();
         onStatus('Audio unavailable');
         return false;

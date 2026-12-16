@@ -554,7 +554,7 @@ export function roulette({ group, track, material }) {
   const ivoryBall = mount(ball());
   const contact = ballShadow();
   wheel.add(contact);
-  return (time, distance = 0, still = false) => {
+  return (time, distance, still) => {
     const pose = roulettePose(track, distance, time, still);
     rotor.rotation.y = hub.rotation.y = pose.rotor;
     ivoryBall.position.set(pose.x, pose.y, pose.z);

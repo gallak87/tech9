@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCircuitAudio } from './circuit.js';
+import { createJackpotAudio } from '../levels/jackpot/audio.js';
+import { createJackpotTrack } from '../levels/jackpot/track/model.js';
 import { createAudio } from './index.js';
 import {
   createLandingAudio,
@@ -2380,6 +2382,7 @@ test('world contact audio prepares on unlock and shares effects volume, pause, m
 
 test('circuit wind tracks absolute speed, view and flight and releases on pause', async (t) => {
   const context = sampleContext();
+  const track = createJackpotTrack();
   const audio = createAudio({
     createContext: () => context,
     samples: {},
@@ -2387,7 +2390,9 @@ test('circuit wind tracks absolute speed, view and flight and releases on pause'
     fetchAudio,
     environment: (ctx, bus) =>
       createCircuitAudio(ctx, bus, {
-        track: { length: 1000 },
+        createWorld: createJackpotAudio,
+        track,
+        showTime: () => context.currentTime,
         samples: {},
         flybys: [90],
         fetchAudio,
@@ -2398,13 +2403,17 @@ test('circuit wind tracks absolute speed, view and flight and releases on pause'
   const read = () => audio.getPresentation().flight;
   function step(kmh, distance, flight, cockpit = false) {
     const time = (context.currentTime += 0.02);
-    const state = { speed: kmh / 3.6, distance, time };
+    const state = { speed: kmh / 3.6, distance, time, lateral: 0 };
+    const pose = track.sample(distance);
     audio.update(state, 0.5, true);
     audio.setEnvironment({
       mode: 'racing',
       state,
       cockpit,
-      motion: { motion: { mode: flight ? 'flight' : 'magnetic', flight } },
+      motion: { mode: flight ? 'flight' : 'magnetic', flight },
+      settings: { reducedMotion: false },
+      ship: { group: pose },
+      camera: pose,
     });
     return read();
   }
@@ -2484,10 +2493,13 @@ test('circuit preview only requests the selected layer and reports a missing rec
     assert.equal(await preview.play('tornado-train'), false);
     assert.equal(status.at(-1), 'Sample unavailable: tornado-train');
     assert.equal(await preview.play('tornado-horn'), true);
+    assert.equal(await preview.play('tornado-roof'), false);
+    assert.equal(status.at(-1), 'Sample unavailable: tornado-roof');
+    assert.equal(await preview.play('tornado-timber'), true);
     assert.equal(await preview.play('jackpot-crown'), false);
     assert.equal(status.at(-1), 'Sample unavailable: jackpot-crown');
     assert.equal(await preview.play('jackpot-motor'), true);
-    assert.deepEqual(fetched, ['diesel.wav', 'fountain.wav']);
+    assert.deepEqual(fetched, ['diesel.wav', 'roof.wav', 'fountain.wav']);
   } finally {
     preview.dispose();
   }

@@ -71,7 +71,16 @@ function scene(t, live = true) {
   function tick(distance, frame = {}) {
     const time = (context.currentTime += 1 / 60);
     const state = { distance, speed: 163, time };
-    audio.update({ mode: 'racing', time, state, camera, ...frame });
+    const ship = { group: { position: track.sample(distance).position } };
+    audio.update({
+      mode: 'racing',
+      time,
+      state,
+      camera,
+      ship,
+      settings: { reducedMotion: false },
+      ...frame,
+    });
     return audio.getPresentation();
   }
   return { context, track, audio, tick, sources, samples };
@@ -106,7 +115,7 @@ test('Highline flashes in flight and wrecks the farm once per stage, without rep
   const { position, tangent } = track.sample(lip);
   const flight = {
     ship: { group: { position } },
-    motion: { motion: { flight: { id: 'highline' } } },
+    motion: { flight: { id: 'highline' } },
   };
   position.addScaledVector(tangent, 60);
   const flash = tick(lip, flight);
@@ -132,6 +141,32 @@ test('Highline flashes in flight and wrecks the farm once per stage, without rep
     3,
   );
   assert.equal(audio.trigger({ type: 'nacre-thunder' }), false);
+});
+
+test('missing damage recordings skip the whole strike, including its synthetic layer', (t) => {
+  const { track, tick, sources, samples, audio } = scene(t);
+  let station = track.landmarks.highline - 65;
+  for (const [id, solo] of [
+    ['roof', 'timber'],
+    ['pole', 'wire'],
+  ]) {
+    const recording = samples[id];
+    delete samples[id];
+    tick(station - 1);
+    assert.equal(tick(station + 1).triggerCount, 0);
+    samples[id] = recording;
+    assert.equal(tick(station + 2).lastCue, null);
+    assert.ok(sources.every((source) => source.loop));
+    station += track.length;
+    delete samples[id];
+    assert.equal(audio.audition(id), false);
+    assert.equal(audio.audition(id + '-sample'), false);
+    assert.equal(audio.getPresentation().activeVoices, 0);
+    assert.equal(audio.audition(solo), true);
+    assert.equal(audio.getPresentation().activeVoices, 1);
+    audio.stop();
+    sources.length = 0;
+  }
 });
 
 test('engine position carries from staging into racing and both crossings can sound a horn', (t) => {

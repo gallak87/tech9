@@ -330,7 +330,7 @@ const stockColours = [
 // Carry their elapsed phase into racing without changing any gameplay clocks.
 export function createFreightTrain(kit, line, track) {
   const nearest = { engine: new V(), wagon: new V() };
-  if (track) freightPositions.set(track, nearest);
+  freightPositions.set(track, nearest);
   const clock = createAmbientClock();
   const engine = trainLengths.Engine * gauge,
     wagon = trainLengths.Wagon * gauge;

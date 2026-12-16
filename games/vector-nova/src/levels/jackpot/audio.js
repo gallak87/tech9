@@ -5,11 +5,7 @@ import { createStage } from './audio/stage.js';
 const wheelSounds = ['motor', 'ball', 'clicks', 'roulette'];
 const waterSounds = ['parade', 'crown', 'chute'];
 
-export function createJackpotAudio(
-  context,
-  bus,
-  { track, showTime, sample } = {},
-) {
+export function createJackpotAudio(context, bus, { track, showTime, sample }) {
   const voices = createVoices(context);
   const active = new Map(),
     beds = new Map();
@@ -66,17 +62,18 @@ export function createJackpotAudio(
 
   // Keep the phase continuous through camera motion. Silent beds release
   // their nodes so distant landmarks have no audio processing cost.
-  function loop(id, at, gain, pan, rate, cutoff, offset = 0) {
+  function loop(sound, id, at, gain, pan, rate, cutoff, offset = 0) {
     let bed = beds.get(id);
     if (gain < 0.0005) {
       if (bed) release(id, bed, at);
       return;
     }
     if (!bed) {
-      const synth = voices[id];
-      bed = play(synth ?? sample?.('fountain'), at, 0, pan, rate, true, offset);
+      const water = sound === 'fountain';
+      const buffer = water ? sample('fountain') : voices[sound];
+      bed = play(buffer, at, 0, pan, rate, true, offset);
       if (!bed) return;
-      if (synth) bed.source.loopStart = 0.04;
+      if (!water) bed.source.loopStart = 0.04;
       bed.filter.frequency.value = cutoff;
       beds.set(id, bed);
     }
@@ -112,15 +109,10 @@ export function createJackpotAudio(
 
   return {
     update(frame) {
-      if (disposed || !track) return;
+      if (disposed) return;
       if (context.state !== 'running' || frame.mode !== 'racing') return stop();
-      pace = Math.min(1.32, Math.max(0, (frame.state.speed ?? 148) / 148));
-      const time = showTime?.() ?? frame.time ?? frame.state.time;
-      stage.update(
-        frame,
-        frame.settings?.reducedMotion ? 0 : time,
-        context.currentTime,
-      );
+      pace = Math.min(1.32, Math.max(0, frame.state.speed / 148));
+      stage.update(frame, showTime(), context.currentTime);
     },
     trigger({ type, payload }) {
       if (
@@ -150,7 +142,6 @@ export function createJackpotAudio(
       if (disposed) return false;
       stop();
       const start = context.currentTime;
-      if (waterSounds.includes(id) && !sample?.('fountain')) return false;
       if (wheelSounds.includes(id) || waterSounds.includes(id)) {
         stage.audition(id, start);
         for (const [name, bed] of beds) release(name, bed, start + 2.81);

@@ -11,7 +11,7 @@ import { createTheatre } from './theatre.js';
 import { createSearchlights } from './searchlights.js';
 
 export function createBoulevard(context) {
-  const { track, shape, settings } = context;
+  const { shape, settings } = context;
   const group = new T.Group(),
     clock = createAmbientClock(),
     parts = [];
@@ -48,9 +48,8 @@ export function createBoulevard(context) {
         const live = frame.settings ?? settings ?? {};
         const reducedMotion = !!live.reducedMotion;
         const showTime = reducedMotion ? 0 : clock(frame);
-        context.onShowTime?.(showTime);
-        const distance = (frame.state?.distance ?? 0) % track.length;
-        const hit = (frame.motion?.motion ?? frame.motion)?.bumper;
+        context.onShowTime(showTime);
+        const hit = frame.motion?.bumper;
         const strike = hit ? { id: hit.id, age: frame.time - hit.time } : null;
         const display = {
           ...frame,
@@ -58,7 +57,7 @@ export function createBoulevard(context) {
           quality: live.quality,
           reducedMotion,
           showTime,
-          distance,
+          distance: frame.state.distance,
         };
         for (const part of parts) part.update?.(display, strike);
       },

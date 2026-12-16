@@ -129,13 +129,18 @@ export function createPrairieVoices(context, bus, sample) {
       v.pan.linearRampToValueAtTime(-pan * 0.7, at + 0.75);
       v.rate.setValueAtTime(rate * 1.21, at);
       v.rate.linearRampToValueAtTime(rate * 0.83, at + 0.6);
-    } else {
-      const recording = sample(id);
-      if (recording && solo !== 'synthesis')
+    } else if (id === 'roof' || id === 'pole') {
+      // The complete strike needs both layers. Only an explicit solo in
+      // the picker plays the strain or wire at full volume on its own.
+      if (solo !== 'synthesis') {
+        const recording = sample(id);
+        if (!recording) return false;
         play(recording, volume, Math.min(recording.duration, 2.8), 1);
+      }
       if (solo !== 'sample')
-        play(sounds[id], volume * (recording && !solo ? 0.49 : 1), 2.8, rate);
-    }
+        play(sounds[id], volume * (solo === 'synthesis' ? 1 : 0.49), 2.8, rate);
+    } else return false;
+    return true;
   }
 
   function audition(id) {
@@ -149,10 +154,8 @@ export function createPrairieVoices(context, bus, sample) {
     if ((id === 'funnel' || id === 'tornado') && !sample('funnel'))
       return false;
     if (Array.isArray(part)) {
-      if (part[1] === 'sample' && !sample(part[0])) return false;
       stop();
-      strike(part[0], 0, 1, 0, 1, part[1]);
-      return true;
+      return strike(part[0], 0, 1, 0, 1, part[1]);
     }
     if (
       !Object.hasOwn(levels, id) &&
@@ -190,7 +193,7 @@ export function createPrairieVoices(context, bus, sample) {
       pass('funnel', 3.5, 0.61, -0.13);
       strike('debris', 0.79, 1, 1.53);
     } else if (Object.hasOwn(shots, id)) {
-      strike(id, id === 'debris' ? 0.8 : 0.24);
+      return strike(id, id === 'debris' ? 0.8 : 0.24);
     } else if (id === 'warning') pass(id, 1.2, -0.77, -0.57);
     else if (id === 'gust') pass(id, 2.8, 0.55, 0.55);
     else pass(id, 2.8, -0.55, 0.55);

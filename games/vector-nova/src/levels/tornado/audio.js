@@ -11,11 +11,7 @@ import { createPrairieVoices } from './audio/voices.js';
 const { clamp, smoothstep } = MathUtils;
 const proximity = (distance, near, far) => 1 - smoothstep(distance, near, far);
 
-export function createTornadoAudio(
-  context,
-  bus,
-  { track, sample = () => {} } = {},
-) {
+export function createTornadoAudio(context, bus, { track, sample }) {
   const voices = createPrairieVoices(context, bus, sample);
   const phase = track && createStormPhase(track);
   const flashes = track && lightningStations(track);
@@ -31,7 +27,7 @@ export function createTornadoAudio(
     triggerCount = 0;
 
   function strike(id, ...args) {
-    voices.strike(id, ...args);
+    if (!voices.strike(id, ...args)) return;
     lastCue = id;
     triggerCount++;
   }
@@ -74,14 +70,14 @@ export function createTornadoAudio(
     const pitch = 1 + closing / 1250;
     const diesel = proximity(head, 120, 1340);
     const wheels = proximity(rail, 55, 375);
-    const moving = !frame.settings?.reducedMotion;
+    const moving = !frame.settings.reducedMotion;
     train = Math.max(diesel, moving ? wheels : 0);
     voices.follow('diesel', diesel, pan(engine), pitch);
     voices.follow(
       'clatter',
       moving ? wheels : 0,
       pan(wagon),
-      1 + 0.33 * clamp((frame.state.speed ?? 0) / 160, 0, 1),
+      1 + 0.33 * clamp(frame.state.speed / 160, 0, 1),
     );
     // Sound the train on the approach to each rail crossing. The engine
     // may be many wagons away even as the ship skims the roofs.
@@ -96,17 +92,16 @@ export function createTornadoAudio(
   }
 
   function update(frame) {
-    if (disposed || !track) return;
+    if (disposed) return;
     if (frame.mode !== 'racing' || context.state !== 'running') return stop();
-    const { state, time = state.time } = frame;
+    const { state, time } = frame;
     const total = Math.max(0, state.distance);
     const lap = Math.floor(total / track.length);
     const distance = total % track.length;
     const { run, x, z } = phase(frame, distance, lap + 1);
-    const p = frame.ship?.group?.position ?? track.sample(distance).position;
-    const right = frame.camera?.matrixWorld?.elements;
+    const p = frame.ship.group.position;
+    const right = frame.camera.matrixWorld.elements;
     function pan(point) {
-      if (!right) return 0;
       const dx = point.x - p.x,
         dz = point.z - p.z;
       return (
@@ -153,10 +148,10 @@ export function createTornadoAudio(
         side * 0.74,
         1,
         0,
-        clamp((state.speed ?? 160) / 160, 0.88, 1.25),
+        clamp(state.speed / 160, 0.88, 1.25),
       );
 
-    if (!frame.settings?.reducedMotion) {
+    if (!frame.settings.reducedMotion) {
       const thunder = (cloud, level, rate) =>
         strike('thunder', pan(storms[cloud]) * 0.56, level, 0.14, rate);
       if (crossed(flashes.freight)) thunder(1, 0.82, 1.08);

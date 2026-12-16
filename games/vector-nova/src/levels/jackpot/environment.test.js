@@ -8,7 +8,11 @@ import { foundations } from './environment/foundations.js';
 const track = createJackpotTrack();
 
 test('the roulette show and drum recoil follow the race clock and live motion settings', (t) => {
-  const env = createBoulevard({ track });
+  let showTime;
+  const env = createBoulevard({
+    track,
+    onShowTime: (time) => (showTime = time),
+  });
   t.after(() => env.dispose());
   const wheel = env.group.getObjectByName(
     'Jackpot / 37 enamel pockets with radial brass dividers',
@@ -19,11 +23,12 @@ test('the roulette show and drum recoil follow the race clock and live motion se
   const frame = {
     time: 1.06,
     state: { distance: 240 },
-    motion: { motion: { bumper: hit } },
+    motion: { bumper: hit },
   };
   env.update(frame);
   assert.notEqual(wheel.rotation.y, 0);
   const spin = wheel.rotation.y;
+  assert.equal(spin, -0.139 * showTime);
   assert.ok(drum.position.y < rest);
   assert.ok(drum.material.uniforms.strike.value > 0.5);
   env.update({ ...frame, settings: { quality: 'low', reducedMotion: true } });
@@ -32,13 +37,17 @@ test('the roulette show and drum recoil follow the race clock and live motion se
   assert.ok(Math.abs(wheel.rotation.y) < 1e-6);
   env.update({ ...frame, settings: { quality: 'high' }, reset: true });
   assert.equal(wheel.rotation.y, spin);
-  env.update({ time: 0, reset: true });
+  env.update({ time: 0, state: { distance: 0 }, reset: true });
   assert.equal(drum.position.y, rest);
   assert.equal(drum.material.uniforms.strike.value, 0);
 });
 
 test('the ball runs beside the first three bumpers every lap, clear of the road', (t) => {
-  const env = createBoulevard({ track });
+  let showTime;
+  const env = createBoulevard({
+    track,
+    onShowTime: (time) => (showTime = time),
+  });
   t.after(() => env.dispose());
   const ball = env.group.getObjectByName('Jackpot / polished ivory ball');
   const radius = ball.geometry.boundingSphere.radius;
@@ -48,6 +57,7 @@ test('the ball runs beside the first three bumpers every lap, clear of the road'
   assert.ok(station > track.bumpers[2].distance);
   const sample = (distance, time, reducedMotion = false) => {
     env.update({ time, state: { distance }, settings: { reducedMotion } });
+    if (reducedMotion) assert.equal(showTime, 0);
     return ball.getWorldPosition(new Vector3());
   };
   const first = sample(station, 3.8);

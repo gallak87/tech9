@@ -1,11 +1,12 @@
 import { createJackpotAudio } from '../levels/jackpot/audio.js';
 import { createTornadoAudio } from '../levels/tornado/audio.js';
-import { createCircuitAudio } from './circuit.js';
+import { createFlightAudio } from './flight.js';
+import { createSampleBank } from './sample-bank.js';
 import { jackpotSamples, tornadoSamples } from './circuit-samples.js';
 
 // Auditions have their own owners. No synthetic race events are injected
 // into the active level and no track or renderer needs to be instantiated.
-function group(prefix, group, createWorld, samples, cues) {
+function group(prefix, group, createOwner, samples, cues) {
   return cues.map(([id, label, seconds, sample]) => ({
     id: prefix + '-' + id,
     label,
@@ -13,13 +14,22 @@ function group(prefix, group, createWorld, samples, cues) {
     seconds,
     bus: 'race',
     event: { type: 'circuit-audition' },
-    circuit: (context, bus, { fetchAudio }) =>
-      createCircuitAudio(context, bus, {
-        createWorld,
-        preview: id,
-        samples: sample ? { [sample]: samples[sample] } : {},
-        fetchAudio,
-      }),
+    circuit(context, bus, { fetchAudio }) {
+      const files = sample ? { [sample]: samples[sample] } : {};
+      const bank = createSampleBank(context, files, { fetchAudio });
+      const owner = createOwner(context, bus, { sample: bank.get });
+      return {
+        prepare: bank.prepare,
+        trigger: (event) =>
+          event.type === 'circuit-audition' && owner.audition(id),
+        getPresentation: () => ({ loaded: bank.missing().length === 0 }),
+        stop: owner.stop,
+        dispose() {
+          owner.dispose();
+          bank.dispose();
+        },
+      };
+    },
   }));
 }
 
@@ -65,7 +75,7 @@ export const circuitSounds = [
     ['pole-sample', 'Power line · timber snap', 1.1, 'pole'],
     ['wire', 'Power line · live wire', 2.5],
   ]),
-  ...group('flight', 'Speed & flight', null, {}, [
+  ...group('flight', 'Speed & flight', createFlightAudio, {}, [
     ['speed', 'Air pressure · 400 to 800 km/h', 3],
     ['cockpit', 'Air pressure · cockpit', 3],
     ['release', 'Jump · magnetic release', 0.56],

@@ -19,6 +19,7 @@ function sampleTrain() {
         p.set(s, 0, 0);
       },
     },
+    {},
   );
   return (mode, now, time = 0, extra = {}) => {
     positions = [];

@@ -117,8 +117,8 @@ function scene() {
     clicks = [];
   const stage = createStage(
     track,
-    (id, at, level, pan, rate) => {
-      beds[id] = { level, pan, rate };
+    (sound, id, at, level, pan, rate) => {
+      beds[id] = { sound, level, pan, rate };
     },
     (id, at) => clicks.push({ id, at }),
   );
@@ -144,6 +144,8 @@ test('the moving ball ticks on relative pocket crossings without catch-up or fro
   // The ship approaches at 120 m/s. The moving ball crosses the fifth
   // clockwise divider between these two frames.
   update(0.28);
+  assert.equal(beds.ball.sound, 'ball');
+  assert.equal(beds.motor.sound, 'motor');
   assert.ok(beds.ball.pan > 0 && beds.motor.pan > 0);
   camera.quaternion.setFromAxisAngle(new Vector3(0, 1, 0), Math.PI);
   update(0.31);
@@ -165,6 +167,7 @@ test('spray follows both pools and the actual airborne pose, even while road dis
   for (const section of ['parade', 'horseshoe']) {
     position.copy(track.sample(track.landmarks[section]).position);
     update(0);
+    assert.equal(beds.parade.sound, 'fountain');
     assert.ok(beds.parade.level > 0.06, section);
   }
   camera.quaternion.setFromAxisAngle(new Vector3(0, 1, 0), Math.PI / 2);
@@ -173,6 +176,8 @@ test('spray follows both pools and the actual airborne pose, even while road dis
       right = id + '1';
     position.copy(track.sample(takeoff).position);
     update(1);
+    assert.equal(beds[left].sound, 'fountain');
+    assert.equal(beds[right].sound, 'fountain');
     const lipLevel = beds[left].level;
     position.copy(track.sample(landingStart).position);
     update(1);

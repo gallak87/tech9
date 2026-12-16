@@ -6,8 +6,8 @@ const unit = (x) => Math.max(0, Math.min(x, 1));
 // cruise/boost multipliers. Leave the existing drive's upper hiss alone.
 function airMix(speed, airborne, cockpit) {
   const pace = unit((speed * 3.6 - 240) / 560);
-  const sink = unit(Math.abs(airborne?.velocity?.[1] ?? 0) / 65);
-  const lift = unit((airborne?.elapsed ?? 0) / 0.48);
+  const sink = airborne ? unit(Math.abs(airborne.velocity[1]) / 65) : 0;
+  const lift = airborne ? unit(airborne.elapsed / 0.48) : 0;
   const air = lift * (0.25 + 0.36 * pace + 0.39 * sink);
   return {
     pressure: pace * (cockpit ? 0.14 : 0.22),
@@ -17,7 +17,7 @@ function airMix(speed, airborne, cockpit) {
   };
 }
 
-export function createFlightAudio(context, bus, { track, flybys = [] } = {}) {
+export function createFlightAudio(context, bus, { track, flybys }) {
   const rate = context.sampleRate;
   const shots = new Map();
   let seed = 32897;
@@ -136,8 +136,7 @@ export function createFlightAudio(context, bus, { track, flybys = [] } = {}) {
       if (disposed || context.state !== 'running' || mode !== 'racing')
         return stop();
       const { distance, speed, lateral, time } = state;
-      const physics = motion?.motion ?? motion;
-      const airborne = physics?.mode === 'flight' ? physics.flight : null;
+      const airborne = motion.mode === 'flight' ? motion.flight : null;
       const mix = airMix(speed, airborne, cockpit);
       const now = context.currentTime;
       pressure = mix.pressure;
@@ -157,7 +156,7 @@ export function createFlightAudio(context, bus, { track, flybys = [] } = {}) {
       const dt = time - lastTime;
       const delta = distance - lastDistance;
       if (
-        physics?.mode === 'magnetic' &&
+        motion.mode === 'magnetic' &&
         speed > 85 &&
         dt > 0 &&
         dt < 0.26 &&
@@ -170,7 +169,7 @@ export function createFlightAudio(context, bus, { track, flybys = [] } = {}) {
             (station) => here >= station - 9 && here - delta < station - 9,
           )
         ) {
-          const pan = Math.max(-0.7, Math.min(0.7, -(lateral ?? 0) / 18));
+          const pan = Math.max(-0.7, Math.min(0.7, -lateral / 18));
           play(
             'pass',
             now,

@@ -5,10 +5,9 @@ const { clamp, smoothstep } = MathUtils;
 const dropHeights = [141, 197, 161, 138, 99];
 // Standalone picker auditions do not load the track or its meshes.
 const previewCourse = { length: 9080, landmarks: { roulette: 0 } };
+const previewWheel = { center: new Vector3(), radius: 114 };
 
 export function createStage(track, loop, strike) {
-  const wheel = track?.roulette ?? { center: new Vector3(), radius: 114 };
-  const ground = track?.groundY ?? 0;
   const runways = track?.jumps.map((jump) => {
     const lip = track.sample(jump.takeoff).position;
     const landing = track.sample(jump.landingStart).position;
@@ -34,11 +33,19 @@ export function createStage(track, loop, strike) {
     };
   }
 
-  function roulette(time, at, pose, id = 'roulette') {
+  function roulette(wheel, time, at, pose, id) {
     const { center, radius } = wheel;
     const axle = field(center.x, center.y, center.z, radius + 23, radius + 170);
     if (id === 'roulette' || id === 'motor')
-      loop('motor', at, axle.level, axle.pan * 0.64, 1, 320 + 900 * axle.level);
+      loop(
+        'motor',
+        'motor',
+        at,
+        axle.level,
+        axle.pan * 0.64,
+        1,
+        320 + 900 * axle.level,
+      );
 
     const scale = radius / 114;
     const { angle, pocket } = pose;
@@ -51,6 +58,7 @@ export function createStage(track, loop, strike) {
     );
     if (id === 'roulette' || id === 'ball')
       loop(
+        'ball',
         'ball',
         at,
         level,
@@ -71,7 +79,7 @@ export function createStage(track, loop, strike) {
     lastTime = time;
   }
 
-  function parade(time, at) {
+  function parade(ground, time, at) {
     // A low, bright spray by the promenade and a second ring of the same
     // jets around the Horseshoe. The banked road can turn either way up.
     const x = clamp(listener.x, 25, 265);
@@ -87,6 +95,7 @@ export function createStage(track, loop, strike) {
       0.115 * Math.sin(0.98 * time - phase) +
       0.045 * Math.sin(1.67 * time - 2 * phase);
     loop(
+      'fountain',
       'parade',
       at,
       0.19 * level * pressure,
@@ -96,7 +105,7 @@ export function createStage(track, loop, strike) {
     );
   }
 
-  function runway({ id, lip, direction, length }, time, at) {
+  function runway(ground, { id, lip, direction, length }, time, at) {
     const finale = id === 'chute';
     const x = clamp((listener.x - lip.x) * direction + 1, 0, length);
     const u = x / length;
@@ -124,6 +133,7 @@ export function createStage(track, loop, strike) {
       );
       const rate = (finale ? 0.76 : 1.01) + side * 0.023 + 0.09 * pulse;
       loop(
+        'fountain',
         id + side,
         at,
         (finale ? 0.157 : 0.136) * pulse * level,
@@ -141,25 +151,22 @@ export function createStage(track, loop, strike) {
     },
     update(frame, time, at) {
       // Road distance stops at takeoff, so hear both transfers in world space.
-      listener.copy(
-        frame.ship?.group?.position ??
-          track.sample(frame.state.distance).position,
-      );
-      if (frame.camera?.quaternion)
-        right.set(1, 0, 0).applyQuaternion(frame.camera.quaternion);
-      else right.set(0, 0, 0);
+      listener.copy(frame.ship.group.position);
+      right.set(1, 0, 0).applyQuaternion(frame.camera.quaternion);
       roulette(
+        track.roulette,
         time,
         at,
         roulettePose(
           track,
-          frame.state?.distance ?? 0,
+          frame.state.distance,
           time,
-          frame.settings?.reducedMotion,
+          frame.settings.reducedMotion,
         ),
+        'roulette',
       );
-      parade(time, at);
-      for (const strip of runways) runway(strip, time, at);
+      parade(track.groundY, time, at);
+      for (const strip of runways) runway(track.groundY, strip, time, at);
     },
     audition(id, start) {
       // Schedule a three-second pass through the same fields without
@@ -178,7 +185,7 @@ export function createStage(track, loop, strike) {
         if (id === 'parade') {
           listener.set(510 * u - 110, 28, 368);
           right.set(0, 0, 1);
-          parade(t, at);
+          parade(0, t, at);
         } else if (id === 'crown' || id === 'chute') {
           const y =
             60 + (id === 'crown' ? 106 : 172) * (1 - smoothstep(u, 0, 0.64));
@@ -188,15 +195,21 @@ export function createStage(track, loop, strike) {
             10 * Math.sin(t * 3),
           );
           right.set(0, 0, 1);
-          runway(strip, t, at);
+          runway(0, strip, t, at);
         } else {
           const a = (u - 0.5) * 2.8 - 0.9;
           listener
             .set(Math.sin(a) * 136, 7, Math.cos(a) * 136)
-            .add(wheel.center);
+            .add(previewWheel.center);
           right.set(Math.sin(a), 0, Math.cos(a));
           const distance = (a + Math.PI / 2) * 136;
-          roulette(t, at, roulettePose(previewCourse, distance, t), id);
+          roulette(
+            previewWheel,
+            t,
+            at,
+            roulettePose(previewCourse, distance, t, false),
+            id,
+          );
         }
       }
     },

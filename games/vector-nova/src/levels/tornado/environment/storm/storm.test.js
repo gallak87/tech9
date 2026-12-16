@@ -44,7 +44,7 @@ test('flight past Highline animates the storm while race progress is still at th
   const { position, tangent } = track.sample(distance);
   const frame = {
     distance,
-    motion: { motion: { flight: { id: 'highline' } } },
+    motion: { flight: { id: 'highline' } },
     ship: { group: { position } },
   };
   storm.update(frame);

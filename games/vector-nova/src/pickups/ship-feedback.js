@@ -22,7 +22,7 @@ export function createShipFeedbackPresentation(
 
 const clamp = (value) => Math.max(0, Math.min(1, value));
 const kinds = ['vector', 'repulsor', 'arc', 'ion'];
-const ARC_TAIL = 0.65;
+const ARC_TAIL = 0.45;
 const REPULSOR_TAIL = 0.42;
 
 // The exact hull feedback used in races and the dev inspector. No world, HUD
@@ -82,7 +82,7 @@ function createDetailedShipFeedback({ vectorThrust }) {
           (event.type === 'pickup-activate' || event.type === 'combat-fire')
         ) {
           arcTime = ARC_TAIL;
-          arcPeak = event.type === 'combat-fire' ? 0.72 : 0.4;
+          arcPeak = event.type === 'combat-fire' ? 1 : 0.68;
         }
         if (event.type === 'pickup-activate' && kinds.includes(kind)) {
           acquisitionKind = kinds.indexOf(kind);
@@ -96,11 +96,12 @@ function createDetailedShipFeedback({ vectorThrust }) {
     }
     arc.visible = driving && arcTime > 0;
     const arcDecay = clamp(arcTime / ARC_TAIL);
+    arc.material.uniforms.phase.value = currentSettings.reducedMotion
+      ? 0
+      : ARC_TAIL - arcTime;
     arc.material.uniforms.strength.value = currentSettings.reducedMotion
-      ? arcDecay * 0.13
-      : arcPeak *
-        (0.2 * arcDecay * arcDecay +
-          0.8 * Math.exp(-(ARC_TAIL - arcTime) * 26));
+      ? arcDecay * 0.28
+      : arcPeak * arcDecay ** 1.55;
     // The traveling pressure front leaves the source quickly. A contained
     // hull-sized afterglow keeps the discharge connected to the firing ship.
     const pressureDecay = clamp(repulsorTime / REPULSOR_TAIL);

@@ -236,7 +236,12 @@ export function createPickupPresentation({
         quality = pickupQuality(nextSettings);
         buildHardware();
       }
-      combatVisual?.update({ mode, enabled, settings: nextSettings });
+      combatVisual?.update({
+        mode,
+        enabled,
+        settings: nextSettings,
+        cockpit: camera?.userData?.cockpit,
+      });
       if (!enabled) {
         hitFeedback?.update(undefined, nextSettings);
         screenFeedback.reset();

@@ -95,6 +95,7 @@ export function createShipControls(
     ['autoRotate', 'Auto-rotate', true],
     ['boost', 'Boost', false],
     ['driving', 'Driving', true],
+    ['cockpit', 'Cockpit', false],
   ]) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -110,10 +111,17 @@ export function createShipControls(
   function setInspectionPreview(preview) {
     for (const button of inspectionTools.querySelectorAll('[data-preview]')) {
       const key = button.dataset.preview;
-      button.setAttribute('aria-pressed', String(preview[key]));
-      button.disabled = inspectionTab === 'rivals' && key !== 'autoRotate';
+      button.disabled =
+        (inspectionTab === 'rivals' && key !== 'autoRotate') ||
+        (key === 'autoRotate' && preview.cockpit);
+      button.setAttribute(
+        'aria-pressed',
+        String(!button.disabled && preview[key]),
+      );
     }
-    previewHint.textContent = `Drag or focus the view to rotate with arrows/right stick · Preview: ${preview.driving ? 'driving at 400 km/h' : 'stationary'}`;
+    previewHint.textContent = preview.cockpit
+      ? 'Select Cockpit again to return to the exterior view'
+      : `Drag or focus the view to rotate with arrows/right stick · Preview: ${preview.driving ? 'driving at 400 km/h' : 'stationary'}`;
   }
 
   const tabs = document.createElement('div');

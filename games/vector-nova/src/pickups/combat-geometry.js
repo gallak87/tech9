@@ -1,5 +1,6 @@
 import * as T from 'three';
 
+import { arcMarkings, buildArcPosts } from './arc-gate.js';
 import { DEVICE_COLORS } from './theme.js';
 import { createDeviceSignal } from './signal.js';
 
@@ -99,11 +100,7 @@ export function createCombatDeviceGeometry(
         stroke([cx, cy + side * 3.7], [cx + 0.65, cy + side * 3], 0.25),
       );
   } else if (device.type === 'arc') {
-    for (const offset of [-2.5, 0, 2.5])
-      markings.push(
-        stroke([cx - 1.5, cy + offset - 0.8], [cx, cy + offset + 0.8], 0.36),
-        stroke([cx, cy + offset + 0.8], [cx + 1.5, cy + offset - 0.8], 0.36),
-      );
+    markings.push(...arcMarkings(device));
   } else {
     for (const x of [-1.35, 0, 1.35]) {
       for (let i = 0; i < 8; i++) {
@@ -127,24 +124,36 @@ export function createCombatDeviceGeometry(
     0.025,
     signal,
   );
-  for (const side of [-1, 1]) {
-    const frame =
-      projector.frame?.(cy, cx + side * (device.width / 2 + 0.28)) ??
-      track.sample(cy);
-    const pedestal = new T.Mesh(new T.BoxGeometry(0.32, 1.45, 1.1), dark);
-    pedestal.position
-      .copy(projector.sample(cy, cx + side * (device.width / 2 + 0.28)))
-      .addScaledVector(frame.up, mountHeight + 0.75);
-    pedestal.quaternion.copy(frame.quaternion);
-    group.add(pedestal);
-    const lamp = new T.Mesh(new T.BoxGeometry(0.35, 0.65, 0.08), signal);
-    lamp.position
-      .copy(pedestal.position)
-      .addScaledVector(frame.up, 0.25)
-      .addScaledVector(frame.tangent, -0.57);
-    lamp.quaternion.copy(frame.quaternion);
-    group.add(lamp);
-  }
+  if (device.type === 'arc') {
+    buildArcPosts(
+      group,
+      track,
+      device,
+      projector,
+      mountHeight,
+      dark,
+      white,
+      signal,
+    );
+  } else
+    for (const side of [-1, 1]) {
+      const frame =
+        projector.frame?.(cy, cx + side * (device.width / 2 + 0.28)) ??
+        track.sample(cy);
+      const pedestal = new T.Mesh(new T.BoxGeometry(0.32, 1.45, 1.1), dark);
+      pedestal.position
+        .copy(projector.sample(cy, cx + side * (device.width / 2 + 0.28)))
+        .addScaledVector(frame.up, mountHeight + 0.75);
+      pedestal.quaternion.copy(frame.quaternion);
+      group.add(pedestal);
+      const lamp = new T.Mesh(new T.BoxGeometry(0.35, 0.65, 0.08), signal);
+      lamp.position
+        .copy(pedestal.position)
+        .addScaledVector(frame.up, 0.25)
+        .addScaledVector(frame.tangent, -0.57);
+      lamp.quaternion.copy(frame.quaternion);
+      group.add(lamp);
+    }
   const edgeLight = createDeviceSignal(device, projector, mountHeight);
   group.add(edgeLight.mesh);
   let available = true;

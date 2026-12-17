@@ -1,3 +1,4 @@
+import { createArcFeedback } from './arc-feedback.js';
 import * as T from 'three';
 import { DEVICE_COLORS, LANCE_COLOR } from './theme.js';
 import { createAegisOutline } from './aegis-field.js';
@@ -84,13 +85,14 @@ export function createLowShipFeedback({ vectorThrust = true } = {}) {
     DEVICE_COLORS.vector,
     'Low Vector / thrust',
   );
-  group.add(shield, acquired, drive);
+  const arc = createArcFeedback(true);
+  group.add(shield, acquired, drive, arc);
   const field = createAegisEnvelope();
   let acquiredTime = 0;
   const reset = () => {
     field.reset();
     acquiredTime = 0;
-    shield.visible = acquired.visible = drive.visible = false;
+    arc.visible = shield.visible = acquired.visible = drive.visible = false;
   };
   reset();
   return {
@@ -120,6 +122,7 @@ export function createLowShipFeedback({ vectorThrust = true } = {}) {
             DEVICE_COLORS[kind]
           ) {
             acquiredTime = 0.25;
+            arc.visible = kind === 'arc';
             acquired.material.color.setHex(DEVICE_COLORS[kind]);
           }
         }
@@ -138,6 +141,9 @@ export function createLowShipFeedback({ vectorThrust = true } = {}) {
       shield.material.opacity =
         (settings.reducedMotion ? 0.72 : 0.9) * strength;
       acquired.visible = acquiredTime > 0;
+      arc.visible = arc.visible && acquired.visible;
+      arc.material.opacity =
+        ((settings.reducedMotion ? 0.36 : 0.94) * acquiredTime) / 0.25;
       acquired.material.opacity =
         ((settings.reducedMotion ? 0.3 : 0.7) * acquiredTime) / 0.25;
       drive.visible = effects.vectorActive === true && vectorThrust;

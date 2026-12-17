@@ -52,17 +52,8 @@ export function energyMaterial(style) {
           light=(lower*.65+upper*.3+body)*lobes;
           core=(lower+upper*.4)*lobes*.22;
         `
-              : style === 'arc'
+              : style === 'ion'
                 ? `
-          float rail=abs(abs(p.x)-.55-sin(p.y*30.+time*25.*motion)*.012);
-          float along=smoothstep(-.92,-.65,p.y)*(1.-smoothstep(.6,.95,p.y));
-          light=(exp(-rail*100.)+exp(-rail*22.)*.2)*along;
-          float cells=pow(.5+.5*cos(p.y*15.),20.);
-          light+=exp(-rail*35.)*cells*.65;
-          core=exp(-rail*190.)*along*.35;
-        `
-                : style === 'ion'
-                  ? `
           float t=(p.y+1.)*.5;
           float x=p.x-.022*sin(p.y*8.+time*3.*motion);
           float rail=min(abs(x),abs(abs(x)-.4286));
@@ -70,19 +61,8 @@ export function energyMaterial(style) {
           light=(exp(-rail*30.)*1.1+exp(-rail*8.)*.3)*tail;
           core=exp(-rail*90.)*tail*.45;
         `
-                  : style === 'bolt'
-                    ? `
-          float along=smoothstep(0.,.16,vUv.y)*(1.-smoothstep(.78,1.,vUv.y));
-          float jag=sin(p.y*21.+time*39.*motion)*sin(p.y*8.-time*13.*motion)*.045;
-          float width=.16+.14*(1.-vUv.y);
-          float x=abs(p.x-jag);
-          core=exp(-pow(x/width,2.)*6.)*along;
-          light=(exp(-pow(x/width,2.)*1.1)*1.25+exp(-x*3.5)*.32)*along;
-          float branch=abs(p.x-jag-.24*sin(p.y*11.+time*20.*motion));
-          light+=exp(-branch*70.)*along*.38;
-        `
-                    : style === 'crown'
-                      ? `
+                : style === 'crown'
+                  ? `
           float height=vUv.y;
           float front=exp(-pow((height-.18)/.075,2.));
           float roll=exp(-pow((height-.36)/.2,2.));
@@ -90,8 +70,8 @@ export function energyMaterial(style) {
           light=front*.85+roll*.28+edge*.17;
           core=front*.24;
         `
-                      : style === 'road-pressure'
-                        ? `
+                  : style === 'road-pressure'
+                    ? `
           float frontRadius=max(.033333,min(1.,age/.3));
           float front=exp(-pow((radius-frontRadius)/.026,2.));
           float body=exp(-pow((radius-frontRadius+.08)/.085,2.));
@@ -99,15 +79,15 @@ export function energyMaterial(style) {
           light=front*.8+body*.35+echo*.2;
           core=front*.28;
         `
-                        : style === 'pressure'
-                          ? `
+                    : style === 'pressure'
+                      ? `
           float front=exp(-pow((radius-.87)/.026,2.));
           float body=exp(-pow((radius-.79)/.085,2.));
           float echo=exp(-pow((radius-.6)/.022,2.));
           light=front*.8+body*.35+echo*.2;
           core=front*.28;
         `
-                          : `
+                      : `
           float arms=pow(abs(cos(angle*4.+.3)),22.);
           float shards=arms*exp(-radius*3.8)*smoothstep(.03,.12,radius);
           core=exp(-radius*radius*170.);

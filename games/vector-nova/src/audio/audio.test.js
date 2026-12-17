@@ -1536,9 +1536,8 @@ test('complete device sets distinguish outgoing, incoming, blocked and grace con
     });
   }
   assert.equal(
-    deviceSample({ type: 'combat-fire', payload: { kind: 'arc' } }),
-    null,
-    'retain the deep Arc shots already tuned with the owner',
+    deviceSample({ type: 'combat-fire', payload: { kind: 'arc' } }).id,
+    'arc-fire',
   );
 });
 
@@ -1625,10 +1624,11 @@ test('sample cues share effects mix, bounded voices, caching and pause/disposal 
 });
 
 test('a fresh or re-enabled pickup bus gives Arc its full attack before smoothing later volume changes', async () => {
-  const context = new Context();
+  const context = sampleContext();
   const audio = createPickupAudio({
     createContext: () => context,
-    samples: {},
+    samples: { 'arc-fire': '/arc-fire.wav' },
+    fetchAudio,
   });
   await audio.unlock();
   const master = context.nodes[0].gain;
@@ -1640,11 +1640,10 @@ test('a fresh or re-enabled pickup bus gives Arc its full attack before smoothin
   });
   audio.event({ type: 'combat-fire', payload: { kind: 'arc' } });
   assert.equal(audio.getStatus().shots, 1);
-  assert.equal(
-    context.nodes.filter((node) => node.kind === 'oscillator' && node.starts)
-      .length,
-    2,
+  const shot = context.nodes.find(
+    (node) => node.buffer?.sampleUrl === '/arc-fire.wav',
   );
+  assert.equal(shot.starts, 1);
   audio.update({ volume: 0.5 }, true);
   assert.equal(master.automation.at(-1).type, 'target');
   audio.silence();

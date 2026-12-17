@@ -1,9 +1,11 @@
 import { shipUnlocked } from '../progression/profile.js';
 import * as T from 'three';
 import { createLifetime } from '../core/lifecycle.js';
+import { createPilotView } from '../camera/cockpit.js';
 import { readGamepad, steeringAxis } from '../input/gamepad.js';
 import { createShipControls, inspectionPanel } from '../ui/ship-controls.js';
 import { createFleetShip } from './fleet.js';
+import { loadCockpit } from './cockpit/index.js';
 import { getShip, saveShipSelection } from './catalog.js';
 import { createRivalPreview, RIVAL_SHIPS } from './rivals.js';
 import { configureShipTextures } from './texture-loader.js';
@@ -35,6 +37,7 @@ export async function createInspector({
   let disposed = false,
     frame = 0,
     fleet,
+    cabin,
     rival,
     auditionDock,
     pickupTools,
@@ -53,6 +56,7 @@ export async function createInspector({
     autoRotate: false,
     boost: false,
     driving: true,
+    cockpit: false,
     elevation: START_ELEVATION,
   };
   const extent = { radial: 1, vertical: 1 };
@@ -70,6 +74,7 @@ export async function createInspector({
     listeners.abort();
     pickupTools?.dispose();
     rival?.dispose();
+    cabin?.dispose();
     fleet?.dispose();
     if (!import.meta.env?.VN_DESKTOP && window.__VN_INSPECTOR === api)
       delete window.__VN_INSPECTOR;
@@ -113,6 +118,11 @@ export async function createInspector({
     inspectionFrame.name = 'Inspector / studio orientation';
     stage.scene.add(inspectionFrame);
     const camera = new T.PerspectiveCamera(39, 1, 0.1, 200);
+    const pilotView = createPilotView(camera);
+    const pilotPose = {
+      position: new T.Vector3(),
+      quaternion: new T.Quaternion(),
+    };
     const pipeline = lifetime.own(
       createInspectionPipeline(renderer, stage.scene, camera, {
         lens: speedPreview.lens,
@@ -138,6 +148,7 @@ export async function createInspector({
         selectInspectionTab,
         toggleInspectionPreview(key) {
           if (tab === 'rivals' && key !== 'autoRotate') return;
+          if (key === 'cockpit') return toggleCockpit();
           preview[key] = !preview[key];
           ui.setInspectionPreview(preview);
           pickupTools?.previewChanged();
@@ -152,6 +163,40 @@ export async function createInspector({
       ui.setShip(craft);
     }
     ui.setInspectionPreview(preview);
+
+    function setCockpit(active) {
+      drag = null;
+      preview.cockpit = camera.userData.cockpit = active;
+      root.classList.toggle('inspection-cockpit', active);
+      canvas.inert = active;
+      ui.setInspectionPreview(preview);
+    }
+
+    async function toggleCockpit() {
+      if (loading || disposed) return;
+      if (cabin) {
+        setCockpit(!preview.cockpit);
+        return;
+      }
+      // Fit once per hull. Rebinding would reorder the live index twice.
+      loading = true;
+      ui.setShipLoading(true);
+      let next;
+      try {
+        next = await loadCockpit(fleet.selected, stage.scene.environment);
+        check();
+        next.fitHull(fleet);
+        cabin = next;
+        next = null;
+        setCockpit(true);
+      } catch (error) {
+        next?.dispose();
+        if (!disposed) ui.shipError(`Could not load cockpit. ${error.message}`);
+      } finally {
+        loading = false;
+        if (!disposed) ui.setShipLoading(false);
+      }
+    }
 
     function fit(group, resetRotation = true) {
       const devBounds = pickupTools?.framing(group.userData.bounds);
@@ -193,8 +238,20 @@ export async function createInspector({
       pickupTools?.setShip(null);
       ui.shipError('');
       ui.setShipLoading(true);
+      const changing = id !== fleet.selected.id;
+      let nextCabin;
       try {
-        if (!(await fleet.select(id)) || disposed) return false;
+        if (changing && preview.cockpit) {
+          nextCabin = await loadCockpit(getShip(id), stage.scene.environment);
+          check();
+        }
+        if (!(await fleet.select(id, nextCabin?.fitHull)) || disposed)
+          return false;
+        if (changing) {
+          cabin?.dispose();
+          cabin = nextCabin;
+          nextCabin = null;
+        }
         fit(fleet.group);
         ui.setShip(fleet.selected);
         refreshProgression();
@@ -205,6 +262,7 @@ export async function createInspector({
         if (!disposed) ui.shipError(`Could not load ship. ${error.message}`);
         return false;
       } finally {
+        nextCabin?.dispose();
         loading = false;
         if (!disposed) {
           ui.setShipLoading(false);
@@ -272,6 +330,7 @@ export async function createInspector({
       fleet.group.visible = tab === 'fleet';
       pickupTools?.setShip(tab === 'fleet' ? fleet.group : null);
       ui.setInspectionTab(tab);
+      setCockpit(false);
       layout = null;
       if (tab === 'fleet') fit(fleet.group);
       else void inspectRival(rivalId);
@@ -288,13 +347,18 @@ export async function createInspector({
     }
     function draw(dt) {
       time += dt;
-      if (document.activeElement === canvas && !document.hidden) {
+      if (
+        !preview.cockpit &&
+        document.activeElement === canvas &&
+        !document.hidden
+      ) {
         const pad = readGamepad();
         const x = steeringAxis(pad?.axes[2], 0.2);
         const y = steeringAxis(pad?.axes[3], 0.2);
         if (x || y) orbit(x * dt * 1.7, -y * dt * 1.3);
       }
-      if (preview.autoRotate && !settings.reducedMotion) rotation += dt * 0.12;
+      if (!preview.cockpit && preview.autoRotate && !settings.reducedMotion)
+        rotation += dt * 0.12;
       const subject = tab === 'fleet' ? fleet?.group : rival?.group;
       inspectionFrame.position.set(0, 0.15, 0);
       inspectionFrame.rotation.set(0, rotation, 0);
@@ -302,6 +366,7 @@ export async function createInspector({
       subject?.quaternion.identity();
       if (tab === 'fleet')
         fleet?.update({
+          cockpit: preview.cockpit,
           speed: preview.driving ? INSPECTION_DRIVING_SPEED : 0,
           boost: preview.boost,
           steer: 0,
@@ -320,7 +385,11 @@ export async function createInspector({
         });
       pickupTools?.update(dt);
       speedPreview.update({
-        active: tab === 'fleet' && !loading && !pickupTools?.active,
+        active:
+          tab === 'fleet' &&
+          !loading &&
+          !preview.cockpit &&
+          !pickupTools?.active,
         driving: preview.driving,
         boost: preview.boost,
         time,
@@ -351,12 +420,44 @@ export async function createInspector({
         layout = { size, viewport };
       }
       const viewport = layout.viewport;
+      camera.aspect = innerWidth / innerHeight;
+      if (preview.cockpit) {
+        const demo = pickupTools?.demonstration;
+        const state = {
+          shipId: fleet.selected.id,
+          speed: preview.driving
+            ? (demo?.speed ?? INSPECTION_DRIVING_SPEED)
+            : 0,
+          energy: demo?.reserve?.value ?? 100,
+          boosting: preview.boost,
+          steer: 0,
+        };
+        subject.getWorldPosition(pilotPose.position);
+        subject.getWorldQuaternion(pilotPose.quaternion);
+        camera.clearViewOffset();
+        pilotView(pilotPose, state, null, settings.reducedMotion);
+        stage.render(() => {
+          renderer.render(stage.scene, camera);
+          cabin.render(
+            renderer,
+            {
+              camera,
+              state,
+              settings,
+              motion: { mode: demo?.airborne ? 'flight' : 'drive' },
+            },
+            stage.key,
+          );
+        });
+        return;
+      }
+      camera.fov = 39;
+      camera.up.set(0, 1, 0);
       camera.position.setFromSphericalCoords(
         17.4,
         Math.PI / 2 - preview.elevation,
         Math.atan2(10.4, 12.5),
       );
-      camera.aspect = innerWidth / innerHeight;
       focusOffset.copy(framingCenter);
       if (subject) focusOffset.applyQuaternion(inspectionFrame.quaternion);
       const target = new T.Vector3(0, viewport ? 0.7 : 0.3, 0).add(focusOffset);
@@ -439,6 +540,7 @@ export async function createInspector({
       const tools = await createPickupInspector({
         host: auditionDock,
         ship: fleet.group,
+        airframe: fleet.airframe,
         frame: inspectionFrame,
         camera,
         onFramingChanged: () => {
@@ -475,6 +577,7 @@ export async function createInspector({
       'pointerdown',
       (event) => {
         if (
+          preview.cockpit ||
           event.button !== 0 ||
           event.target.closest(
             'button,input,select,a,label,#inspection-auditions',
@@ -541,6 +644,7 @@ export async function createInspector({
     canvas.addEventListener(
       'keydown',
       (event) => {
+        if (preview.cockpit) return;
         if (
           ![
             'ArrowLeft',

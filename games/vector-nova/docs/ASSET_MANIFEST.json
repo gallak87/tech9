@@ -576,13 +576,16 @@
       "id": "synthesized-device-sfx",
       "source": "tools/render_equipment_sfx.py",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original deterministic synthesis of the Lance discharge and hull strike, Jump Drive lift and catch, Aegis lock, break and release, Deflector deployment, ricochet and retraction, and Magnetic Stabilizer spin-up and release. The Python standard library renders twelve stereo 44.1 kHz 16-bit PCM masters shared by races, Sounds and the ship inspector.",
+      "provenance": "Original deterministic synthesis of the Arc charge, shot and hull strike, Lance discharge and hull strike, Jump Drive lift and catch, Aegis lock, break and release, Deflector deployment, ricochet and retraction, and Magnetic Stabilizer spin-up and release. The Python standard library renders fifteen stereo 44.1 kHz 16-bit PCM masters shared by races, Sounds and the ship inspector.",
       "rights": "Project-authored synthesis and audio.",
       "runtimeDependencies": [],
       "runtimeAssets": [
         "assets/audio/sfx/aegis-activate.wav",
         "assets/audio/sfx/aegis-expire.wav",
         "assets/audio/sfx/aegis-hit.wav",
+        "assets/audio/sfx/arc-activate.wav",
+        "assets/audio/sfx/arc-fire.wav",
+        "assets/audio/sfx/arc-hit.wav",
         "assets/audio/sfx/deflector-activate.wav",
         "assets/audio/sfx/deflector-block.wav",
         "assets/audio/sfx/deflector-expire.wav",
@@ -1001,16 +1004,6 @@
       "provenanceRecord": "assets/levels/halcyon/audio/README.md"
     },
     {
-      "id": "sfx-arc-activate",
-      "source": "assets/audio/sfx/arc-activate.wav",
-      "promptRecord": "assets/audio/sfx/arc-activate.json",
-      "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",
-      "provenance": "Current Arc activation shared by gameplay, Sounds and the dev Ship inspector; tuned synthesized pellet firing is retained. Generated locally with Small-SFX FP16, SAME-S FP32 decoder and T5Gemma through the official MLX runtime; exact source/model revisions and dependency pins are in tools/sfx-models.json and tools/sfx-requirements.txt. No reference audio supplied. Stereo 44.1 kHz / 16-bit PCM; generated 2 seconds, retained source 0.00\u20131.28 seconds after trimming quiet padding at -70 dBFS RMS with 40 ms margins. No gain or fades applied.",
-      "rights": "AI-generated output. Runtime code is MIT; model weights use the Stability AI Community License and the T5Gemma encoder carries Gemma terms. See provenanceRecord for licence links.",
-      "runtimeDependencies": [],
-      "provenanceRecord": "docs/audio/sfx.md"
-    },
-    {
       "id": "sfx-repulsor-fire",
       "source": "assets/audio/sfx/repulsor-fire.wav",
       "promptRecord": "assets/audio/sfx/repulsor-fire.json",
@@ -1036,16 +1029,6 @@
       "promptRecord": "assets/audio/sfx/repulsor-hit.json",
       "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",
       "provenance": "Current sound shared by gameplay, Sounds and the dev Ship inspector; reviewed with the Arc/Repulsor sound and VFX set. Generated locally with Small-SFX FP16, SAME-S FP32 decoder and T5Gemma through the official MLX runtime; exact source/model revisions and dependency pins are in tools/sfx-models.json and tools/sfx-requirements.txt. No reference audio supplied. Stereo 44.1 kHz / 16-bit PCM. Generated 1 second; retained source 0.00\u20130.79 seconds, applied -2.41 dB gain to -10 dBFS peak and 2 ms/10 ms edge fades. Final tone shaping applies a -4 dB high shelf at 1.8 kHz (slope 1) and a -2 dB bell at 3 kHz (Q 1), retaining sample length and low body without gain compensation.",
-      "rights": "AI-generated output. Runtime code is MIT; model weights use the Stability AI Community License and the T5Gemma encoder carries Gemma terms. See provenanceRecord for licence links.",
-      "runtimeDependencies": [],
-      "provenanceRecord": "docs/audio/sfx.md"
-    },
-    {
-      "id": "sfx-arc-hit",
-      "source": "assets/audio/sfx/arc-hit.wav",
-      "promptRecord": "assets/audio/sfx/arc-hit.json",
-      "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",
-      "provenance": "Current sound shared by gameplay, Sounds and the dev Ship inspector; reviewed with the Arc/Repulsor sound and VFX set. Generated locally with Small-SFX FP16, SAME-S FP32 decoder and T5Gemma through the official MLX runtime; exact source/model revisions and dependency pins are in tools/sfx-models.json and tools/sfx-requirements.txt. No reference audio supplied. Stereo 44.1 kHz / 16-bit PCM. Generated 1 second; retained source 0.43\u20130.84 seconds (0.41 seconds) to isolate the main attack, applied -5.90 dB gain to -11 dBFS peak and 2 ms/10 ms edge fades.",
       "rights": "AI-generated output. Runtime code is MIT; model weights use the Stability AI Community License and the T5Gemma encoder carries Gemma terms. See provenanceRecord for licence links.",
       "runtimeDependencies": [],
       "provenanceRecord": "docs/audio/sfx.md"

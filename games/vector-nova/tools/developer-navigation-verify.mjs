@@ -182,6 +182,22 @@ try {
       await focused(page, '[data-preview="driving"]');
 
       await pressPad(page, button.down);
+      await focused(page, '[data-preview="cockpit"]');
+      await pressPad(page, button.accept);
+      await page.waitForFunction(
+        () => window.__VN_INSPECTOR.getSnapshot().inspection.preview.cockpit,
+      );
+      await focused(page, '[data-preview="cockpit"]');
+      await page.keyboard.press('Space');
+      await focused(page, '[data-preview="cockpit"]');
+      assert.equal(
+        await page.evaluate(
+          () => window.__VN_INSPECTOR.getSnapshot().inspection.preview.cockpit,
+        ),
+        false,
+      );
+
+      await pressPad(page, button.down);
       await focused(page, '#inspection-pickup');
       const device = await page.locator('#inspection-pickup').inputValue();
       await pressPad(page, button.right);

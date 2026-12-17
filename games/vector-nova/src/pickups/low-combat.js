@@ -1,11 +1,8 @@
 import * as T from 'three';
 import { DEVICE_COLORS } from './theme.js';
 import { COMBAT_RULES } from './combat.js';
-import {
-  ARC_MUZZLE_HEIGHT,
-  ARC_SHOT_HEIGHT,
-  ION_WAKE_RADIUS,
-} from './rules.js';
+import { ION_WAKE_RADIUS } from './rules.js';
+import { createArcPresentation, isArcFlash } from './arc-presentation.js';
 import { disposeGroup } from './geometry.js';
 import { lowMaterial } from './low-geometry.js';
 import { createLancePresentation, isLanceFlash } from './lance-presentation.js';
@@ -19,7 +16,6 @@ export function createLowCombatPresentation(scene, combat, projection = null) {
   scene.add(group);
   const transform = new T.Object3D(),
     color = new T.Color();
-  const offset = new T.Vector3();
   const ring = () => new T.RingGeometry(0.92, 1, 24).rotateX(-Math.PI / 2);
   function batch(geometry, capacity, name) {
     const mesh = new T.InstancedMesh(
@@ -39,11 +35,7 @@ export function createLowCombatPresentation(scene, combat, projection = null) {
   }
   const charges = batch(ring(), 10, 'Low combat / charge rings');
   const flashes = batch(ring(), 32, 'Low combat / contact rings');
-  const shots = batch(
-    new T.BoxGeometry(0.55, 0.4, 1).translate(0, 0, -0.5),
-    30,
-    'Low Arc / bolts',
-  );
+  const arc = createArcPresentation(group, true);
   // Rounded caps cover the contact radius even for stationary deposits.
   const rim = [];
   for (const end of [0, 1])
@@ -113,6 +105,7 @@ export function createLowCombatPresentation(scene, combat, projection = null) {
       const strength = settings.reducedMotion ? 0.65 : 1;
       charges.count = 0;
       for (const [id, emitter] of Object.entries(state.emitters).slice(0, 10)) {
+        if (emitter.kind === 'arc') continue;
         const pose = combat.pose(id);
         if (!pose) continue;
         transform.position.copy(pose.position);
@@ -122,9 +115,8 @@ export function createLowCombatPresentation(scene, combat, projection = null) {
       }
       flashes.count = 0;
       for (const flash of state.flashes.slice(0, 32)) {
-        // The bolt itself supplies the muzzle cue; contacts use one small ring.
         if (
-          flash.type === 'muzzle' ||
+          isArcFlash(flash) ||
           flash.deflected ||
           isLanceFlash(flash) ||
           flash.signature ||
@@ -145,24 +137,8 @@ export function createLowCombatPresentation(scene, combat, projection = null) {
           strength * Math.max(0, 1 - flash.age / 0.55),
         );
       }
-      shots.count = 0;
-      for (const shot of state.shots.slice(0, 30)) {
-        if (shot.heavy || shot.signature) continue;
-        transform.position.fromArray(shot.position);
-        transform.quaternion.fromArray(shot.quaternion);
-        transform.position.add(
-          offset
-            .set(0, ARC_MUZZLE_HEIGHT - ARC_SHOT_HEIGHT, 0)
-            .applyQuaternion(transform.quaternion),
-        );
-        transform.scale.set(
-          1,
-          1,
-          Math.min(8, shot.age * COMBAT_RULES.arcSpeed),
-        );
-        instance(shots, shots.count++, 'arc', strength);
-      }
-      for (const mesh of [charges, flashes, shots]) upload(mesh);
+      arc.update(state, combat, settings);
+      for (const mesh of [charges, flashes]) upload(mesh);
       lance.update(state, combat, settings);
       const count = Math.min(256, state.wakes.length);
       for (let i = 0; i < count; i++) {
@@ -198,7 +174,8 @@ export function createLowCombatPresentation(scene, combat, projection = null) {
         geometry.attributes.color.needsUpdate = true;
     },
     dispose() {
-      for (const mesh of [charges, flashes, shots]) mesh.dispose();
+      for (const mesh of [charges, flashes]) mesh.dispose();
+      arc.dispose();
       lance.dispose();
       roadPulse?.dispose();
       disposeGroup(group);

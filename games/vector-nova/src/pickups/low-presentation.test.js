@@ -48,7 +48,7 @@ test('Low combat keeps bounded plain batches, preserves live shots/wakes and rel
   };
   const presentation = createCombatPresentation(scene, combat, low);
   plain(presentation.group);
-  assert.equal(presentation.group.children.length, 5);
+  assert.equal(presentation.group.children.length, 6);
   const owned = resources(presentation.group),
     freed = new Set();
   for (const resource of owned)

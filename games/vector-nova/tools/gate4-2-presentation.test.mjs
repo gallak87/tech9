@@ -680,7 +680,13 @@ test('device voice priority preserves hits, fades stolen voices and owns sustain
     fullCount,
     'Empty/lower-priority cues cannot evict an attack',
   );
-  assert.ok(firstVoices.every((node) => node.stopTimes.length === 1));
+  assert.equal(firstVoices.length, 1);
+  assert.ok(firstVoices[0].buffer.sampleUrl.endsWith('/arc-fire.wav'));
+  assert.equal(
+    firstVoices[0].stopTimes.length,
+    0,
+    'the sample plays to its natural end unless stolen',
+  );
   audio.event({ type: 'shield-hit', payload: { kind: 'aegis' } });
   assert.equal(audio.getStatus().shots, 4);
   for (const gain of firstGains)

@@ -2,17 +2,6 @@
 // [wave, start Hz, end Hz, duration, gain, delay, attack]
 export function deviceCue(event) {
   const { kind, shielded } = event.payload ?? {};
-  if (
-    event.type === 'combat-fire' &&
-    kind === 'arc' &&
-    event.payload?.equipment !== 'lance'
-  )
-    return [
-      ['noise', 1200, 220, 0.14, 0.13, 0, 0.002],
-      ['triangle', 170, 65, 0.18, 0.2, 0, 0.003],
-      ['sine', 82, 36, 0.235, 0.32, 0, 0.004],
-      ['noise', 650, 150, 0.2, 0.065, 0.015, 0.008],
-    ];
   if (event.type === 'combat-hit' && kind === 'ion' && !shielded)
     return [
       ['noise', 3200, 260, 0.2, 0.23, 0, 0.002],

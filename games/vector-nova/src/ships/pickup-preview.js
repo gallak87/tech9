@@ -19,6 +19,7 @@ import {
 
 export function createPickupPreview({
   ship,
+  airframe,
   target,
   frame,
   camera,
@@ -77,7 +78,11 @@ export function createPickupPreview({
     ['ion', 'arc', 'repulsor', 'lance', 'slipstream'].includes(selectedKind);
   root.visible = false;
   combatRoot.visible = false;
-  ship?.add(root);
+  // Player effects travel with the hull when the cockpit borrows it.
+  const player = ship;
+  const mount = () =>
+    (ship === player && airframe ? airframe : ship)?.add(root);
+  mount();
   const thermal = createThermal({
     ship,
     scene: frame.parent ?? frame,
@@ -197,7 +202,11 @@ export function createPickupPreview({
       speed: getDriving().driving ? 400 / 3.6 : 0,
       settings,
     });
-    combat.update({ mode: 'racing', settings });
+    combat.update({
+      mode: 'racing',
+      settings,
+      cockpit: camera?.userData?.cockpit,
+    });
     equipment.update({
       equipment: next.equipment,
       pose: localPose,
@@ -309,7 +318,7 @@ export function createPickupPreview({
       root.removeFromParent();
       attachPlayer(next);
       ship = next;
-      next?.add(root);
+      mount();
       thermal.setShip(next);
       landing.setShip(next);
       if (target) target.visible = showTarget();

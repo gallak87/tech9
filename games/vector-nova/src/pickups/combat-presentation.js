@@ -3,15 +3,12 @@ import { DEVICE_COLORS } from './theme.js';
 import { createIonRibbon } from './ion-ribbon.js';
 import { energyCylinder, energyPlane } from './energy-material.js';
 import { COMBAT_RULES } from './combat.js';
-import { ARC_SHOT_HEIGHT, ARC_MUZZLE_HEIGHT } from './rules.js';
+import { createArcPresentation, isArcFlash } from './arc-presentation.js';
 import { disposeGroup } from './geometry.js';
 import { createQualityPresentation } from './quality.js';
 import { createLowCombatPresentation } from './low-combat.js';
 import { createLancePresentation, isLanceFlash } from './lance-presentation.js';
 import { createRoadPulsePresentation } from './road-pulse.js';
-
-const BOLT_LENGTH = 16;
-const BOLT_WIDTH = 2.8;
 
 export function createCombatPresentation(
   scene,
@@ -36,7 +33,7 @@ function createDetailedCombatPresentation(scene, combat, projection) {
   const charges = Array.from({ length: 10 }, () => {
     const group = new T.Group();
     const fields = Object.fromEntries(
-      ['repulsor', 'arc', 'ion'].map((kind) => {
+      ['repulsor', 'ion'].map((kind) => {
         const mesh = energyPlane(
           kind,
           kind === 'repulsor' ? 9 : 7,
@@ -74,30 +71,15 @@ function createDetailedCombatPresentation(scene, combat, projection) {
     group.visible = false;
     return { group, impact, upright, crown, pressure };
   });
-  const shots = Array.from({ length: 30 }, () => {
-    const group = new T.Group();
-    group.name = 'Arc / traveling pulse';
-    const flat = energyPlane('bolt', BOLT_WIDTH, BOLT_LENGTH);
-    const cross = energyPlane('bolt', BOLT_WIDTH, BOLT_LENGTH);
-    // The simulation point is the leading end. Growing its trailing streak
-    // from zero prevents a newborn pulse extending behind the firing ship.
-    flat.geometry.translate(0, 0, -BOLT_LENGTH / 2);
-    cross.geometry.translate(0, 0, -BOLT_LENGTH / 2);
-    cross.rotation.z = Math.PI / 2;
-    group.add(flat, cross);
-    group.visible = false;
-    root.add(group);
-    return group;
-  });
+  const arc = createArcPresentation(root);
   const ribbon = createIonRibbon(root);
   const lance = createLancePresentation(root);
   const roadPulse = projection
     ? createRoadPulsePresentation(root, projection)
     : null;
-  const visualOffset = new T.Vector3();
   return {
     group: root,
-    update({ mode, enabled = true, settings = {} }) {
+    update({ mode, enabled = true, settings = {}, cockpit = false }) {
       root.visible = enabled && ['racing', 'paused'].includes(mode);
       if (!root.visible) return;
       const state = combat.view();
@@ -116,6 +98,10 @@ function createDetailedCombatPresentation(scene, combat, projection) {
       Object.entries(state.emitters)
         .slice(0, 10)
         .forEach(([id, emitter], index) => {
+          if (emitter.kind === 'arc') return;
+          // The crossed Ion planes reach forward through the pilot's eye.
+          // The actual wake is rendered separately behind the ship.
+          if (cockpit && id === 'player' && emitter.kind === 'ion') return;
           const pose = combat.pose(id);
           if (!pose) return;
           const { group, fields, shell, ionVeil } = charges[index];
@@ -158,47 +144,26 @@ function createDetailedCombatPresentation(scene, combat, projection) {
         group.visible =
           !!flash &&
           !flash.deflected &&
+          !isArcFlash(flash) &&
           !isLanceFlash(flash) &&
           !flash.signature &&
           !roadPulse?.handles(flash);
         if (!group.visible) return;
         group.position.fromArray(flash.position);
         group.quaternion.fromArray(flash.quaternion);
-        const muzzle = flash.type === 'muzzle';
-        if (muzzle) {
-          if (flash.age > 0.12) {
-            group.visible = false;
-            return;
-          }
-          const pose = combat.pose(flash.source);
-          if (pose) {
-            group.position
-              .set(0, ARC_MUZZLE_HEIGHT, 0)
-              .applyQuaternion(pose.quaternion)
-              .add(pose.position);
-            group.quaternion.copy(pose.quaternion);
-          }
-        }
         const pulse = flash.kind === 'repulsor' && flash.radius > 10;
-        const arcHit = flash.kind === 'arc' && !!flash.target;
         const repulsorHit = flash.kind === 'repulsor' && !!flash.target;
         const ionHit = flash.kind === 'ion' && !!flash.target;
         crown.visible = pressure.visible = pulse || repulsorHit || ionHit;
         impact.visible = upright.visible = !pulse && !repulsorHit && !ionHit;
-        const fade =
-          (arcHit ? 0.85 : 1) *
-          Math.pow(Math.max(0, 1 - flash.age / (muzzle ? 0.12 : 0.55)), 1.5);
+        const fade = Math.pow(Math.max(0, 1 - flash.age / 0.55), 1.5);
         const radius = pulse
           ? Math.max(3.6, flash.radius * Math.min(1, flash.age / 0.3))
-          : muzzle
-            ? 2.2
-            : arcHit
-              ? 2.2 + flash.age * 7
-              : ionHit
-                ? 1.6 + flash.age * 2
-                : repulsorHit
-                  ? 3 + flash.age * 8
-                  : 2.5 + flash.age * 9;
+          : ionHit
+            ? 1.6 + flash.age * 2
+            : repulsorHit
+              ? 3 + flash.age * 8
+              : 2.5 + flash.age * 9;
         crown.scale.set(
           radius,
           Math.max(0.1, (repulsorHit ? 1.1 : 1.7) * (1 - flash.age / 0.55)),
@@ -216,29 +181,12 @@ function createDetailedCombatPresentation(scene, combat, projection) {
           fade * (settings.reducedMotion ? 0.2 : 0.65),
         );
       });
-      shots.forEach((mesh, index) => {
-        const shot = state.shots[index];
-        mesh.visible = !!shot && !shot.heavy && !shot.signature;
-        if (!mesh.visible) return;
-        mesh.position.fromArray(shot.position);
-        mesh.quaternion.fromArray(shot.quaternion);
-        mesh.position.add(
-          visualOffset
-            .set(0, ARC_MUZZLE_HEIGHT - ARC_SHOT_HEIGHT, 0)
-            .applyQuaternion(mesh.quaternion),
-        );
-        mesh.scale.x = mesh.scale.y = 1;
-        mesh.scale.z = Math.min(
-          1,
-          Math.max(0, (shot.age * COMBAT_RULES.arcSpeed) / BOLT_LENGTH),
-        );
-        for (const plane of mesh.children)
-          tune(plane, 'arc', settings.reducedMotion ? 0.8 : 1.15, shot.age);
-      });
+      arc.update(state, combat, settings);
       lance.update(state, combat, settings);
       ribbon.update(state, combat, settings.reducedMotion);
     },
     dispose() {
+      arc.dispose();
       ribbon.dispose();
       lance.dispose();
       roadPulse?.dispose();

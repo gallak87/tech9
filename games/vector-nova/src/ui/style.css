@@ -2912,6 +2912,22 @@ body {
 :where(#app) #interface.inspecting {
   touch-action: none;
 }
+:where(#app) .inspection-cockpit #inspection-panel dl {
+  background: #101318d9;
+  border-radius: 4px;
+  padding-inline: 10px;
+}
+:where(#app) .inspection-cockpit #inspection-tools p {
+  color: white;
+  text-shadow:
+    0 1px 3px #000,
+    0 0 6px #000;
+}
+@media (max-width: 760px) and (max-aspect-ratio: 1/1) {
+  :where(#app) .inspection-cockpit #inspection-panel :is(dl, .ship-stats) {
+    display: none;
+  }
+}
 #inspection-panel .inspect-title {
   font-family: var(--menu-display, 'Barlow Condensed', sans-serif);
   font-style: italic;

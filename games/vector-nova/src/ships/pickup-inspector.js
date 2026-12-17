@@ -13,6 +13,7 @@ const preferenceKey = 'vector-nova.dev.inspector-preview';
 export async function createPickupInspector({
   host,
   ship,
+  airframe,
   frame,
   camera,
   getSettings,
@@ -82,8 +83,10 @@ export async function createPickupInspector({
       !ship || !['arc', 'repulsor', 'ion', 'lance'].includes(select.value);
   };
   updateShieldLabel();
+  let demonstration;
   const preview = createPickupPreview({
     ship,
+    airframe,
     frame,
     camera,
     target: target?.group,
@@ -93,6 +96,7 @@ export async function createPickupInspector({
       status.textContent = text;
     },
     onDemonstration(demo) {
+      demonstration = demo;
       const reserve = element.querySelector('[data-reserve]');
       reserve.hidden = !demo?.reserve;
       if (demo?.reserve)
@@ -135,6 +139,9 @@ export async function createPickupInspector({
     { signal: life.signal },
   );
   return {
+    get demonstration() {
+      return demonstration;
+    },
     get active() {
       return preview.active;
     },

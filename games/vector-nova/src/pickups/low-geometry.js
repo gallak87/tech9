@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { arcMarkings } from './arc-gate.js';
 import { DEVICE_COLORS } from './theme.js';
 const white = new T.Color(0xffffff);
 
@@ -105,15 +106,7 @@ export function createLowDeviceGeometry(
         device.lowChevronWidth ?? (w > 8 ? 0.65 : 0.45),
       );
   } else if (device.type === 'arc') {
-    path(
-      [
-        [-1.2, -2.5],
-        [0.8, -0.3],
-        [-0.8, 0.3],
-        [1.2, 2.5],
-      ],
-      0.45,
-    );
+    shapes.push(...arcMarkings(device));
   } else if (device.type === 'aegis') {
     path([
       [-1.3, 1.5],

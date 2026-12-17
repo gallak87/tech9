@@ -54,6 +54,8 @@ export const DEVICE_SAMPLES = {
     '../../assets/audio/sfx/arc-activate.wav',
     import.meta.url,
   ).href,
+  'arc-fire': new URL('../../assets/audio/sfx/arc-fire.wav', import.meta.url)
+    .href,
   'arc-hit': new URL('../../assets/audio/sfx/arc-hit.wav', import.meta.url)
     .href,
   'repulsor-charge': new URL(
@@ -128,8 +130,7 @@ export function deviceSample(event) {
   if (!['arc', 'repulsor'].includes(kind)) return null;
   if (event.type === 'pickup-activate')
     return { id: kind === 'arc' ? 'arc-activate' : 'repulsor-charge', gain: 1 };
-  if (event.type === 'combat-fire' && kind === 'repulsor')
-    return { id: 'repulsor-fire', gain: 1 };
+  if (event.type === 'combat-fire') return { id: `${kind}-fire`, gain: 1 };
   if (event.type === 'combat-hit' && !shielded)
     return { id: `${kind}-hit`, gain: 1 };
   if (event.type === 'combat-confirm') return { id: `${kind}-hit`, gain: 0.6 };

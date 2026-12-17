@@ -50,6 +50,7 @@ export function createInspectionStage(renderer) {
   scene.add(ring);
   return {
     scene,
+    key,
     floor,
     render(draw) {
       const borrowed = new Map();

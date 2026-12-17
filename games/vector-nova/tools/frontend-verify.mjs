@@ -4024,7 +4024,7 @@ try {
         page.on('request', (request) => {
           const path = new URL(request.url()).pathname;
           if (
-            /\/src\/ships\/(?:pickup-|engine-preview|inspection-framing|fleet-upgrade-inspector)|\/src\/audio\/(?:sound-panel|sound-preview|sounds)\.|\/assets\/(?:pickup-inspector|sound-panel|fleet-upgrade)-|\/audio\/sfx\/|\/(?:aegis-(?:activate|hit|expire)|arc-activate|arc-hit|repulsor-charge|repulsor-fire|repulsor-hit|deflector-(?:activate|block|expire)|stabilizer-(?:activate|expire)|ship-impact)-[^/]+\.wav$/.test(
+            /\/src\/ships\/(?:pickup-|engine-preview|inspection-framing|fleet-upgrade-inspector)|\/src\/audio\/(?:sound-panel|sound-preview|sounds)\.|\/assets\/(?:pickup-inspector|sound-panel|fleet-upgrade)-|\/audio\/sfx\/|\/(?:aegis-(?:activate|hit|expire)|arc-(?:activate|fire|hit)|repulsor-charge|repulsor-fire|repulsor-hit|deflector-(?:activate|block|expire)|stabilizer-(?:activate|expire)|ship-impact)-[^/]+\.wav$/.test(
               path,
             )
           )

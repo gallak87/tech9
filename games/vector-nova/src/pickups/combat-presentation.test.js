@@ -68,6 +68,46 @@ test('Ion deposits distinct glow nodes at wake endpoints, with joined depth and 
   assert.equal(released, 1);
 });
 
+test('cockpit hides only the player Ion emitter and keeps deposited wakes', () => {
+  const scene = new T.Group();
+  const state = pickupPreviewFrame('ion', 0.4).combat;
+  state.emitters.rook = { kind: 'ion' };
+  const combat = createCombatPresentation(scene, {
+    view: () => state,
+    pose: (id) => ({
+      position: new T.Vector3(0, 0, id === 'player' ? 0 : 30),
+      quaternion: new T.Quaternion(),
+    }),
+  });
+  for (const cockpit of [false, true, false]) {
+    combat.update({ mode: 'racing', cockpit });
+    const veils = [];
+    scene.traverseVisible((mesh) => {
+      if (mesh.name === 'Ion / aft luminous veil')
+        veils.push(mesh.parent.position.z);
+    });
+    assert.deepEqual(veils, cockpit ? [30] : [0, 30]);
+    assert.ok(scene.getObjectByName('Ion / wake pulse nodes').count > 0);
+  }
+  combat.dispose();
+});
+
+function instanceBounds(mesh, pose, index = 0) {
+  const matrix = new T.Matrix4();
+  mesh.getMatrixAt(index, matrix);
+  const bounds = new T.Box3();
+  const vertices = mesh.geometry.getAttribute('position');
+  for (let i = 0; i < vertices.count; i++) {
+    const point = new T.Vector3()
+      .fromBufferAttribute(vertices, i)
+      .applyMatrix4(matrix)
+      .sub(pose.position)
+      .applyQuaternion(pose.quaternion.clone().invert());
+    bounds.expandByPoint(point);
+  }
+  return bounds;
+}
+
 test('Arc streaks grow forward from beneath the hull, including rotated ship frames', () => {
   const scene = new T.Group();
   const pose = {
@@ -89,22 +129,9 @@ test('Arc streaks grow forward from beneath the hull, including rotated ship fra
     }
     combat.update({ mode: 'racing' });
     scene.updateMatrixWorld(true);
-    const pulse = scene.children[0].children.find(
-      (object) => object.name === 'Arc / traveling pulse' && object.visible,
-    );
-    const localBounds = new T.Box3();
-    for (const plane of pulse.children) {
-      const vertices = plane.geometry.getAttribute('position');
-      for (let index = 0; index < vertices.count; index++) {
-        const point = plane.localToWorld(
-          new T.Vector3().fromBufferAttribute(vertices, index),
-        );
-        point
-          .sub(pose.position)
-          .applyQuaternion(pose.quaternion.clone().invert());
-        localBounds.expandByPoint(point);
-      }
-    }
+    const pulse = scene.getObjectByName('Arc / bolts');
+    assert.equal(pulse.count, 1);
+    const localBounds = instanceBounds(pulse, pose);
     assert.ok(
       localBounds.min.z >= -1e-5,
       'no streak can extend aft of its launch point',
@@ -113,16 +140,32 @@ test('Arc streaks grow forward from beneath the hull, including rotated ship fra
     assert.ok(Math.abs(localBounds.getCenter(new T.Vector3()).y + 0.15) < 1e-5);
     assert.ok(localBounds.max.z - localBounds.min.z <= 16.00001);
     if (state.flashes.length) {
-      const flash = scene.children[0].children.find(
-        (object) =>
-          object.visible &&
-          object.name === 'Combat / contact or pressure pulse',
-      );
-      assert.ok(flash.position.distanceTo(transform([0, -0.15, 0])) < 1e-9);
+      const flash = scene.getObjectByName('Arc / discharges');
+      assert.equal(flash.count, 1);
+      const matrix = new T.Matrix4();
+      flash.getMatrixAt(0, matrix);
+      const origin = new T.Vector3().setFromMatrixPosition(matrix);
+      assert.ok(origin.distanceTo(transform([0, -0.15, 0])) < 1e-5);
     }
   }
   combat.dispose();
   assert.equal(scene.children.length, 0);
+});
+
+test('Arc separates hull current from shield hits and releases the bolt on contact', () => {
+  const scene = new T.Group();
+  let state;
+  const combat = createCombatPresentation(scene, { view: () => state });
+  for (const shielded of [false, true]) {
+    state = pickupPreviewFrame('arc', 0.29, 0, true, shielded).combat;
+    combat.update({ mode: 'racing' });
+    assert.equal(scene.getObjectByName('Arc / bolts').count, 0);
+    assert.equal(
+      scene.getObjectByName('Arc / discharges').count,
+      shielded ? 0 : 1,
+    );
+  }
+  combat.dispose();
 });
 
 test('Lance grows a braided bolt behind its swept tip and throws sparks in the impact frame', () => {
@@ -141,21 +184,6 @@ test('Lance grows a braided bolt behind its swept tip and throws sparks in the i
       },
       { quality },
     );
-    const localBounds = (mesh, index = 0) => {
-      const matrix = new T.Matrix4();
-      mesh.getMatrixAt(index, matrix);
-      const bounds = new T.Box3();
-      const vertices = mesh.geometry.getAttribute('position');
-      for (let i = 0; i < vertices.count; i++) {
-        const point = new T.Vector3()
-          .fromBufferAttribute(vertices, i)
-          .applyMatrix4(matrix)
-          .sub(pose.position)
-          .applyQuaternion(pose.quaternion.clone().invert());
-        bounds.expandByPoint(point);
-      }
-      return bounds;
-    };
     const sample = (time, reducedMotion = false, shielded = false) => {
       state = pickupPreviewFrame('lance', time, -1, true, shielded).combat;
       for (const element of [...state.shots, ...state.flashes]) {
@@ -178,16 +206,13 @@ test('Lance grows a braided bolt behind its swept tip and throws sparks in the i
       sample(age);
       assert.equal(bolts.count, 1);
       assert.equal(fragments.count, 4, 'muzzle flare and paired jets');
-      const bounds = localBounds(bolts);
+      const bounds = instanceBounds(bolts, pose);
       assert.ok(bounds.min.z >= -1e-4);
       assert.ok(Math.abs(bounds.max.z - age * 490) < 1e-4);
       assert.ok(bounds.getSize(new T.Vector3()).x > (age < 0.01 ? 0.5 : 2));
       assert.ok(bolts.geometry.getAttribute('color').count > 0);
       if (quality === 'high') {
-        assert.equal(
-          scene.getObjectByName('Arc / traveling pulse').visible,
-          false,
-        );
+        assert.equal(scene.getObjectByName('Arc / bolts').count, 0);
         assert.equal(scene.getObjectByName('Lance / plasma light').count, 4);
       } else {
         assert.equal(scene.getObjectByName('Low Arc / bolts').count, 0);

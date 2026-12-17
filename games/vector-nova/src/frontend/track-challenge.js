@@ -30,6 +30,7 @@ const challenges = {
   tornado: 'Hard',
   jackpot: 'Hard',
   costa: 'Medium',
+  momiji: 'Hard',
   oriel: 'Medium',
 };
 

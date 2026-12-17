@@ -339,6 +339,12 @@ try {
           target.set(-134, 48, 998);
           camera.fov = 72;
         }
+        if (id === 'momiji') {
+          // Enter the first sling with the whole bell against the caldera.
+          camera.position.set(6, 161, -104);
+          target.set(-30, 156, 10);
+          camera.fov = 61;
+        }
         if (id === 'jackpot') {
           // See the spindle, pockets and star sign before the first bank.
           camera.position.set(-2, 37, 161);
@@ -427,6 +433,7 @@ try {
             'shatterline',
             'vesper-forest',
             'costa',
+            'momiji',
             'interceptor',
             'helion',
             'interceptor-helion',

@@ -2626,7 +2626,8 @@ try {
         await press('Space', '[data-level="orbital"]');
         assert.equal((await front(page)).selected, 'orbital');
         assert.equal(await page.locator('[data-level="costa"]').count(), 1);
-        await press('End', '[data-level="jackpot"]');
+        assert.equal(await page.locator('[data-level="momiji"]').count(), 1);
+        await press('End', '[data-level="momiji"]');
         await press('Home', '[data-level="halcyon"]');
         await press('Escape', '.menu-selection[data-action="circuits"]');
         await press('ArrowDown', '.menu-selection[data-action="ship-step"]');
@@ -2720,17 +2721,17 @@ try {
         await press('Escape', '[data-action="settings"]');
         await page.locator('.menu-selection[data-action="circuits"]').focus();
         await press('ArrowRight', '[data-level="orbital"]');
-        await press('End', '[data-level="jackpot"]');
+        await press('End', '[data-level="momiji"]');
         // Reopening Settings retains the last edited control.
         await press('s', '[data-setting="reducedMotion"]');
-        await press('Escape', '[data-level="jackpot"]');
+        await press('Escape', '[data-level="momiji"]');
         assert.equal((await front(page)).selected, 'orbital');
         await press('Tab', '.music-previous');
         await press('Tab', '.music-play');
         await press('Shift+Tab', '.music-previous');
-        await press('Shift+Tab', '[data-level="jackpot"]');
+        await press('Shift+Tab', '[data-level="momiji"]');
         await press('/', '.music-play');
-        await press('Escape', '[data-level="jackpot"]');
+        await press('Escape', '[data-level="momiji"]');
         await press('Escape', '.menu-selection[data-action="circuits"]');
         await press('ArrowDown', '.menu-selection[data-action="ship-step"]');
         await press('ArrowDown', '[data-action="launch"]');
@@ -4985,9 +4986,9 @@ try {
           await fleetReady(page);
           await page.locator('.menu-selection[data-action="circuits"]').focus();
           await press('Enter', '[data-level="halcyon"]');
-          await press('End', '[data-level="jackpot"]');
-          await press('Space', '[data-level="jackpot"]');
-          assert.equal((await front(page)).selected, 'jackpot');
+          await press('End', '[data-level="momiji"]');
+          await press('Space', '[data-level="momiji"]');
+          assert.equal((await front(page)).selected, 'momiji');
           await press('Escape', '.menu-selection[data-action="circuits"]');
           await page
             .locator('.menu-selection[data-action="ship-step"]')

@@ -139,7 +139,7 @@ test('Orbital menu records use the production identity rather than its shape stu
 test('the full desktop catalogue and every championship resolve to the active worlds', async () => {
   const policy = editionPolicy('full');
   const routes = await menuCatalog({ levelIds: policy.levels, warn() {} });
-  assert.equal(routes.length, 29);
+  assert.equal(routes.length, 30);
   assert.deepEqual(
     new Set(policy.levels),
     new Set(routes.map((route) => route.id)),
@@ -150,6 +150,10 @@ test('the full desktop catalogue and every championship resolve to the active wo
   assert.equal(casino.preview, 'assets/menu/jackpot.webp');
   const prairie = routes.find((route) => route.id === 'tornado');
   assert.equal(prairie.preview, 'assets/menu/tornado.webp');
+  const pass = routes.find((route) => route.id === 'momiji');
+  assert.equal(pass.name, 'Momiji Pass');
+  assert.equal(pass.closed, true);
+  assert.equal(pass.preview, 'assets/menu/momiji.webp');
   const coast = routes.find((route) => route.id === 'costa');
   assert.equal(coast.name, 'Costa Aurea');
   assert.equal(coast.closed, true);
@@ -178,7 +182,7 @@ test('the full desktop catalogue and every championship resolve to the active wo
     new Set(fullCups.flatMap((cup) => cup.tracks)),
     new Set(
       policy.levels.filter(
-        (id) => id !== 'halcyon' && !COURSE_IDS.includes(id),
+        (id) => id !== 'halcyon' && id !== 'momiji' && !COURSE_IDS.includes(id),
       ),
     ),
   );
@@ -217,8 +221,8 @@ test('shipped bonus courses and Encore remain gated by career completion or deve
   assert.equal(ALL_REWARDS.length, 28);
   const claims = ALL_REWARDS.map((reward) => reward.id);
   for (const [profile, developer, courseCount, cupCount] of [
-    [{ claims: claims.slice(0, -1) }, false, 17, 5],
-    [{ claims }, false, 17, 5],
+    [{ claims: claims.slice(0, -1) }, false, 18, 5],
+    [{ claims }, false, 18, 5],
     [
       {
         claims,
@@ -226,10 +230,10 @@ test('shipped bonus courses and Encore remain gated by career completion or deve
         finishedCourses: COURSE_IDS,
       },
       false,
-      29,
+      30,
       6,
     ],
-    [{ claims: [] }, true, 29, 6],
+    [{ claims: [] }, true, 30, 6],
   ]) {
     const access = {
       complete: isCareerComplete(profile),

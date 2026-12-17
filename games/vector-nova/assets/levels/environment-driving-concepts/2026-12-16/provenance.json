@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-16",
+  "generationMode": "Built-in imagegen",
+  "purpose": "VECTOR//NOVA driving-view concept for Momiji Pass.",
+  "referenceImages": [],
+  "images": [
+    {
+      "id": "momiji-pass",
+      "title": "Momiji Pass",
+      "generationSource": "/Users/g/.codex/generated_images/01a27dad-55ec-7e93-85e1-49201db84e43/exec-fd9d042a-9e80-4fbf-93b2-1560fd321642.png",
+      "image": "momiji-pass-v1.png",
+      "prompt": "momiji-pass-v1-prompt.txt",
+      "width": 1672,
+      "height": 941,
+      "sha256": "45ca2885049ff45b02b32d266783c6f4b07baca4a99012df1c8d6e7e8889041a"
+    }
+  ]
+}

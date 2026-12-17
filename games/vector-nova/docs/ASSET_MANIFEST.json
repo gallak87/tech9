@@ -2,6 +2,29 @@
   "policy": "Project-owned geometry/materials, generated sky/material imagery and explicitly registered CC0 material scans; sources, licences and prompts retained in per-asset provenance. Track current exports and their required sources; remove superseded iterations. No copied reference-game artwork.",
   "assets": [
     {
+      "id": "momiji-pass",
+      "source": "src/levels/momiji/",
+      "creator": "VECTOR//NOVA and Worldkit contributors. Three.js contributors for the reflective water surface.",
+      "provenance": "Original procedural road, bell towers, temple, village, vegetation, sunset sky and synthesised bell cues. Worldkit supplies the water surface and ocean normals. The generated driving study guided composition. The menu image is a capture of the game.",
+      "rights": "Project-authored geometry, shaders and synthesis. AI-generated concept art. The derived Three.js reflection code retains its MIT licence.",
+      "runtimeDependencies": [
+        "three",
+        "@worldkit/environment/water",
+        "@worldkit/environment/ocean"
+      ],
+      "runtimeAssets": ["public/assets/menu/momiji.webp"],
+      "sourceAssets": [
+        "assets/levels/environment-driving-concepts/2026-12-16/momiji-pass-v1.png",
+        "assets/levels/environment-driving-concepts/2026-12-16/momiji-pass-v1-prompt.txt"
+      ],
+      "provenanceRecords": [
+        "assets/levels/environment-driving-concepts/2026-12-16/provenance.json",
+        "public/assets/menu/previews.json",
+        "../../worldkit/NOTICE.md",
+        "../../worldkit/modules/pond-water/THREE-LICENSE.txt"
+      ]
+    },
+    {
       "id": "costa-aurea",
       "source": "src/levels/costa/",
       "creator": "VECTOR//NOVA and Worldkit contributors. Three.js contributors for the reflective water surface.",

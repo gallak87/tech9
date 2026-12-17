@@ -261,6 +261,15 @@
       "sourceRevision": "1db5e2e3b42808f6222a4188dfba9dc8f02e8cb9",
       "sourceDirty": true,
       "routeSignature": "d70cf766baa92392"
+    },
+    "momiji": {
+      "file": "momiji.webp",
+      "width": 640,
+      "height": 400,
+      "preset": "route-overview-v1",
+      "sourceRevision": "144b034e3514a66e6ffaac1c71051bf8235af95e",
+      "sourceDirty": true,
+      "routeSignature": "fe3baa091dd489cf"
     }
   }
 }

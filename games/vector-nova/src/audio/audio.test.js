@@ -1,3 +1,4 @@
+import { createMomijiAudio } from '../levels/momiji/audio.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCircuitAudio } from './circuit.js';
@@ -2564,6 +2565,8 @@ test('circuit preview only requests the selected layer and reports a missing rec
     assert.equal(status.at(-1), 'Sample unavailable: tornado-train');
     for (const cue of ['bell', 'hydraulics', 'horn', 'gallery'])
       assert.equal(await preview.play('costa-' + cue), true);
+    for (const cue of ['capture', 'ichi', 'ni', 'san', 'accent', 'sequence'])
+      assert.equal(await preview.play('momiji-' + cue), true);
     assert.equal(await preview.play('tornado-horn'), true);
     assert.equal(await preview.play('tornado-roof'), false);
     assert.equal(status.at(-1), 'Sample unavailable: tornado-roof');
@@ -2575,4 +2578,37 @@ test('circuit preview only requests the selected layer and reports a missing rec
   } finally {
     preview.dispose();
   }
+});
+
+test('Momiji plays only accepted captures and releases, with a second voice for timing', async () => {
+  const context = new Context();
+  const owner = createMomijiAudio(context, context.destination);
+  const payload = { id: 'ichi', side: -1 };
+  const capture = { type: 'momiji-capture', payload };
+  const release = { type: 'momiji-release', payload };
+  assert.equal(owner.trigger(capture), false);
+  await context.resume();
+  assert.equal(owner.trigger({ type: 'jump-launch', payload }), false);
+  assert.equal(owner.trigger(capture), true);
+  assert.equal(owner.trigger(release), true);
+  assert.equal(owner.getPresentation().activeVoices, 2);
+  owner.stop();
+  assert.equal(owner.getPresentation().activeVoices, 0);
+  for (const id of ['ichi', 'ni', 'san']) {
+    owner.trigger({ ...release, payload: { ...payload, id, timed: true } });
+  }
+  assert.equal(owner.getPresentation().activeVoices, 6);
+  const bells = context.nodes.filter(
+    (n) => n.kind === 'buffer' && n.buffer.duration > 3 && !n.disconnected,
+  );
+  assert.equal(new Set(bells.map((n) => n.playbackRate.value)).size, 3);
+  for (const bell of bells) {
+    const peak = bell.buffer
+      .getChannelData(0)
+      .reduce((p, v) => Math.max(p, Math.abs(v)), 0);
+    assert.ok(peak > 0.1 && peak < 1);
+  }
+  owner.dispose();
+  assert.ok(bells.every((n) => n.disconnected));
+  assert.equal(owner.trigger(capture), false);
 });

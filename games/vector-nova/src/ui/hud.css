@@ -245,3 +245,62 @@
   opacity: 0;
   pointer-events: none;
 }
+
+/* The outer ring closes on a stationary, translucent timing target. */
+:where(#app) .action-hint:not([hidden]) {
+  --hint-accent: #ffcf78;
+  position: absolute;
+  z-index: 3;
+  top: max(144px, 23vh);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 4.35em;
+  aspect-ratio: 1;
+  display: grid;
+  place-content: center;
+  gap: 0.15em;
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 1px #fff9,
+    0 0 1em #231a2826;
+  background: radial-gradient(#1711238c, #231a2852 53%, #fff1 75%);
+  pointer-events: none;
+  text-align: center;
+  text-transform: uppercase;
+  font: italic 700 clamp(17px, 2.3vmin, 25px) / 1 var(--hud-font);
+  text-shadow:
+    0 0.07em 0.25em #000c,
+    0 0 0.5em #131023aa;
+}
+
+:where(#app) .action-hint[data-phase='release'] {
+  --hint-accent: #75ffda;
+}
+:where(#app) .action-hint kbd {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: #fff;
+  font: italic 800 1.22em / 1 var(--hud-font);
+  letter-spacing: 0.03em;
+}
+:where(#app) .action-hint strong {
+  font: 600 0.63em / 1 var(--hud-font);
+  letter-spacing: 0.1em;
+  color: var(--hint-accent);
+}
+:where(#app) .action-hint i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--hint-accent);
+  box-shadow:
+    0 0 0.35em #33192359,
+    inset 0 0 0.4em #ffeda72e;
+}
+:where(#app) .action-hint:is([data-phase='press'], [data-phase='release']) i {
+  border-width: 2px;
+  box-shadow:
+    0 0 0.45em var(--hint-accent),
+    inset 0 0 0.85em var(--hint-accent);
+}

@@ -1,3 +1,4 @@
+import { createMomijiAudio } from '../levels/momiji/audio.js';
 import { createCostaAudio } from '../levels/costa/audio.js';
 import { createJackpotAudio, jackpotSamples } from '../levels/jackpot/audio.js';
 import { createTornadoAudio, tornadoSamples } from '../levels/tornado/audio.js';
@@ -34,6 +35,14 @@ function group(prefix, group, createOwner, samples, cues) {
 }
 
 export const circuitSounds = [
+  ...group('momiji', 'Momiji Pass', createMomijiAudio, {}, [
+    ['capture', 'Sling · magnetic capture', 0.7],
+    ['ichi', 'First bell · Ichi', 4],
+    ['ni', 'Second bell · Ni', 3.4],
+    ['san', 'Third bell · San', 2.7],
+    ['accent', 'Sling · timed release', 1.1],
+    ['sequence', 'Three bells · perfect releases', 7],
+  ]),
   ...group('costa', 'Costa Aurea', createCostaAudio, {}, [
     ['hydraulics', 'Drawbridge · hydraulic lift', 1.9],
     ['bell', 'Drawbridge · amber warning bell', 1.6],

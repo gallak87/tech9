@@ -68,8 +68,16 @@ test('demo opens on Jackpot, ships Nacre and Jackpot, and keeps the shared sound
   assert.throws(() => editionPolicy('unlocked'));
 });
 test('full packages every original and bonus course without exposing bonus content in the demo', () => {
-  assert.equal(editionPolicy('full').levels.length, 29);
-  for (const id of ['halcyon', 'ravel', 'nomad', 'oriel', 'tornado', 'costa']) {
+  assert.equal(editionPolicy('full').levels.length, 30);
+  for (const id of [
+    'halcyon',
+    'ravel',
+    'nomad',
+    'oriel',
+    'tornado',
+    'costa',
+    'momiji',
+  ]) {
     assert.equal(editionPolicy('full').levels.includes(id), true);
     assert.equal(includePublic(`assets/menu/${id}.webp`, 'full'), true);
     assert.equal(includePublic(`assets/menu/${id}.webp`, 'demo'), false);

@@ -270,6 +270,15 @@
       "sourceRevision": "ae1dcd65fb4237ee7731f2075ae92ff5db2feadb",
       "sourceDirty": true,
       "routeSignature": "69e0305d875edca0"
+    },
+    "alpine": {
+      "file": "alpine.webp",
+      "width": 640,
+      "height": 400,
+      "preset": "route-overview-v1",
+      "sourceRevision": "59f2112b7c03427fe13a19c4e38dce5acb663dd2",
+      "sourceDirty": true,
+      "routeSignature": "57eff91cedf7722e"
     }
   }
 }

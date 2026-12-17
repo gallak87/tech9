@@ -1,0 +1,18 @@
+{
+  "date": "2026-12-17",
+  "generationMode": "Built-in imagegen",
+  "purpose": "VECTOR//NOVA driving-view concept for Alpine Rush.",
+  "referenceImages": [],
+  "images": [
+    {
+      "id": "alpine-rush",
+      "title": "Alpine Rush",
+      "generationSource": "/Users/g/.codex/generated_images/01a285f0-270e-7d91-b4e2-7234b260652d/exec-9f069be0-5e6c-46cf-9f9a-4ee485d2a880.png",
+      "image": "alpine-rush-v1.png",
+      "prompt": "alpine-rush-v1-prompt.txt",
+      "width": 1672,
+      "height": 941,
+      "sha256": "9f6195e43ce4cc6bcea0e0e96fbf72388cbc36223be61ccf8bd104874bca88f4"
+    }
+  ]
+}

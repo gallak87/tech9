@@ -1,0 +1,22 @@
+{
+  "generationMode": "Built-in image_gen tool",
+  "referenceImages": [],
+  "images": [
+    {
+      "image": "public/assets/levels/alpine/matterhorn.png",
+      "generationSource": "/Users/g/.codex/generated_images/01a28600-563c-7d40-99b4-6264a8068b76/exec-2e46af4d-2697-477f-a335-445a202ab4cc.png",
+      "prompt": "matterhorn-prompt.txt",
+      "sha256": "b8a018f1c661fd0d711d018dee1c629000f321ac9ae105aeeba7d681210247b4",
+      "width": 2172,
+      "height": 724
+    },
+    {
+      "image": "public/assets/levels/alpine/aiguilles.png",
+      "generationSource": "/Users/g/.codex/generated_images/01a28600-563c-7d40-99b4-6264a8068b76/exec-d694b462-d070-491d-83e1-0fb2a6972d4e.png",
+      "prompt": "aiguilles-prompt.txt",
+      "sha256": "e815d976fc96175e7e0708afab322e81086fee28506ee0a66a87e80d2468147c",
+      "width": 2172,
+      "height": 724
+    }
+  ]
+}

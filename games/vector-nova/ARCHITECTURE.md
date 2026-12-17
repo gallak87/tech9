@@ -331,6 +331,14 @@ Shatterline’s opaque decks reuse Halcyon’s CC0 asphalt KTX2 files and loader
 
 Load only selected-level assets. The [common level checks](tools/level-checks/README.md) validate CPU track/module contracts and short hidden runtime behavior. Test high/low, reduced motion, pause/reset/replay, resource disposal and relevant real input after runtime changes.
 
+## Alpine Rush
+
+Alpine Rush (`alpine`) runs 15.2 km from Summit Station to the Winter Arena, with 650 m of braking room after the line. The [open route](src/levels/alpine/track/model.js) integrates bearing and grade at intervals of one horizontal metre and converts all authored stations to three-dimensional metres. Only the supported ranges carry road. The three gaps span 205, 330 and 270 horizontal metres and drop 90, 188 and 133 metres. The sprint uses local cruise and boost scales of 1.55 and 1.45. It is a standalone full-game course.
+
+Holding the airbrake during ski-jump flight extends the foils over 0.20 seconds. Releasing it retracts them over 0.14 seconds. [The motion adapter](src/levels/alpine/runtime.js) applies speed-dependent lift and horizontal drag to native flight. Its saved hinge position and transition time also drive the visible wing extensions and their vapour trails. A clean touchdown between 30% and 43% along a receiving deck restores up to 18 core reserve. The same station pair drives the mint paint and the reward check. Approach, launch, short and landing scenarios are named for `cornice`, `lauber` and `viaduct`.
+
+The collision world shares the rendered road, piers and ravine triangles near the jumps. It uses structural volumes for resort buildings, spectator stands, the stationary broadcast cabin and the rail crossing. The moving return car and train remain outside the flight corridor. Tree crowns are decorative.
+
 ## Momiji Pass
 
 Momiji Pass (`momiji`) is a 9.75 km circuit for single races and time trials. It uses the banked road sampler across the entire lap. A single 4° bank carries the opening climb 77 m above the grid before the descent to Torii Walk. The route retains the signed roll through a 180° inversion and reversal, a corkscrew that holds at 270° through the bamboo and a return roll over Ginkgo Ridge. The girder deepens where the bank precludes vertical piers. Terrain collision uses the same triangles as the rendered hills. The lake jump crosses 139 m and drops 60 m to a straight 331 m receiving deck. The return from Ginkgo Ridge crosses 110 m of Maple Ravine and drops 45 m onto the home straight. Both jumps share their approach, launch and landing stations with the road shader, chase camera, collision solver and practice tools.

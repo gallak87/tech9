@@ -1,3 +1,4 @@
+import { createAlpineAudio } from '../levels/alpine/audio.js';
 import { createMomijiAudio } from '../levels/momiji/audio.js';
 import { createCostaAudio } from '../levels/costa/audio.js';
 import { createJackpotAudio, jackpotSamples } from '../levels/jackpot/audio.js';
@@ -35,6 +36,14 @@ function group(prefix, group, createOwner, samples, cues) {
 }
 
 export const circuitSounds = [
+  ...group('alpine', 'Alpine Rush', createAlpineAudio, {}, [
+    ['ready', 'Ski jump · approach signal', 0.7],
+    ['deploy', 'Glider · deploy', 0.5],
+    ['tuck', 'Glider · tuck', 0.4],
+    ['landing', 'Glider · landing bonus', 1.2],
+    ['sequence', 'Ski jump · full sequence', 4.5],
+    ['belfry', 'Belfry Bank · church bell', 3.5],
+  ]),
   ...group('momiji', 'Momiji Pass', createMomijiAudio, {}, [
     ['capture', 'Sling · magnetic capture', 0.7],
     ['ichi', 'First bell · Ichi', 4],

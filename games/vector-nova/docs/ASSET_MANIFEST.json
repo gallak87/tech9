@@ -2,6 +2,40 @@
   "policy": "Project-owned geometry/materials, generated sky/material imagery and explicitly registered CC0 material scans; sources, licences and prompts retained in per-asset provenance. Track current exports and their required sources; remove superseded iterations. No copied reference-game artwork.",
   "assets": [
     {
+      "id": "alpine-rush",
+      "source": "src/levels/alpine/",
+      "creator": "VECTOR//NOVA project contributors",
+      "provenance": "Original ski flying route, magnetic deck, terrain, vegetation, architecture, transport, glider foils and synthesised race cues. The archived driving study established the look of the main jump. The menu still comes from the game.",
+      "rights": "Project-authored geometry, shaders and synthesis with an AI-generated driving study.",
+      "runtimeDependencies": ["three", "alpine-sky"],
+      "runtimeAssets": ["public/assets/menu/alpine.webp"],
+      "sourceAssets": [
+        "assets/levels/environment-driving-concepts/2026-12-17/alpine-rush-v1.png",
+        "assets/levels/environment-driving-concepts/2026-12-17/alpine-rush-v1-prompt.txt"
+      ],
+      "provenanceRecords": [
+        "assets/levels/environment-driving-concepts/2026-12-17/provenance.json",
+        "public/assets/menu/previews.json"
+      ]
+    },
+    {
+      "id": "alpine-sky",
+      "source": "src/levels/alpine/sky.js",
+      "creator": "VECTOR//NOVA project contributors",
+      "provenance": "Two generated panoramas of distant Swiss ridges. The level projects the skylines onto a shared alpine basin and adds high sky, sun and atmospheric scattering in the shader. Near slopes and buildings are separate geometry.",
+      "rights": "Project-authored shader and AI-generated panoramas. Original prompts and generation records retained.",
+      "runtimeDependencies": ["three"],
+      "runtimeAssets": [
+        "public/assets/levels/alpine/matterhorn.png",
+        "public/assets/levels/alpine/aiguilles.png"
+      ],
+      "sourceAssets": [
+        "assets/levels/alpine/matterhorn-prompt.txt",
+        "assets/levels/alpine/aiguilles-prompt.txt"
+      ],
+      "provenanceRecords": ["assets/levels/alpine/provenance.json"]
+    },
+    {
       "id": "momiji-pass",
       "source": "src/levels/momiji/",
       "creator": "VECTOR//NOVA and Worldkit contributors. Three.js contributors for the reflective water surface.",

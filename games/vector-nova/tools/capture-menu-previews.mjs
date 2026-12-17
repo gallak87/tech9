@@ -339,6 +339,16 @@ try {
           target.set(-134, 48, 998);
           camera.fov = 72;
         }
+        if (id === 'alpine') {
+          // Look into Belfry Bank from the base of the big ski jump.
+          const village = track.sample(track.churchStation - 315);
+          camera.position
+            .copy(village.position)
+            .addScaledVector(village.up, 15);
+          target.copy(track.sample(track.churchStation + 22).position);
+          target.y += 33;
+          camera.fov = 54;
+        }
         if (id === 'momiji') {
           // Enter the first sling with the whole bell against the caldera.
           camera.position.set(6, 161, -104);
@@ -434,6 +444,7 @@ try {
             'vesper-forest',
             'costa',
             'momiji',
+            'alpine',
             'interceptor',
             'helion',
             'interceptor-helion',

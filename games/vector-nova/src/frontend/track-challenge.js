@@ -31,6 +31,7 @@ const challenges = {
   jackpot: 'Hard',
   costa: 'Medium',
   momiji: 'Hard',
+  alpine: 'Medium',
   oriel: 'Medium',
 };
 

@@ -337,7 +337,7 @@ Momiji Pass (`momiji`) is a 9.49 km circuit for single races and time trials. It
 
 Each bell defines the entry, radius and exit for the road markings, simulation and presentation. A grounded ship holding airbrake at 32 m/s or faster catches the tether in the entry zone. The magnetic force follows the bend and the driver can trim the captured line. Releasing from 8 m before to 18 m after the exit adds 22 m/s along the tangent. Holding past the turn pulls the ship inward until the tether breaks at 33 m. The runtime snapshots the current catch and emits capture and release events for the bell sounds.
 
-The [action hint](src/ui/action-hint.js) is an optional level overlay. Its sampler returns a key, controller action, instruction, phase and progress from the live frame. On lap one Momiji closes a translucent ring at capture and again at release. Reduced Motion keeps the target stationary. The cue reads the same stations and timing rules as the sling and never changes input or physics.
+The [action hint](src/ui/action-hint.js) is an optional level overlay. Its sampler returns a key, controller action, instruction, phase and progress from the live frame. On lap one Momiji closes a timing outline around a translucent rectangular keycap at capture and again at release. Reduced Motion keeps the outline stationary. The cue reads the same stations and timing rules as the sling and never changes input or physics.
 
 ## Costa Aurea
 

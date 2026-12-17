@@ -246,7 +246,7 @@
   pointer-events: none;
 }
 
-/* The outer ring closes on a stationary, translucent timing target. */
+/* The timing outline closes around the key. Keep the action outside it. */
 :where(#app) .action-hint:not([hidden]) {
   --hint-accent: #ffcf78;
   position: absolute;
@@ -254,16 +254,16 @@
   top: max(144px, 23vh);
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 4.35em;
-  aspect-ratio: 1;
+  width: 5em;
+  height: 2em;
   display: grid;
   place-content: center;
-  gap: 0.15em;
-  border-radius: 50%;
+  border-radius: 0.32em;
   box-shadow:
-    inset 0 0 0 1px #fff9,
-    0 0 1em #231a2826;
-  background: radial-gradient(#1711238c, #231a2852 53%, #fff1 75%);
+    inset 0 0 0 1px #fffb,
+    inset 0 -0.16em 0 #ffffff40,
+    0 0.12em 0.55em #18102452;
+  background: linear-gradient(#30263e66, #17112394);
   pointer-events: none;
   text-align: center;
   text-transform: uppercase;
@@ -279,20 +279,31 @@
 :where(#app) .action-hint kbd {
   background: none;
   border: 0;
-  padding: 0;
+  padding: 0 0 0.1em;
   color: #fff;
   font: italic 800 1.22em / 1 var(--hud-font);
   letter-spacing: 0.03em;
 }
 :where(#app) .action-hint strong {
-  font: 600 0.63em / 1 var(--hud-font);
+  position: absolute;
+  top: calc(100% + 1.25em);
+  width: 100%;
+  font: italic 700 0.74em / 1 var(--hud-font);
   letter-spacing: 0.1em;
   color: var(--hint-accent);
+  text-shadow:
+    0 1px 3px #171123,
+    0 0 0.45em #171123;
 }
 :where(#app) .action-hint i {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
+  border-radius: inherit;
+  /* Equal travel on both axes of the 5 × 2 keycap. */
+  transform: scale(
+    calc(1 + 0.3 * var(--remaining)),
+    calc(1 + 0.75 * var(--remaining))
+  );
   border: 1.5px solid var(--hint-accent);
   box-shadow:
     0 0 0.35em #33192359,

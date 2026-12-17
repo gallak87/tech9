@@ -10,7 +10,7 @@ export function createActionHint({ host, track }, sample) {
   root.innerHTML = '<kbd></kbd><strong></strong><i aria-hidden="true"></i>';
   const key = root.querySelector('kbd');
   const instruction = root.querySelector('strong');
-  const ring = root.querySelector('i');
+  const outline = root.querySelector('i');
   root.hidden = true;
   host.append(root);
 
@@ -29,12 +29,10 @@ export function createActionHint({ host, track }, sample) {
       if (instruction.textContent !== cue.instruction)
         instruction.textContent = cue.instruction;
       if (root.dataset.phase !== cue.phase) root.dataset.phase = cue.phase;
-      // Distance drives both beats. The moving ring meets the target
-      // on the first tick that accepts the corresponding action.
-      ring.style.transform = frame.settings.reducedMotion
-        ? 'none'
-        : 'scale(' + (1 + 0.78 * (1 - cue.progress)) + ')';
-      ring.style.opacity = String(0.34 + 0.66 * cue.progress);
+      // The outline meets the key on the first tick that accepts the action.
+      const remaining = frame.settings.reducedMotion ? 0 : 1 - cue.progress;
+      outline.style.setProperty('--remaining', remaining);
+      outline.style.opacity = String(0.34 + 0.66 * cue.progress);
       if (root.hidden) root.hidden = false;
     },
     reset() {

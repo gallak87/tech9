@@ -4,6 +4,8 @@ import { sweepGeometry } from '../track/geometry.js';
 import { createSurfaceProjector } from './surface-projector.js';
 import { DEVICE_COLORS } from './theme.js';
 import { createDeviceSignal, createAcquisitionFlash } from './signal.js';
+import { buildAegisGate } from './aegis-gate.js';
+import { createAegisField, createAegisTrail } from './aegis-field.js';
 import { createVectorDeckMaterial } from './vector-deck.js';
 
 const mix = THREE.MathUtils.lerp;
@@ -194,30 +196,6 @@ function joined(parts) {
   return result;
 }
 
-function beam(a, b, width, depth = width) {
-  const direction = b.clone().sub(a);
-  const result = new THREE.BoxGeometry(width, direction.length(), depth);
-  result.applyQuaternion(
-    new THREE.Quaternion().setFromUnitVectors(
-      new THREE.Vector3(0, 1, 0),
-      direction.normalize(),
-    ),
-  );
-  result.translate(...a.clone().add(b).multiplyScalar(0.5).toArray());
-  return result;
-}
-
-const shieldOutline = [
-  [-1, 0.62],
-  [-0.72, 1],
-  [0.72, 1],
-  [1, 0.62],
-  [0.75, -0.45],
-  [0, -1],
-  [-0.75, -0.45],
-  [-1, 0.62],
-];
-
 // Clearance is a world-space envelope, independent of timers, pickup state,
 // viewport aspect, and the track's bank/inversion. A padded sightline protects
 // the whole craft; the near-camera zone catches a beam above that sightline.
@@ -407,94 +385,13 @@ export function createDeviceGeometry(
     }
     road('signal', markers, 0.021, null, false);
   } else {
-    // An open, segmented arch leaves the racing sightline completely clear.
-    const frame = projector.frame?.(distance, centre) ?? track.sample(distance);
-    const point = (x, y, z = 0) =>
-      projector
-        .sample(distance, x)
-        .addScaledVector(frame.up, y)
-        .addScaledVector(frame.tangent, z);
-    const half = width / 2 + 0.16;
-    for (const side of [-1, 1]) {
-      const x = centre + side * half;
-      addArch('case', beam(point(x, 0.06), point(x, 2.7), 0.42, 0.78));
-      addArch(
-        'ceramic',
-        beam(point(x, 2.7), point(centre + side * half * 0.66, 4.3), 0.4, 0.7),
-      );
-      addArch(
-        'case',
-        beam(
-          point(centre + side * half * 0.66, 4.3),
-          point(centre + side * 0.2, 4.75),
-          0.29,
-          0.68,
-        ),
-      );
-      for (const y of [0.75, 1.6, 2.45])
-        addArch(
-          'signal',
-          beam(
-            point(x, y - 0.24, -0.43),
-            point(x, y + 0.24, -0.43),
-            0.29,
-            0.06,
-          ),
-        );
-      addArch(
-        'signal',
-        beam(
-          point(centre + side * half * 0.9, 3.22, -0.39),
-          point(centre + side * half * 0.67, 4.23, -0.39),
-          0.22,
-          0.05,
-        ),
-      );
-    }
-    for (let i = 0; i < shieldOutline.length - 1; i++) {
-      const a = shieldOutline[i];
-      const b = shieldOutline[i + 1];
-      addArch(
-        'white',
-        beam(
-          point(centre + a[0] * 0.58, 4.45 + a[1] * 0.6, -0.46),
-          point(centre + b[0] * 0.58, 4.45 + b[1] * 0.6, -0.46),
-          0.11,
-          0.06,
-        ),
-      );
-    }
-    const shield = [];
-    const sx = width * 0.31;
-    const outline = shieldOutline.map(([x, s]) => [
-      centre + x * sx,
-      distance + s * 2.1,
-    ]);
-    for (let i = 0; i < outline.length - 1; i++) {
-      const a = outline[i];
-      const b = outline[i + 1];
-      const d = new THREE.Vector2(b[0] - a[0], b[1] - a[1])
-        .normalize()
-        .multiplyScalar(0.23);
-      shield.push([
-        [a[0] - d.y, a[1] + d.x],
-        [b[0] - d.y, b[1] + d.x],
-        [b[0] + d.y, b[1] - d.x],
-        [a[0] + d.y, a[1] - d.x],
-      ]);
-    }
-    road('signal', shield, 0.085);
-    road(
-      'white',
-      [
-        rectangle(
-          centre - 0.18,
-          centre + 0.18,
-          distance - 0.85,
-          distance + 1.2,
-        ),
-      ],
-      0.087,
+    buildAegisGate(
+      { ...device, length },
+      projector,
+      projector.frame?.(distance, centre) ?? track.sample(distance),
+      mountHeight,
+      addArch,
+      road,
     );
     road(
       'signal',
@@ -602,228 +499,12 @@ export function createDeviceGeometry(
   };
 }
 
-function shieldHullGeometry() {
-  // Cross-sections trace the Kestrel shoulders and split prow, rather than a
-  // sphere around empty air. The rear stays open around the turbine exhausts.
-  const stations = [
-    [-3.55, 1.85, 1.04],
-    [-2.9, 2.11, 1.22],
-    [-1.7, 2.22, 1.52],
-    [-0.5, 2.12, 1.59],
-    [0.8, 1.88, 1.33],
-    [2, 1.57, 0.94],
-    [3.35, 1.19, 0.5],
-    [3.8, 0.78, 0.32],
-  ];
-  const positions = [];
-  const uv = [];
-  const indices = [];
-  const layers = [];
-  const sides = 32;
-  for (let layer = 0; layer < 4; layer++) {
-    for (let row = 0; row < stations.length; row++) {
-      const [z, width, height] = stations[row];
-      for (let side = 0; side <= sides; side++) {
-        const u = side / sides;
-        const angle = (u - 0.5) * Math.PI * 1.12;
-        positions.push(
-          Math.sin(angle) * width,
-          0.22 + Math.cos(angle) * height,
-          z,
-        );
-        uv.push(u, (z + 3.55) / 7.35);
-        layers.push(layer);
-        if (row < stations.length - 1 && side < sides) {
-          const i =
-            layer * stations.length * (sides + 1) + row * (sides + 1) + side;
-          indices.push(
-            i,
-            i + sides + 1,
-            i + 1,
-            i + 1,
-            i + sides + 1,
-            i + sides + 2,
-          );
-        }
-      }
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(positions, 3),
-  );
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geometry.setAttribute(
-    'fieldLayer',
-    new THREE.Float32BufferAttribute(layers, 1),
-  );
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  geometry.computeBoundingSphere();
-  geometry.boundingSphere.radius *= 1.55;
-  return geometry;
-}
-
 export function createShipFeedback() {
   const group = new THREE.Group();
   group.name = 'Race device feedback / owned';
-  const shieldMaterial = new THREE.ShaderMaterial({
-    name: 'Aegis / luminous fracture field',
-    forceSinglePass: true,
-    transparent: true,
-    depthWrite: false,
-    side: THREE.FrontSide,
-    blending: THREE.AdditiveBlending,
-    toneMapped: false,
-    uniforms: {
-      color: { value: new THREE.Color(DEVICE_COLORS.aegis) },
-      strength: { value: 1 },
-      hit: { value: 0 },
-      hitSide: { value: 1 },
-      inside: { value: false },
-      breakAge: { value: 0 },
-      release: { value: 0 },
-      flowTime: { value: 0 },
-      reducedMotion: { value: 0 },
-    },
-    vertexShader: `
-      uniform float flowTime;
-      uniform float reducedMotion;
-      uniform float hit;
-      uniform float breakAge;
-      attribute float fieldLayer;
-      varying vec2 fieldUv;
-      varying vec3 viewNormal;
-      varying vec3 viewPosition;
-      varying float layer;
-      varying float pulse;
-      void main() {
-        fieldUv = uv;
-        layer = fieldLayer;
-        float motion = 1. - reducedMotion;
-        pulse = fract(flowTime * .85 + max(fieldLayer - 2., 0.) * .5);
-        float outward = fieldLayer > 1.5 ? pulse * .3 * motion : fieldLayer > .5 ? .075 : 0.;
-        outward += hit * breakAge * .65 * motion;
-        vec3 expanded = position;
-        expanded.x *= 1. + outward;
-        expanded.y = .22 + (expanded.y - .22) * (1. + outward);
-        expanded.z *= 1. + outward * .55;
-        viewNormal = normalize(normalMatrix * normal);
-        vec4 p = modelViewMatrix * vec4(expanded, 1.);
-        viewPosition = p.xyz;
-        gl_Position = projectionMatrix * p;
-      }`,
-    fragmentShader: `
-      uniform vec3 color;
-      uniform float strength, hit, hitSide, breakAge, release, flowTime, reducedMotion;
-      uniform bool inside;
-      varying vec2 fieldUv;
-      varying vec3 viewNormal, viewPosition;
-      varying float layer, pulse;
-      vec2 cellHash(vec2 p) {
-        return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);
-      }
-      void main() {
-        if (layer > 1.5 && reducedMotion > .5) discard;
-        // Only the innermost shell is visible from the seat.
-        if (inside && layer > .5) discard;
-        float fresnel=pow(1.-abs(dot(normalize(viewNormal),normalize(-viewPosition))),2.5);
-        float sideRim=exp(-pow(min(fieldUv.x,1.-fieldUv.x)/.035,2.));
-        float endRim=exp(-pow(min(fieldUv.y,1.-fieldUv.y)/.022,2.));
-        float rim=max(sideRim,endRim);
-        float seam=exp(-pow((fract(fieldUv.y*8.)-.5)/.04,2.));
-        float motion=1.-reducedMotion;
-        float surge=pow(.5+.5*sin(fieldUv.y*13.-flowTime*5.),4.)*motion;
-        float alpha=.025+fresnel*.16+rim*.44+seam*.025+surge*.035;
-        if (layer > .5) alpha=.015+fresnel*.12+rim*.09;
-        if (layer > 1.5) alpha=(rim*.32+fresnel*.035)*pow(1.-pulse,2.)*smoothstep(0.,.1,pulse);
-        vec3 tint=color*(2.1+rim*1.3);
-        if (hit > 0.) {
-          vec2 p=fieldUv*vec2(7.,12.);
-          vec2 cell=floor(p), local=fract(p);
-          float first=10., second=10., shard=0.;
-          for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++) {
-            vec2 neighbor=vec2(float(x),float(y));
-            vec2 seed=cellHash(cell+neighbor);
-            float d=length(neighbor+.18+seed*.64-local);
-            if(d<first){second=first;first=d;shard=seed.x;}
-            else second=min(second,d);
-          }
-          float crack=1.-smoothstep(.015,.08,second-first);
-          float gap=1.-smoothstep(.008,.02,second-first);
-          vec2 impact=vec2(hitSide>0.?.74:.26,.4);
-          float radius=length((fieldUv-impact)*vec2(1.,1.5));
-          float reached=1.-smoothstep(breakAge*8.+.06,breakAge*8.+.19,radius);
-          float dissolve=1.-smoothstep(.18+shard*.16,.48+shard*.14,breakAge);
-          alpha=(alpha*(1.-gap*reached)+crack*reached*.6)*dissolve;
-          tint=mix(tint,vec3(3.4,4.,3.7),crack*reached*.8);
-          if(layer>.5) alpha*=.5;
-        }
-        float departing=1.-smoothstep(release,release+.25,fieldUv.y);
-        if(release>0.) alpha*=1.-departing;
-        if (inside) {
-          float edge = smoothstep(.14,.68,length(normalize(viewPosition).xy));
-          alpha *= smoothstep(.0,.16,1.-fieldUv.y) * (.05 + .62*edge);
-        }
-        alpha*=strength*(reducedMotion>.5?.65:1.);
-        if(alpha<.002) discard;
-        gl_FragColor=vec4(tint,min(alpha,.72));
-      }`,
-  });
-  const shield = new THREE.Mesh(shieldHullGeometry(), shieldMaterial);
-  shield.name = 'Aegis / hull field and outward pulses';
-  // The pilot sees the inner face of the same shield and fracture pattern.
-  shieldMaterial.onBeforeRender = (_renderer, _scene, camera) => {
-    const inside = !!camera.userData.pilot;
-    shieldMaterial.uniforms.inside.value = inside;
-    shieldMaterial.side = inside ? THREE.BackSide : THREE.FrontSide;
-  };
-  shield.userData.aoExclude = true;
-  shield.userData.reflectionExclude = true;
-  group.add(shield);
-  const trailMaterial = new THREE.ShaderMaterial({
-    name: 'Aegis / soft moving field wake',
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
-    toneMapped: false,
-    uniforms: {
-      color: { value: new THREE.Color(DEVICE_COLORS.aegis) },
-      strength: { value: 0 },
-      flowTime: { value: 0 },
-    },
-    vertexShader: `varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-    fragmentShader: `
-      varying vec2 vUv;
-      uniform vec3 color;
-      uniform float strength,flowTime;
-      void main(){
-        float across=exp(-pow((vUv.x-.5)*5.,2.));
-        float along=smoothstep(0.,.06,vUv.y)*pow(1.-vUv.y,2.);
-        float flow=.8+.2*sin(vUv.y*16.-flowTime*9.);
-        float a=across*along*strength*flow*.14;
-        if(a<.002)discard;
-        gl_FragColor=vec4(color*1.8,a);
-      }`,
-  });
-  const trailPlanes = [];
-  for (const side of [-1, 1]) {
-    for (const tilt of [0, Math.PI / 2]) {
-      const geometry = new THREE.PlaneGeometry(1.2, 10);
-      geometry.rotateY(tilt);
-      geometry.rotateX(-Math.PI / 2);
-      geometry.translate(side * 2, 0.65, -7.7);
-      trailPlanes.push(geometry);
-    }
-  }
-  const shieldTrail = new THREE.Mesh(joined(trailPlanes), trailMaterial);
-  shieldTrail.name = 'Aegis / dim driving trail';
-  shieldTrail.userData.aoExclude =
-    shieldTrail.userData.reflectionExclude = true;
-  shieldTrail.visible = false;
-  group.add(shieldTrail);
+  const shield = createAegisField();
+  const shieldTrail = createAegisTrail();
+  group.add(shield, shieldTrail);
   const driveMaterial = new THREE.ShaderMaterial({
     name: 'Vector / tapered propulsion volume',
     transparent: true,
@@ -898,7 +579,6 @@ export function createShipFeedback() {
   return {
     group,
     shield,
-    shieldMaterial,
     shieldTrail,
     drive,
     driveMaterial,

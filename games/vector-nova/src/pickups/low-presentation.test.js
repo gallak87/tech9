@@ -129,6 +129,13 @@ test('Low shield and collection cues freeze on pause, expire and survive active 
   assert.equal(feedback.hitActive, true);
   const shield = feedback.group.getObjectByName('Low Aegis / field');
   const opacity = shield.material.opacity;
+  shield.onBeforeRender(null, null, { userData: { pilot: true } });
+  assert.ok(
+    shield.geometry.drawRange.start > 0,
+    'cockpit only draws the forward rib',
+  );
+  shield.onBeforeRender(null, null, { userData: {} });
+  assert.equal(shield.geometry.drawRange.start, 0);
   feedback.update({ racing: false, driving: true, dt: 20, settings: low });
   assert.equal(shield.material.opacity, opacity);
   feedback.update({ dt: 1, settings: low });

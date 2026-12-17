@@ -297,9 +297,7 @@ test('rival Aegis acquisition is visible in both tiers and follows expiry, pause
     presentation.update({ mode, settings: { quality } });
   const shield = (i = 0, quality = 'high') =>
     groups[i].getObjectByName(
-      quality === 'high'
-        ? 'Aegis / hull field and outward pulses'
-        : 'Low Aegis / field',
+      quality === 'high' ? 'Aegis / tessellated shell' : 'Low Aegis / field',
     );
   try {
     racers.reset({ enabled: true });

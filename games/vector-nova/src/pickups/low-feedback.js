@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { DEVICE_COLORS, LANCE_COLOR } from './theme.js';
-import { AEGIS_BREAK_DURATION } from './rules.js';
+import { createAegisOutline } from './aegis-field.js';
+import { createAegisEnvelope } from './aegis-envelope.js';
 import { disposeGroup } from './geometry.js';
 import { lowMesh, lowRing } from './low-geometry.js';
 
@@ -63,9 +64,16 @@ function fieldOutline(color, name) {
 export function createLowShipFeedback({ vectorThrust = true } = {}) {
   const group = new T.Group();
   group.name = 'Low pickup / ship feedback';
-  const shield = fieldOutline(DEVICE_COLORS.aegis, 'Low Aegis / field');
-  shield.scale.set(2.4, 1.4, 4.2);
-  shield.position.y = 0.25;
+  const { geometry, nearStart } = createAegisOutline();
+  const shield = lowMesh(
+    geometry,
+    DEVICE_COLORS.aegis,
+    'Low Aegis / field',
+    0.9,
+  );
+  shield.onBeforeRender = (_renderer, _scene, camera) => {
+    geometry.setDrawRange(camera.userData.pilot ? nearStart : 0, Infinity);
+  };
   const acquired = lowRing(DEVICE_COLORS.arc, 'Low pickup / activation');
   acquired.scale.set(2.7, 1, 4.4);
   acquired.position.y = 0.2;
@@ -77,18 +85,18 @@ export function createLowShipFeedback({ vectorThrust = true } = {}) {
     'Low Vector / thrust',
   );
   group.add(shield, acquired, drive);
-  let hitTime = 0,
-    expiryTime = 0,
-    acquiredTime = 0;
+  const field = createAegisEnvelope();
+  let acquiredTime = 0;
   const reset = () => {
-    hitTime = expiryTime = acquiredTime = 0;
+    field.reset();
+    acquiredTime = 0;
     shield.visible = acquired.visible = drive.visible = false;
   };
   reset();
   return {
     group,
     get hitActive() {
-      return hitTime > 0;
+      return field.hitActive;
     },
     reset,
     update({
@@ -101,47 +109,34 @@ export function createLowShipFeedback({ vectorThrust = true } = {}) {
     } = {}) {
       group.visible = driving;
       if (racing) {
-        hitTime = Math.max(0, hitTime - dt);
-        expiryTime = Math.max(0, expiryTime - dt);
+        field.advance(dt, events);
         acquiredTime = Math.max(0, acquiredTime - dt);
         for (const event of events) {
           const kind = event.payload?.kind;
           if (
             ['pickup-activate', 'combat-fire'].includes(event.type) &&
+            kind !== 'aegis' &&
             event.payload?.equipment !== 'lance' &&
             DEVICE_COLORS[kind]
           ) {
             acquiredTime = 0.25;
             acquired.material.color.setHex(DEVICE_COLORS[kind]);
           }
-          if (event.type === 'shield-hit') {
-            hitTime = AEGIS_BREAK_DURATION;
-            expiryTime = 0;
-          }
-          if (event.type === 'pickup-expire' && kind === 'aegis')
-            expiryTime = 0.5;
-          if (
-            (event.type === 'impact' && !event.payload?.shielded) ||
-            (event.type === 'pickup-cancel' && kind === 'aegis')
-          )
-            hitTime = expiryTime = 0;
         }
       }
-      const aegis = effects.aegisRemaining > 0;
-      shield.visible = aegis || hitTime > 0 || expiryTime > 0;
+      const strength = field.strength(effects.aegisRemaining);
+      shield.visible = strength > 0;
       shield.material.color.setHex(DEVICE_COLORS.aegis);
-      if (hitTime > 0 && !settings.reducedMotion)
-        shield.material.color.lerp(
-          white,
-          clamp(hitTime / AEGIS_BREAK_DURATION),
-        );
+      if (!settings.reducedMotion)
+        shield.material.color.lerp(white, field.flash);
+      const scale = settings.reducedMotion
+        ? 1
+        : 1 +
+          (1 - field.form(effects.aegisRemaining)) * 0.12 +
+          field.breakAge * 0.5;
+      shield.scale.setScalar(scale);
       shield.material.opacity =
-        (settings.reducedMotion ? 0.55 : 0.85) *
-        (aegis
-          ? 1
-          : hitTime > 0
-            ? hitTime / AEGIS_BREAK_DURATION
-            : expiryTime / 0.5);
+        (settings.reducedMotion ? 0.72 : 0.9) * strength;
       acquired.visible = acquiredTime > 0;
       acquired.material.opacity =
         ((settings.reducedMotion ? 0.3 : 0.7) * acquiredTime) / 0.25;

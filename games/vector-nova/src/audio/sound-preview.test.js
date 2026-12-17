@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSoundPreview } from './sound-preview.js';
 import { RACE_SAMPLES } from './sample-cues.js';
-import { DEVICE_SAMPLES } from '../pickups/sample-cues.js';
+import { DEVICE_SAMPLES, deviceSample } from '../pickups/sample-cues.js';
 
 function harness() {
   const drivers = [];
@@ -96,6 +96,21 @@ test('audition uses current pickup events, replaces the previous cue and release
   assert.equal(timers.size, 0);
   preview.dispose();
   assert.equal(drivers[1].disposals, 1);
+});
+
+test('Sounds auditions each Aegis voice through its race event and keeps Deflector separate', async () => {
+  const { preview, drivers } = harness();
+  for (const [cue, sample] of [
+    ['aegis-activate', 'aegis-activate'],
+    ['shield-hit', 'aegis-hit'],
+    ['aegis-expire', 'aegis-expire'],
+    ['deflector-block', 'shield-block'],
+  ]) {
+    assert.equal(await preview.play(cue), true);
+    const [event] = drivers.at(-1).events;
+    assert.equal(deviceSample(event).id, sample);
+  }
+  preview.dispose();
 });
 
 test('muting during audition releases audio and a late unlock cannot restart a stopped preview', async () => {

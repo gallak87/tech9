@@ -11,6 +11,7 @@ export { PREVIEW_TARGET_DISTANCE } from './equipment-demonstration.js';
 import {
   AEGIS_DURATION,
   AEGIS_BREAK_DURATION,
+  AEGIS_RELEASE_DURATION,
   ARC_SHOT_HEIGHT,
   ARC_MUZZLE_HEIGHT,
   ARC_TARGET_HALF_LENGTH,
@@ -195,9 +196,14 @@ export function pickupPreviewFrame(
   } else if (kind === 'aegis') {
     const finish = breakShield ? 1.5 : AEGIS_DURATION;
     effects.aegisRemaining = time < finish ? AEGIS_DURATION - time : 0;
-    if (crossed(finish))
-      events.push(event(breakShield ? 'shield-hit' : 'pickup-expire', kind));
-    end = finish + (breakShield ? AEGIS_BREAK_DURATION : 0.5);
+    if (crossed(finish)) {
+      const tail = event(breakShield ? 'shield-hit' : 'pickup-expire', kind);
+      // Preserve the elapsed part of a break or release on a paused seek.
+      if (time > finish) tail.age = time - finish;
+      events.push(tail);
+    }
+    end =
+      finish + (breakShield ? AEGIS_BREAK_DURATION : AEGIS_RELEASE_DURATION);
   } else if (kind === 'repulsor') {
     if (time < COMBAT_RULES.pulseDelay)
       combat.emitters.player = { kind, elapsed: time };

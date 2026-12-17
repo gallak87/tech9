@@ -540,9 +540,7 @@ test('rival shield consumes real combat hits, cracks once, freezes on pause and 
     runtime.advance(state, { throttle: 1 }, 1 / 120);
     runtime.update({});
     presentation.update({ mode: 'racing' });
-    const shield = group.getObjectByName(
-      'Aegis / hull field and outward pulses',
-    );
+    const shield = group.getObjectByName('Aegis / tessellated shell');
     const field = shield.material.uniforms;
     assert.equal(shield.visible, true);
     const reserve = state.energy;
@@ -652,9 +650,7 @@ for (const quality of ['high', 'low'])
       ]);
       presentation.update({ mode: 'racing', settings: { quality } });
       const shield = group.getObjectByName(
-        quality === 'low'
-          ? 'Low Aegis / field'
-          : 'Aegis / hull field and outward pulses',
+        quality === 'low' ? 'Low Aegis / field' : 'Aegis / tessellated shell',
       );
       assert.equal(shield.visible, true);
       assert.equal(frames.at(-1).catapulting, true);

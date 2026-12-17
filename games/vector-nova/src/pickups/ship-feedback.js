@@ -2,7 +2,7 @@ import { createShipFeedback, disposeGroup } from './geometry.js';
 import { DEVICE_COLORS } from './theme.js';
 import { createArcFeedback } from './arc-feedback.js';
 import { energyCylinder, energyPlane } from './energy-material.js';
-import { AEGIS_BREAK_DURATION } from './rules.js';
+import { createAegisEnvelope } from './aegis-envelope.js';
 import { createQualityPresentation } from './quality.js';
 import { createLowShipFeedback } from './low-feedback.js';
 
@@ -21,7 +21,7 @@ export function createShipFeedbackPresentation(
 }
 
 const clamp = (value) => Math.max(0, Math.min(1, value));
-const kinds = ['vector', 'aegis', 'repulsor', 'arc', 'ion'];
+const kinds = ['vector', 'repulsor', 'arc', 'ion'];
 const ARC_TAIL = 0.65;
 const REPULSOR_TAIL = 0.42;
 
@@ -44,13 +44,12 @@ function createDetailedShipFeedback({ vectorThrust }) {
   let arcTime = 0;
   let arcPeak = 0;
   let acquisitionTime = 0;
-  let acquisitionDuration = 0.4;
+  const acquisitionDuration = 0.3;
   let acquisitionKind = 0;
-  let hitTime = 0;
-  let expiryTime = 0;
-  let hitSide = 1;
+  const fieldState = createAegisEnvelope();
   function reset() {
-    acquisitionTime = hitTime = expiryTime = arcTime = repulsorTime = 0;
+    acquisitionTime = arcTime = repulsorTime = 0;
+    fieldState.reset();
     arc.visible = false;
     pressure.visible = pressureShell.visible = false;
     feedback.acquisition.visible = false;
@@ -70,8 +69,7 @@ function createDetailedShipFeedback({ vectorThrust }) {
     feedback.group.visible = driving;
     if (racing) {
       acquisitionTime = Math.max(0, acquisitionTime - dt);
-      hitTime = Math.max(0, hitTime - dt);
-      expiryTime = Math.max(0, expiryTime - dt);
+      fieldState.advance(dt, events);
       arcTime = Math.max(0, arcTime - dt);
       repulsorTime = Math.max(0, repulsorTime - dt);
       for (const event of events) {
@@ -88,25 +86,12 @@ function createDetailedShipFeedback({ vectorThrust }) {
         }
         if (event.type === 'pickup-activate' && kinds.includes(kind)) {
           acquisitionKind = kinds.indexOf(kind);
-          acquisitionDuration = acquisitionKind === 1 ? 0.5 : 0.3;
           acquisitionTime = acquisitionDuration;
           feedback.acquisition.material.uniforms.kind.value = acquisitionKind;
           feedback.acquisition.material.uniforms.color.value.setHex(
             DEVICE_COLORS[kind],
           );
         }
-        if (event.type === 'shield-hit') {
-          hitTime = AEGIS_BREAK_DURATION;
-          hitSide = event.payload?.side || 1;
-          expiryTime = 0;
-        }
-        if (event.type === 'pickup-expire' && kind === 'aegis')
-          expiryTime = 0.5;
-        if (
-          (event.type === 'impact' && !event.payload?.shielded) ||
-          (event.type === 'pickup-cancel' && kind === 'aegis')
-        )
-          hitTime = expiryTime = 0;
       }
     }
     arc.visible = driving && arcTime > 0;
@@ -137,38 +122,32 @@ function createDetailedShipFeedback({ vectorThrust }) {
     acquisition.material.uniforms.age.value = age;
     acquisition.material.uniforms.reducedMotion.value =
       currentSettings.reducedMotion ? 1 : 0;
-    acquisition.position.z = acquisitionKind === 4 ? -3 : 0;
-    const size =
-      acquisitionKind === 1 ? 2.8 + age * 0.4 : acquisitionKind === 2 ? 4 : 3.2;
+    acquisition.position.z = acquisitionKind === 3 ? -3 : 0;
+    const size = acquisitionKind === 1 ? 4 : 3.2;
     acquisition.scale.set(
       size,
       1,
-      acquisitionKind === 0 || acquisitionKind === 4 ? 6 : size,
+      acquisitionKind === 0 || acquisitionKind === 3 ? 6 : size,
     );
-    feedback.shield.visible =
-      driving && (aegis > 0 || hitTime > 0 || expiryTime > 0);
-    const field = feedback.shieldMaterial.uniforms;
-    field.strength.value =
-      aegis > 0
-        ? 1
-        : hitTime > 0
-          ? clamp(hitTime / AEGIS_BREAK_DURATION)
-          : clamp(expiryTime / 0.5);
+    const field = feedback.shield.material.uniforms;
+    field.strength.value = fieldState.strength(aegis);
+    feedback.shield.visible = driving && field.strength.value > 0;
     field.hit.value =
-      clamp(hitTime / AEGIS_BREAK_DURATION) *
-      (currentSettings.reducedMotion ? 0.55 : 1);
-    field.breakAge.value = hitTime > 0 ? AEGIS_BREAK_DURATION - hitTime : 0;
-    field.hitSide.value = hitSide;
-    field.release.value =
-      expiryTime && !currentSettings.reducedMotion ? 1 - expiryTime / 0.5 : 0;
-    if (field.flowTime) field.flowTime.value = flowTime;
-    if (field.reducedMotion)
-      field.reducedMotion.value = currentSettings.reducedMotion ? 1 : 0;
-    feedback.shieldTrail.visible = driving && aegis > 0 && Math.abs(speed) > 1;
+      fieldState.flash * (currentSettings.reducedMotion ? 0.55 : 1);
+    field.breakAge.value = fieldState.breakAge;
+    field.hitSide.value = fieldState.side;
+    field.release.value = fieldState.release;
+    field.form.value = fieldState.form(aegis);
+    field.flowTime.value = flowTime;
+    field.reducedMotion.value = currentSettings.reducedMotion ? 1 : 0;
+    feedback.shieldTrail.visible =
+      driving &&
+      aegis > 0 &&
+      Math.abs(speed) > 1 &&
+      !currentSettings.reducedMotion;
     feedback.shieldTrail.material.uniforms.strength.value =
-      clamp(Math.abs(speed) / 110) * (currentSettings.reducedMotion ? 0.3 : 1);
-    feedback.shieldTrail.material.uniforms.flowTime.value =
-      currentSettings.reducedMotion ? 0 : flowTime;
+      clamp(Math.abs(speed) / 110) * field.form.value;
+    feedback.shieldTrail.material.uniforms.flowTime.value = flowTime;
     feedback.drive.visible = driving && vector && vectorThrust;
     feedback.driveMaterial.uniforms.strength.value = vector
       ? currentSettings.reducedMotion
@@ -183,7 +162,7 @@ function createDetailedShipFeedback({ vectorThrust }) {
     group: feedback.group,
     update,
     get hitActive() {
-      return hitTime > 0;
+      return fieldState.hitActive;
     },
     reset,
     dispose: () => disposeGroup(feedback.group),

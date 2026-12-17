@@ -634,9 +634,7 @@ function checkSharedEffects(t, { ship, nose }, camera, draw) {
 
   const lava = airframe.getObjectByName('Thermal edge / ' + nose.name);
   const impact = hit.group.getObjectByName('Combat hit / ' + nose.name);
-  const shield = field.group.getObjectByName(
-    'Aegis / hull field and outward pulses',
-  );
+  const shield = field.group.getObjectByName('Aegis / tessellated shell');
   const expansion = lava.material.uniforms.expansion.value;
   for (const kind of ['arc', 'repulsor']) {
     hit.update(0.08, {}, kind);

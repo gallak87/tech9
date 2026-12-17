@@ -186,6 +186,13 @@ export const soundEffects = [
   },
   ...[
     device(
+      'deflector-block',
+      'Deflector · block',
+      'equipment-block',
+      { kind: 'deflector' },
+      1,
+    ),
+    device(
       'lance-fire',
       'Lance · fire',
       'combat-fire',
@@ -247,9 +254,16 @@ export const soundEffects = [
   ),
   device(
     'shield-hit',
-    'Aegis / Deflector · collapse / hit',
+    'Aegis · absorb + break',
     'shield-hit',
-    {},
+    { kind: 'aegis' },
+    1,
+  ),
+  device(
+    'aegis-expire',
+    'Aegis · release',
+    'pickup-expire',
+    { kind: 'aegis' },
     1,
   ),
   device('ion-hit', 'Ion · hull impact', 'combat-hit', {

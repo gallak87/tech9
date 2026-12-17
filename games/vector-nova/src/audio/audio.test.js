@@ -1475,7 +1475,7 @@ test('equipped abilities share their generated cues with gameplay and retain sil
       type: 'combat-confirm',
       payload: { kind: 'repulsor', equipment: 'lance', shielded: true },
     }).id,
-    'shield-block',
+    'aegis-hit',
   );
   assert.equal(
     deviceSample({ type: 'equipment-block', payload: { kind: 'deflector' } })
@@ -1498,20 +1498,17 @@ test('complete device sets distinguish outgoing, incoming, blocked and grace con
     assert.equal(deviceSample(event('combat-hit')).id, `${kind}-hit`);
     assert.equal(deviceSample(event('combat-hit', true)), null);
     assert.equal(deviceSample(event('combat-confirm')).gain, 0.6);
-    assert.equal(
-      deviceSample(event('combat-confirm', true)).id,
-      'shield-block',
-    );
+    assert.equal(deviceSample(event('combat-confirm', true)).id, 'aegis-hit');
     assert.equal(deviceSample(event('combat-contact')).gain, 0.35);
     assert.deepEqual(deviceCue(event('pickup-expire')), []);
   }
-  assert.equal(deviceSample({ type: 'shield-hit' }).id, 'shield-block');
+  assert.equal(deviceSample({ type: 'shield-hit' }).id, 'aegis-hit');
   assert.deepEqual(
     deviceSample({
       type: 'combat-confirm',
       payload: { kind: 'ion', shielded: true },
     }),
-    { id: 'shield-block', gain: 0.6 },
+    { id: 'aegis-hit', gain: 0.6 },
   );
   assert.equal(
     deviceSample({
@@ -1523,8 +1520,8 @@ test('complete device sets distinguish outgoing, incoming, blocked and grace con
   );
   for (const [type, id, gain] of [
     ['pickup-activate', 'aegis-activate', 1],
-    ['pickup-expire', 'shield-block', 0.65],
-    ['pickup-cancel', 'shield-block', 0.4],
+    ['pickup-expire', 'aegis-expire', 0.65],
+    ['pickup-cancel', 'aegis-expire', 0.4],
   ]) {
     assert.deepEqual(deviceSample({ type, payload: { kind: 'aegis' } }), {
       id,

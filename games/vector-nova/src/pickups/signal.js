@@ -111,12 +111,9 @@ export function createAcquisitionFlash() {
           float x=abs(abs(coord.x)-.55);
           pattern=exp(-x*60.)*(1.-smoothstep(.2,.95,coord.y))*smoothstep(-1.,-.7,coord.y);
         } else if(kind<1.5) {
-          float hex=radius*cos(mod(theta+3.14159/6.,3.14159/3.)-3.14159/6.);
-          pattern=exp(-pow((hex-.75)/.02,2.))*.65;
-        } else if(kind<2.5) {
           float target=.85-age*.55;
           pattern=exp(-pow((radius-target)/.04,2.))*pow(.5+.5*cos(theta*3.),4.);
-        } else if(kind<3.5) {
+        } else if(kind<2.5) {
           float x=abs(abs(coord.x)-.6-.03*sin(coord.y*25.));
           pattern=exp(-x*90.)*smoothstep(-.7,-.3,coord.y)*(1.-smoothstep(.6,1.,coord.y));
         } else {

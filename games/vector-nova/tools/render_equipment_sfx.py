@@ -1,4 +1,4 @@
-"""Bake the four original Lance and Jump Drive one-shots. Python standard library."""
+"""Bake the original Lance, Jump Drive and Aegis one-shots. Python standard library."""
 from array import array
 from math import cos, exp, sin, sqrt, tanh, tau
 from pathlib import Path
@@ -107,3 +107,47 @@ if __name__ == '__main__':
         (49, 2, 32, .15, 238, 120, 12),
         (47, 8, 41, .06, 1200, 390, 40, 1.3),
     ])
+
+    # Aegis locks in two stages. A low induction thump and rising stereo
+    # wash close into a closely spaced set of glass partials (D, A, E).
+    glass = [(18, 25, .14), (54, 46, .11), (93, 109, .065), (148, 131, .04)]
+    voice('aegis-activate', .84, .49, 607, [
+        (0, .8, 22, .26, 2100, 465, 12, 1.35),
+        (0, 2, 80, .68, 183, 73.4, 21),
+        (2, 6, 72, .20, 477, 170, 52, .93),
+        (8, 29, 110, .17, 177, 1820, 101, 2.8),
+        (6, 11, 90, .26, 93, 293.66, 40),
+        (57, 4, 136, .16, 389, 440, 9),
+        (99, 2, 140, .12, 678, 659.25, 7),
+        (102, 7, 135, .07, 887, 879.5, 33),
+        (142, 1, 18, .15, 3150, 760, 10, 1.4),
+        (143, 3, 92, .46, 146.8, 73.4, 19),
+        (146, 18, 155, .09, 1172, 1174.6, 42),
+        (150, 12, 112, .065, 4600, 1740, 98, 1.8),
+    ], glass)
+
+    # A pressure stop followed by individual shards peeling off the hull.
+    voice('aegis-hit', .64, .61, 990, [
+        (0, .4, 15, .30, 4160, 1700, 10, .93),
+        (0, 1.2, 58, .42, 1390, 188, 23, 1.6),
+        (1, 1.1, 103, .92, 186, 55, 12),
+        (3, 2, 87, .30, 341, 97, 34),
+        (8, 3, 91, .21, 331, 125, 59, 1.0),
+        (5, .8, 77, .18, 922, 880, 19),
+        (21, .6, 55, .11, 1510, 1480, 27),
+        (37, 1, 96, .12, 599, 587, 10),
+        (58, .5, 22, .10, 4200, 2400, 16, 3.2),
+        (82, 2, 67, .08, 1770, 1741, 15),
+        (100, 16, 88, .095, 2350, 520, 55, 1.65),
+    ], glass)
+
+    # Timed release inverts the lock interval, leaving just the air valve.
+    voice('aegis-expire', .58, .35, 716, [
+        (0, 7, 79, .25, 671, 659.25, 10),
+        (0, 12, 90, .22, 1990, 390, 78, 1.45),
+        (4, 13, 68, .19, 244, 147, 34),
+        (64, 8, 98, .30, 454, 440, 9),
+        (112, 12, 85, .25, 308, 293.66, 10),
+        (116, 3, 70, .39, 134, 73.4, 35),
+        (122, 2, 58, .17, 883, 200, 40, 1.2),
+    ], glass)

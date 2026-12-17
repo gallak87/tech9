@@ -28,6 +28,12 @@ export const DEVICE_SAMPLES = {
   ).href,
   'lance-hit': new URL('../../assets/audio/sfx/lance-hit.wav', import.meta.url)
     .href,
+  'aegis-hit': new URL('../../assets/audio/sfx/aegis-hit.wav', import.meta.url)
+    .href,
+  'aegis-expire': new URL(
+    '../../assets/audio/sfx/aegis-expire.wav',
+    import.meta.url,
+  ).href,
   'aegis-activate': new URL(
     '../../assets/audio/sfx/aegis-activate.wav',
     import.meta.url,
@@ -90,20 +96,20 @@ export function deviceSample(event) {
               : 0.35,
       };
   }
-  if (event.type === 'shield-hit') return { id: 'shield-block', gain: 0.8 };
+  if (event.type === 'shield-hit') return { id: 'aegis-hit', gain: 0.8 };
   if (
     event.type === 'combat-confirm' &&
     shielded &&
     ['arc', 'repulsor', 'ion'].includes(kind)
   )
-    return { id: 'shield-block', gain: 0.6 };
+    return { id: 'aegis-hit', gain: 0.6 };
   if (kind === 'aegis') {
     if (event.type === 'pickup-activate')
       return { id: 'aegis-activate', gain: 1 };
     if (event.type === 'pickup-expire')
-      return { id: 'shield-block', gain: 0.65 };
+      return { id: 'aegis-expire', gain: 0.65 };
     if (event.type === 'pickup-cancel')
-      return { id: 'shield-block', gain: 0.4 };
+      return { id: 'aegis-expire', gain: 0.4 };
   }
   if (!['arc', 'repulsor'].includes(kind)) return null;
   if (event.type === 'pickup-activate')

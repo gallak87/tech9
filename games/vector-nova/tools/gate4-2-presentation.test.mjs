@@ -296,7 +296,8 @@ test('acquisition signatures retain Vector synthesis and authored Aegis samples,
   for (const [type, kind, sample] of [
     ['pickup-activate', 'vector', null],
     ['pickup-activate', 'aegis', 'aegis-activate'],
-    ['shield-hit', 'aegis', 'shield-block'],
+    ['shield-hit', 'aegis', 'aegis-hit'],
+    ['pickup-expire', 'aegis', 'aegis-expire'],
   ]) {
     const first = context.nodes.length;
     audio.event({ type, payload: { kind } });
@@ -454,7 +455,7 @@ test('later unprotected contact replaces protection feedback immediately; pause 
     settings: { volume: 0 },
   });
   const field = airframe.children[0].children.find(
-    (object) => object.name === 'Aegis / hull field and outward pulses',
+    (object) => object.name === 'Aegis / tessellated shell',
   );
   const drive = airframe.children[0].children.find(
     (object) => object.name === 'Vector / soft twin nozzle volume',

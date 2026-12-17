@@ -288,7 +288,7 @@ test('shared hull effects preserve paused timers, impact clearing and reduced-mo
     events: [{ type: 'pickup-activate', payload: { kind: 'arc' } }],
   });
   assert.equal(acquisition.visible, true);
-  assert.equal(acquisition.material.uniforms.kind.value, 3);
+  assert.equal(acquisition.material.uniforms.kind.value, 2);
   feedback.update({ racing: false, driving: true, dt: 5 });
   assert.equal(acquisition.material.uniforms.age.value, 0);
   feedback.update({ dt: 0.31 });
@@ -340,11 +340,34 @@ test('Aegis auditions distinguish a consumed shield from natural expiry', () => 
   assert.equal(expired.events[0].type, 'pickup-expire');
 });
 
+test('Aegis auditions seek into the actual lock, fracture and release phases', (t) => {
+  const feedback = createShipFeedbackPresentation();
+  t.after(() => feedback.dispose());
+  const shield = feedback.group.getObjectByName('Aegis / tessellated shell');
+  const field = shield.material.uniforms;
+  const preview = (id, time) => {
+    const { effects, events } = pickupPreviewFrame(id, time);
+    feedback.update({ effects, events, time });
+  };
+  preview('aegis', 0.14);
+  assert.ok(field.form.value > 0 && field.form.value < 1);
+  preview('aegis-hit', 1.75);
+  assert.equal(field.breakAge.value, 0.25);
+  assert.equal(field.release.value, 0);
+  preview('aegis', AEGIS_DURATION + 0.25);
+  assert.equal(field.release.value, 0.5);
+  assert.equal(field.hit.value, 0);
+  // A new pickup can arrive in the same tick as the last shield ends.
+  preview('aegis', 0);
+  assert.equal(field.release.value, 0);
+  assert.equal(field.form.value, 0);
+  preview('aegis-hit', 1.5 + AEGIS_BREAK_DURATION + 0.1);
+  assert.equal(shield.visible, false);
+});
+
 test('Aegis trails only while protected and moving; fracture freezes on pause and releases cleanly', () => {
   const feedback = createShipFeedbackPresentation();
-  const shield = feedback.group.getObjectByName(
-    'Aegis / hull field and outward pulses',
-  );
+  const shield = feedback.group.getObjectByName('Aegis / tessellated shell');
   const trail = feedback.group.getObjectByName('Aegis / dim driving trail');
   feedback.update({ effects: { aegisRemaining: 5 } });
   assert.equal(shield.visible, true);
@@ -581,7 +604,7 @@ test('the target stays in the inspection frame across chassis changes and detach
 test('Ion routes its shield and hit glow to the player and clears both on Stop', async () => {
   const target = new Group();
   const h = previewHarness(target);
-  const fieldName = 'Aegis / hull field and outward pulses';
+  const fieldName = 'Aegis / tessellated shell';
   await h.preview.trigger('ion', { shielded: true });
   const root = h.ship.children[0];
   const playerShield = root.getObjectByName(fieldName);

@@ -68,7 +68,7 @@ test('equipment combinations keep distinct directional effects and independent l
     find(effects, 'Jump Drive / underside impulse jets').visible,
     false,
   );
-  assert.equal(find(effects, 'Lance / split muzzle rails').visible, false);
+  assert.equal(find(effects, 'Lance / rail recoil').visible, false);
   assert.equal(
     find(effects, 'Reserve Injector / inward energy conduits').visible,
     true,

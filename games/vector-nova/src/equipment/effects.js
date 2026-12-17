@@ -253,17 +253,20 @@ export function createEquipmentEffects(airframe) {
     }),
   );
 
-  const lance = branch('Lance / split muzzle rails');
-  const railGeometry = ownGeometry(new T.BoxGeometry(0.2, 0.18, 3.2));
-  const railMaterial = basic(0xff731c);
+  const lance = branch('Lance / rail recoil');
+  const railMaterial = basic(0xff7124);
+  const railCore = basic(0xffefba);
+  const spine = new T.CatmullRomCurve3([
+    new T.Vector3(1.62, 0.22, 0.9),
+    new T.Vector3(1.18, 0.26, 2.45),
+    new T.Vector3(0.68, 0.02, 3.2),
+    new T.Vector3(0.45, -0.15, 4.64),
+  ]);
+  const channel = ownGeometry(new T.TubeGeometry(spine, 12, 0.175, 5, false));
+  const filament = ownGeometry(new T.TubeGeometry(spine, 12, 0.07, 5, false));
   for (const side of [-1, 1]) {
-    const rail = mesh(
-      lance,
-      railGeometry,
-      railMaterial,
-      'Lance / energized rail',
-    );
-    rail.position.set(side * 0.45, -0.12, 3.4);
+    mesh(lance, channel, railMaterial, 'Lance / copper winding').scale.x = side;
+    mesh(lance, filament, railCore, 'Lance / arc filament').scale.x = side;
   }
   const activation = new Map();
   let key = '',
@@ -440,7 +443,11 @@ export function createEquipmentEffects(airframe) {
       });
       const lancePulse = pulse('lance');
       lance.visible = lancePulse > 0;
-      railMaterial.opacity = lancePulse * (reduced ? 0.35 : 0.75);
+      const recoil = reduced ? 0 : Math.sin(Math.PI * lancePulse ** 4);
+      lance.position.z = -0.84 * recoil;
+      lance.scale.x = 1 + 0.25 * recoil;
+      railMaterial.opacity = lancePulse ** 2 * (reduced ? 0.3 : 0.65);
+      railCore.opacity = lancePulse * (reduced ? 0.42 : 0.9);
     },
     dispose() {
       if (disposed) return;

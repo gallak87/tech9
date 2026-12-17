@@ -125,7 +125,7 @@ test('Arc streaks grow forward from beneath the hull, including rotated ship fra
   assert.equal(scene.children.length, 0);
 });
 
-test('Lance keeps a thick molten-orange blast and large fireball in both presets', () => {
+test('Lance grows a braided bolt behind its swept tip and throws sparks in the impact frame', () => {
   for (const quality of ['high', 'low']) {
     const scene = new T.Group();
     const pose = {
@@ -172,64 +172,46 @@ test('Lance keeps a thick molten-orange blast and large fireball in both presets
       });
       assert.equal(JSON.stringify(state), snapshot);
     };
+    const bolts = scene.getObjectByName('Lance / braided bolts');
+    const fragments = scene.getObjectByName('Lance / cutting sparks');
     for (const age of [0.005, 0.025, 0.04]) {
       sample(age);
-      const cores = scene.getObjectByName('Lance / yellow-hot blast cores');
-      assert.equal(
-        cores.count,
-        2,
-        'live projectile and powerful muzzle discharge',
-      );
-      const bounds = localBounds(cores);
-      assert.ok(bounds.min.z >= -1e-4, 'the blast grows from the launch point');
-      assert.ok(
-        bounds.getSize(new T.Vector3()).x > 1.6,
-        'the yellow-hot center is visibly thicker than the old narrow spear',
-      );
-      assert.ok(bounds.getSize(new T.Vector3()).z <= 14.0001);
+      assert.equal(bolts.count, 1);
+      assert.equal(fragments.count, 4, 'muzzle flare and paired jets');
+      const bounds = localBounds(bolts);
+      assert.ok(bounds.min.z >= -1e-4);
       assert.ok(Math.abs(bounds.max.z - age * 490) < 1e-4);
-      const body = scene.getObjectByName(
-        'Lance / lava-orange body, fireball and hot fragments',
-      );
-      assert.ok(
-        localBounds(body).getSize(new T.Vector3()).x > 4,
-        'the orange body gives the blast several meters of thickness',
-      );
-      assert.equal(body.material.color.getHex(), 0xff5908);
+      assert.ok(bounds.getSize(new T.Vector3()).x > (age < 0.01 ? 0.5 : 2));
+      assert.ok(bolts.geometry.getAttribute('color').count > 0);
       if (quality === 'high') {
         assert.equal(
           scene.getObjectByName('Arc / traveling pulse').visible,
           false,
         );
+        assert.equal(scene.getObjectByName('Lance / plasma light').count, 4);
       } else {
         assert.equal(scene.getObjectByName('Low Arc / bolts').count, 0);
       }
     }
     sample(0.16);
-    const fragments = scene.getObjectByName(
-      'Lance / lava-orange body, fireball and hot fragments',
-    );
-    assert.equal(fragments.count, quality === 'high' ? 15 : 8);
-    assert.ok(
-      localBounds(fragments).getSize(new T.Vector3()).x > 7,
-      'the main orange fireball is large relative to the struck hull',
-    );
+    assert.equal(bolts.count, 0, 'a spent bolt cannot pass through the target');
+    assert.ok(fragments.count >= (quality === 'high' ? 40 : 12));
     const lanceBatches = scene.getObjectByName(
-      'Lance / molten blast and fireball',
+      'Lance / rail discharge',
     ).children;
     assert.equal(lanceBatches.length, quality === 'high' ? 3 : 2);
     assert.ok(lanceBatches.every((mesh) => mesh.isInstancedMesh));
     const moving = new T.Matrix4();
-    const spark = quality === 'high' ? 5 : 3;
+    const spark = fragments.count - 1;
     fragments.getMatrixAt(spark, moving);
     const movingPosition = new T.Vector3().setFromMatrixPosition(moving);
     sample(0.16, true);
     const held = new T.Matrix4();
-    fragments.getMatrixAt(spark, held);
+    fragments.getMatrixAt(fragments.count - 1, held);
     assert.ok(
       movingPosition.distanceTo(new T.Vector3().setFromMatrixPosition(held)) >
         0.5,
-      'reduced motion holds hot fragments close to the fireball',
+      'reduced motion holds hot fragments close to the strike',
     );
     const frozen = Array.from(fragments.instanceMatrix.array);
     presentation.update({
@@ -255,10 +237,7 @@ test('Lance keeps a thick molten-orange blast and large fireball in both presets
     sample(1);
     assert.equal(fragments.count, 0);
     assert.equal(fragments.visible, false);
-    assert.equal(
-      scene.getObjectByName('Lance / yellow-hot blast cores').count,
-      0,
-    );
+    assert.equal(bolts.count, 0);
     sample(0.16, false, true);
     assert.equal(
       fragments.count,

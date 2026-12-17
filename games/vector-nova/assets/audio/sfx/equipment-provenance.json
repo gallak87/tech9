@@ -3,19 +3,7 @@
   "toolchain": "tools/sfx-models.json",
   "referenceAudio": null,
   "format": "stereo 44100 Hz 16-bit PCM",
-  "approval": "Lance fire and impact approved by the user after the final volume and tail adjustments; other equipment cues remain integrated for audition.",
   "cues": {
-    "jump-activate": {
-      "config": "jump-activate.json",
-      "sourceSha256": "8a9be9ff1e54267f258ddf4cbbd8cd64f813472d6842b9085e64d00aeed2af6d",
-      "trimStartFrame": 0,
-      "trimEndFrame": 41895,
-      "gain": 0.86204623,
-      "fadeInFrames": 44,
-      "fadeOutFrames": 882,
-      "seconds": 0.95,
-      "sha256": "b57dd1247722dd102ffd4e5b39429f5e7e430f58affbab01b0a49ac10e0bb0e1"
-    },
     "injector-activate": {
       "config": "injector-activate.json",
       "sourceSha256": "fbd94b41ac42970d715fae7290b1c16c45c3f9633a4f901b060da03bf03a39b7",
@@ -59,62 +47,6 @@
       "fadeOutFrames": 882,
       "seconds": 1.4,
       "sha256": "dadee72896e9b03882bd6e399a9eac3b5870c6d98cc226dc24f81967f4a0980d"
-    },
-    "lance-fire": {
-      "config": "lance-fire.json",
-      "sourceSha256": "228f5697d4fac12f084fd7030ce0eaf02627e0b3ef074eead1e20d2880d6f189",
-      "trimStartFrame": 0,
-      "trimEndFrame": 38588,
-      "filters": [
-        {
-          "type": "highpass",
-          "hz": 30,
-          "Q": 0.7071067811865476,
-          "b": [0.9969821934042312, -1.9939643868084624, 0.9969821934042312],
-          "a": [-1.9939552796310778, 0.9939734939858471]
-        },
-        {
-          "type": "lowpass",
-          "hz": 4000,
-          "Q": 0.7071067811865476,
-          "b": [
-            0.057200372524855596, 0.11440074504971119, 0.057200372524855596
-          ],
-          "a": [-1.2188793364455874, 0.4476808265450099]
-        }
-      ],
-      "gain": 58906.55694648313,
-      "fadeInFrames": 44,
-      "fadeOutFrames": 1984,
-      "editScript": "lance-fire-edit.py",
-      "editScriptSha256": "b75900bcd9cb03e2cd2020022ebf56a720b4f61e32143d613403bf9f66629307",
-      "seconds": 0.875011,
-      "sha256": "3e827ca15d9ab1afccb928b14e0d391e51571d6b7f1ca2ffb1a9c268bb535ae6",
-      "postGainDb": 4,
-      "peakDbfs": -1,
-      "fadeOutCurve": "raised-cosine"
-    },
-    "lance-hit": {
-      "config": "lance-hit.json",
-      "sourceSha256": "355278b7c0893d2a07fc0e82d2d88d931de378ca65b151d079d570298b4c9091",
-      "trimStartFrame": 0,
-      "trimEndFrame": 5733,
-      "gain": 0.95039397,
-      "fadeInFrames": 22,
-      "fadeOutFrames": 1323,
-      "seconds": 0.13,
-      "sha256": "e1df19af68d050ab4d0d26f613aa6bbbb37ef8c70622adee233be0848a79b62f"
-    },
-    "jump-land": {
-      "config": "jump-land.json",
-      "sourceSha256": "16dc1d1f43daa4d1c6fdb9d21d94c2e2475824d45e62bd4b6ba8f1e69e160f44",
-      "trimStartFrame": 0,
-      "trimEndFrame": 33075,
-      "gain": 0.84952587,
-      "fadeInFrames": 44,
-      "fadeOutFrames": 882,
-      "seconds": 0.75,
-      "sha256": "66496c68d57062ee391d16dcc12f63fc764307b5dbb71380c8718f3ae4ff60a4"
     }
   }
 }

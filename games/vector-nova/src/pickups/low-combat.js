@@ -125,6 +125,7 @@ export function createLowCombatPresentation(scene, combat, projection = null) {
         // The bolt itself supplies the muzzle cue; contacts use one small ring.
         if (
           flash.type === 'muzzle' ||
+          flash.deflected ||
           isLanceFlash(flash) ||
           flash.signature ||
           roadPulse?.handles(flash)

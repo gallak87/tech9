@@ -128,7 +128,12 @@ export async function createRacerPresentation({
           typeof opponent.runtime.snapshot === 'function'
             ? (readRuntimeFrame(opponent.runtime) ?? {})
             : {};
+        const blend = ['racing', 'results'].includes(mode)
+          ? MathUtils.clamp(alpha, 0, 1)
+          : 1;
+        const pose = show ? opponent.runtime.pose(blend) : null;
         pickups.update({
+          pose,
           visible: show && !disabled,
           mode,
           state: opponent.state,
@@ -154,9 +159,6 @@ export async function createRacerPresentation({
           wake?.reset();
           continue;
         }
-        const blend = ['racing', 'results'].includes(mode)
-          ? MathUtils.clamp(alpha, 0, 1)
-          : 1;
         const state = opponent.state;
         const attack = interceptor?.counterattack;
         let drivePower = 1;
@@ -189,7 +191,6 @@ export async function createRacerPresentation({
           visible: !disabled,
           drivePower,
         });
-        const pose = opponent.runtime.pose(blend);
         let wakeOrientation;
         if (pose) {
           ship.group.position.copy(pose.position);

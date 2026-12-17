@@ -74,9 +74,7 @@ export function createPickupPreview({
     selectedKind = 'ion';
   const showTarget = () =>
     !!ship &&
-    ['ion', 'arc', 'repulsor', 'lance', 'slipstream', 'deflector-hit'].includes(
-      selectedKind,
-    );
+    ['ion', 'arc', 'repulsor', 'lance', 'slipstream'].includes(selectedKind);
   root.visible = false;
   combatRoot.visible = false;
   ship?.add(root);

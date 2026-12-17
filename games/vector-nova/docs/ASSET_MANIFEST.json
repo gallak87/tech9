@@ -576,38 +576,39 @@
       "id": "synthesized-device-sfx",
       "source": "tools/render_equipment_sfx.py",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original deterministic synthesis of the Lance discharge and hull strike, Jump Drive lift and catch, and Aegis lock, break and release. The Python standard library renders seven stereo 44.1 kHz 16-bit PCM masters shared by races, Sounds and the ship inspector.",
+      "provenance": "Original deterministic synthesis of the Lance discharge and hull strike, Jump Drive lift and catch, Aegis lock, break and release, Deflector deployment, ricochet and retraction, and Magnetic Stabilizer spin-up and release. The Python standard library renders twelve stereo 44.1 kHz 16-bit PCM masters shared by races, Sounds and the ship inspector.",
       "rights": "Project-authored synthesis and audio.",
       "runtimeDependencies": [],
       "runtimeAssets": [
         "assets/audio/sfx/aegis-activate.wav",
         "assets/audio/sfx/aegis-expire.wav",
         "assets/audio/sfx/aegis-hit.wav",
+        "assets/audio/sfx/deflector-activate.wav",
+        "assets/audio/sfx/deflector-block.wav",
+        "assets/audio/sfx/deflector-expire.wav",
         "assets/audio/sfx/jump-activate.wav",
         "assets/audio/sfx/jump-land.wav",
         "assets/audio/sfx/lance-fire.wav",
-        "assets/audio/sfx/lance-hit.wav"
+        "assets/audio/sfx/lance-hit.wav",
+        "assets/audio/sfx/stabilizer-activate.wav",
+        "assets/audio/sfx/stabilizer-expire.wav"
       ]
     },
     {
       "id": "equipment-sfx",
       "source": "assets/audio/sfx/",
       "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",
-      "provenance": "The pinned MLX runtime rendered Reserve Injector, Slipstream Drive, Deflector and Magnetic Stabilizer from text without reference audio. Equipment provenance records the source hashes, crops, gain and fades for the stereo 44.1 kHz PCM exports.",
+      "provenance": "The pinned MLX runtime rendered Reserve Injector and Slipstream Drive from text without reference audio. Equipment provenance records the source hashes, crops, gain and fades for the stereo 44.1 kHz PCM exports.",
       "rights": "AI-generated output. Runtime code is MIT; model weights use the Stability AI Community License and the T5Gemma encoder carries Gemma terms. See docs/audio/sfx.md.",
       "runtimeDependencies": [],
       "provenanceRecord": "assets/audio/sfx/equipment-provenance.json",
       "promptRecords": [
         "assets/audio/sfx/injector-activate.json",
-        "assets/audio/sfx/slipstream-activate.json",
-        "assets/audio/sfx/deflector-activate.json",
-        "assets/audio/sfx/stabilizer-activate.json"
+        "assets/audio/sfx/slipstream-activate.json"
       ],
       "runtimeAssets": [
         "assets/audio/sfx/injector-activate.wav",
-        "assets/audio/sfx/slipstream-activate.wav",
-        "assets/audio/sfx/deflector-activate.wav",
-        "assets/audio/sfx/stabilizer-activate.wav"
+        "assets/audio/sfx/slipstream-activate.wav"
       ]
     },
     {
@@ -1045,16 +1046,6 @@
       "promptRecord": "assets/audio/sfx/arc-hit.json",
       "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",
       "provenance": "Current sound shared by gameplay, Sounds and the dev Ship inspector; reviewed with the Arc/Repulsor sound and VFX set. Generated locally with Small-SFX FP16, SAME-S FP32 decoder and T5Gemma through the official MLX runtime; exact source/model revisions and dependency pins are in tools/sfx-models.json and tools/sfx-requirements.txt. No reference audio supplied. Stereo 44.1 kHz / 16-bit PCM. Generated 1 second; retained source 0.43\u20130.84 seconds (0.41 seconds) to isolate the main attack, applied -5.90 dB gain to -11 dBFS peak and 2 ms/10 ms edge fades.",
-      "rights": "AI-generated output. Runtime code is MIT; model weights use the Stability AI Community License and the T5Gemma encoder carries Gemma terms. See provenanceRecord for licence links.",
-      "runtimeDependencies": [],
-      "provenanceRecord": "docs/audio/sfx.md"
-    },
-    {
-      "id": "sfx-shield-block",
-      "source": "assets/audio/sfx/shield-block.wav",
-      "promptRecord": "assets/audio/sfx/shield-block.json",
-      "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",
-      "provenance": "Deflector collapse used on equipment blocks and at lower gain on equipment expiry. Generated locally with Small-SFX FP16, SAME-S FP32 decoder and T5Gemma through the official MLX runtime; exact source/model revisions and dependency pins are in tools/sfx-models.json and tools/sfx-requirements.txt. No reference audio supplied. Stereo 44.1 kHz / 16-bit PCM. Generated 1 second; retained source 0.30\u20130.74 seconds (0.44 seconds), applied +1.17 dB gain to -4 dBFS peak before a -3 dB high shelf at 1.5 kHz, with 2 ms/12 ms edge fades. Final tone shaping adds a -3 dB high shelf at 1.5 kHz (slope 1) and a -2 dB bell at 2.8 kHz (Q 1), retaining sample length and bass without gain compensation. Additional de-harshing applies a -6 dB bell at 950 Hz (Q 0.65), two-pole 1.8 kHz low-pass, RMS compression (threshold 0.3, ratio 1.8:1, attack 6 ms, release 70 ms, knee 2, no makeup), and a 10 ms opening fade; no normalization or compensating gain.",
       "rights": "AI-generated output. Runtime code is MIT; model weights use the Stability AI Community License and the T5Gemma encoder carries Gemma terms. See provenanceRecord for licence links.",
       "runtimeDependencies": [],
       "provenanceRecord": "docs/audio/sfx.md"

@@ -175,14 +175,7 @@ export async function createPickupInspector({
       const subjects = [{ min: box.min.toArray(), max: box.max.toArray() }];
       if (
         target &&
-        [
-          'ion',
-          'arc',
-          'repulsor',
-          'lance',
-          'slipstream',
-          'deflector-hit',
-        ].includes(select.value)
+        ['ion', 'arc', 'repulsor', 'lance', 'slipstream'].includes(select.value)
       ) {
         const other = target.group.userData.bounds;
         const targetBox = new Box3(

@@ -260,7 +260,7 @@ export function createCombatSimulation({
       ? 1 - (1 - toughness(targetActor.actor.state)) * (1 - resistance)
       : toughness(targetActor.actor.state);
     const reserveCost = COMBAT_CONSEQUENCES[kind]?.reserveCost ?? cost;
-    const shielded = targetActor.actor.hit({
+    const protection = targetActor.actor.hit({
       source,
       kind,
       impulse: damageOnly
@@ -275,6 +275,8 @@ export function createCombatSimulation({
           : reserveCost,
       ...(damageOnly ? { damageOnly: true } : {}),
     });
+    const shielded = !!protection;
+    const deflected = protection === 'deflector';
     if (!shielded && !damageOnly) {
       state.disruptions[target] = {
         ...combatDisruption(
@@ -300,6 +302,7 @@ export function createCombatSimulation({
       target,
       kind,
       shielded,
+      ...(deflected ? { deflected: true } : {}),
       duration:
         shielded || damageOnly
           ? 0
@@ -318,6 +321,7 @@ export function createCombatSimulation({
       id: hitId,
       target,
       kind: shielded ? 'aegis' : kind,
+      ...(deflected ? { deflected: true } : {}),
       ...(equipment ? { equipment } : {}),
       ...(signature ? { signature } : {}),
       position: payload.position,

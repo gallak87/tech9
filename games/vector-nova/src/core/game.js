@@ -2183,7 +2183,7 @@ export async function createGame({
         events: equipmentEvents.splice(0),
         motion: {
           airborne: runtime.pose(alpha)?.grounded === false,
-          correction: Math.min(1, Math.abs(s.lateralSpeed ?? 0) / 12),
+          lateralSpeed: s.lateralSpeed,
           speed: s.speed,
           reserve: s.energy,
         },

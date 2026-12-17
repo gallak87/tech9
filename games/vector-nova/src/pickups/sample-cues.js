@@ -18,6 +18,18 @@ export const DEVICE_SAMPLES = {
     '../../assets/audio/sfx/deflector-activate.wav',
     import.meta.url,
   ).href,
+  'deflector-block': new URL(
+    '../../assets/audio/sfx/deflector-block.wav',
+    import.meta.url,
+  ).href,
+  'deflector-expire': new URL(
+    '../../assets/audio/sfx/deflector-expire.wav',
+    import.meta.url,
+  ).href,
+  'stabilizer-expire': new URL(
+    '../../assets/audio/sfx/stabilizer-expire.wav',
+    import.meta.url,
+  ).href,
   'stabilizer-activate': new URL(
     '../../assets/audio/sfx/stabilizer-activate.wav',
     import.meta.url,
@@ -56,10 +68,6 @@ export const DEVICE_SAMPLES = {
     '../../assets/audio/sfx/repulsor-hit.wav',
     import.meta.url,
   ).href,
-  'shield-block': new URL(
-    '../../assets/audio/sfx/shield-block.wav',
-    import.meta.url,
-  ).href,
 };
 
 export function deviceSample(event) {
@@ -77,9 +85,12 @@ export function deviceSample(event) {
   )
     return { id: `${kind}-activate`, gain: 0.85 };
   if (event.type === 'equipment-block')
-    return { id: 'shield-block', gain: 0.8 };
-  if (event.type === 'equipment-expire' && kind === 'deflector')
-    return { id: 'shield-block', gain: 0.5 };
+    return { id: 'deflector-block', gain: 0.85 };
+  if (
+    event.type === 'equipment-expire' &&
+    ['deflector', 'stabilizer'].includes(kind)
+  )
+    return { id: `${kind}-expire`, gain: 0.65 };
   if (equipment === 'lance') {
     if (event.type === 'combat-fire') return { id: 'lance-fire', gain: 1 };
     if (
@@ -102,7 +113,10 @@ export function deviceSample(event) {
     shielded &&
     ['arc', 'repulsor', 'ion'].includes(kind)
   )
-    return { id: 'aegis-hit', gain: 0.6 };
+    return {
+      id: event.payload.deflected ? 'deflector-block' : 'aegis-hit',
+      gain: 0.6,
+    };
   if (kind === 'aegis') {
     if (event.type === 'pickup-activate')
       return { id: 'aegis-activate', gain: 1 };

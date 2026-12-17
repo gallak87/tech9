@@ -1,8 +1,8 @@
 import * as T from 'three';
+import { createFieldEffects } from './field-effects.js';
 import { equipmentById } from '../progression/catalog.js';
 
 const clamp = T.MathUtils.clamp;
-const UP = new T.Vector3(0, 1, 0);
 const tails = { jump: 0.58, injector: 1.15, lance: 0.34 };
 
 // Shared by the race and studio: effects stay in the craft's local frame and
@@ -185,73 +185,7 @@ export function createEquipmentEffects(airframe) {
     }
   }
 
-  const deflector = branch('Deflector / segmented conformal panels');
-  const panels = Array.from({ length: 8 }, (_, i) => {
-    const angle = (i * Math.PI) / 4;
-    const a = angle - Math.PI / 8 + 0.035,
-      b = angle + Math.PI / 8 - 0.035;
-    const points = [
-      [Math.sin(a) * 2.4, -0.24, Math.cos(a) * 4.1],
-      [Math.sin(b) * 2.4, -0.24, Math.cos(b) * 4.1],
-      [Math.sin(b) * 2.1, 1.72, Math.cos(b) * 3.8],
-      [Math.sin(a) * 2.1, 1.72, Math.cos(a) * 3.8],
-    ];
-    const geometry = ownGeometry(new T.BufferGeometry());
-    geometry.setAttribute(
-      'position',
-      new T.Float32BufferAttribute(points.flat(), 3),
-    );
-    geometry.setIndex([0, 1, 2, 0, 2, 3]);
-    const node = new T.Group();
-    node.name = `Deflector / panel ${i + 1}`;
-    const fill = mesh(
-      node,
-      geometry,
-      basic(0x88d5f5),
-      'Deflector / transparent facet',
-    );
-    const edge = new T.LineSegments(
-      ownGeometry(new T.EdgesGeometry(geometry)),
-      ownMaterial(
-        new T.LineBasicMaterial({
-          color: 0x9ce5ff,
-          transparent: true,
-          opacity: 0,
-          depthWrite: false,
-          blending: T.AdditiveBlending,
-          toneMapped: false,
-        }),
-      ),
-    );
-    edge.name = 'Deflector / panel boundary';
-    node.add(edge);
-    deflector.add(node);
-    return {
-      node,
-      fill,
-      edge,
-      normal: new T.Vector3(Math.sin(angle), 0, Math.cos(angle)),
-    };
-  });
-
-  const stabilizer = branch('Magnetic Stabilizer / corrective jets');
-  const stabilizerMaterial = flowMaterial(0xffd391, 'correction');
-  const correctionJets = [-1, 1].flatMap((side) =>
-    [-1, 1].map((end) => {
-      const jet = mesh(
-        stabilizer,
-        jetGeometry,
-        stabilizerMaterial,
-        'Stabilizer / corner correction',
-      );
-      jet.position.set(side * (end > 0 ? 0.85 : 1.65), 0.16, end * 1.6);
-      jet.quaternion.setFromUnitVectors(
-        UP,
-        new T.Vector3(-side, 0.32, end * 0.12).normalize(),
-      );
-      return { jet, side, end };
-    }),
-  );
+  const fields = createFieldEffects(group);
 
   const lance = branch('Lance / rail recoil');
   const railMaterial = basic(0xff7124);
@@ -271,20 +205,13 @@ export function createEquipmentEffects(airframe) {
   const activation = new Map();
   let key = '',
     previous = [],
-    lastTime = -Infinity,
-    lastShield = false;
-  let previousDeflectorActive = 0;
-  let shieldTail = null,
-    disposed = false;
-  const direction = new T.Vector3(),
-    inverse = new T.Quaternion();
+    lastTime = -Infinity;
+  let disposed = false;
   function reset() {
     key = '';
     previous = [];
     lastTime = -Infinity;
-    lastShield = false;
-    previousDeflectorActive = 0;
-    shieldTail = null;
+    fields.reset();
     activation.clear();
     group.visible = false;
     for (const node of group.children) node.visible = false;
@@ -331,36 +258,6 @@ export function createEquipmentEffects(airframe) {
         if (event.type === 'equipment-activate')
           activation.set(event.payload?.kind, time);
       }
-      const shield = !!equipment?.shield;
-      const blocked = events.find((event) => event.type === 'equipment-block');
-      if (blocked || (lastShield && !shield)) {
-        const oldActive = previousDeflectorActive;
-        const hit = !!blocked || oldActive > time - lastTime + 0.025;
-        direction.set(0, 0, -1);
-        if (blocked?.payload?.direction)
-          direction.fromArray(blocked.payload.direction);
-        else if (blocked?.payload?.position && pose) {
-          direction.fromArray(blocked.payload.position).sub(pose.position);
-          inverse.copy(pose.quaternion).invert();
-          direction.applyQuaternion(inverse);
-        } else if (blocked?.payload?.side)
-          direction.set(Math.sign(blocked.payload.side), 0, 0);
-        direction.y = 0;
-        direction.normalize();
-        let panel = 4,
-          best = -Infinity;
-        panels.forEach(({ normal }, i) => {
-          const dot = normal.dot(direction);
-          if (dot > best) {
-            best = dot;
-            panel = i;
-          }
-        });
-        shieldTail = { time: hit ? time : lastTime + oldActive, hit, panel };
-      }
-      previousDeflectorActive =
-        slots.find((slot) => slot?.id === 'deflector')?.active ?? 0;
-      lastShield = shield;
       lastTime = time;
       group.visible =
         !suspended &&
@@ -401,45 +298,16 @@ export function createEquipmentEffects(airframe) {
       slipRibbons.forEach((node, i) => {
         node.visible = !low || i % 2 === 0;
       });
-      const tailAge = shieldTail ? time - shieldTail.time : Infinity;
-      const tailDuration = shieldTail?.hit ? 0.42 : 0.32;
-      const tail = clamp(1 - tailAge / tailDuration, 0, 1);
-      deflector.visible = shield || tail > 0;
-      panels.forEach(({ node, fill, edge, normal }, i) => {
-        const distance = Math.min(
-          (i - (shieldTail?.panel ?? 4) + 8) % 8,
-          ((shieldTail?.panel ?? 4) - i + 8) % 8,
-        );
-        const struck = !shield && shieldTail?.hit && distance < 2;
-        node.position
-          .copy(normal)
-          .multiplyScalar(struck && !reduced ? (1 - tail) * 0.65 : 0);
-        node.position.y = !shield && !reduced ? (1 - tail) * -0.25 : 0;
-        fill.visible = !low;
-        fill.material.opacity = shield
-          ? 0.045
-          : tail * (struck ? 0.3 : 0.035) * (reduced ? 0.45 : 1);
-        edge.material.opacity = shield
-          ? reduced
-            ? 0.2
-            : 0.32
-          : tail * (struck ? 0.85 : 0.18) * (reduced ? 0.5 : 1);
-      });
-      const stable = active('stabilizer');
-      stabilizer.visible = stable > 0;
-      const correction = clamp(motion.correction ?? 0.35, 0, 1);
-      const airborne = motion.airborne ?? true;
-      tune(
-        stabilizerMaterial,
-        Math.min(1, stable / 0.25) * (airborne ? 0.52 : 0.18),
-      );
-      correctionJets.forEach(({ jet, side, end }) => {
-        const breathing = reduced
-          ? 1
-          : 0.86 + 0.14 * Math.sin(time * 4 + side * end * 1.8);
-        const length =
-          (0.7 + correction * 1.8) * breathing * (airborne ? 1 : 0.45);
-        jet.scale.set(low ? 0.42 : 0.5, length, low ? 0.42 : 0.5);
+      fields.update({
+        time,
+        pose,
+        low,
+        reduced,
+        events,
+        shieldRemaining: equipment?.shield ? active('deflector') : 0,
+        stabilizerRemaining: active('stabilizer'),
+        airborne: motion.airborne,
+        lateralSpeed: motion.lateralSpeed,
       });
       const lancePulse = pulse('lance');
       lance.visible = lancePulse > 0;
@@ -452,6 +320,7 @@ export function createEquipmentEffects(airframe) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      fields.dispose();
       group.removeFromParent();
       geometries.forEach((geometry) => geometry.dispose());
       materials.forEach((material) => material.dispose());

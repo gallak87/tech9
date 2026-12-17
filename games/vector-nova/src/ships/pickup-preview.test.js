@@ -460,9 +460,7 @@ test('equipped fields expire, stop and clear on chassis changes using the shared
   const h = previewHarness();
   await h.preview.trigger('deflector');
   const effects = h.ship.getObjectByName('Player equipment effects');
-  const shield = effects.getObjectByName(
-    'Deflector / segmented conformal panels',
-  );
+  const shield = effects.getObjectByName('Deflector / cobalt vanes');
   assert.equal(effects.visible, true);
   assert.equal(shield.visible, true);
   h.preview.update(2.5);

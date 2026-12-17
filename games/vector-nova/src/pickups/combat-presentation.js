@@ -157,6 +157,7 @@ function createDetailedCombatPresentation(scene, combat, projection) {
         const flash = state.flashes[index];
         group.visible =
           !!flash &&
+          !flash.deflected &&
           !isLanceFlash(flash) &&
           !flash.signature &&
           !roadPulse?.handles(flash);

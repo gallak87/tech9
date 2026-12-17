@@ -25,28 +25,6 @@
       "fadeOutFrames": 882,
       "seconds": 4.2,
       "sha256": "57c46b01ad13596cf71de1bbf36a1f070633e7af6a60deec55059e986f84d5e5"
-    },
-    "deflector-activate": {
-      "config": "deflector-activate.json",
-      "sourceSha256": "6ce0a8f51b0a25499af7b961d9137bd4485f0ad6dbcc99cb602e53ba4fc9caed",
-      "trimStartFrame": 5060,
-      "trimEndFrame": 40340,
-      "gain": 1.98578018,
-      "fadeInFrames": 44,
-      "fadeOutFrames": 882,
-      "seconds": 0.8,
-      "sha256": "6b8cc2d408955fe9b6193786a414cb34ecac61eec848bcefcff5f24568e39997"
-    },
-    "stabilizer-activate": {
-      "config": "stabilizer-activate.json",
-      "sourceSha256": "fac831a6f7695eafab3242763747f44f3ccf5b645f6d6246f03cd52df14c9509",
-      "trimStartFrame": 3328,
-      "trimEndFrame": 65068,
-      "gain": 0.73828405,
-      "fadeInFrames": 44,
-      "fadeOutFrames": 882,
-      "seconds": 1.4,
-      "sha256": "dadee72896e9b03882bd6e399a9eac3b5870c6d98cc226dc24f81967f4a0980d"
     }
   }
 }

@@ -174,6 +174,11 @@ test('rival Lance fires the actual combat projectile and Deflector blocks one re
   assert.equal(shield.combat.fireLance('latch'), true);
   for (let tick = 0; tick < 50; tick++) shield.tick();
   assert.ok(shield.events.some((event) => event.type === 'equipment-block'));
+  assert.ok(
+    shield.events.some(
+      (event) => event.type === 'combat-hit' && event.payload.deflected,
+    ),
+  );
   assert.equal(shield.runtime.snapshot().equipment.shield, false);
   assert.ok(shield.runtime.snapshot().equipment.slots[0].remaining > 15);
 });

@@ -147,7 +147,7 @@ export function createDeviceRuntime({
                 ...(position ? { position } : {}),
               },
             });
-            return true;
+            return 'deflector';
           }
           const shield = simulation.consumeShield({ source, attack: kind });
           if (shield) {

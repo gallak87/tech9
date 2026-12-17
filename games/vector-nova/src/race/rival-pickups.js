@@ -1,4 +1,5 @@
 import { Group } from 'three';
+import { createFieldEffects } from '../equipment/field-effects.js';
 import { createShipFeedbackPresentation } from '../pickups/ship-feedback.js';
 
 // All racers share the player's ship-local pickup effects. This owner only
@@ -22,6 +23,7 @@ export function createRivalPickups(ship, runtime, settings) {
     root.position.z = (bounds.min[2] + bounds.max[2]) / 2;
   }
   root.add(feedback.group);
+  const fields = createFieldEffects(root);
   ship.add(root);
   const events = [],
     feedbackEvents = [];
@@ -30,6 +32,7 @@ export function createRivalPickups(ship, runtime, settings) {
     events.length = 0;
     feedbackEvents.length = 0;
     previousTime = null;
+    fields.reset();
     feedback.reset();
   }
   const detach = runtime.observePresentation?.({
@@ -39,7 +42,7 @@ export function createRivalPickups(ship, runtime, settings) {
     reset,
   });
   return {
-    update({ visible, mode, state, effects, settings }) {
+    update({ visible, mode, state, effects, settings, pose }) {
       if (!visible) reset();
       const time = state.time ?? 0;
       const dt =
@@ -47,11 +50,18 @@ export function createRivalPickups(ship, runtime, settings) {
           ? 0
           : Math.max(0, Math.min(0.1, time - previousTime));
       const gear = effects.equipment;
-      const shield =
-        gear?.shieldRemaining ??
-        (gear?.shield
-          ? (gear.slots?.find((slot) => slot?.id === 'deflector')?.active ?? 0)
-          : 0);
+      if (visible)
+        fields.update({
+          time: gear?.time ?? time,
+          shieldRemaining: gear?.shieldRemaining ?? 0,
+          stabilizerRemaining: gear?.stabilizerRemaining ?? 0,
+          events,
+          pose,
+          low: settings.quality === 'low',
+          reduced: !!settings.reducedMotion,
+          airborne: pose?.grounded === false,
+          lateralSpeed: state.lateralSpeed,
+        });
       const slipstream =
         gear?.slipstreamRemaining ??
         gear?.slots?.find((slot) => slot?.id === 'slipstream')?.active ??
@@ -59,24 +69,11 @@ export function createRivalPickups(ship, runtime, settings) {
       for (const event of events) {
         if (
           event.type === 'equipment-activate' &&
-          event.payload?.kind !== 'lance'
+          !['lance', 'deflector', 'stabilizer'].includes(event.payload?.kind)
         )
           feedbackEvents.push({
             type: 'pickup-activate',
-            payload: {
-              kind: event.payload.kind === 'deflector' ? 'aegis' : 'vector',
-            },
-          });
-        else if (event.type === 'equipment-block')
-          feedbackEvents.push({ type: 'shield-hit', payload: event.payload });
-        else if (
-          event.type === 'equipment-expire' &&
-          event.payload?.kind === 'deflector' &&
-          !(effects.aegisRemaining > 0)
-        )
-          feedbackEvents.push({
-            type: 'pickup-expire',
-            payload: { kind: 'aegis' },
+            payload: { kind: 'vector' },
           });
         else feedbackEvents.push(event);
       }
@@ -84,7 +81,6 @@ export function createRivalPickups(ship, runtime, settings) {
         effects: gear
           ? {
               ...effects,
-              aegisRemaining: Math.max(effects.aegisRemaining ?? 0, shield),
               vectorActive: effects.vectorActive || slipstream > 0,
             }
           : effects,
@@ -106,6 +102,7 @@ export function createRivalPickups(ship, runtime, settings) {
       detach?.();
       events.length = 0;
       feedbackEvents.length = 0;
+      fields.dispose();
       feedback.dispose();
       root.removeFromParent();
     },

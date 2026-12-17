@@ -55,7 +55,9 @@ test('equipment combinations keep distinct directional effects and independent l
     'lance',
   ];
   effects.update(frame(0.1, ids));
-  assert.ok(effects.group.children.every((node) => node.visible));
+  const spray = find(effects, 'Deflector / reflected spray');
+  for (const node of effects.group.children)
+    assert.equal(node.visible, node !== spray);
   assert.deepEqual(
     effects.group.getWorldPosition(new Vector3()),
     pose.position,
@@ -83,7 +85,7 @@ test('equipment combinations keep distinct directional effects and independent l
     true,
   );
   assert.equal(
-    find(effects, 'Magnetic Stabilizer / corrective jets').visible,
+    find(effects, 'Magnetic Stabilizer / vector jets').visible,
     true,
   );
   effects.update(frame(4.1, ids));
@@ -124,26 +126,36 @@ test('Deflector breaks toward contact, while ordinary expiry dissolves evenly', 
   hitFrame.equipment.shield = false;
   hitFrame.equipment.slots[0].active = 0;
   effects.update(hitFrame);
-  const panels = find(
-    effects,
-    'Deflector / segmented conformal panels',
-  ).children;
-  assert.ok(
-    panels[2].children[0].material.opacity >
-      panels[6].children[0].material.opacity,
-  );
+  const armor = find(effects, 'Deflector / cobalt vanes');
+  const spray = find(effects, 'Deflector / reflected spray');
+  const uniforms = armor.material.uniforms;
+  assert.deepEqual(uniforms.direction.value.toArray(), [1, 0]);
+  assert.equal(uniforms.block.value, 1);
+  assert.ok(spray.visible && spray.position.x > 2);
   effects.reset();
   effects.update(frame(2.49, ['deflector']));
   effects.update(frame(2.5, ['deflector']));
-  assert.equal(
-    panels[2].children[0].material.opacity,
-    panels[6].children[0].material.opacity,
-  );
+  assert.ok(armor.visible && !spray.visible);
+  assert.equal(uniforms.block.value, 0);
   effects.update(frame(2.85, ['deflector']));
-  assert.equal(
-    find(effects, 'Deflector / segmented conformal panels').visible,
-    false,
-  );
+  assert.equal(armor.visible, false);
+  effects.dispose();
+});
+
+test('Stabilizer counters the direction of airborne drift', () => {
+  const effects = createEquipmentEffects(new Group());
+  const jets = find(effects, 'Magnetic Stabilizer / vector jets').material
+    .uniforms;
+  for (const [airborne, lateralSpeed, drift] of [
+    [true, -18, -1],
+    [true, 6, 0.5],
+    [false, 6, 0],
+  ]) {
+    effects.update(
+      frame(0.2, ['stabilizer'], { motion: { airborne, lateralSpeed } }),
+    );
+    assert.equal(jets.drift.value, drift);
+  }
   effects.dispose();
 });
 
@@ -164,11 +176,13 @@ test('Low and reduced motion retain identities with fewer draws and static restr
   assert.equal(slip.children.filter((node) => node.visible).length, 2);
   assert.equal(slip.children[0].material.uniforms.motion.value, 0);
   assert.equal(slip.children[0].material.uniforms.time.value, 0);
-  assert.ok(
-    find(effects, 'Deflector / segmented conformal panels').children.every(
-      (node) => !node.children[0].visible,
-    ),
-  );
+  for (const name of [
+    'Deflector / cobalt vanes',
+    'Magnetic Stabilizer / vector jets',
+  ]) {
+    const uniforms = find(effects, name).material.uniforms;
+    assert.ok(uniforms.low.value && uniforms.reduced.value);
+  }
   effects.dispose();
 });
 

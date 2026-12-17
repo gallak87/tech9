@@ -38,6 +38,7 @@ export function createEquipmentSystem({
     activeMask: 0,
     shield: false,
     shieldRemaining: 0,
+    stabilizerRemaining: 0,
     slipstreamRemaining: 0,
   };
   function reset({ reason, state } = {}) {
@@ -84,6 +85,7 @@ export function createEquipmentSystem({
       readiness.readyMask = readiness.heldMask = readiness.activeMask = 0;
       readiness.shield = shield;
       readiness.shieldRemaining = readiness.slipstreamRemaining = 0;
+      readiness.stabilizerRemaining = 0;
       for (let i = 0; i < slots.length; i++) {
         const slot = slots[i];
         if (!slot) continue;
@@ -92,6 +94,8 @@ export function createEquipmentSystem({
         if (slot.active > 0) readiness.activeMask |= 1 << i;
         if (slot.id === 'deflector' && shield)
           readiness.shieldRemaining = slot.active;
+        if (slot.id === 'stabilizer')
+          readiness.stabilizerRemaining = slot.active;
         if (slot.id === 'slipstream')
           readiness.slipstreamRemaining = slot.active;
       }

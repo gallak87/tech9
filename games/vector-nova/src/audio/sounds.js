@@ -193,6 +193,20 @@ export const soundEffects = [
       1,
     ),
     device(
+      'deflector-expire',
+      'Deflector · retract',
+      'equipment-expire',
+      { kind: 'deflector' },
+      0.8,
+    ),
+    device(
+      'stabilizer-expire',
+      'Magnetic Stabilizer · release',
+      'equipment-expire',
+      { kind: 'stabilizer' },
+      0.8,
+    ),
+    device(
       'lance-fire',
       'Lance · fire',
       'combat-fire',

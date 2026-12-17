@@ -50,7 +50,8 @@ export function pickupEventLabel(event) {
     if (event.type === 'combat-fire') return name + ' · FIRED';
     if (event.type === 'combat-hit')
       return event.payload.shielded
-        ? 'AEGIS · ATTACK BLOCKED'
+        ? (event.payload.deflected ? 'DEFLECTOR' : 'AEGIS') +
+            ' · ATTACK BLOCKED'
         : name + ' · HIT';
     if (event.type === 'combat-confirm')
       return event.payload.shielded

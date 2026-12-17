@@ -129,9 +129,7 @@ export function pickupPreviewFrame(
   let end = 0;
   if (item) {
     end = Math.max(Math.max(0.8, item.duration) + 0.3, demo.end);
-    const landing =
-      kind === 'jump' ? 44 / 26 : kind === 'stabilizer' ? 3.7 : Infinity;
-    if (crossed(landing))
+    if (kind === 'jump' && crossed(44 / 26))
       events.push({
         type: 'jump-transfer',
         payload: { id: 'equipment-jump', outcome: 'landed' },
@@ -143,6 +141,7 @@ export function pickupPreviewFrame(
       if (crossed(1.5))
         events.push({
           type: 'equipment-block',
+          ...(time > 1.5 ? { age: time - 1.5 } : {}),
           payload: { kind, direction: [0, 0, 1] },
         });
       const distance = PREVIEW_TARGET_DISTANCE - ARC_TARGET_HALF_LENGTH;

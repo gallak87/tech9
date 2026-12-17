@@ -1480,12 +1480,19 @@ test('equipped abilities share their generated cues with gameplay and retain sil
   assert.equal(
     deviceSample({ type: 'equipment-block', payload: { kind: 'deflector' } })
       .id,
-    'shield-block',
+    'deflector-block',
   );
   assert.equal(
     deviceSample({ type: 'equipment-expire', payload: { kind: 'deflector' } })
       .id,
-    'shield-block',
+    'deflector-expire',
+  );
+  assert.equal(
+    deviceSample({
+      type: 'combat-confirm',
+      payload: { kind: 'arc', shielded: true, deflected: true },
+    }).id,
+    'deflector-block',
   );
 });
 

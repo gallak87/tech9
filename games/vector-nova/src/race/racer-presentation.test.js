@@ -599,12 +599,13 @@ test('rival shield consumes real combat hits, cracks once, freezes on pause and 
 });
 
 for (const quality of ['high', 'low'])
-  test(`${quality} rival equipment reuses the existing shield and drive presentation without snapshot cloning`, async () => {
+  test(`${quality} rival equipment renders distinct fields without snapshot cloning`, async () => {
     const group = new Group();
     const frames = [];
     const equipment = {
       shield: true,
       shieldRemaining: 2,
+      stabilizerRemaining: 3,
       slipstreamRemaining: 3,
     };
     let observer;
@@ -649,13 +650,18 @@ for (const quality of ['high', 'low'])
         { type: 'equipment-activate', payload: { kind: 'deflector' } },
       ]);
       presentation.update({ mode: 'racing', settings: { quality } });
-      const shield = group.getObjectByName(
+      const aegis = group.getObjectByName(
         quality === 'low' ? 'Low Aegis / field' : 'Aegis / tessellated shell',
       );
+      const shield = group.getObjectByName('Deflector / cobalt vanes');
+      const jets = group.getObjectByName('Magnetic Stabilizer / vector jets');
+      assert.equal(aegis.visible, false);
       assert.equal(shield.visible, true);
+      assert.equal(jets.visible, true);
       assert.equal(frames.at(-1).catapulting, true);
       equipment.shield = false;
       equipment.shieldRemaining = equipment.slipstreamRemaining = 0;
+      equipment.stabilizerRemaining = 0;
       state.time += 0.1;
       observer.events([
         { type: 'equipment-block', payload: { kind: 'deflector' } },
@@ -664,8 +670,9 @@ for (const quality of ['high', 'low'])
       assert.equal(
         shield.visible,
         true,
-        'a real Deflector block retains the existing fracture tail',
+        'a real Deflector block retains the strike tail',
       );
+      assert.equal(jets.visible, false);
       assert.equal(frames.at(-1).catapulting, false);
       const after = [];
       group.traverse((node) => after.push(node));

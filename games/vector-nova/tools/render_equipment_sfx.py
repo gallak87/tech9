@@ -1,4 +1,4 @@
-"""Bake the original Lance, Jump Drive and Aegis one-shots. Python standard library."""
+"""Bake original equipment and Aegis one-shots with the Python standard library."""
 from array import array
 from math import cos, exp, sin, sqrt, tanh, tau
 from pathlib import Path
@@ -151,3 +151,70 @@ if __name__ == '__main__':
         (116, 3, 70, .39, 134, 73.4, 35),
         (122, 2, 58, .17, 883, 200, 40, 1.2),
     ], glass)
+
+    # Deflector. A short reverse draw seats the two forward vanes, then
+    # staggered catches lock the shoulders down over a warm octave.
+    alloy = [(14, 21, .16), (42, 33, .12), (65, 74, .075), (121, 99, .04)]
+    voice('deflector-activate', .71, .53, 2801, [
+        (0, 1.1, 34, .20, 1920, 490, 24, .95),
+        (1, 3, 67, .46, 158, 69.3, 25),
+        (2, 17, 76, .22, 261, 2300, 69, 2.45),
+        (9, 18, 73, .28, 93, 277.18, 38),
+        (62, .7, 21, .19, 3100, 992, 13, 1.05),
+        (64, 2, 72, .17, 962, 831.6, 12),
+        (99, .7, 23, .23, 2200, 780, 11, 1.3),
+        (101, 3, 111, .18, 635, 554.36, 11),
+        (132, .6, 38, .26, 940, 250, 11, 1.35),
+        (133, 1.2, 109, .61, 173, 69.3, 15),
+        (137, 4, 123, .14, 304, 277.18, 15),
+        (146, 13, 86, .07, 2167, 1397, 54, 3.3),
+    ], alloy)
+
+    # The strike stops dead. A steel partial kicks back up over the short
+    # reflected spray, with the heavy part of the impact kept in the centre.
+    voice('deflector-block', .58, .64, 2802, [
+        (0, .35, 14, .34, 3980, 1050, 6, 1.2),
+        (0, .75, 40, .49, 960, 225, 18, 1.2),
+        (0, .7, 74, .98, 243, 58, 12),
+        (2, 2, 67, .29, 540, 153, 24),
+        (4, 1.5, 92, .25, 299, 107, 46, 1.25),
+        (8, .8, 111, .16, 738, 697, 7),
+        (13, .65, 62, .14, 1605, 1570, 18),
+        (24, 5, 63, .14, 389, 1220, 62),
+        (29, 11, 64, .15, 804, 4000, 93, 4.2),
+        (51, 1, 31, .10, 4280, 2240, 20, 1.45),
+        (76, 9, 70, .07, 2760, 775, 42, 2.65),
+    ], alloy)
+
+    voice('deflector-expire', .41, .37, 2803, [
+        (0, 2, 62, .21, 564, 277, 38),
+        (0, 6, 74, .20, 1640, 248, 46, 1.9),
+        (6, 8, 69, .18, 277, 138.6, 55),
+        (78, 1, 27, .14, 1125, 345, 12, 1.3),
+        (83, 2, 69, .38, 139, 69.3, 11),
+    ], alloy)
+
+    # Stabilizer. The two magnetic rotors converge on a common speed.
+    # Short compressed-air puffs seat the gimbals, leaving room for thrust.
+    voice('stabilizer-activate', .96, .45, 3101, [
+        (0, 1, 28, .23, 1150, 330, 13, 1.1),
+        (0, 2, 66, .57, 186, 81, 18),
+        (6, 28, 154, .21, 62, 196, 74),
+        (17, 28, 161, .155, 106, 196, 95),
+        (6, 28, 154, .19, 156, 824, 137, 3.8),
+        (42, 42, 121, .09, 310, 1188, 161, 6),
+        (53, 6, 72, .17, 660, 2930, 53, .82),
+        (133, 6, 82, .145, 1280, 2840, 49, .94),
+        (196, 4, 95, .25, 284, 98, 28),
+        (202, 17, 109, .112, 2910, 520, 97, 1.15),
+        (216, 11, 133, .091, 611, 588, 23),
+    ], [(16, 23, .15), (54, 43, .08), (102, 118, .04)])
+
+    # A soft valve closure on the equipment clock, independent of landing.
+    voice('stabilizer-expire', .39, .30, 3102, [
+        (0, 7, 65, .26, 1170, 276, 43, 1.7),
+        (1, 7, 62, .36, 198, 98, 41),
+        (13, 3, 52, .12, 2900, 765, 28, .95),
+        (66, .85, 26, .125, 951, 360, 14, 1.45),
+        (68, 2, 62, .26, 148, 78, 16),
+    ])

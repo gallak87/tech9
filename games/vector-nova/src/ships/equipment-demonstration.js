@@ -14,7 +14,7 @@ export function equipmentDemonstration(kind, time, reducedMotion = false) {
     rotation: [0, 0, 0],
     target: [0, 0, PREVIEW_TARGET_DISTANCE],
     airborne: false,
-    correction: 0,
+    lateralSpeed: 0,
     speed: 400 / 3.6,
     stage: null,
     end: 0,
@@ -50,7 +50,7 @@ export function equipmentDemonstration(kind, time, reducedMotion = false) {
     if (!reducedMotion)
       demo.rotation = [0, 0.1 * (1 - correction), 0.32 * (1 - correction)];
     demo.airborne = time < 3.7;
-    demo.correction = 1 - smooth((time - 0.8) / 1.6);
+    demo.lateralSpeed = -12 * (1 - smooth((time - 0.8) / 1.6));
     demo.stage =
       time < 0.45
         ? 'Staged airborne drift'

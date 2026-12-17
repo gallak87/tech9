@@ -102,12 +102,23 @@ export const extent = step * side;
 export function landscape(track) {
   if (cache.has(track)) return cache.get(track);
   const nearest = roadSurvey(track);
+  const { ravine, home } = track.landmarks;
+  const gorge = track.sample((ravine + home) / 2).position;
   const heights = new Float32Array((count + 1) ** 2);
   for (let j = 0, k = 0; j <= count; ++j)
     for (let i = 0; i <= count; ++i) {
       const x = (i - side) * step,
         z = (j - side) * step;
       let y = basin(x, z, nearest(x, z));
+      // Cut the valley across the jump, leaving the shoulders and piers
+      // on the two projecting spurs. The flight guide has no embankment.
+      const across = x - gorge.x;
+      const depth = 1 - smoothstep(abs(z - gorge.z - 0.17 * across), 33, 121);
+      y = lerp(
+        y,
+        min(y, 52 + 7 * sin(x * 0.037)),
+        depth * (1 - smoothstep(abs(across), 80, 280)),
+      );
       for (const { center } of track.bells) {
         const d = hypot(x - center.x, z - center.z);
         y = lerp(min(center.y - 5, y), y, smoothstep(d, 44, 82));

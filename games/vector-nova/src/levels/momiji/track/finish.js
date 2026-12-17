@@ -66,6 +66,7 @@ const asphalt = /* glsl */ `
   float releaseWindow=releaseZone(s);
   float releaseGuide=releaseWindow*max(marks,stroke(edge-3.42,.46,dx)
     *stroke(repeatAt(s,6.),1.76,ds));
+  vec3 bridgeAt=s>=bridges[1].x?bridges[1]:bridges[0];
   float bridge=step(bridgeAt.x,s)*step(s,bridgeAt.y);
   float crossGrain=texture2D(wear,p*vec2(.051,.56)).g;
   float planks=stroke(repeatAt(s,.82),.023,ds);
@@ -159,12 +160,15 @@ export function passFinish(track) {
         b.end + slingRules.releaseLate,
       ),
   );
-  const { bridge, lake, pagoda } = track.landmarks;
   const uniforms = {
     wear: { value: wear },
     maples: { value: maples },
     halfSpan: { value: track.width / 2 },
-    bridgeAt: { value: new T.Vector3(bridge, lake, pagoda) },
+    bridges: {
+      value: track.jumps.map(
+        (j) => new T.Vector3(j.approach, j.takeoff, j.landingStart),
+      ),
+    },
     captures: { value: captures },
     releases: { value: releases },
   };
@@ -197,7 +201,7 @@ export function passFinish(track) {
         shader.fragmentShader =
           common +
           vary +
-          (deck ? 'uniform sampler2D maples; uniform vec3 bridgeAt;' : '') +
+          (deck ? 'uniform sampler2D maples; uniform vec3 bridges[2];' : '') +
           '\n' +
           replaceShader(
             shader.fragmentShader,

@@ -4,7 +4,7 @@ export function createDevices(track) {
   const m = track.landmarks;
   const gates = [];
   // Paired lanes leave a clear line down the middle. Keep the three
-  // capture zones, launch lip and entire landing apron free of gates.
+  // capture zones, launch lips and both landing aprons free of gates.
   for (const [i, distance] of [
     m.torii - 96,
     m.san - 168,
@@ -37,7 +37,7 @@ export function createDevices(track) {
     m.onsen - 148,
     m.wall - 86,
     m.ridge - 76,
-    track.length - 110,
+    m.ravine - 105,
   ].entries()) {
     gates.push({
       id: 'vector-' + i,

@@ -18,11 +18,14 @@ const names = {
   bamboo: 'Bamboo Run',
   wall: 'Bamboo Wall',
   ridge: 'Ginkgo Ridge',
+  summit: 'Summit Bridge',
+  ravine: 'Maple Ravine',
+  home: 'Home Straight',
 };
 
 export function createMomijiTrack() {
   const route = momijiRoute();
-  const { length, landmarks: m, points, bells, jump } = route;
+  const { length, landmarks: m, points, bells, jumps } = route;
   const width = 38;
   const { sample, sampleSurface, wrap } = bankedCircuit(
     route,
@@ -31,7 +34,7 @@ export function createMomijiTrack() {
   );
   const isGap = (d) => {
     const s = wrap(d);
-    return s > jump.takeoff && s < jump.landingStart;
+    return jumps.some((j) => s > j.takeoff && s < j.landingStart);
   };
   const ids = Object.keys(m);
   const sections = ids.map((id, i) => {
@@ -39,7 +42,7 @@ export function createMomijiTrack() {
       end = m[ids[i + 1]] ?? length;
     const showcase = bells.some((b) => b.id === id)
       ? start + 38
-      : id === jump.id
+      : jumps.some((j) => j.id === id)
         ? start
         : (start + end) / 2;
     return { id, name: names[id], start, end, showcase };
@@ -61,6 +64,8 @@ export function createMomijiTrack() {
     m.bamboo,
     m.wall,
     m.ridge,
+    m.summit,
+    m.home,
   ].map((distance, index) => {
     const { position, quaternion } = sample(distance);
     return { distance, s: distance, index, position, quaternion };
@@ -69,11 +74,16 @@ export function createMomijiTrack() {
     staging: { distance: 0, speed: 0 },
     inspection: { distance: 46, speed: 0 },
     'finish-approach': { distance: length - 160, speed: 105 },
-    'lake-approach': { distance: m.bridge + 10, speed: 111 },
-    'lake-launch': { distance: m.lake - 0.5, speed: 150 },
-    'lake-short': { distance: m.lake - 0.5, speed: 42 },
-    'lake-landing': { distance: m.shore - 165, speed: 128 },
   };
+  for (const j of jumps) {
+    scenarios[j.id + '-approach'] = { distance: j.approach + 10, speed: 111 };
+    scenarios[j.id + '-launch'] = { distance: j.takeoff - 0.5, speed: 150 };
+    scenarios[j.id + '-short'] = { distance: j.takeoff - 0.5, speed: 42 };
+    scenarios[j.id + '-landing'] = {
+      distance: (j.landingStart + j.landingEnd) / 2,
+      speed: 128,
+    };
+  }
   for (const b of bells)
     scenarios[b.id + '-approach'] = {
       distance: b.captureStart - 35,
@@ -87,7 +97,7 @@ export function createMomijiTrack() {
   return {
     id: 'momiji-pass',
     name: 'Momiji Pass',
-    geometryVersion: 'momiji-v2',
+    geometryVersion: 'momiji-v3',
     closed: true,
     length,
     width,
@@ -111,25 +121,24 @@ export function createMomijiTrack() {
     deviceProjection: 'rendered-surface',
     supportedRanges: [
       { start: 0, end: m.lake },
-      { start: m.pagoda, end: length },
+      { start: m.pagoda, end: m.ravine },
+      { start: m.home, end: length },
     ],
-    jumps: [
-      {
-        ...jump,
-        label: names.lake,
-        hero: true,
-        halfWidth: width / 2,
-        recovery: m.shore - 80,
-        launchAlignment: 154,
-        targetSpeed: 150,
-      },
-    ],
+    jumps: jumps.map((jump) => ({
+      ...jump,
+      label: names[jump.id],
+      hero: jump.id === 'lake',
+      halfWidth: width / 2,
+      recovery: jump.landingEnd - 80,
+      launchAlignment: 154,
+      targetSpeed: 150,
+    })),
     isGap,
     surfaceCoverage: (d) => (isGap(d) ? 0 : 1),
     review: {
       kind: 'bare-track',
       description:
-        'Three magnetic bell hairpins, a lake jump, the bamboo wall and a full roll above Ginkgo Ridge.',
+        'Crest the pass, swing around three bells and jump the lake and Maple Ravine.',
     },
   };
 }

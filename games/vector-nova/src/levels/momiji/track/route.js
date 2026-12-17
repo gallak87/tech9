@@ -6,11 +6,10 @@ const cubic = (a, b, c, d, t) =>
   3 * b * t * (1 - t) ** 2 +
   3 * c * t * t * (1 - t) +
   d * t ** 3;
-const wave = (angle) => (t) =>
-  angle * Math.sin(2 * t * Math.PI) * Math.sin(Math.PI * t);
+const arc = (t) => Math.sin(Math.PI * t) ** 2;
 
 // Plan in X/Z. Integrate the three-dimensional length of the ribbon,
-// including the unsupported camera guide across the lake.
+// including the unsupported camera guides across both gaps.
 export function momijiRoute() {
   const points = [],
     bells = [],
@@ -18,7 +17,7 @@ export function momijiRoute() {
   let winding = 0;
   let length = 0,
     x = 0,
-    z = -840,
+    z = -750,
     y = 110;
   function mark(id) {
     landmarks[id] = length;
@@ -47,7 +46,7 @@ export function momijiRoute() {
       cubic(x, a, c, e, t),
       cubic(z, b, d, f, t),
       y + (height - y) * ease(t),
-      typeof bank === 'function' ? bank(t) : bank * Math.sin(Math.PI * t) ** 2,
+      typeof bank === 'function' ? bank(t) : bank * arc(t),
     ]);
   }
 
@@ -62,9 +61,9 @@ export function momijiRoute() {
     }
     return keys.at(-1)[1];
   }
-  function twist(dz, banks, heights, offsets) {
+  function twist(dz, banks, heights, offset) {
     run(Math.abs(dz), (t) => [
-      x + sweep(t, offsets),
+      x + offset * arc(t),
       z + t * dz,
       sweep(t, heights),
       sweep(t, banks),
@@ -103,18 +102,54 @@ export function momijiRoute() {
     });
   }
 
+  // The approach and receiver stay on one bearing. The unsupported
+  // guide follows the lip tangent and levels off at the landing.
+  function crossing(id, receiver, { dx, dz, span, tip, gap, drop, runout }) {
+    const approach = length;
+    function straight(metres, fall) {
+      run(metres, (t) => [
+        x + dx * metres * t,
+        z + dz * metres * t,
+        y - fall(t),
+      ]);
+    }
+    straight(span, (t) => tip * t * t);
+    const takeoff = mark(id);
+    const slope = (2 * tip * gap) / span;
+    straight(gap, (t) => cubic(0, slope / 3, drop, drop, t));
+    const landingStart = mark(receiver);
+    straight(runout, () => 0);
+    return {
+      id,
+      approach,
+      takeoff,
+      landingStart,
+      landingEnd: length,
+      gap,
+      drop,
+    };
+  }
+
+  // One shallow bank over the crest, then a clear downhill view of
+  // the gates. The first change of bank direction comes at the bells.
   mark('pass');
   add(x, z, y);
-  curve(0, -730, 96, -669, 96, -567, 133, wave(-56));
-  curve(96, -460, 0, -388, 0, -275, 150, wave(60));
+  run(475, (t) => [
+    12 * arc(t),
+    z + t * 475,
+    y + 40 * ease(t) + 54 * arc(t),
+    4 * arc(t),
+  ]);
   mark('torii');
   sling('ichi', -1, 0, 150);
   sling('ni', 1, -220, 130);
   sling('san', -1, 38, 110);
   mark('cedars');
   run(60, (t) => [x, z - t * 60, y, bank * (1 - ease(t))]);
-  curve(-540, -131, -623, -199, -733, -199, 97, -52);
-  curve(-845, -199, -915, -100, -915, 12, 87, -103);
+  // Carry the bank through the cedar bend instead of tipping upright
+  // between two consecutive turns in the same direction.
+  curve(-540, -131, -623, -199, -733, -199, 113, (t) => -47 * ease(t));
+  curve(-845, -199, -915, -100, -915, 12, 87, (t) => -47 - 25 * ease(t));
 
   // Swing out over the caldera, hold the underside above the lake
   // and unwind the same way before cutting back toward the launch.
@@ -122,10 +157,10 @@ export function momijiRoute() {
   twist(
     510,
     [
-      [0, 0],
+      [0, -72],
       [0.39, -180],
       [0.61, -180],
-      [1, 0],
+      [1, -36],
     ],
     [
       [0, 87],
@@ -133,39 +168,39 @@ export function momijiRoute() {
       [0.59, 123],
       [1, 96],
     ],
-    [
-      [0, 0],
-      [0.31, -31],
-      [0.69, 15],
-      [1, 0],
-    ],
+    -22,
   );
-  curve(-915, 632, -834, 694, -720, 694, 92, -53);
-  curve(-602, 694, -562, 820, -446, 820, 90.4, wave(52));
-
-  // The shorter run-up tips far enough to catch a fully boosted hull
-  // before the first shoreline turn. No magnetic support in the channel.
+  curve(-915, 708, -788, 820, -446, 820, 90.4, (t) => -36 * (1 - ease(t)));
   mark('bridge');
-  const approach = 172,
-    tip = 14.4,
-    gap = 139,
-    drop = 60;
-  run(approach, (t) => [x + approach * t, z, y - tip * t * t]);
-  const takeoff = mark('lake');
-  const slope = (2 * tip * gap) / approach;
-  run(gap, (t) => [x + gap * t, z, y - cubic(0, slope / 3, drop, drop, t)]);
-  const landingStart = mark('pagoda');
-  run(331, (t) => [x + 331 * t, z, y]);
-  const landingEnd = mark('shore');
+  const lake = crossing('lake', 'pagoda', {
+    dx: 1,
+    dz: 0,
+    span: 172,
+    tip: 14.4,
+    gap: 139,
+    drop: 60,
+    runout: 331,
+  });
+  mark('shore');
 
-  curve(322, 820, 335, 721, 450, 721, 45, wave(-54));
-  curve(548, 721, 601, 778, 694, 778, 52, wave(43));
-  curve(829, 778, 832, 638, 832, 538, 76, -105);
+  // Climb away from the lake in a single sweep. Keep just a light
+  // change of camber as the road threads the hot springs.
+  curve(369, 820, 470, 778, 612, 778, 78, -6);
+  curve(762, 778, 786, 648, 786, 538, 91, -65);
   mark('onsen');
-  curve(832, 399, 604, 398, 604, 249, 89, wave(-52));
-  curve(604, 68, 855, 68, 855, 249, 103, 65);
-  curve(855, 413, 1110, 413, 1110, 227, 123, -72);
-  curve(1110, 106, 984, 86, 984, -49, 136, wave(-60));
+  curve(
+    786,
+    430,
+    690,
+    376,
+    690,
+    249,
+    68,
+    (t) => -9 * Math.sin(2 * Math.PI * t) * arc(t),
+  );
+  curve(690, 68, 935, 68, 935, 249, 102, 46);
+  curve(935, 413, 1180, 413, 1180, 227, 127, -48);
+  curve(1180, 106, 1100, 86, 1100, -49, 146, -5);
 
   // The corkscrew ends on its side. Ride the wall into the next bend
   // before finishing the revolution. Carry the winding through the turn.
@@ -178,54 +213,45 @@ export function momijiRoute() {
       [1, -270],
     ],
     [
-      [0, 136],
-      [0.47, 174],
-      [1, 141],
+      [0, 146],
+      [0.64, 223],
+      [1, 207],
     ],
-    [
-      [0, 0],
-      [0.3, 41],
-      [0.71, -27],
-      [1, 0],
-    ],
+    30,
   );
   mark('wall');
-  curve(984, -762, 1105, -765, 1105, -890, 145, (t) =>
+  curve(1100, -762, 1165, -801, 1165, -925, 187, (t) =>
     sweep(t, [
       [0, -270],
       [0.19, -270],
-      [0.85, -389],
       [1, -360],
     ]),
   );
   winding -= 360;
-  curve(1105, -1035, 977, -1112, 839, -1112, 167, -62);
+  curve(1165, -1106, 1003, -1215, 839, -1215, 222, -42);
   mark('ridge');
   curve(
     580,
-    -1112,
+    -1215,
     482,
-    -1250,
+    -1510,
     253,
-    -1250,
-    155,
+    -1510,
+    237,
     (t) => 360 * MathUtils.smoothstep(t, 0, 1),
   );
   winding += 360;
-  curve(120, -1250, 0, -1140, 0, -1010, 110, -64);
-  run(170, (t) => [0, z + 170 * t, y]);
-  return {
-    points,
-    length,
-    bells,
-    landmarks,
-    jump: {
-      id: 'lake',
-      takeoff,
-      landingStart,
-      landingEnd,
-      gap,
-      drop,
-    },
-  };
+  curve(116, -1510, 0, -1441, 0, -1310, 166.9, -33);
+  mark('summit');
+  const ravine = crossing('ravine', 'home', {
+    dx: 0,
+    dz: 1,
+    span: 170,
+    tip: 11.9,
+    gap: 110,
+    drop: 45,
+    runout: 200,
+  });
+  run(80, (t) => [x, z + 80 * t, y]);
+  return { points, length, bells, landmarks, jumps: [lake, ravine] };
 }

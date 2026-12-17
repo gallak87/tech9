@@ -82,7 +82,7 @@ test('both sides of each sling attach to the selected wing and to the cast induc
   assert.ok(!line.visible && !sparks.visible);
 });
 
-test('deck and posts mark the actual capture and release windows and leave the lake channel open', () => {
+test('deck and posts mark the actual capture and release windows and leave both jump gaps open', () => {
   const road = createMomijiRoad({ track });
   const borrowed = new Texture();
   let released = 0,
@@ -97,17 +97,21 @@ test('deck and posts mark the actual capture and release windows and leave the l
     road.update({ camera: new PerspectiveCamera() });
     assert.equal(devices.visible, true);
     const checked = new Set();
-    const [jump] = track.jumps;
     for (const o of road.group.children) {
       const kind = o.userData.collisionSolid?.kind;
       if (kind !== 'deck' && kind !== 'rail') continue;
       if (kind === 'deck') {
         const { start, end } = o.geometry.userData.sweep;
-        assert.ok(end <= jump.takeoff || start >= jump.landingStart);
+        for (const jump of track.jumps)
+          assert.ok(end <= jump.takeoff || start >= jump.landingStart);
       }
       if (checked.has(kind)) continue;
       checked.add(kind);
-      const { captures, releases, wear } = uniforms(o.material);
+      const { captures, releases, wear, bridges } = uniforms(o.material);
+      assert.deepEqual(
+        bridges.value.map((b) => b.toArray()),
+        track.jumps.map((j) => [j.approach, j.takeoff, j.landingStart]),
+      );
       if (kind === 'deck')
         wear.value.addEventListener('dispose', () => {
           released++;

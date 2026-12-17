@@ -101,6 +101,22 @@ test('Momiji native contacts and flight', async (t) => {
   }
 
   await t.test(
+    'a centre-line start clears the crest without steering even on a boosted lap',
+    () => {
+      for (const speed of [0, pace('kestrel').boostSpeed]) {
+        const state = reset({ speed, distance: speed ? track.length : 0 });
+        const gates = state.distance + track.landmarks.torii + 132;
+        const input = { ...drive, boost: speed > 0 };
+        for (let i = 0; i < 1200 && state.distance < gates; i++) {
+          const events = runtime.advance(state, input, dt);
+          for (const event of events) assert.equal(event.type, 'boost');
+          assert.ok(Math.abs(state.lateral) < 13, 'drift at ' + state.distance);
+        }
+        assert.ok(state.distance >= gates);
+      }
+    },
+  );
+  await t.test(
     'timed releases chain three hairpins through the shared steering and collision solver',
     () => {
       const state = reset(fresh(first.captureStart - 10));
@@ -150,70 +166,71 @@ test('Momiji native contacts and flight', async (t) => {
     },
   );
 
-  const [jump] = track.jumps;
-  for (const [shipId, lateral, boost, speed] of [
-    ['bastion', 0, false, 106],
-    ['kestrel', 12, false, pace('kestrel').cruiseSpeed],
-    ['needle', -10, true, pace('needle').boostSpeed],
-    ['needle', 0, true, 285],
-    ['kestrel', 0, false, 42],
-  ])
-    await t.test(
-      shipId + ' lake crossing at ' + Math.round(speed) + ' m/s',
-      () => {
-        const state = reset({
-          shipId,
-          lateral,
-          speed,
-          distance: jump.takeoff - 0.5,
-        });
-        const events = [];
-        for (let i = 0; i < 900; i++) {
-          const batch = runtime.advance(state, { ...drive, boost }, dt);
-          events.push(...batch);
-          if (batch.some((e) => e.type === 'jump-transfer')) break;
-        }
-        const transfers = events.filter((e) => e.type === 'jump-transfer');
-        assert.equal(transfers.length, 1);
-        assert.equal(runtime.status().mode, 'magnetic');
-        if (speed === 42) {
-          assert.equal(transfers[0].payload.outcome, 'recovered');
+  for (const jump of track.jumps)
+    for (const [shipId, lateral, boost, speed] of [
+      ['bastion', 0, false, 106],
+      ['kestrel', 12, false, pace('kestrel').cruiseSpeed],
+      ['needle', -10, true, pace('needle').boostSpeed],
+      ['needle', 0, true, 285],
+      ['kestrel', 0, false, 42],
+    ])
+      await t.test(
+        shipId + ' ' + jump.id + ' crossing at ' + Math.round(speed) + ' m/s',
+        () => {
+          const state = reset({
+            shipId,
+            lateral,
+            speed,
+            distance: jump.takeoff - 0.5,
+          });
+          const events = [];
+          for (let i = 0; i < 900; i++) {
+            const batch = runtime.advance(state, { ...drive, boost }, dt);
+            events.push(...batch);
+            if (batch.some((e) => e.type === 'jump-transfer')) break;
+          }
+          const transfers = events.filter((e) => e.type === 'jump-transfer');
+          assert.equal(transfers.length, 1);
+          assert.equal(runtime.status().mode, 'magnetic');
+          if (speed === 42) {
+            assert.equal(transfers[0].payload.outcome, 'recovered');
+            assert.ok(
+              events.some(
+                (e) =>
+                  e.type === 'impact' && e.payload.contactKind === 'terrain',
+              ),
+            );
+            assert.equal(state.distance, jump.recovery);
+            return;
+          }
+          assert.equal(transfers[0].payload.outcome, 'landed');
           assert.ok(
-            events.some(
-              (e) => e.type === 'impact' && e.payload.contactKind === 'terrain',
-            ),
+            state.distance > jump.landingStart &&
+              state.distance < jump.landingEnd,
           );
-          assert.equal(state.distance, jump.recovery);
-          return;
-        }
-        assert.equal(transfers[0].payload.outcome, 'landed');
-        assert.ok(
-          state.distance > jump.landingStart &&
-            state.distance < jump.landingEnd,
-        );
-        assert.equal(
-          events.some((e) => e.type === 'impact'),
-          false,
-        );
-        const options = {
-          lane: 0,
-          runtime,
-          difficulty: 'hard',
-          devices: createDevices(track),
-        };
-        for (let i = 0; i < 120; i++) {
-          const input =
-            state.distance > jump.landingEnd - 80
-              ? getRacerControl(state, track, options)
-              : { ...drive, boost, steer: 0.012 };
-          const batch = runtime.advance(state, input, dt);
-          assert.ok(
-            !batch.some(
-              (e) => e.type === 'impact' || e.type === 'road-departure',
-            ),
+          assert.equal(
+            events.some((e) => e.type === 'impact'),
+            false,
           );
-          assert.equal(runtime.pose(1).grounded, true);
-        }
-      },
-    );
+          const options = {
+            lane: 0,
+            runtime,
+            difficulty: 'hard',
+            devices: createDevices(track),
+          };
+          for (let i = 0; i < 120; i++) {
+            const input =
+              state.distance > jump.landingEnd - 80
+                ? getRacerControl(state, track, options)
+                : { ...drive, boost, steer: 0.012 };
+            const batch = runtime.advance(state, input, dt);
+            assert.ok(
+              !batch.some(
+                (e) => e.type === 'impact' || e.type === 'road-departure',
+              ),
+            );
+            assert.equal(runtime.pose(1).grounded, true);
+          }
+        },
+      );
 });

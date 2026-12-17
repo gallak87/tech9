@@ -11,7 +11,7 @@ export default {
     edition: 'MOMIJI PASS',
     subtitle: 'MOUNTAIN CIRCUIT / 22',
     intro:
-      'Swing around three temple bells, fly across the lake and corkscrew through the bamboo at sunset.',
+      'Swing around three temple bells, clear the lake and dive across Maple Ravine on the way home.',
     detail:
       'Hold the airbrake in the gold zone to catch a magnetic tether. Release at the mint markers for a burst of speed.',
     tag: 'MOMIJI PASS',

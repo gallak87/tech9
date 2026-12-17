@@ -13,6 +13,10 @@ test('Momiji is a closed metre ribbon with both shoulders clear through the bell
     maxFrameTurnPerMetre: 0.025,
   });
   assert.deepEqual(
+    track.jumps.map((j) => j.id),
+    ['lake', 'ravine'],
+  );
+  assert.deepEqual(
     track.bells.map((b) => b.side),
     [-1, 1, -1],
   );
@@ -107,40 +111,64 @@ test('the terrain clears both shoulders through rolls and the water covers the f
   }
 });
 
-test('the lake bridge has a straight launch, a clear receiver and one landing checkpoint', () => {
-  const [j] = track.jumps;
-  const { takeoff, landingStart, landingEnd } = j;
-  const lip = track.sample(takeoff);
-  const displacement = track.sample(landingStart).position.sub(lip.position);
-  assert.ok(Math.abs(displacement.y + j.drop) < 0.01);
-  assert.ok(Math.abs(displacement.length() - Math.hypot(j.gap, j.drop)) < 0.01);
-  for (let s = takeoff - 150; s < landingEnd; s += 2) {
-    const f = track.sample(s);
-    assert.ok(f.right.dot(lip.right) > 0.9999);
-    assert.equal(
-      track.surfaceCoverage(s),
-      s > takeoff && s < landingStart ? 0 : 1,
-    );
+test('the opening crests once and settles before the torii without rocking between banks', () => {
+  let peak = 0,
+    climbing = true;
+  const { torii } = track.landmarks;
+  for (let s = 0; s < torii; s++) {
+    const { bank, position, tangent } = track.sample(s);
+    assert.ok(bank >= 0 && bank <= Math.PI / 36, 'opening bank at ' + s);
+    if (tangent.y < 0) climbing = false;
+    if (!climbing) assert.ok(tangent.y < 0.001, 'second crest at ' + s);
+    peak = Math.max(peak, position.y);
   }
-  assert.deepEqual(
-    track.checkpoints
-      .map((c) => c.distance)
-      .filter((s) => s > takeoff && s <= landingEnd),
-    [landingStart],
-  );
-  const devices = createDevices(track);
-  assert.ok(
-    devices.some(
-      (d) =>
-        d.type === 'vector' &&
-        d.distance > takeoff - 150 &&
-        d.distance < takeoff - 60,
-    ),
-  );
-  for (const d of devices) {
-    const from = d.distance - d.length / 2,
-      to = d.distance + d.length / 2;
-    assert.ok(to < takeoff || from > landingEnd);
-    for (const b of track.bells) assert.ok(to < b.captureStart || from > b.end);
-  }
+  assert.ok(peak - track.sample(0).position.y > 70);
+  assert.ok(peak - track.sample(torii).position.y > 30);
 });
+
+for (const j of track.jumps)
+  test(
+    j.label +
+      ' has a straight launch, a clear receiver and one landing checkpoint',
+    () => {
+      const { takeoff, landingStart, landingEnd } = j;
+      const lip = track.sample(takeoff);
+      const displacement = track
+        .sample(landingStart)
+        .position.sub(lip.position);
+      assert.ok(Math.abs(displacement.y + j.drop) < 0.01);
+      assert.ok(
+        Math.abs(displacement.length() - Math.hypot(j.gap, j.drop)) < 0.01,
+      );
+      for (let s = takeoff - 150; s < landingEnd; s += 2) {
+        const f = track.sample(s);
+        assert.ok(f.right.dot(lip.right) > 0.9999);
+        assert.equal(
+          track.surfaceCoverage(s),
+          s > takeoff && s < landingStart ? 0 : 1,
+        );
+      }
+      assert.deepEqual(
+        track.checkpoints
+          .map((c) => c.distance)
+          .filter((s) => s > takeoff && s <= landingEnd),
+        [landingStart],
+      );
+      const devices = createDevices(track);
+      assert.ok(
+        devices.some(
+          (d) =>
+            d.type === 'vector' &&
+            d.distance > takeoff - 150 &&
+            d.distance < takeoff - 60,
+        ),
+      );
+      for (const d of devices) {
+        const from = d.distance - d.length / 2,
+          to = d.distance + d.length / 2;
+        assert.ok(to < takeoff || from > landingEnd);
+        for (const b of track.bells)
+          assert.ok(to < b.captureStart || from > b.end);
+      }
+    },
+  );

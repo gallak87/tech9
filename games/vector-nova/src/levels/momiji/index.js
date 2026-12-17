@@ -10,9 +10,11 @@ import { createAutumnSky } from './sky.js';
 import { createMomijiWorld } from './environment/index.js';
 import { createMomijiAudio } from './audio.js';
 
-function lakeView(track, state) {
-  const distance = track.jumps[0].takeoff - (state.distance % track.length);
-  if (distance < 0 || distance > 290) return 0;
+function jumpView(track, state) {
+  const station = state.distance % track.length;
+  const jump = track.jumps.find((j) => j.takeoff >= station);
+  if (!jump || jump.takeoff - station > 290) return 0;
+  const distance = jump.takeoff - station;
   const t = Math.min(1, (290 - distance) / 230);
   return t * t * (3 - 2 * t);
 }
@@ -69,23 +71,25 @@ export default function createLevel({ shape = false } = {}) {
           102 + 49 * ease(Math.min(1, Math.max(0, (arc.start + 8 - s) / 87)));
         return 44 + lead * (aim - 44 - Math.min(42, state.speed * 0.18));
       },
-      chaseHeight: (t, state) => 7.5 + 7.8 * lakeView(t, state),
-      chaseDistance: (t, state) => 16 + 4 * lakeView(t, state),
+      chaseHeight: (t, state) => 7.5 + 7.8 * jumpView(t, state),
+      chaseDistance: (t, state) => 16 + 4 * jumpView(t, state),
       flightViewScale: 0.86,
       flightChaseBlend: 0.65,
     },
     playtests: {
       jump: {
         scenario: 'lake-approach',
-        label: 'Momiji Pass lake crossing',
+        label: 'Momiji Pass jumps',
         description:
-          'Clear the water and settle on the bridge below the pagoda. Recover to retry.',
+          'Fly across the lake or drop from Ginkgo Ridge into the home straight. Recover to retry.',
         automaticRecovery: false,
-        cases: ['approach', 'launch', 'short', 'landing'].map((stage) => ({
-          id: 'lake-' + stage,
-          label: 'Lake ' + stage,
-          scenario: 'lake-' + stage,
-        })),
+        cases: ['lake', 'ravine'].flatMap((id) =>
+          ['approach', 'launch', 'short', 'landing'].map((stage) => ({
+            id: id + '-' + stage,
+            label: (id === 'lake' ? 'Lake ' : 'Ravine ') + stage,
+            scenario: id + '-' + stage,
+          })),
+        ),
       },
     },
     createTrack() {

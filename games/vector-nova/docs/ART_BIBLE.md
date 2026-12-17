@@ -52,7 +52,7 @@ Keep three distinct settings around the boss silhouettes. Crucible Dispatch shar
 
 Follow the [autumn study](../assets/levels/environment-driving-concepts/2026-12-16/momiji-pass-v1.png). Frame each bronze bell from the incoming lane against the sunset. A single gold filament runs from the inside wingtip to the bell’s induction ring. Gold chevrons invite capture and mint bars mark release. Keep the falling leaves small near the camera so they never obscure these signals.
 
-Carry the vermilion handrails and warm lanterns around the inversions. Keep the lake level and the pagoda upright as the road turns over. The launch arrows point down the receiving bridge beside the island. Steam above the tiled roofs marks the switchbacks, green bamboo frames the wall ride and gold ginkgo catches the last light on the return roll.
+Let the mountain appear over the first crest, then reveal the torii on the descent. Carry the vermilion handrails and warm lanterns around the inversions. Keep the lake level and the pagoda upright as the road turns over. The launch arrows point down the receiving bridge beside the island. Steam above the tiled roofs marks the switchbacks, green bamboo frames the wall ride and gold ginkgo catches the last light on the return roll. Frame the final jump over Maple Ravine with the inn lights on both sides of the landing.
 
 ## Costa Aurea
 

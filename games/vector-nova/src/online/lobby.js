@@ -1,4 +1,5 @@
 import { SHIPS } from '../ships/catalog.js';
+import { GRID_SIZE } from './grid.js';
 import { lobbyView, raceRow } from './lobby-view.js';
 
 const searchMs = 15000;
@@ -86,7 +87,10 @@ export function createLobby({
       );
   }
   const ready = () =>
-    room && room.members.length >= 2 && roster().every((p) => p.ready);
+    room &&
+    room.members.length >= 2 &&
+    room.members.length <= GRID_SIZE &&
+    roster().every((p) => p.ready);
   function valid(r) {
     return !!(
       find(r.track) &&
@@ -117,10 +121,20 @@ export function createLobby({
     if (focused)
       go(key(focused) && !key(focused).disabled ? focused : 'refresh');
   }
+  const compatible = (info) =>
+    info.phase === 'open' &&
+    info.private === false &&
+    info.combat === (mode === 'combat') &&
+    (random || info.track === map.id);
+  const match = () =>
+    rows?.find((row) => row.count < GRID_SIZE && compatible(row.rules));
   function paintClock() {
     const clock = panel?.querySelector('[data-clock]');
     if (clock) {
       const remaining = Math.max(0, hostAt - performance.now());
+      panel.querySelector('[data-decision]').textContent = match()
+        ? 'Joining in'
+        : 'Hosting in';
       clock.textContent = Math.ceil(remaining / 1000) + 's';
       panel.querySelector('.online-search progress').value = remaining / 1000;
     }
@@ -197,7 +211,7 @@ export function createLobby({
             typeof r.id !== 'string' ||
             !Number.isInteger(r.count) ||
             r.count < 1 ||
-            r.count > 4 ||
+            r.count > GRID_SIZE ||
             info.host === me
           )
             return [];
@@ -207,10 +221,12 @@ export function createLobby({
         })
         .sort(
           (a, b) =>
-            Number(a.rules.phase === 'race') -
-              Number(b.rules.phase === 'race') ||
+            Number(a.rules.phase === 'race' || a.count === GRID_SIZE) -
+              Number(b.rules.phase === 'race' || b.count === GRID_SIZE) ||
+            Number(compatible(b.rules)) - Number(compatible(a.rules)) ||
             Number(b.rules.combat === (mode === 'combat')) -
-              Number(a.rules.combat === (mode === 'combat')),
+              Number(a.rules.combat === (mode === 'combat')) ||
+            b.count - a.count,
         );
       paintFeed();
     } catch {
@@ -246,7 +262,7 @@ export function createLobby({
     notice = message;
     draw(mode === 'private' ? 'create' : 'find');
   }
-  async function enter(joinId) {
+  async function enter(joinId, automatic = false) {
     if (working || room || !live()) return;
     stop();
     const id = ++epoch;
@@ -279,7 +295,13 @@ export function createLobby({
             version: 1,
             phase: 'open',
           };
-      if (!valid(rules) || rules.host !== owner || rules.phase !== 'open')
+      if (
+        !valid(rules) ||
+        rules.host !== owner ||
+        rules.phase !== 'open' ||
+        data.members.length > GRID_SIZE ||
+        (automatic && !compatible(rules))
+      )
         throw Error('That race has already started or uses a different build.');
       if (!joinId) await publish();
       if (id !== epoch) return;
@@ -291,7 +313,10 @@ export function createLobby({
       room = data;
       draw('leave');
     } catch (error) {
-      if (id === epoch) leave(error.message);
+      if (id !== epoch) return;
+      leave(error.message);
+      // The selected room may have filled or locked since the last feed poll.
+      if (automatic) await enter();
     }
   }
   async function refresh(action) {
@@ -389,7 +414,8 @@ export function createLobby({
     if (room && now >= nextRead) void refresh();
     if (inFeed() && now >= nextScan) void scan();
     if (hostAt && now >= hostAt) {
-      void enter();
+      const target = match();
+      void enter(target?.id, !!target);
       return;
     }
     paintClock();

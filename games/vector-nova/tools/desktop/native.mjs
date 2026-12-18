@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, cpSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { GRID_SIZE } from '../../src/online/grid.js';
 
 const root = resolve(import.meta.dirname, '../..');
 function sdkPath() {
@@ -71,6 +72,7 @@ if (process.platform === 'darwin') {
 } else throw new Error('Build the Steam module on macOS or Windows x64');
 const invoke = createRequire(import.meta.url)(addon);
 assert.equal(invoke('status'), false);
+assert.equal(invoke('capacity'), GRID_SIZE);
 console.log('Loaded Steamworks native module:', addon);
 if (process.argv.includes('--launch')) {
   // Only the local development working directory gets the Spacewar override.

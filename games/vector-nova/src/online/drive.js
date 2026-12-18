@@ -1,5 +1,4 @@
 import { createGame } from '../core/game.js';
-import { GRID_SIZE } from './grid.js';
 import { createRaceLink } from './race.js';
 
 export async function drive({
@@ -21,7 +20,7 @@ export async function drive({
   bar.hidden = true;
   bar.dataset.menuModal = '';
   bar.innerHTML =
-    '<span>Race continues. Leaving ends it for everyone.</span><button data-net="resume">Resume</button><button data-net="leave">Leave race</button>';
+    '<span></span><button data-net="resume">Resume</button><button data-net="leave">Leave race</button>';
   const status = document.createElement('div');
   status.className = 'vn-network';
   host.append(bar, status);
@@ -34,6 +33,9 @@ export async function drive({
       resolve(result);
     },
   });
+  bar.querySelector('span').textContent = link.host
+    ? 'Leaving ends the race for everyone.'
+    : 'AI will take over your ship if you leave.';
   function resume() {
     bar.hidden = true;
     link.inMenu = false;
@@ -72,14 +74,7 @@ export async function drive({
     if (ended || checking) return;
     checking = true;
     try {
-      const room = await platform.bridge.lobby('room');
-      if (
-        !ended &&
-        (!room ||
-          room.owner !== session.rules.host ||
-          session.players.some((p) => !room.members.some((m) => m.id === p.id)))
-      )
-        link.leave();
+      link.checkRoom(await platform.bridge.lobby('room'));
     } catch {
       link.leave();
     } finally {
@@ -91,14 +86,11 @@ export async function drive({
     status.textContent =
       link.green === null
         ? 'Waiting for pilots…'
-        : link.host
-          ? 'HOST · ' +
-            session.players.length +
-            ' pilots' +
-            (session.rules.ai && session.players.length < GRID_SIZE
-              ? ' + ' + (GRID_SIZE - session.players.length) + ' AI'
-              : '')
-          : Math.round(link.latency) + ' ms';
+        : (link.host ? 'HOST' : Math.round(link.latency) + ' ms') +
+          ' · ' +
+          link.humans +
+          (link.humans === 1 ? ' pilot' : ' pilots') +
+          (link.bots ? ' + ' + link.bots + ' AI' : '');
   }, 250);
   try {
     status.textContent = 'Joining race…';

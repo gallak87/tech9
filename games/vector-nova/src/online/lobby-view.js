@@ -33,7 +33,14 @@ export function raceRow(entry, preview) {
 }
 function pilotRow(p, me, owner, score) {
   const ship = hull(p.ship);
-  return `<li><img src="${assetURL('assets/menu/ships/' + (ship?.id ?? 'shrike') + '.jpg')}" alt=""><strong>${esc(p.name)}${p.bot ? ' · AI' : p.id === me ? ' · YOU' : ''}</strong><span>${esc(ship?.name ?? 'Joining…')}</span><b>${score ? (score.time === null ? 'DNF' : score.valid ? formatTime(score.time) : 'Invalid') : p.id === owner ? 'Host' : p.ready ? 'Ready' : 'Joining'}</b></li>`;
+  const label = p.bot
+    ? ' · AI'
+    : score?.takeover
+      ? ' · AI takeover'
+      : p.id === me
+        ? ' · YOU'
+        : '';
+  return `<li><img src="${assetURL('assets/menu/ships/' + (ship?.id ?? 'shrike') + '.jpg')}" alt=""><strong>${esc(p.name)}${label}</strong><span>${esc(ship?.name ?? 'Joining…')}</span><b>${score ? (score.time === null ? 'DNF' : score.valid ? formatTime(score.time) : 'Invalid') : p.id === owner ? 'Host' : p.ready ? 'Ready' : 'Joining'}</b></li>`;
 }
 
 export function lobbyView({
@@ -56,6 +63,7 @@ export function lobbyView({
 }) {
   const host = room?.owner === me;
   const priv = mode === 'private';
+  const occupancy = players.length + ' / ' + GRID_SIZE + ' pilots';
   const actions =
     '<div class="race-actions">' +
     (working
@@ -64,13 +72,8 @@ export function lobbyView({
         ? primary('again', 'Return to lobby →', 'Next race')
         : room
           ? host
-            ? primary(
-                'start',
-                'Start race →',
-                players.length + ' / 4 pilots',
-                !ready,
-              )
-            : primary('waiting', 'Joined', players.length + ' / 4 pilots', true)
+            ? primary('start', 'Start race →', occupancy, !ready)
+            : primary('waiting', 'Joined', occupancy, true)
           : searching
             ? primary(
                 'searching',
@@ -112,7 +115,7 @@ export function lobbyView({
       results || players.length >= GRID_SIZE
         ? ''
         : host
-          ? choice('ai', 'AI fill · ' + (rules.ai ? 'On' : 'Off'), rules.ai)
+          ? choice('ai', 'AI fill · ' + (rules.ai ? fill : 'Off'), rules.ai)
           : `<span>${ai}</span>`;
     content = `<div class="online-label"><b>${results ? 'Classification' : modeName(rules) + ' · ' + laps(rules) + ' · ' + (rules.private ? 'Private' : 'Public')}</b>${fillControl}<span data-launch></span></div><ol class="online-grid">${rows.join('')}</ol>`;
   } else if (tab === 'maps') {
@@ -121,7 +124,7 @@ export function lobbyView({
     content = `<div class="online-label"><b>Choose a ship</b></div><div class="online-ships">${SHIPS.map((s) => `<button data-room="ship-${s.id}" aria-pressed="${s.id === ship}"><img src="${assetURL('assets/menu/ships/' + s.id + '.jpg')}" alt=""><strong>${s.name}</strong></button>`).join('')}</div>`;
   } else {
     const timer = searching
-      ? `<div class="online-search"><div>Hosting in <b data-clock></b></div><div class="race-difficulty">${button('stop', 'Stop')}${button('create', 'Create now')}</div><progress max="15" value="15" aria-label="Seconds to hosting"></progress></div>`
+      ? `<div class="online-search"><div><span data-decision>Hosting in</span> <b data-clock></b></div><div class="race-difficulty">${button('stop', 'Stop')}${button('create', 'Create now')}</div><progress max="15" value="15" aria-label="Seconds to match"></progress></div>`
       : '';
     content =
       timer +

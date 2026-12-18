@@ -1,9 +1,11 @@
+import { GRID_SIZE } from './grid.js';
+
 // All development tabs on one origin share discovery, never control authority.
 // Clients keep their own state. Only the host can mutate the roster or rules.
 export function localRooms(
   id,
   name,
-  { channel = 'vn-local-2', lag = 0, loss = 0, jitter = 0 } = {},
+  { channel = 'vn-local-3', lag = 0, loss = 0, jitter = 0 } = {},
 ) {
   const bus = new BroadcastChannel(channel),
     listeners = new Set(),
@@ -49,7 +51,12 @@ export function localRooms(
       return;
     }
     if (room.owner !== id) return;
-    if (m.type === 'join' && open && !member && room.members.length < 4) {
+    if (
+      m.type === 'join' &&
+      open &&
+      !member &&
+      room.members.length < GRID_SIZE
+    ) {
       room.members.push({ id: m.from, name: m.name, pilot: '' });
       pulse.set(m.from, Date.now());
       announce();
@@ -96,14 +103,16 @@ export function localRooms(
           (s) =>
             (s.open || action === 'feed') &&
             Date.now() - s.time < 3000 &&
-            (s.room.members.length < 4 || action === 'feed') &&
+            (s.room.members.length < GRID_SIZE || action === 'feed') &&
             (action === 'friends' || s.room.access === 'public'),
         )
         .map((s) => ({ ...s.room, count: s.room.members.length }));
     }
     if (action === 'join') {
-      if (!seen.has(arg)) return false;
-      room = seen.get(arg).room;
+      const listing = seen.get(arg);
+      if (!listing?.open || listing.room.members.length >= GRID_SIZE)
+        return false;
+      room = listing.room;
       broadcast('join', { roomId: room.id, name });
       return new Promise((resolve) => {
         const timeout = setTimeout(() => leave(), 3000);

@@ -4,7 +4,7 @@ import { localRooms } from './local-rooms.js';
 
 test('private sessions, capacity, host authority and clean disconnects', async (t) => {
   const channel = crypto.randomUUID();
-  const peers = Array.from({ length: 5 }, (_, i) =>
+  const peers = Array.from({ length: 11 }, (_, i) =>
     localRooms(String(i), 'Pilot ' + i, { channel }),
   );
   t.after(() => peers.forEach((p) => p.dispose()));
@@ -13,13 +13,17 @@ test('private sessions, capacity, host authority and clean disconnects', async (
   await host('rules', '{}', true);
   assert.deepEqual(await peers[1].lobby('list'), []);
   assert.deepEqual(await peers[1].lobby('feed'), []);
-  for (const p of peers.slice(1, 4)) {
+  for (const p of peers.slice(1, 10)) {
     assert.equal((await p.lobby('friends'))[0].id, id);
     assert.equal(await p.lobby('join', id), id);
     assert.equal(await p.lobby('rules', 'bad', true), false);
   }
-  assert.equal((await host('room')).members.length, 4);
-  assert.deepEqual(await peers[4].lobby('friends'), []);
+  assert.equal((await host('room')).members.length, 10);
+  assert.deepEqual(await peers[10].lobby('friends'), []);
+  assert.equal(await peers[10].lobby('join', id), false);
+  await peers[9].lobby('leave');
+  assert.equal((await peers[10].lobby('friends'))[0].count, 9);
+  assert.equal(await peers[10].lobby('join', id), id);
   await host('leave');
   await new Promise((r) => setTimeout(r, 40));
   assert.equal(await peers[1].lobby('room'), false);

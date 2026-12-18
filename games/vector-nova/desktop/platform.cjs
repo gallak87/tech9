@@ -62,7 +62,7 @@ function startPlatform({ native, send, test = false }) {
     boards.set(name, handle);
     return call(op, handle, a, op === 'scores' ? 1 + b * 10 : b);
   }
-  const tag = 'vector-nova/2';
+  const tag = 'vector-nova/3';
   const previews = new Map();
   let recent = [];
   function preview(id) {

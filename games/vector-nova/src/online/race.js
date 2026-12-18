@@ -86,6 +86,9 @@ export function createRaceLink({
     seq: 0,
     inputAt: -Infinity,
   }));
+  // Never remove or renumber a slot. Its ship, physics and pickups survive
+  // the handoff, even in a race that started without spare AI drivers.
+  const takeovers = new Set();
   let stopped = false,
     loaded = false,
     green = null,
@@ -101,7 +104,7 @@ export function createRaceLink({
     ({ opponent, defaultControl }) => {
       const slot = opponent.specification.slot;
       const driver = peers[slot];
-      if (host && players[slot].bot) {
+      if (host && (players[slot].bot || takeovers.has(slot))) {
         driver.control = defaultControl;
         return defaultControl;
       }
@@ -116,17 +119,32 @@ export function createRaceLink({
     );
   }
   function all(kind, data, reliable) {
-    if (host)
-      pilots.forEach((p, i) => {
-        if (i) send(i, kind, data, reliable);
-      });
-    else send(0, kind, data, reliable);
+    if (!host) return send(0, kind, data, reliable);
+    const packet = JSON.stringify([roundId, kind, data]);
+    pilots.forEach((p, i) => {
+      if (i && !takeovers.has(i)) platform.bridge.send(p.id, packet, reliable);
+    });
   }
   function end(result, notify = true) {
     if (stopped) return;
     stopped = true;
     if (notify) all(result.rows ? 'finish' : 'quit', result.rows || null, true);
     onEnd(result);
+  }
+  function checkRoom(current) {
+    if (stopped) return;
+    const present = new Set(current?.members?.map((p) => p.id));
+    if (
+      current?.id !== room ||
+      current.owner !== rules.host ||
+      !present.has(rules.host) ||
+      !present.has(pilots[me].id)
+    )
+      return end({ message: 'Lost connection to the race.' }, false);
+    if (host)
+      pilots.forEach((p, i) => {
+        if (!present.has(p.id)) takeovers.add(i);
+      });
   }
   function receive(event) {
     if (
@@ -137,7 +155,8 @@ export function createRaceLink({
     )
       return;
     const slot = pilots.findIndex((p) => p.id === event.from);
-    if (slot < 0 || slot === me || (!host && slot !== 0)) return;
+    if (slot < 0 || slot === me || (!host && slot !== 0) || takeovers.has(slot))
+      return;
     let msg;
     try {
       msg = JSON.parse(event.data);
@@ -149,8 +168,11 @@ export function createRaceLink({
       peer = peers[slot],
       time = now();
     peer.last = time;
-    if (kind === 'quit')
-      return end({ message: 'A pilot disconnected. Race cancelled.' }, host);
+    if (kind === 'quit') {
+      if (!host) return end({ message: 'The host ended the race.' }, false);
+      takeovers.add(slot);
+      return;
+    }
     if (host) {
       if (kind === 'ping' && Array.isArray(data) && bounded(data[0], 1e12)) {
         if (data[1] !== signature)
@@ -244,6 +266,8 @@ export function createRaceLink({
       latest = tick;
       correction = entries;
       entries.forEach((e, i) => {
+        if (e.takeover === true && i > 0 && i < pilots.length && i !== me)
+          takeovers.add(i);
         if (i !== me)
           Object.assign(peers[i], { control: decode(e.input), inputAt: time });
       });
@@ -270,22 +294,21 @@ export function createRaceLink({
     const time = now();
     if (green === null && time - born > 150000)
       return end({ message: 'Timed out waiting for pilots.' });
+    if (!host) {
+      if (green !== null && time - peers[0].last > 10000)
+        return end({ message: 'Lost connection to the race.' });
+      return send(0, 'ping', [time, signature, loaded]);
+    }
+    for (let i = 1; i < pilots.length; i++) {
+      if (green !== null && time - peers[i].last > 10000 && !takeovers.has(i)) {
+        takeovers.add(i);
+        send(i, 'quit', null, true);
+      }
+    }
     if (
-      green !== null &&
-      peers.some(
-        (p, i) =>
-          i < pilots.length &&
-          i !== me &&
-          (host || i === 0) &&
-          time - p.last > 10000,
-      )
-    )
-      return end({ message: 'Lost connection to the race.' });
-    if (!host) send(0, 'ping', [time, signature, loaded]);
-    else if (
       green === null &&
       loaded &&
-      peers.slice(1, pilots.length).every((p) => p.loaded)
+      pilots.every((_, i) => !i || takeovers.has(i) || peers[i].loaded)
     ) {
       green = time + 3650;
       all('start', green, true);
@@ -352,6 +375,7 @@ export function createRaceLink({
       autos.forEach((s, i) => {
         const slot = slots[i];
         entries[slot] = {
+          ...(takeovers.has(slot) ? { takeover: true } : {}),
           state: fields.map((k) => round(s[k])),
           body: bodies[i].map(round),
           ...(rules.combat ? { pickups: runtimes[i].networkPickups() } : {}),
@@ -363,12 +387,20 @@ export function createRaceLink({
         playerState: state,
         playerRace: race,
       }).standings;
-      if (standings.some((r) => r.finished && slotOf(r.id) < pilots.length))
+      if (
+        standings.some(
+          (r) =>
+            r.finished &&
+            slotOf(r.id) < pilots.length &&
+            !takeovers.has(slotOf(r.id)),
+        )
+      )
         finalTick = Math.min(finalTick, tick + 3600);
       if (tick >= finalTick || standings.every((r) => r.finished)) {
         end({
           rows: standings.map((r) => ({
             slot: slotOf(r.id),
+            takeover: takeovers.has(slotOf(r.id)),
             time: r.finished ? r.totalTime : null,
             valid: r.valid,
           })),
@@ -401,6 +433,13 @@ export function createRaceLink({
     step,
     pulse,
     receive,
+    checkRoom,
+    get humans() {
+      return pilots.length - takeovers.size;
+    },
+    get bots() {
+      return players.length - pilots.length + takeovers.size;
+    },
     loaded() {
       loaded = true;
       pulse();

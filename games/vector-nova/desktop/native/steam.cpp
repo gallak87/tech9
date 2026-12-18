@@ -7,6 +7,7 @@
 #include <map>
 
 namespace {
+constexpr int kGridSize = 10;
 bool active = false;
 CSteamID currentRoom;
 HSteamListenSocket listener = k_HSteamListenSocket_Invalid;
@@ -15,7 +16,8 @@ std::map<uint64, HSteamNetConnection> peers;
 bool member(uint64 user) {
   if (!currentRoom.IsValid() || !user) return false;
   auto mm = SteamMatchmaking();
-  for (int i=0; i<mm->GetNumLobbyMembers(currentRoom) && i<4; ++i)
+  const int count = mm->GetNumLobbyMembers(currentRoom);
+  for (int i=0; i<count && i<kGridSize; ++i)
     if (mm->GetLobbyMemberByIndex(currentRoom,i).ConvertToUint64()==user) return true;
   return false;
 }
@@ -50,7 +52,7 @@ void connection(const SteamNetConnectionStatusChangedCallback_t &event) {
   auto state = event.m_info.m_eState;
   if (state==k_ESteamNetworkingConnectionState_Connecting && event.m_info.m_hListenSocket) {
     if (listener && event.m_info.m_hListenSocket==listener && member(user)
-        && !peers.count(user) && peers.size()<3 && net->AcceptConnection(conn)==k_EResultOK)
+        && !peers.count(user) && peers.size()<kGridSize-1 && net->AcceptConnection(conn)==k_EResultOK)
       peers[user]=conn;
     else net->CloseConnection(conn,0,"Room unavailable",false);
   } else if (state==k_ESteamNetworkingConnectionState_ClosedByPeer ||
@@ -104,7 +106,7 @@ struct JS {
     if (detail) {
       set(v, "owner", id(mm->GetLobbyOwner(room).ConvertToUint64()));
       auto members = array();
-      for (int i=0; i<count && i<4; ++i) {
+      for (int i=0; i<count && i<kGridSize; ++i) {
         auto user = mm->GetLobbyMemberByIndex(room, i);
         auto member = object();
         set(member, "id", id(user.ConvertToUint64()));
@@ -245,6 +247,7 @@ Value invoke(napi_env env, napi_callback_info info) {
     napi_get_value_string_utf8(env, args[i], a[i].data(), len + 1, &len);
   }
   auto &op = a[0];
+  if (op == "capacity") return js.num(kGridSize);
   if (op == "init" && !active) {
     SteamErrMsg error{};
     if (SteamAPI_InitEx(&error) != k_ESteamAPIInitResult_OK) {
@@ -258,7 +261,7 @@ Value invoke(napi_env env, napi_callback_info info) {
   if (!active) return js.flag(false);
   auto mm = SteamMatchmaking();
   if (op == "create") return js.id(mm->CreateLobby(
-      a[1]=="public" ? k_ELobbyTypePublic : a[1]=="friends" ? k_ELobbyTypeFriendsOnly : k_ELobbyTypePrivate, 4));
+      a[1]=="public" ? k_ELobbyTypePublic : a[1]=="friends" ? k_ELobbyTypeFriendsOnly : k_ELobbyTypePrivate, kGridSize));
   if (op == "list") {
     mm->AddRequestLobbyListStringFilter("vn",a[1].c_str(),k_ELobbyComparisonEqual);
     mm->AddRequestLobbyListFilterSlotsAvailable(1);

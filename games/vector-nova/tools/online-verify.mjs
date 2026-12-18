@@ -3,6 +3,7 @@ import {
   collectPageErrors,
 } from './verification-browser.mjs';
 import { createCareerSlots } from '../src/progression/careers.js';
+import { GRID_SIZE } from '../src/online/grid.js';
 import assert from 'node:assert/strict';
 
 const base = process.env.VN_URL;
@@ -321,7 +322,7 @@ try {
           (r) =>
             r.distance > 0 &&
             r.opponents.length ===
-              (process.argv.includes('--duel') ? count - 1 : 3),
+              (process.argv.includes('--duel') ? count - 1 : GRID_SIZE - 1),
         ),
       );
       console.log(
@@ -337,11 +338,28 @@ try {
       await client
         .locator('.vn-race-bar:not([hidden]) [data-net=leave]')
         .press('Enter', { timeout: 5000 });
-      await host
+      await client
         .locator('.online-layout [data-room=find]')
         .waitFor({ timeout: 5000 });
+      const bots =
+        (process.argv.includes('--duel') ? 0 : GRID_SIZE - count) + 1;
+      await host
+        .locator('.vn-network')
+        .filter({ hasText: '+ ' + bots + ' AI' })
+        .waitFor({ timeout: 5000 });
+      await host.keyboard.press('Escape');
+      await host
+        .locator('.vn-race-bar:not([hidden]) [data-net=leave]')
+        .press('Enter');
+      await Promise.all(
+        pages.map((p) =>
+          p
+            .locator('.online-layout [data-room=find]')
+            .waitFor({ timeout: 5000 }),
+        ),
+      );
       console.log(
-        'PASS live race, input replication, state return and disconnect',
+        'PASS live race, input replication, guest AI takeover and host exit',
       );
     } catch (error) {
       for (const p of pages)

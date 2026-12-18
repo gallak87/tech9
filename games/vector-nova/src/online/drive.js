@@ -1,7 +1,5 @@
 import { createGame } from '../core/game.js';
 import { createRaceLink } from './race.js';
-import { escapeHTML as esc } from '../ui/html.js';
-import { formatTime } from '../race/timing.js';
 
 export async function drive({
   session,
@@ -17,55 +15,36 @@ export async function drive({
   const done = new Promise((r) => {
     resolve = r;
   });
-  const modal = document.createElement('dialog');
-  modal.className = 'vn-lobby vn-race-menu';
-  document.body.append(modal);
+  const bar = document.createElement('div');
+  bar.className = 'vn-race-bar';
+  bar.hidden = true;
+  bar.dataset.menuModal = '';
+  bar.innerHTML =
+    '<span>Race continues. Leaving ends it for everyone.</span><button data-net="resume">Resume</button><button data-net="leave">Leave race</button>';
   const status = document.createElement('div');
   status.className = 'vn-network';
-  document.body.append(status);
+  host.append(bar, status);
   const link = createRaceLink({
     ...session,
     platform,
     onEnd(result) {
       ended = true;
-      if (!result.rows) {
-        controller.abort();
-        resolve(result);
-        return;
-      }
-      game?.setSuspended(true);
-      status.hidden = true;
-      const lines = result.rows
-        .map(
-          (row, index) =>
-            `<li><b>${index + 1} · ${esc(session.players[row.slot].name)}</b><strong>${row.time === null ? 'DNF' : row.valid ? formatTime(row.time) : 'Invalid'}</strong></li>`,
-        )
-        .join('');
-      show(
-        '<h2>Race results</h2><ol>' +
-          lines +
-          '</ol><button data-net="again">Back to lobby</button><button data-net="leave">Leave</button>',
-      );
+      if (!result.rows) controller.abort();
+      resolve(result);
     },
   });
-  function show(html) {
-    modal.innerHTML = html;
-    if (!modal.open) modal.showModal();
-    modal.querySelector('button').focus();
-  }
   function resume() {
-    modal.close();
+    bar.hidden = true;
     link.inMenu = false;
     game?.clearInput();
   }
   link.menu = () => {
     if (ended) return;
-    if (modal.open) return resume();
+    if (!bar.hidden) return resume();
     game?.clearInput();
     link.inMenu = true;
-    show(
-      '<h2>Online race</h2><p>The race continues while this menu is open. Leaving ends the race for everyone.</p><button data-net="resume">Resume</button><button data-net="leave">Leave race</button>',
-    );
+    bar.hidden = false;
+    bar.querySelector('button').focus();
   };
   window.addEventListener(
     'keydown',
@@ -77,17 +56,10 @@ export async function drive({
     { capture: true, signal: controller.signal },
   );
   function leave() {
-    if (ended) resolve({ message: 'Left the race.' });
-    else link.leave();
+    if (!ended) link.leave();
   }
-  modal.addEventListener('cancel', (e) => {
-    e.preventDefault();
-    if (ended) resolve({ rematch: true });
-    else resume();
-  });
-  modal.addEventListener('click', (e) => {
+  bar.addEventListener('click', (e) => {
     if (e.target.dataset.net === 'leave') leave();
-    if (e.target.dataset.net === 'again') resolve({ rematch: true });
     if (e.target.dataset.net === 'resume') resume();
   });
   signal.addEventListener('abort', leave, { once: true });
@@ -154,7 +126,7 @@ export async function drive({
     link.dispose();
     controller.abort();
     game?.dispose();
-    modal.remove();
+    bar.remove();
     status.remove();
   }
 }

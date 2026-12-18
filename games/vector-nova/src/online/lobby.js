@@ -1,351 +1,512 @@
-import { escapeHTML as esc } from '../ui/html.js';
 import { SHIPS } from '../ships/catalog.js';
-import './lobby.css';
+import { lobbyView, raceRow } from './lobby-view.js';
 
-const button = (key, label, disabled = false) =>
-  `<button data-room="${key}" ${disabled ? 'disabled' : ''}>${esc(label)}</button>`;
-const select = (key, label, items, current) =>
-  `<label>${label}<select data-pick="${key}">${items.map(([key, title]) => `<option value="${key}" ${key === current ? 'selected' : ''}>${esc(title)}</option>`).join('')}</select></label>`;
-function parse(text) {
+const searchMs = 15000;
+const startMs = 10000;
+const parse = (text) => {
   try {
     return JSON.parse(text) || {};
   } catch {
     return {};
   }
-}
-export function createLobby({ platform, tracks, preview, shipId, onRace }) {
+};
+const knownShip = (id) => SHIPS.some((s) => s.id === id);
+export function createLobby({
+  platform,
+  tracks: getTracks,
+  sprint,
+  preview,
+  updatePicker,
+  shipId,
+  selected,
+  onRace,
+  show,
+  close,
+  focus,
+}) {
   const api = platform.bridge,
     me = platform.status.id;
-  const dialog = document.createElement('dialog');
-  dialog.className = 'vn-lobby';
-  dialog.setAttribute('aria-label', 'Online racing');
-  document.body.append(dialog);
-  let timer,
-    room,
-    owner,
-    active = false,
-    previous = '',
-    notice = '',
-    access = 'public',
+  const service = (...args) => api.lobby(...args);
+  let tracks = getTracks();
+  const find = (id) => tracks.find((t) => t.id === id);
+  const fallback = () => find(selected()) || find('jackpot') || tracks[0];
+  let panel = null,
+    controls = null,
+    timer,
+    epoch = 0,
+    scanning = false,
+    nextScan = 0,
+    nextRead = 0;
+  let tab = 'maps',
+    map = fallback(),
+    ship = shipId(),
+    mode = 'combat',
+    random = false;
+  let room = null,
+    owner = null,
     rules,
     pilot,
-    busy = false,
-    joining = null;
-  const track = (id) => tracks.find((t) => t.id === id);
-  const fleet = (id) => SHIPS.find((s) => s.id === id);
-  const service = (...args) => api.lobby(...args);
-  const current = () => room?.owner === me;
-  function draw(title, html, focus) {
-    const before = document.activeElement?.dataset;
-    const restore = before?.room || before?.pick;
-    dialog.innerHTML = `<header><div><small>ONLINE / ${platform.status.sample ? 'LOCAL TEST' : 'STEAM'}</small><h2>${esc(title)}</h2></div><span>${esc(platform.status.name)}</span></header>${html}<p role="status">${esc(notice)}</p>`;
-    const controls = [...dialog.querySelectorAll('button:enabled,select')];
-    (
-      controls.find(
-        (c) => (c.dataset.room || c.dataset.pick) === (focus || restore),
-      ) || controls[0]
-    )?.focus({ preventScroll: true });
-  }
-  function home() {
-    draw(
-      'Online racing',
-      `<div class="room-actions">${button('quick', 'Quick match')}${button('list', 'Browse lobbies')}${button('friends', 'Join friends')}${button('host', 'Host race')}</div>${button('close', '← Back')}`,
+    working = '',
+    invite = null,
+    results = null,
+    playing = false;
+  let hostAt = 0,
+    launchAt = 0,
+    notice = '',
+    rows = null,
+    reading = false,
+    previous = '',
+    listing = 0;
+  const host = () => room?.owner === me;
+  const live = () => panel?.isConnected && !playing;
+  const inFeed = () => !room && (tab === 'races' || tab === 'friends');
+  const key = (k) =>
+    panel?.querySelector('[data-room="' + CSS.escape(k) + '"]') ??
+    controls?.querySelector('[data-room="' + CSS.escape(k) + '"]');
+  const go = (k) =>
+    focus(
+      k === 'ships'
+        ? controls.querySelector('[data-action="ship-step"]')
+        : key(k),
     );
-  }
-  function open(invite) {
-    if (active || dialog.open) return;
-    dialog.showModal();
-    notice = '';
-    if (invite) {
-      joining = invite;
-      draw(
-        'Race invitation',
-        button('accept', 'Join lobby') + button('close', 'Decline'),
-      );
-    } else home();
-  }
-  async function leave(message = '') {
-    clearInterval(timer);
-    active = false;
-    room = null;
-    previous = '';
-    await service('leave');
-    notice = message;
-    if (dialog.open) home();
-  }
-  function valid(r) {
-    return (
-      r &&
-      track(r.track) &&
-      [1, 2, 3].includes(r.laps) &&
-      typeof r.combat === 'boolean' &&
-      typeof r.ai === 'boolean' &&
-      Number.isSafeInteger(r.version) &&
-      ['open', 'race'].includes(r.phase) &&
-      r.host === owner
-    );
-  }
   function roster() {
     return room.members
       .map((m) => {
-        const data = parse(m.pilot);
+        const data = m.id === me ? pilot : parse(m.pilot);
         return {
           id: m.id,
           name: String(m.name).slice(0, 32),
           ship: data.ship,
-          ready: !!fleet(data.ship) && data.ready === rules.version,
+          ready: knownShip(data.ship) && data.ready === rules.version,
         };
       })
       .sort((a, b) =>
         a.id === owner ? -1 : b.id === owner ? 1 : a.id.localeCompare(b.id),
       );
   }
-  function ready() {
-    return roster().length >= 2 && roster().every((m) => m.ready);
-  }
-  function view() {
-    const players = roster();
-    const host = current();
-    const controls = host
-      ? select(
-          'track',
-          'Track',
-          tracks.map((t) => [t.id, t.name]),
-          rules.track,
-        ) +
-        select(
-          'laps',
-          'Laps',
-          [1, 2, 3].map((n) => [n, String(n)]),
-          rules.laps,
-        ) +
-        select(
-          'combat',
-          'Contact & weapons',
-          [
-            [false, 'Off'],
-            [true, 'On'],
-          ],
-          rules.combat,
-        ) +
-        select(
-          'ai',
-          'Fill with AI',
-          [
-            [false, 'Off'],
-            [true, 'On'],
-          ],
-          rules.ai,
-        )
-      : `<p>${esc(track(rules.track).name)} · ${rules.laps} laps · ${rules.combat ? 'Combat' : 'No contact'} · ${rules.ai ? 'AI fill' : 'Players only'}</p>`;
-    draw(
-      'Race lobby · ' + players.length + '/4',
-      `
-    <div class="room-course">${preview(rules.track)}<div class="room-settings">${controls}</div></div>
-    <ol>${players.map((p) => `<li><b>${esc(p.name)}${p.id === owner ? ' · HOST' : ''}</b><span>${fleet(p.ship)?.name ?? 'Joining'}</span><strong>${p.ready ? 'READY' : 'WAITING'}</strong></li>`).join('')}</ol>
-    <div class="room-controls">${select(
-      'ship',
-      'Your ship',
-      SHIPS.map((s) => [s.id, s.name]),
-      pilot.ship,
-    )}
-    ${!platform.status.sample ? button('invite', 'Invite friends') : ''}
-    ${host ? button('start', 'Start race', !ready() || !onRace) : button('ready', pilot.ready === rules.version ? 'Unready' : 'Ready up')}</div>
-    ${button('leave', '← Leave lobby')}`,
+  const ready = () =>
+    room && room.members.length >= 2 && roster().every((p) => p.ready);
+  function valid(r) {
+    return !!(
+      find(r.track) &&
+      [1, 2, 3].includes(r.laps) &&
+      typeof r.combat === 'boolean' &&
+      typeof r.ai === 'boolean' &&
+      Number.isSafeInteger(r.version) &&
+      ['open', 'race'].includes(r.phase) &&
+      typeof r.host === 'string'
     );
   }
-  async function publish() {
-    await service('pilot', JSON.stringify(pilot));
+  let lastFeed, lastRows;
+  function paintFeed() {
+    const feed = panel?.querySelector('.online-feed');
+    if (!feed) return;
+    const html = !rows
+      ? '<p>Looking for races…</p>'
+      : rows.length
+        ? rows.map((r) => raceRow(r, preview)).join('')
+        : `<p>${tab === 'friends' ? 'No friends racing right now.' : 'No open races yet.'}</p>`;
+    if (feed === lastFeed && html === lastRows) return;
+    const focused = feed.contains(document.activeElement)
+      ? document.activeElement.dataset.room
+      : null;
+    feed.innerHTML = html;
+    lastFeed = feed;
+    lastRows = html;
+    if (focused)
+      go(key(focused) && !key(focused).disabled ? focused : 'refresh');
   }
-  async function update() {
+  function paintClock() {
+    const clock = panel?.querySelector('[data-clock]');
+    if (clock) {
+      const remaining = Math.max(0, hostAt - performance.now());
+      clock.textContent = Math.ceil(remaining / 1000) + 's';
+      panel.querySelector('.online-search progress').value = remaining / 1000;
+    }
+    const text = panel?.querySelector('[data-launch]');
+    if (text && !results)
+      text.textContent = launchAt
+        ? 'Starting in ' +
+          Math.max(0, Math.ceil((launchAt - Date.now()) / 1000)) +
+          's'
+        : ready()
+          ? 'Waiting for host'
+          : 'Waiting for pilots';
+  }
+  function draw(target) {
+    if (!live()) return;
+    const before = document.activeElement?.dataset.room;
+    const view = lobbyView({
+      me,
+      tab,
+      ship,
+      mode,
+      random,
+      searching: !!hostAt,
+      room,
+      rules,
+      players: room ? roster() : [],
+      results,
+      name: platform.status.name,
+      sample: platform.status.sample,
+      notice,
+      invite,
+      ready: ready(),
+      working,
+    });
+    updatePicker({
+      track: room ? find(rules.track) : map,
+      craft: SHIPS.find((s) => s.id === ship),
+      random: random && !room,
+      locked: !!room || !!working,
+      showMaps: !room && tab === 'maps',
+      view,
+    });
+    paintFeed();
+    paintClock();
+    if (target) go(target);
+    else if (before) key(before)?.focus({ preventScroll: true });
+  }
+  function stop() {
+    hostAt = 0;
+    listing++;
+    nextScan = 0;
+    rows = null;
+  }
+  function switchTab(next) {
+    stop();
+    tab = next;
+    draw(tab === 'ships' ? 'ship-' + ship : tab);
+    if (inFeed()) void scan();
+  }
+  async function scan() {
+    if (scanning || !live() || working || !inFeed()) return;
+    const revision = listing;
+    scanning = true;
+    nextScan = performance.now() + 3000;
+    try {
+      const data = await service(
+        tab === 'friends'
+          ? 'friends'
+          : platform.status.sample
+            ? 'feed'
+            : 'list',
+      );
+      if (revision !== listing || !live()) return;
+      if (!Array.isArray(data)) throw Error();
+      rows = data
+        .flatMap((r) => {
+          const info = parse(r.rules);
+          if (
+            !valid(info) ||
+            typeof r.id !== 'string' ||
+            !Number.isInteger(r.count) ||
+            r.count < 1 ||
+            r.count > 4 ||
+            info.host === me
+          )
+            return [];
+          return [
+            { id: r.id, count: r.count, track: find(info.track), rules: info },
+          ];
+        })
+        .sort(
+          (a, b) =>
+            Number(a.rules.phase === 'race') -
+              Number(b.rules.phase === 'race') ||
+            Number(b.rules.combat === (mode === 'combat')) -
+              Number(a.rules.combat === (mode === 'combat')),
+        );
+      paintFeed();
+    } catch {
+      if (revision === listing && live()) {
+        const feed = panel.querySelector('.online-feed');
+        lastFeed = null;
+        if (feed) feed.textContent = 'Could not load races. Retrying…';
+      }
+    } finally {
+      scanning = false;
+    }
+  }
+  async function publish() {
     if (
       !(await service('rules', JSON.stringify(rules), rules.phase === 'open'))
     )
-      throw Error('Could not update lobby');
+      throw Error('Could not update race.');
   }
-  async function refresh() {
-    const data = await service('room');
-    if (!dialog.open || active) return;
-    if (!data || data.owner !== owner || !data.members.some((p) => p.id === me))
-      return leave('The host closed the room.');
-    const next = parse(data.rules);
-    if (!valid(next))
-      return leave('This lobby uses a different course or build.');
-    rules = next;
-    room = data;
-    room.members.find((p) => p.id === me).pilot = JSON.stringify(pilot);
-    if (rules.phase === 'race' && onRace) {
-      if (!ready()) return;
-      active = true;
-      dialog.close();
-      clearInterval(timer);
-      const result = await onRace({
-        rules: { ...rules },
-        players: roster(),
-        room: room.id,
-      }).catch((error) => ({ message: error.message }));
-      if (!active) return;
-      active = false;
-      dialog.showModal();
-      if (!result?.rematch) return leave(result?.message || 'Race ended.');
-      if (current()) {
-        rules.phase = 'open';
-        rules.version++;
-        await update();
+  async function publishPilot() {
+    pilot = { ship, ready: rules.version };
+    if (!(await service('pilot', JSON.stringify(pilot))))
+      throw Error('Could not join the grid.');
+  }
+  function leave(message = '') {
+    ++epoch;
+    stop();
+    if (room || working) void service('leave');
+    room = results = pilot = null;
+    working = previous = '';
+    launchAt = 0;
+    tab = 'maps';
+    notice = message;
+    draw(mode === 'private' ? 'create' : 'find');
+  }
+  async function enter(joinId) {
+    if (working || room || !live()) return;
+    stop();
+    const id = ++epoch;
+    working = joinId ? 'Joining…' : 'Creating…';
+    draw();
+    try {
+      const joined = await service(
+        joinId ? 'join' : 'create',
+        joinId ?? (mode === 'private' ? 'private' : 'public'),
+      );
+      if (id !== epoch) {
+        if (joined) await service('leave');
+        return;
       }
-      pilot.ready = current() ? rules.version : 0;
-      await publish();
-      previous = '';
-      watch();
+      if (!joined) throw Error('Race unavailable. Please try again.');
+      const data = await service('room');
+      if (id !== epoch) return;
+      owner = data.owner;
+      rules = joinId
+        ? parse(data.rules)
+        : {
+            host: me,
+            name: platform.status.name.slice(0, 32),
+            track: map.id,
+            laps: sprint(map.id) ? 1 : 2,
+            sprint: sprint(map.id),
+            private: mode === 'private',
+            combat: mode !== 'pure',
+            ai: false,
+            version: 1,
+            phase: 'open',
+          };
+      if (!valid(rules) || rules.host !== owner || rules.phase !== 'open')
+        throw Error('That race has already started or uses a different build.');
+      if (!joinId) await publish();
+      if (id !== epoch) return;
+      await publishPilot();
+      if (id !== epoch) return;
+      working = '';
+      notice = '';
+      invite = null;
+      room = data;
+      draw('leave');
+    } catch (error) {
+      if (id === epoch) leave(error.message);
+    }
+  }
+  async function refresh(start = false) {
+    if (!room || reading || !live() || results) return;
+    reading = true;
+    const id = epoch;
+    nextRead = performance.now() + 350;
+    try {
+      const data = await service('room');
+      if (id !== epoch) return;
+      if (
+        !data ||
+        data.owner !== owner ||
+        !data.members.some((m) => m.id === me)
+      )
+        return leave('The host closed the lobby.');
+      const next = parse(data.rules);
+      if (!valid(next) || next.host !== owner)
+        return leave('This race uses a different build.');
+      if (
+        next.version < rules.version ||
+        (!pilot.ready && next.version === rules.version)
+      )
+        return;
+      rules = next;
+      room = data;
+      if (pilot.ready !== rules.version) await publishPilot();
+      if (id !== epoch) return;
+      if (host() && rules.phase === 'open') {
+        if (ready() && (start || (launchAt && Date.now() >= launchAt))) {
+          rules.phase = 'race';
+          await publish();
+        } else if (!rules.private && Boolean(rules.startAt) !== !!ready()) {
+          rules.startAt = ready() ? Date.now() + startMs : 0;
+          await publish();
+        }
+      }
+      if (id !== epoch) return;
+      launchAt = Number.isFinite(rules.startAt) ? rules.startAt : 0;
+      if (rules.phase === 'race' && ready()) {
+        playing = true;
+        const players = roster();
+        const result = await onRace({
+          rules: { ...rules },
+          players,
+          room: room.id,
+        });
+        playing = false;
+        if (id !== epoch) return;
+        if (!result?.rows) return leave(result?.message || 'Race ended.');
+        results = result.rows;
+        launchAt = 0;
+        draw('again');
+        return;
+      }
+      const signature = JSON.stringify([data, notice, pilot]);
+      if (previous !== signature) {
+        previous = signature;
+        draw();
+      }
+    } catch (error) {
+      playing = false;
+      if (id === epoch) leave(error.message);
+    } finally {
+      reading = false;
+    }
+  }
+  function update() {
+    if (!live() || working || results) return;
+    const now = performance.now();
+    if (room && now >= nextRead) void refresh();
+    if (inFeed() && now >= nextScan) void scan();
+    if (hostAt && now >= hostAt) {
+      void enter();
       return;
     }
-    const signature = JSON.stringify([data, notice]);
-    if (previous !== signature) {
-      previous = signature;
-      view();
-    }
+    paintClock();
   }
-  function watch() {
-    clearInterval(timer);
-    timer = setInterval(() => {
-      if (!busy) void run(refresh);
-    }, 400);
-  }
-  async function enter(host, id) {
-    const joined = await service(host ? 'create' : 'join', host ? access : id);
-    if (!joined)
-      throw Error('Could not enter this lobby. Refresh and try again.');
-    const data = await service('room');
-    owner = data.owner;
-    if (host) {
-      rules = {
-        host: me,
-        track: 'jackpot',
-        laps: 2,
-        ai: false,
-        combat: false,
-        version: 1,
-        phase: 'open',
-      };
-      await update();
-    }
-    pilot = { ship: shipId(), ready: host ? 1 : 0 };
-    await publish();
-    watch();
-    await refresh();
-  }
-  async function run(action) {
-    if (busy) return;
-    busy = true;
-    try {
-      await action();
-    } catch (error) {
-      await leave(error.message);
-    } finally {
-      busy = false;
-    }
-  }
-  async function click(key) {
+  async function click(k) {
+    if (!live() || working) return;
     notice = '';
-    if (key === 'close') return dialog.close();
-    if (key === 'back') return home();
-    if (key === 'host')
-      return draw(
-        'Host race',
-        select(
-          'access',
-          'Visibility',
-          [
-            ['public', 'Public'],
-            ['friends', 'Friends only'],
-            ['private', 'Invite only'],
-          ],
-          access,
-        ) +
-          button('create', 'Create lobby') +
-          button('back', '← Back'),
-      );
-    if (key === 'create') return enter(true);
-    if (key === 'leave') return leave();
-    if (key === 'accept' || key.startsWith('join-'))
-      return enter(false, key === 'accept' ? joining : key.slice(5));
-    if (['quick', 'list', 'friends'].includes(key)) {
-      const data = await service(key === 'friends' ? 'friends' : 'list');
-      if (!data) throw Error('Could not reach matchmaking.');
-      const rows = data.filter(
-        (r) =>
-          track(parse(r.rules).track) &&
-          parse(r.rules).phase === 'open' &&
-          r.count < 4,
-      );
-      if (key === 'quick' && rows.length) return enter(false, rows[0].id);
-      if (!rows.length) notice = 'No open races. Host a race or refresh.';
-      return draw(
-        key === 'friends' ? 'Friends' : 'Open races',
-        `<div class="room-actions">${rows.map((r) => button('join-' + r.id, track(parse(r.rules).track).name + ' · ' + r.count + '/4')).join('')}</div>` +
-          button(key, 'Refresh') +
-          button('host', 'Host race') +
-          button('back', '← Back'),
-      );
+    if (k === 'leave') return leave();
+    if (room) {
+      if (k === 'again' && results) {
+        if (host()) {
+          rules = {
+            ...rules,
+            version: rules.version + 1,
+            startAt: 0,
+            phase: 'open',
+          };
+          await publish();
+          await publishPilot();
+        } else {
+          // Stay out of the finished heat until the host reopens the room.
+          pilot.ready = 0;
+          await service('pilot', JSON.stringify(pilot));
+        }
+        results = null;
+        previous = '';
+        draw('leave');
+      }
+      if (k === 'invite' && !(await service('invite'))) {
+        notice = 'Steam overlay unavailable.';
+        draw();
+      }
+      if (k === 'start' && host() && ready()) await refresh(true);
+      return;
     }
-    if (key === 'invite' && !(await service('invite')))
-      notice = 'Steam overlay unavailable.';
-    if (key === 'ready') {
-      pilot.ready = pilot.ready === rules.version ? 0 : rules.version;
-      await publish();
+    if (k === 'accept' && invite) return enter(invite);
+    if (k === 'decline') {
+      invite = null;
+      return draw(mode === 'private' ? 'create' : 'find');
     }
-    if (key === 'start' && current() && ready() && onRace) {
-      rules.phase = 'race';
-      await update();
+    if (k === 'refresh') {
+      nextScan = 0;
+      return scan();
     }
-    await refresh();
+    if (k.startsWith('join-')) return enter(k.slice(5));
+    if (k === 'create') return enter();
+    if (k === 'find') {
+      if (tab !== 'races') stop();
+      tab = 'races';
+      hostAt = performance.now() + searchMs;
+      draw('stop');
+      void scan();
+      return;
+    }
+    if (k === 'stop') {
+      hostAt = 0;
+      draw('find');
+      return;
+    }
+    if (['maps', 'races', 'friends', 'ships'].includes(k)) {
+      if (k === tab) return;
+      return switchTab(k);
+    }
+    if (k.startsWith('ship-') && knownShip(k.slice(5))) {
+      ship = k.slice(5);
+      tab = 'maps';
+      return draw('ships');
+    }
+    if (k === 'select') return selectTrack(map.id);
+    stop();
+    if (['combat', 'pure', 'private'].includes(k)) {
+      mode = k;
+      tab = 'maps';
+      return draw(k);
+    }
+    if (k === 'random') {
+      const others = tracks.filter((t) => t !== map);
+      map = others[Math.floor(Math.random() * others.length)] || map;
+      random = true;
+    }
+    draw(k);
   }
-  dialog.addEventListener('click', (e) => {
-    const key = e.target.closest('button')?.dataset.room;
-    if (key) void run(() => click(key));
-  });
-  dialog.addEventListener(
-    'change',
-    (e) =>
-      void run(async () => {
-        const {
-          value,
-          dataset: { pick },
-        } = e.target;
-        if (pick === 'access') {
-          access = value;
-          return;
-        }
-        if (pick === 'ship') {
-          pilot.ship = value;
-          pilot.ready = current() ? rules.version : 0;
-        } else if (current()) {
-          rules[pick] = pick === 'track' ? value : JSON.parse(value);
-          rules.version++;
-          pilot.ready = rules.version;
-          await update();
-        }
-        await publish();
-        await refresh();
-      }),
-  );
-  dialog.addEventListener('cancel', (e) => {
-    e.preventDefault();
-    if (busy) return;
-    if (room) void run(() => leave());
-    else dialog.close();
-  });
+  function selectTrack(id) {
+    const track = find(id);
+    if (!track || room || working || !live()) return;
+    stop();
+    map = track;
+    tab = 'maps';
+    random = false;
+    notice = '';
+    draw();
+    focus(panel.querySelector('[data-level="' + CSS.escape(map.id) + '"]'));
+  }
+  function back() {
+    if (room || working) return leave();
+    if (hostAt) return void click('stop');
+    if (tab !== 'maps') return switchTab('maps');
+    close();
+  }
   const off = platform.subscribe((e) => {
-    if (e.type === 'invite') open(e.id);
+    if (e.type !== 'invite' || playing || room) return;
+    stop();
+    invite = e.id;
+    if (live()) draw('accept');
+    else show();
   });
   return {
-    open,
+    get track() {
+      return room ? rules.track : map.id;
+    },
+    selectTrack,
+    click: (k) => void click(k).catch((err) => leave(err.message)),
+    back,
+    mount(left, right) {
+      controls = left;
+      panel = right;
+      tracks = getTracks();
+      if (!timer) {
+        map = fallback();
+        ship = shipId();
+        random = false;
+        timer = setInterval(update, 150);
+      }
+      draw();
+    },
+    hide() {
+      if (playing) return;
+      clearInterval(timer);
+      timer = null;
+      controls = panel = lastFeed = null;
+      leave();
+    },
     dispose() {
       off();
       clearInterval(timer);
-      if (room) void service('leave');
-      active = false;
-      dialog.remove();
+      controls = panel = null;
+      leave();
     },
   };
 }

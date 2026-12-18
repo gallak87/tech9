@@ -1,158 +1,377 @@
-.vn-lobby {
-  width: min(640px, 94vw);
-  max-height: 92dvh;
-  box-sizing: border-box;
-  padding: clamp(16px, 3vw, 32px);
-  background: linear-gradient(130deg, #24252b, #111216 65%);
-  color: #f3f3f4;
-  border: 1px solid #ffffff29;
-  border-top: 3px solid #ff534d;
-  border-radius: 6px;
-  font:
-    500 18px/1.15 'Barlow Condensed',
-    sans-serif;
+.online-layout .circuit-grid[hidden] {
+  display: none;
 }
-.vn-lobby::backdrop {
-  background: #07070ae8;
-}
-.vn-lobby header,
-.vn-lobby li,
-.vn-lobby .room-controls {
-  display: flex;
-  gap: 12px;
+.online-layout .online-tabs {
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
+  margin-bottom: 12px;
 }
-.vn-lobby header {
-  margin-bottom: 22px;
+.online-layout .online-tabs h2 {
+  font-size: 16px;
+  line-height: 43px;
 }
-.vn-lobby header > span,
-.vn-lobby li b {
-  max-width: 48%;
-  overflow: hidden;
+.online-layout .online-account {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 42%;
   white-space: nowrap;
   text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: 12px;
+  color: #c5c5c5;
 }
-.vn-lobby h2 {
-  margin: 4px 0;
-  font:
-    italic 800 36px/1 'Barlow Condensed',
-    sans-serif;
-  text-transform: uppercase;
+.online-account i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #8bcfa5;
+  flex: none;
 }
-.vn-lobby small,
-.vn-lobby strong {
-  letter-spacing: 1px;
-  color: #ff8277;
+.online-layout .map-preset {
+  margin: 12px 0 0;
 }
-.vn-lobby label {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-  font-size: 15px;
-  color: #cdced2;
-}
-.vn-lobby button,
-.vn-lobby select,
-.board-nav button,
-.records-toolbar button {
-  min-width: 0;
-  padding: 10px 14px;
-  background: #292a30;
-  border: 1px solid #ffffff30;
-  border-radius: 4px;
-  font:
-    600 18px 'Barlow Condensed',
-    sans-serif;
-  color: #fff;
-  cursor: pointer;
-}
-.vn-lobby select {
-  width: 100%;
-}
-.vn-lobby button {
-  margin: 6px 6px 6px 0;
-}
-.vn-lobby button:is(:hover, :focus-visible),
-.vn-lobby select:focus-visible,
-.board-nav button:focus-visible,
-.records-toolbar button:focus-visible {
-  outline: 2px solid #ff7062;
-  outline-offset: 2px;
-}
-.vn-lobby
-  button:is(
-    [data-room='start'],
-    [data-room='quick'],
-    [data-room='ready'],
-    [data-room='create']
-  ) {
-  background: #e84138;
-}
-.vn-lobby button:disabled,
-.board-nav button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-.room-course {
-  display: grid;
-  grid-template-columns: 36% 1fr;
-  gap: 16px;
+.online-layout .map-preset button {
+  text-transform: none;
+  display: flex;
+  gap: 7px;
+  justify-content: center;
   align-items: center;
 }
-.room-course img,
-.room-course picture {
-  display: block;
-  width: 100%;
-  border-radius: 4px;
-}
-.room-settings,
-.room-actions {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+.online-layout .online-search {
+  margin: 14px 0 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   gap: 12px;
+  position: relative;
+  padding-bottom: 13px;
+  font-size: 14px;
+  font-weight: 500;
 }
-.room-actions button {
+.online-search b {
+  font: italic 700 24px/1 var(--menu-display);
+  font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+  margin-left: 4px;
+}
+.online-layout .online-search .race-difficulty {
+  margin: 0;
+  flex: 0 1 46%;
+}
+.online-layout .online-search button {
+  text-transform: none;
+  font-size: 13px;
+}
+.online-layout .online-search [data-room='create'] {
+  color: #fff;
+  background: linear-gradient(107deg, #b91623, #85141a 55%, #55191c);
+  border-color: #f34b50;
+  font-weight: 600;
+}
+.online-search progress {
+  appearance: none;
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  width: 100%;
+  border: none;
+  background: #fff2;
+  accent-color: var(--menu-red);
+}
+.online-search progress::-webkit-progress-bar {
+  background: #fff1;
+}
+.online-search progress::-webkit-progress-value {
+  background: var(--menu-red);
+}
+.online-search progress::-moz-progress-bar {
+  background: var(--menu-red);
+}
+.online-layout .online-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 41px;
+  gap: 8px;
+}
+.online-label b {
+  color: #bbb;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.online-label span,
+.online-layout .online-label button {
+  font-size: 12px;
+  color: #ccc;
+  padding: 6px 0;
+}
+.online-feed {
+  display: grid;
+  gap: 6px;
+}
+.online-feed p,
+.menu-track-picker .online-note {
+  font-size: 13px;
+  color: #c6c6c6;
+  line-height: 1.4;
+}
+.online-feed p {
+  padding: 15px 0;
+  border-block: 1px solid var(--menu-divider);
+}
+.menu-track-picker .online-note:not(:empty) {
+  margin: 12px 0;
+}
+.online-layout button.race-strip {
+  --slant: 13px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 22px;
+  min-height: 66px;
+  padding: 10px 26px;
   text-align: left;
-  padding: 18px;
+  clip-path: polygon(
+    var(--slant) 0,
+    100% 0,
+    calc(100% - var(--slant)) 100%,
+    0 100%
+  );
+  background: var(--menu-edge);
 }
-.vn-lobby ol {
-  padding: 0;
+.race-strip::before,
+.race-strip img {
+  position: absolute;
+  z-index: -1;
+  inset: 1px 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 2px);
+  object-fit: cover;
+  object-position: 50% 54%;
+  clip-path: inherit;
+  pointer-events: none;
 }
-.vn-lobby li {
-  padding: 10px 0;
-  border-top: 1px solid #ffffff26;
+.race-strip img {
+  z-index: -2;
 }
-.vn-lobby li b {
+.race-strip::before {
+  content: '';
+  background:
+    var(--menu-grain),
+    linear-gradient(
+      99deg,
+      #08090aea 4%,
+      #0b0b0d9c 41%,
+      #1112 60%,
+      #08090be8 85%
+    );
+}
+.online-layout button.race-strip:enabled:is(:focus-visible, :hover) {
+  background: var(--menu-focus);
+  outline: none;
+}
+.race-strip:enabled:is(:focus-visible, :hover)::before {
+  background: linear-gradient(
+    99deg,
+    #4c090deb,
+    #210407a6 36%,
+    #1111 60%,
+    #720b15ee 85%
+  );
+}
+.race-strip .strip-course {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
   flex: 1;
 }
-.vn-lobby p {
-  color: #d4d4d7;
-  margin: 10px 0;
+.strip-course strong,
+.strip-course small,
+.online-grid strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-@media (max-width: 600px) {
-  .room-course,
-  .room-settings,
-  .room-actions {
-    grid-template-columns: 1fr;
-  }
-  .room-course img {
-    display: none;
-  }
+.strip-course strong {
+  font: italic 700 21px/1 var(--menu-display);
+  text-transform: uppercase;
 }
-.vn-network {
+.strip-course small {
+  color: #ddd;
+  font-size: 12px;
+}
+.strip-count {
+  font: 600 19px var(--menu-display);
+}
+.strip-count small {
+  font-size: 15px;
+  color: #ccc;
+}
+.race-strip b {
+  min-width: 46px;
+  text-align: right;
+  font: italic 700 17px var(--menu-display);
+  text-transform: uppercase;
+}
+.online-layout .race-strip:disabled {
+  filter: saturate(0.35);
+  opacity: 0.72;
+}
+.online-controls .menu-selection:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.online-layout .online-controls .primary:disabled {
+  opacity: 1;
+  cursor: default;
+  color: #ddd;
+}
+.online-layout .online-ships {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.online-layout .online-ships button {
+  display: grid;
+  gap: 8px;
+  text-align: left;
+  padding: 4px 4px 9px;
+  border: 1px solid var(--menu-divider);
+  font-size: 13px;
+}
+.online-layout
+  .online-ships
+  button:is([aria-pressed='true'], :focus-visible, :hover) {
+  border-color: var(--menu-red);
+}
+.online-ships img {
+  width: 100%;
+}
+.online-grid {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.online-grid li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 8px 0;
+  border-block-start: 1px solid var(--menu-divider);
+  font-size: 14px;
+}
+.online-grid li strong {
+  flex: 1;
+}
+.online-grid img {
+  width: 64px;
+  height: 40px;
+  object-fit: cover;
+}
+.online-grid b {
+  font: italic 700 18px var(--menu-display);
+  text-transform: uppercase;
+  min-width: 62px;
+  text-align: right;
+}
+.online-grid span {
+  color: #ccc;
+  font-size: 13px;
+}
+.vn-network,
+.vn-race-bar {
   position: fixed;
   top: 2vh;
   left: 50%;
   transform: translateX(-50%);
   z-index: 30;
+  background: #111e;
+  border-bottom: 2px solid var(--menu-red, #ef5249);
+  color: #fff;
+  font: 600 16px var(--menu-display, 'Barlow Condensed', sans-serif);
   padding: 6px 12px;
-  color: white;
-  background: #111d;
-  border-bottom: 2px solid #ef5249;
+}
+.vn-network {
   pointer-events: none;
-  font:
-    600 15px 'Barlow Condensed',
-    sans-serif;
+}
+.vn-race-bar:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 95vw;
+  top: 9vh;
+}
+.vn-race-bar button {
+  padding: 10px;
+  white-space: nowrap;
+  background: var(--menu-button-surface);
+  color: white;
+  border: 1px solid #fff4;
+  border-radius: 4px;
+}
+.vn-race-bar button:focus-visible {
+  outline: 2px solid var(--menu-focus);
+}
+.board-header {
+  align-items: center;
+  gap: 14px;
+}
+.board-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+@media (max-width: 899px) {
+  .online-layout .race-menu {
+    padding-top: 0;
+    max-width: none;
+    --race-control-width: 100%;
+  }
+  .online-layout .career-progress,
+  .online-layout .cup-cabinet,
+  .online-layout .race-menu > .menu-extras {
+    display: none;
+  }
+  .online-layout .menu-track-picker {
+    padding-top: 12px;
+  }
+  .online-layout .online-controls {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 6px;
+  }
+  .online-layout .online-controls .race-actions {
+    grid-column: 1/-1;
+    margin-top: 0;
+  }
+}
+@media (max-width: 540px) {
+  .online-layout .online-account {
+    display: none;
+  }
+  .online-layout .online-search .race-difficulty {
+    flex-basis: 56%;
+  }
+  .online-layout button.race-strip {
+    gap: 8px;
+    padding-inline: 18px;
+  }
+  .online-layout .online-controls {
+    display: block;
+  }
+  .online-layout .online-ships {
+    grid-template-columns: 1fr 1fr;
+  }
+  .online-layout .online-grid li {
+    gap: 8px;
+  }
+  .online-layout .online-grid img {
+    width: 38px;
+    height: 28px;
+  }
 }

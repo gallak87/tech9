@@ -173,6 +173,7 @@ export async function createFrontend(
       ? (await import('../online/local.js')).localPlatform(
           parameters.get('online') || 'Pilot',
           {
+            channel: parameters.get('channel') || undefined,
             lag: Number(parameters.get('lag')),
             loss: Number(parameters.get('loss')),
             jitter: Number(parameters.get('jitter')),
@@ -438,7 +439,7 @@ export async function createFrontend(
   // Match CSS: one picker at a time beside the menu, separate pages below.
   const wideMenu = matchMedia('(min-width: 900px)');
   const choosingSession = () =>
-    ['home', 'circuits', 'setup', 'cup', 'records'].includes(screen);
+    ['home', 'circuits', 'setup', 'cup', 'records', 'online'].includes(screen);
   const utilityPage = () => ['settings', 'career'].includes(screen);
   const menuVisible = () =>
     choosingSession() || utilityPage() || screen === 'loading';
@@ -672,6 +673,11 @@ export async function createFrontend(
     element.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function focusPicker() {
+    if (screen === 'online')
+      return focusMenu(
+        shell.querySelector('.online-header button[aria-pressed="true"]') ??
+          shell.querySelector('.online-controls button:enabled'),
+      );
     focusMenu(
       screen === 'records'
         ? '[data-record-filter="track"]'
@@ -729,6 +735,7 @@ export async function createFrontend(
     if (['home', 'cup', 'circuits', 'setup', 'loading'].includes(next))
       clearCompletedCup();
     const navigating = screen !== next;
+    if (screen === 'online' && navigating) lobby.hide();
     const loadingWorkshop = next === 'loading' && workshopLoad;
     if (workshop && next !== 'editor' && !loadingWorkshop) workshop.suspend();
     workshopHost.hidden = next !== 'editor';
@@ -925,15 +932,17 @@ export async function createFrontend(
     const status = !available ? 'Locked' : completed ? 'Completed' : '';
     return `<button class="circuit-card ${l.id === selected ? 'selected' : ''}" data-level="${l.id}" data-locked="${!available}" tabindex="${l.id === selected ? 0 : -1}" aria-pressed="${l.id === selected}" title="${escape(l.name)}${requirement ? `. ${escape(requirement)}` : ''}" aria-label="${escape(l.name)}, ${challenge}, ${eventTypeFor(l.id) ?? (isSprint(l.id) ? 'downhill sprint' : 'circuit')}.${status ? ` ${status}.` : ''}${requirement ? ` ${escape(requirement)}` : ''} Select track to preview."><span class="track-icon">${picture(route(l.id))}${routeArt(route(l.id))}</span><span class="card-name"><span class="card-title">${escape(l.name)}</span>${status ? `<small class="course-card-status">${status}</small>` : ''}</span>${trackBadge(l.id)}<span class="track-selected" aria-hidden="true">${l.id === selected ? '✓' : ''}</span></button>`;
   };
-  const circuitPanel = () => {
+  const circuitPanel = (online = false) => {
+    const mode = online ? 'race' : intent;
     const groups = new Map();
     for (const track of previewCircuits()
       .filter(
         (entry) =>
+          (!online || circuitAvailable(entry.id)) &&
           (eventTypeFor(entry.id) ?? 'race') ===
-          (['freestyle', 'eliminator', 'interceptor'].includes(intent)
-            ? intent
-            : 'race'),
+            (['freestyle', 'eliminator', 'interceptor'].includes(mode)
+              ? mode
+              : 'race'),
       )
       .toSorted(
         (a, b) =>
@@ -948,14 +957,14 @@ export async function createFrontend(
     const key = (...actions) =>
       `<b data-hint="${actions.join(' ')}">${hintText(actions)}</b>`;
     const guide =
-      intent === 'freestyle'
+      mode === 'freestyle'
         ? `<aside class="freestyle-guide" aria-label="Freestyle controls"><p>${key('throttle', 'brake')} drive · ${key('pitchDown', 'pitchUp')} pitch · ${key('rollLeft', 'rollRight')} roll · ${key('spinLeft', 'spinRight')} spin · ${key('airbrake')} brake · ${key('boost')} boost</p><p class="mode-build-status">Stock ship · equipment disabled</p></aside>`
-        : intent === 'eliminator'
+        : mode === 'eliminator'
           ? `<aside class="event-guide" aria-label="Eliminator rules and controls"><p>Last place is eliminated after <b>22 seconds</b>, then every <b>10 seconds</b>.<span class="eliminator-finish-rule">${isSprint() ? ' First to the lead deck also wins.' : ''}</span></p><p>${key('equipment1')} Equipment 1 · ${key('equipment2')} Equipment 2 · ${key('boost')} Boost</p><p class="mode-build-status">Equipped build · track weapons</p></aside>`
-          : intent === 'interceptor'
+          : mode === 'interceptor'
             ? `<aside class="event-guide" aria-label="Interceptor objective and controls"><h3 class="event-boss"><span>Boss:</span> <strong class="event-boss-name">${escape(encounterBoss().name)}</strong></h3><p>Stop the boss within <b>2 laps</b>.</p><p>Hold ${key('equipment1')} Fire Lance · ${key('equipment2')} Refill reserve · ${key('boost')} Boost</p><p class="mode-build-status">Stock ship · issued Lance + Injector</p></aside>`
             : '';
-    return `<section class="circuit-picker-panel" aria-label="Choose a track"><div class="circuit-hero" aria-live="polite"></div>${guide}<div class="circuit-grid" role="group" aria-label="Tracks">${[
+    return `<section class="circuit-picker-panel" aria-label="Choose a track"><div class="circuit-hero" aria-live="polite"></div>${guide}${online ? '<div class="online-content"></div>' : ''}<div class="circuit-grid" role="group" aria-label="Tracks">${[
       ...groups,
     ]
       .map(
@@ -999,10 +1008,19 @@ export async function createFrontend(
     platform.status.online && import.meta.env.VN_EDITION !== 'demo'
       ? createLobby({
           platform,
-          tracks: circuits().filter(
-            (t) => !eventTypeFor(t.id) && !isSprint(t.id),
-          ),
+          tracks: () => circuits().filter((t) => !eventTypeFor(t.id)),
+          sprint: isSprint,
           preview: (id) => picture(route(id)),
+          updatePicker: updateOnlinePicker,
+          selected: () => selected,
+          focus: focusMenu,
+          show: () => {
+            if (choosingSession()) actions.online();
+          },
+          close: () => {
+            setScreen('home');
+            focusMenu('[data-action="online"]');
+          },
           onRace: runOnline,
           shipId: () => shipId,
         })
@@ -1028,8 +1046,7 @@ export async function createFrontend(
       });
     } finally {
       gameHost.replaceChildren();
-      setScreen('home');
-      focusMenu('[data-action="online"]');
+      setScreen('online');
     }
   }
   const modePicker = () => {
@@ -1058,7 +1075,7 @@ export async function createFrontend(
             ? `${remaining[mode]} course${remaining[mode] === 1 ? '' : 's'} left to unlock`
             : `${remaining[mode]} unlocks remaining`
           : '';
-        return `<button data-action="${action}" aria-pressed="${intent === mode}" aria-label="${label}${badgeText ? `, ${badgeText}` : ''}"${mode === 'cup' && activeCup ? ` aria-describedby="active-cup-description" title="${cupStatus}"` : requirement && badgeText ? ` title="${badgeText}"` : ''}><span class="mode-label">${label}</span><span class="mode-status">${mode === 'cup' && activeCup ? `<img class="mode-cup-trophy" src="${cupArt(activeCup.id).trophy}" alt="" aria-hidden="true">` : ''}${remaining[mode] ? `<span class="mode-unlock-badge" aria-hidden="true">${remaining[mode]}</span>` : ''}</span></button>`;
+        return `<button data-action="${action}" aria-pressed="${(screen === 'online' ? 'online' : intent) === mode}" aria-label="${label}${badgeText ? `, ${badgeText}` : ''}"${mode === 'cup' && activeCup ? ` aria-describedby="active-cup-description" title="${cupStatus}"` : requirement && badgeText ? ` title="${badgeText}"` : ''}><span class="mode-label">${label}</span><span class="mode-status">${mode === 'cup' && activeCup ? `<img class="mode-cup-trophy" src="${cupArt(activeCup.id).trophy}" alt="" aria-hidden="true">` : ''}${remaining[mode] ? `<span class="mode-unlock-badge" aria-hidden="true">${remaining[mode]}</span>` : ''}</span></button>`;
       })
       .join(
         '',
@@ -1133,9 +1150,64 @@ export async function createFrontend(
     !tool
       ? ''
       : `<section class="developer-tools" aria-label="Level tools"><strong>${tool === 'jump' ? 'Contact test' : 'Route study'}</strong><p>${tool === 'jump' ? 'Start Practice to run the selected contact case. Pause to choose another case; R repeats it.' : 'View the complete route without scenery. Start a race or practice using the controls below.'}</p>${tool === 'shape' ? button('tool-view', 'View route') : ''}</section>`;
-  const homeMenu = () => {
-    const savedCup = cupStore.snapshot().state;
-    const cup = intent === 'cup' ? currentCup() : null;
+  function menuSelection(
+    action,
+    label,
+    title,
+    detail,
+    disabled = false,
+    marker = '›',
+  ) {
+    return `<button class="menu-selection" data-action="${action}"${disabled ? ' disabled' : ''}><span>${label}</span><div><strong>${escape(title)}</strong><small>${escape(detail)}</small></div><b aria-hidden="true">${marker}</b></button>`;
+  }
+  function updateOnlinePicker({
+    track,
+    craft,
+    random,
+    locked,
+    showMaps,
+    view,
+  }) {
+    const picker = shell.querySelector('.menu-track-picker');
+    const grid = picker.querySelector('.circuit-grid');
+    const detail = random
+      ? 'Random map'
+      : `${trackChallenge(track.id)} · ${isSprint(track.id) ? 'Downhill sprint' : 'Circuit'}`;
+    shell.querySelector('.online-controls').innerHTML =
+      menuSelection(
+        'circuits',
+        'Track',
+        track.name,
+        detail,
+        locked,
+        locked ? '' : '›',
+      ) +
+      menuSelection(
+        'ship-step',
+        'Ship',
+        craft.name,
+        craft.role + ' · Stock',
+        locked,
+        locked ? '' : '›',
+      ) +
+      view.actions;
+    picker.querySelector('.online-header').innerHTML = view.header;
+    picker.querySelector('.online-content').innerHTML = view.content;
+    grid.hidden = !showMaps;
+    if (showMaps) {
+      for (const item of grid.querySelectorAll('[data-level]')) {
+        const active = item.dataset.level === track.id;
+        item.classList.toggle('selected', active);
+        item.setAttribute('aria-pressed', String(active));
+        item.tabIndex = active ? 0 : -1;
+        item.querySelector('.track-selected').textContent = active ? '✓' : '';
+      }
+    }
+    if (previewLevelId !== track.id || !picker.querySelector('.detail-image'))
+      showDetail(track.id);
+  }
+  const setupControls = (savedCup, cup) => {
+    if (screen === 'online') return '<div class="online-controls"></div>';
     const selectedCraft = lockedCup()
       ? SHIPS.find((entry) => entry.id === savedCup.shipId)
       : selectedShip();
@@ -1152,7 +1224,28 @@ export async function createFrontend(
           ? `${customCourses.get(selected).biome} · ${isSprint() ? 'Downhill' : 'Custom circuit'}`
           : 'Track library'
         : `${trackChallenge(selected)} · ${modeUnlockRequirement(intent)?.label ?? (isSprint() ? 'Downhill sprint' : 'Circuit')}`;
-    return `<section class="race-menu" aria-label="Session setup">${import.meta.env?.VN_EDITION === 'demo' ? '<p class="demo-edition">DEMO · Kestrel · 2 courses · Unlimited play</p>' : ''}${toolMenu()}${modePicker()}<button class="menu-selection" data-action="circuits"><span>${cup ? 'Cup' : 'Track'}</span><div><strong>${escape(selectionName)}</strong><small>${escape(selectionDetail)}</small></div><b aria-hidden="true">›</b></button><button class="menu-selection" data-action="ship-step"><span>Ship</span><div><strong>${selectedCraft.name}</strong><small>${lockedCup() ? 'Locked for this cup' : selectedCraft.role}</small></div><b aria-hidden="true">${lockedCup() ? '—' : '›'}</b></button>${raceActions()}<div class="menu-extras"><button data-action="records" aria-pressed="${screen === 'records'}">Time Trial records</button>${developer ? button('inspect', 'Ship inspector') : ''}</div>${careerProgressView(profile())}${cupCabinet(cupCollection.snapshot(), cups())}${savedCup && !cup ? `<aside class="saved-cup">${button('saved-cup', `${cupDefinition(savedCup.cupId).name} · ${savedCup.results.length}/${cupDefinition(savedCup.cupId).tracks.length} scored`)}</aside>` : ''}${import.meta.env?.VN_DESKTOP === true ? `<nav class="menu-links" aria-label="Application">${button('desktop-quit', 'Quit game')}</nav>` : ''}<div class="transfer-slot menu-transfer"></div></section>`;
+    return (
+      menuSelection(
+        'circuits',
+        cup ? 'Cup' : 'Track',
+        selectionName,
+        selectionDetail,
+      ) +
+      menuSelection(
+        'ship-step',
+        'Ship',
+        selectedCraft.name,
+        lockedCup() ? 'Locked for this cup' : selectedCraft.role,
+        false,
+        lockedCup() ? '—' : '›',
+      ) +
+      raceActions()
+    );
+  };
+  const homeMenu = () => {
+    const savedCup = cupStore.snapshot().state;
+    const cup = intent === 'cup' && screen !== 'online' ? currentCup() : null;
+    return `<section class="race-menu" aria-label="Session setup">${import.meta.env?.VN_EDITION === 'demo' ? '<p class="demo-edition">DEMO · Kestrel · 2 courses · Unlimited play</p>' : ''}${toolMenu()}${modePicker()}${setupControls(savedCup, cup)}<div class="menu-extras"><button data-action="records" aria-pressed="${screen === 'records'}">Time Trial records</button>${developer ? button('inspect', 'Ship inspector') : ''}</div>${careerProgressView(profile())}${cupCabinet(cupCollection.snapshot(), cups())}${savedCup && !cup ? `<aside class="saved-cup">${button('saved-cup', `${cupDefinition(savedCup.cupId).name} · ${savedCup.results.length}/${cupDefinition(savedCup.cupId).tracks.length} scored`)}</aside>` : ''}${import.meta.env?.VN_DESKTOP === true ? `<nav class="menu-links" aria-label="Application">${button('desktop-quit', 'Quit game')}</nav>` : ''}<div class="transfer-slot menu-transfer"></div></section>`;
   };
   function cupPanel(withActions) {
     const cup = currentCup();
@@ -1232,19 +1325,22 @@ export async function createFrontend(
       return;
     }
     const wide = wideMenu.matches;
+    const online = screen === 'online';
     const picking = wide || screen !== 'home';
-    const cup = intent === 'cup';
+    const cup = !online && intent === 'cup';
     const records = screen === 'records';
     const backAction = records ? 'records-back' : 'home';
     const backLabel =
       records && recordsBack === 'results'
         ? '← Back to results'
         : '← Back to setup';
-    const pickerHeader = wide
-      ? records
-        ? `<header class="picker-tabs"><h2 class="records-heading">Records</h2>${button('records-back', recordsBack === 'results' ? '← Results' : '← Back')}</header>`
-        : ''
-      : `<header class="picker-header">${button(backAction, backLabel)}</header>`;
+    const pickerHeader = online
+      ? '<div class="online-header"></div>'
+      : wide
+        ? records
+          ? `<header class="picker-tabs"><h2 class="records-heading">Records</h2>${button('records-back', recordsBack === 'results' ? '← Results' : '← Back')}</header>`
+          : ''
+        : `<header class="picker-header">${button(backAction, backLabel)}</header>`;
     let pickerContent = !picking
       ? ''
       : records
@@ -1265,18 +1361,20 @@ export async function createFrontend(
             heading: !wide,
             trackArt: (id) => picture(route(id)) + routeArt(route(id)),
           })
-        : cup
-          ? cupPanel(!wide)
-          : (libraryEnabled() ? courseSources(customSource) : '') +
-            (customSource
-              ? customLevelPanel({
-                  courses: customCourses,
-                  selected,
-                  loading: libraryLoading,
-                  error: libraryError,
-                  trackCard,
-                })
-              : circuitPanel());
+        : online
+          ? circuitPanel(true)
+          : cup
+            ? cupPanel(!wide)
+            : (libraryEnabled() ? courseSources(customSource) : '') +
+              (customSource
+                ? customLevelPanel({
+                    courses: customCourses,
+                    selected,
+                    loading: libraryLoading,
+                    error: libraryError,
+                    trackCard,
+                  })
+                : circuitPanel());
     if (records && hasBoards()) {
       const tracks = circuits().filter((t) => !eventTypeFor(t.id));
       const known = (id) => tracks.some((t) => t.id === id);
@@ -1299,12 +1397,22 @@ export async function createFrontend(
       );
     }
     shell.className = 'cinematic-menu';
-    shell.innerHTML = `${topNavigation()}<main class="front-content menu-layout ${wide ? 'menu-wide' : 'menu-narrow'}" data-page="${screen}">${wide || !picking ? homeMenu() : ''}${picking ? `<section class="menu-picker ${records ? 'menu-records-picker' : cup ? 'menu-cup-picker' : 'menu-track-picker'}" aria-label="${records ? 'Time Trial records' : cup ? 'Championship selection' : 'Track selection'}">${pickerHeader}${pickerContent}</section>` : ''}</main>`;
+    shell.innerHTML = `${topNavigation()}<main class="front-content menu-layout ${wide ? 'menu-wide' : 'menu-narrow'}${online ? ' online-layout' : ''}" data-page="${screen}">${wide || !picking || online ? homeMenu() : ''}${picking ? `<section class="menu-picker ${records ? 'menu-records-picker' : cup ? 'menu-cup-picker' : 'menu-track-picker'}" aria-label="${online ? 'Online racing' : records ? 'Time Trial records' : cup ? 'Championship selection' : 'Track selection'}">${pickerHeader}${pickerContent}</section>` : ''}</main>`;
     menuBackdrop.mount(shell);
     mountMenuHeader();
     if (records && hasBoards())
       void boards.load(shell.querySelector('.board-data'), board);
-    if (!cup && !records && picking && (!customSource || hasCustomSelection()))
+    if (online)
+      lobby.mount(
+        shell.querySelector('.online-controls'),
+        shell.querySelector('.menu-track-picker'),
+      );
+    else if (
+      !cup &&
+      !records &&
+      picking &&
+      (!customSource || hasCustomSelection())
+    )
       showDetail(selected);
     shell
       .querySelector('.menu-transfer, .track-transfer, .records-transfer')
@@ -1639,7 +1747,7 @@ export async function createFrontend(
       node = shell.querySelector('.circuit-hero');
     if (!node) return;
     previewLevelId = id;
-    node.innerHTML = `<div class="detail-image">${picture(l.fileId ? l : r)}${routeArt(r)}${goalBadges(id)}${trackBadge(id)}<div class="track-caption"><h2>${escape(l.name)}</h2><p>${l.fileId ? escape(l.biome) : trackChallenge(id)}${r ? ' · ' + (r.length / 1000).toFixed(2) + ' km' : ''}</p></div></div>`;
+    node.innerHTML = `<div class="detail-image">${picture(l.fileId ? l : r)}${routeArt(r)}${screen === 'online' ? '' : goalBadges(id)}${trackBadge(id)}<div class="track-caption"><h2>${escape(l.name)}</h2><p>${l.fileId ? escape(l.biome) : trackChallenge(id)}${r ? ' · ' + (r.length / 1000).toFixed(2) + ' km' : ''}</p></div></div>`;
     const bossName = shell.querySelector('.event-boss-name');
     if (bossName) bossName.textContent = encounterBoss(id).name;
     const finishRule = shell.querySelector('.eliminator-finish-rule');
@@ -1736,6 +1844,7 @@ export async function createFrontend(
     }
   }
   function selectCircuit(id) {
+    if (screen === 'online') return lobby.selectTrack(id);
     if (!circuitSelectable(id)) return;
     invalidLevel = false;
     selected = id;
@@ -2706,7 +2815,11 @@ export async function createFrontend(
   }
   const actions = {
     online() {
-      lobby?.open();
+      if (!lobby) return;
+      if (screen !== 'online') setScreen('online');
+      focusMenu(
+        '[data-room="accept"], [data-room="find"], [data-room="create"], [data-room="leave"]',
+      );
     },
     'game-levels'() {
       useGameTracks();
@@ -3012,6 +3125,11 @@ export async function createFrontend(
       const el = e.target.closest('button');
       if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true')
         return;
+      if (screen === 'online') {
+        if (el.dataset.room) return lobby.click(el.dataset.room);
+        if (el.dataset.action === 'circuits') return lobby.click('select');
+        if (el.dataset.action === 'ship-step') return lobby.click('ships');
+      }
       if (el.dataset.bind && showingShip()) return captureBinding(el);
       if (el.dataset.slot !== undefined) {
         for (const slot of shell.querySelectorAll('[data-slot]'))
@@ -3143,7 +3261,7 @@ export async function createFrontend(
       !circuitList.contains(e.relatedTarget) &&
       !e.relatedTarget?.closest?.('.reward-badges')
     )
-      showDetail(selected);
+      showDetail(screen === 'online' ? lobby.track : selected);
     const cupList = e.target.closest('.cup-picker');
     if (
       cupList &&
@@ -3269,6 +3387,36 @@ export async function createFrontend(
       const horizontal = ['ArrowLeft', 'ArrowRight'].includes(e.code);
       if (!control || (!vertical && !edge && !horizontal)) return;
 
+      if (screen === 'online' && control.dataset.room) {
+        e.preventDefault();
+        const inside = control.closest('.menu-track-picker');
+        const scope = inside ?? control.closest('.online-controls');
+        const group = control.closest(
+          '.race-difficulty, .course-sources, .online-ships',
+        );
+        if (horizontal && !group) {
+          if (inside) focusMenu('.mode-picker [data-action="online"]');
+          else focusPicker();
+          return;
+        }
+        const buttons = [
+          ...(horizontal ? group : scope).querySelectorAll('button:enabled'),
+        ].filter((el) => el.tabIndex >= 0 && !el.closest('[hidden]'));
+        const from = buttons.indexOf(control);
+        const delta = e.code === 'ArrowLeft' || e.code === 'ArrowUp' ? -1 : 1;
+        const next =
+          e.code === 'Home'
+            ? 0
+            : e.code === 'End'
+              ? buttons.length - 1
+              : from + delta;
+        if (next < 0 || (horizontal && next >= buttons.length)) {
+          if (inside) focusMenu('.online-controls button:enabled');
+          else if (horizontal) focusPicker();
+          else focusMenu('[data-action="online"]');
+        } else focusMenu(buttons[Math.min(next, buttons.length - 1)]);
+        return;
+      }
       if (control.dataset.rewardInfo) {
         e.preventDefault();
         const chips = [
@@ -3324,7 +3472,9 @@ export async function createFrontend(
           focusMenu(
             next ??
               (direction > 0
-                ? '.menu-selection[data-action="circuits"]'
+                ? screen === 'online'
+                  ? '.online-controls button:enabled'
+                  : '.menu-selection[data-action="circuits"]'
                 : (shell.querySelector('[data-action="resume-session"]') ??
                   '[data-action="race-tab"]')),
           );
@@ -3503,11 +3653,18 @@ export async function createFrontend(
                 Math.abs(b.bounds.left - current.left),
           );
         next = candidates[0]?.item ?? card;
-        if (next === card && e.code === 'ArrowDown' && customSource) {
+        if (
+          next === card &&
+          e.code === 'ArrowDown' &&
+          customSource &&
+          screen !== 'online'
+        ) {
           focusMenu('[data-action="edit-level"]');
           return;
         }
         if (next === card && e.code === 'ArrowUp') {
+          if (screen === 'online')
+            return focusMenu('.map-preset [aria-pressed="true"]');
           const reward = shell.querySelector('.detail-image .reward-chip');
           if (reward) focusMenu(reward);
           else focusPickerHeader();
@@ -3587,6 +3744,7 @@ export async function createFrontend(
         e.preventDefault();
         if (screen === 'loading') cancel();
         else if (utilityPage()) actions['settings-back']();
+        else if (screen === 'online') lobby.back();
         else if (screen === 'records') actions['records-back']();
         else if (cupConfirm) actions['cup-cancel']();
         else if (screen === 'results') {

@@ -88,15 +88,15 @@ export function localRooms(
       open = true;
       return room.id;
     }
-    if (action === 'list' || action === 'friends') {
+    if (action === 'list' || action === 'friends' || action === 'feed') {
       broadcast('discover');
       await new Promise((resolve) => setTimeout(resolve, 180));
       return [...seen.values()]
         .filter(
           (s) =>
-            s.open &&
+            (s.open || action === 'feed') &&
             Date.now() - s.time < 3000 &&
-            s.room.members.length < 4 &&
+            (s.room.members.length < 4 || action === 'feed') &&
             (action === 'friends' || s.room.access === 'public'),
         )
         .map((s) => ({ ...s.room, count: s.room.members.length }));

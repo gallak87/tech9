@@ -12,6 +12,7 @@ test('private sessions, capacity, host authority and clean disconnects', async (
   const id = await host('create', 'private');
   await host('rules', '{}', true);
   assert.deepEqual(await peers[1].lobby('list'), []);
+  assert.deepEqual(await peers[1].lobby('feed'), []);
   for (const p of peers.slice(1, 4)) {
     assert.equal((await p.lobby('friends'))[0].id, id);
     assert.equal(await p.lobby('join', id), id);
@@ -22,4 +23,22 @@ test('private sessions, capacity, host authority and clean disconnects', async (
   await host('leave');
   await new Promise((r) => setTimeout(r, 40));
   assert.equal(await peers[1].lobby('room'), false);
+});
+
+test('the public feed keeps a race visible after the host locks the grid', async (t) => {
+  const channel = crypto.randomUUID();
+  const host = localRooms('a', 'Host', { channel }),
+    guest = localRooms('b', 'Guest', { channel });
+  t.after(() => {
+    guest.dispose();
+    host.dispose();
+  });
+  const id = await host.lobby('create', 'public');
+  const rules = JSON.stringify({ phase: 'race' });
+  await host.lobby('rules', rules, false);
+  assert.deepEqual(await guest.lobby('list'), []);
+  const [row] = await guest.lobby('feed');
+  assert.equal(row.id, id);
+  assert.equal(row.rules, rules);
+  assert.equal(row.count, 1);
 });

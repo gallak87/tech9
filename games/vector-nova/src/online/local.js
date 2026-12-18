@@ -1,5 +1,6 @@
+import { localRooms } from './local-rooms.js';
 // Vite development only. Demo standings live in memory and never enter a save.
-export function localPlatform(name = 'Pilot') {
+export function localPlatform(name = 'Pilot', options) {
   const id = crypto.randomUUID();
   const achievements = new Set(),
     boards = new Map();
@@ -29,6 +30,7 @@ export function localPlatform(name = 'Pilot') {
   return {
     status: async () => ({ id, name, online: true, sample: true }),
     subscribe: () => () => {},
+    ...(options ? localRooms(id, name, options) : {}),
     presence: async () => true,
     award: async (key) => {
       achievements.add(key);

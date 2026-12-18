@@ -40,8 +40,50 @@ struct JS {
     return SteamAPI_ManualDispatch_GetAPICallResult(pipe, call->m_hAsyncCall,
         &data, sizeof(T), T::k_iCallback, &failed) && !failed;
   }
+  Value lobby(CSteamID room, bool detail) {
+    auto mm = SteamMatchmaking();
+    auto v = object();
+    set(v, "id", id(room.ConvertToUint64()));
+    set(v, "tag", str(mm->GetLobbyData(room, "vn")));
+    set(v, "rules", str(mm->GetLobbyData(room, "rules")));
+    int count = mm->GetNumLobbyMembers(room);
+    set(v, "count", num(count));
+    if (detail) {
+      set(v, "owner", id(mm->GetLobbyOwner(room).ConvertToUint64()));
+      auto members = array();
+      for (int i=0; i<count && i<4; ++i) {
+        auto user = mm->GetLobbyMemberByIndex(room, i);
+        auto member = object();
+        set(member, "id", id(user.ConvertToUint64()));
+        set(member, "name", str(SteamFriends()->GetFriendPersonaName(user)));
+        set(member, "pilot", str(mm->GetLobbyMemberData(room, user, "pilot")));
+        push(members, member);
+      }
+      set(v, "members", members);
+    }
+    return v;
+  }
   Value complete(HSteamPipe pipe, SteamAPICallCompleted_t *call) {
     switch (call->m_iCallback) {
+      case LobbyCreated_t::k_iCallback: {
+        LobbyCreated_t data{};
+        if (result(pipe,call,data) && data.m_eResult==k_EResultOK) return id(data.m_ulSteamIDLobby);
+        break;
+      }
+      case LobbyEnter_t::k_iCallback: {
+        LobbyEnter_t data{};
+        if (result(pipe,call,data) && data.m_EChatRoomEnterResponse==k_EChatRoomEnterResponseSuccess)
+          return id(data.m_ulSteamIDLobby);
+        break;
+      }
+      case LobbyMatchList_t::k_iCallback: {
+        LobbyMatchList_t data{};
+        if (!result(pipe,call,data)) break;
+        auto rooms = array();
+        for (uint32 i=0; i<data.m_nLobbiesMatching && i<40; ++i)
+          push(rooms, lobby(SteamMatchmaking()->GetLobbyByIndex(i),false));
+        return rooms;
+      }
       case LeaderboardFindResult_t::k_iCallback: {
         LeaderboardFindResult_t data{};
         if (result(pipe, call, data) && data.m_bLeaderboardFound) return id(data.m_hSteamLeaderboard);
@@ -86,6 +128,11 @@ struct JS {
     SteamAPI_ManualDispatch_RunFrame(pipe);
     CallbackMsg_t msg;
     while (SteamAPI_ManualDispatch_GetNextCallback(pipe, &msg)) {
+      if (msg.m_iCallback == GameLobbyJoinRequested_t::k_iCallback) {
+        auto v = event("invite");
+        set(v,"id",id(reinterpret_cast<GameLobbyJoinRequested_t*>(msg.m_pubParam)->m_steamIDLobby.ConvertToUint64()));
+        push(out,v);
+      }
       if (msg.m_iCallback == GameOverlayActivated_t::k_iCallback) {
         auto v = event("overlay");
         set(v, "open", flag(reinterpret_cast<GameOverlayActivated_t*>(msg.m_pubParam)->m_bActive));
@@ -128,6 +175,45 @@ Value invoke(napi_env env, napi_callback_info info) {
     return js.identity();
   }
   if (!active) return js.flag(false);
+  auto mm = SteamMatchmaking();
+  if (op == "create") return js.id(mm->CreateLobby(
+      a[1]=="public" ? k_ELobbyTypePublic : a[1]=="friends" ? k_ELobbyTypeFriendsOnly : k_ELobbyTypePrivate, 4));
+  if (op == "list") {
+    mm->AddRequestLobbyListStringFilter("vn",a[1].c_str(),k_ELobbyComparisonEqual);
+    mm->AddRequestLobbyListFilterSlotsAvailable(1);
+    return js.id(mm->RequestLobbyList());
+  }
+  if (op == "friends") {
+    auto rooms = js.array();
+    auto friends = SteamFriends();
+    int count = friends->GetFriendCount(k_EFriendFlagImmediate);
+    for (int i=0; i<count; ++i) {
+      FriendGameInfo_t info{};
+      auto user = friends->GetFriendByIndex(i,k_EFriendFlagImmediate);
+      if (friends->GetFriendGamePlayed(user,&info) && info.m_steamIDLobby.IsValid()
+          && info.m_gameID.AppID()==SteamUtils()->GetAppID()) {
+        mm->RequestLobbyData(info.m_steamIDLobby);
+        js.push(rooms,js.id(info.m_steamIDLobby.ConvertToUint64()));
+      }
+    }
+    return rooms;
+  }
+  CSteamID room(static_cast<uint64>(std::strtoull(a[1].c_str(),nullptr,10)));
+  if (op=="join") return js.id(mm->JoinLobby(room));
+  if (op=="room") return js.lobby(room,true);
+  if (op=="preview") return js.lobby(room,false);
+  if (op=="rules") {
+    if (!mm->SetLobbyData(room,"rules",a[2].c_str())) return js.flag(false);
+    if (!mm->SetLobbyData(room,"vn",a[3].c_str())) return js.flag(false);
+    return js.flag(mm->SetLobbyJoinable(room,a[4]=="open"));
+  }
+  if (op=="pilot") { mm->SetLobbyMemberData(room,"pilot",a[2].c_str()); return js.flag(true); }
+  if (op=="leave") { mm->LeaveLobby(room); return js.flag(true); }
+  if (op=="invite") {
+    if (!SteamUtils()->IsOverlayEnabled()) return js.flag(false);
+    SteamFriends()->ActivateGameOverlayInviteDialog(room);
+    return js.flag(true);
+  }
   if (op == "presence") return js.flag(SteamFriends()->SetRichPresence("status", a[1].c_str()));
   if (op == "award") {
     bool earned = false;

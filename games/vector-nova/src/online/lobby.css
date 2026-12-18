@@ -1,0 +1,143 @@
+.vn-lobby {
+  width: min(640px, 94vw);
+  max-height: 92dvh;
+  box-sizing: border-box;
+  padding: clamp(16px, 3vw, 32px);
+  background: linear-gradient(130deg, #24252b, #111216 65%);
+  color: #f3f3f4;
+  border: 1px solid #ffffff29;
+  border-top: 3px solid #ff534d;
+  border-radius: 6px;
+  font:
+    500 18px/1.15 'Barlow Condensed',
+    sans-serif;
+}
+.vn-lobby::backdrop {
+  background: #07070ae8;
+}
+.vn-lobby header,
+.vn-lobby li,
+.vn-lobby .room-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.vn-lobby header {
+  margin-bottom: 22px;
+}
+.vn-lobby header > span,
+.vn-lobby li b {
+  max-width: 48%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.vn-lobby h2 {
+  margin: 4px 0;
+  font:
+    italic 800 36px/1 'Barlow Condensed',
+    sans-serif;
+  text-transform: uppercase;
+}
+.vn-lobby small,
+.vn-lobby strong {
+  letter-spacing: 1px;
+  color: #ff8277;
+}
+.vn-lobby label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 15px;
+  color: #cdced2;
+}
+.vn-lobby button,
+.vn-lobby select,
+.board-nav button,
+.records-toolbar button {
+  min-width: 0;
+  padding: 10px 14px;
+  background: #292a30;
+  border: 1px solid #ffffff30;
+  border-radius: 4px;
+  font:
+    600 18px 'Barlow Condensed',
+    sans-serif;
+  color: #fff;
+  cursor: pointer;
+}
+.vn-lobby select {
+  width: 100%;
+}
+.vn-lobby button {
+  margin: 6px 6px 6px 0;
+}
+.vn-lobby button:is(:hover, :focus-visible),
+.vn-lobby select:focus-visible,
+.board-nav button:focus-visible,
+.records-toolbar button:focus-visible {
+  outline: 2px solid #ff7062;
+  outline-offset: 2px;
+}
+.vn-lobby
+  button:is(
+    [data-room='start'],
+    [data-room='quick'],
+    [data-room='ready'],
+    [data-room='create']
+  ) {
+  background: #e84138;
+}
+.vn-lobby button:disabled,
+.board-nav button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.room-course {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  gap: 16px;
+  align-items: center;
+}
+.room-course img,
+.room-course picture {
+  display: block;
+  width: 100%;
+  border-radius: 4px;
+}
+.room-settings,
+.room-actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 12px;
+}
+.room-actions button {
+  text-align: left;
+  padding: 18px;
+}
+.vn-lobby ol {
+  padding: 0;
+}
+.vn-lobby li {
+  padding: 10px 0;
+  border-top: 1px solid #ffffff26;
+}
+.vn-lobby li b {
+  flex: 1;
+}
+.vn-lobby p {
+  color: #d4d4d7;
+  margin: 10px 0;
+}
+@media (max-width: 600px) {
+  .room-course,
+  .room-settings,
+  .room-actions {
+    grid-template-columns: 1fr;
+  }
+  .room-course img {
+    display: none;
+  }
+}

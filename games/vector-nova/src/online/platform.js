@@ -26,6 +26,7 @@ export function createPlatform(
     },
     dispose() {
       unsubscribe?.();
+      bridge?.dispose?.();
       listeners.clear();
     },
   };

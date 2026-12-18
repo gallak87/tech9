@@ -21,6 +21,8 @@ contextBridge.exposeInMainWorld(
       award: (id) => ipcRenderer.invoke('platform:request', 'award', id),
       presence: (message) =>
         ipcRenderer.invoke('platform:request', 'presence', message),
+      lobby: (action, ...args) =>
+        ipcRenderer.invoke('platform:request', 'lobby', action, ...args),
       subscribe(callback) {
         const listener = (_event, data) => callback(data);
         ipcRenderer.on('platform:event', listener);

@@ -73,6 +73,7 @@ import {
   customLevelPanel,
   supportsCustomLevels,
 } from './custom-levels.js';
+import { createLobby } from '../online/lobby.js';
 import { createPlatform } from '../online/platform.js';
 import { boardPanel, createBoards } from '../online/boards.js';
 import { recordsView } from './records.js';
@@ -171,6 +172,11 @@ export async function createFrontend(
     import.meta.env.DEV && parameters.has('online')
       ? (await import('../online/local.js')).localPlatform(
           parameters.get('online') || 'Pilot',
+          {
+            lag: Number(parameters.get('lag')),
+            loss: Number(parameters.get('loss')),
+            jitter: Number(parameters.get('jitter')),
+          },
         )
       : undefined;
   const platform = createPlatform(local);
@@ -989,6 +995,17 @@ export async function createFrontend(
       lockedShip: lockedCup()?.shipId,
       notice: garageNotice,
     });
+  const lobby =
+    platform.status.online && import.meta.env.VN_EDITION !== 'demo'
+      ? createLobby({
+          platform,
+          tracks: circuits().filter(
+            (t) => !eventTypeFor(t.id) && !isSprint(t.id),
+          ),
+          preview: (id) => picture(route(id)),
+          shipId: () => shipId,
+        })
+      : null;
   const modePicker = () => {
     const access = contentAccess();
     const remaining = remainingModeUnlocks(profile());
@@ -1001,6 +1018,7 @@ export async function createFrontend(
       ['cup-hub', 'cup', 'Championships'],
       ['time-trial', 'time-trial', 'Time Trial'],
       ['practice', 'practice', 'Practice'],
+      ...(lobby ? [['online', 'online', 'Online']] : []),
       ...MODE_UNLOCKS.filter(
         ({ mode }) =>
           modeAvailable(mode, access) &&
@@ -2661,6 +2679,9 @@ export async function createFrontend(
     setScreen(next);
   }
   const actions = {
+    online() {
+      lobby?.open();
+    },
     'game-levels'() {
       useGameTracks();
       render();
@@ -3575,6 +3596,7 @@ export async function createFrontend(
   function dispose() {
     if (disposal) return disposal;
     disposed = true;
+    lobby?.dispose();
     platform.dispose();
     generation++;
     launchGeneration++;

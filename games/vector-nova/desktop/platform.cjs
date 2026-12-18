@@ -59,6 +59,55 @@ function startPlatform({ native, send, test = false }) {
     boards.set(name, handle);
     return call(op, handle, a, op === 'scores' ? 1 + b * 10 : b);
   }
+  const tag = 'vector-nova/1';
+  let room = null,
+    joining = false;
+  function leave() {
+    if (room) native('leave', room);
+    room = null;
+  }
+  async function lobby(action, arg, open) {
+    if (action === 'list') return call('list', tag);
+    if (action === 'friends') {
+      const ids = new Set(native('friends'));
+      if (ids.size) await new Promise((resolve) => setTimeout(resolve, 600));
+      return [...ids]
+        .map((id) => native('preview', id))
+        .filter((r) => r.tag === tag);
+    }
+    if (action === 'create' || action === 'join') {
+      if (room || joining || typeof arg !== 'string') return false;
+      if (
+        action === 'create'
+          ? !['private', 'public', 'friends'].includes(arg)
+          : !/^\d{15,20}$/.test(arg)
+      )
+        return false;
+      joining = true;
+      try {
+        room = await call(action, arg);
+        if (!room) return false;
+        if (action === 'join' && native('room', room).tag !== tag) {
+          leave();
+          return false;
+        }
+        return room;
+      } finally {
+        joining = false;
+      }
+    }
+    if (!room) return false;
+    if (action === 'leave') {
+      leave();
+      return true;
+    }
+    if (action === 'invite' || action === 'room') return native(action, room);
+    if (typeof arg !== 'string' || arg.length > 2048) return false;
+    if (action === 'rules' && native('room', room).owner === status.id)
+      return native('rules', room, arg, tag, open ? 'open' : 'locked');
+    if (action === 'pilot') return native('pilot', room, arg);
+    return false;
+  }
   const timer = setInterval(() => {
     for (const event of native('poll')) {
       if (event.type === 'result') pending.get(event.call)?.(event.data);
@@ -67,6 +116,7 @@ function startPlatform({ native, send, test = false }) {
   }, 10);
   return {
     request(op, ...args) {
+      if (op === 'lobby') return lobby(...args);
       if (
         op === 'presence' &&
         typeof args[0] === 'string' &&
@@ -87,6 +137,7 @@ function startPlatform({ native, send, test = false }) {
     stop() {
       clearInterval(timer);
       for (const finish of pending.values()) finish(false);
+      leave();
       native('shutdown');
     },
   };

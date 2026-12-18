@@ -114,7 +114,7 @@ test('all nine cuts yield one winner, preserve cut order and freeze eliminated r
   assert.equal(event.isActive('gannet'), false);
 });
 
-test('invalid route credit and manual recovery latch unranked status while allowing the contest to continue', () => {
+test('invalid route credit and explicit invalidation latch unranked status while allowing the contest to continue', () => {
   const event = createEliminatorEvent({ ids });
   const rows = field();
   rows[0].valid = false;

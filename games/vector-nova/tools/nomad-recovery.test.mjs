@@ -111,7 +111,7 @@ test('a real touchdown banks only its carrier, survives manual reset, and restor
   assert.equal(policy.manualTarget(elsewhere, { flight: null }), null);
 });
 
-test('ordinary manual recovery retains its checkpoint and invalidates the attempt', () => {
+test('ordinary manual recovery retains its checkpoint and timed progress', () => {
   const state = {
     ...createVehicleState(),
     distance: 60,
@@ -120,13 +120,15 @@ test('ordinary manual recovery retains its checkpoint and invalidates the attemp
     energy: 47,
   };
   const race = createRace(track);
+  race.step(0, state.distance, state.time);
   const time = state.time,
     energy = state.energy;
   assert.deepEqual(recoverSession({ state, runtime: {}, race }), []);
   assert.equal(state.distance, 0);
   assert.equal(state.speed, 0);
-  assert.equal(race.valid, false);
+  assert.equal(race.valid, true);
   assert.equal(state.time, time);
+  assert.equal(race.elapsed, time);
   assert.equal(state.energy, energy);
 });
 
@@ -166,7 +168,7 @@ test('a late manual transfer credits exactly its receiving checkpoint through th
       assert.equal(state.speed, 100);
       assert.equal(state.time, 18);
       assert.equal(state.energy, 43);
-      assert.equal(race.valid, false);
+      assert.equal(race.valid, true);
       assert.equal(race.checkpoint, before + 1);
       assert.equal(race.startDistance, jump.landingStart);
       assert.equal(race.complete, false);

@@ -68,7 +68,7 @@ function session(id, storage) {
     },
     lap(speed = 100, invalid = false) {
       const next = race.lap + 1;
-      if (invalid) race.recover();
+      if (invalid) race.valid = false;
       for (let i = 0; race.lap < next && i < 10000; i++) this.step(speed);
       assert.equal(race.lap, next);
       return trial.snapshot().lastLap;
@@ -164,7 +164,7 @@ test('invalid laps do not replace a best or contaminate the next lap; splits res
     snap.delta < 0,
     'delta compares this lap to flying best, not session total',
   );
-  s.race.recover();
+  s.race.valid = false;
   s.step();
   assert.equal(s.trial.snapshot().valid, false);
   assert.equal(s.trial.snapshot().delta, null);

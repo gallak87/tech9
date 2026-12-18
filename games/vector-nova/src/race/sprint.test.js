@@ -226,10 +226,24 @@ test('hero flights hold checkpoint credit; recovery costs time; skipping cannot 
   assert.equal(skip.complete, false);
   assert.equal(skip.valid, false);
   assert.equal(skip.checkpoint, 1);
+  assert.equal(skip.recover(), 150);
+  assert.equal(skip.valid, false, 'recovery cannot erase an earlier shortcut');
   const manual = createRace(track);
-  manual.step(0, 150, 2);
-  assert.equal(manual.recover(), 150);
-  assert.equal(manual.valid, false);
+  manual.step(0, 200, 2);
+  manual.step(200, 200, 1);
+  const checkpoint = manual.recover();
+  assert.equal(checkpoint, 150);
+  manual.step(checkpoint, 200, 1);
+  manual.step(200, 620, 3, [
+    {
+      type: 'jump-transfer',
+      payload: { id: 'hero', from: 200, to: 620, outcome: 'landed' },
+    },
+  ]);
+  manual.step(620, 1000, 4);
+  assert.equal(manual.complete, true);
+  assert.equal(manual.valid, true);
+  assert.equal(manual.best, 11);
 });
 
 test('airborne standings advance without granting road distance or a landing checkpoint', () => {

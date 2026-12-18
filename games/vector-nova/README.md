@@ -44,16 +44,16 @@ The pre-commit hook runs ESLint/Prettier through lint-staged. Whole-project lint
 
 Ordinary racing controls:
 
-| Input                                  | Action                                             |
-| -------------------------------------- | -------------------------------------------------- |
-| WASD / arrow keys                      | Accelerate, brake and steer                        |
-| Shift / Space                          | Manual boost / airbrake                            |
-| Q / E / 1 / 4 or J / K / L / `;`       | Equipped slots 1–4. Slots 3–4 require Quad Core    |
-| C                                      | Cycle Chase → Cockpit → Vista                      |
-| R                                      | Manual recovery; invalidates the current timed run |
-| Escape                                 | Pause/back; resume through the pause menu          |
-| Tab / Shift-Tab, arrows, Enter / Space | Menu navigation and activation                     |
-| M, comma / period, slash               | Music play/pause, previous/next, expand/collapse   |
+| Input                                  | Action                                            |
+| -------------------------------------- | ------------------------------------------------- |
+| WASD / arrow keys                      | Accelerate, brake and steer                       |
+| Shift / Space                          | Manual boost / airbrake                           |
+| Q / E / 1 / 4 or J / K / L / `;`       | Equipped slots 1–4. Slots 3–4 require Quad Core   |
+| C                                      | Cycle Chase → Cockpit → Vista                     |
+| R                                      | Recover at a checkpoint. The clock keeps running. |
+| Escape                                 | Pause/back; resume through the pause menu         |
+| Tab / Shift-Tab, arrows, Enter / Space | Menu navigation and activation                    |
+| M, comma / period, slash               | Music play/pause, previous/next, expand/collapse  |
 
 **Settings → Race Controls** edits both devices. Select a binding and press its replacement. If that input already has an action, choose Swap or Cancel. Garage assigns equipment to each ship’s slots. Select a slot, then an item to equip, swap or remove. Editing a slot’s shortcut changes it for every ship.
 

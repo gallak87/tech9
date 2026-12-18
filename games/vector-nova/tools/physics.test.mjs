@@ -88,11 +88,12 @@ test('reverse seam crossings do not award laps; ordered forward progress does', 
   assert.equal(race.history[0].valid, true);
 });
 
-test('recovery invalidates the current lap record', () => {
+test('manual recovery keeps a timed lap and includes time lost before the reset', () => {
   const race = createRace(track);
-  for (let s = 0; s < 1800; s += 50) race.step(s, s + 50, 0.5);
-  race.recover();
-  for (let s = 1800; s < track.length; s += 50) race.step(s, s + 50, 0.5);
-  assert.equal(race.history[0].valid, false);
-  assert.equal(race.best, null, 'an invalid lap cannot set the best time');
+  race.step(0, 1950, 20);
+  const checkpoint = race.recover();
+  assert.equal(checkpoint, 1800);
+  race.step(checkpoint, track.length, 18);
+  assert.equal(race.history[0].valid, true);
+  assert.equal(race.best, 38);
 });

@@ -337,7 +337,8 @@ export function createRace(
       return events;
     },
     recover() {
-      this.valid = false;
+      // Lost time and track position are the penalty. Keep the clock and
+      // checkpoint history, including any existing route violation.
       return this.startDistance;
     },
   };

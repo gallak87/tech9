@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { advanceSession, recoverSession } from '../../core/session-runtime.js';
 import { createVehicleState, getVehiclePace } from '../../physics/index.js';
 import { createRapierWorld } from '../../physics/rapier-world.js';
 import { withMagneticBoundaries } from '../../physics/magnetic-boundaries.js';
 import { getRacerControl } from '../../race/ai-driver.js';
+import { createRace } from '../../race/index.js';
+import { recordTestLaps } from '../../race/lap-fixture.js';
+import { createRacers } from '../../race/racers.js';
 import { getShip } from '../../ships/catalog.js';
 import { createTornadoTrack } from './track/model.js';
 import { createTornadoCollisionWorld } from './collision.js';
@@ -129,6 +133,50 @@ function cross(
     runtime.dispose();
   }
 }
+
+test('manual recovery during a missed Boxcar Hop still allows a timed win', (t) => {
+  const runtime = createTornadoRuntime({ track });
+  t.after(() => runtime.dispose());
+  const race = createRace(track);
+  const state = {
+    ...createVehicleState(),
+    distance: track.jumps[0].takeoff - 0.5,
+    speed: 45,
+  };
+  runtime.reset({ state });
+  race.step(0, state.distance, 5);
+  const session = { state, runtime, race, input: drive, dt, emit() {} };
+  let missed = false;
+  for (let tick = 0; tick < 1080 && !missed; tick++) {
+    missed = advanceSession(session).some((e) => e.type === 'jump-miss');
+  }
+  assert.ok(missed);
+  const elapsed = race.elapsed;
+  recoverSession(session);
+  runtime.reset({ reason: 'manual-recover', state });
+  assert.equal(state.distance, 0);
+  assert.equal(race.elapsed, elapsed);
+  assert.deepEqual(race.completedTransfers, []);
+
+  // Complete the retry and second lap through the actual checkpoint order.
+  recordTestLaps(race, track, [70, 60]);
+  state.distance = 2 * track.length;
+  const racers = createRacers({
+    track,
+    createRuntime: () => createTornadoRuntime({ track }),
+  });
+  t.after(() => racers.dispose());
+  racers.reset({ enabled: true });
+  const context = { playerState: state, playerRace: race };
+  racers.advance(dt, context);
+  const { results } = racers.snapshot(context);
+  assert.equal(results.playerValid, true);
+  assert.equal(results.playerTotalTime, 130);
+  assert.equal(
+    results.standings.find((row) => row.id === 'player').position,
+    1,
+  );
+});
 
 test('production transfers and offset racing lines use shared Rapier contacts', async (t) => {
   const collisionWorld = createTornadoCollisionWorld({ track });

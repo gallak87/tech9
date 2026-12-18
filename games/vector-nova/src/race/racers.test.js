@@ -107,7 +107,7 @@ test('the race HUD reserves the selected ship accent for the player', () => {
 function playerWithTwoLaps({ valid = true } = {}) {
   const playerState = createVehicleState();
   const playerRace = createRace(track);
-  if (!valid) playerRace.recover();
+  if (!valid) playerRace.placeScenario(1);
   recordTestLaps(playerRace, track, [60, 59]);
   playerState.distance = track.length * 2;
   return { playerState, playerRace };

@@ -948,9 +948,9 @@ export function createUI(
             ? (copy.courseLabel ?? 'SUMMIT → RECEIVING ARRAY')
             : 'UNTIMED RUN'
         : !r.valid
-          ? practice && s.resetCount === 0
+          ? practice
             ? 'PRACTICE SECTION'
-            : 'LAP INVALIDATED · RESET'
+            : 'LAP INVALID'
           : r.best
             ? `BEST ${fmt(r.best)}`
             : '';

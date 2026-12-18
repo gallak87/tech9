@@ -718,10 +718,7 @@ export async function createGame({
       });
     const resetRuntime = (reason) => {
       pendingMissionFire.length = 0;
-      if (reason === 'manual-recover') {
-        eliminator?.invalidate();
-        interceptor?.invalidate();
-      } else {
+      if (reason !== 'manual-recover') {
         eliminator?.reset();
         if (interceptor) {
           if (interceptor.snapshot().difficulty !== raceDifficulty)
@@ -730,8 +727,6 @@ export async function createGame({
         }
         eventPresentation?.reset();
         lastEliminationWarning = null;
-      }
-      if (reason !== 'manual-recover') {
         rewardToasts.reset();
         finishAt = null;
         cupFinish?.dispose();
@@ -1467,7 +1462,7 @@ export async function createGame({
       prev = { ...state };
       rig.reset();
       recoveryEvents.forEach(emit);
-      emit({ type: 'recover', payload: { penalty: 'current lap invalid' } });
+      emit({ type: 'recover', payload: { distance: state.distance } });
     }
     function home() {
       if (mode === 'fly') leaveFly();

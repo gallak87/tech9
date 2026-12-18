@@ -205,8 +205,7 @@ export function captureInitial(state, runtime, dynamics = null) {
 }
 
 /** A level may choose a supported manual reset and supply an authored transfer.
- * Race validation still owns checkpoint credit; manual recovery invalidates the
- * attempt exactly as it does on ordinary circuits. */
+ * The clock keeps running and the race still validates checkpoint credit. */
 export function recoverSession({ state, runtime, race }) {
   const target = runtime.manualRecoveryTarget?.(state);
   if (

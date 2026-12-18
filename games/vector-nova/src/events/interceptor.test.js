@@ -1031,7 +1031,7 @@ test('escape follows physical target distance, independent of time, player gap a
   assert.equal(mission.snapshot().escapeProgress, 1);
 });
 
-test('manual recovery or invalid progress keeps the mission playable but cannot restore ranked credit', () => {
+test('explicit invalidation or invalid progress keeps the mission playable but cannot restore ranked credit', () => {
   const mission = create({ health: 9 });
   mission.invalidate();
   mission.step(1, { ...progress(), playerValid: true });

@@ -779,10 +779,14 @@ export function createFlightModel(overrides = {}) {
               frame.right,
               state.speed * Math.sin(state.heading) + state.lateralSpeed * 0.15,
             );
+      const launchImpulse = flight?.equipmentJump
+        ? options.equipmentTakeoffImpulse
+        : options.launchImpulse;
       const impulse =
         jump.id === 'equipment-jump'
           ? null
-          : options.launchImpulse?.({
+          : launchImpulse?.({
+              velocity: velocity.clone(),
               state,
               jump,
               position: world.position.clone(),
@@ -1870,6 +1874,54 @@ export function createFlightModel(overrides = {}) {
         }
         transfer(state, jump, 'landed', events, contact, contactPose);
         return;
+      }
+      // A powered hop can cross a mandatory lip without ever touching the
+      // runway. Release its guide at the same fixed-tick boundary as a ground
+      // launch. Keep the solved pose and momentum, and hold progress at the
+      // authored takeoff until an actual landing or recovery.
+      if (
+        options.equipmentTakeoffImpulse &&
+        track.closed === false &&
+        flight.equipmentJump &&
+        mode === 'flight'
+      ) {
+        const lip = track.jumps.find(
+          (entry) =>
+            !entry.optional &&
+            entry.takeoff >= flight.from &&
+            entry.takeoff < jump.landingEnd,
+        );
+        if (lip) {
+          // On the first tick the hover offset on a downhill ramp can put
+          // the hull centre a few centimetres beyond the vertical gate.
+          const before =
+            flight.elapsed === pending.dt
+              ? previousPose.position
+                  .clone()
+                  .addScaledVector(flight.velocity, -pending.dt)
+              : previousPose.position;
+          if (
+            crossAirborneGate(
+              track,
+              lip.takeoff,
+              before,
+              currentPose.position,
+              state.time,
+              pending.dt,
+            ) !== null
+          ) {
+            beginFlight(
+              state,
+              lip,
+              lip.takeoff,
+              events,
+              previousPose,
+              result,
+              false,
+            );
+            return;
+          }
+        }
       }
       // Physical road skins are deliberately local to authored jump corridors.
       // Equipment can launch anywhere, so sweep the ordinary sampled road when

@@ -17,13 +17,15 @@ export function chargeHint(track, { state, motion, gamepad, settings }) {
       detail: 'Release on green',
     };
   }
-  if (motion.mode === 'magnetic' && state.speed > 45) {
+  const hopping =
+    motion.mode === 'flight' && motion.flight?.id === 'equipment-jump';
+  if ((motion.mode === 'magnetic' || hopping) && state.speed > 45) {
     const ahead = track.jumps.find((j) => j.takeoff >= state.distance);
     if (ahead && ahead.takeoff - state.distance < state.speed * 1.25)
       return {
         phase: 'prepare',
-        action: 'Hold ' + key + ' in air',
-        detail: 'Supercharge',
+        action: 'Hold ' + key + (hopping ? '' : ' in air'),
+        detail: hopping ? 'Glide at the ramp' : 'Supercharge',
       };
   }
   if (
@@ -72,6 +74,7 @@ export async function createChargeHint({ host, track }) {
       const hint = frame.mode === 'racing' && chargeHint(track, frame);
       root.hidden = !hint;
       if (!hint) return;
+      root.classList.toggle('in-cockpit', Boolean(frame.cockpit));
       if (root.dataset.phase !== hint.phase) root.dataset.phase = hint.phase;
       if (action.textContent !== hint.action) action.textContent = hint.action;
       if (detail.textContent !== hint.detail) detail.textContent = hint.detail;

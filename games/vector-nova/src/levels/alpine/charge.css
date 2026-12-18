@@ -61,3 +61,14 @@
 .alpine-charge[data-phase='miss'] {
   --signal: #ff947b;
 }
+
+/* The desktop equipment strip ends 100px above the bottom of the view. */
+@media (min-width: 1200px) and (min-height: 650px) and (orientation: landscape) {
+  .alpine-charge:not([hidden]) {
+    top: auto;
+    bottom: 112px;
+  }
+  .alpine-charge.in-cockpit:not([hidden]) {
+    bottom: max(6vh, 52px);
+  }
+}

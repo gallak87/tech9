@@ -25,6 +25,9 @@ const foil = Object.freeze({
   impulse: 174,
   target: 1200 / 3.6,
   minimumImpulse: 42,
+  maxTakeoffRise: 8,
+  flareDistance: 32,
+  flareDamping: 14,
 });
 
 // Each landing is a single straight, uniformly pitched plane. Project
@@ -50,6 +53,10 @@ export function extension(glide, time) {
 export function createAlpineRuntime(context) {
   const { track } = context;
   const planes = new Map();
+  const lips = track.jumps.map((jump) => ({
+    jump,
+    ...track.sample(jump.takeoff),
+  }));
   for (const jump of track.jumps) {
     const { position, up } = track.sample(jump.landingStart);
     planes.set(jump.id, { up, offset: position.dot(up) });
@@ -59,7 +66,31 @@ export function createAlpineRuntime(context) {
   let held = false;
   let cue = null;
 
+  // Flare a descending powered hop over the last straight section of ramp.
+  // Without this the nose can strike the exposed end girder just before the
+  // centre crosses the lip. This force has no lateral or forward component.
+  function flare(hop, position, velocity) {
+    const lip = lips.find(
+      ({ jump }) =>
+        jump.takeoff >= hop.takeoff && jump.takeoff < hop.landingEnd,
+    );
+    if (!lip) return null;
+    const offset = position.clone().sub(lip.position);
+    const ahead = -offset.dot(lip.tangent);
+    const down = -velocity.dot(lip.up);
+    if (
+      ahead < 0 ||
+      ahead > foil.flareDistance ||
+      down <= 0 ||
+      offset.dot(lip.up) < 0 ||
+      Math.abs(offset.dot(lip.right)) > lip.jump.halfWidth
+    )
+      return null;
+    return lip.up.clone().multiplyScalar(down * foil.flareDamping);
+  }
+
   function airAcceleration({ jump, position, velocity, time }) {
+    if (jump.id === 'equipment-jump') return flare(jump, position, velocity);
     const plane = planes.get(jump.id);
     if (!plane) return null;
     const span = extension(glide, time);
@@ -109,9 +140,9 @@ export function createAlpineRuntime(context) {
 
   const base = flight.createRuntime(context, {
     id: 'alpine-glide',
-    version: 3,
+    version: 4,
     rulesId:
-      'alpine-v3:' +
+      'alpine-v4:' +
       JSON.stringify({
         geometry: track.geometryVersion,
         pace: track.pace,
@@ -119,6 +150,14 @@ export function createAlpineRuntime(context) {
         flight: flight.rules,
         foil,
       }),
+    // At boost speed the full upward kick from a last-tick Jump Drive
+    // can overshoot the entire deck. Bleed off just the excess rise.
+    equipmentTakeoffImpulse({ jump, velocity }) {
+      const { up } = track.sample(jump.takeoff);
+      return up
+        .clone()
+        .multiplyScalar(Math.min(0, foil.maxTakeoffRise - velocity.dot(up)));
+    },
     airAcceleration,
     groundOptions: () => ({ pace: track.pace }),
     forgivingContacts: true,

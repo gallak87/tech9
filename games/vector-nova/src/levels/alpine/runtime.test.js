@@ -5,6 +5,7 @@ import {
   createSimulationWorld,
   createSimulationActors,
 } from '../../core/simulation.js';
+import { createRace } from '../../race/index.js';
 import { getRacerControl } from '../../race/ai-driver.js';
 import createLevel from './index.js';
 import { createAlpineRuntime, extension } from './runtime.js';
@@ -245,6 +246,116 @@ test('Alpine Rush under native racing physics', async (t) => {
         assert.ok(rescued.distance > lauber.landingStart + 25);
       } finally {
         runtime.dispose();
+      }
+    },
+  );
+
+  await t.test(
+    'an ordinary Jump Drive hop stays independent of Alpine flight',
+    (t) => {
+      const runtime = createAlpineRuntime(world);
+      t.after(() => runtime.dispose());
+      const state = {
+        ...createVehicleState(),
+        distance: track.jumps[0].landingStart + 100,
+        speed: 170,
+      };
+      dynamics.reset();
+      runtime.reset({ state });
+      assert.ok(runtime.jump(state));
+      const events = [];
+      for (
+        let tick = 0;
+        tick < 240 && runtime.status().mode === 'flight';
+        tick++
+      ) {
+        assert.equal(
+          chargeHint(track, { state, motion: runtime.readFrame() }),
+          null,
+        );
+        events.push(...runtime.advance(state, deployed, dt));
+      }
+      const transfer = events.find((e) => e.type === 'jump-transfer');
+      assert.equal(transfer?.payload.id, 'equipment-jump');
+      assert.equal(transfer.payload.outcome, 'landed');
+      assert.ok(!events.some((e) => e.type.startsWith('alpine-')));
+    },
+  );
+
+  await t.test(
+    'Jump Drive carries through each lip into a single scored glide',
+    (t) => {
+      const runtime = createAlpineRuntime(world);
+      t.after(() => runtime.dispose());
+      for (const jump of track.jumps) {
+        // Rising at full boost, mid-hop, and descending just above the girder.
+        for (const [ship, lead, boost] of [
+          ['needle', 0.01, true],
+          ['kestrel', 120, false],
+          ['kestrel', 205, false],
+          ['bastion', 193, false],
+        ]) {
+          const pace = getVehiclePace(ship, track.pace);
+          const state = {
+            ...createVehicleState(ship),
+            distance: jump.takeoff - lead,
+            energy: 100,
+            speed: boost ? pace.boostSpeed : pace.cruiseSpeed,
+          };
+          const race = createRace(track);
+          race.placeScenario(state.distance);
+          dynamics.reset();
+          runtime.reset({ state });
+          assert.ok(runtime.jump(state));
+          const hint = () =>
+            chargeHint(track, { state, motion: runtime.readFrame() });
+          assert.equal(hint().phase, 'prepare');
+          assert.equal(hint().action, 'Hold SPACE');
+          const events = [];
+          let release = Infinity;
+          for (let tick = 0; tick < 1300; tick++) {
+            const before = state.distance;
+            const batch = runtime.advance(
+              state,
+              { ...throttle, boost, airbrake: tick < release },
+              dt,
+            );
+            race.step(before, state.distance, dt, batch);
+            events.push(...batch);
+            if (batch.some((e) => e.type === 'jump-launch')) {
+              assert.equal(state.distance, jump.takeoff);
+              assert.equal(hint().phase, 'press');
+              assert.deepEqual(race.completedTransfers, []);
+            }
+            if (batch.some((e) => e.type === 'alpine-release')) {
+              assert.equal(hint().phase, 'release');
+              release = tick + 24;
+            }
+            if (batch.some((e) => e.type === 'jump-transfer')) break;
+          }
+          const matched = events.filter(
+            (e) => e.type.startsWith('jump-') || e.type.startsWith('alpine-'),
+          );
+          assert.deepEqual(
+            matched.map((e) => e.type),
+            [
+              'jump-launch',
+              'alpine-deploy',
+              'alpine-release',
+              'alpine-tuck',
+              'jump-transfer',
+              'alpine-supercharge',
+            ],
+            jump.id + ' at ' + lead,
+          );
+          assert.ok(matched.every((e) => e.payload.id === jump.id));
+          assert.equal(
+            matched.find((e) => e.type === 'jump-transfer').payload.outcome,
+            'landed',
+          );
+          assert.deepEqual(race.completedTransfers, ['0:' + jump.id]);
+          assert.equal(hint().phase, 'boost');
+        }
       }
     },
   );

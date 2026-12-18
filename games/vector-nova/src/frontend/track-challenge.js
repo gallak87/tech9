@@ -32,6 +32,7 @@ const challenges = {
   costa: 'Medium',
   momiji: 'Hard',
   alpine: 'Medium',
+  narrows: 'Hard',
   oriel: 'Medium',
 };
 

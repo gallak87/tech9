@@ -70,6 +70,12 @@ Follow the [midnight casino study](../assets/levels/environment-driving-concepts
 
 Crown Leap looks down through white fountain fans into the warm hotel district. Jackpot Drop opens over pink and blue jets, a stepped skyline and purple desert ridges. Keep both receiving decks framed by cyan beacons. Gold ribs turn with the roll and the Vault while the searchlights and distant mountains stay upright.
 
+## Neon Narrows
+
+Hong Kong at midnight after rain. Let red lanterns and market awnings crowd the grid. Cut through the warm shop galleries and emerge alongside the elevated train. On the tower wall, upright windows and steel supports show how far the ship has banked. Keep a view through both branches to the dragon’s gold whiskers and jade coils.
+
+Jade follows the floor and magenta follows the ceiling. Give the transfer chevrons the colour of the destination. Keep them legible through broken reflections on rain-black concrete. Let the shop lights thin out above the roofs. Frame the Harbour Leap with amber beacons, a dark gap over the ferries and a clear view of the turn beyond the quay.
+
 ## Tornado Alley
 
 Follow the [prairie study](../assets/levels/environment-driving-concepts/2026-12-15/tornado-alley-v1.png). The grain line runs beside a rain-dark county highway. A low amber sun cuts under the green shelf cloud, picking out galvanized silos, faded freight cars, wheat and double yellow paint. Carry the same physical guardrail through the turbine roll and inverted gantry. Orient each bank with the stationary horizon, wind towers and the winding steel viaduct.

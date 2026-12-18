@@ -498,12 +498,14 @@ export async function createGame({
               ? e.payload.railLateral - e.payload.side * 0.4
               : e.payload.side * (track.width / 2 - 0.4)
             : state.lateral);
-        const impactSurface = track.sampleSurface?.(
+        const activeRoad =
+          track.forSurface?.(runtime.pose(1)?.surfaceId) ?? track;
+        const impactSurface = activeRoad.sampleSurface?.(
           impactDistance,
           impactLateral,
         );
         effects.impact(
-          impactSurface || track.sample(impactDistance),
+          impactSurface || activeRoad.sample(impactDistance),
           impactSurface ? 0 : impactLateral,
           e.payload.position && e.payload.normal ? e.payload : null,
         );
@@ -1907,8 +1909,9 @@ export async function createGame({
       wakePosition = new T.Vector3();
     function pose(s, alpha = 1, feedback = {}) {
       const worldPose = runtime.pose?.(alpha);
-      const surface = track.sampleSurface?.(s.distance, s.lateral);
-      const f = surface || track.sample(s.distance);
+      const activeRoad = track.forSurface?.(worldPose?.surfaceId) ?? track;
+      const surface = activeRoad.sampleSurface?.(s.distance, s.lateral);
+      const f = surface || activeRoad.sample(s.distance);
       ship.group.position
         .copy(f.position)
         .addScaledVector(f.right, surface ? 0 : s.lateral)
@@ -1942,7 +1945,7 @@ export async function createGame({
       });
       view.follow(ship.group.position);
       view.updateContact(
-        track,
+        activeRoad,
         s,
         worldPose && !worldPose.grounded
           ? () => 0
@@ -2936,8 +2939,13 @@ export async function createGame({
           }
         : {}),
       getSnapshot() {
-        const surface = track.sampleSurface?.(state.distance, state.lateral);
-        const frame = surface || track.sample(state.distance);
+        const playerPose = runtime.pose(1);
+        const activeRoad = track.forSurface?.(playerPose?.surfaceId) ?? track;
+        const surface = activeRoad.sampleSurface?.(
+          state.distance,
+          state.lateral,
+        );
+        const frame = surface || activeRoad.sample(state.distance);
         return {
           version: VERSION,
           mode,
@@ -2982,7 +2990,7 @@ export async function createGame({
             racers?.snapshot({
               playerState: state,
               playerRace: race,
-              playerPose: runtime.pose(1),
+              playerPose,
             }) ?? null,
           countdown:
             mode === 'countdown' || pausedCountdown
@@ -3003,10 +3011,10 @@ export async function createGame({
             up: camera.up.toArray(),
             fov: camera.fov,
             playerScreenX: ship.group.position.clone().project(camera).x,
-            roadScreenX: track
+            roadScreenX: activeRoad
               .sample(state.distance)
               .position.clone()
-              .addScaledVector(track.sample(state.distance).up, 0.72)
+              .addScaledVector(activeRoad.sample(state.distance).up, 0.72)
               .project(camera).x,
           },
           lap: {

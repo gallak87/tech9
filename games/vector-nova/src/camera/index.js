@@ -98,6 +98,7 @@ export function createCameraRig(
         camera.quaternion.copy(cleanRotation);
         feedbackApplied = false;
       }
+      track = track?.forSurface?.(worldPose?.surfaceId) ?? track;
       const worldMotion = !!worldPose && !worldPose.grounded;
       const viewQuaternion = worldPose?.viewQuaternion ?? worldPose?.quaternion;
       const surface =

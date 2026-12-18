@@ -279,6 +279,15 @@
       "sourceRevision": "a2b59e4e8f04e45d63430abf3470568dba570cd6",
       "sourceDirty": true,
       "routeSignature": "0ab122ccf7036fc8"
+    },
+    "narrows": {
+      "file": "narrows.webp",
+      "width": 640,
+      "height": 400,
+      "preset": "route-overview-v1",
+      "sourceRevision": "32521796b91359305c44e2e594ef1b4ebc2feac3",
+      "sourceDirty": true,
+      "routeSignature": "5415a452ca212f18"
     }
   }
 }

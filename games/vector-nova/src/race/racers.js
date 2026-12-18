@@ -168,7 +168,9 @@ export function createRacers({
   let identityJSON = JSON.stringify(identity);
   let selectedBuild = null;
   let gridPositions;
-  const nearby = new Array(opponents.length + 1);
+  const fieldTraffic = new Array(opponents.length + 1);
+  const surfaceTraffic = track.forSurface ? new Map() : null;
+  const driverTraffic = opponents.map(() => fieldTraffic);
   let enabled = false,
     elapsed = 0,
     playerFinish = null,
@@ -275,6 +277,16 @@ export function createRacers({
   }
   reset({ enabled: false });
 
+  function addSurfaceTraffic(state, pose) {
+    // During a transfer the lateral coordinate belongs to neither deck.
+    if (pose?.grounded === false) return fieldTraffic;
+    const id = pose?.surfaceId ?? null;
+    if (!surfaceTraffic.has(id)) surfaceTraffic.set(id, []);
+    const group = surfaceTraffic.get(id);
+    group.push(state);
+    return group;
+  }
+
   function prepareTick(
     step,
     {
@@ -286,14 +298,27 @@ export function createRacers({
     } = {},
   ) {
     elapsed += step;
-    // All controls are sampled before anyone advances, so this one bounded
-    // field view needs neither per-driver copies nor per-driver filter arrays.
-    nearby.length = 0;
-    for (const opponent of opponents)
-      if (!opponent.eliminated) nearby.push(opponent.state);
-    if (playerState) nearby.push(playerPrevious ?? playerState);
-    const controls = opponents.map((opponent) => {
+    // Share one traffic view per racing surface before anyone advances.
+    fieldTraffic.length = 0;
+    if (surfaceTraffic) {
+      for (const group of surfaceTraffic.values()) group.length = 0;
+      opponents.forEach((opponent, index) => {
+        if (!opponent.eliminated)
+          driverTraffic[index] = addSurfaceTraffic(
+            opponent.state,
+            opponent.runtime.pose(1),
+          );
+      });
+      if (playerState)
+        addSurfaceTraffic(playerPrevious ?? playerState, playerPose);
+    } else {
+      for (const opponent of opponents)
+        if (!opponent.eliminated) fieldTraffic.push(opponent.state);
+      if (playerState) fieldTraffic.push(playerPrevious ?? playerState);
+    }
+    const controls = opponents.map((opponent, index) => {
       if (opponent.eliminated) return null;
+      const nearby = driverTraffic[index];
       const defaultControl = controlsFor(
         opponent,
         track,

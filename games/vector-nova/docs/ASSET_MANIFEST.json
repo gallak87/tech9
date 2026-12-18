@@ -2,6 +2,17 @@
   "policy": "Project-owned geometry/materials, generated sky/material imagery and explicitly registered CC0 material scans; sources, licences and prompts retained in per-asset provenance. Track current exports and their required sources; remove superseded iterations. No copied reference-game artwork.",
   "assets": [
     {
+      "id": "neon-narrows",
+      "source": "src/levels/narrows/",
+      "creator": "VECTOR//NOVA project contributors",
+      "provenance": "Original procedural Hong Kong city, magnetic expressways, dragon tower, market, train and harbour. Hand-drawn neon signs, wet surface shaders and synthesised race cues. The menu image comes from the in-game dragon split.",
+      "rights": "Project-authored geometry, lettering, shaders and synthesis.",
+      "runtimeDependencies": ["three"],
+      "runtimeAssets": ["public/assets/menu/narrows.webp"],
+      "sourceAssets": [],
+      "provenanceRecords": ["public/assets/menu/previews.json"]
+    },
+    {
       "id": "alpine-rush",
       "source": "src/levels/alpine/",
       "creator": "VECTOR//NOVA project contributors",

@@ -361,6 +361,14 @@ try {
           target.set(50, 31, 255);
           camera.fov = 66;
         }
+        if (id === 'narrows') {
+          // Between the two expressways, looking through the split at the dragon.
+          const f = track.sample(track.landmarks.dragon + 152);
+          camera.position.copy(f.position);
+          camera.position.y += 10;
+          target.set(-764, 133, 560);
+          camera.fov = 60;
+        }
         if (id === 'tornado') {
           const f = track.sample(track.landmarks.highline - 50);
           camera.position.copy(f.position);
@@ -445,6 +453,7 @@ try {
             'costa',
             'momiji',
             'alpine',
+            'narrows',
             'interceptor',
             'helion',
             'interceptor-helion',

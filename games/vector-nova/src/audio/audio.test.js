@@ -1,5 +1,9 @@
 import { createAlpineAudio } from '../levels/alpine/audio.js';
 import { createMomijiAudio } from '../levels/momiji/audio.js';
+import { createNarrowsTrack } from '../levels/narrows/track/model.js';
+import { narrowsAudio } from '../levels/narrows/audio.js';
+import { panelLead } from '../levels/narrows/panels.js';
+import { trains } from '../levels/narrows/trains.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCircuitAudio } from './circuit.js';
@@ -2544,6 +2548,83 @@ test('circuit wind tracks absolute speed, view and flight and releases on pause'
   assert.equal(read().lastCue, null);
   audio.update(state, 0, true);
   assert.equal(read().pressure, 0);
+});
+
+test('Narrows uses live deck crossings, accepted shifts and the nearest train car', async (t) => {
+  const context = sampleContext();
+  context.sampleRate = 48000;
+  const track = createNarrowsTrack();
+  const audio = createAudio({
+    createContext: () => context,
+    samples: {},
+    engine: false,
+    fetchAudio,
+    environment: (ctx, bus) => narrowsAudio(ctx, bus, { track, fetchAudio }),
+  });
+  t.after(() => audio.dispose());
+  await audio.unlock();
+  const player = track.sample(0).position;
+  const right = [1, 0, 0];
+  function step(distance, upper = false, reducedMotion = false) {
+    const time = (context.currentTime += 0.02);
+    const state = { distance, time, speed: 178, lateral: 0 };
+    audio.update(state, 0.5, true);
+    audio.setEnvironment({
+      mode: 'racing',
+      state,
+      motion: { mode: 'magnetic', polarity: { upper } },
+      settings: { reducedMotion },
+      ship: { group: { position: player } },
+      camera: { matrixWorld: { elements: right } },
+    });
+    return audio.getPresentation();
+  }
+  const first = track.panels[0].start - panelLead;
+  const last = track.panels.at(-1).start - panelLead;
+  assert.equal(step(first - 1).lastCue, null);
+  assert.equal(step(first + 1).lastCue, 'approach');
+  assert.equal(step(first + 2).activeVoices, 1);
+  function shift(type, upper) {
+    audio.event({ type, payload: { upper } });
+    return audio.getPresentation().lastCue;
+  }
+  assert.equal(shift('polarity-launch', true), 'rise');
+  assert.equal(shift('polarity-land', true), 'lock');
+  assert.equal(shift('polarity-launch', false), 'fall');
+  assert.equal(shift('polarity-land', false), 'lock');
+  const shots = context.nodes.filter((n) => n.kind === 'buffer' && !n.loop);
+  assert.equal(shots.length, 5);
+  audio.update(state, 0, true);
+  assert.equal(shift('polarity-launch', true), null, 'muted');
+  assert.equal(step(first - 1).lastCue, null);
+  assert.equal(step(last + 1, true).lastCue, null, 'seek');
+  assert.equal(step(last - 1).lastCue, null);
+  assert.equal(step(last + 1).lastCue, null, 'no floor prompt at merge');
+  step(track.length + last - 1, true);
+  assert.equal(step(track.length + last + 1, true).lastCue, 'approach');
+  trains.set(track, [player.clone().setX(-90), player.clone().setX(35)]);
+  step(last + 4);
+  const rail = context.nodes.findLast((n) => n.loop);
+  const level = rail.destination;
+  assert.equal(level.gain.value, 1);
+  assert.ok(level.destination.pan.value > 0);
+  right[0] = -1;
+  step(last + 7, true);
+  assert.ok(level.destination.pan.value < 0);
+  step(last + 10, true, true);
+  assert.equal(level.gain.value, 0);
+  audio.update(state, 0.5, false);
+  assert.equal(audio.getPresentation().activeVoices, 0);
+  assert.equal(rail.disconnected, true);
+  assert.equal(step(last + 13).lastCue, null);
+  audio.resetEnvironment();
+  assert.equal(audio.getPresentation().activeVoices, 0);
+  for (const node of [...shots, rail]) {
+    const peak = node.buffer
+      .getChannelData(0)
+      .reduce((p, v) => Math.max(p, Math.abs(v)), 0);
+    assert.ok(peak > 0.05 && peak < 0.6);
+  }
 });
 
 test('circuit preview only requests the selected layer and reports a missing recording', async () => {

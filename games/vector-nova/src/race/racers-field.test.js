@@ -158,6 +158,55 @@ test('a custom field owns its real roster, spawn/chassis/team identities, ordina
   }
 });
 
+test('drivers brake only for traffic on their current racing surface', () => {
+  const configuration = field();
+  const views = {};
+  configuration.control = ({ opponent, nearby, defaultControl }) => {
+    views[opponent.specification.id] = {
+      traffic: nearby.map((state) => state.chassisId ?? 'player'),
+      brake: defaultControl.brake,
+    };
+    return defaultControl;
+  };
+  const ceiling = new Set(['rook', 'kite']);
+  const racers = createRacers({
+    track: { ...track, forSurface: () => track },
+    field: configuration,
+    createRuntime: ({ id }) => ({
+      ...createMagneticRuntime({ track }),
+      pose: () => ({
+        grounded: id !== 'goliath',
+        surfaceId: ceiling.has(id) ? 'ceiling' : undefined,
+      }),
+    }),
+  });
+  try {
+    racers.reset({ difficulty: 'hard' });
+    Object.assign(racers.opponents[0].state, { distance: 250, speed: 100 });
+    const playerState = {
+      ...createVehicleState(),
+      distance: 265,
+      lateral: -10,
+      speed: 60,
+    };
+    racers.advance(DT, { playerState, playerPose: { grounded: true } });
+    assert.deepEqual(views.rook.traffic, ['rook', 'kite']);
+    assert.deepEqual(views.manta.traffic, ['manta', 'player']);
+    assert.equal(views.rook.brake, 0);
+
+    ceiling.delete('kite');
+    racers.advance(DT, {
+      playerState,
+      playerPose: { grounded: true, surfaceId: 'ceiling' },
+    });
+    assert.deepEqual(views.rook.traffic, ['rook', 'player']);
+    assert.deepEqual(views.manta.traffic, ['kite', 'manta']);
+    assert.ok(views.rook.brake > 0);
+  } finally {
+    racers.dispose();
+  }
+});
+
 test('custom presentation loads only the selected squad and delegates the large target to its supplied factory', async () => {
   const ids = [],
     groups = [];

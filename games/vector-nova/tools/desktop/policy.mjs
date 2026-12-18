@@ -51,6 +51,7 @@ export const fullLevels = [
   'costa',
   'momiji',
   'alpine',
+  'narrows',
   ...COURSE_IDS,
 ];
 export function editionPolicy(edition) {

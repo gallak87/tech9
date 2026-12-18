@@ -361,6 +361,14 @@ Jackpot Boulevard (`jackpot`) is the second round of the High Stakes Cup. Its 9.
 
 Four banks of three pinball drums use the same centres and radii for rendering and contact. A grounded strike adds 12 reserve and applies a forward impulse of 25 m/s with an inward rebound. A quarter-second cooldown and a same-drum distance check prevent repeated payouts. The motion snapshot records the strike for replay, recoil and light timing. Each suit has its own synthesized chime. The roulette rotor, fountains and searchlights run through staging on the ambient clock. The 21 m ivory ball makes three counter-rotating orbits per lap, paced by player distance to meet the ship 135 m into Roulette Royale. The ball mesh and its positional sound share one pose. Pocket clicks follow the relative motion of the rotor and ball. Reduced motion holds the scenery still and preserves the hit signal.
 
+## Neon Narrows
+
+Neon Narrows (`narrows`) is a 10.72 km Hong Kong circuit. The lower deck defines lap distance and checkpoint order. The inverted deck uses its own arc length between shared stations. Its lane metric converts physical travel into timing distance. `track.forSurface(surfaceId)` selects each ship’s road for steering, traffic, cameras and contact shadows. Both decks and their rails remain solid in the same physics world.
+
+A fresh airbrake press on a panel starts a guided half roll about the ship’s lane. The runtime moves the magnetic support frame across the 44 m gap and mirrors the lane coordinate on arrival. Replay snapshots retain the active deck, button latch and roll progress. Three panels allow a route choice. The last panel offers early return from the ceiling, with automatic transfer at its far edge before the 450° spiral. The ceiling takes the wider line around the dragon and carries an overdrive strip.
+
+The Harbour Leap is separate from polarity. The ship leaves support at the lip and crosses a 168 m gap to a quay 94 m lower. Road meshes and collision omit the guide curve. The same dock and building placements supply solids for wide misses.
+
 ## Tornado Alley
 
 Tornado Alley (`tornado`) closes the High Stakes Cup. Its 11.17 km route uses arc-length stations through a tightening 540° spiral and three changing rolls. On the twists, each lane follows the derivative of the rolled right vector. Each launch slopes down to bring boosted ships onto the shorter receiving decks before the next bend. The gap curves guide station and camera sampling only. The three open transfers use shared ballistic flight and have no road support between the lips. Players, rivals, windsocks and the wind voice share the same station-based gust schedule. Reduced motion preserves the forces and direction cues.

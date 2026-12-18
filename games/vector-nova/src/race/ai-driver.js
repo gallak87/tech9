@@ -75,7 +75,8 @@ export function controlsFor(
     if (persistent) opponent.driverPlan = null;
     return sprintRunoutControl(track, state);
   }
-  if (opponent.runtime?.pose(1)?.grounded === false) {
+  const pose = opponent.runtime?.pose(1);
+  if (pose?.grounded === false) {
     if (persistent) opponent.driverPlan = null;
     // Long downhill receivers have room to spend reserve in flight. Short
     // technical transfers keep the authored ballistic arrival instead.
@@ -100,6 +101,9 @@ export function controlsFor(
       nearby,
     );
   }
+  const airbrake =
+    track.aiAirbrake?.(state, opponent.specification, pose) ?? false;
+  track = track.forSurface?.(pose?.surfaceId) ?? track;
   const handling = vehicleHandling(state);
   const coursePace = getVehiclePace(state.shipId, track.pace, handling);
   const speedProfile = coursePace ?? handling;
@@ -324,7 +328,7 @@ export function controlsFor(
             ),
       steer,
       boost: wantsBoost && !onVector && !reorient,
-      airbrake: false,
+      airbrake,
     },
     nearby,
   );

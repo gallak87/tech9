@@ -3,6 +3,7 @@ import { createMomijiAudio } from '../levels/momiji/audio.js';
 import { createCostaAudio } from '../levels/costa/audio.js';
 import { createJackpotAudio, jackpotSamples } from '../levels/jackpot/audio.js';
 import { createTornadoAudio, tornadoSamples } from '../levels/tornado/audio.js';
+import { createNarrowsAudio } from '../levels/narrows/audio.js';
 import { createFlightAudio } from './flight.js';
 import { createSampleBank } from './sample-bank.js';
 
@@ -36,6 +37,14 @@ function group(prefix, group, createOwner, samples, cues) {
 }
 
 export const circuitSounds = [
+  ...group('narrows', 'Neon Narrows', createNarrowsAudio, {}, [
+    ['approach', 'Polarity · panel ahead', 0.54],
+    ['rise', 'Polarity · rise to ceiling', 0.76],
+    ['fall', 'Polarity · fall to floor', 0.76],
+    ['lock', 'Polarity · magnetic lock', 0.6],
+    ['sequence', 'Polarity · full transfer', 2.1],
+    ['rail', 'Kowloon Express · electric train', 2.1],
+  ]),
   ...group('alpine', 'Alpine Rush', createAlpineAudio, {}, [
     ['ready', 'Ski jump · approach signal', 0.7],
     ['deploy', 'Glider · deploy', 0.5],

@@ -12,6 +12,14 @@ contextBridge.exposeInMainWorld(
         ipcRenderer.removeListener('window:fullscreen-changed', listener);
     },
     quit: () => ipcRenderer.send('window:quit'),
+    platform: Object.freeze({
+      status: () => ipcRenderer.invoke('platform:request', 'status'),
+      subscribe(callback) {
+        const listener = (_event, data) => callback(data);
+        ipcRenderer.on('platform:event', listener);
+        return () => ipcRenderer.removeListener('platform:event', listener);
+      },
+    }),
     tracks: Object.freeze({
       list: () => ipcRenderer.invoke('tracks:list'),
       read: (id) => ipcRenderer.invoke('tracks:read', id),

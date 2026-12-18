@@ -40,6 +40,8 @@
     "package:full": "node tools/desktop/package.mjs full",
     "test:desktop": "node --test tools/desktop/*.test.mjs",
     "verify:desktop": "node tools/desktop/verify.mjs",
+    "steam:build": "node tools/desktop/native.mjs",
+    "steam:dev": "npm run build:full && node tools/desktop/native.mjs --launch",
     "steam:prepare": "node tools/desktop/steam.mjs"
   },
   "dependencies": {

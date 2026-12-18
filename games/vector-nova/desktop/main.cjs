@@ -200,6 +200,13 @@ app.whenReady().then(() => {
     trustedSender,
     root: join(app.getPath('userData'), 'tracks'),
   });
+  require('./platform.cjs').registerPlatform({
+    app,
+    ipcMain,
+    getWindow: () => window,
+    trustedSender,
+    edition: identity.edition,
+  });
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

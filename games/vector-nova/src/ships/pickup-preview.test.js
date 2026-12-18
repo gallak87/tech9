@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Group } from 'three';
+import { Group, Matrix4, Vector3 } from 'three';
 import { COMBAT_RULES } from '../pickups/combat.js';
 import {
   AEGIS_DURATION,
   AEGIS_BREAK_DURATION,
+  ARC_SHOT_HEIGHT,
   ARC_TARGET_HALF_LENGTH,
   LANCE_SPEED,
 } from '../pickups/rules.js';
@@ -568,22 +569,26 @@ test('the target stays in the inspection frame across chassis changes and detach
   assert.equal(target.parent, h.frame);
   assert.equal(target.position.z, PREVIEW_TARGET_DISTANCE);
   await h.preview.trigger('arc');
-  h.preview.update(
-    COMBAT_RULES.arcDelay +
-      (PREVIEW_TARGET_DISTANCE - ARC_TARGET_HALF_LENGTH) /
-        COMBAT_RULES.arcSpeed +
-      0.01,
+  const impact = new Vector3(
+    0,
+    ARC_SHOT_HEIGHT,
+    PREVIEW_TARGET_DISTANCE - ARC_TARGET_HALF_LENGTH,
   );
-  const flashes = [];
-  h.frame.traverse((object) => {
-    if (object.visible && object.name === 'Combat / contact or pressure pulse')
-      flashes.push(object);
-  });
+  h.preview.update(
+    COMBAT_RULES.arcDelay + impact.z / COMBAT_RULES.arcSpeed + 0.01,
+  );
+  // The muzzle and hull flashes can share the same discharge batch.
+  const discharges = h.frame.getObjectByName('Arc / discharges');
+  assert.equal(discharges.visible, true);
+  const matrix = new Matrix4();
+  const origins = [];
+  for (let i = 0; i < discharges.count; i++) {
+    discharges.getMatrixAt(i, matrix);
+    origins.push(new Vector3().setFromMatrixPosition(matrix));
+  }
   assert.ok(
-    flashes.some(
-      (object) =>
-        object.position.z === PREVIEW_TARGET_DISTANCE - ARC_TARGET_HALF_LENGTH,
-    ),
+    origins.some((origin) => origin.distanceTo(impact) < 1e-5),
+    'Arc flashes at the target hull',
   );
   h.preview.stop();
   assert.equal(target.visible, true);
@@ -596,6 +601,7 @@ test('the target stays in the inspection frame across chassis changes and detach
   assert.equal(target.parent, h.frame);
   assert.equal(target.visible, true);
   h.preview.dispose();
+  assert.equal(target.parent, null);
   assert.equal(replacement.children.length, 0);
 });
 

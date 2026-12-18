@@ -62,8 +62,8 @@ The [circuit catalog](../../src/audio/circuit-sounds.js) lists all the layer and
 | Deflector · retract            | Deflector expires unused                                                   | Descending mechanical fold                                   |
 | Magnetic Stabilizer · activate | Air-control stabilization activates                                        | Converging gyros and bursts of air                           |
 | Magnetic Stabilizer · release  | Stabilization expires                                                      | Soft valve closure                                           |
-| Lance · fire                   | Heavy equipped projectile fires                                            | Rail snap, falling charge and stereo reflections             |
-| Lance · hull impact            | Lance strikes a hull; quieter for outgoing contact                         | Alloy crack, low hull thump and scattering sparks            |
+| Lance · fire                   | Heavy equipped projectile fires                                            | Rail crack, deep pressure wave and rolling thunder           |
+| Lance · hull impact            | Lance strikes a hull; quieter for outgoing contact                         | Hull detonation, buckling metal and low rumble               |
 | Ship · cruise                  | Ship travelling at speed                                                   | Engine harmonics plus airflow; preview at 112 m/s            |
 | Ship · hover / idle            | Stationary running ship                                                    | Hover fundamental and paired engine harmonics                |
 | Ship · manual boost            | Manual boost held at speed                                                 | Brighter engine and additional rush; preview at 157 m/s      |

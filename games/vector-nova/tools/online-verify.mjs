@@ -124,10 +124,65 @@ try {
   console.log(
     'PASS boards, controller enter/back, keyboard host/join, rules and ready check',
   );
-  await press(client, 'leave');
-  await host.waitForFunction(
-    () => document.querySelectorAll('.vn-lobby li').length === 1,
-  );
+  if (process.argv.includes('--race')) {
+    const pages = [host, client];
+    for (const p of pages)
+      p.on('console', (msg) => {
+        if (msg.type() === 'error' || msg.text().includes('Online race failed'))
+          console.log(msg.text().slice(0, 450));
+      });
+    await press(host, 'start');
+    try {
+      await Promise.all(
+        pages.map((p) =>
+          p.waitForFunction(
+            () =>
+              window.__VN?.network?.().tick >= 5 ||
+              document.querySelector('.vn-lobby[open] [role=status]')
+                ?.textContent,
+            null,
+            { timeout: 120000 },
+          ),
+        ),
+      );
+      await Promise.all(pages.map((p) => p.keyboard.down('w')));
+      await host.waitForFunction(
+        () => window.__VN?.network?.().opponents[0] > 4,
+        null,
+        { timeout: 20000 },
+      );
+      const results = await Promise.all(
+        pages.map((p) => p.evaluate(() => window.__VN.network())),
+      );
+      console.log('Race positions', results);
+      assert(results[1].latest > 0);
+      assert(results[0].distance > 0 && results[1].distance > 0);
+      await client.keyboard.press('Escape');
+      await client
+        .locator('dialog[open] [data-net=leave]')
+        .press('Enter', { timeout: 5000 });
+      await host
+        .locator('dialog[open] [data-room=quick]')
+        .waitFor({ timeout: 5000 });
+      console.log(
+        'PASS live race, input replication, state return and disconnect',
+      );
+    } catch (error) {
+      for (const p of pages)
+        console.error(
+          await p.evaluate(() => [
+            window.__VN?.network?.(),
+            document.body.innerText.slice(-420),
+          ]),
+        );
+      throw error;
+    }
+  } else {
+    await press(client, 'leave');
+    await host.waitForFunction(
+      () => document.querySelectorAll('.vn-lobby li').length === 1,
+    );
+  }
   assert.deepEqual(faults, []);
 } finally {
   await browser.close();

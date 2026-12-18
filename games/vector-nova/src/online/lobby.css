@@ -141,3 +141,18 @@
     display: none;
   }
 }
+.vn-network {
+  position: fixed;
+  top: 2vh;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 30;
+  padding: 6px 12px;
+  color: white;
+  background: #111d;
+  border-bottom: 2px solid #ef5249;
+  pointer-events: none;
+  font:
+    600 15px 'Barlow Condensed',
+    sans-serif;
+}

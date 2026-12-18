@@ -950,7 +950,8 @@ export async function createRapierWorld({
           const b = active[j];
           if (!changed(a) && !changed(b)) continue;
           pairHits[i][j] =
-            a.blocked && b.blocked
+            (!racerContacts && !a.hazard && !b.hazard) ||
+            (a.blocked && b.blocked)
               ? null
               : atTickTime(pairHit(a, b, remaining));
         }
@@ -1008,7 +1009,35 @@ export async function createRapierWorld({
       active: false,
     });
   }
+  let racerContacts = true;
+  const chassis = () =>
+    [...actors.values()].filter((a) => !a.hazard && a.contactShape);
   const api = {
+    setRacerContacts(enabled) {
+      racerContacts = enabled;
+    },
+    networkBodies() {
+      return chassis().map((a) => [
+        ...a.position.toArray(),
+        ...a.quaternion.toArray(),
+        ...a.velocity.toArray(),
+        ...a.angularVelocity.toArray(),
+      ]);
+    },
+    reconcileBody(index, values, amount, lead) {
+      const a = chassis()[index];
+      const velocity = new T.Vector3().fromArray(values, 7);
+      const position = new T.Vector3()
+        .fromArray(values)
+        .addScaledVector(velocity, lead);
+      a.position.lerp(position, amount);
+      a.quaternion.slerp(
+        new T.Quaternion().fromArray(values, 3).normalize(),
+        amount,
+      );
+      a.velocity.lerp(velocity, amount);
+      a.angularVelocity.lerp(new T.Vector3().fromArray(values, 10), amount);
+    },
     id: 'rapier-query-world',
     version: RAPIER_RULES.version,
     rulesId,

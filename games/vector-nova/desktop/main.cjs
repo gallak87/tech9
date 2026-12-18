@@ -82,6 +82,7 @@ function createWindow() {
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, 'preload.cjs'),
+      backgroundThrottling: identity.edition !== 'full',
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,

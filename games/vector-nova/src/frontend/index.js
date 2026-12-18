@@ -1003,9 +1003,35 @@ export async function createFrontend(
             (t) => !eventTypeFor(t.id) && !isSprint(t.id),
           ),
           preview: (id) => picture(route(id)),
+          onRace: runOnline,
           shipId: () => shipId,
         })
       : null;
+  async function runOnline(session) {
+    const { drive } = await import('../online/drive.js');
+    generation++;
+    controller?.abort();
+    await pending?.promise.catch(() => {});
+    game?.dispose();
+    game = null;
+    sessionCup = false;
+    loadedId = null;
+    gameHost.replaceChildren();
+    setScreen('race');
+    try {
+      return await drive({
+        session,
+        platform,
+        host: gameHost,
+        contentAccess: contentAccess(),
+        signal: life.signal,
+      });
+    } finally {
+      gameHost.replaceChildren();
+      setScreen('home');
+      focusMenu('[data-action="online"]');
+    }
+  }
   const modePicker = () => {
     const access = contentAccess();
     const remaining = remainingModeUnlocks(profile());

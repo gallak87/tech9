@@ -4,9 +4,62 @@
 #include <steam/steam_api.h>
 #include <string>
 #include <cstdlib>
+#include <map>
 
 namespace {
 bool active = false;
+CSteamID currentRoom;
+HSteamListenSocket listener = k_HSteamListenSocket_Invalid;
+std::map<uint64, HSteamNetConnection> peers;
+
+bool member(uint64 user) {
+  if (!currentRoom.IsValid() || !user) return false;
+  auto mm = SteamMatchmaking();
+  for (int i=0; i<mm->GetNumLobbyMembers(currentRoom) && i<4; ++i)
+    if (mm->GetLobbyMemberByIndex(currentRoom,i).ConvertToUint64()==user) return true;
+  return false;
+}
+void closeSockets() {
+  auto net = SteamNetworkingSockets();
+  for (auto &p: peers) net->CloseConnection(p.second,0,"Left race",false);
+  peers.clear();
+  if (listener) net->CloseListenSocket(listener);
+  listener = k_HSteamListenSocket_Invalid;
+  currentRoom.Clear();
+}
+bool openSockets(CSteamID lobby) {
+  closeSockets();
+  currentRoom = lobby;
+  auto owner = SteamMatchmaking()->GetLobbyOwner(lobby);
+  auto net = SteamNetworkingSockets();
+  if (owner==SteamUser()->GetSteamID()) {
+    listener = net->CreateListenSocketP2P(1749,0,nullptr);
+    return listener!=k_HSteamListenSocket_Invalid;
+  }
+  SteamNetworkingIdentity remote;
+  remote.SetSteamID(owner);
+  auto conn=net->ConnectP2P(remote,1749,0,nullptr);
+  if (!conn) return false;
+  peers[owner.ConvertToUint64()]=conn;
+  return true;
+}
+void connection(const SteamNetConnectionStatusChangedCallback_t &event) {
+  auto net = SteamNetworkingSockets();
+  auto conn = event.m_hConn;
+  auto user = event.m_info.m_identityRemote.GetSteamID64();
+  auto state = event.m_info.m_eState;
+  if (state==k_ESteamNetworkingConnectionState_Connecting && event.m_info.m_hListenSocket) {
+    if (listener && event.m_info.m_hListenSocket==listener && member(user)
+        && !peers.count(user) && peers.size()<3 && net->AcceptConnection(conn)==k_EResultOK)
+      peers[user]=conn;
+    else net->CloseConnection(conn,0,"Room unavailable",false);
+  } else if (state==k_ESteamNetworkingConnectionState_ClosedByPeer ||
+             state==k_ESteamNetworkingConnectionState_ProblemDetectedLocally) {
+    auto it=peers.find(user);
+    if (it!=peers.end() && it->second==conn) peers.erase(it);
+    net->CloseConnection(conn,0,nullptr,false);
+  }
+}
 using Value = napi_value;
 struct JS {
   napi_env env;
@@ -128,6 +181,8 @@ struct JS {
     SteamAPI_ManualDispatch_RunFrame(pipe);
     CallbackMsg_t msg;
     while (SteamAPI_ManualDispatch_GetNextCallback(pipe, &msg)) {
+      if (msg.m_iCallback == SteamNetConnectionStatusChangedCallback_t::k_iCallback)
+        connection(*reinterpret_cast<SteamNetConnectionStatusChangedCallback_t*>(msg.m_pubParam));
       if (msg.m_iCallback == GameLobbyJoinRequested_t::k_iCallback) {
         auto v = event("invite");
         set(v,"id",id(reinterpret_cast<GameLobbyJoinRequested_t*>(msg.m_pubParam)->m_steamIDLobby.ConvertToUint64()));
@@ -146,6 +201,23 @@ struct JS {
         push(out, v);
       }
       SteamAPI_ManualDispatch_FreeLastCallback(pipe);
+    }
+    auto net = SteamNetworkingSockets();
+    for (auto &peer : peers) {
+      SteamNetworkingMessage_t *batch[16];
+      int n = net->ReceiveMessagesOnConnection(peer.second,batch,16);
+      if (n<=0) continue;
+      bool allowed = member(peer.first);
+      for (int i=0; i<n; ++i) {
+        auto m=batch[i];
+        if (allowed && m->m_cbSize>0 && m->m_cbSize<=16384) {
+          auto v=event("packet");
+          set(v,"from",id(peer.first));
+          set(v,"data",str(std::string(static_cast<const char*>(m->m_pData),m->m_cbSize)));
+          push(out,v);
+        }
+        m->Release();
+      }
     }
     return out;
   }
@@ -199,6 +271,15 @@ Value invoke(napi_env env, napi_callback_info info) {
     return rooms;
   }
   CSteamID room(static_cast<uint64>(std::strtoull(a[1].c_str(),nullptr,10)));
+  if (op=="connect") return js.flag(openSockets(room));
+  if (op=="send") {
+    auto p=peers.find(room.ConvertToUint64());
+    if (p==peers.end() || !member(p->first) || a[2].size()>16384) return js.flag(false);
+    auto flags = a[3]=="reliable" ? k_nSteamNetworkingSend_Reliable :
+        k_nSteamNetworkingSend_UnreliableNoDelay;
+    return js.flag(SteamNetworkingSockets()->SendMessageToConnection(
+        p->second,a[2].data(),static_cast<uint32>(a[2].size()),flags,nullptr)==k_EResultOK);
+  }
   if (op=="join") return js.id(mm->JoinLobby(room));
   if (op=="room") return js.lobby(room,true);
   if (op=="preview") return js.lobby(room,false);
@@ -208,7 +289,7 @@ Value invoke(napi_env env, napi_callback_info info) {
     return js.flag(mm->SetLobbyJoinable(room,a[4]=="open"));
   }
   if (op=="pilot") { mm->SetLobbyMemberData(room,"pilot",a[2].c_str()); return js.flag(true); }
-  if (op=="leave") { mm->LeaveLobby(room); return js.flag(true); }
+  if (op=="leave") { closeSockets(); mm->LeaveLobby(room); return js.flag(true); }
   if (op=="invite") {
     if (!SteamUtils()->IsOverlayEnabled()) return js.flag(false);
     SteamFriends()->ActivateGameOverlayInviteDialog(room);
@@ -238,7 +319,7 @@ Value invoke(napi_env env, napi_callback_info info) {
   if (op == "status") return js.identity();
   if (op == "poll") return js.poll();
   if (op == "shutdown") {
-    SteamAPI_Shutdown(); active = false; return js.flag(true);
+    closeSockets(); SteamAPI_Shutdown(); active = false; return js.flag(true);
   }
   return js.flag(false);
 }

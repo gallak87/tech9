@@ -91,6 +91,10 @@ function startPlatform({ native, send, test = false }) {
           leave();
           return false;
         }
+        if (!native('connect', room)) {
+          leave();
+          return false;
+        }
         return room;
       } finally {
         joining = false;
@@ -116,6 +120,20 @@ function startPlatform({ native, send, test = false }) {
   }, 10);
   return {
     request(op, ...args) {
+      if (
+        op === 'send' &&
+        room &&
+        typeof args[0] === 'string' &&
+        /^\d{15,20}$/.test(args[0]) &&
+        typeof args[1] === 'string' &&
+        args[1].length <= 16384
+      )
+        return native(
+          'send',
+          args[0],
+          args[1],
+          args[2] === true ? 'reliable' : 'fast',
+        );
       if (op === 'lobby') return lobby(...args);
       if (
         op === 'presence' &&
@@ -164,6 +182,9 @@ function registerPlatform({ app, ipcMain, getWindow, trustedSender, edition }) {
       console.warn('Steam module unavailable:', error.message);
     }
   }
+  ipcMain.on('platform:packet', (event, ...args) => {
+    if (trustedSender(event, getWindow())) service?.request('send', ...args);
+  });
   ipcMain.handle('platform:request', (event, op, ...args) => {
     if (!trustedSender(event, getWindow())) return null;
     return service?.request(op, ...args) ?? null;

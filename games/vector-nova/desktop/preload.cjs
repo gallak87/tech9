@@ -23,6 +23,8 @@ contextBridge.exposeInMainWorld(
         ipcRenderer.invoke('platform:request', 'presence', message),
       lobby: (action, ...args) =>
         ipcRenderer.invoke('platform:request', 'lobby', action, ...args),
+      send: (to, data, reliable) =>
+        ipcRenderer.send('platform:packet', to, data, reliable),
       subscribe(callback) {
         const listener = (_event, data) => callback(data);
         ipcRenderer.on('platform:event', listener);

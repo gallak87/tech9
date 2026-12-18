@@ -175,6 +175,7 @@ export function createLobby({ platform, tracks, preview, shipId, onRace }) {
     room = data;
     room.members.find((p) => p.id === me).pilot = JSON.stringify(pilot);
     if (rules.phase === 'race' && onRace) {
+      if (!ready()) return;
       active = true;
       dialog.close();
       clearInterval(timer);
@@ -182,7 +183,7 @@ export function createLobby({ platform, tracks, preview, shipId, onRace }) {
         rules: { ...rules },
         players: roster(),
         room: room.id,
-      });
+      }).catch((error) => ({ message: error.message }));
       if (!active) return;
       active = false;
       dialog.showModal();

@@ -28,8 +28,8 @@ export const RACE_LAPS = 2;
 export const RACE_DIFFICULTIES = Object.freeze(['easy', 'medium', 'hard']);
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const copy = (value) => JSON.parse(JSON.stringify(value));
-function finishFrom(race) {
-  const lapsRequired = race.course.format === 'sprint' ? 1 : RACE_LAPS;
+function finishFrom(race, count = RACE_LAPS) {
+  const lapsRequired = race.course.format === 'sprint' ? 1 : count;
   if (race.history.length < lapsRequired) return null;
   const laps = race.history.slice(0, lapsRequired);
   return {
@@ -109,7 +109,11 @@ export function createRacers({
   const initialOrder = field ? Object.keys(initialGrid) : RACE_ORDER;
   const fieldControl = field?.control;
   const sprint = track.closed === false;
-  const lapsRequired = continuous ? Infinity : sprint ? 1 : RACE_LAPS;
+  const lapsRequired = continuous
+    ? Infinity
+    : sprint
+      ? 1
+      : (field?.laps ?? RACE_LAPS);
   const course = courseIdentity(track);
   const relativeTiming = createRelativeTiming(ids);
   const opponents = specifications.map((specification) => ({
@@ -367,7 +371,7 @@ export function createRacers({
       );
       const wasFinished = !!opponent.finish;
       if (!continuous && !opponent.finish)
-        opponent.finish = finishFrom(opponent.race);
+        opponent.finish = finishFrom(opponent.race, lapsRequired);
       if (opponent.finish && !wasFinished)
         events.push({
           type: 'racer-complete',
@@ -388,7 +392,7 @@ export function createRacers({
 
   function finishPlayerRace(playerRace, events) {
     if (!continuous && !playerFinish && playerRace) {
-      playerFinish = finishFrom(playerRace);
+      playerFinish = finishFrom(playerRace, lapsRequired);
       if (playerFinish)
         events.push({
           type: 'player-race-complete',
@@ -455,7 +459,9 @@ export function createRacers({
         ? displayDistance / track.length
         : clamp(
             displayDistance /
-              (sprint ? track.finishDistance : RACE_LAPS * track.length),
+              (sprint
+                ? track.finishDistance
+                : (field?.laps ?? RACE_LAPS) * track.length),
             0,
             1,
           ),
@@ -487,7 +493,8 @@ export function createRacers({
     }));
     const currentFinish = continuous
       ? null
-      : (playerFinish ?? (playerRace ? finishFrom(playerRace) : null));
+      : (playerFinish ??
+        (playerRace ? finishFrom(playerRace, lapsRequired) : null));
     if (playerState && playerRace)
       standings.push(
         row(

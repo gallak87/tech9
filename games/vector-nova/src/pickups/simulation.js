@@ -471,6 +471,38 @@ export function createPickupSimulation({
     };
   }
   return {
+    // Use layout indices so the wire never supplies an arbitrary device key.
+    networkState() {
+      return [
+        state.aegisRemaining,
+        aegises.findIndex((d) => d.id === state.aegisDevice),
+        vectors.findIndex((d) => d.id === state.vectorDevice),
+        state.vectorTraversal,
+      ];
+    },
+    syncNetwork(data) {
+      if (!Array.isArray(data) || data.length !== 4) return;
+      const [time, shield, vector, traversal] = data;
+      if (
+        !Number.isFinite(time) ||
+        time < 0 ||
+        time > AEGIS_DURATION ||
+        !Number.isInteger(shield) ||
+        !Number.isInteger(vector) ||
+        (time > 0 && !aegises[shield]) ||
+        (vector !== -1 &&
+          (!vectors[vector] ||
+            !Number.isSafeInteger(traversal) ||
+            Math.abs(traversal) > 100))
+      )
+        return;
+      state.aegisRemaining = time;
+      state.aegisDevice = time > 0 ? aegises[shield].id : null;
+      state.vectorActive = vector !== -1;
+      state.vectorDevice = vectors[vector]?.id ?? null;
+      state.vectorTraversal = state.vectorActive ? traversal : null;
+      if (state.vectorActive) state.used[state.vectorDevice] = traversal;
+    },
     consumeShield(extra = {}) {
       return clearAegis('shield-hit', { ...extra, combat: true });
     },

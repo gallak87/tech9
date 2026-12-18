@@ -285,7 +285,7 @@ export async function createGame({
             getCounterattack: () => interceptor.snapshot().counterattack,
           })
         : null);
-    if (online) dynamics.setRacerContacts(false);
+    if (online) dynamics.setRacerContacts(online.rules.combat && online.host);
     const eventIdentity = () =>
       eliminator
         ? { ...definition.event, rulesId: eliminator.rulesId }
@@ -537,6 +537,9 @@ export async function createGame({
         settings,
         signal,
         forceCombat: !!interceptor,
+        ...(online?.rules.combat
+          ? { combatOptions: { network: online.combat } }
+          : {}),
         ...(interceptor
           ? {
               combatOptions: {
@@ -757,8 +760,10 @@ export async function createGame({
         resultsDismissed = false;
         lastResults = null;
       }
-      runtime.setEnabled?.(!timeTrial && !online);
-      if (online) for (const p of racers.opponents) p.runtime.setEnabled(false);
+      runtime.setEnabled?.(!timeTrial && (!online || online.rules.combat));
+      if (online)
+        for (const p of racers.opponents)
+          p.runtime.setEnabled(online.rules.combat);
       runtime.reset({ reason, state, scenario, seed });
       if (reason !== 'manual-recover') {
         trial = timeTrial
@@ -843,6 +848,7 @@ export async function createGame({
         inputLog.push({ tick, input: { ...control } });
         if (inputLog.length > 36000) inputLog.shift();
       }
+      online?.beforeTick(combat);
       advance(control);
       online?.step({
         state,

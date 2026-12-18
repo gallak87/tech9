@@ -101,6 +101,7 @@ export function createCombatSimulation({
   collisionWorld = null,
   dynamics = null,
   onHit,
+  network = null,
 }) {
   if (onHit !== undefined && typeof onHit !== 'function')
     throw new Error('Combat hit observer must be a function');
@@ -250,6 +251,8 @@ export function createCombatSimulation({
     incomingQuaternion,
     signature,
   ) {
+    // Clients predict the weapon trail. The host alone awards impacts.
+    if (network?.replica) return;
     const damageOnly = (state.grace[target] ?? 0) > state.time;
     if (damageOnly && !actors.get(target)?.damageDuringGrace) return;
     const targetActor = eligible(target);
@@ -332,6 +335,7 @@ export function createCombatSimulation({
       age: 0,
       radius: 4,
     });
+    network?.hit(payload);
     onHit?.({ ...copy(payload), hitId });
     return true;
   }
@@ -613,7 +617,49 @@ export function createCombatSimulation({
       return true;
     },
     request(id, event) {
-      requests.push({ id, event });
+      if (!network?.replica) requests.push({ id, event });
+    },
+    remoteFire(id, kind, deviceId) {
+      if (network?.replica)
+        requests.push({
+          id,
+          event: { type: 'pickup-activate', payload: { kind, deviceId } },
+        });
+    },
+    remoteHit({ source, target, kind, shielded, position }) {
+      const actor = actors.get(target);
+      if (!network?.replica || !actor || !actors.has(source)) return;
+      const pose = actor.pose();
+      if (!pose) return;
+      if (!shielded) {
+        actor.state.impact = Math.max(actor.state.impact ?? 0, 0.65);
+        state.disruptions[target] = combatDisruption(
+          state.disruptions[target],
+          kind,
+          state.time,
+          actor.state.speed,
+          0,
+        );
+      }
+      const payload = {
+        source,
+        target,
+        kind,
+        shielded,
+        position,
+        duration: shielded ? 0 : COMBAT_CONSEQUENCES[kind].duration,
+      };
+      notify(target, 'combat-hit', payload);
+      notify(source, 'combat-confirm', payload);
+      state.flashes.push({
+        id: state.sequence++,
+        target,
+        kind: shielded ? 'aegis' : kind,
+        position,
+        quaternion: pose.quaternion.toArray(),
+        age: 0,
+        radius: 4,
+      });
     },
     // A destroyed emitter ends future deposits, never the physical trail it
     // already laid. Keep the burst's existing contact ledger until it expires.
@@ -684,6 +730,7 @@ export function createCombatSimulation({
               COMBAT_RULES.wakeLifetime,
             targets: [],
           };
+        if (network && !network.replica) network.fire(id, kind, deviceId);
         notify(id, 'pickup-activate', event.payload);
       }
       requests = [];

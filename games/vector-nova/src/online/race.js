@@ -158,6 +158,44 @@ export function createRaceLink({
       return;
     }
     if (
+      rules.combat &&
+      kind === 'combat' &&
+      Array.isArray(data) &&
+      combatQueue.length < 64
+    ) {
+      const [seq, source, weapon, target, position, shielded] = data;
+      if (
+        !Number.isSafeInteger(seq) ||
+        seq <= lastEvent ||
+        !Number.isInteger(source) ||
+        !names[source] ||
+        !['arc', 'ion', 'repulsor'].includes(weapon)
+      )
+        return;
+      if (typeof target === 'string' && target.length <= 96) {
+        combatQueue.push((c) => c.remoteFire(names[source], weapon, target));
+      } else if (
+        Number.isInteger(target) &&
+        names[target] &&
+        target !== source &&
+        Array.isArray(position) &&
+        position.length === 3 &&
+        position.every((v) => bounded(v, 100000)) &&
+        typeof shielded === 'boolean'
+      ) {
+        combatQueue.push((c) =>
+          c.remoteHit({
+            source: names[source],
+            target: names[target],
+            kind: weapon,
+            position,
+            shielded,
+          }),
+        );
+      } else return;
+      lastEvent = seq;
+    }
+    if (
       kind === 'pong' &&
       Array.isArray(data) &&
       bounded(data[0], 1e12) &&
@@ -254,12 +292,41 @@ export function createRaceLink({
   const names = Object.keys(field.grid);
   const slotOf = (id) => names.indexOf(id);
   const fields = ['distance', 'lateral', 'heading', 'speed', 'energy'];
-  function step({ state, racers, dynamics, control, tick, race }) {
+  const combatQueue = [];
+  let lastEvent = 0;
+  const combat = {
+    replica: !host,
+    fire(source, kind, deviceId) {
+      if (host)
+        all('combat', [++lastEvent, slotOf(source), kind, deviceId], true);
+    },
+    hit({ source, target, kind, position, shielded }) {
+      if (host)
+        all(
+          'combat',
+          [
+            ++lastEvent,
+            slotOf(source),
+            kind,
+            slotOf(target),
+            position,
+            shielded,
+          ],
+          true,
+        );
+    },
+  };
+  function beforeTick(system) {
+    if (system && combatQueue.length)
+      for (const apply of combatQueue.splice(0)) apply(system);
+  }
+  function step({ state, racers, dynamics, control, tick, race, runtime }) {
     if (stopped) return;
     if (!host && tick % 3 === 0) send(0, 'input', [tick, encode(control)]);
     if (host ? tick % 5 !== 0 : !correction) return;
     const autos = [state, ...racers.opponents.map((p) => p.state)];
     const bodies = dynamics.networkBodies();
+    const runtimes = [runtime, ...racers.opponents.map((p) => p.runtime)];
     if (bodies.length !== autos.length)
       return end({ message: 'This track has an unsupported grid.' });
     const slots = [me, ...field.opponents.map((p) => p.slot)];
@@ -270,6 +337,7 @@ export function createRaceLink({
         entries[slot] = {
           state: fields.map((k) => round(s[k])),
           body: bodies[i].map(round),
+          ...(rules.combat ? { pickups: runtimes[i].networkPickups() } : {}),
           input: encode(i === 0 ? control : peers[slot].control),
         };
       });
@@ -299,6 +367,7 @@ export function createRaceLink({
         s.lateral += (e.state[1] - s.lateral) * amount;
         s.speed += (e.state[3] - s.speed) * amount;
         s.energy = e.state[4];
+        if (rules.combat) runtimes[i].syncPickups(e.pickups);
         dynamics.reconcileBody(i, e.body, amount, lead);
       });
       correction = null;
@@ -307,6 +376,8 @@ export function createRaceLink({
   const timer = setInterval(pulse, 250);
   return {
     field,
+    combat,
+    beforeTick,
     me,
     host,
     rules,

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { createCombatSimulation, COMBAT_RULES } from './combat.js';
+import { createRaceLink } from '../online/race.js';
 import { createPickupSimulation } from './simulation.js';
 import { createCollisionWorld } from '../physics/collision-world.js';
 import { ionWakeContact, sampleIonContact } from './ion-contact.js';
@@ -21,8 +22,12 @@ const track = {
     curvature: 0,
   }),
 };
-function harness(collisionWorld = null, course = track) {
-  const combat = createCombatSimulation({ track: course, collisionWorld });
+function harness(collisionWorld = null, course = track, network = null) {
+  const combat = createCombatSimulation({
+    track: course,
+    collisionWorld,
+    network,
+  });
   const actors = new Map(),
     events = [];
   function add(id, z, x = 0, speed = 0, shield = false) {
@@ -922,4 +927,101 @@ test('offensive gates use forward swept crossing and retain the per-lap anti-far
     0,
   );
   assert.equal(COMBAT_RULES.pulseDelay, 0.5);
+});
+
+test('only the online host resolves real weapon contacts and the guest receives one remapped effect', (t) => {
+  const players = ['host', 'guest'].map((id) => ({
+    id,
+    name: id,
+    ship: 'shrike',
+  }));
+  const messages = [];
+  const links = players.map(({ id }) =>
+    createRaceLink({
+      players,
+      rules: { host: 'host', version: 1, combat: true, laps: 2 },
+      room: 'test',
+      platform: {
+        status: { id },
+        subscribe: () => () => {},
+        bridge: {
+          send(to, data, reliable) {
+            assert.equal(to, 'guest');
+            assert.equal(reliable, true);
+            messages.push({ type: 'packet', from: id, data });
+          },
+        },
+      },
+      onEnd: assert.fail,
+    }),
+  );
+  t.after(() => links.forEach((link) => link.dispose()));
+  const [host, guest] = links;
+  const sim = harness(null, track, host.combat),
+    replica = harness(null, track, guest.combat);
+  sim.add('player', 100);
+  const target = sim.add('rook', 112, 6);
+  replica.add('rook', 100);
+  const local = replica.add('player', 112, 6);
+  replica.collect('player', 'arc');
+  replica.step();
+  assert.equal(replica.combat.view().emitters.player, undefined);
+  sim.collect('player', 'repulsor');
+  sim.step(61);
+  assert.equal(target.hits.length, 1);
+  assert.equal(messages.length, 2);
+  for (const msg of messages) {
+    guest.receive({ ...msg, from: 'stranger' });
+    guest.receive(msg);
+    guest.receive(msg);
+  }
+  guest.beforeTick(replica.combat);
+  replica.step(61);
+  assert.equal(
+    local.hits.length,
+    0,
+    'no extra physical impulse from client prediction',
+  );
+  const hits = replica.events.filter((e) => e.type === 'combat-hit');
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].id, 'player');
+  assert.equal(hits[0].payload.source, 'rook');
+  assert.equal(hits[0].payload.kind, 'repulsor');
+  assert.equal(local.state.impact, 0.65);
+  assert.equal(
+    replica.events.filter((e) => e.type === 'pickup-activate').length,
+    1,
+  );
+});
+
+test('online shields and Vector strips reconcile by layout index and reject invalid references', () => {
+  const sim = createPickupSimulation({
+    trackLength: 1000,
+    devices: ['aegis', 'vector'].map((type, i) => ({
+      type,
+      id: 'd' + i,
+      distance: 100 + i * 100,
+      lateral: 0,
+      width: 12,
+      length: 20,
+    })),
+  });
+  const initial = sim.networkState();
+  const active = [3, 0, 0, 1];
+  sim.syncNetwork(active);
+  assert.deepEqual(sim.networkState(), active);
+  assert.equal(sim.snapshot().aegisDevice, 'd0');
+  assert.equal(sim.snapshot().vectorDevice, 'd1');
+  for (const packet of [
+    [3, 999, 0, 1],
+    [3, 0, 22, 1],
+    [3, 0, 0, Infinity],
+    [10, 0, 0, 0],
+    null,
+  ]) {
+    sim.syncNetwork(packet);
+    assert.deepEqual(sim.networkState(), active);
+  }
+  sim.syncNetwork(initial);
+  assert.deepEqual(sim.networkState(), initial);
 });

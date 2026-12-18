@@ -2348,7 +2348,10 @@ try {
     },
   );
   await check('retained races keep their original loadout', async (page) => {
-    await open(page, 'dev=2&ship=kestrel');
+    await open(page, 'dev=2&level=alpine');
+    assert.equal((await state(page)).shipId, 'kestrel');
+    assert.equal((await state(page)).career.state.exoticShip, 'kestrel');
+    const restart = page.locator('[data-action="restart-loadout"]');
     await launch(page);
     await page.evaluate(() =>
       window.__VN.devSetup({ distance: 20, speed: 60 }),
@@ -2356,8 +2359,11 @@ try {
     await key(page, 'Escape');
     await page.locator('#home').click();
     await action(page, 'garage-tab');
+    assert.equal(await restart.count(), 0);
     await page.locator('[data-equip="lance"]').click();
     await page.locator('[data-equip="stabilizer"]').click();
+    await key(page, 'ArrowDown');
+    assert.ok(await restart.evaluate((el) => el === document.activeElement));
     await action(page, 'race-tab');
     await action(page, 'resume-session');
     assert.deepEqual(
@@ -2374,6 +2380,46 @@ try {
       'deflector',
       'stabilizer',
     ]);
+    await page.locator('#home').click();
+    await action(page, 'garage-tab');
+    await page.locator('[data-equip="stabilizer"]').focus();
+    await pad(page, 13);
+    assert.ok(await restart.evaluate((el) => el === document.activeElement));
+    await pad(page, 0);
+    await page.waitForFunction(
+      () => window.__VN_FRONTEND.getState().screen === 'race',
+    );
+    assert.deepEqual(
+      await page.evaluate(() =>
+        window.__VN
+          .getSnapshot()
+          .runtime.state.equipment.slots.map((slot) => slot?.id),
+      ),
+      ['jump', 'injector', 'deflector', 'stabilizer'],
+    );
+    await page.evaluate(() =>
+      window.__VN.devSetup({ distance: 25, speed: 60 }),
+    );
+    await key(page, 'Escape');
+    await page.locator('#home').click();
+    await action(page, 'garage-tab');
+    assert.equal(await restart.count(), 0);
+    await action(page, 'toggle-exotic');
+    await page.locator('[data-equip="injector"]').focus();
+    await key(page, 'ArrowDown');
+    assert.ok(await restart.evaluate((el) => el === document.activeElement));
+    await key(page, 'Enter');
+    await page.waitForFunction(
+      () => window.__VN_FRONTEND.getState().screen === 'race',
+    );
+    assert.deepEqual(
+      await page.evaluate(() =>
+        window.__VN
+          .getSnapshot()
+          .runtime.state.equipment.slots.map((slot) => slot?.id),
+      ),
+      ['jump', 'injector'],
+    );
   });
   for (const [width, height] of [
     [390, 844],

@@ -299,6 +299,18 @@ test('rival Aegis acquisition is visible in both tiers and follows expiry, pause
     groups[i].getObjectByName(
       quality === 'high' ? 'Aegis / tessellated shell' : 'Low Aegis / field',
     );
+  const resources = (root) => {
+    const owned = new Set();
+    root.traverse((o) => {
+      if (o.geometry) owned.add(o.geometry);
+      if (o.material) owned.add(o.material);
+    });
+    return owned;
+  };
+  const owned = resources(groups[0].getObjectByName('Rival / pickups'));
+  const freed = new Set();
+  for (const resource of owned)
+    resource.addEventListener('dispose', () => freed.add(resource));
   try {
     racers.reset({ enabled: true });
     draw();
@@ -321,22 +333,13 @@ test('rival Aegis acquisition is visible in both tiers and follows expiry, pause
       acquired,
       'rendering cannot alter simulation state',
     );
-    const owned = new Set();
-    groups[0].getObjectByName('Rival / pickups').traverse((o) => {
-      if (o.geometry) owned.add(o.geometry);
-      if (o.material) owned.add(o.material);
-    });
-    const freed = new Set();
-    for (const resource of owned)
-      resource.addEventListener('dispose', () => freed.add(resource));
+    // Only the pickup renderer changes tier. Equipped fields stay mounted.
+    const detailed = resources(shield().parent);
     draw('low', 'paused');
-    assert.equal(
-      freed.size,
-      owned.size,
-      'quality changes release the detailed shield',
-    );
+    assert.equal(freed.size, detailed.size);
+    for (const resource of detailed) assert.ok(freed.has(resource));
     assert.equal(shield(0, 'low').visible, true);
-    groups[0].getObjectByName('Rival / pickups').traverse((o) => {
+    shield(0, 'low').parent.traverse((o) => {
       if (o.material)
         assert.ok(
           o.material.isMeshBasicMaterial || o.material.isLineBasicMaterial,
@@ -383,6 +386,11 @@ test('rival Aegis acquisition is visible in both tiers and follows expiry, pause
     presentation.dispose();
     racers.dispose();
   }
+  assert.equal(
+    freed.size,
+    owned.size,
+    'teardown also releases equipment fields',
+  );
   assert.equal(scene.children.length, 0);
 });
 

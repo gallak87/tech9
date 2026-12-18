@@ -12,7 +12,11 @@ import { DEFAULT_LEVEL, IS_DEMO } from './edition.js';
 import { REWARDS, AVAILABLE_EQUIPMENT } from './catalog.js';
 import { CUPS, CUP_STORAGE_KEY, createCupStore } from '../race/cup.js';
 import { RACE_OPPONENTS } from '../race/roster.js';
-import { SHIPS } from '../ships/catalog.js';
+import {
+  SHIPS,
+  loadShipSelection,
+  saveShipSelection,
+} from '../ships/catalog.js';
 import { COURSE_IDS } from '../levels/access.js';
 export function createDeveloperSession(parameters, sourceStorage = null) {
   const storage = createMemoryStorage();
@@ -31,7 +35,12 @@ export function createDeveloperSession(parameters, sourceStorage = null) {
     : sourceStorage
       ? createProfileStore(() => sourceStorage).snapshot().state
       : freshProfile();
+  // Seed the menu, Quad Core and URL overrides from the same sandbox ship.
+  const shipId =
+    SHIPS.find((ship) => ship.id === parameters.get('ship'))?.id ??
+    (fullCollection ? loadShipSelection(storage).id : starterShip());
   if (fullCollection) {
+    saveShipSelection(shipId, storage);
     state.wins = 24;
     state.finishes = 24;
     state.points = 120;
@@ -41,9 +50,7 @@ export function createDeveloperSession(parameters, sourceStorage = null) {
     state.finishedCourses = IS_DEMO ? [] : [...COURSE_IDS];
     state.exoticShip = IS_DEMO
       ? null
-      : (SHIPS.find(
-          (s) => s.id === (parameters.get('exotic') ?? parameters.get('ship')),
-        )?.id ?? starterShip());
+      : (SHIPS.find((s) => s.id === parameters.get('exotic'))?.id ?? shipId);
     for (const ship of SHIPS)
       state.loadouts[ship.id] = [
         'jump',
@@ -79,26 +86,21 @@ export function createDeveloperSession(parameters, sourceStorage = null) {
     ),
   ];
   if (loadout?.length) {
-    const ship =
-      SHIPS.find((s) => s.id === parameters.get('ship'))?.id ?? starterShip();
-    if (ship !== starterShip() && !state.claims.includes(`ship-${ship}`))
-      state.claims.push(`ship-${ship}`);
+    if (shipId !== starterShip() && !state.claims.includes(`ship-${shipId}`))
+      state.claims.push(`ship-${shipId}`);
     for (const id of loadout)
       if (!state.claims.includes(`equipment-${id}`))
         state.claims.push(`equipment-${id}`);
-    state.loadouts[ship] = Array.from({ length: 4 }, (_, i) =>
-      i < equipmentCapacity(state, ship) ? (loadout[i] ?? null) : null,
+    state.loadouts[shipId] = Array.from({ length: 4 }, (_, i) =>
+      i < equipmentCapacity(state, shipId) ? (loadout[i] ?? null) : null,
     );
   }
   const cup = CUPS.find((entry) => entry.id === parameters.get('cup'));
   if (cup && parameters.get('event') === 'final') {
     const store = createCupStore(() => storage);
-    const ship =
-      SHIPS.find((entry) => entry.id === parameters.get('ship'))?.id ??
-      starterShip();
-    if (ship !== starterShip() && !state.claims.includes(`ship-${ship}`))
-      state.claims.push(`ship-${ship}`);
-    const saved = store.start(cup.id, ship, 'easy');
+    if (shipId !== starterShip() && !state.claims.includes(`ship-${shipId}`))
+      state.claims.push(`ship-${shipId}`);
+    const saved = store.start(cup.id, shipId, 'easy');
     saved.eventIndex = cup.tracks.length - 1;
     saved.results = Array.from({ length: saved.eventIndex }, () =>
       ['player', ...RACE_OPPONENTS.map((r) => r.id)].map((id, i) => ({
@@ -132,12 +134,8 @@ export function createDeveloperSession(parameters, sourceStorage = null) {
     JSON.stringify({ version: 1, cups: trophies }),
   );
   storage.setItem(PROFILE_KEY, JSON.stringify(state));
-  if (completionShowcase) {
-    const shipId =
-      SHIPS.find((ship) => ship.id === parameters.get('ship'))?.id ??
-      starterShip();
+  if (completionShowcase)
     createProfileStore(() => storage).queueCompletion(shipId);
-  }
   return {
     storage: () => storage,
     parameters: new URLSearchParams(parameters),

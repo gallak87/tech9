@@ -6,7 +6,7 @@ import {
   createMemoryStorage,
   CAREER_SLOTS_KEY,
 } from './careers.js';
-import { createProfileStore, PROFILE_KEY } from './profile.js';
+import { createProfileStore, PROFILE_KEY, sessionBuild } from './profile.js';
 import { createCupStore, CUP_STORAGE_KEY } from '../race/cup.js';
 import { createCupCollection, CUP_COLLECTION_KEY } from './cup-collection.js';
 import { createSaveTransfer, SAVE_BACKUP_KEY } from './save-transfer.js';
@@ -303,6 +303,29 @@ test('developer careers clone only the supplied slot and never mutate it', () =>
       .collected,
     37,
   );
+});
+
+test('dev=2 equips the selected ship by default and respects explicit overrides', () => {
+  const defaultGear = ['jump', 'injector', 'deflector', 'lance'];
+  for (const [query, ship, core, equipment] of [
+    ['', 'kestrel', 'kestrel', defaultGear],
+    ['&ship=needle', 'needle', 'needle', defaultGear],
+    ['&ship=bastion&exotic=shrike', 'bastion', 'shrike', ['jump', 'injector']],
+    [
+      '&equipment=lance,jump,injector,deflector',
+      'kestrel',
+      'kestrel',
+      ['lance', 'jump', 'injector', 'deflector'],
+    ],
+  ]) {
+    const session = createDeveloperSession(
+      new URLSearchParams('dev=2' + query),
+    );
+    const profile = createProfileStore(session.storage).snapshot().state;
+    assert.equal(loadShipSelection(session.storage()).id, ship);
+    assert.equal(profile.exoticShip, core);
+    assert.deepEqual(sessionBuild(profile, ship).equipment, equipment);
+  }
 });
 
 test('completion showcase uses a disposable completed career and leaves Encore unearned', () => {

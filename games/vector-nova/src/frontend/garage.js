@@ -54,6 +54,7 @@ export function garageView({
   lockedShip,
   stock = false,
   notice = '',
+  restart = false,
 }) {
   const unlocked = shipUnlocked(profile, craft.id);
   const cupLocked = !!lockedShip && lockedShip !== craft.id;
@@ -121,7 +122,7 @@ export function garageView({
       .join(
         '',
       )}</div><p class="garage-equipment-detail">${initial ? escapeHTML(detail(initial)) : ''}</p>${equipment.length ? '' : '<p class="garage-equipment-empty">No equipment unlocked yet.</p>'}<p class="garage-equipment-hint">${hint || (!disabled && equipment.length ? 'Select a slot, then an item to equip, swap or remove. Select a key or button to rebind it for all ships.' : '')}</p></section>
-    <footer class="garage-footer"><span class="garage-notice" role="status" aria-live="polite">${escapeHTML(notice)}</span></footer></div></div>`;
+    <footer class="garage-footer"><span class="garage-notice" role="status" aria-live="polite">${escapeHTML(notice)}${restart ? ' Resume keeps your original gear. Restart to use the new loadout.' : ''}</span>${restart ? '<button type="button" class="primary" data-action="restart-loadout">Restart with new loadout</button>' : ''}</footer></div></div>`;
 }
 
 export function showGarageEquipment(root, button) {
@@ -202,6 +203,12 @@ export function navigateGarage(event, root) {
         : (root.querySelector('.garage-core-toggle:not(:disabled)') ??
           root.querySelector('.garage-upgrade-list button:last-child'));
   }
+  if (
+    group?.classList.contains('garage-equipment-grid') &&
+    vertical &&
+    index >= items.length
+  )
+    next = root.querySelector('[data-action="restart-loadout"]');
   if (
     group?.classList.contains('garage-equipment-grid') &&
     vertical &&

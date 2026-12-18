@@ -143,14 +143,15 @@ for (const quality of ['high', 'low'])
           'pause preserves the acquisition flash',
         );
         if (quality === 'low') {
-          groups[0].traverse((o) => {
+          // The separately mounted Deflector and Stabilizer use shared shaders.
+          collection().parent.traverse((o) => {
             if (o.material)
               assert.ok(
                 o.material.isMeshBasicMaterial ||
                   o.material.isLineBasicMaterial,
               );
-            assert.ok(!o.isLight);
           });
+          groups[0].traverse((o) => assert.ok(!o.isLight));
         }
         if (kind === 'vector') {
           assert.equal(

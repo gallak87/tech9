@@ -967,14 +967,38 @@ export async function createFrontend(
     },
     { signal: life.signal },
   );
-  const shipPanel = () =>
-    garageView({
-      profile: profile(),
+  function canRestartWithLoadout(career) {
+    if (
+      !developer ||
+      parameters.get('dev') !== '2' ||
+      tool ||
+      ship().id !== shipId ||
+      intent !== sessionIntent ||
+      selected !== loadedId ||
+      !['race', 'practice', 'cup', 'eliminator'].includes(intent) ||
+      !sessionNavigation.canResume()
+    )
+      return false;
+    const vehicle = game.getSnapshot().vehicle;
+    const saved = equippedItems(career, shipId);
+    const running = vehicle.equipment ?? [];
+    return (
+      vehicle.shipId !== shipId ||
+      saved.length !== running.length ||
+      saved.some((item, i) => item !== running[i])
+    );
+  }
+  const shipPanel = () => {
+    const career = profile();
+    return garageView({
+      profile: career,
       craft: ship(),
       selectedShip: shipId,
       lockedShip: lockedCup()?.shipId,
       notice: garageNotice,
+      restart: canRestartWithLoadout(career),
     });
+  };
   const modePicker = () => {
     const access = contentAccess();
     const remaining = remainingModeUnlocks(profile());
@@ -2654,6 +2678,11 @@ export async function createFrontend(
     'garage-tab'() {
       openGarage();
       focusMenu('[data-action="garage-tab"]');
+    },
+    'restart-loadout'() {
+      if (!canRestartWithLoadout(profile())) return;
+      if (sessionCup) launchCup();
+      else actions.launch();
     },
     'garage-cup-abandon'() {
       focusMenu('[data-action="garage-cup-abandon"]');

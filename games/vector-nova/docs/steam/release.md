@@ -1,46 +1,28 @@
-# VECTOR//NOVA Steam release plan
+# VECTOR//NOVA Steam release
 
-Target Windows x64 first, pending hardware testing. The planned US base price is **$7.99**. Regional pricing, launch discount, release date and additional platforms remain open. Mac packages are for owner testing.
+Target **Windows x64** first. Planned US price **$7.99**. Regional pricing, discount, dates and other platforms remain open. Standard [desktop packages](desktop.md#build-and-test) run offline. Online is in development for the full game.
 
-The [desktop handoff](desktop.md) describes the current builds. The offline Electron demo ships Kestrel, Jackpot Boulevard and Nacre Tempest. Both editions have three local careers, separate saves, manual demo import and SteamPipe preparation. The optional Steam runtime and [two-machine development test](desktop.md#two-machine-steam-test) require real-client verification before release.
+## Multiplayer validation
 
-## 1. Test the first ten minutes
+Phases 1–5 have local coverage for the native bridge, sample rankings, lobby, synchronized driving and host-controlled combat. Phase 6 now allows ten seats. Earlier browser races covered up to four local clients. Ten-human performance and live Steam connectivity remain unverified.
 
-Start this work while Steamworks onboarding is in progress. The [roadmap](../../ROADMAP.md#first-race-and-demo-proposals) summarizes the proposed introduction and first-race playtests.
+- [ ] Run the [two-machine 480 test](desktop.md#two-machine-steam-test) with the Windows client. Verify invitations, relay connectivity, public search, host exit, guest takeover and rematches.
+- [ ] Increase human counts toward ten on separate machines. Check host frame time and upload, steering corrections, collisions, weapons and matching results under delay and loss. Confirm the supported cap before advertising it.
 
-- [ ] Offer **Learn to Fly**, **Start Racing** and **Explore** on a fresh career in both editions. Let returning players replay or skip training at any time.
-- [ ] Try Halcyon as **Proving Grounds**, separate from competitive track lists. Teach airbraking, boost, magnetic grip and one forgiving jump in a solo lap. Use prompts for the active input. Leave the final descent unprompted. Allow retries without awarding race progress or recording ghosts.
-- [x] Open Quick Race on Jackpot Boulevard. Run the [Demo Cup](../../src/race/cup.js) from Nacre Tempest to Jackpot Boulevard. Both tracks support unlimited Quick Race, Practice and Time Trial with ghosts.
-- [ ] Give a new player the Windows build and a controller without coaching. Compare the Jackpot start with the easier Nacre opener. Watch whether they can tighten a turn, clear a gap, recover from a miss and start another race before capturing store footage.
-- [ ] On the Windows release candidate, verify the [edition policy](../../tools/desktop/policy.mjs), both previews, all [four demo rewards](../../src/progression/edition.js), saved course selections and [career transfer](../intro-and-profiles.md#storage-contract). Confirm that Demo Cup trophies remain separate from Founders Cup progress.
+## Phase 7 — Production Steam integration
 
-## 2. Prepare the store and builds in parallel
+- [ ] Finish [onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding), banking, tax and Steam Direct. Create linked full/demo App IDs, Windows depots, package assignments and launch entries.
+- [ ] Package and audit `vn_steam.node` and `steam_api64.dll` for the full build. Verify the expected App ID, overlay, Rich Presence, invitations from a closed game and offline fallback. Exclude the SDK and test ID file from both editions.
+- [ ] Configure [leaderboards](https://partner.steamgames.com/doc/features/leaderboards) using [boardName](../../src/online/boards.js). Use ascending milliseconds and keep the fastest time per course, start type and ship or all ships. Verify global, friends and nearby scores on two accounts. Only new valid official Time Trials qualify. Check version changes, offline play, imports and personal ghosts.
+- [ ] Provision [achievements](https://partner.steamgames.com/doc/features/achievements) for valid race finish (`VN_FINISH`), clean trial (`VN_CLEAN`) and cup win (`VN_CUP`). Verify persistence and repeat unlocks. Keep demo writes off.
+- [ ] Fix desktop career and backup export. The [career menu](../../src/progression/menu.js) requests a download that [Electron blocks](../../desktop/main.cjs). Use a native save dialog and verify [demo import](../intro-and-profiles.md#storage-contract) without losing full careers. Add per-account [Steam Cloud](https://partner.steamgames.com/doc/features/cloud) storage, conflict recovery and two-machine offline tests.
+- [ ] [Prepare SteamPipe](desktop.md#steampipe), inspect both preview manifests and test intentional uploads on private branches. Verify install, update, offline launch and save retention on clean Windows hardware.
 
-- [ ] Confirm [publisher onboarding](https://partner.steamgames.com/doc/gettingstarted/onboarding), banking, tax verification and the Steam Direct credit in Steamworks. Record the fee date. Create the base app and [linked demo](https://partner.steamgames.com/doc/store/application/demos), each with its own App ID, Windows depot and launch executable.
-- [ ] Decide what stays playable on the public site. Move the game and its Worldkit dependencies to a private repository, preserve other games’ hosting and restore the disabled desktop CI workflow for both editions.
-- [ ] Review the [High Stakes RC7 trailer](../../marketing/rc7/README.md) for the full game. Confirm the Steam page accepts wishlists before sharing the cut. Prepare screenshots, capsule and library art, descriptions, languages, support contact and pricing. Check [asset rights](../ASSET_MANIFEST.json), [music](../audio/README.md), [sound effects](../audio/sfx.md) and packaged notices. Complete the [Content Survey](https://partner.steamgames.com/doc/gettingstarted/contentsurvey), including generated content.
-- [ ] Submit the base store page for review early. After approval, publish [Coming Soon](https://partner.steamgames.com/doc/store/coming_soon) and record the public date. Advertise only tested features. Prepare the demo’s own checklist and store assets.
+## Release gates
 
-## 3. Prove Steam delivery
-
-- [ ] Download the [Steamworks SDK](https://partner.steamgames.com/doc/sdk) outside the repository. Keep credentials out of Git. SteamPipe uses the SDK upload tools. The offline game can run independently of the Steamworks API.
-- [ ] [Build and audit](desktop.md#build-and-test) both Windows packages. Configure the full game to launch `VectorNova.exe` and the demo to launch `VectorNovaDemo.exe`. Check each depot’s package assignments.
-- [ ] Follow the [SteamPipe commands](desktop.md#steampipe) with the actual IDs and complete packaged directories. Run SteamCMD with `Preview "1"` and inspect both manifests. For an intentional upload, set `Preview` to `0` and select a private beta branch for each build. [Valve upload guide](https://partner.steamgames.com/doc/sdk/uploading)
-- [ ] On a clean Windows PC, test Steam install, first launch, offline play, updates and retention of all three careers. Exercise every course, cups, records, ghosts, backups, demo import and repeated races. Check [controller presets and dead zones](../../README.md#controls), reconnects, [Steam Input](https://partner.steamgames.com/doc/features/steam_controller), overlay, keyboard, focus loss, fullscreen, resizing and audio.
-- [ ] Measure startup, frame pacing and memory on representative PCs. Resolve blocking issues and set measured system requirements.
-
-## 4. Prioritize Steam features
-
-Keep local play and manual career transfer working when Steam is unavailable. Decide which integrations ship before making store claims.
-
-- [ ] **Demo handoff.** After the cup, offer replay and a link to the [full game’s store page](https://partner.steamgames.com/doc/api/ISteamFriends#ActivateGameOverlayToStore) for wishlisting or purchase. Preview later worlds without bundling their playable assets. Check the flow with the overlay disabled.
-- [ ] **[Steam Cloud](https://partner.steamgames.com/doc/features/cloud).** Prototype per-account career exports with conflict recovery. Test two machines, offline edits and account changes. Keep demo imports explicit and protect existing full careers. Shared Cloud cannot sync to an unreleased base app, so retain the manual transfer path.
-- [ ] **[Achievements](https://partner.steamgames.com/doc/features/achievements).** Start with full-game milestones such as a first cup win. Keep demo achievements disabled. Reconcile eligible imported progress once.
-- [ ] **[Time Trial leaderboards](https://partner.steamgames.com/doc/features/leaderboards).** Pilot one course with valid runs only, fastest milliseconds first. Separate incompatible course and handling versions. Verify retries, offline runs and personal ghosts before expanding.
-
-## 5. Review and launch
-
-- [ ] For each app, submit store presence before build review. Put the tested candidate on Default and verify it through Steam. Give reviewers instructions for gated modes and an appropriate save. Follow Valve’s [review checklist](https://partner.steamgames.com/doc/store/review_process).
-- [ ] With the base page visible and the demo approved, release the [demo](https://partner.steamgames.com/doc/store/application/demos). Republish the base store page and check the Download Demo button from a customer account. Collect feedback on first-race completion, controls and performance.
-- [ ] Before dating the paid release, confirm [Steam Direct timing](https://partner.steamgames.com/steamdirect/) and the dashboard’s earliest release date. For first titles Valve currently specifies 21 days from the app fee and at least two weeks of public Coming Soon visibility. The windows can overlap.
-- [ ] Confirm both full-game approvals, Windows signoff, price, discount and support channel. Follow the [manual release steps](https://partner.steamgames.com/doc/store/releasing), then verify the live listing, installation, demo transfer and first race.
+- [ ] Playtest the [first ten minutes](../../ROADMAP.md#first-race-and-demo-proposals) without coaching. Verify both demo courses, four rewards, separate cup credit and a post-cup link to the full game with overlay fallback.
+- [ ] Test all courses, modes, cups, records, backups and repeated races. Verify keyboard, [controller presets](../../README.md#controls), [Steam Input](https://partner.steamgames.com/doc/features/steam_controller), reconnects, focus loss, fullscreen, resizing and audio. Measure startup, frame pacing and memory before publishing requirements.
+- [ ] Set public-site scope, move VN and Worldkit to a private repository and restore desktop CI. Windows builds are unsigned. Mac test builds use ad hoc signing. Linux and Steam Deck remain unverified.
+- [ ] Check [asset rights](../ASSET_MANIFEST.json), music, notices and the [Content Survey](https://partner.steamgames.com/doc/gettingstarted/contentsurvey). Prepare capsules, screenshots, descriptions, languages, pricing and support. Review the [trailer](../../marketing/rc7/README.md) and confirm wishlists before sharing.
+- [ ] Submit each store page before its [build review](https://partner.steamgames.com/doc/store/review_process). Publish [Coming Soon](https://partner.steamgames.com/doc/store/coming_soon), record the date and check Steamworks for the earliest eligible launch. Test the Default candidates and supply reviewer instructions and saves.
+- [ ] Release the approved [demo](https://partner.steamgames.com/doc/store/application/demos), check its base-page download button and collect feedback. Confirm Windows signoff and both full-game approvals before [manual release](https://partner.steamgames.com/doc/store/releasing). Verify purchase, install, save transfer and first race.

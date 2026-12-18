@@ -1,6 +1,7 @@
 import { createDeviceLayout } from '../../pickups/layout.js';
 
 export function createDevices(track) {
+  const [cornice, lauber, viaduct] = track.jumps;
   const plan = track.jumps.map((j, i) => ({
     id: j.id + '-vector',
     type: 'vector',
@@ -17,13 +18,13 @@ export function createDevices(track) {
   for (const [id, type, s, side] of [
     ['ridge', 'arc', 435, 1],
     ['bluff', 'repulsor', 1520, -1],
-    ['lodge', 'ion', 3430, -1],
-    ['fir', 'arc', 4580, 1],
-    ['slalom', 'repulsor', 5860, 1],
-    ['belfry', 'ion', 8520, 1],
-    ['gallery', 'repulsor', 9720, -1],
-    ['chute', 'arc', 11420, -1],
-    ['arena', 'ion', 14050, 1],
+    ['lodge', 'ion', cornice.landingEnd + 478, -1],
+    ['fir', 'arc', cornice.landingEnd + 1628, 1],
+    ['slalom', 'repulsor', lauber.takeoff - 1144, 1],
+    ['belfry', 'ion', lauber.landingEnd + 390, 1],
+    ['gallery', 'repulsor', track.galleryStart + 135, -1],
+    ['chute', 'arc', viaduct.takeoff - 995, -1],
+    ['arena', 'ion', viaduct.landingEnd + 700, 1],
   ]) {
     for (const [kind, distance, lateral] of [
       ['aegis', s - 155, -9 * side],
@@ -40,8 +41,8 @@ export function createDevices(track) {
       });
   }
   for (const [id, distance, lateral] of [
-    ['serac', 5030, 7],
-    ['finish', 14600, -7],
+    ['serac', track.inversions[0].start + 316, 7],
+    ['finish', track.finishDistance - 600, -7],
   ])
     plan.push({
       id,

@@ -45,10 +45,19 @@ function voices(context) {
     deploy: servo(0.2, 265, 485),
     tuck: servo(0.14, 655, -470),
     ready: voice(0.67, (t) => chime(t, 880) + chime(t - 0.142, 880)),
-    landing: voice(
-      1.18,
-      (t) => chime(t, 660) + chime(t - 0.096, 880) + chime(t - 0.19, 1320),
+    // A seamless one-second turbine loop. Live pitch follows stored charge.
+    charge: voice(
+      1,
+      (t) => 0.038 * sin(tau * 176 * t) + 0.018 * sin(tau * 354 * t),
+      1,
     ),
+    release: voice(0.54, (t) => chime(t, 1318) + chime(t - 0.09, 1976), 0.14),
+    landing: voice(1.18, (t) => {
+      const kick =
+        0.22 * exp(-5 * t) * sin(tau * (49 * t + 6 * (1 - exp(-27 * t))));
+      const jet = 0.1 * exp(-3 * t) * sin(tau * (124 * t + 440 * t * t));
+      return kick + jet + chime(t, 659) + chime(t - 0.07, 987);
+    }),
     belfry: voice(
       3.45,
       (t) => {
@@ -70,14 +79,15 @@ export function createAlpineAudio(context, bus, { track } = {}) {
   const active = new Map();
   let disposed = false,
     lastCue = null,
-    previous;
+    previous,
+    turbine;
   const stations = track
     ? [
         ...track.jumps.map((j) => ({ distance: j.approach, id: 'ready' })),
         { distance: track.churchStation - 210, id: 'belfry' },
       ]
     : [];
-  function play(id, delay = 0) {
+  function play(id, delay = 0, loop = false) {
     if (
       disposed ||
       context.state !== 'running' ||
@@ -88,9 +98,12 @@ export function createAlpineAudio(context, bus, { track } = {}) {
     const source = context.createBufferSource();
     const pan = context.createStereoPanner();
     source.buffer = clips[id];
+    source.loop = loop;
+    if (loop) turbine = source;
     pan.pan.value = id === 'belfry' ? 0.57 : 0;
     source.connect(pan).connect(bus);
     function release() {
+      if (turbine === source) turbine = null;
       active.delete(source);
       source.onended = null;
       source.disconnect();
@@ -115,12 +128,25 @@ export function createAlpineAudio(context, bus, { track } = {}) {
       if (!track?.jumps.some((j) => j.id === payload?.id)) return false;
       if (type === 'alpine-deploy') return play('deploy');
       if (type === 'alpine-tuck') return play('tuck');
-      if (type === 'alpine-landing') return play('landing');
+      if (type === 'alpine-release') return play('release');
+      if (type === 'alpine-supercharge') return play('landing');
       return false;
     },
     update({ mode, state, motion, reset }) {
       if (reset || mode !== 'racing' || context.state !== 'running')
         return stop();
+      const glide = motion?.glide;
+      if (glide?.open && !glide.ready) {
+        if (!turbine) play('charge', 0, true);
+        turbine?.playbackRate.setTargetAtTime(
+          0.9 + 2.6 * glide.charge,
+          context.currentTime,
+          0.05,
+        );
+      } else if (turbine) {
+        turbine.stop();
+        active.get(turbine)?.();
+      }
       const { time, distance, speed } = state;
       const dt = time - previous?.time,
         ds = distance - previous?.distance;
@@ -141,6 +167,8 @@ export function createAlpineAudio(context, bus, { track } = {}) {
       if (id !== 'sequence') return play(id);
       play('ready');
       play('deploy', 1.25);
+      play('charge', 1.32);
+      play('release', 2.35);
       play('tuck', 2.73);
       return play('landing', 3.29);
     },

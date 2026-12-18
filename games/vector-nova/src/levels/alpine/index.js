@@ -1,4 +1,3 @@
-import { createActionHint } from '../../ui/action-hint.js';
 import { createCircuitAudio } from '../../audio/circuit.js';
 import { createAlpineTrack } from './track/model.js';
 import { createAlpineRoad } from './track/road.js';
@@ -7,13 +6,13 @@ import { createAlpineCollisionWorld } from './collision.js';
 import { createAlpineSky } from './sky.js';
 import { createAlpineWorld } from './environment/index.js';
 import { createDevices } from './devices.js';
-import { glideHint } from './hints.js';
+import { createChargeHint } from './hints.js';
 import { createAlpineAudio } from './audio.js';
 
 export default function createLevel({ shape = false } = {}) {
   let track;
   return {
-    version: '0.1.0-alpine',
+    version: '0.3.0-alpine',
     renderer: {
       world: 'alpine',
       background: '#b8d4eb',
@@ -32,9 +31,13 @@ export default function createLevel({ shape = false } = {}) {
       chaseHeight: 6.4,
       chaseDistance: 13.2,
       lookAhead: 51,
-      jumpPreview: { distance: 250, height: 12.4, back: 19.5 },
-      flightChaseBlend: 0.5,
-      flightViewScale: 0.68,
+      jumpPreview: {
+        distance: 270,
+        height: (_track, _state, jump) => (jump?.hero ? 22 : 17),
+        back: 20,
+      },
+      flightChaseBlend: 0.68,
+      flightViewScale: 0.76,
       safeFrame: { left: -0.86, right: 0.86, bottom: -0.62, top: 0.8 },
     },
     createTrack() {
@@ -57,7 +60,7 @@ export default function createLevel({ shape = false } = {}) {
     racing: { createDevices, createMotion: createAlpineRuntime },
     railContactSparks: true,
     practiceSectionsUntimed: true,
-    createOverlay: shape ? undefined : (c) => createActionHint(c, glideHint),
+    createOverlay: shape ? undefined : createChargeHint,
     audio: shape
       ? undefined
       : {
@@ -67,7 +70,12 @@ export default function createLevel({ shape = false } = {}) {
               track,
               fetchAudio,
               samples: {},
-              flybys: [345, 4430, 9550, 14480],
+              flybys: [
+                345,
+                track.jumps[0].landingEnd + 1478,
+                track.galleryStart - 35,
+                track.finishDistance - 720,
+              ],
             }),
         },
     playtests: {
@@ -76,7 +84,7 @@ export default function createLevel({ shape = false } = {}) {
         label: 'Alpine Rush ski jumps',
         automaticRecovery: false,
         description:
-          'Hold the airbrake after takeoff to glide. Release to tuck and aim for the mint landing band.',
+          'Hold the airbrake in flight to charge. Release on green for a burst of speed at touchdown.',
         cases: ['cornice', 'lauber', 'viaduct'].flatMap((id) =>
           ['approach', 'launch', 'short', 'landing'].map((stage) => ({
             id: id + '-' + stage,

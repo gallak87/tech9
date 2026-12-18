@@ -7,8 +7,8 @@ import {
 } from '../../core/simulation.js';
 import { getRacerControl } from '../../race/ai-driver.js';
 import createLevel from './index.js';
-import { createAlpineRuntime, extension, landingBand } from './runtime.js';
-import { glideHint } from './hints.js';
+import { createAlpineRuntime, extension } from './runtime.js';
+import { chargeHint } from './hints.js';
 
 const dt = 1 / 120;
 const throttle = {
@@ -29,12 +29,12 @@ test('Alpine foils reverse in mid-stroke, survive replay and clear on retry', (t
     ...track.scenarios['lauber-launch'],
   };
   runtime.reset({ state });
-  const hint = () => glideHint(track, { state, motion: runtime.readFrame() });
+  const hint = () => chargeHint(track, { state, motion: runtime.readFrame() });
   assert.equal(hint().phase, 'prepare');
   assert.equal(runtime.advance(state, throttle, dt)[0].type, 'jump-launch');
   assert.equal(hint().phase, 'press');
   assert.equal(runtime.advance(state, deployed, dt)[0].type, 'alpine-deploy');
-  assert.equal(hint().phase, 'release');
+  assert.equal(hint().phase, 'charge');
   runtime.advance(state, deployed, 0.085);
   const saved = runtime.snapshot();
   assert.ok(extension(saved.glide, state.time) > 0.4);
@@ -67,13 +67,16 @@ test('Alpine Rush under native racing physics', async (t) => {
   t.after(() => world.dispose());
 
   await t.test(
-    'gliding trades momentum for range and a single landing payout',
+    'charging rewards the green release once, independent of touchdown distance',
     () => {
       const runtime = createAlpineRuntime(world);
       function cross(
         jump,
         {
           glide = false,
+          delay = 0,
+          reaction = Infinity,
+          early = false,
           lateral = 0,
           speed,
           shipId = 'kestrel',
@@ -90,18 +93,41 @@ test('Alpine Rush under native racing physics', async (t) => {
         dynamics.reset();
         runtime.reset({ state });
         const events = [];
+        let cueTick = Infinity;
         for (let i = 0; i < 1000; i++) {
+          const airbrake =
+            glide &&
+            i * dt > delay &&
+            (early ? i < 300 : i < cueTick + reaction);
           const batch = runtime.advance(
             state,
-            { ...throttle, boost, airbrake: glide && i > 0 },
+            { ...throttle, boost, airbrake },
             dt,
           );
           events.push(...batch);
+          if (batch.some((e) => e.type === 'alpine-release')) {
+            assert.equal(cueTick, Infinity);
+            cueTick = i;
+            const motion = runtime.readFrame();
+            assert.equal(chargeHint(track, { state, motion }).phase, 'release');
+            assert.equal(
+              chargeHint(track, {
+                state,
+                motion,
+                gamepad: true,
+                settings: { controllerPreset: 'shoulders' },
+              }).action,
+              'Release LB now',
+            );
+          }
           const transfer = batch.find((e) => e.type === 'jump-transfer');
           if (!transfer) continue;
           assert.equal(runtime.readFrame().glide, null);
           assert.equal(runtime.status().mode, 'magnetic');
           const result = {
+            airtime: i * dt,
+            window: (i - cueTick) * dt,
+            feedback: runtime.readFrame().supercharge,
             speed: state.speed,
             distance: state.distance,
             energy: state.energy,
@@ -120,9 +146,10 @@ test('Alpine Rush under native racing physics', async (t) => {
                 difficulty: 'hard',
               });
               const next = runtime.advance(state, input, dt);
+              if (k === 30) result.exitSpeed = state.speed;
               assert.ok(
                 !next.some((e) =>
-                  ['impact', 'road-departure', 'alpine-landing'].includes(
+                  ['impact', 'road-departure', 'alpine-supercharge'].includes(
                     e.type,
                   ),
                 ),
@@ -135,37 +162,70 @@ test('Alpine Rush under native racing physics', async (t) => {
       }
       try {
         for (const jump of track.jumps) {
-          const [start, end] = landingBand(jump);
           const tucked = cross(jump, { lateral: 12 });
           const spread = cross(jump, { lateral: 12, glide: true });
           assert.equal(tucked.outcome, 'landed');
           assert.equal(spread.outcome, 'landed');
-          assert.ok(tucked.distance < start);
-          assert.ok(spread.distance >= start && spread.distance <= end);
-          assert.ok(spread.distance > tucked.distance + 38);
+          const seconds = { cornice: 4, lauber: 6, viaduct: 5 }[jump.id];
+          assert.ok(tucked.airtime >= seconds);
+          assert.ok(spread.airtime < seconds + 1.15);
+          assert.ok(spread.airtime > tucked.airtime + 0.5);
+          assert.ok(spread.distance > tucked.distance + 70);
           assert.ok(spread.speed < tucked.speed - 5);
-          assert.ok(spread.energy >= tucked.energy + 18);
-          assert.deepEqual(
-            spread.events
-              .filter((e) => e.type.startsWith('alpine-'))
-              .map((e) => e.type),
-            ['alpine-deploy', 'alpine-landing'],
-          );
+          assert.equal(spread.feedback.late, true);
+          assert.equal(spread.feedback.gain, 0);
+          const early = cross(jump, { glide: true, early: true });
+          assert.equal(early.feedback.late, false);
+          assert.equal(early.feedback.gain, 0);
+          const timed = cross(jump, { glide: true, reaction: 36 });
+          const partial = cross(jump, { glide: true, delay: 2, reaction: 36 });
+          assert.ok(timed.feedback.gain > partial.feedback.gain);
+          assert.ok(timed.exitSpeed > spread.exitSpeed + 65);
+          assert.ok(timed.energy <= spread.energy + 1);
+          const slow = cross(jump, {
+            shipId: 'bastion',
+            glide: true,
+            delay: 0.5,
+            reaction: 80,
+          });
           const fast = cross(jump, {
             shipId: 'needle',
             boost: true,
             glide: true,
+            reaction: 1,
             lateral: -8,
-            speed: 230,
+            speed: getVehiclePace('needle', track.pace).boostSpeed,
           });
-          assert.equal(fast.outcome, 'landed');
-          assert.ok(fast.distance > end);
-          assert.ok(!fast.events.some((e) => e.type === 'alpine-landing'));
+          for (const run of [slow, timed, fast]) {
+            assert.equal(run.outcome, 'landed');
+            assert.ok(run.feedback.gain > 20);
+            assert.ok(run.window > 0.86 && run.window < 1.12);
+            assert.deepEqual(
+              run.events
+                .filter((e) => e.type.startsWith('alpine-'))
+                .map((e) => e.type),
+              [
+                'alpine-deploy',
+                'alpine-release',
+                'alpine-tuck',
+                'alpine-supercharge',
+              ],
+            );
+          }
+          assert.ok(fast.distance > slow.distance + 350);
+          assert.ok(fast.distance < jump.landingEnd - 180);
           const miss = cross(jump, { speed: 48, glide: true });
           assert.equal(miss.outcome, 'recovered');
           assert.equal(miss.distance, jump.recovery);
-          assert.ok(!miss.events.some((e) => e.type === 'alpine-landing'));
+          assert.ok(!miss.events.some((e) => e.type === 'alpine-supercharge'));
         }
+        // The longest gap has a real rescue window after a slow exit.
+        const lauber = track.jumps.find((jump) => jump.id === 'lauber');
+        const short = cross(lauber, { speed: 118 });
+        const rescued = cross(lauber, { speed: 118, glide: true, delay: 0.5 });
+        assert.equal(short.outcome, 'recovered');
+        assert.equal(rescued.outcome, 'landed');
+        assert.ok(rescued.distance > lauber.landingStart + 25);
       } finally {
         runtime.dispose();
       }

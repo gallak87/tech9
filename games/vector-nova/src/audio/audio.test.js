@@ -1,3 +1,4 @@
+import { createAlpineAudio } from '../levels/alpine/audio.js';
 import { createMomijiAudio } from '../levels/momiji/audio.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -2581,6 +2582,36 @@ test('circuit preview only requests the selected layer and reports a missing rec
   } finally {
     preview.dispose();
   }
+});
+
+test('Alpine turbine follows charge and cuts out for the release signal', async () => {
+  const context = new Context();
+  await context.resume();
+  const payload = { id: 'lauber' };
+  const audio = createAlpineAudio(context, {}, { track: { jumps: [payload] } });
+  const update = (charge, ready = false) =>
+    audio.update({
+      mode: 'racing',
+      state,
+      motion: { mode: 'flight', glide: { open: true, charge, ready } },
+    });
+  update(0.1);
+  const turbine = context.nodes.find((node) => node.loop);
+  const low = turbine.playbackRate.value;
+  update(0.9);
+  assert.ok(turbine.playbackRate.value > low);
+  assert.equal(audio.getPresentation().activeVoices, 1);
+  assert.ok(audio.trigger({ type: 'alpine-release', payload }));
+  update(1, true);
+  assert.equal(turbine.disconnected, true);
+  assert.equal(audio.getPresentation().lastCue, 'release');
+  assert.ok(audio.trigger({ type: 'alpine-supercharge', payload }));
+  assert.equal(audio.getPresentation().lastCue, 'landing');
+  audio.update({ mode: 'paused' });
+  assert.equal(audio.getPresentation().activeVoices, 0);
+  assert.ok(audio.audition('sequence'));
+  audio.dispose();
+  assert.equal(audio.getPresentation().activeVoices, 0);
 });
 
 test('Momiji plays only accepted captures and releases, with a second voice for timing', async () => {

@@ -1,34 +1,89 @@
-const airbrake = { control: 'airbrake', key: 'SPACE' };
+import { controllerLayout } from '../../input/gamepad.js';
+import { releaseWindow } from './runtime.js';
 
-export function glideHint(track, { state, motion }) {
-  const { distance, speed } = state;
-  if (motion?.mode === 'magnetic' && speed > 45) {
-    // Pressing too soon would brake on the approach.
-    const jump = track.jumps.find((j) => j.takeoff >= distance);
-    if (!jump || jump.takeoff - distance > speed) return null;
+export function chargeHint(track, { state, motion, gamepad, settings }) {
+  const key = gamepad ? controllerLayout(settings).airbrake : 'SPACE';
+  const { glide, supercharge } = motion;
+  if (supercharge) {
+    if (supercharge.gain > 0)
+      return {
+        phase: 'boost',
+        action: '+' + Math.round(supercharge.gain * 3.6) + ' km/h',
+        detail: 'Supercharge',
+      };
     return {
-      ...airbrake,
-      phase: 'prepare',
-      instruction: 'In air',
-      progress: 1 - (jump.takeoff - distance) / speed,
+      phase: 'miss',
+      action: supercharge.late ? 'Too late' : 'Too early',
+      detail: 'Release on green',
     };
   }
+  if (motion.mode === 'magnetic' && state.speed > 45) {
+    const ahead = track.jumps.find((j) => j.takeoff >= state.distance);
+    if (ahead && ahead.takeoff - state.distance < state.speed * 1.25)
+      return {
+        phase: 'prepare',
+        action: 'Hold ' + key + ' in air',
+        detail: 'Supercharge',
+      };
+  }
   if (
-    motion?.mode !== 'flight' ||
+    motion.mode !== 'flight' ||
     !track.jumps.some((j) => j.id === motion.flight?.id)
   )
     return null;
-  return motion.glide?.open
-    ? {
-        ...airbrake,
-        phase: 'release',
-        instruction: 'Release to tuck',
-        progress: 1,
-      }
-    : {
-        ...airbrake,
-        phase: 'press',
-        instruction: 'Hold to glide',
-        progress: 1,
-      };
+  if (glide?.armed)
+    return { phase: 'armed', action: 'Boost armed', detail: 'On touchdown' };
+  if (!glide?.open)
+    return {
+      phase: 'press',
+      action: 'Hold ' + key,
+      detail: glide ? 'Early · charge again' : 'Charge your wings',
+    };
+  if (glide.ready)
+    return {
+      phase: 'release',
+      action: 'Release ' + key + ' now',
+      detail: 'Landing boost',
+      progress: glide.remaining / releaseWindow,
+    };
+  const wait = glide.remaining - releaseWindow;
+  return {
+    phase: 'charge',
+    action: 'Hold ' + key,
+    detail:
+      wait > 2 || wait <= 0
+        ? 'Release on green'
+        : 'Green in ' + (Math.ceil(wait * 10) / 10).toFixed(1) + ' s',
+    progress: glide.charge,
+  };
+}
+
+export async function createChargeHint({ host, track }) {
+  await import('./charge.css');
+  const root = document.createElement('aside');
+  root.className = 'alpine-charge';
+  root.innerHTML =
+    '<small></small><strong role="status"></strong><i aria-hidden="true"></i>';
+  const [detail, action, meter] = root.children;
+  root.hidden = true;
+  host.append(root);
+  return {
+    update(frame) {
+      const hint = frame.mode === 'racing' && chargeHint(track, frame);
+      root.hidden = !hint;
+      if (!hint) return;
+      if (root.dataset.phase !== hint.phase) root.dataset.phase = hint.phase;
+      if (action.textContent !== hint.action) action.textContent = hint.action;
+      if (detail.textContent !== hint.detail) detail.textContent = hint.detail;
+      meter.hidden = hint.progress === undefined;
+      if (!meter.hidden)
+        meter.style.setProperty('--fill', Math.min(1, hint.progress));
+    },
+    reset() {
+      root.hidden = true;
+    },
+    dispose() {
+      root.remove();
+    },
+  };
 }

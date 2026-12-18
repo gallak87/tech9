@@ -6,15 +6,15 @@ import {
 } from '../../../renderer/shader-patch.js';
 import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import { disposeGroup } from '../../../pickups/geometry.js';
-import { landingBand } from '../runtime.js';
 import { alpineGrain } from '../grain.js';
 import { visitSkin } from './skin.js';
 
 const common = /*glsl*/ `
 varying vec3 lane;
 uniform sampler2D grit;
-uniform vec4 zones[3];
+uniform float takeoffs[3];
 uniform float halfWidth;
+uniform float galleryStart;
 float mark(float x,float r,float aa){
   float w=max(.0001,.53*aa);
   return (1.-smoothstep(max(0.,r-w),r+w,abs(x)))*min(1.,r/w);
@@ -36,29 +36,21 @@ float grate=trough*mark(cycle(s,.46),.125,aa.x);
 float paint=max(mark(edge-1.64,.135,aa.y),mark(edge-1.28,.05,aa.y));
 float stripe=mark(edge-2.09,.135,aa.y)*mark(cycle(s,16.),5.,aa.x);
 float frost=smoothstep(.68,.94,.27*dust.g+.55*melt.g+.23*cut.r+.27-edge*.175);
-float launch=0.,ruler=0.,reward=0.;
+float launch=0.;
 for(int j=0;j<3;j++){
-  vec4 a=zones[j];
-  float tip=a.x-s;
+  float tip=takeoffs[j]-s;
   float v=tip-.54*x;
   float arrow=mark(cycle(v,12.),1.38,aa.x+.54*aa.y)*mark(v-26.,16.,aa.x)*mark(x,11.,aa.y);
   launch=max(launch,max(mark(tip-1.4,.84,aa.x),arrow));
-  float d=s-a.y;
-  float bars=mark(cycle(d-2.,18.),1.08,aa.x)*mark(edge-4.,2.9,aa.y);
-  ruler=max(ruler,bars*step(0.,d)*step(s,a.w+136.));
-  float stripeEnd=max(mark(s-a.z,1.35,aa.x),mark(s-a.w,1.35,aa.x));
-  float ends=mark(edge-3.,2.,aa.y)*step(a.z,s)*step(s,a.w);
-  reward=max(reward,max(stripeEnd,ends));
 }
 vec3 slate=vec3(.066,.093,.138)*(.47+.65*glaze+.25*cut.g+.17*dust.a);
 slate*=1.-.37*panel-.36*joint-.42*trough-.37*grate;
 slate=mix(slate,vec3(.75,.82,.89),max(frost,paint));
-slate=mix(slate,vec3(.84,.022,.014),max(stripe,ruler));
-slate=mix(slate,vec3(.12,1.,.62),reward);
+slate=mix(slate,vec3(.84,.022,.014),stripe);
 slate=mix(slate,vec3(1.,.48,.025),launch);
 diffuseColor.rgb=slate*mix(.31,1.,smoothstep(0.,2.5,edge));
 roughnessFactor=clamp(.265+.17*glaze+.12*(dust.g-.5)+.08*(cut.b-.5)+.36*frost,.27,.78);
-totalEmissiveRadiance+=vec3(.07,1.,.56)*reward*1.5+vec3(1.,.44,.02)*launch*1.05;
+totalEmissiveRadiance+=vec3(1.,.44,.02)*launch*1.05;
 `;
 const rail = /*glsl*/ `
 float s=lane.x,h=lane.z,w=fwidth(s);
@@ -79,10 +71,11 @@ totalEmissiveRadiance+=vec3(5.,1.45,.12)*(hot+.17*mark(t,3.4,w)*band);
 // Keep the low winter sun in the brushed surface without bleaching the
 // controls or markings. Under the snow shed only the gaps see full sky.
 const specular = /*glsl*/ `
-float span=smoothstep(9570.,9590.,lane.x)*(1.-smoothstep(9916.,9943.,lane.x));
+float shed=lane.x-galleryStart;
+float span=smoothstep(-15.,5.,shed)*(1.-smoothstep(331.,358.,shed));
 vec3 sheen=totalSpecular/(1.+2.9*max(totalSpecular.r,max(totalSpecular.g,totalSpecular.b)));
 float streak=texture2D(grit,lane.xy*vec2(.098,.167)).g;
-float lamp=1.-smoothstep(0.,7.,abs(cycle(lane.x-9585.+2.*streak,17.)));
+float lamp=1.-smoothstep(0.,7.,abs(cycle(shed+2.*streak,17.)));
 float shoulder=smoothstep(7.,22.,abs(lane.y));
 outgoingLight=totalDiffuse*mix(vec3(1.),vec3(.21,.27,.42),span)
              +sheen*(.82-.78*span)+totalEmissiveRadiance
@@ -92,9 +85,6 @@ function finish(track, grit, guard) {
   const m = new T.MeshStandardMaterial({
     envMapIntensity: guard ? 0.54 : 0.74,
   });
-  const zones = track.jumps.map(
-    (j) => new T.Vector4(j.takeoff, j.landingStart, ...landingBand(j)),
-  );
   return appendShaderPatch(
     m,
     guard ? '/alpine-guard' : '/alpine-slate',
@@ -105,8 +95,9 @@ function finish(track, grit, guard) {
         specular + '\n#include <opaque_fragment>',
       );
       Object.assign(shader.uniforms, {
-        zones: { value: zones },
+        takeoffs: { value: track.jumps.map((j) => j.takeoff) },
         grit: { value: grit },
+        galleryStart: { value: track.galleryStart },
         halfWidth: { value: track.width / 2 },
       });
       shader.vertexShader =

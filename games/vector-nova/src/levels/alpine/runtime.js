@@ -3,8 +3,8 @@ import { createFlightModel } from '../../physics/flight.js';
 import { createScenarioDescriptors } from '../../core/scenarios.js';
 
 export const ALPINE_RULES = Object.freeze({
-  gravity: 32,
-  timeout: 8,
+  gravity: 27,
+  timeout: 9,
   missBelow: 86,
   missBeyond: 60,
   missLateral: 90,
@@ -13,19 +13,28 @@ export const ALPINE_RULES = Object.freeze({
   pitchTolerance: 1.05,
 });
 const flight = createFlightModel(ALPINE_RULES);
+export const releaseWindow = 1.05;
 const foil = Object.freeze({
-  lift: 11,
-  drag: 4,
+  lift: 7.25,
+  drag: 3,
+  referenceSpeed: 174,
   deploy: 0.2,
   tuck: 0.14,
-  reserve: 18,
-  start: 0.3,
-  end: 0.43,
+  fullCharge: 5.8,
+  window: releaseWindow,
+  impulse: 174,
+  target: 1200 / 3.6,
+  minimumImpulse: 42,
 });
 
-export function landingBand({ landingStart, landingEnd }) {
-  const length = landingEnd - landingStart;
-  return [landingStart + length * foil.start, landingStart + length * foil.end];
+// Each landing is a single straight, uniformly pitched plane. Project
+// gravity and lift onto its normal, so the cue follows the actual descent
+// at any approach speed. This forecast never steers or captures a ship.
+function touchdown(plane, position, velocity, lift) {
+  const height = Math.max(0, plane.up.dot(position) - plane.offset);
+  const down = -plane.up.dot(velocity);
+  const g = (ALPINE_RULES.gravity - lift) * plane.up.y;
+  return (Math.sqrt(down * down + 2 * g * height) - down) / g;
 }
 
 // Drive both the lift force and the visible foils from the same hinge travel.
@@ -40,24 +49,57 @@ export function extension(glide, time) {
 
 export function createAlpineRuntime(context) {
   const { track } = context;
-  const jumps = new Map(track.jumps.map((jump) => [jump.id, jump]));
+  const planes = new Map();
+  for (const jump of track.jumps) {
+    const { position, up } = track.sample(jump.landingStart);
+    planes.set(jump.id, { up, offset: position.dot(up) });
+  }
+  let result = null;
   let glide = null;
   let held = false;
   let cue = null;
 
-  function airAcceleration({ jump, velocity, time }) {
-    if (!jumps.has(jump.id)) return null;
+  function airAcceleration({ jump, position, velocity, time }) {
+    const plane = planes.get(jump.id);
+    if (!plane) return null;
     const span = extension(glide, time);
     if (held !== Boolean(glide?.open)) {
-      glide = { id: jump.id, time, span, open: held };
+      // Accept exactly the window shown on the previous simulation tick.
+      // Reopening the foils starts a new charge, including after early input.
+      glide = {
+        id: jump.id,
+        time,
+        span,
+        open: held,
+        charge: held ? 0 : glide.charge,
+        remaining: 0,
+        ready: false,
+        armed: !held && glide.ready,
+      };
       cue = held ? 'deploy' : 'tuck';
     }
-    if (!span) return null;
-    // The foils trade horizontal momentum for hang time. Neither steering nor
-    // impact response is guided to a destination. Lose lift near stall.
     const speed = Math.hypot(velocity.x, velocity.z);
     const load = span * MathUtils.smoothstep(speed, 45, 104);
-    const brake = (-foil.drag * load) / Math.max(1, speed);
+    if (held) {
+      glide.charge = MathUtils.clamp(
+        (time - glide.time) / foil.fullCharge,
+        0,
+        1,
+      );
+      glide.remaining = touchdown(plane, position, velocity, foil.lift * load);
+      if (
+        !glide.ready &&
+        glide.remaining <= foil.window &&
+        time - glide.time >= foil.deploy
+      ) {
+        glide.ready = true;
+        cue = 'release';
+      }
+    }
+    if (!span) return null;
+    // Quadratic drag keeps the wings useful on a slow approach and
+    // trims more speed when the pilot holds them open under full thrust.
+    const brake = (-foil.drag * load * speed) / foil.referenceSpeed ** 2;
     return new Vector3(
       velocity.x * brake,
       foil.lift * load,
@@ -67,9 +109,9 @@ export function createAlpineRuntime(context) {
 
   const base = flight.createRuntime(context, {
     id: 'alpine-glide',
-    version: 1,
+    version: 3,
     rulesId:
-      'alpine-v1:' +
+      'alpine-v3:' +
       JSON.stringify({
         geometry: track.geometryVersion,
         pace: track.pace,
@@ -91,25 +133,35 @@ export function createAlpineRuntime(context) {
       events.push({ type: 'alpine-' + cue, payload: { id: glide.id } });
       cue = null;
     }
-    if (base.status().mode !== 'flight') glide = null;
+    if (result && state.time - result.time > 1.05) result = null;
     const transfer = events.find((e) => e.type === 'jump-transfer')?.payload;
-    const jump = transfer && jumps.get(transfer.id);
     if (
-      jump &&
+      glide &&
+      transfer?.id === glide.id &&
       transfer.outcome === 'landed' &&
       !transfer.edgeCaught &&
       !transfer.tractionRestored
     ) {
-      const [start, end] = landingBand(jump);
-      if (transfer.to >= start && transfer.to <= end) {
-        const reserve = Math.min(foil.reserve, 100 - state.energy);
-        state.energy += reserve;
+      let gain = 0;
+      if (glide.armed) {
+        // Use the same speed impulse as Vector pads. The magnetic body
+        // consumes this delta along the road tangent on its next sweep.
+        gain =
+          glide.charge *
+          MathUtils.clamp(
+            foil.target - state.speed,
+            foil.minimumImpulse,
+            foil.impulse,
+          );
+        state.speed += gain;
         events.push({
-          type: 'alpine-landing',
-          payload: { id: jump.id, reserve },
+          type: 'alpine-supercharge',
+          payload: { id: glide.id, charge: glide.charge, gain },
         });
       }
+      result = { time: state.time, gain, late: glide.open };
     }
+    if (base.status().mode !== 'flight') glide = null;
     return events;
   }
 
@@ -125,10 +177,13 @@ export function createAlpineRuntime(context) {
   }
   base.reset = (args) => {
     reset(args);
-    glide = cue = null;
+    glide = cue = result = null;
     held = false;
   };
-  const copy = () => glide && { ...glide };
+  const copy = () => ({
+    glide: glide && { ...glide },
+    supercharge: result && { ...result },
+  });
   return {
     ...base,
     advance(state, input, dt, modifiers) {
@@ -136,24 +191,42 @@ export function createAlpineRuntime(context) {
       held = Boolean(input?.airbrake);
       return resolve(state, base.advance(state, input, dt, modifiers));
     },
-    readFrame: () => ({ ...base.readFrame(), glide: copy() }),
-    snapshot: () => ({ ...base.snapshot(), glide: copy() }),
+    readFrame: () => ({ ...base.readFrame(), ...copy() }),
+    snapshot: () => ({ ...base.snapshot(), ...copy() }),
     restore(data) {
       const saved = data?.glide;
       if (
         saved !== null &&
         (data?.mode !== 'flight' ||
-          !jumps.has(saved?.id) ||
+          !planes.has(saved?.id) ||
           data.flight?.id !== saved.id ||
           !Number.isFinite(saved.time) ||
           saved.time < 0 ||
           !Number.isFinite(saved.span) ||
           saved.span < 0 ||
           saved.span > 1 ||
+          !Number.isFinite(saved.charge) ||
+          saved.charge < 0 ||
+          saved.charge > 1 ||
+          !Number.isFinite(saved.remaining) ||
+          saved.remaining < 0 ||
+          typeof saved.ready !== 'boolean' ||
+          typeof saved.armed !== 'boolean' ||
+          (saved.armed && saved.open) ||
+          (saved.ready && !saved.open) ||
           typeof saved.open !== 'boolean')
       )
         throw new Error('Invalid Alpine Rush glider state');
+      const feedback = data.supercharge;
+      if (
+        feedback !== null &&
+        (!Number.isFinite(feedback?.time) ||
+          !Number.isFinite(feedback.gain) ||
+          typeof feedback.late !== 'boolean')
+      )
+        throw new Error('Invalid Alpine Rush boost result');
       base.restore(data);
+      result = feedback && { ...feedback };
       glide = saved && { ...saved };
       cue = null;
       held = false;

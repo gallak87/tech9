@@ -22,7 +22,8 @@ function crossing(track, id) {
   const axis = f.tangent.clone().setY(0).normalize();
   const origin = f.position
     .clone()
-    .addScaledVector(axis, jump.hero ? 212 : 134);
+    .addScaledVector(axis, jump.hero ? 380 : 250);
+  origin.y -= jump.hero ? 125 : 54;
   const yaw = Math.atan2(axis.x, axis.z) - Math.atan(0.23);
   const rotation = new T.Quaternion().setFromAxisAngle(yAxis, yaw);
   const point = (x, y, z = 0) =>
@@ -99,8 +100,8 @@ function gallery(track, ground, group, material, shade) {
   const { place, box, mesh } = district();
   // Open-sided snow sheds. The gaps between the timber ribs
   // preserve a view into the forest even on the inside of the curve.
-  for (let s = 9585; s <= 9925; s += 17) {
-    const f = track.sample(s);
+  for (let offset = 0; offset <= 340; offset += 17) {
+    const f = track.sample(track.galleryStart + offset);
     const yaw = Math.atan2(f.tangent.x, f.tangent.z);
     place({ ...f.position, yaw });
     box(0, 22, 0, 66, 2.2, 18.5, 0x606973, PANEL);
@@ -208,7 +209,7 @@ function slalom(track, group, material) {
   for (let s = 180; s < track.finishDistance; s += 27) {
     const f = track.sample(s);
     if (Math.abs(f.bank) < 0.49 || Math.abs(f.bank) > 1.31) continue;
-    if (s > 9540 && s < 9950) continue;
+    if (s > track.galleryStart - 45 && s < track.galleryStart + 365) continue;
     const sign = Math.sign(f.bank);
     const point = (x, y, z) =>
       f.position

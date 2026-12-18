@@ -50,7 +50,7 @@ Keep three distinct settings around the boss silhouettes. Crucible Dispatch shar
 
 ## Alpine Rush
 
-Use the [ski jump study](../assets/levels/environment-driving-concepts/2026-12-17/alpine-rush-v1.png) for the view across Lauber. Keep the red tram below the open flight path and frame the summit beside the church as the racer descends into the village. The other two crossings open over a fir ravine and a rack railway. White enamel, amber rail lighting and red distance ticks carry the eye down the blue slate surface. Keep the mint reserve zone distinct from the amber takeoff markings. Snow rests on the ledges above exposed gneiss, with blue shade under the firs and warm timber in the avalanche gallery.
+Use the [ski jump study](../assets/levels/environment-driving-concepts/2026-12-17/alpine-rush-v1.png) for the view across Lauber. Keep the red tram below the open flight path and frame the summit beside the church as the racer descends into the village. The other two crossings open over a fir ravine and a rack railway. White enamel and amber rail lighting carry the eye down the blue slate surface. Keep the landing slopes free of targets. The wings heat from amber to green together with the release prompt above the racing line. Snow rests on the ledges above exposed gneiss, with blue shade under the firs and warm timber in the avalanche gallery.
 
 ## Momiji Pass
 

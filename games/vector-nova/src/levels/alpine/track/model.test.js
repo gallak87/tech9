@@ -8,7 +8,7 @@ import { visitSkin } from './skin.js';
 const track = createAlpineTrack();
 test('Alpine Rush measures the unsupported arcs and keeps its three ski hills separate', () => {
   assert.equal(track.closed, false);
-  assert.equal(track.finishDistance, 15200);
+  assert.equal(track.finishDistance, 18300);
   assert.equal(track.length - track.finishDistance, 650);
   const spans = [];
   visitSkin(track, (_id, geo, info) => {
@@ -23,9 +23,9 @@ test('Alpine Rush measures the unsupported arcs and keeps its three ski hills se
   assert.deepEqual(spans, track.supportedRanges);
   assert.equal(spans.length, 4);
   const expected = [
-    [205, 90],
-    [330, 188],
-    [270, 133],
+    [450, 300],
+    [750, 550],
+    [550, 400],
   ];
   track.jumps.forEach(({ takeoff, landingStart, landingEnd, recovery }, i) => {
     assert.equal(spans[i].end, takeoff);

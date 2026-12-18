@@ -4,9 +4,9 @@ const { smoothstep, lerp, clamp } = MathUtils;
 const tile = 48,
   step = 15,
   nx = 8 * tile,
-  nz = 20 * tile,
+  nz = 24 * tile,
   x0 = -3600,
-  z0 = -12960;
+  z0 = -15840;
 const cache = new WeakMap();
 
 // Sample the snow cut and all foundations against the very same triangles.
@@ -62,7 +62,7 @@ function rock(x, z) {
   const row = (j) => lerp(noise(u, j), noise(u + 1, j), x - u);
   return lerp(row(v), row(v + 1), z - v);
 }
-function relief(x, z, nearest) {
+function relief(x, z, nearest, jumps) {
   const { p, d } = nearest(x, z);
   const u = x + 0.32 * z,
     v = z - 0.13 * x;
@@ -73,7 +73,7 @@ function relief(x, z, nearest) {
     0.53 * rock(u / 37, v / 59) +
     0.24 * rock(u / 18, v / 29);
   const shoulder = abs(x + 835 + 365 * sin(0.0011 * z)) - 565;
-  const backbone = max(85, 2630 + z * 0.245);
+  const backbone = max(85, 3545 + z * 0.278);
   const mass = clamp(shoulder * 0.4, 0, 570);
   const y =
     backbone -
@@ -83,11 +83,22 @@ function relief(x, z, nearest) {
     101 * ridge +
     48 * crag;
   if (!p) return y;
-  const gully =
-    (1 - smoothstep(abs(p.s - 7160), 57, 229)) * 226 +
-    (1 - smoothstep(abs(p.s - 2268), 45, 154)) * 124 +
-    (1 - smoothstep(abs(p.s - 12530), 43, 202)) * 185;
-  const apron = smoothstep(p.s, 7190, 7410) * (1 - smoothstep(p.s, 8120, 8470));
+  // Carve each ravine from the actual unsupported interval. Keep a
+  // level shoulder for the village on the far side of Lauber.
+  let gully = 0;
+  for (const j of jumps) {
+    const span = j.landingStart - j.takeoff;
+    const t = (p.s - j.takeoff) / span;
+    gully +=
+      span *
+      0.32 *
+      smoothstep(t, -0.045, 0.38) *
+      (1 - smoothstep(t, 0.51, 1.05));
+  }
+  const main = jumps[1];
+  const apron =
+    smoothstep(p.s, main.landingStart - 200, main.landingStart + 20) *
+    (1 - smoothstep(p.s, main.landingEnd - 10, main.landingEnd + 340));
   const benches = p.y - 8 - 29 * p.tilt - gully;
   const mound =
     lerp(0.48 * sin(0.0027 * p.s + 0.25) + 0.27, 0.18, apron) * max(0, d - 32);
@@ -101,7 +112,7 @@ export function landscape(track) {
   const field = new Float32Array((nx + 1) * (nz + 1));
   for (let j = 0, k = 0; j <= nz; j++)
     for (let i = 0; i <= nx; i++)
-      field[k++] = relief(x0 + i * step, z0 + j * step, nearest);
+      field[k++] = relief(x0 + i * step, z0 + j * step, nearest, track.jumps);
   // Settle abrupt cliff cuts where two switchback surveys meet.
   const stride = nx + 1;
   const mask = new Float32Array(field.length);
@@ -136,6 +147,18 @@ export function landscape(track) {
           field[b] * (1 - dx) +
           field[a + 1] * (1 - dz);
   }
+  // Include terrain out to the edges of the complete flight corridors,
+  // with room beyond the landings for oblique misses.
+  const corridors = track.jumps.map(({ takeoff, landingEnd }) => {
+    const a = track.sample(takeoff).position;
+    const b = track.sample(landingEnd).position;
+    return {
+      xMin: min(a.x, b.x) - 300 - tile * step,
+      xMax: max(a.x, b.x) + 300,
+      zMin: min(a.z, b.z) - 300 - tile * step,
+      zMax: max(a.z, b.z) + 300,
+    };
+  });
   function tiles(visit, physical = false) {
     for (let j = 0; j < nz; j += tile)
       for (let i = 0; i < nx; i += tile) {
@@ -146,12 +169,9 @@ export function landscape(track) {
           z = z0 + j * step;
         if (
           physical &&
-          !track.jumps.some((jump) => {
-            const v = track.sample(
-              (jump.takeoff + jump.landingEnd) / 2,
-            ).position;
-            return abs(v.x - x - 360) < 1200 && abs(v.z - z - 360) < 1200;
-          })
+          !corridors.some(
+            (c) => x >= c.xMin && x <= c.xMax && z >= c.zMin && z <= c.zMax,
+          )
         )
           continue;
         for (let b = 0; b <= tile; b++)

@@ -10,11 +10,11 @@ export default {
     portraitCompactHud: true,
     courseLabel: 'SUMMIT → ARENA',
     edition: 'ALPINE RUSH',
-    subtitle: 'DOWNHILL SPRINT / 15.2 KM',
+    subtitle: 'DOWNHILL SPRINT / 18.3 KM',
     intro:
-      'Dive into the Swiss Alps. Hold the airbrake in flight to glide farther and land between the mint marks for 18 core reserve.',
+      'Dive into the Swiss Alps. Hold the airbrake in flight to charge your wings. Release on green to boost at touchdown.',
     tag: 'ALPINE RUSH',
-    tagDetail: 'SKI JUMPS / GLIDER WINGS',
+    tagDetail: 'SKI JUMPS / SUPERCHARGE',
     shape: {
       intro:
         'Trace the slalom, two rolls and three ski jumps from Summit Station to the Winter Arena.',

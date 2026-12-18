@@ -105,7 +105,7 @@ export async function createAlpineSky({
     group.add(sky);
   }
   // Keep the view inside the projected basin in overview and free camera.
-  const basin = new T.Vector3(-1100, 1420, -5450);
+  const basin = new T.Vector3(-1394, 1745, -7270);
   return {
     group,
     ownedTextures: maps,

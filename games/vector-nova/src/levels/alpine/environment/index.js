@@ -13,18 +13,18 @@ import {
 } from '../../../renderer/shader-patch.js';
 
 // Retain contact beneath the distant forest and buildings outside the
-// moving shadow map. Red stores occlusion in world space at 3.25 m/texel.
+// moving shadow map. Red stores occlusion in world space at 4 m/texel.
 function contactField() {
   const w = 1536,
     h = 4096,
-    scale = 3.25;
+    scale = 4;
   const data = new Uint8Array(w * h);
   const map = new T.DataTexture(data, w, h, T.RedFormat);
   map.magFilter = map.minFilter = T.LinearFilter;
   map.needsUpdate = true;
   function shade(x, z, r, strength) {
     const u = (x + 3200) / scale,
-      v = (z + 12400) / scale;
+      v = (z + 15200) / scale;
     const radius = Math.max(1.2, r / scale);
     for (
       let j = Math.max(0, Math.ceil(v - radius));
@@ -50,7 +50,7 @@ function contactField() {
     shade,
     projection: new T.Vector4(
       3200 + scale / 2,
-      12400 + scale / 2,
+      15200 + scale / 2,
       w * scale,
       h * scale,
     ),
@@ -137,6 +137,7 @@ export function createAlpineWorld({ track, shape }) {
   for (const lot of resort.exclusions)
     if (lot.radius < 37) contact.shade(lot.x, lot.z, lot.radius * 1.4, 0.86);
   const forest = plantForest({
+    track,
     group,
     land,
     exclusions: resort.exclusions,

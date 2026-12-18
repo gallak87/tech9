@@ -165,6 +165,10 @@ export function createGlider({ group }) {
         .invert()
         .multiply(chassis.matrixWorld);
       root.matrixWorldNeedsUpdate = true;
+      const { charge, ready } = motion.glide;
+      finish.emissive.setHex(ready ? 0x19ff9f : 0xff681d);
+      finish.emissiveIntensity = ready ? 3 : charge * charge * 2.5;
+      mist.color.setHex(ready ? 0x53ffca : 0xffb761);
       mist.opacity = span;
       for (const { mount, trail, side } of sides) {
         mount.position.copy(tip);

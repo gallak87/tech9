@@ -135,7 +135,7 @@ function crown() {
   return geo;
 }
 
-export function plantForest({ group, land, exclusions, shade }) {
+export function plantForest({ group, land, exclusions, shade, track }) {
   const map = spruceAtlas();
   const material = new T.MeshLambertMaterial({
     map,
@@ -163,7 +163,8 @@ export function plantForest({ group, land, exclusions, shade }) {
   const patches = new Map();
   const { ground, nearest } = land;
   // A light, irregular timberline above, dense pockets of forest below.
-  for (let z = -12300; z < 650; z += 11)
+  const villageSlope = track.jumps[1];
+  for (let z = -14950; z < 650; z += 11)
     for (let x = -2750; x < 1520; x += 11) {
       const px = x + 11 * random(),
         pz = z + 11 * random();
@@ -177,7 +178,7 @@ export function plantForest({ group, land, exclusions, shade }) {
         0.19 * Math.sin(pz * 0.006);
       if (
         random() >
-        density * (1 - 0.89 * T.MathUtils.smoothstep(y, 2010, 2610))
+        density * (1 - 0.89 * T.MathUtils.smoothstep(y, 2740, 3500))
       )
         continue;
       if (
@@ -192,7 +193,11 @@ export function plantForest({ group, land, exclusions, shade }) {
         )
       )
         continue;
-      const village = p && p.s > 7390 && p.s < 8120 && px > p.x;
+      const village =
+        p &&
+        p.s > villageSlope.landingStart &&
+        p.s < villageSlope.landingEnd &&
+        px > p.x;
       const h =
         (11 + random() * 24) * (d < 60 ? 0.86 : 1) * (village ? 0.55 : 1);
       shade(px, pz, h * 0.41, 0.82);

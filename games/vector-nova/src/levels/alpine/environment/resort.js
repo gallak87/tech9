@@ -123,9 +123,10 @@ export function resortLots(track, ground) {
       add(site);
     }
   }
-  lane(3540, 4460, -61);
-  lane(3880, 4570, 55);
-  lane(3910, 4380, 102, true);
+  const traverse = track.jumps[0].landingEnd;
+  lane(traverse + 588, traverse + 1508, -61);
+  lane(traverse + 928, traverse + 1618, 55);
+  lane(traverse + 958, traverse + 1428, 102, true);
   for (const d of [54, 101, 146, 194, 244]) {
     lane(main.landingStart + 39, main.landingEnd + 395, -d, d > 120);
   }

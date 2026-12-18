@@ -1,34 +1,50 @@
 import { Box3, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 
 const width = 42;
-const finishDistance = 15200;
+const finishDistance = 18300;
 const length = finishDistance + 650;
-const flights = [
+// Keep the turn, roll and grade keys in the route designer's horizontal
+// coordinates. Each straight flight corridor replaces the stretch from
+// its lip to the next district. Only the expanded route feeds the metre arc.
+const corridors = [
   {
     id: 'cornice',
     label: 'Cornice Leap',
     h: 2140,
-    gap: 205,
-    drop: 90,
-    run: 540,
+    exit: 2885,
+    gap: 450,
+    drop: 300,
+    run: 1080,
   },
   {
     id: 'lauber',
     label: 'Lauber Ski Jump',
     h: 6830,
-    gap: 330,
-    drop: 188,
-    run: 740,
+    exit: 7900,
+    gap: 750,
+    drop: 550,
+    run: 1340,
   },
   {
     id: 'viaduct',
     label: 'Viaduct Flight',
     h: 12100,
-    gap: 270,
-    drop: 133,
-    run: 630,
+    exit: 13000,
+    gap: 550,
+    drop: 400,
+    run: 1210,
   },
 ];
+function expand(key) {
+  let h = key;
+  for (const { h: lip, exit, gap, run } of corridors) {
+    const extra = gap + run - (exit - lip);
+    h += extra * MathUtils.clamp((key - lip) / (exit - lip), 0, 1);
+  }
+  return h;
+}
+const flights = corridors.map((j) => ({ ...j, h: expand(j.h) }));
+
 // Bearings at horizontal metre stations, clockwise from the valley axis.
 // Ease into constant-radius turns over the first and last quarter of each arc.
 const turns = [
@@ -63,11 +79,16 @@ const turns = [
   [14510, 9],
   [14670, 0],
   [15850, 0],
-];
+].map(([key, angle]) => [expand(key), angle]);
 const rolls = [
   { id: 'serac', start: 4610, end: 5370, turns: 1 },
   { id: 'funnel', start: 10250, end: 11050, turns: -1 },
-];
+].map(({ id, start, end, turns }) => ({
+  id,
+  start: expand(start),
+  end: expand(end),
+  turns,
+}));
 const districts = [
   ['summit', 'Summit Station', 0],
   ['knife', 'Knife Edge', 510],
@@ -99,29 +120,35 @@ function bearing(h) {
   return degToRad(lerp(a, b, k / 0.75));
 }
 function descent(h) {
+  // The source grade is only used outside the straight corridors.
+  let key = h;
+  for (const j of flights)
+    if (h >= j.h + j.gap + j.run) key = j.exit + h - (j.h + j.gap + j.run);
+
   // Descending bowls alternate with short, slightly uphill relief at the crests.
   let slope =
     0.166 +
-    0.094 * Math.sin(h / 197) -
-    0.119 * Math.cos(h / 373) +
-    0.18 * smoothstep(h, 5350, 5570) * (1 - smoothstep(h, 5820, 6100));
+    0.094 * Math.sin(key / 197) -
+    0.119 * Math.cos(key / 373) +
+    0.18 * smoothstep(key, 5350, 5570) * (1 - smoothstep(key, 5820, 6100));
   // Crest toward the church so the red outside rail is visible from the air.
   slope = lerp(
     slope,
     -0.065,
-    smoothstep(h, 7800, 7900) * (1 - smoothstep(h, 8250, 8480)),
+    smoothstep(key, 7800, 7900) * (1 - smoothstep(key, 8250, 8480)),
   );
-  slope += 0.112 * smoothstep(h, 8340, 8500) * (1 - smoothstep(h, 9380, 9600));
-  slope *= smoothstep(h, 0, 150) * (1 - smoothstep(h, 14350, 14700));
+  slope +=
+    0.112 * smoothstep(key, 8340, 8500) * (1 - smoothstep(key, 9380, 9600));
+  slope *= smoothstep(key, 0, 150) * (1 - smoothstep(key, 14350, 14700));
   for (const { h: start, gap, run, drop } of flights) {
     const x = h - start;
     if (x < -220 || x > gap + run + 165) continue;
-    if (x < 0) return lerp(slope, 0.08, smoothstep(x, -220, -40));
+    if (x < 0) return lerp(slope, 0.065, smoothstep(x, -220, -40));
     if (x >= gap)
       return lerp(0.055, slope, smoothstep(x, gap + run, gap + run + 165));
     // Hermite across unsupported air, matching both real deck tangents.
     const t = x / gap;
-    return 0.08 - 0.025 * t + 6 * t * (1 - t) * (drop / gap - 0.0675);
+    return 0.065 - 0.01 * t + 6 * t * (1 - t) * (drop / gap - 0.06);
   }
   return slope;
 }
@@ -205,9 +232,9 @@ export function createAlpineTrack() {
   const sections = districts.map(([id, name, h], i) => ({
     id,
     name,
-    start: arc[h],
-    end: districts[i + 1] ? arc[districts[i + 1][2]] : length,
-    showcase: arc[h + 105],
+    start: arc[expand(h)],
+    end: districts[i + 1] ? arc[expand(districts[i + 1][2])] : length,
+    showcase: arc[expand(h) + 105],
     representative: true,
   }));
   const scenarios = {
@@ -244,13 +271,14 @@ export function createAlpineTrack() {
   return {
     id: 'alpine-rush',
     name: 'Alpine Rush',
-    geometryVersion: 'alpine-v1',
+    geometryVersion: 'alpine-v2',
     deviceProjection: 'rendered-surface',
     closed: false,
     width,
     length,
     finishDistance,
     groundY: 0,
+    galleryStart: arc[expand(9290)] + 27,
     churchStation: jumps[1].landingEnd - 70,
     bounds,
     sample,

@@ -12,6 +12,36 @@ contextBridge.exposeInMainWorld(
         ipcRenderer.removeListener('window:fullscreen-changed', listener);
     },
     quit: () => ipcRenderer.send('window:quit'),
+    ...(process.argv.includes('--vn-platform')
+      ? {
+          platform: Object.freeze({
+            status: () => ipcRenderer.invoke('platform:request', 'status'),
+            scores: (board, scope, page) =>
+              ipcRenderer.invoke(
+                'platform:request',
+                'scores',
+                board,
+                scope,
+                page,
+              ),
+            submit: (board, ms, ship) =>
+              ipcRenderer.invoke('platform:request', 'submit', board, ms, ship),
+            award: (id) => ipcRenderer.invoke('platform:request', 'award', id),
+            presence: (message) =>
+              ipcRenderer.invoke('platform:request', 'presence', message),
+            lobby: (action, ...args) =>
+              ipcRenderer.invoke('platform:request', 'lobby', action, ...args),
+            send: (to, data, reliable) =>
+              ipcRenderer.send('platform:packet', to, data, reliable),
+            subscribe(callback) {
+              const listener = (_event, data) => callback(data);
+              ipcRenderer.on('platform:event', listener);
+              return () =>
+                ipcRenderer.removeListener('platform:event', listener);
+            },
+          }),
+        }
+      : {}),
     tracks: Object.freeze({
       list: () => ipcRenderer.invoke('tracks:list'),
       read: (id) => ipcRenderer.invoke('tracks:read', id),

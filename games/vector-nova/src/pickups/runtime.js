@@ -267,6 +267,8 @@ export function createDeviceRuntime({
         }
       : {}),
     scenarios: { ...motion.scenarios, ...deviceScenarios, ...scenarios },
+    networkPickups: () => simulation.networkState(),
+    syncPickups: (data) => simulation.syncNetwork(data),
     setEnabled(value) {
       if (enabled === Boolean(value)) return;
       enabled = Boolean(value);

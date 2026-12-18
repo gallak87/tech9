@@ -223,6 +223,7 @@ export function createTimeTrial({
   race,
   store = storage(),
   onRecord,
+  onValidFinish,
 }) {
   const sprint = identity.format === 'sprint';
   const identities = sprint
@@ -314,6 +315,7 @@ export function createTimeTrial({
       };
       persistence = saved;
     }
+    if (valid) onValidFinish?.(copy(completed));
     if (improved) onRecord?.(copy(completed));
     return completed;
   }

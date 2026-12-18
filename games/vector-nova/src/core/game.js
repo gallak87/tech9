@@ -115,6 +115,8 @@ export async function createGame({
   onTunes,
   onResults,
   onTrialRecord,
+  onTrialFinish,
+  online = null,
   onAttempt,
   trialStorage,
   onCupRetry,
@@ -274,13 +276,16 @@ export async function createGame({
       });
     if (!freestyle && definition.event?.type === 'interceptor')
       interceptor = newInterceptor();
-    const raceField = interceptor
-      ? createInterceptorField({
-          track,
-          bossId: missionBoss.id,
-          getCounterattack: () => interceptor.snapshot().counterattack,
-        })
-      : null;
+    const raceField =
+      online?.field ??
+      (interceptor
+        ? createInterceptorField({
+            track,
+            bossId: missionBoss.id,
+            getCounterattack: () => interceptor.snapshot().counterattack,
+          })
+        : null);
+    if (online) dynamics.setRacerContacts(online.rules.combat && online.host);
     const eventIdentity = () =>
       eliminator
         ? { ...definition.event, rulesId: eliminator.rulesId }
@@ -532,6 +537,9 @@ export async function createGame({
         settings,
         signal,
         forceCombat: !!interceptor,
+        ...(online?.rules.combat
+          ? { combatOptions: { network: online.combat } }
+          : {}),
         ...(interceptor
           ? {
               combatOptions: {
@@ -647,13 +655,18 @@ export async function createGame({
             track,
             combat,
             settings,
-            loadRival: preloadRivals
-              ? (id, options) =>
-                  createRivalPreview(id, {
-                    ...options,
-                    loadAsset: preparedModels.loadAsset,
-                  })
-              : definition.racing.loadRival,
+            loadRival: online
+              ? async (id) => {
+                  const spec = raceField.opponents.find((p) => p.id === id);
+                  return createFleetShip({ id: spec.shipId });
+                }
+              : preloadRivals
+                ? (id, options) =>
+                    createRivalPreview(id, {
+                      ...options,
+                      loadAsset: preparedModels.loadAsset,
+                    })
+                : definition.racing.loadRival,
             signal,
           }),
         )
@@ -709,6 +722,7 @@ export async function createGame({
       pausedCountdown = false,
       goUntil = 0;
     const countdown = createStartCountdown();
+    let onlineBeat = null;
     const makeRace = () =>
       createRace(track, {
         rulesId: `${runtime.rulesId}:ship-${ship.selected.id}-v${ship.selected.version}${competition ? `:difficulty-${raceDifficulty}` : ''}`,
@@ -741,7 +755,10 @@ export async function createGame({
         resultsDismissed = false;
         lastResults = null;
       }
-      runtime.setEnabled?.(!timeTrial);
+      runtime.setEnabled?.(!timeTrial && (!online || online.rules.combat));
+      if (online)
+        for (const p of racers.opponents)
+          p.runtime.setEnabled(online.rules.combat);
       runtime.reset({ reason, state, scenario, seed });
       if (reason !== 'manual-recover') {
         trial = timeTrial
@@ -756,6 +773,7 @@ export async function createGame({
               race,
               ...(trialStorage ? { store: trialStorage } : {}),
               onRecord: onTrialRecord,
+              onValidFinish: onTrialFinish,
             })
           : null;
         ghostSamples = trial?.reference?.samples;
@@ -825,7 +843,17 @@ export async function createGame({
         inputLog.push({ tick, input: { ...control } });
         if (inputLog.length > 36000) inputLog.shift();
       }
+      online?.beforeTick(combat);
       advance(control);
+      online?.step({
+        state,
+        racers,
+        dynamics,
+        control,
+        tick: tick + 1,
+        race,
+        runtime,
+      });
       if (landingFeedback) {
         const support = runtime.pose(1);
         const cue = landingFeedback.sample({
@@ -1260,6 +1288,10 @@ export async function createGame({
       }
     }
     function pause({ practiceComplete = false } = {}) {
+      if (online) {
+        input.clear();
+        return;
+      }
       if (practiceComplete) audio.finishPracticeFeedback();
       else audio.cancelFeedbackTail();
       if (!['racing', 'countdown'].includes(mode)) return;
@@ -1754,6 +1786,10 @@ export async function createGame({
       createInput(
         (command) => {
           if (suspended || mode === 'results' || mode === 'fly') return;
+          if (online && ['pause', 'restart', 'start'].includes(command)) {
+            if (command === 'pause') online.menu();
+            return;
+          }
           if (finishAt !== null && !resultsDismissed && command !== 'pause')
             return;
           if (
@@ -1930,7 +1966,9 @@ export async function createGame({
       const finishing = finishAt !== null && !resultsDismissed;
       // Observe button releases during countdown/pause, without advancing physics.
       const sampledInput = input.sample(
-        !suspended && (mode === 'racing' || mode === 'countdown'),
+        !suspended &&
+          !online?.inMenu &&
+          (mode === 'racing' || mode === 'countdown'),
       );
       audio.update(
         state,
@@ -1948,10 +1986,16 @@ export async function createGame({
         !document.hidden && ['racing', 'results'].includes(mode),
       );
       if (mode === 'countdown') {
-        const step = countdown.advance();
+        const beat = online?.countdown();
+        const step = online
+          ? beat === onlineBeat
+            ? null
+            : beat
+          : countdown.advance();
+        onlineBeat = beat;
         stageSessionCountdown(
           { state, runtime, racers },
-          -countdown.snapshot().remaining,
+          online ? -(beat ?? 3) : -countdown.snapshot().remaining,
         );
         if (step !== null) {
           ui.setCountdown(step);
@@ -1981,7 +2025,7 @@ export async function createGame({
         // frame budget. Rendering and input get a turn before more catch-up.
         accumulator = Math.min(0.1, accumulator + dt);
         const control =
-          mode === 'results' || finishing
+          mode === 'results' || finishing || online?.inMenu
             ? { throttle: 0, brake: 1, steer: 0, boost: false, airbrake: false }
             : sampledInput;
         const deadline = performance.now() + LIVE_SIMULATION_BUDGET_MS;
@@ -2251,6 +2295,7 @@ export async function createGame({
       const eventResultsPending =
         usesEventResults && finishAt !== null && !resultsDismissed;
       const raceResultsPending =
+        !online &&
         onResults &&
         !usesEventResults &&
         !playtest &&
@@ -2326,6 +2371,18 @@ export async function createGame({
         : null;
     api = {
       ready: false,
+      ...(!import.meta.env?.VN_DESKTOP && online
+        ? {
+            network: () => ({
+              tick,
+              latest: online.tick,
+              me: online.me,
+              green: online.green,
+              distance: state.distance,
+              opponents: racers.opponents.map((p) => p.state.distance),
+            }),
+          }
+        : {}),
       ...(!import.meta.env?.VN_DESKTOP && developerSetup
         ? {
             devSetup(options = {}) {

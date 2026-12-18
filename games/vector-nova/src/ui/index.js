@@ -901,7 +901,7 @@ export function createUI(
       $('lap').textContent = sprint
         ? `${Math.min(r.complete ? 100 : 99, Math.max(0, Math.floor((100 * courseDistance) / track.finishDistance)))}%`
         : competition?.enabled && !competition.playerFinished
-          ? `${Math.min(r.lap, 2)} / 2`
+          ? `${Math.min(r.lap, competition.laps ?? 2)} / ${competition.laps ?? 2}`
           : String(r.lap).padStart(2, '0');
       const lowReserve = s.energy < LOW_RESERVE;
       const reserveValue = String(Math.round(s.energy));

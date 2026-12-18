@@ -520,3 +520,19 @@ test('steering turns away from a high-speed glancing contact within 0.7 seconds'
     assert.ok(state.speed > 100, `${shipId} retains racing momentum`);
   }
 });
+
+test('replicas and pure racing suppress local hull shoves but can adopt authoritative body motion', async (t) => {
+  const f = await fixture(t);
+  f.dynamics.setRacerContacts(false);
+  for (let i = 0; i < 120; i++) {
+    const events = f.step().flat();
+    assert.ok(!events.some((e) => e.payload?.contactKind === 'racer'));
+  }
+  assert.ok(f.racers[0].state.distance > f.racers[1].state.distance);
+  assert.ok(Math.abs(f.racers[1].state.speed) < 0.001);
+  const [moving, parked] = f.dynamics.networkBodies();
+  assert.notDeepEqual(moving, parked);
+  f.dynamics.reconcileBody(1, moving, 1, 0);
+  const corrected = f.dynamics.networkBodies()[1];
+  assert.ok(corrected.every((v, i) => Math.abs(v - moving[i]) < 1e-6));
+});

@@ -35,7 +35,8 @@ protocol.registerSchemesAsPrivileged([
     },
   },
 ]);
-let window;
+let window,
+  platformEnabled = false;
 const preferencesPath = join(app.getPath('userData'), 'window.json');
 function readPreferences() {
   try {
@@ -82,6 +83,8 @@ function createWindow() {
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, 'preload.cjs'),
+      additionalArguments: platformEnabled ? ['--vn-platform'] : [],
+      backgroundThrottling: identity.edition !== 'full',
       sandbox: true,
       contextIsolation: true,
       nodeIntegration: false,
@@ -200,6 +203,15 @@ app.whenReady().then(() => {
     trustedSender,
     root: join(app.getPath('userData'), 'tracks'),
   });
+  platformEnabled =
+    identity.edition === 'full' &&
+    require('./platform.cjs').registerPlatform({
+      app,
+      ipcMain,
+      getWindow: () => window,
+      trustedSender,
+      edition: identity.edition,
+    });
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

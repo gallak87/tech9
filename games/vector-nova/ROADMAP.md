@@ -1,32 +1,38 @@
 # VECTOR//NOVA roadmap
 
-Current direction updated on **2026-12-16**. Remaining work covers the first race, release integration, specific device faults, code maintenance and presentation. Completed art and critic campaigns remain closed.
-
 ## Current baseline
 
-- Track Workshop supports direct 3D editing, seeded circuits and downhill courses up to 20 km, jumps, scenery presets, pickups and test drives. Saved tracks are playable in Quick Race, Practice and Time Trial. Time Trial keeps course-specific personal records.
-
-- All four player ships have 3D cockpits with live telemetry. C or a right-stick click cycles the driving cameras.
-- The full game has twenty racing courses, five championships available from the start plus the unlockable Encore Cup, four playable ships and a ten-racer field. Quick Race, Practice, continuous circuit Time Trials, sprint trials, saved bests and personal ghosts are implemented. Course details and shared rules live in [architecture](ARCHITECTURE.md) and the [level API](docs/LEVEL_API.md).
-- The career collection has **37 unlocks: 28 rewards plus nine mode-course unlocks**. Six enhancement tracks, six equipped abilities, Quad Core, the live Garage, physical combat/contact and demo-to-full save transfer are implemented. Completing the collection opens the original Oriel, Ravel and Nomad Procession courses, Encore Cup and the Shatterline completion cinematic. Browser developer modes require `showcase=1` to preview that cinematic. The manual title screen, three named career slots, top-level navigation and shared audio controls are described in [entry and careers](docs/intro-and-profiles.md).
-- Eight songs, local music/SFX generation, browser publishing and offline Electron demo/full packages exist. Startup selects Blue Hour and honors the saved startup-pause preference. See [audio](docs/audio/README.md), [desktop builds](docs/steam/desktop.md) and the [release checklist](docs/steam/release.md).
-- Freestyle, Eliminator and Interceptor each have three standalone courses integrated into main and complete the planned mode additions. Their course chains and progression are in [architecture](ARCHITECTURE.md#session-devices-and-replay).
+- Four ships with live cockpits, 20 racing courses, six championships, nine mode courses and ten-racer grids. Quick Race, Practice, Time Trial, personal ghosts, Freestyle, Eliminator and Interceptor share the [game runtime](ARCHITECTURE.md).
+- [Three careers](docs/intro-and-profiles.md), 37 unlocks, the Garage and the Shatterline completion cinematic. [Track Workshop](docs/TRACK_EDITOR.md) supports 3D editing and custom races, practice and local trials. Eight [songs](docs/audio/README.md) ship with browser and [offline desktop builds](docs/steam/desktop.md).
+- Completed art and critic campaigns stay closed.
 
 ## Now
 
-### Deferred FPS, devices and release readiness
+### Steam and multiplayer
+
+| Phase | Scope                                                             | Status                                                                               |
+| ----- | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 1     | Native Steamworks bridge, identity, overlay and offline fallback  | Module builds locally                                                                |
+| 2     | Time Trial rankings, achievements and presence                    | UI and integration code ready for service testing                                    |
+| 3     | Race menu, invites, search and local lobbies                      | Local discovery and joining tested                                                   |
+| 4     | Synchronized starts, prediction and host results                  | Tested locally                                                                       |
+| 5     | Host-controlled contacts, pickups and weapons                     | Tested locally                                                                       |
+| 6     | Ten seats, public matching, AI fill, guest takeover and rematches | [Steam 480 and capacity tests pending](docs/steam/release.md#multiplayer-validation) |
+| 7     | Production rankings, achievements, Cloud and SteamPipe            | [Needs VN App IDs](docs/steam/release.md#phase-7--production-steam-integration)      |
+
+Next, run the [two-machine test](docs/steam/desktop.md#two-machine-steam-test) and validate larger groups before committing to a public player count. Keep casual races player-hosted. Consider downloadable ghosts, Workshop sharing or dedicated ranked servers separately after launch.
+
+### Performance and devices
 
 - [ ] Revisit FPS and first-use frame pacing in Worldspire, Nightweir and Umbra, including Umbra Low's shader/program-reflection stalls. Keep GPU/CPU profiling separate from unprofiled acceptance measurements.
 - [ ] Reproduce the reported iPhone 13 graphics-context loss after Halcyon's countdown on the affected hardware and collect failure timing and graphics diagnostics. Browser emulation cannot establish whether this device-specific fault remains after the rendering-budget fixes.
-- [ ] Move the game and desktop CI into a private repository when ready; decide what remains publicly playable. Complete the remaining hardware, distribution and store gates in the [release checklist](docs/steam/release.md).
 
 ## Next
 
 ### First race and demo proposals
 
-- [ ] Test a skippable **Learn to Fly** introduction in both editions. Let players go straight to racing and replay the lesson later.
-- [ ] Watch new players try Jackpot Boulevard as their first Quick Race and Nacre Tempest as the Demo Cup opener. Check whether they can clear the rooftop jumps and use the bumpers before recording store footage.
-- [ ] Follow the [Steam release plan](docs/steam/release.md) for the Windows demo and full game. Prepare the Steamworks SDK outside the repository, verify both builds through SteamPipe and keep offline play working.
+- [ ] Test a skippable **Learn to Fly** introduction in both editions. Keep direct entry to racing and exploration. Try Halcyon as a replayable solo lesson for airbraking, boost, magnetic grip and one jump. Fade prompts for the final descent and exclude training from records and rewards.
+- [ ] Watch new players try Jackpot Boulevard as their first Quick Race and Nacre Tempest as the Demo Cup opener. Check whether they can clear the rooftop jumps and use the bumpers before recording store footage. Track the [Windows release gates](docs/steam/release.md#release-gates) separately.
 
 ### Controller ergonomics
 
@@ -61,8 +67,8 @@ See the [track editor roadmap](track-editor-roadmap.md) for mixed biomes, cross-
 
 Story, open-world and manual-aiming directions remain separate proposals.
 
-- [ ] Consider briefings and a dedicated podium presentation, or a field larger than ten racers after measuring performance and independent finishes.
-- [ ] Consider badges, cosmetics, titles, difficulty milestones and build/loadout codes. Further offensive devices, side attacks, destructive ship damage, online systems, procedural campaign tracks and a consumable economy each need separate scope.
+- [ ] Consider briefings and a dedicated podium presentation.
+- [ ] Consider badges, cosmetics, titles, difficulty milestones and build/loadout codes. Further offensive devices, side attacks, destructive ship damage, procedural campaign tracks and a consumable economy each need separate scope.
 - [ ] Consider bronze/silver/gold mastery targets and clearer sector improvement. Prototype perceived speed through camera/FOV, nearby geometry, audio and frame pacing before propulsion changes; preserve approved handling and 0.3 assistance outside an assigned experiment.
 - [ ] Revisit the Umbra gravity-lens arrow that can imply steering toward the pull when the player must counter-steer.
 

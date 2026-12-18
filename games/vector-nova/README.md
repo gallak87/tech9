@@ -71,6 +71,8 @@ On touch screens, the left pad steers and pulling down airbrakes; the right cont
 
 ## Desktop builds and documentation
 
+For [online development](docs/steam/desktop.md#online-racing), use `?online=Host&intro=0` and `?online=Guest&intro=0` in two tabs on the same Vite origin, or follow the [Steam 480 setup](docs/steam/desktop.md#two-machine-steam-test) on two PCs. Standard offline packages omit the native Steam module.
+
 `npm run package:demo` and `npm run package:full` create separate offline applications. The demo opens on Jackpot Boulevard with Kestrel. The two-race Demo Cup starts at Nacre Tempest and finishes at Jackpot Boulevard. Release builds exclude developer tools. See [desktop build commands](docs/steam/desktop.md) and the [Steam release plan](docs/steam/release.md) for platform scope, packaging and launch decisions.
 
 - [Roadmap](ROADMAP.md): open work, integration and deferred ideas.

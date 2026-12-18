@@ -18,6 +18,24 @@ const arch = option('--arch', process.arch);
 if (!['darwin', 'win32'].includes(platform) || !['x64', 'arm64'].includes(arch))
   throw new Error('Supported targets: darwin/win32 and x64/arm64');
 const { stage, policy, manifest } = await buildDesktop(edition);
+const extras = [resolve(stage, 'notices', barlowNoticeFile)];
+if (args.includes('--steam')) {
+  if (
+    edition !== 'full' ||
+    platform !== process.platform ||
+    arch !== process.arch
+  )
+    throw Error('Steam packaging requires a native full-game build');
+  execFileSync(process.execPath, [resolve(root, 'tools/desktop/native.mjs')], {
+    stdio: 'inherit',
+  });
+  extras.push(
+    ...[
+      'vn_steam.node',
+      platform === 'darwin' ? 'libsteam_api.dylib' : 'steam_api64.dll',
+    ].map((name) => resolve(root, '.desktop/steam', name)),
+  );
+}
 const outputs = await packager({
   dir: stage,
   out: resolve(root, 'release', edition),
@@ -31,7 +49,7 @@ const outputs = await packager({
   platform,
   arch,
   asar: true,
-  extraResource: resolve(stage, 'notices', barlowNoticeFile),
+  extraResource: extras,
   overwrite: true,
   prune: false,
   icon: resolve(

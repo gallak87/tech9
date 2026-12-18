@@ -158,7 +158,13 @@ export async function buildDesktop(edition) {
     await mkdir(dirname(target), { recursive: true });
     await cp(file, target);
   }
-  for (const file of ['main.cjs', 'preload.cjs', 'security.cjs', 'tracks.cjs'])
+  for (const file of [
+    'main.cjs',
+    'preload.cjs',
+    'platform.cjs',
+    'security.cjs',
+    'tracks.cjs',
+  ])
     await cp(resolve(root, 'desktop', file), resolve(stage, file));
   const trackFileDir = resolve(stage, 'track-file');
   await mkdir(trackFileDir);

@@ -13,7 +13,7 @@ export default {
     intro:
       'Swing around three temple bells, clear the lake and dive across Maple Ravine on the way home.',
     detail:
-      'Hold the airbrake in the gold zone to catch a magnetic tether. Release at the mint markers for a burst of speed.',
+      'Hold the airbrake in gold to hook a bell, even mid-jump. Release at the mint markers for a burst of speed.',
     tag: 'MOMIJI PASS',
     tagDetail: 'MAGNETIC SLINGS / LAKE JUMP',
     shape: {

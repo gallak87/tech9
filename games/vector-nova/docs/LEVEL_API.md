@@ -237,6 +237,8 @@ Manual boost works during flight in both Rapier and legacy motion: throttle plus
 
 On sprints with native dynamics, `equipmentTakeoffImpulse({ state, jump, position, velocity, time })` opts into handing a Jump Drive hop to the next mandatory jump when the ship crosses its takeoff gate in the air. Return a world-space velocity change or `null` to keep the launch velocity. The handoff emits one authored launch and uses the normal landing and checkpoint rules. Include any tuning in the runtime rules identity.
 
+For powered hops with native dynamics, `equipmentTether({ state, input, dt, distance, lateral, lateralSpeed, speed })` receives the projected road coordinates and speeds. Return `{ height, forward, side }` to request road-relative clearance in metres and tangent and lateral accelerations in m/s². Return `null` to release. The body still collides and has to land. During the hop `readFrame().flight.hopDistance` exposes projected distance for cues without advancing race progress.
+
 The flight adapter holds unwrapped route distance at takeoff, then emits `jump-launch`, `jump-miss` and validated `jump-transfer` events. Missed-jump recovery takes simulation time and preserves the valid timed lap; manual recovery remains invalidating through core. Snapshot/restore carries flight, world pose, settling and recovery state; reset clears them. Its `pose()` includes `grounded` during landing settlement. Presentation settings never change simulation.
 
 `groundOptions({ state, input, dt, track })` is a **pure** sample passed to shared `stepVehicle`. It may be evaluated more than once when a tick splits at takeoff: do not increment timers, consume resources or emit events in this callback. The optional `surface` object contains:

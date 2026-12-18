@@ -4,11 +4,15 @@ const airbrake = { control: 'airbrake' };
 
 export function slingHint(track, { state, motion }) {
   // Distance is cumulative. Read the original stations only on lap one.
-  const { distance, speed } = state;
+  const hop =
+    motion?.mode === 'flight' && motion.flight?.id === 'equipment-jump';
+  const distance = hop ? motion.flight.hopDistance : state.distance;
+  const { speed } = state;
   if (
     distance >= track.length ||
     speed < slingRules.minimum ||
-    motion?.mode !== 'magnetic'
+    (!hop && motion?.mode !== 'magnetic') ||
+    !Number.isFinite(distance)
   )
     return null;
   const { sling } = motion;

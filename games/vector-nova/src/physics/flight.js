@@ -1451,7 +1451,7 @@ export function createFlightModel(overrides = {}) {
               : null;
     }
 
-    function poweredRoadAcceleration(dt) {
+    function poweredRoadAcceleration(state, input, dt) {
       if (!flight.equipmentJump) return null;
       const previous = flight.equipmentGuide ?? {
         distance: flight.from,
@@ -1540,28 +1540,62 @@ export function createFlightModel(overrides = {}) {
       // Transport velocity through the moving road frame. The engine still
       // integrates the trajectory and resolves real walls/ceilings; only the
       // powered hop gains the same curve-following acceleration as its runway.
-      const age = Math.max(0, flight.elapsed - dt);
+      const acceleration = curvature.multiplyScalar(along * along);
+      const tether = options.equipmentTether?.({
+        state,
+        input,
+        dt,
+        distance: guide.distance,
+        lateral: guide.lateral,
+        lateralSpeed: across,
+        speed: flight.velocity.dot(guide.frame.tangent),
+      });
+      const arc = flight.equipmentGuide;
+      if (tether) {
+        if (
+          ![tether.height, tether.forward, tether.side].every(Number.isFinite)
+        )
+          throw new Error('Invalid powered hop tether force.');
+        // Balance gravity and steer the existing spring toward a constant
+        // clearance. On a quick tap, fall from the actual height and rise,
+        // even if the ship hasn't yet reached the requested clearance.
+        arc.tetherTime = flight.elapsed;
+        arc.height = height;
+        arc.forceHeight = 0;
+        arc.forceRise = rise;
+        // A curved swing can travel outside the original launch corridor.
+        // Keep collision tests live and allow time to land after release.
+        flight.equipmentGraceUntil = Math.max(
+          flight.equipmentGraceUntil,
+          flight.elapsed + 1.25,
+        );
+        acceleration
+          .addScaledVector(guide.frame.right, tether.side)
+          .addScaledVector(guide.frame.tangent, tether.forward);
+      }
+      const age = Math.max(0, flight.elapsed - dt - (arc.tetherTime ?? 0));
       const gravity = R.gravity * EQUIPMENT_JUMP_RULES.gravityScale;
+      const lift =
+        arc.tetherTime === undefined ? EQUIPMENT_JUMP_RULES.impulse : 0;
       const targetHeight =
-        flight.equipmentGuide.height +
-        EQUIPMENT_JUMP_RULES.impulse * age -
-        (gravity * age * age) / 2 +
-        (flight.equipmentGuide.forceHeight ?? 0);
-      const targetRise =
-        EQUIPMENT_JUMP_RULES.impulse -
-        gravity * age +
-        (flight.equipmentGuide.forceRise ?? 0);
+        tether?.height ??
+        arc.height +
+          lift * age -
+          (gravity * age * age) / 2 +
+          (arc.forceHeight ?? 0);
+      const targetRise = tether
+        ? 0
+        : lift - gravity * age + (arc.forceRise ?? 0);
       const correction = clamp(
         EQUIPMENT_JUMP_RULES.arcStiffness * (targetHeight - height) +
           EQUIPMENT_JUMP_RULES.arcDamping * (targetRise - rise),
         -EQUIPMENT_JUMP_RULES.maximumArcCorrection,
         EQUIPMENT_JUMP_RULES.maximumArcCorrection,
       );
-      return curvature
-        .multiplyScalar(along * along)
+      return acceleration
         .addScaledVector(rightChange, 2 * along * across)
         .addScaledVector(upChange, 2 * along * rise)
-        .addScaledVector(guide.frame.up, correction);
+        .addScaledVector(guide.frame.up, correction + (tether ? gravity : 0));
     }
 
     function retainPoweredAirForce(force, dt) {
@@ -1598,7 +1632,8 @@ export function createFlightModel(overrides = {}) {
         .multiplyScalar(boost ? handling.boostThrust - handling.thrust : 0);
       equipmentFrame = null;
       if (flight.equipmentControl) {
-        const curve = mode === 'flight' ? poweredRoadAcceleration(dt) : null;
+        const curve =
+          mode === 'flight' ? poweredRoadAcceleration(state, input, dt) : null;
         if (curve) acceleration.add(curve);
         // Replace the engine's world gravity for powered hops only. Their
         // shorter arc must act away from/into the road, including wall rides.
@@ -2356,6 +2391,9 @@ export function createFlightModel(overrides = {}) {
             ? {
                 id: flight.id,
                 manualRecovery: flight.manualRecovery,
+                ...(options.equipmentTether && flight.equipmentGuide
+                  ? { hopDistance: flight.equipmentGuide.distance }
+                  : {}),
                 elapsed: flight.elapsed,
                 velocity: flight.velocity.toArray(),
               }
@@ -2553,6 +2591,11 @@ export function createFlightModel(overrides = {}) {
           (!['distance', 'lateral'].every((key) =>
             Number.isFinite(data.flight.equipmentGuide?.[key]),
           ) ||
+            (data.flight.equipmentGuide.tetherTime !== undefined &&
+              (!options.equipmentTether ||
+                !Number.isFinite(data.flight.equipmentGuide.tetherTime) ||
+                data.flight.equipmentGuide.tetherTime < 0 ||
+                data.flight.equipmentGuide.tetherTime > data.flight.elapsed)) ||
             ['height', 'forceHeight', 'forceRise'].some(
               (key) =>
                 data.flight.equipmentGuide[key] !== undefined &&

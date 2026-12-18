@@ -7,6 +7,9 @@ import {
 } from '../../physics/index.js';
 import { createRapierWorld } from '../../physics/rapier-world.js';
 import { withMagneticBoundaries } from '../../physics/magnetic-boundaries.js';
+import { slingHint } from './hints.js';
+import { slingRules } from './slings.js';
+import { projectMagneticBody } from '../../physics/magnetic-body.js';
 import { getRacerControl } from '../../race/ai-driver.js';
 import { createMomijiTrack } from './track/model.js';
 import { createMomijiRuntime } from './runtime.js';
@@ -145,24 +148,151 @@ test('Momiji native contacts and flight', async (t) => {
       assert.equal(runtime.readFrame().sling.active, false);
     },
   );
+  await t.test('an over-held ground tether lets go without the kick', () => {
+    const state = reset(fresh(first.captureStart));
+    const events = [];
+    for (let i = 0; i < 450 && state.distance < first.end + 50; i++)
+      events.push(...runtime.advance(state, hold, dt));
+    assert.deepEqual(
+      events.map((e) => e.type),
+      ['momiji-capture', 'momiji-release'],
+    );
+    assert.equal(events[1].payload.timed, false);
+    assert.ok(state.lateral < -1);
+  });
+
   await t.test(
-    'an over-held tether lets go without the kick, and a powered hop bypasses capture',
+    'jumping into a bell holds clearance until the live release cue, then lands once',
     () => {
-      const state = reset(fresh(first.captureStart));
-      const events = [];
-      for (let i = 0; i < 450 && state.distance < first.end + 50; i++)
-        events.push(...runtime.advance(state, hold, dt));
-      assert.deepEqual(
-        events.map((e) => e.type),
-        ['momiji-capture', 'momiji-release'],
-      );
-      assert.equal(events[1].payload.timed, false);
-      assert.ok(state.lateral < -1);
-      const hop = reset(fresh(first.captureStart));
-      assert.equal(runtime.jump(hop), true);
-      runtime.advance(hop, hold, dt);
+      for (const bell of track.bells) {
+        const state = reset(fresh(bell.captureStart - 64));
+        assert.ok(runtime.jump(state));
+        const events = [];
+        let released = false;
+        let steady = 0;
+        for (let i = 0; i < 600; i++) {
+          const motion = runtime.readFrame();
+          const hint = slingHint(track, { state, motion });
+          const distance = motion.flight.hopDistance;
+          if (motion.sling?.active) {
+            assert.equal(state.distance, bell.captureStart - 64);
+            assert.ok(['hold', 'release'].includes(hint.phase));
+            if (state.time - motion.sling.time > 0.65) {
+              const position = runtime.pose(1).position;
+              const { frame } = projectMagneticBody(
+                track,
+                position,
+                distance,
+                0,
+              );
+              const height = position.clone().sub(frame.position).dot(frame.up);
+              assert.ok(
+                Math.abs(height - slingRules.hoverHeight) < 0.4,
+                bell.id + ' clearance ' + height,
+              );
+              steady++;
+            }
+          }
+          const speed = state.speed;
+          const release = hint?.phase === 'release';
+          released ||= release;
+          const batch = runtime.advance(
+            state,
+            i < 20 || released ? drive : hold,
+            dt,
+          );
+          if (release) assert.ok(state.speed > speed + 20);
+          events.push(...batch);
+          if (batch.some((e) => e.type === 'jump-transfer')) break;
+        }
+        assert.ok(steady > 100);
+        assert.deepEqual(
+          events.map((e) => e.type),
+          ['momiji-capture', 'momiji-release', 'jump-transfer'],
+        );
+        assert.equal(events[0].payload.id, bell.id);
+        assert.equal(events[1].payload.timed, true);
+        assert.equal(events[2].payload.outcome, 'landed');
+        assert.ok(state.distance > bell.end);
+      }
+    },
+  );
+
+  await t.test(
+    'a brief catch on descent releases without bouncing up or catching the same bell twice',
+    () => {
+      const state = reset(fresh(first.captureStart - 72));
+      assert.ok(runtime.jump(state));
+      for (let i = 0; i < 108; i++) runtime.advance(state, drive, dt);
+      const height = () => {
+        const position = runtime.pose(1).position;
+        const { frame } = projectMagneticBody(
+          track,
+          position,
+          runtime.readFrame().flight.hopDistance,
+          0,
+        );
+        return position.clone().sub(frame.position).dot(frame.up);
+      };
+      assert.equal(runtime.advance(state, hold, dt)[0].type, 'momiji-capture');
+      const start = height();
+      assert.equal(runtime.advance(state, drive, dt)[0].type, 'momiji-release');
+      for (let i = 0; i < 15; i++) {
+        assert.deepEqual(runtime.advance(state, hold, dt), []);
+        assert.ok(height() < start);
+      }
+    },
+  );
+
+  await t.test(
+    'a ground catch survives Jump Drive and a saved airborne swing releases once',
+    () => {
+      const state = reset(fresh(track.length + first.captureStart + 1));
+      assert.equal(runtime.advance(state, hold, dt)[0].type, 'momiji-capture');
+      assert.ok(runtime.jump(state));
+      for (let i = 0; i < 170; i++)
+        assert.deepEqual(runtime.advance(state, hold, dt), []);
       assert.equal(runtime.status().mode, 'flight');
-      assert.equal(runtime.readFrame().sling, null);
+      const saved = structuredClone(runtime.snapshot());
+      assert.equal(saved.sling.active, true);
+      const drop = () => {
+        const ship = reset(state);
+        runtime.restore(structuredClone(saved));
+        const events = runtime.advance(ship, drive, dt);
+        for (let i = 0; i < 160 && runtime.status().mode === 'flight'; i++)
+          events.push(...runtime.advance(ship, drive, dt));
+        assert.deepEqual(
+          events.map((e) => e.type),
+          ['momiji-release', 'jump-transfer'],
+        );
+        assert.equal(events[0].payload.timed, false);
+        assert.equal(events[1].payload.outcome, 'landed');
+        return { ship, events };
+      };
+      assert.deepEqual(drop(), drop());
+    },
+  );
+
+  await t.test(
+    'a missed entry stays a normal hop and overholding an air catch breaks it without a kick',
+    () => {
+      for (const missed of [false, true]) {
+        const state = reset(
+          fresh(missed ? first.captureEnd + 1 : first.captureStart),
+        );
+        assert.ok(runtime.jump(state));
+        const events = [];
+        for (let i = 0; i < 600 && runtime.status().mode === 'flight'; i++)
+          events.push(...runtime.advance(state, hold, dt));
+        assert.deepEqual(
+          events.map((e) => e.type),
+          missed
+            ? ['jump-transfer']
+            : ['momiji-capture', 'momiji-release', 'jump-transfer'],
+        );
+        if (!missed) assert.equal(events[1].payload.timed, false);
+        assert.equal(events.at(-1).payload.outcome, 'landed');
+      }
     },
   );
 

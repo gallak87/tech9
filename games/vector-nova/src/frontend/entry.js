@@ -1,3 +1,4 @@
+import { buttonName } from '../input/bindings.js';
 import { createMenuBackdrop } from './menu-backdrop.js';
 import { loadSettings, subscribeSettings } from '../progression/index.js';
 import {
@@ -146,7 +147,7 @@ export async function startEntry(host) {
     const rename =
       slot.empty || slot.unavailable
         ? ''
-        : `<button type="button" class="entry-rename" data-career-rename="${slot.id}" data-controller-skip aria-label="Rename ${escapeHTML(slot.name)}" title="Rename career · Controller Y">${pencilIcon}</button>`;
+        : `<button type="button" class="entry-rename" data-career-rename="${slot.id}" data-controller-skip aria-label="Rename ${escapeHTML(slot.name)}" title="Rename career · Controller ${buttonName(3, loadSettings())}">${pencilIcon}</button>`;
     const name = editing
       ? `<div class="entry-profile-name-editor"><input data-career-name aria-label="Career name" aria-describedby="entry-career-notice" maxlength="32" value="${escapeHTML(renameDraft)}" autocomplete="off" spellcheck="false"><div class="entry-rename-actions" role="group" aria-label="Career name actions"><button type="button" data-career-save aria-label="Save career name" title="Save career name">${checkIcon}</button><button type="button" data-career-cancel aria-label="Cancel career rename" title="Cancel career rename">${cancelIcon}</button></div></div>`
       : `<div class="entry-profile-name"><span id="${titleId}" class="entry-profile-title">${escapeHTML(slot.name)}</span>${rename}</div>`;

@@ -1,4 +1,4 @@
-import { controllerLayout } from '../input/gamepad.js';
+import { actionLabel } from '../input/bindings.js';
 
 // A level overlay owns the cue's timing. Read it from the current frame so
 // pausing, jumping to a scenario or restoring a race cannot queue stale hints.
@@ -22,9 +22,11 @@ export function createActionHint({ host, track }, sample) {
         if (!root.hidden) root.hidden = true;
         return;
       }
-      const binding = frame.gamepad
-        ? controllerLayout(frame.settings)[cue.control]
-        : cue.key;
+      const binding = actionLabel(
+        frame.settings,
+        frame.gamepad,
+        cue.control,
+      ).toUpperCase();
       if (key.textContent !== binding) key.textContent = binding;
       if (instruction.textContent !== cue.instruction)
         instruction.textContent = cue.instruction;

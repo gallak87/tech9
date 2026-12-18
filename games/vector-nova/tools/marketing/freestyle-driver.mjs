@@ -24,7 +24,7 @@ export function createStuntPilot(
         control.aerialRoll = trick === 'corkscrew' ? -1 : 1;
       }
     }
-    // Standard controller X/Y are digital yaw buttons. Keep the CPU rehearsal
+    // Standard controller LB/RB are digital yaw buttons. Keep the CPU rehearsal
     // identical to the real-time pad driver rather than supplying analog yaw.
     control.aerialYaw = Math.round(control.aerialYaw);
     return control;

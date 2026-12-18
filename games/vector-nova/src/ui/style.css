@@ -430,6 +430,8 @@ body {
   right: 0;
   display: flex;
   justify-content: center;
+  flex-wrap: wrap;
+  text-transform: uppercase;
   gap: 25px;
   padding: 22px 10px max(22px, env(safe-area-inset-bottom));
   background: linear-gradient(transparent, #131313da);
@@ -438,9 +440,6 @@ body {
   display: flex;
   align-items: center;
   gap: 4px;
-}
-:where(#app) #legend .legend-movement {
-  display: none;
 }
 :where(#app) #legend span {
   font-size: 8px;
@@ -1757,16 +1756,6 @@ body {
   :where(#app) #legend span,
   :where(#app) #legend kbd {
     font-size: 11px;
-  }
-  :where(#app) #legend .legend-movement {
-    display: flex;
-  }
-  :where(#app) #legend .legend-direction {
-    display: none;
-  }
-  :where(#app) #legend .legend-or {
-    margin: 0 2px;
-    color: #999;
   }
   :where(#app) #legend .legend-boost {
     order: -1;

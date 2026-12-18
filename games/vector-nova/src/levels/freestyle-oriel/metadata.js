@@ -10,7 +10,7 @@ export default {
     subtitle: 'ORIEL / THE SUNVAULT',
     intro: 'Five vast transfers inside the inhabited cylinder.',
     detail:
-      'WASD drive · Arrows pitch/roll · Q/E flat spin · Space rotation brake · Shift boost. Pad: left stick steer · right stick pitch/roll · X/Y flat spin.',
+      'Combine pitch, roll and flat spins. Use rotation brake to line up the landing.',
     tag: 'ORIEL SUNVAULT',
     tagDetail: 'FIVE TRANSFERS / THREE PIPE ARRIVALS',
   },

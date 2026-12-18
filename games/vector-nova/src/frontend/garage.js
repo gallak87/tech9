@@ -13,7 +13,8 @@ import {
   shipUnlocked,
   equippedItems,
 } from '../progression/profile.js';
-import { EQUIPMENT_CONTROLS } from '../equipment/controls.js';
+import { slots } from '../input/bindings.js';
+import { bindingButton } from './rebind.js';
 import {
   escapeHTML,
   performanceView,
@@ -59,6 +60,8 @@ export function garageView({
   const capacity = equipmentCapacity(profile, craft.id);
   const loadout = equippedItems(profile, craft.id);
   const count = loadout.filter(Boolean).length;
+  const disabled = !unlocked || cupLocked || stock ? 'disabled' : '';
+
   const coreShip = SHIPS.find((ship) => ship.id === profile.exoticShip);
   const coreFitted = coreShip?.id === craft.id;
   const coreAction = `${coreFitted ? 'Remove Quad Core from' : 'Equip Quad Core on'} ${craft.name}`;
@@ -97,15 +100,27 @@ export function garageView({
         : ''
     }
     <div class="garage-main"><div class="garage-studio"><section class="ship-details"><h1>${craft.name}</h1><p class="garage-role">${craft.role}</p><div class="ship-preview-slot"><p role="status">Loading ship preview…</p></div><span class="garage-ship-status">${!unlocked ? shipLockText(profile, craft.id) : ''}</span><div class="transfer-slot ship-transfer"></div></section><section class="garage-performance menu-card" aria-labelledby="garage-performance-title"><h2 id="garage-performance-title" class="kicker">Performance</h2>${fleetUpgradesView(profile, stock)}${performanceView(craft, profile, { stock })}<div class="garage-legend"><span>Stock</span><span>Fleet upgrades</span></div>${coreControl}</section></div>
-    <section class="garage-equipment" aria-label="Choose equipment"><div class="garage-equipment-heading"><h2>Equipment</h2><span class="garage-equipment-count">${stock ? 'Stock rules' : `<b>${count} / ${capacity}</b> equipped${capacity === 4 ? ' · Quad Core' : ''}`}</span></div><div class="garage-equipment-grid">${equipment
+    <section class="garage-equipment" aria-label="Choose equipment"><div class="garage-equipment-heading"><h2>Equipment</h2><span class="garage-equipment-count">${stock ? 'Stock rules' : `<b>${count} / ${capacity}</b> equipped${capacity === 4 ? ' · Quad Core' : ''}`}</span></div>
+    ${
+      stock
+        ? ''
+        : `<div class="garage-slots">${loadout
+            .map((id, i) => {
+              const label =
+                equipment.find((item) => item.id === id)?.name ?? 'Empty';
+              return `<div class="garage-slot"><button data-slot="${i}" aria-pressed="false" ${disabled}><b>0${i + 1}</b> ${label}</button>${bindingButton(slots[i], false)}${bindingButton(slots[i], true)}</div>`;
+            })
+            .join('')}</div>`
+    }
+    <div class="garage-equipment-grid">${equipment
       .map((item) => {
         const index = loadout.indexOf(item.id),
           equipped = index >= 0;
-        return `<button class="garage-equipment-card rarity-${item.rarity}" data-equip="${item.id}" data-equipment-detail="${escapeHTML(detail(item))}" aria-label="${escapeHTML(detail(item))}${equipped && !stock ? ` · Equipped: ${EQUIPMENT_CONTROLS[index].label}` : ''}" aria-pressed="${equipped && !stock}" ${!unlocked || cupLocked || stock ? 'disabled' : ''}>${rewardIcon(`equipment-${item.id}`)}<span><strong>${item.name}</strong><span class="garage-equipment-status">${equipped && !stock ? `✓ ${EQUIPMENT_CONTROLS[index].label}` : `${item.cooldown}s`}</span></span></button>`;
+        return `<button class="garage-equipment-card rarity-${item.rarity}" data-equip="${item.id}" data-equipment-detail="${escapeHTML(detail(item))}" aria-label="${escapeHTML(detail(item))}${equipped && !stock ? ` · Equipped: Slot ${index + 1}` : ''}" aria-pressed="${equipped && !stock}" ${!unlocked || cupLocked || stock ? 'disabled' : ''}>${rewardIcon(`equipment-${item.id}`)}<span><strong>${item.name}</strong><span class="garage-equipment-status">${equipped && !stock ? `✓ Slot ${index + 1}` : `${item.cooldown}s`}</span></span></button>`;
       })
       .join(
         '',
-      )}</div><p class="garage-equipment-detail">${initial ? escapeHTML(detail(initial)) : ''}</p>${equipment.length ? '' : '<p class="garage-equipment-empty">No equipment unlocked yet.</p>'}<p class="garage-equipment-hint">${hint}</p></section>
+      )}</div><p class="garage-equipment-detail">${initial ? escapeHTML(detail(initial)) : ''}</p>${equipment.length ? '' : '<p class="garage-equipment-empty">No equipment unlocked yet.</p>'}<p class="garage-equipment-hint">${hint || (!disabled && equipment.length ? 'Select a slot, then an item to equip, swap or remove. Select a key or button to rebind it for all ships.' : '')}</p></section>
     <footer class="garage-footer"><span class="garage-notice" role="status" aria-live="polite">${escapeHTML(notice)}</span></footer></div></div>`;
 }
 
@@ -113,23 +128,6 @@ export function showGarageEquipment(root, button) {
   if (!button?.dataset.equipmentDetail) return;
   const detail = root.querySelector('.garage-equipment-detail');
   if (detail) detail.textContent = button.dataset.equipmentDetail;
-}
-
-export function toggleGarageEquipment(store, shipId, id) {
-  const profile = store.snapshot().state;
-  const loadout = equippedItems(profile, shipId);
-  if (
-    !loadout ||
-    !shipUnlocked(profile, shipId) ||
-    !profile.claims.includes(`equipment-${id}`)
-  )
-    return '';
-  const equipped = loadout.indexOf(id),
-    slot = equipped >= 0 ? equipped : loadout.indexOf(null);
-  if (slot < 0)
-    return `${loadout.length} equipped. Remove one to change your loadout.`;
-  store.equip(shipId, slot, equipped >= 0 ? null : id);
-  return '';
 }
 
 // Keyboard and gamepad share this spatial path, including exits from each grid.
@@ -157,6 +155,9 @@ export function navigateGarage(event, root) {
   const items = group
     ? [...group.querySelectorAll('button')].filter((item) => !item.disabled)
     : controls;
+  const slotButton =
+    root.querySelector('.garage-slot [aria-pressed=true]:not(:disabled)') ??
+    root.querySelector('[data-slot]:not(:disabled)');
   const vertical = ['ArrowUp', 'ArrowDown'].includes(event.code);
   const columns = group
     ? getComputedStyle(group).gridTemplateColumns.split(' ').length
@@ -177,6 +178,7 @@ export function navigateGarage(event, root) {
           root.querySelector('[data-action="garage-tab"]'))
         : (root.querySelector('[data-action="garage-cup-abandon"]') ??
           root.querySelector('.garage-upgrade') ??
+          slotButton ??
           root.querySelector('.garage-equipment-card:not(:disabled)') ??
           root.querySelector('.ship-preview canvas'));
   if (button.dataset.action === 'garage-cup-abandon' && vertical)
@@ -190,14 +192,23 @@ export function navigateGarage(event, root) {
       event.code === 'ArrowUp'
         ? root.querySelector('.garage-fleet [aria-pressed="true"]')
         : (root.querySelector('.garage-core-toggle:not(:disabled)') ??
+          slotButton ??
           root.querySelector('.garage-equipment-card:not(:disabled)') ??
           root.querySelector('.ship-preview canvas'));
+  if (button.closest('.garage-slot') && vertical) {
+    next =
+      direction > 0
+        ? root.querySelector('.garage-equipment-card:not(:disabled)')
+        : (root.querySelector('.garage-core-toggle:not(:disabled)') ??
+          root.querySelector('.garage-upgrade-list button:last-child'));
+  }
   if (
     group?.classList.contains('garage-equipment-grid') &&
     vertical &&
     index < 0
   )
     next =
+      slotButton ??
       root.querySelector('.garage-core-toggle:not(:disabled)') ??
       root.querySelector('.garage-upgrade-list button:last-child');
   if (
@@ -206,6 +217,7 @@ export function navigateGarage(event, root) {
     event.code === 'ArrowRight'
   )
     next =
+      slotButton ??
       root.querySelector('.garage-equipment-card:not(:disabled)') ??
       root.querySelector('[data-action="race-tab"]');
   if (!next)

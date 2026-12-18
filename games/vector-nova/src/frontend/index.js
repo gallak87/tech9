@@ -1,9 +1,5 @@
-import {
-  garageView,
-  toggleGarageEquipment,
-  navigateGarage,
-  showGarageEquipment,
-} from './garage.js';
+import { captureBinding, updateBindingButtons } from './rebind.js';
+import { garageView, navigateGarage, showGarageEquipment } from './garage.js';
 import {
   createSessionNavigation,
   createMenuHistory,
@@ -14,6 +10,7 @@ import { interceptorResultsView } from '../events/interceptor-view.js';
 import { interceptorBoss } from '../events/interceptor-bosses.js';
 import {
   createProfileStore,
+  equippedItems,
   shipUnlocked,
   starterShip,
   sessionBuild,
@@ -42,7 +39,7 @@ import {
   settleTrialRecord,
 } from '../progression/result-coordinator.js';
 import { bindDesktopControls } from '../ui/desktop-controls.js';
-import { controllerLayout } from '../input/gamepad.js';
+import { actionLabel, usingPad } from '../input/bindings.js';
 import { escapeHTML as escape } from '../ui/html.js';
 import {
   classificationColors,
@@ -724,7 +721,10 @@ export async function createFrontend(
           ? null
           : focusSelector(),
       });
-    const savedPage = menuHistory.recall(next);
+    const savedPage =
+      next === 'settings' && settingsBack === 'race'
+        ? null
+        : menuHistory.recall(next);
     if (navigating) music?.close();
     if (screen === 'career' && next !== 'career')
       progressionMenu.unmountCareer();
@@ -780,6 +780,13 @@ export async function createFrontend(
       (savedPage?.focus ? shell.querySelector(savedPage.focus) : null) ??
       shell.querySelector(focus) ??
       (next === 'results' ? shell.querySelector('h1') : null);
+    if (
+      next === 'settings' &&
+      focusedControl?.closest('[data-panel][hidden]')
+    ) {
+      const panel = focusedControl.closest('[data-panel]').dataset.panel;
+      shell.querySelector(`[data-tab="${panel}"]`)?.click();
+    }
     const focusTarget = focusedControl?.disabled
       ? (shell.querySelector('.mode-picker button[aria-pressed="true"]') ??
         shell.querySelector('.mode-picker button'))
@@ -918,13 +925,15 @@ export async function createFrontend(
       if (!groups.has(group)) groups.set(group, []);
       groups.get(group).push(track);
     }
+    const key = (...actions) =>
+      `<b data-hint="${actions.join(' ')}">${hintText(actions)}</b>`;
     const guide =
       intent === 'freestyle'
-        ? `<aside class="freestyle-guide" aria-label="Freestyle controls"><p><b>WASD</b> drive · <b>↑ / ↓</b> pitch · <b>← / →</b> roll · <b>Q / E</b> flat-spin · <b>Space</b> airbrake · <b>Shift</b> boost</p><p class="freestyle-pad-guide">Pad: <b>left stick</b> steer · <b>right stick</b> pitch / roll · <b>X / Y</b> flat-spin · <b>${controllerLayout(settings).throttle} / ${controllerLayout(settings).brake}</b> throttle / brake · <b>${controllerLayout(settings).airbrake}</b> airbrake · <b>${controllerLayout(settings).boost}</b> boost</p><p class="mode-build-status">Stock ship · equipment disabled</p></aside>`
+        ? `<aside class="freestyle-guide" aria-label="Freestyle controls"><p>${key('throttle', 'brake')} drive · ${key('pitchDown', 'pitchUp')} pitch · ${key('rollLeft', 'rollRight')} roll · ${key('spinLeft', 'spinRight')} spin · ${key('airbrake')} brake · ${key('boost')} boost</p><p class="mode-build-status">Stock ship · equipment disabled</p></aside>`
         : intent === 'eliminator'
-          ? `<aside class="event-guide" aria-label="Eliminator rules and controls"><p>Last place is eliminated after <b>22 seconds</b>, then every <b>10 seconds</b>.<span class="eliminator-finish-rule">${isSprint() ? ' First to the lead deck also wins.' : ''}</span></p><p><b>Q / X</b> Equipment 1 · <b>E / Y</b> Equipment 2 · <b>Shift / ${controllerLayout(settings).boost}</b> Boost</p><p class="mode-build-status">Equipped build · track weapons</p></aside>`
+          ? `<aside class="event-guide" aria-label="Eliminator rules and controls"><p>Last place is eliminated after <b>22 seconds</b>, then every <b>10 seconds</b>.<span class="eliminator-finish-rule">${isSprint() ? ' First to the lead deck also wins.' : ''}</span></p><p>${key('equipment1')} Equipment 1 · ${key('equipment2')} Equipment 2 · ${key('boost')} Boost</p><p class="mode-build-status">Equipped build · track weapons</p></aside>`
           : intent === 'interceptor'
-            ? `<aside class="event-guide" aria-label="Interceptor objective and controls"><h3 class="event-boss"><span>Boss:</span> <strong class="event-boss-name">${escape(encounterBoss().name)}</strong></h3><p>Stop the boss within <b>2 laps</b>.</p><p><b>Hold Q / X</b> Fire Lance · <b>E / Y</b> Refill reserve · <b>Shift / ${controllerLayout(settings).boost}</b> Boost</p><p class="mode-build-status">Stock ship · issued Lance + Injector</p></aside>`
+            ? `<aside class="event-guide" aria-label="Interceptor objective and controls"><h3 class="event-boss"><span>Boss:</span> <strong class="event-boss-name">${escape(encounterBoss().name)}</strong></h3><p>Stop the boss within <b>2 laps</b>.</p><p>Hold ${key('equipment1')} Fire Lance · ${key('equipment2')} Refill reserve · ${key('boost')} Boost</p><p class="mode-build-status">Stock ship · issued Lance + Injector</p></aside>`
             : '';
     return `<section class="circuit-picker-panel" aria-label="Choose a track"><div class="circuit-hero" aria-live="polite"></div>${guide}<div class="circuit-grid" role="group" aria-label="Tracks">${[
       ...groups,
@@ -937,6 +946,27 @@ export async function createFrontend(
         '',
       )}</div><div class="transfer-slot track-transfer"></div></section>`;
   };
+  function hintText(actions) {
+    const pad = usingPad(),
+      flight = intent === 'freestyle';
+    if (pad && flight && ['pitchDown', 'rollLeft'].includes(actions[0]))
+      return (
+        actionLabel(settings, true, 'attitude', true) +
+        (actions[0] === 'pitchDown' ? ' ↑↓' : ' ←→')
+      );
+    return actions
+      .map((action) => actionLabel(settings, pad, action, flight))
+      .join(' / ');
+  }
+  window.addEventListener(
+    'vn-input-device',
+    () => {
+      if (showingShip()) updateBindingButtons(shell, settings);
+      for (const node of shell.querySelectorAll('[data-hint]'))
+        node.textContent = hintText(node.dataset.hint.split(' '));
+    },
+    { signal: life.signal },
+  );
   const shipPanel = () =>
     garageView({
       profile: profile(),
@@ -1136,6 +1166,7 @@ export async function createFrontend(
       shell.innerHTML = `${topNavigation()}<main class="front-content dedicated-garage" aria-label="Ship garage">${shipPanel()}</main>`;
       menuBackdrop.mount(shell);
       mountMenuHeader();
+      updateBindingButtons(shell, settings);
       mountShipPreview();
       shell.querySelector('.ship-transfer')?.append(transfer);
       updateStatus();
@@ -1293,6 +1324,7 @@ export async function createFrontend(
       content.innerHTML = `<section class="loading-copy menu-card">${loadingRoute ? `<div class="loading-card">${picture(loadingRoute)}${routeArt(loadingRoute)}</div>` : ''}<div class="transfer-slot loading-transfer"></div>${heading(kicker, escape(title))}${circuit ? `<div class="session-facts">${facts()}</div><div class="loading-rewards">${goalBadges()}</div>` : ''}<div class="front-actions">${button('cancel', 'Cancel')}${button('retry', 'Try again', true)}</div></section>`;
     } else if (screen === 'settings') {
       content.innerHTML = `${settingsView(settings, {
+        loadout: equippedItems(profile(), shipId),
         developer: parameters.get('dev') === '1',
         artPass,
         freestyle: intent === 'freestyle',
@@ -1514,6 +1546,7 @@ export async function createFrontend(
     }
     for (const item of shell.querySelectorAll('button[data-ship]'))
       item.dataset.preview = String(item.dataset.ship === ship().id);
+    updateBindingButtons(shell, settings);
     mountShipPreview();
     shell.querySelector('.ship-transfer')?.append(transfer);
     updateStatus();
@@ -2854,6 +2887,13 @@ export async function createFrontend(
       const el = e.target.closest('button');
       if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true')
         return;
+      if (el.dataset.bind && showingShip()) return captureBinding(el);
+      if (el.dataset.slot !== undefined) {
+        for (const slot of shell.querySelectorAll('[data-slot]'))
+          slot.setAttribute('aria-pressed', String(slot === el));
+        focusMenu('.garage-equipment-card:not(:disabled)');
+        return;
+      }
       if (el.dataset.recordTrack) {
         if (
           !customCourses.has(el.dataset.recordTrack) &&
@@ -2880,11 +2920,26 @@ export async function createFrontend(
       } else if (el.dataset.equip) {
         if (lockedCup() && lockedCup().shipId !== ship().id) return;
         const id = ship().id;
-        garageNotice = toggleGarageEquipment(
-          profileStore,
-          id,
-          el.dataset.equip,
+        const selectedSlot = shell.querySelector(
+          '[data-slot][aria-pressed=true]',
         );
+        const item = el.dataset.equip;
+        const loadout = equippedItems(profile(), id);
+        const slot = selectedSlot
+          ? Number(selectedSlot.dataset.slot)
+          : loadout.indexOf(loadout.includes(item) ? item : null);
+        if (slot < 0) {
+          shell.querySelector('.garage-notice').textContent =
+            `${loadout.length} equipped. Select a slot to replace an item.`;
+          return;
+        }
+        if (
+          !profileStore.equip(id, slot, loadout[slot] === item ? null : item, {
+            swap: true,
+          })
+        )
+          return;
+        garageNotice = '';
         render();
         focusMenu(`[data-equip="${el.dataset.equip}"]`);
       } else if (el.dataset.ship) {
@@ -3484,6 +3539,7 @@ export async function createFrontend(
   });
   unsubscribeSettings = subscribeSettings((next) => {
     settings = { ...next };
+    if (showingShip()) updateBindingButtons(shell, settings);
     syncMenuBackdrop();
     sounds?.configure();
     inspector?.configure(settings);

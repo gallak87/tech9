@@ -34,7 +34,7 @@ await page.addInitScript(() => {
       reducedMotion: true,
       volume: 0.4,
       difficulty: 'easy',
-      controllerPreset: 'classic',
+      padLayout: 'race',
     }),
   );
   window.__bulwarkPad = {

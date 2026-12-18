@@ -1,5 +1,12 @@
 import { fullscreenSetting } from './desktop-controls.js';
-import { controllerLayout } from '../input/gamepad.js';
+import {
+  actionLabel,
+  buttonName,
+  bindings,
+  glyphFamily,
+  glyphSource,
+  slots,
+} from '../input/bindings.js';
 import { createDevTools } from './dev-tools.js';
 import { createFinishFlag } from './finish-flag.js';
 import {
@@ -119,7 +126,7 @@ export function createUI(
    ${import.meta.env?.VN_DESKTOP ? fullscreenSetting() : ''}
    ${difficulty}
   </section>
-  <nav class="pause-secondary" aria-label="Session options"><button id="home">Race setup</button><button id="pause-settings">Settings</button>${actions.openTunes ? '<button id="pause-tunes" aria-controls="music-panel">Tunes</button>' : ''}</nav>
+  <nav class="pause-secondary" aria-label="Session options"><button id="home">Race setup</button><button id="pause-settings">Race Controls</button>${actions.openTunes ? '<button id="pause-tunes" aria-controls="music-panel">Tunes</button>' : ''}</nav>
   <div class="pause-restart"><button id="restart" aria-haspopup="dialog">Restart race</button></div>
  </section>
  <dialog id="pause-restart-confirm" class="hud-card" aria-labelledby="pause-restart-title" aria-describedby="pause-restart-description">
@@ -128,7 +135,7 @@ export function createUI(
   <div class="pause-restart-actions"><button id="cancel-restart" autofocus>Cancel</button><button id="confirm-restart" class="primary">Restart</button></div>
  </dialog>
  <section id="hud" class="hidden"><div class="top-telemetry hud-card hud-card--fade"><div class="position hidden"><span>POSITION</span><b id="position">1 / ${RACE_FIELD_SIZE}</b><small id="position-state"></small></div><div class="lap"><span>PRACTICE LAP</span><b id="lap">01</b><i class="lap-progress hidden" aria-hidden="true"><i></i><i></i></i></div><div class="timing"><span>LAP TIME</span><b id="time">00:00.000</b><small id="time-split" class="hidden"></small><small id="last">LAST —</small><small id="best"></small></div></div><div class="telemetry">${coreReserveMarkup}${speedGaugeMarkup}</div><canvas id="minimap" width="200" height="150" aria-label="Track map"></canvas></section>
- ${!import.meta.env?.VN_DESKTOP ? '<footer id="legend"><div class="legend-movement"><kbd>WASD</kbd><span class="legend-or" aria-hidden="true">/</span><kbd aria-label="Arrow keys">↑←↓→</kbd><span>MOVEMENT</span></div><div class="legend-direction"><kbd>W</kbd><kbd>↑</kbd><span>THROTTLE</span></div><div class="legend-direction"><kbd>A</kbd><kbd>D</kbd><span>STEER</span></div><div class="legend-direction"><kbd>S</kbd><span>BRAKE</span></div><div><kbd>SPACE</kbd><span>AIRBRAKE</span></div><div class="legend-boost"><kbd>SHIFT</kbd><span>BOOST</span></div><div><kbd>C</kbd><span>CAMERA</span></div><div><kbd>R</kbd><span>RECOVER / RETRY</span></div><div><kbd>ESC</kbd><span>PAUSE</span></div></footer>' : ''}
+ ${!import.meta.env?.VN_DESKTOP ? '<footer id="legend"></footer>' : ''}
  <div id="touch" class="hidden" role="group" aria-label="Touch driving controls">
   <div class="touch-steer" data-touch-control="steer" role="group" aria-label="Steering: drag left or right; pull down for airbrake. Release to center.">
    <span class="touch-label">STEER</span><span class="touch-directions" aria-hidden="true"><i></i><i></i></span><i class="touch-thumb" aria-hidden="true"></i><span class="touch-airbrake">↓ AIRBRAKE</span>
@@ -156,7 +163,7 @@ export function createUI(
     finishActions.className = 'actions hidden';
     finishActions.setAttribute('role', 'group');
     finishActions.setAttribute('aria-label', 'Descent finished');
-    finishActions.innerHTML = `<button id="sprint-home" class="primary">${metadata.editorTest ? 'Back to editor' : 'Race setup'} →</button><button id="sprint-retry">R · ${metadata.editorTest ? 'RESTART TEST DRIVE' : playtest ? 'REPEAT CASE' : 'RETRY DESCENT'}</button>`;
+    finishActions.innerHTML = `<button id="sprint-home" class="primary">${metadata.editorTest ? 'Back to editor' : 'Race setup'} →</button><button id="sprint-retry">${metadata.editorTest ? 'RESTART TEST DRIVE' : playtest ? 'REPEAT CASE' : 'RETRY DESCENT'}</button>`;
     root.append(finishActions);
     $('sprint-retry').onclick = actions.restart;
     $('sprint-home').onclick = actions.home;
@@ -202,36 +209,49 @@ export function createUI(
     const repeat = document.createElement('button');
     repeat.id = 'jump-repeat';
     repeat.className = 'quiet hidden';
-    repeat.textContent = 'REPEAT CASE · R';
+    repeat.textContent = 'REPEAT CASE';
     root.querySelector('.masthead').append(repeat);
     repeat.addEventListener('click', actions.repeatPlaytest);
     $('restart').textContent = 'REPEAT CONTACT CASE';
   }
-  const keyboardLegend = $('legend')?.innerHTML;
-  let controlHint = 'keyboard';
+  let lastLayout, lastFamily, lastSource, retryKey;
   function updateControlHints(gamepad) {
+    const flight = !!metadata.freestyle;
+    const layout = bindings(settings, gamepad, flight);
+    const family = gamepad ? glyphFamily(settings) : '';
+    const source =
+      gamepad && settings.glyphStyle === 'auto' ? glyphSource() : null;
+    if (layout === lastLayout && family === lastFamily && lastSource === source)
+      return;
+    lastSource = source;
+    lastLayout = layout;
+    lastFamily = family;
+    const label = (action) => actionLabel(settings, gamepad, action, flight);
+    retryKey = (gamepad ? 'HOLD ' : '') + label('restart').toUpperCase();
+    if (playtest) $('jump-repeat').textContent = 'REPEAT CASE · ' + retryKey;
     if (import.meta.env?.VN_DESKTOP) return;
-    const next = gamepad ? settings.controllerPreset : 'keyboard';
-    if (next === controlHint) return;
-    controlHint = next;
-    const layout = controllerLayout(settings);
-    $('legend').innerHTML = gamepad
-      ? [
-          ['Left stick', 'STEER'],
-          [layout.throttle, 'THROTTLE'],
-          [layout.brake, 'BRAKE'],
-          [layout.airbrake, 'AIRBRAKE'],
-          [layout.boost, 'BOOST'],
-          ['R3', 'CAMERA'],
-          ['X / Y · D-pad ← / →', 'EQUIPMENT'],
-          ['Menu', 'PAUSE'],
-        ]
-          .map(
-            ([key, label]) =>
-              `<div><kbd>${key}</kbd><span>${label}</span></div>`,
-          )
-          .join('')
-      : keyboardLegend;
+    const hints = [
+      [
+        gamepad ? label('steer') : label('left') + ' ' + label('right'),
+        'Steer',
+      ],
+      [label('throttle'), 'Throttle'],
+      [label('brake'), 'Brake'],
+      [label('airbrake'), flight ? 'Rotation brake' : 'Airbrake'],
+      [label('boost'), 'Boost'],
+      [label('camera'), 'Camera'],
+      ...(flight
+        ? [[label('spinLeft') + ' ' + label('spinRight'), 'Spin']]
+        : [[slots.map(label).join(' '), 'Equipment']]),
+      [(gamepad ? 'Hold ' : '') + label('restart'), 'Recover / Retry'],
+      [gamepad ? buttonName(9, settings) : 'Esc', 'Pause'],
+    ];
+    $('legend').innerHTML = hints
+      .map(
+        ([key, action]) =>
+          `<div class="${action === 'Boost' ? 'legend-boost' : ''}"><kbd>${key}</kbd><span>${action}</span></div>`,
+      )
+      .join('');
   }
   const roster = document.createElement('aside');
   roster.id = 'race-roster';
@@ -896,7 +916,7 @@ export function createUI(
       const driveStatus =
         motion?.mode === 'recovery'
           ? motion.flight?.manualRecovery
-            ? 'CONTACT TEST · R TO REPEAT'
+            ? `CONTACT TEST · ${retryKey} TO REPEAT`
             : 'RECOVERY DELAY'
           : motion?.mode === 'flight'
             ? s.boosting
@@ -996,9 +1016,9 @@ export function createUI(
                 ? 'BEST TIME · NO GHOST'
                 : 'SET YOUR FIRST BEST';
           $('best').textContent = !trial.valid
-            ? 'UNRANKED · R TO RETRY'
+            ? `UNRANKED · ${retryKey} TO RETRY`
             : (trial.best ? `BEST ${fmt(trial.best)}` : 'NO DEVICES') +
-              (storageNote ? ` · ${storageNote}` : ' · R RETRY');
+              (storageNote ? ` · ${storageNote}` : ` · ${retryKey} RETRY`);
         }
       } else
         root.querySelector('.timing > span').textContent = sprint

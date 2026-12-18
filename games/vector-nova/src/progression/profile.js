@@ -390,7 +390,7 @@ export function createProfileStore(storage = () => localStorage) {
       persist(next);
       return true;
     },
-    equip(ship, slot, id) {
+    equip(ship, slot, id, { swap = false } = {}) {
       if (
         !shipUnlocked(state, ship) ||
         !state.loadouts[ship] ||
@@ -405,7 +405,7 @@ export function createProfileStore(storage = () => localStorage) {
       const next = copy(state);
       if (id)
         next.loadouts[ship] = next.loadouts[ship].map((value) =>
-          value === id ? null : value,
+          value === id ? (swap ? state.loadouts[ship][slot] : null) : value,
         );
       next.loadouts[ship][slot] = id;
       persist(next);

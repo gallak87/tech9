@@ -55,11 +55,17 @@ Ordinary racing controls:
 | Tab / Shift-Tab, arrows, Enter / Space | Menu navigation and activation                     |
 | M, comma / period, slash               | Music play/pause, previous/next, expand/collapse   |
 
-Controllers use left-stick steering, right-stick click (R3) to cycle Chase → Cockpit → Vista, X/Y for equipment slots 1/2, D-pad left/right for slots 3/4, Menu/Start to pause and View/Select for music. In menus, D-pad/stick navigates, A confirms and B returns; Y opens career rename where available.
+**Settings → Race Controls** edits both devices. Select a binding and press its replacement. If that input already has an action, choose Swap or Cancel. Garage assigns equipment to each ship’s slots. Select a slot, then an item to equip, swap or remove. Editing a slot’s shortcut changes it for every ship.
 
-**Freestyle only:** WASD keeps driving, arrows pitch/roll and Q/E flat-spin; Space damps rotation and Shift boosts. On controller, right stick pitches/rolls and X/Y flat-spin while left-stick driving and configured boost/airbrake stay unchanged. Equipment is disabled in this mode.
+| Controller layout | Accelerate / brake | Boost | Airbrake / Special | Equipment 1–4 |
+| ----------------- | ------------------ | ----- | ------------------ | ------------- |
+| Race (default)    | RT / LT            | A     | LB                 | X, Y, B, RB   |
+| Shoulders         | RT / LT            | RB    | LB                 | X, Y, B, A    |
+| Arcade            | A / LT             | RT    | LB                 | X, Y, B, RB   |
 
-Settings provides Classic (RT/LT/A/B), Shoulders (RT/LT/RB/LB) and Arcade (A/LT/RT/B) presets for accelerate/brake/boost/airbrake, plus a saved steering dead zone and live input display. Labels refer to standard controller positions. Shared steering assistance remains 0.3.
+By default, steer with the left stick, cycle cameras with D-pad up and hold D-pad down for 0.65 seconds to recover or retry. Menu pauses and View toggles music. In menus, navigate with the D-pad or left stick, confirm with A, return with B and rename a career with Y. Button icons follow the controller where detectable. Choose Xbox, PlayStation or Generic to override detection.
+
+**Freestyle** has separate bindings. WASD drives, arrows pitch and roll, Q/E spin, Space damps rotation and Shift boosts. The right stick pitches and rolls, LB/RB spin and B damps rotation. Race and Shoulders use A for boost in Freestyle. Arcade uses RT. Equipment is disabled.
 
 On touch screens, the left pad steers and pulling down airbrakes; the right control selects boost/throttle/neutral/brake. Equipment uses its HUD buttons. Release, pause and focus changes clear held input.
 

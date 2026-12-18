@@ -144,27 +144,6 @@
   overflow-wrap: anywhere;
 }
 
-#front-shell .controller-settings > button {
-  min-height: 42px;
-  padding: 10px 14px;
-  border: 1px solid #ffffff46;
-  border-radius: 3px;
-  background: var(--menu-button-surface, #222326);
-  font: italic 700 17px/1 var(--menu-display, 'Arial Narrow', Arial, sans-serif);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  text-align: left;
-}
-
-#front-shell
-  .settings-form
-  .controller-settings
-  > button:is(:hover, :focus-visible) {
-  border-color: #ff7067;
-  background: linear-gradient(100deg, #632a2a, #242225);
-  box-shadow: inset 0 0 0 1px #ff706744;
-}
-
 @media (max-width: 760px) {
   #front-shell .settings-layout {
     grid-template-columns: minmax(0, 1fr);

@@ -10,7 +10,7 @@ export default {
     subtitle: 'RAVEL / SAILBREAK',
     intro: 'Five vast transfers through the anchored solar-sail fleet.',
     detail:
-      'WASD drive · Arrows pitch/roll · Q/E flat spin · Space rotation brake · Shift boost. Pad: left stick steer · right stick pitch/roll · X/Y flat spin.',
+      'Combine pitch, roll and flat spins. Use rotation brake to line up the landing.',
     tag: 'RAVEL SAILBREAK',
     tagDetail: 'FIVE TRANSFERS / TWO PIPE ARRIVALS',
   },

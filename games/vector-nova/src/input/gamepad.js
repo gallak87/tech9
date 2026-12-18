@@ -1,43 +1,4 @@
-// Standard Gamepad API positions; labels use Xbox names on every platform.
-export const CONTROLLER_PRESETS = Object.freeze({
-  classic: { name: 'Classic', throttle: 7, brake: 6, boost: 0, airbrake: 1 },
-  shoulders: {
-    name: 'Shoulders',
-    throttle: 7,
-    brake: 6,
-    boost: 5,
-    airbrake: 4,
-  },
-  arcade: { name: 'Arcade', throttle: 0, brake: 6, boost: 7, airbrake: 1 },
-});
-export const CONTROLLER_DEFAULTS = Object.freeze({
-  controllerPreset: 'classic',
-  steeringDeadZone: 0.15,
-});
-const labels = { 0: 'A', 1: 'B', 4: 'LB', 5: 'RB', 6: 'LT', 7: 'RT' };
-export function controllerSettings(settings = {}) {
-  return {
-    controllerPreset: Object.hasOwn(
-      CONTROLLER_PRESETS,
-      settings.controllerPreset,
-    )
-      ? settings.controllerPreset
-      : CONTROLLER_DEFAULTS.controllerPreset,
-    steeringDeadZone: Number.isFinite(settings.steeringDeadZone)
-      ? Math.max(0, Math.min(0.4, settings.steeringDeadZone))
-      : CONTROLLER_DEFAULTS.steeringDeadZone,
-  };
-}
-export function controllerLayout(settings) {
-  const preset =
-    CONTROLLER_PRESETS[controllerSettings(settings).controllerPreset];
-  return Object.fromEntries(
-    ['throttle', 'brake', 'boost', 'airbrake'].map((action) => [
-      action,
-      labels[preset[action]],
-    ]),
-  );
-}
+import { bindings, CONTROLLER_DEFAULTS } from './bindings.js';
 export function readGamepad() {
   try {
     return (
@@ -57,9 +18,9 @@ export function steeringAxis(
   deadZone = CONTROLLER_DEFAULTS.steeringDeadZone,
 ) {
   const x = stickAxis(value);
-  const threshold = controllerSettings({
-    steeringDeadZone: deadZone,
-  }).steeringDeadZone;
+  const threshold = Number.isFinite(deadZone)
+    ? Math.max(0, Math.min(0.4, deadZone))
+    : 0.15;
   return Math.abs(x) <= threshold
     ? 0
     : (Math.sign(x) * (Math.abs(x) - threshold)) / (1 - threshold);
@@ -69,24 +30,46 @@ function buttonValue(button) {
     ? Math.max(0, Math.min(1, button.value))
     : Number(!!button?.pressed);
 }
-export function sampleGamepad(pad, settings = {}, blocked = new Set()) {
-  const { controllerPreset, steeringDeadZone } = controllerSettings(settings);
-  const preset = CONTROLLER_PRESETS[controllerPreset];
+export function sampleGamepad(
+  pad,
+  settings = {},
+  blocked = new Set(),
+  freestyle = false,
+) {
+  const preset = bindings(settings, true, freestyle);
   const value = (index) =>
     blocked.has(index) ? 0 : buttonValue(pad?.buttons[index]);
   const pressed = (index) =>
     !blocked.has(index) &&
     (!!pad?.buttons[index]?.pressed || value(index) > 0.5);
+  const stick = preset.attitude === 'left' ? 0 : 2;
   return {
-    steer: steeringAxis(pad?.axes[0], steeringDeadZone),
+    ...(freestyle
+      ? {
+          aerialStickX: steeringAxis(
+            pad?.axes[stick],
+            settings.steeringDeadZone,
+          ),
+          aerialStickY: steeringAxis(
+            pad?.axes[stick + 1],
+            settings.steeringDeadZone,
+          ),
+          spinLeft: pressed(preset.spinLeft),
+          spinRight: pressed(preset.spinRight),
+        }
+      : {}),
+    steer: steeringAxis(
+      pad?.axes[preset.steer === 'left' ? 0 : 2],
+      settings.steeringDeadZone,
+    ),
     throttle: value(preset.throttle),
     brake: value(preset.brake),
     boost: pressed(preset.boost),
     airbrake: pressed(preset.airbrake),
-    equipment1: pressed(2),
-    equipment2: pressed(3),
-    equipment3: pressed(14),
-    equipment4: pressed(15),
+    equipment1: !freestyle && pressed(preset.equipment1),
+    equipment2: !freestyle && pressed(preset.equipment2),
+    equipment3: !freestyle && pressed(preset.equipment3),
+    equipment4: !freestyle && pressed(preset.equipment4),
   };
 }
 // A held menu/trigger button must be released before it can drive after a
@@ -97,9 +80,14 @@ export function createGamepadReader(
   freestyle = false,
 ) {
   const blocked = new Set();
-  let identity = null;
+  let identity = null,
+    camera = false,
+    recovery = null;
+
   function blockHeld(pad) {
     blocked.clear();
+    camera = false;
+    recovery = null;
     pad?.buttons.forEach((button, index) => {
       if (button.pressed || buttonValue(button) > 0.05) blocked.add(index);
     });
@@ -110,7 +98,7 @@ export function createGamepadReader(
       blockHeld(pad);
       identity = pad ? `${pad.index}:${pad.id}` : null;
     },
-    sample() {
+    sample(command, now = performance.now()) {
       const pad = read();
       const next = pad ? `${pad.index}:${pad.id}` : null;
       if (identity !== next) {
@@ -122,21 +110,24 @@ export function createGamepadReader(
         if (!button?.pressed && buttonValue(button) <= 0.05)
           blocked.delete(index);
       }
+      const settings = getSettings();
+      if (command) {
+        const layout = bindings(settings, true, freestyle);
+        const held = (index) =>
+          !blocked.has(index) && !!pad?.buttons[index]?.pressed;
+        const cycle = held(layout.camera);
+        if (cycle && !camera) command('camera');
+        camera = cycle;
+        if (!held(layout.restart)) recovery = null;
+        else if (recovery === null) recovery = now;
+        else if (now - recovery >= 650) {
+          recovery = Infinity;
+          command('restart');
+        }
+      }
       return {
         present: !!pad,
-        ...sampleGamepad(pad, getSettings(), blocked),
-        ...(freestyle
-          ? {
-              aerialStickY: steeringAxis(
-                pad?.axes[3],
-                getSettings().steeringDeadZone,
-              ),
-              aerialStickX: steeringAxis(
-                pad?.axes[2],
-                getSettings().steeringDeadZone,
-              ),
-            }
-          : {}),
+        ...sampleGamepad(pad, settings, blocked, freestyle),
       };
     },
   };

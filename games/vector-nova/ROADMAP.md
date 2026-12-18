@@ -30,8 +30,7 @@ Current direction updated on **2026-12-16**. Remaining work covers the first rac
 
 ### Controller ergonomics
 
-- [ ] Rework the racing controller button layout across presets. Keep steering, boost, airbrakes, equipment and camera switching reachable during cornering. Test simultaneous inputs on a physical controller and update the in-game prompts and control guide to match.
-- [ ] Compare D-pad left/right with the bumpers for equipment slots 3–4. Reaching for the D-pad can take the left thumb off the steering stick mid-corner. The Standard Gamepad layout includes both bumpers, and the Shoulders preset already uses them for airbrake and boost. Test both layouts through Steam Input on representative controllers and check whether bumper use conflicts with braking or boosting before choosing a layout. [Standard Gamepad mapping](https://www.w3.org/TR/gamepad/#remapping)
+- [ ] Playtest Race, Shoulders and Arcade on Xbox, PlayStation and Steam Deck. Check simultaneous steering, boost, airbrake, equipment and Freestyle spins. Verify physical button prompts when Steam Input remaps a controller using the [Steam Input handoff](ARCHITECTURE.md#menu-input-contract).
 
 ### Worlds, effects and presentation
 

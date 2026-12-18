@@ -249,7 +249,7 @@ function installMenuCapture({ seed, visiblePointer }) {
       reducedMotion: false,
       difficulty: 'hard',
       steeringDeadZone: 0,
-      controllerPreset: 'classic',
+      padLayout: 'race',
     }),
   );
   const connect = AudioNode.prototype.connect;

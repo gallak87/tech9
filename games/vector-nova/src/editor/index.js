@@ -1,3 +1,6 @@
+import { buttonName } from '../input/bindings.js';
+import { loadSettings } from '../progression/index.js';
+const padLabel = (index) => buttonName(index, loadSettings());
 import './style.css';
 import './elevation-profile.css';
 import { pointWorkspaceMarkup, bindPointWorkspace } from './point-workspace.js';
@@ -341,7 +344,7 @@ export function createTrackEditor(
             <span class="workshop-map-help" id="workshop-map-help"></span>
           </div>
           ${elevationProfileMarkup}
-          <div class="workshop-world" data-editor-world><span class="workshop-fly-badge" data-editor-fly-badge hidden>FREE CAMERA · ESC / B TO EXIT</span></div>
+          <div class="workshop-world" data-editor-world><span class="workshop-fly-badge" data-editor-fly-badge hidden>FREE CAMERA · ESC / ${padLabel(1)} TO EXIT</span></div>
           <div class="workshop-preview-status" data-editor-preview-status></div>
           <section class="workshop-validation menu-card" id="workshop-warnings" aria-label="Track warnings" data-editor-section="warnings" data-editor-validation hidden></section>
           <div class="workshop-viewport-hint" data-editor-view-hint></div>
@@ -754,7 +757,7 @@ export function createTrackEditor(
     const help = root.querySelector('[data-editor-camera-help]');
     if (help)
       help.textContent = flying
-        ? 'WASD move · Q/E down/up · Drag or arrows look · Shift faster · Esc exit. Controller: left stick move, right stick look, LB/RB down/up, RT faster, B exit.'
+        ? `WASD move · Q/E down/up · Drag or arrows look · Shift faster · Esc exit. Controller · left stick move, right stick look, ${padLabel(4)}/${padLabel(5)} down/up, ${padLabel(7)} faster, ${padLabel(1)} exit.`
         : 'Camera: drag empty ground to pan · right-drag to orbit · scroll to zoom · F to focus. Fly supports keyboard and controller movement.';
   }
   function restoreJumpSelection() {
@@ -1856,7 +1859,7 @@ export function createTrackEditor(
         : touch.matches
           ? 'Select span, then tap an end point · Drag a grip to change height or roll'
           : tool === 'draw'
-            ? 'Arrows or D-pad move the cursor · Enter or A places a point'
+            ? `Arrows or D-pad move the cursor · Enter or ${padLabel(0)} places a point`
             : 'Arrows or D-pad select points · Drag a grip to change height or roll';
     svg.setAttribute(
       'aria-label',

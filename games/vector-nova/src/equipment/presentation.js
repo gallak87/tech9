@@ -1,4 +1,4 @@
-import { EQUIPMENT_CONTROLS } from './controls.js';
+import { actionLabel, slots as actions } from '../input/bindings.js';
 import { createEquipmentEffects } from './effects.js';
 import { equipmentById } from '../progression/catalog.js';
 import { rewardIcon } from '../progression/view.js';
@@ -42,7 +42,11 @@ export function createEquipmentPresentation({ host, airframe, activate }) {
         slots.some(Boolean);
       hud.hidden = !visible;
       hud.classList.toggle('in-cockpit', Boolean(cockpit));
-      const next = slots.map((slot) => slot?.id ?? '').join(',');
+      const next = slots
+        .map((slot, i) =>
+          slot ? slot.id + actionLabel(settings, gamepad, actions[i]) : '',
+        )
+        .join(',');
       if (key !== next) {
         key = next;
         hud.style.setProperty(
@@ -53,9 +57,8 @@ export function createEquipmentPresentation({ host, airframe, activate }) {
           .map((slot, index) => {
             if (!slot) return '';
             const { name } = equipmentById(slot.id);
-            const control = EQUIPMENT_CONTROLS[index];
-            const gamepadKey = control.gamepad.replace('D-pad ', '');
-            return `<button type="button" class="equipment-hud-slot hud-card" data-equipment-slot="${index}" aria-label="Use ${name}" title="${name} · ${control.label}">${rewardIcon(`equipment-${slot.id}`)}<span class="equipment-hud-copy"><strong>${name}</strong><span class="equipment-hud-state"><em></em><i class="equipment-hud-charge" aria-hidden="true"></i></span></span><kbd aria-hidden="true"><span>${control.keyboard}</span><span>${gamepadKey}</span></kbd></button>`;
+            const label = actionLabel(settings, gamepad, actions[index]);
+            return `<button type="button" class="equipment-hud-slot hud-card" data-equipment-slot="${index}" aria-label="Use ${name}" title="${name} · ${label}">${rewardIcon(`equipment-${slot.id}`)}<span class="equipment-hud-copy"><strong>${name}</strong><span class="equipment-hud-state"><em></em><i class="equipment-hud-charge" aria-hidden="true"></i></span></span><kbd aria-hidden="true">${label}</kbd></button>`;
           })
           .join('');
         cards = slots.map((slot, index) => {
@@ -68,7 +71,7 @@ export function createEquipmentPresentation({ host, airframe, activate }) {
           };
         });
       }
-      hud.classList.toggle('gamepad-hints', Boolean(gamepad));
+
       slots.forEach((slot, index) => {
         if (!slot) return;
         const { button, status, item } = cards[index];

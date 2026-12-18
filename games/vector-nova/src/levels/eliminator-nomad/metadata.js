@@ -10,8 +10,7 @@ export default {
     subtitle: 'NOMAD / LAST CONVOY',
     intro:
       'Race across moving carriers. Survive the cuts or reach the lead deck first.',
-    detail:
-      'WASD / arrows drive · Shift boost · Space airbrake · Q/E equipment.',
+    detail: 'Use your equipment to escape elimination.',
     tag: 'NOMAD LAST CONVOY',
     tagDetail: 'ELIMINATOR / MOVING CONVOY',
   },

@@ -1,3 +1,5 @@
+import { buttonName, usingPad } from '../input/bindings.js';
+import { loadSettings } from '../progression/index.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { createStudioEnvironment } from '../ships/studio-environment.js';
@@ -17,9 +19,7 @@ export function createShipPreview({
   if (presentation) element.setAttribute('aria-hidden', 'true');
   element.innerHTML =
     '<div class="ship-preview-status" role="status"></div>' +
-    (presentation
-      ? ''
-      : '<span class="ship-preview-hint">DRAG OR ARROWS TO ROTATE <i>/</i> HOME OR PAD A TO RESET</span>');
+    (presentation ? '' : '<span class="ship-preview-hint"></span>');
   const status = element.querySelector('.ship-preview-status');
   const life = new AbortController();
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -33,10 +33,18 @@ export function createShipPreview({
   else {
     canvas.setAttribute('role', 'img');
     canvas.dataset.controllerKeyboard = 'ArrowLeft ArrowRight Enter';
-    canvas.setAttribute(
-      'aria-label',
-      'Ship preview. Drag, use arrow keys, or press D-pad left or right to rotate. Home or controller A resets the view.',
-    );
+    function updateHint() {
+      const pad = usingPad();
+      const hint = element.querySelector('.ship-preview-hint');
+      const rotate = pad ? 'D-PAD ← / →' : 'DRAG OR ARROWS';
+      const reset = pad ? buttonName(0, loadSettings()) : 'HOME';
+      hint.innerHTML = `${rotate} TO ROTATE <i>/</i> ${reset} TO RESET`;
+      canvas.setAttribute('aria-label', 'Ship preview. ' + hint.textContent);
+    }
+    updateHint();
+    window.addEventListener('vn-input-device', updateHint, {
+      signal: life.signal,
+    });
   }
   element.prepend(canvas);
   const scene = new THREE.Scene();

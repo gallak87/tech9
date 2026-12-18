@@ -165,7 +165,7 @@ try {
           volume: 0.6,
           reducedMotion: false,
           steeringDeadZone: 0,
-          controllerPreset: 'classic',
+          padLayout: 'race',
         }),
       );
     },
@@ -373,7 +373,7 @@ try {
           [7, input.throttle],
           [6, input.brake],
           [0, Number(input.boost)],
-          [1, Number(input.airbrake)],
+          [4, Number(input.airbrake)],
         ])
           pad.buttons[index] = button(value);
         if (snapshot.errors.length) throw new Error(snapshot.errors.join('; '));

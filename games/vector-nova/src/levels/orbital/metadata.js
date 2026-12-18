@@ -21,8 +21,7 @@ export default {
     shape: {
       eyebrow: 'ASTERION ORBITAL · ROUTE STUDY',
       intro: 'Inspect the shape, elevation and rhythm above the planet.',
-      detail:
-        'Choose a whole-track view or start parked at any section. W / ↑ to accelerate.',
+      detail: 'Choose a whole-track view or start parked at any section.',
     },
   },
 };

@@ -181,7 +181,7 @@ try {
         reducedMotion: false,
         difficulty: 'easy',
         steeringDeadZone: 0,
-        controllerPreset: 'classic',
+        padLayout: 'race',
       }),
     );
     // Capture the game's actual master bus before physical-device muting. The
@@ -422,7 +422,7 @@ try {
                           ? Number(c.boost)
                           : 0,
               ],
-              [1, Number(c.airbrake)],
+              [4, Number(c.airbrake)],
             ]) {
               pad.buttons[button] = {
                 value,

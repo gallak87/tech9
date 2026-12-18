@@ -1767,6 +1767,7 @@ try {
           .locator('.entry-topbar [data-entry-action="settings"]')
           .click();
         await stage(page, 'settings');
+        await page.locator('[data-tab="audio"]').click();
         await page.locator('[data-setting="volume"]').focus();
         await page.keyboard.press('ArrowRight');
         assert.equal(

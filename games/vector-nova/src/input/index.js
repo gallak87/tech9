@@ -1,4 +1,4 @@
-import { EQUIPMENT_CONTROLS } from '../equipment/controls.js';
+import { bindings, slots, usingPad } from './bindings.js';
 import { createGamepadReader } from './gamepad.js';
 import { createTouchControls } from './touch.js';
 
@@ -11,26 +11,11 @@ export function createInput(
   const gamepad = createGamepadReader(getSettings, undefined, freestyle);
   const keys = new Set(),
     abort = new AbortController();
-  let gamepadPresent = false,
-    enabled = true;
+  let enabled = true,
+    connected = false;
   const touch = createTouchControls(abort.signal, () => enabled);
-  const codes = [
-    'ArrowUp',
-    'ArrowDown',
-    'ArrowLeft',
-    'ArrowRight',
-    'KeyW',
-    'KeyA',
-    'KeyS',
-    'KeyD',
-    'ShiftLeft',
-    'ShiftRight',
-    'Space',
-    ...(freestyle
-      ? ['KeyQ', 'KeyE']
-      : EQUIPMENT_CONTROLS.flatMap(({ keys }) => keys)),
-  ];
-  const equipmentPulses = EQUIPMENT_CONTROLS.map(() => false);
+  const keyboard = () => bindings(getSettings?.(), false, freestyle);
+  const equipmentPulses = slots.map(() => false);
   let steer = 0;
   const resetSteering = () => {
     steer = 0;
@@ -48,27 +33,22 @@ export function createInput(
       if (!enabled || e.defaultPrevented) return;
       if (e.target.closest('input,select,textarea,summary')) return;
       if (e.code === 'Space' && e.target.matches('button')) return;
-      if (codes.includes(e.code)) {
-        const slot = freestyle
-          ? -1
-          : EQUIPMENT_CONTROLS.findIndex(({ keys }) => keys.includes(e.code));
-        if (slot >= 0 && (e.altKey || e.ctrlKey || e.metaKey)) return;
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const layout = keyboard();
+      const action = Object.keys(layout)
+        .find((name) => layout[name] === e.code)
+        ?.replace(/Alt$/, '');
+      if (action) {
         e.preventDefault();
+        if (e.repeat) return;
         keys.add(e.code);
-        if (slot >= 0 && !e.repeat) equipmentPulses[slot] = true;
-      }
-      if (!e.repeat) {
-        const commands = {
-          Escape: 'pause',
-          KeyR: 'restart',
-          Enter: 'start',
-          KeyC: 'camera',
-        };
-        if (
-          commands[e.code] &&
-          !(e.code === 'Enter' && e.target.matches('button'))
-        )
-          onCommand(commands[e.code]);
+        const slot = slots.indexOf(action);
+        if (slot >= 0) equipmentPulses[slot] = true;
+        if (action === 'camera' || action === 'restart') onCommand(action);
+      } else if (!e.repeat) {
+        if (e.code === 'Escape') onCommand('pause');
+        if (e.code === 'Enter' && !e.target.matches('button'))
+          onCommand('start');
       }
     },
     { signal: abort.signal },
@@ -76,13 +56,6 @@ export function createInput(
   window.addEventListener('keyup', (e) => keys.delete(e.code), {
     signal: abort.signal,
   });
-  window.addEventListener(
-    'vn-camera-toggle',
-    () => {
-      if (enabled && !document.hidden) onCommand('camera');
-    },
-    { signal: abort.signal },
-  );
   window.addEventListener('resize', () => touch.clear(), {
     signal: abort.signal,
   });
@@ -104,9 +77,6 @@ export function createInput(
     },
     { signal: abort.signal },
   );
-  const down = (...k) => k.some((v) => keys.has(v));
-  const drivingKey = (letter, arrow) =>
-    down(letter) || (!freestyle && down(arrow));
   return {
     clear,
     resetSteering,
@@ -138,34 +108,40 @@ export function createInput(
       if (!value) clear();
     },
     get gamepadPresent() {
-      return gamepadPresent;
+      return connected;
     },
-    sample() {
+    get usingGamepad() {
+      return usingPad();
+    },
+    sample(driving = false) {
+      const layout = keyboard();
+      const down = (action) =>
+        keys.has(layout[action]) || keys.has(layout[action + 'Alt']);
       const t = touch.sample();
-      let i = {
-        throttle: drivingKey('KeyW', 'ArrowUp') ? 1 : t.throttle,
-        brake: drivingKey('KeyS', 'ArrowDown') ? 1 : t.brake,
-        steer:
-          Number(drivingKey('KeyD', 'ArrowRight')) -
-            Number(drivingKey('KeyA', 'ArrowLeft')) || t.steer,
-        boost: down('ShiftLeft', 'ShiftRight') || t.boost,
-        airbrake: down('Space') || t.airbrake,
+      const i = {
+        throttle: down('throttle') ? 1 : t.throttle,
+        brake: down('brake') ? 1 : t.brake,
+        steer: Number(down('right')) - Number(down('left')) || t.steer,
+        boost: down('boost') || t.boost,
+        airbrake: down('airbrake') || t.airbrake,
         ...Object.fromEntries(
-          EQUIPMENT_CONTROLS.map(({ keys }, i) => [
-            `equipment${i + 1}`,
-            down(...keys) || equipmentPulses[i],
+          slots.map((action, index) => [
+            action,
+            down(action) || equipmentPulses[index],
           ]),
         ),
       };
-      const pad = gamepad.sample();
-      gamepadPresent = pad.present;
+      const pad = gamepad.sample(
+        enabled && driving && !document.hidden ? onCommand : null,
+      );
+      connected = pad.present;
       if (enabled && !document.hidden) {
         if (pad.steer) i.steer = pad.steer;
         i.throttle = Math.max(i.throttle, pad.throttle);
         i.brake = Math.max(i.brake, pad.brake);
         i.boost ||= pad.boost;
         i.airbrake ||= pad.airbrake;
-        for (let slot = 1; slot <= EQUIPMENT_CONTROLS.length; slot++)
+        for (let slot = 1; slot <= slots.length; slot++)
           i[`equipment${slot}`] ||= pad[`equipment${slot}`];
       }
       if (freestyle) {
@@ -177,30 +153,30 @@ export function createInput(
         // Pulling down/back raises the nose; pushing up pitches forward.
         i.aerialPitch = active
           ? clamp(
-              Number(down('ArrowUp')) -
-                Number(down('ArrowDown')) -
+              Number(down('pitchDown')) -
+                Number(down('pitchUp')) -
                 (pad.aerialStickY ?? 0),
             )
           : 0;
         i.aerialRoll = active
           ? clamp(
-              Number(down('ArrowRight')) -
-                Number(down('ArrowLeft')) +
+              Number(down('rollRight')) -
+                Number(down('rollLeft')) +
                 (pad.aerialStickX ?? 0),
             )
           : 0;
         // Positive local yaw turns the nose left in the rear chase view.
         i.aerialYaw = active
           ? clamp(
-              Number(down('KeyQ')) -
-                Number(down('KeyE')) +
-                Number(pad.equipment1) -
-                Number(pad.equipment2),
+              Number(down('spinLeft')) -
+                Number(down('spinRight')) +
+                Number(pad.spinLeft) -
+                Number(pad.spinRight),
             )
           : 0;
         // These buttons belong to attitude control in this discipline. No
         // keyboard pulse, touch activation or pad input can arm equipment.
-        for (let slot = 1; slot <= EQUIPMENT_CONTROLS.length; slot++)
+        for (let slot = 1; slot <= slots.length; slot++)
           i[`equipment${slot}`] = false;
       }
       // Equipment taps survive observation and frames without a physics tick.

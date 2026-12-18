@@ -318,7 +318,7 @@ async function run() {
     );
     assert.deepEqual(
       await evaluate(
-        `(() => { const s = JSON.parse(localStorage.getItem('vector-nova.settings')); return [s.controllerPreset, s.steeringDeadZone]; })()`,
+        `(() => { const s = JSON.parse(localStorage.getItem('vector-nova.settings')); return [s.padLayout, s.steeringDeadZone]; })()`,
       ),
       ['arcade', 0.22],
     );
@@ -518,9 +518,9 @@ async function run() {
     await wait(`!!document.querySelector('[data-action="resume-session"]')`);
     assert.equal(
       await evaluate(
-        `document.querySelector('[data-setting="controllerPreset"]').dataset.value`,
+        `document.querySelector('[data-setting="padLayout"]').value`,
       ),
-      'classic',
+      'race',
     );
     await click('[data-action="resume-session"]');
     await wait(paused);
@@ -689,10 +689,10 @@ async function run() {
   await evaluate('window.__testPad.buttons[0].pressed=true;');
   await wait(`!!document.querySelector('[data-action="settings-back"]')`);
   await evaluate(
-    `document.querySelector('[data-setting="controllerPreset"]').dispatchEvent(new KeyboardEvent('keydown', { key:'End', bubbles:true })); const control = document.querySelector('[data-setting="steeringDeadZone"]'); control.value = '0.22'; control.dispatchEvent(new Event('change', { bubbles:true }));`,
+    `const layout=document.querySelector('[data-setting="padLayout"]'); layout.value='arcade'; layout.dispatchEvent(new Event('change', { bubbles:true })); const control = document.querySelector('[data-setting="steeringDeadZone"]'); control.value = '0.22'; control.dispatchEvent(new Event('change', { bubbles:true }));`,
   );
   await wait(
-    `document.querySelector('[data-controller-action="boost"]').textContent === 'RT' && document.querySelector('#dead-zone-value').textContent === '22%'`,
+    `document.querySelector('[data-list="race"] [data-bind="boost"][data-device="pad"]').textContent === 'RT' && document.querySelector('#dead-zone-value').textContent === '22%'`,
   );
 
   await evaluate(

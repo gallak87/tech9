@@ -115,7 +115,7 @@ try {
           volume: 0.6,
           reducedMotion: false,
           steeringDeadZone: 0,
-          controllerPreset: 'classic',
+          padLayout: 'race',
         }),
       );
     },
@@ -343,7 +343,7 @@ try {
           [7, control.throttle],
           [6, control.brake],
           [0, Number(control.boost)],
-          [1, Number(control.airbrake)],
+          [4, Number(control.airbrake)],
           [2, Number(control.equipment1)],
           [3, Number(control.equipment2)],
         ])

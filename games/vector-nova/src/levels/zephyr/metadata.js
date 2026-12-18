@@ -16,7 +16,7 @@ export default {
     intro:
       'Thread the broken rose. Climb the nave. Leap through silver waterfalls between cathedrals suspended above the clouds.',
     detail:
-      'Waterfall and chapel gaps require speed. Hold Shift for manual boost on the marked approach. Brake before the nave wall ride. W / ↑ to accelerate.',
+      'Waterfall and chapel gaps require speed. Hold boost on the marked approach. Brake before the nave wall ride.',
     start: 'ENTER THE BASILICA',
     tag: 'ZEPHYR',
     tagDetail: '08 / CATHEDRAL ARCHIPELAGO',

@@ -1934,7 +1934,9 @@ export async function createGame({
       time += dt;
       const finishing = finishAt !== null && !resultsDismissed;
       // Observe button releases during countdown/pause, without advancing physics.
-      const sampledInput = input.sample();
+      const sampledInput = input.sample(
+        !suspended && (mode === 'racing' || mode === 'countdown'),
+      );
       audio.update(
         state,
         effectsVolume(settings),
@@ -2158,7 +2160,7 @@ export async function createGame({
         ...(landingFeedback ? { landing: landingFeedback.read() } : {}),
         eliminator: competition ? eliminator?.snapshot() : null,
         interceptor: competition ? missionSnapshot() : null,
-        gamepad: input.gamepadPresent,
+        gamepad: input.usingGamepad,
         ...(freestyle
           ? { freestylePractice: structuredClone(freestylePractice) }
           : {}),
@@ -2268,7 +2270,7 @@ export async function createGame({
           .copy(forwardAxis)
           .applyQuaternion(ship.group.quaternion),
         lastResults,
-        gamepad: input.gamepadPresent,
+        gamepad: input.usingGamepad,
         trial: trial?.snapshot(),
         cup: cupRace,
         freestylePractice,

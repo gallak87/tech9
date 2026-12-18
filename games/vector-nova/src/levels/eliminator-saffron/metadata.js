@@ -9,8 +9,7 @@ export default {
     edition: 'ELIMINATOR',
     subtitle: 'SAFFRON / OSSUARY',
     intro: 'Stay ahead of the cut through the fossil galleries.',
-    detail:
-      'Last place is eliminated after 22 seconds, then every 10 seconds. WASD / arrows drive · Shift boost · Space airbrake · Q/E equipment.',
+    detail: 'Last place is eliminated after 22 seconds, then every 10 seconds.',
     tag: 'SAFFRON OSSUARY',
     tagDetail: 'ELIMINATOR / FOSSIL GALLERIES',
   },

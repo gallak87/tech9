@@ -1,3 +1,4 @@
+import { actionLabel } from '../input/bindings.js';
 const missLabels = Object.freeze({
   short: 'Dropped below the receiver',
   below: 'Dropped below the receiver',
@@ -73,17 +74,25 @@ export function freestyleReceiverCorrection(hull, receiver) {
 
 export function freestyleAttitudeCue(
   reference,
-  { gamepad = false, brake = 'SPACE', angularSpeed = 0 } = {},
+  {
+    gamepad = false,
+    settings,
+    brake = actionLabel(settings, gamepad, 'airbrake', true).toUpperCase(),
+    angularSpeed = 0,
+  } = {},
 ) {
   if (!reference?.correction) return '';
   if (angularSpeed > 0.65) return `Release rotation · ${brake} fine trim`;
-  const keys = gamepad
-    ? {
-        pitch: ['STICK ↓', 'STICK ↑'],
-        yaw: ['Y', 'X'],
-        roll: ['STICK ←', 'STICK →'],
-      }
-    : { pitch: ['↓', '↑'], yaw: ['E', 'Q'], roll: ['←', '→'] };
+  const label = (action) => actionLabel(settings, gamepad, action, true);
+  const keys = {
+    yaw: [label('spinRight'), label('spinLeft')],
+    pitch: gamepad
+      ? ['STICK ↓', 'STICK ↑']
+      : [label('pitchUp'), label('pitchDown')],
+    roll: gamepad
+      ? ['STICK ←', 'STICK →']
+      : [label('rollLeft'), label('rollRight')],
+  };
   const actions = {
     pitch: ['nose up', 'nose down'],
     yaw: ['turn right', 'turn left'],

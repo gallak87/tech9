@@ -138,20 +138,12 @@ try {
   );
   assert.match(
     await page.locator('.freestyle-guide').innerText(),
-    /WASD.*↑ \/ ↓.*← \/ →.*Q \/ E/s,
-  );
-  assert.match(
-    await page.locator('.freestyle-pad-guide').innerText(),
-    /right stick.*pitch \/ roll.*X \/ Y.*flat-spin/s,
+    /W \/ S.*↑ \/ ↓.*← \/ →.*Q \/ E/s,
   );
   await page.locator('[data-action="settings"]').click();
   assert.match(
-    await page.locator('.settings-layout > .keyboard-guide').innerText(),
-    /↑.*↓.*Pitch.*←.*→.*Roll/s,
-  );
-  assert.match(
-    await page.locator('.controller-guide').innerText(),
-    /Right stick.*Pitch.*Roll.*X \/ Y.*Flat spin/s,
+    await page.locator('[data-list="freestyle"]').innerText(),
+    /Pitch \/ Roll.*Right stick.*Spin left.*LB.*Spin right.*RB/is,
   );
   await page.locator('[data-action="settings-back"]').click();
   await page.waitForFunction(
@@ -455,7 +447,7 @@ try {
   await page.waitForFunction(() => window.__VN.getSnapshot().gamepadPresent);
   await page.evaluate(() => {
     window.__testPad.axes = [0.4, 0, 0.6, -0.9];
-    window.__testPad.buttons[2] = { pressed: true, value: 1 };
+    window.__testPad.buttons[4] = { pressed: true, value: 1 };
   });
   const padInput = (await read()).input;
   assert.ok(
@@ -466,15 +458,15 @@ try {
   assert.equal(
     padInput.aerialYaw,
     1,
-    'X flat-spins left independently of right-stick roll',
+    'LB flat-spins left independently of right-stick roll',
   );
   assert.equal(padInput.boost, false);
   await page.evaluate(() => {
     window.__testPad.axes = [0, 0, 0, 0];
-    window.__testPad.buttons[2] = { pressed: false, value: 0 };
+    window.__testPad.buttons[4] = { pressed: false, value: 0 };
   });
   console.log(
-    'PASS · independent controller steering, right-stick pitch/roll and X/Y flat spins',
+    'PASS · independent controller steering, right-stick pitch/roll and LB/RB flat spins',
   );
 
   let snapshot;
@@ -603,16 +595,12 @@ try {
   await page.locator('[data-action="quick-race"]').click();
   await page.locator('[data-action="settings"]').click();
   assert.match(
-    await page.locator('.settings-layout > .keyboard-guide').innerText(),
-    /WASD \/ Arrows/,
+    await page.locator('[data-list="race"]').innerText(),
+    /Accelerate.*Steering.*Slot 1.*Slot 4/is,
   );
-  assert.match(
-    await page.locator('.controller-guide').innerText(),
-    /Equipment 1 \/ 2 \/ 3 \/ 4/,
-  );
-  assert.doesNotMatch(
-    await page.locator('.controller-guide').innerText(),
-    /Flat spin/,
+  assert.equal(
+    await page.locator('[data-list="freestyle"]').isVisible(),
+    false,
   );
   await page.locator('[data-action="settings-back"]').click();
   await page.locator('[data-action="launch"]').click();

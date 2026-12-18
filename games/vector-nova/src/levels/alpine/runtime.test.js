@@ -8,6 +8,7 @@ import {
 import { getRacerControl } from '../../race/ai-driver.js';
 import createLevel from './index.js';
 import { createAlpineRuntime, extension } from './runtime.js';
+import { rebind } from '../../input/bindings.js';
 import { chargeHint } from './hints.js';
 
 const dt = 1 / 120;
@@ -110,12 +111,28 @@ test('Alpine Rush under native racing physics', async (t) => {
             cueTick = i;
             const motion = runtime.readFrame();
             assert.equal(chargeHint(track, { state, motion }).phase, 'release');
+            const keyboard = rebind({}, false, false, 'airbrake', 'KeyV');
+            const pad = rebind({}, true, false, 'airbrake', 5);
+            const settings = {
+              ...keyboard.changes,
+              ...pad.changes,
+              glyphStyle: 'playstation',
+            };
+            assert.equal(
+              chargeHint(track, { state, motion, settings }).action,
+              'Release V now',
+            );
+            assert.equal(
+              chargeHint(track, { state, motion, settings, gamepad: true })
+                .action,
+              'Release R1 now',
+            );
             assert.equal(
               chargeHint(track, {
                 state,
                 motion,
                 gamepad: true,
-                settings: { controllerPreset: 'shoulders' },
+                settings: { padLayout: 'shoulders' },
               }).action,
               'Release LB now',
             );

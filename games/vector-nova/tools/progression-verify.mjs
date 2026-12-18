@@ -34,6 +34,7 @@ async function check(name, fn) {
     hasTouch: responsive,
   });
   try {
+    await context.routeWebSocket('**/*', () => {});
     await context.addInitScript(
       ({ careerSeed, registryKey }) => {
         if (localStorage.getItem(registryKey) === null)
@@ -44,7 +45,7 @@ async function check(name, fn) {
           JSON.stringify({ quality: 'low', volume: 0, reducedMotion: true }),
         );
         window.testPad = {
-          id: 'verification',
+          id: 'Xbox verification',
           index: 0,
           mapping: 'standard',
           connected: true,
@@ -290,8 +291,13 @@ try {
           'handling-1',
           'dismissing a locked upgrade keeps focus in its category',
         );
-        if (controller) await pad(page, 13);
-        else await key(page, 'ArrowDown');
+        if (controller) {
+          await pad(page, 13);
+          await pad(page, 13);
+        } else {
+          await key(page, 'ArrowDown');
+          await key(page, 'ArrowDown');
+        }
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.equip),
           'jump',
@@ -342,6 +348,12 @@ try {
       );
       await speed.focus();
       assert.match(await speed.getAttribute('aria-label'), /unlocked/i);
+      await key(page, 'ArrowDown');
+      assert.ok(
+        await page
+          .locator('[data-slot="0"]')
+          .evaluate((el) => el === document.activeElement),
+      );
       await key(page, 'ArrowDown');
       assert.equal(
         await page
@@ -1654,6 +1666,7 @@ try {
         'toggle-exotic',
       );
       await pad(page, 13);
+      await pad(page, 13);
       assert.equal(
         await page.evaluate(() => document.activeElement.dataset.equip),
         'jump',
@@ -1838,6 +1851,7 @@ try {
           else await key(page, up ? 'ArrowUp' : 'ArrowDown');
         };
         await move(true);
+        await move(true);
         assert.equal(await focusedAction(), 'toggle-exotic');
         await move(true);
         assert.equal(
@@ -1849,10 +1863,12 @@ try {
         await move(false);
         assert.equal(await focusedAction(), 'toggle-exotic');
         await move(false);
+        await move(false);
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.equip),
           'jump',
         );
+        await move(true);
         await move(true);
         assert.equal(await focusedAction(), 'toggle-exotic');
         await matchesProfile();
@@ -2021,14 +2037,15 @@ try {
             rivalAhead: true,
           }),
         );
-        await page.waitForTimeout(150);
+        await page
+          .locator('.equipment-hud-slot')
+          .first()
+          .waitFor({ state: 'visible' });
         if (keys) for (const code of keys) await key(page, code);
-        else for (const button of [15, 14, 3, 2]) await pad(page, button);
+        else for (const button of [5, 1, 3, 2]) await pad(page, button);
         assert.deepEqual(
-          await page
-            .locator('.equipment-hud-slot kbd span:first-child')
-            .allTextContents(),
-          ['Q', 'E', '1', '4'],
+          await page.locator('.equipment-hud-slot kbd').allTextContents(),
+          keys ? ['Q', 'E', '1', '4'] : ['X', 'Y', 'B', 'RB'],
         );
         assert.ok(
           await page.evaluate(() =>
@@ -2289,6 +2306,7 @@ try {
         await page.evaluate(() => document.activeElement.dataset.fleetUpgrade),
         'speed-1',
       );
+      await pad(page, 13);
       await pad(page, 13);
       assert.equal(
         await page.evaluate(() => document.activeElement.dataset.equip),

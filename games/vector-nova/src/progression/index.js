@@ -1,4 +1,4 @@
-import { CONTROLLER_DEFAULTS, controllerSettings } from '../input/gamepad.js';
+import { CONTROLLER_DEFAULTS, controllerSettings } from '../input/bindings.js';
 import { DRIVING_CAMERAS } from '../camera/modes.js';
 import { mobileGraphics } from '../renderer/device.js';
 

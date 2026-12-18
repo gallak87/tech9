@@ -11,7 +11,7 @@ export default {
     heading: ['COMMIT.', 'CONNECT.'],
     intro: 'Five transfers through the suspended water gardens.',
     detail:
-      'WASD drive · ↑/↓ pitch · ←/→ roll · Q/E flat spin · Space rotation brake · Shift boost. Pad: left stick steer · right stick pitch/roll · X/Y flat spin.',
+      'Combine pitch, roll and flat spins. Use rotation brake to line up the landing.',
     tag: 'ZEPHYR SKYWELL',
     tagDetail: 'FIVE DISTINCT ARRIVALS / STOCK BUILD',
     start: 'START FREESTYLE',

@@ -15,7 +15,7 @@ export default {
     intro:
       'White heat tiles. Copper radiators. A colossal shield wall between you and the stellar limb.',
     detail:
-      'Evade sweeping fire or take the right-hand shelter. Cool before furnaces. Heat above 62 reduces thrust. Left sheltered jumps are optional. W / ↑ accelerate; Shift boost; S / ↓ brake.',
+      'Evade sweeping fire or take the right-hand shelter. Cool before furnaces. Heat above 62 reduces thrust. Left sheltered jumps are optional.',
     start: 'ENTER HELION FLARE',
     tag: 'HELION',
     tagDetail: '09 / SOLAR OBSERVATORY',
@@ -24,7 +24,7 @@ export default {
       intro:
         'Inspect the braking shelves, shield wall and split-deck sheltered jumps.',
       detail:
-        'Choose an overview or a parked section. Heat and flight rules remain active. W / ↑ to accelerate.',
+        'Choose an overview or a parked section. Heat and flight rules remain active.',
     },
   },
 };

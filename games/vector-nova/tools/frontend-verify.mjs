@@ -2079,6 +2079,7 @@ try {
           settingsFrame,
           'Settings retains the animated menu background',
         );
+        await page.locator('[data-tab="gameplay"]').click();
         await page.locator('[data-setting="reducedMotion"]').check();
         await page.keyboard.press('Escape');
         const still = await frame();
@@ -2089,6 +2090,7 @@ try {
           'the game reduced-motion setting freezes waves',
         );
         await page.locator('[data-action="settings"]').click();
+        await page.locator('[data-tab="gameplay"]').click();
         await page.locator('[data-setting="reducedMotion"]').uncheck();
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await page.keyboard.press('Escape');
@@ -2685,7 +2687,11 @@ try {
         await press('ArrowRight', '[data-action="track-editor"]');
         await press('ArrowRight', '[data-action="settings"]');
         await press('Enter', '[data-action="settings-back"]');
-        await press('Tab', '[data-setting="quality"]');
+        await press('Tab', '[data-tab="controls"]');
+        await press('ArrowRight', '[data-tab="audio"]');
+        await press('Enter');
+        await press('ArrowDown', '[data-tab="gameplay"]');
+        await press('ArrowDown', '[data-setting="quality"]');
         await press('ArrowLeft', '[data-setting="quality"]');
         assert.equal(
           await page
@@ -2693,7 +2699,6 @@ try {
             .getAttribute('data-value'),
           'high',
         );
-        await press('Tab', '[data-setting="cameraMode"]');
         await press('Tab', '[data-setting="masterVolume"]');
         await press('ArrowLeft');
         assert.equal(
@@ -2712,6 +2717,14 @@ try {
           await page.locator('[data-setting="musicVolume"]').inputValue(),
           '0.39',
         );
+        await press('Escape', '[data-action="settings"]');
+        await press('Enter', '[data-setting="musicVolume"]');
+        await press('ArrowUp');
+        await press('ArrowUp');
+        await press('ArrowUp');
+        await press('ArrowUp', '[data-tab="gameplay"]');
+        await press('Enter');
+        await press('Tab', '[data-setting="cameraMode"]');
         await press('Tab', '[data-setting="reducedMotion"]');
         await press('Space');
         assert.equal(
@@ -2798,10 +2811,11 @@ try {
           circuits.filter((route) => route.preview).length,
         );
         for (const [from, key, to] of [
-          ['worldspire', 'ArrowDown', 'helion'],
-          ['nightweir', 'ArrowDown', 'umbra'],
-          ['zephyr', 'ArrowDown', 'nightweir'],
-          ['helion', 'ArrowUp', 'worldspire'],
+          ['worldspire', 'ArrowDown', 'alpine'],
+          ['nightweir', 'ArrowDown', 'alpine'],
+          ['zephyr', 'ArrowDown', 'costa'],
+          ['alpine', 'ArrowUp', 'worldspire'],
+          ['alpine', 'ArrowDown', 'helion'],
         ]) {
           await page.locator(`[data-level="${from}"]`).focus();
           await page.keyboard.press(key);
@@ -2908,11 +2922,11 @@ try {
         );
         assert.equal(
           await page.locator('.circuit-card [data-type="sprint"]').count(),
-          3,
+          4,
         );
         assert.equal(
           await page.locator('.circuit-card [data-type="circuit"]').count(),
-          circuits.length - 3,
+          circuits.length - 4,
         );
         assert.equal(await page.locator('.track-group').count(), 3);
         assert.equal(await page.locator('.card-challenge').count(), 0);
@@ -3192,9 +3206,11 @@ try {
         const resume = page.locator('[data-action="resume-session"]');
         const resumeHeight = (await resume.boundingBox()).height;
         await page.locator('[data-action="settings"]').click();
+        await page.locator('[data-tab="audio"]').click();
         await assertArrow('[data-setting="quality"]');
+        await page.locator('[data-tab="gameplay"]').click();
         await assertArrow('[data-setting="cameraMode"]');
-        await assertArrow('[data-setting="controllerPreset"]');
+        await page.locator('[data-tab="audio"]').click();
         assert.equal((await nav.boundingBox()).height, navHeight);
         assert.equal((await resume.boundingBox()).height, resumeHeight);
         assert.equal(
@@ -3218,6 +3234,7 @@ try {
         await page
           .locator('#front-shell [data-setting="quality"]')
           .press('ArrowRight');
+        await page.locator('[data-tab="gameplay"]').click();
         await page
           .locator('#front-shell [data-setting="reducedMotion"]')
           .check();
@@ -4340,6 +4357,7 @@ try {
           );
         });
         await page.locator('[data-action="settings"]').click();
+        await page.locator('[data-tab="audio"]').click();
         await page.locator('[data-setting="volume"]').focus();
         const settingsScroll = await page
           .locator('#front-shell')
@@ -5018,7 +5036,11 @@ try {
             );
           });
           await press('Space', '[data-action="settings-back"]');
-          await press('Tab', '[data-setting="quality"]');
+          await press('Tab', '[data-tab="controls"]');
+          await press('ArrowRight', '[data-tab="audio"]');
+          await press('Enter');
+          await press('ArrowDown', '[data-tab="gameplay"]');
+          await press('ArrowDown', '[data-setting="quality"]');
           await press('Escape', '[data-action="settings"]');
           await compactWidthFits(page);
           assert.equal(
@@ -5269,6 +5291,7 @@ try {
         await fits();
         await activate('settings');
         assert.equal((await front(page)).screen, 'settings');
+        await page.locator('[data-tab="audio"]').click();
         await page.locator('[data-setting="quality"]').press('End');
         await fits();
         await activate('race-tab');

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createProfileStore } from '../src/progression/profile.js';
 import {
   launchVerificationBrowser,
   collectPageErrors,
@@ -20,7 +21,20 @@ const career = process.argv.includes('--career');
 const pauseOnly = process.argv.includes('--pause');
 const desktopControls = process.argv.includes('--desktop-controls');
 const careerStorage = createMemoryStorage();
-createCareerSlots({ storage: () => careerStorage, now: () => 1 }).create(1);
+const careers = createCareerSlots({
+  storage: () => careerStorage,
+  now: () => 1,
+});
+careers.create(1);
+const controlsOnly = process.argv.includes('--bindings');
+if (controlsOnly) {
+  const gear = createProfileStore(() => careers.storageFor(1));
+  for (let i = 0; i < 24; i++)
+    gear.recordRace({ id: 'bindings-' + i, position: 1 });
+  gear.recordCup('founders');
+  gear.recordCup('frontier');
+  gear.recordCup('horizon');
+}
 const careerSeed = Array.from({ length: careerStorage.length }, (_, index) => {
   const key = careerStorage.key(index);
   return [key, careerStorage.getItem(key)];
@@ -56,7 +70,7 @@ try {
         );
       if (audioSettings) localStorage.setItem('startUpMusicOn', 'false');
       window.__controllerTest = {
-        id: 'Synthetic standard controller',
+        id: 'Synthetic Xbox controller',
         index: 0,
         connected: true,
         mapping: 'standard',
@@ -184,7 +198,152 @@ try {
       mode,
       { timeout: 90000 },
     );
-  if (pauseOnly) {
+  if (controlsOnly) {
+    await page.goto(
+      new URL('?intro=0&level=halcyon&music=0', process.env.VN_URL).href,
+    );
+    await page.locator('[data-action="settings"]').waitFor();
+    await page.keyboard.press('s');
+    const press = (code) => page.keyboard.press(code);
+    const race = page.locator('[data-list="race"]');
+    const find = (action, device = 'keyboard') =>
+      race.locator(`[data-bind="${action}"][data-device="${device}"]`);
+    const dialog = page.locator('.binding-dialog');
+    const focused = (selector) =>
+      page.waitForFunction(
+        (sel) => document.activeElement.matches(sel),
+        selector,
+        { timeout: 4000 },
+      );
+    await find('airbrake').focus();
+    await press('Enter');
+    await press('g');
+    await focused('[data-bind=airbrake]');
+    assert.equal(await find('airbrake').textContent(), 'G');
+    await press('Enter');
+    await press('q');
+    await dialog.getByText('Swap').waitFor();
+    await press('Escape');
+    assert.equal(await find('airbrake').textContent(), 'G');
+    await press('Enter');
+    await press('q');
+    await press('Enter');
+    assert.equal(await find('airbrake').textContent(), 'Q');
+    assert.equal(await find('equipment1').textContent(), 'G');
+    await tap(15);
+    await focused('[data-bind="airbrake"][data-device="pad"]');
+    await tap(0);
+    await tap(1);
+    await dialog.getByText('Swap').waitFor();
+    await tap(0);
+    await focused('[data-bind="airbrake"][data-device="pad"]');
+    assert.equal(await find('airbrake', 'pad').textContent(), 'B');
+    assert.equal(await find('equipment3', 'pad').textContent(), 'LB');
+    assert.equal(
+      await page.locator('[data-setting="padLayout"]').inputValue(),
+      'custom',
+    );
+    await tap(0);
+    await tap(0);
+    await tap(1);
+    assert.equal(await find('airbrake', 'pad').textContent(), 'B');
+    await tap(0);
+    await tap(9);
+    await dialog.waitFor({ state: 'detached' });
+    await tap(0);
+    await button(12, 1);
+    await settleInput();
+    await focused('.binding-dialog button:last-child');
+    await button(12, 0);
+    await tap(1);
+    await focused('[data-bind="airbrake"][data-device="pad"]');
+    await page
+      .locator('[data-setting="glyphStyle"]')
+      .selectOption('playstation');
+    assert.equal(await find('airbrake', 'pad').textContent(), '○');
+    await page.locator('[data-mode-choice="freestyle"]').click();
+    const free = page.locator('[data-list="freestyle"]');
+    assert.equal(
+      await free
+        .locator('[data-bind="spinLeft"][data-device=pad]')
+        .textContent(),
+      'L1',
+    );
+    await free.locator('[data-bind="steer"]').focus();
+    await tap(0);
+    await page.evaluate(() => {
+      window.__controllerTest.axes = [0, 0, 1, 0];
+    });
+    await settleInput();
+    await neutral();
+    await tap(0);
+    assert.equal(
+      await free.locator('[data-bind="attitude"]').textContent(),
+      'Left stick',
+    );
+    await page.reload();
+    await page.locator('[data-action="settings"]').waitFor();
+    await press('s');
+    assert.equal(await find('equipment1').textContent(), 'G');
+    assert.equal(await find('airbrake', 'pad').textContent(), '○');
+    await tap(1);
+    await page.locator('[data-action="garage-tab"]').click();
+    const slot = (i) => page.locator('.garage-slot').nth(i);
+    await slot(1).locator('[data-slot]').press('Enter');
+    const item = (i) => page.locator('[data-equip]').nth(i);
+    await item(0).press('Enter');
+    await slot(0).locator('[data-slot]').focus();
+    await tap(0);
+    await tap(15);
+    await tap(0);
+    const names = await page.locator('[data-equip] strong').allTextContents();
+    assert.ok((await slot(0).innerText()).includes(names[1]));
+    assert.ok((await slot(1).innerText()).includes(names[0]));
+    await slot(0).locator('[data-slot]').focus();
+    await tap(0);
+    await tap(0);
+    assert.ok((await slot(0).innerText()).includes(names[0]));
+    assert.ok((await slot(1).innerText()).includes(names[1]));
+    await slot(0).locator('[data-device=keyboard]').press('Enter');
+    await press('v');
+    await focused('[data-bind=equipment1][data-device=keyboard]');
+    await tap(15);
+    await tap(0);
+    await tap(10);
+    await focused('[data-bind=equipment1][data-device=pad]');
+    await page.locator('[data-action="settings"]').click();
+    assert.equal(await find('equipment1').textContent(), 'V');
+    assert.equal(await find('equipment1', 'pad').textContent(), 'L3');
+    await page.locator('[data-action="race-tab"]').click();
+    await page.locator('[data-action="launch"]').click();
+    await waitMode('racing');
+    const equipmentKey = page.locator('[data-equipment-slot="0"] kbd');
+    await button(1, 1);
+    assert.equal((await snapshot()).input.airbrake, true);
+    await button(1, 0);
+    assert.equal(await equipmentKey.textContent(), 'L3');
+    await page.keyboard.down('q');
+    await settleInput();
+    assert.equal((await snapshot()).input.airbrake, true);
+    assert.equal(await equipmentKey.textContent(), 'V');
+    await page.keyboard.up('q');
+    await button(10, 1);
+    assert.equal((await snapshot()).input.equipment1, true);
+    assert.equal(await equipmentKey.textContent(), 'L3');
+    await button(10, 0);
+    await tap(9);
+    await waitMode('paused');
+    await navigate('#pause-settings');
+    await tap(0);
+    await page.locator('[data-reset="keyboard"]').click();
+    assert.equal(await find('equipment1').textContent(), 'Q');
+    assert.equal(await find('equipment1', 'pad').textContent(), 'L3');
+    await page.locator('[data-reset="pad"]').click();
+    assert.equal(await find('airbrake', 'pad').textContent(), 'LB');
+    console.log(
+      'PASS keyboard and controller capture, conflict swap/cancel, glyphs, Freestyle sticks, save, Garage swap, rebind and reset',
+    );
+  } else if (pauseOnly) {
     await page.goto(new URL('?intro=0&music=0', process.env.VN_URL).href);
     await page.locator('[data-action="launch"]').click();
     await waitMode('racing');
@@ -289,7 +448,10 @@ try {
     const settingsTick = (await snapshot()).tick;
     await page.keyboard.press('Enter');
     await page.locator('[data-action="settings-back"]').waitFor();
-    await page.keyboard.press('Tab'); // Graphics
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('Enter');
     await page.keyboard.press('Tab');
     const camera = page.locator(cameraSetting);
     assert.ok(await camera.evaluate((el) => el === document.activeElement));
@@ -299,6 +461,8 @@ try {
     await checkCamera('vista', settingsTick);
     await page.keyboard.press('Escape');
     assert.equal(await focused(), 'pause-settings');
+    await tap(0);
+    await navigate('[data-tab="gameplay"]');
     await tap(0);
     await navigate(cameraSetting);
     assert.equal(await camera.getAttribute('aria-valuetext'), 'Vista');
@@ -402,6 +566,8 @@ try {
       );
       await page.locator('[data-action="settings"]').waitFor();
       await navigate('[data-action="settings"]');
+      await tap(0);
+      await navigate('[data-tab="audio"]');
       await tap(0);
       for (const [key, label] of [
         ['masterVolume', 'Master volume'],
@@ -998,13 +1164,21 @@ try {
     await page.locator('[data-action="settings"]').waitFor();
     await navigate('[data-action="settings"]');
     await tap(0);
-    const keyboardGuide = page.getByRole('region', {
-      name: 'Keyboard shortcuts',
-    });
-    for (const keys of ['Q / E / 1 / 4', 'J / K / L / ;'])
-      assert.ok(
-        await keyboardGuide.getByText(keys, { exact: true }).isVisible(),
-      );
+    const raceList = page.locator('[data-list="race"]');
+    assert.deepEqual(
+      await raceList
+        .locator('[data-bind^="equipment"][data-device="keyboard"]')
+        .allTextContents(),
+      ['Q', 'J', 'E', 'K', '1', 'L', '4', ';'],
+    );
+    assert.deepEqual(
+      await raceList
+        .locator('[data-bind^="equipment"][data-device="pad"]')
+        .allTextContents(),
+      ['X', 'Y', 'B', 'RB'],
+    );
+    await navigate('[data-tab="audio"]');
+    await tap(0);
     assert.equal(
       await page.locator('[data-action="resume-session"]').count(),
       0,
@@ -1016,12 +1190,13 @@ try {
     assert.equal(await quality.getAttribute('data-value'), 'high');
     await tap(15);
     assert.equal(await quality.getAttribute('data-value'), 'low');
-    await navigate('[data-setting="controllerPreset"]');
+    // Return from Graphics to the tabs and open Race Controls.
+    for (let i = 0; i < 3; i++) await tap(12);
+    await tap(0);
+    await navigate('[data-setting="padLayout"]');
     await tap(15);
     assert.equal(
-      await page
-        .locator('[data-setting="controllerPreset"]')
-        .getAttribute('data-value'),
+      await page.locator('[data-setting="padLayout"]').inputValue(),
       'shoulders',
     );
     await navigate('[data-setting="steeringDeadZone"]');
@@ -1039,13 +1214,11 @@ try {
       '50%',
     );
     await neutral();
-    await navigate('[data-action="controller-reset"]');
+    await navigate('[data-reset="pad"]');
     await tap(0);
     assert.equal(
-      await page
-        .locator('[data-setting="controllerPreset"]')
-        .getAttribute('data-value'),
-      'classic',
+      await page.locator('[data-setting="padLayout"]').inputValue(),
+      'race',
     );
     assert.equal(await page.locator('#dead-zone-value').textContent(), '15%');
     if (responsive) {
@@ -1055,10 +1228,10 @@ try {
       ]) {
         await page.setViewportSize(viewport);
         for (const selector of [
-          '[data-setting="cameraMode"]',
-          '[data-setting="controllerPreset"]',
+          '[data-tab="gameplay"]',
+          '[data-setting="padLayout"]',
           '[data-setting="steeringDeadZone"]',
-          '[data-action="controller-reset"]',
+          '[data-reset="pad"]',
         ]) {
           await page.locator(selector).focus();
           await page.locator(selector).scrollIntoViewIfNeeded();
@@ -1086,9 +1259,9 @@ try {
       await waitMode('racing');
       await page.waitForTimeout(250);
       for (const [preset, throttle, boost, airbrake, index] of [
-        ['classic', 7, 0, 1, 0],
+        ['race', 7, 0, 4, 0],
         ['shoulders', 7, 5, 4, 1],
-        ['arcade', 0, 7, 1, 2],
+        ['arcade', 0, 7, 4, 2],
       ]) {
         await tap(9);
         await waitMode('paused');
@@ -1143,18 +1316,18 @@ try {
           /Resume Practice/,
         );
         assert.equal(await page.locator('#pause-explore').count(), 0);
-        await navigate('[data-setting="controllerPreset"]');
+        await navigate('[data-setting="padLayout"]');
         await tap(14);
         await tap(14);
         for (let i = 0; i < index; i++) await tap(15);
         assert.equal(
-          await page
-            .locator('[data-setting="controllerPreset"]')
-            .getAttribute('data-value'),
+          await page.locator('[data-setting="padLayout"]').inputValue(),
           preset,
         );
         assert.equal(
-          await page.locator('[data-controller-action="boost"]').textContent(),
+          await raceList
+            .locator('[data-bind="boost"][data-device="pad"]')
+            .textContent(),
           ['A', 'RB', 'RT'][index],
         );
         await navigate('[data-setting="steeringDeadZone"]');
@@ -1215,7 +1388,7 @@ try {
         assert.ok(Math.abs((await snapshot()).input.steer + 0.5) < 1e-10);
         await neutral();
         const camera = (await snapshot()).camera.mode;
-        await button(11, 1);
+        await button(12, 1);
         const changed = (await snapshot()).camera.mode;
         assert.equal(camera, 'chase');
         assert.equal(changed, 'cockpit');
@@ -1223,12 +1396,12 @@ try {
         assert.equal(
           (await snapshot()).camera.mode,
           changed,
-          'held right-stick click changes camera once',
+          'held D-pad up changes camera once',
         );
-        await button(11, 0);
-        await tap(11);
+        await button(12, 0);
+        await tap(12);
         assert.equal((await snapshot()).camera.mode, 'vista');
-        await tap(11);
+        await tap(12);
         assert.equal((await snapshot()).camera.mode, camera);
         console.log(
           `PASS ${preset}: controller Settings navigation, retained session, live mapping, throttle/brake/boost/airbrake/steer, held confirm and camera edge`,
@@ -1282,9 +1455,7 @@ try {
       await page.locator('[data-action="settings"]').waitFor();
       await page.keyboard.press('s');
       assert.equal(
-        await page
-          .locator('[data-setting="controllerPreset"]')
-          .getAttribute('data-value'),
+        await page.locator('[data-setting="padLayout"]').inputValue(),
         'arcade',
       );
       assert.equal(

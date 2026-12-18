@@ -1,3 +1,4 @@
+import { buttonName } from '../input/bindings.js';
 import { halcyonGraphicsControls } from './graphics-settings.js';
 export function createDevTools(root, actions, settings, metadata) {
   const $ = (id) => root.querySelector('#' + id);
@@ -5,7 +6,7 @@ export function createDevTools(root, actions, settings, metadata) {
   flyControls.id = 'fly-controls';
   flyControls.className = 'hidden';
   flyControls.setAttribute('aria-label', 'Free camera controls');
-  flyControls.innerHTML = `<div class="fly-heading"><b>FREE CAMERA <small>SESSION PAUSED</small></b><button id="fly-return">RETURN · F / ESC / B</button></div><p>Drag or IJKL to look · WASD / arrows move · Q / E down / up<br>Controller: left stick moves · right stick looks · LB / RB down / up · D-pad menu</p><div class="fly-touch"><button data-fly="KeyA" aria-label="Fly left">←</button><button data-fly="KeyW" aria-label="Fly forward">FORWARD</button><button data-fly="KeyD" aria-label="Fly right">→</button><button data-fly="KeyQ" aria-label="Fly down">DOWN</button><button data-fly="KeyS" aria-label="Fly backward">BACK</button><button data-fly="KeyE" aria-label="Fly up">UP</button></div>`;
+  flyControls.innerHTML = `<div class="fly-heading"><b>FREE CAMERA <small>SESSION PAUSED</small></b><button id="fly-return">RETURN · F / ESC / ${buttonName(1, settings)}</button></div><p>Drag or IJKL to look · WASD / arrows move · Q / E down / up<br>Controller: left stick moves · right stick looks · ${buttonName(4, settings)} / ${buttonName(5, settings)} down / up · D-pad menu</p><div class="fly-touch"><button data-fly="KeyA" aria-label="Fly left">←</button><button data-fly="KeyW" aria-label="Fly forward">FORWARD</button><button data-fly="KeyD" aria-label="Fly right">→</button><button data-fly="KeyQ" aria-label="Fly down">DOWN</button><button data-fly="KeyS" aria-label="Fly backward">BACK</button><button data-fly="KeyE" aria-label="Fly up">UP</button></div>`;
   root.append(flyControls);
   $('fly-return').onclick = actions.leaveFly;
   const flySettingsButton = document.createElement('button');

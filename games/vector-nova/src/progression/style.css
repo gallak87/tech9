@@ -896,10 +896,6 @@
   font: 700 12px/1 var(--hud-font, sans-serif);
   white-space: nowrap;
 }
-.equipment-hud:not(.gamepad-hints) kbd > :last-child,
-.equipment-hud.gamepad-hints kbd > :first-child {
-  display: none;
-}
 @media (max-width: 760px) {
   .equipment-hud {
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 140px);

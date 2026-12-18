@@ -1,4 +1,4 @@
-import { controllerLayout } from '../input/gamepad.js';
+import { actionLabel } from '../input/bindings.js';
 import './interceptor.css';
 
 const escape = (value) =>
@@ -65,7 +65,7 @@ export function createInterceptorPresentation({ host }) {
     <div class="ic-route" aria-hidden="true"><i></i></div>
     <div class="ic-squad"><span>ALLIES</span><span class="ic-allies" role="group" aria-label="Allied pilots"></span></div>
     <p class="ic-hit">Land Lance shots. The squad will support.</p>
-    <div class="ic-controls"><span><b>Q / X</b> FIRE LANCE</span><span><b>E / Y</b> RESERVE INJECTOR</span><span><b class="ic-boost-key">SHIFT / A</b> BOOST TO CLOSE THE GAP</span></div>`;
+    <div class="ic-controls"><span><b></b> FIRE LANCE</span><span><b></b> RESERVE INJECTOR</span><span><b></b> BOOST TO CLOSE THE GAP</span></div>`;
   const boss = document.createElement('section');
   boss.className = 'interceptor-boss';
   boss.hidden = true;
@@ -94,7 +94,7 @@ export function createInterceptorPresentation({ host }) {
     route = root.querySelector('.ic-route i'),
     squad = root.querySelector('.ic-allies'),
     hit = root.querySelector('.ic-hit'),
-    boost = root.querySelector('.ic-boost-key');
+    controls = root.querySelectorAll('.ic-controls b');
   let disposed = false;
   let squadKey = null;
   return {
@@ -221,7 +221,11 @@ export function createInterceptorPresentation({ host }) {
       hit.textContent = recent
         ? `${name(data.lastHit.source)} · ${data.lastHit.weakPoint ? (breakwater ? 'EMITTER RUPTURE' : resonance ? 'CAPACITOR HIT' : 'CORE BREACH') : data.lastHit.armored ? 'ARMOR HIT' : weaponName(data.lastHit.equipment) + ' hit'} · ${data.lastHit.damage} damage`
         : 'Hold Lance to fire. Cross weapon gates for extra attacks.';
-      boost.textContent = `SHIFT / ${controllerLayout(frame.settings ?? {}).boost}`;
+      ['equipment1', 'equipment2', 'boost'].forEach((action, index) => {
+        const value = actionLabel(frame.settings, frame.gamepad, action);
+        if (controls[index].textContent !== value)
+          controls[index].textContent = value;
+      });
     },
     trigger() {},
     reset() {

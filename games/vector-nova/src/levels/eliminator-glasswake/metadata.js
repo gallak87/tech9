@@ -9,8 +9,7 @@ export default {
     edition: 'ELIMINATOR',
     subtitle: 'GLASSWAKE / FRACTURE',
     intro: 'Stay ahead of the cut through the crystal canyon.',
-    detail:
-      'Last place is eliminated after 22 seconds, then every 10 seconds. WASD / arrows drive · Shift boost · Space airbrake · Q/E equipment.',
+    detail: 'Last place is eliminated after 22 seconds, then every 10 seconds.',
     tag: 'GLASSWAKE FRACTURE',
     tagDetail: 'ELIMINATOR / CRYSTAL CANYON',
   },

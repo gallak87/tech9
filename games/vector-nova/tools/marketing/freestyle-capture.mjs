@@ -279,7 +279,7 @@ try {
           volume: 0.6,
           reducedMotion: false,
           steeringDeadZone: 0,
-          controllerPreset: 'classic',
+          padLayout: 'race',
         }),
       );
     },
@@ -418,8 +418,8 @@ try {
             [6, control.brake],
             [0, Number(control.boost)],
             [1, Number(control.airbrake)],
-            [2, Number(control.aerialYaw > 0.5)],
-            [3, Number(control.aerialYaw < -0.5)],
+            [4, Number(control.aerialYaw > 0.5)],
+            [5, Number(control.aerialYaw < -0.5)],
           ])
             pad.buttons[index] = button(value);
           if (now - lastSample >= 80) {

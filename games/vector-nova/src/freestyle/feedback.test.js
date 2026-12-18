@@ -131,13 +131,13 @@ test('attitude advice supplies actual signed keys, a quiet deadband and rotation
       { correction: { pitch: -0.4, yaw: 0.7, roll: 0 } },
       { gamepad: true },
     ),
-    'X turn left · STICK ↓ nose up',
+    'LB turn left · STICK ↓ nose up',
   );
   const opposite = { correction: { pitch: -0.4, yaw: -0.7, roll: 0.9 } };
   assert.equal(freestyleAttitudeCue(opposite), '→ roll right · E turn right');
   assert.equal(
     freestyleAttitudeCue(opposite, { gamepad: true }),
-    'STICK → roll right · Y turn right',
+    'STICK → roll right · RB turn right',
   );
   assert.equal(
     freestyleAttitudeCue({ correction: { pitch: -0.7, yaw: 0.4, roll: 0 } }),
@@ -161,8 +161,8 @@ test('coaching keys describe the real local correction and turn the hull toward 
   for (const [axis, field, sign, key, pad, action] of [
     [new T.Vector3(1, 0, 0), 'aerialPitch', -1, '↓', 'STICK ↓', 'nose up'],
     [new T.Vector3(1, 0, 0), 'aerialPitch', 1, '↑', 'STICK ↑', 'nose down'],
-    [new T.Vector3(0, 1, 0), 'aerialYaw', -1, 'E', 'Y', 'turn right'],
-    [new T.Vector3(0, 1, 0), 'aerialYaw', 1, 'Q', 'X', 'turn left'],
+    [new T.Vector3(0, 1, 0), 'aerialYaw', -1, 'E', 'RB', 'turn right'],
+    [new T.Vector3(0, 1, 0), 'aerialYaw', 1, 'Q', 'LB', 'turn left'],
     [new T.Vector3(0, 0, 1), 'aerialRoll', -1, '←', 'STICK ←', 'roll left'],
     [new T.Vector3(0, 0, 1), 'aerialRoll', 1, '→', 'STICK →', 'roll right'],
   ]) {

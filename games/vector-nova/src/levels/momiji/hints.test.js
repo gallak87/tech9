@@ -15,7 +15,6 @@ test('airbrake cues follow each first-lap capture zone, including a missed entry
     const now = read(captureStart);
     assert.equal(now.phase, 'press');
     assert.equal(now.control, 'airbrake');
-    assert.equal(now.key, 'SPACE');
     assert.equal(read(captureEnd).phase, 'press');
     assert.equal(read(captureEnd + 1), null);
     assert.equal(read(captureStart + 1, { id, active: false }), null);

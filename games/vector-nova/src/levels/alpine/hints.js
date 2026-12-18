@@ -1,8 +1,8 @@
-import { controllerLayout } from '../../input/gamepad.js';
+import { actionLabel } from '../../input/bindings.js';
 import { releaseWindow } from './runtime.js';
 
 export function chargeHint(track, { state, motion, gamepad, settings }) {
-  const key = gamepad ? controllerLayout(settings).airbrake : 'SPACE';
+  const key = actionLabel(settings, gamepad, 'airbrake').toUpperCase();
   const { glide, supercharge } = motion;
   if (supercharge) {
     if (supercharge.gain > 0)

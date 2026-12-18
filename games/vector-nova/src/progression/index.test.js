@@ -101,7 +101,7 @@ test('only driving cameras persist, with Chase for old or invalid preferences', 
   assert.equal(store.loadSettings().cameraMode, 'chase');
 });
 
-test('controller preferences migrate old saves, persist, validate and reset independently', async () => {
+test('controller preferences persist, validate and reset independently', async () => {
   let saved = JSON.stringify({ volume: 0.4 });
   globalThis.localStorage = {
     getItem: () => saved,
@@ -111,20 +111,20 @@ test('controller preferences migrate old saves, persist, validate and reset inde
   };
   try {
     const store = await import('./index.js?controller-settings');
-    assert.equal(store.loadSettings().controllerPreset, 'classic');
+    assert.equal(store.loadSettings().padLayout, 'race');
     assert.equal(store.loadSettings().steeringDeadZone, 0.15);
     store.saveSettings({
-      controllerPreset: 'shoulders',
+      padLayout: 'shoulders',
       steeringDeadZone: 0.23,
     });
     const reloaded = await import('./index.js?controller-reloaded');
-    assert.equal(reloaded.loadSettings().controllerPreset, 'shoulders');
+    assert.equal(reloaded.loadSettings().padLayout, 'shoulders');
     assert.equal(reloaded.loadSettings().steeringDeadZone, 0.23);
     store.saveSettings({
-      controllerPreset: 'unrecognized',
+      padLayout: 'unrecognized',
       steeringDeadZone: Infinity,
     });
-    assert.equal(store.loadSettings().controllerPreset, 'classic');
+    assert.equal(store.loadSettings().padLayout, 'race');
     assert.equal(store.loadSettings().steeringDeadZone, 0.15);
     assert.equal(store.loadSettings().volume, 0.4);
   } finally {

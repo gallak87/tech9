@@ -1,3 +1,4 @@
+import { setDevice, usingPad } from './bindings.js';
 import { readGamepad } from './gamepad.js';
 
 const controlSelector =
@@ -19,7 +20,6 @@ export function menuIntent(pad, { stickNavigation = true } = {}) {
     secondary: pressed(3),
     pause: pressed(9),
     music: pressed(8),
-    camera: pressed(11),
     x: pressed(14)
       ? -1
       : pressed(15)
@@ -231,10 +231,37 @@ export function bindMenuGamepad(
     const index = controls.indexOf(target);
     controls[(index + (x || y) + controls.length) % controls.length]?.focus();
   }
+  // Track edges and deliberate stick movements. A connected, resting pad
+  // (or a held accelerator) must not steal keyboard prompts every frame.
+  let lastButtons = 0;
+  const axes = [0, 0, 0, 0];
+  window.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.isTrusted && !event.repeat) setDevice(false);
+    },
+    { signal, capture: true },
+  );
   function poll(now) {
     if (signal.aborted) return;
     const pad = readGamepad();
     const root = menuRoot();
+    let buttons = 0,
+      moved = false;
+    if (pad) {
+      for (let i = 0; i < pad.buttons.length; i++)
+        if (pad.buttons[i].pressed || pad.buttons[i].value > 0.25)
+          buttons |= 1 << i;
+      for (let i = 0; i < 4; i++) {
+        const axis = pad.axes[i] ?? 0;
+        if (Math.abs(axis - axes[i]) > 0.2) {
+          axes[i] = axis;
+          if (Math.abs(axis) > 0.24) moved = true;
+        }
+      }
+      setDevice(usingPad() || !!(buttons & ~lastButtons) || moved, pad.id);
+    } else if (connected) setDevice(false, '');
+    lastButtons = buttons;
     if (connected && !pad && !root) back(null);
     connected = !!pad;
     // Calibration must not edit its own value while the player tests full lock.
@@ -242,7 +269,7 @@ export function bindMenuGamepad(
     const intent = menuIntent(pad, {
       stickNavigation:
         root?.id !== 'fly-controls' &&
-        !document.activeElement?.closest('.controller-settings'),
+        !document.activeElement?.closest('.stick-calibration'),
     });
     const identity = pad ? `${pad.index}:${pad.id}` : null;
     if (identity !== padIdentity) {
@@ -251,6 +278,21 @@ export function bindMenuGamepad(
       direction = '';
       nextRepeat = 0;
       padIdentity = identity;
+    }
+    if (root?.dataset?.listening) {
+      if (
+        (intent.pause && !previous.pause) ||
+        (root.dataset.listening === 'keyboard' && intent.back && !previous.back)
+      )
+        root.close();
+      else root.dispatchEvent(new Event('vn-capture'));
+      previous = intent;
+      // The direction that was just bound must not also move focus or
+      // select Cancel in the swap dialog while it remains held.
+      direction = `${intent.x},${intent.y}`;
+      nextRepeat = Infinity;
+      frame = requestAnimationFrame(poll);
+      return;
     }
     const editorFly = document.querySelector(
       '#track-editor-host[data-editor-fly-active="true"]',
@@ -270,8 +312,7 @@ export function bindMenuGamepad(
         !intent.accept &&
         !intent.back &&
         !intent.pause &&
-        !intent.secondary &&
-        !intent.camera
+        !intent.secondary
       )
         editorFlyBlocked = false;
       frame = requestAnimationFrame(poll);
@@ -304,9 +345,7 @@ export function bindMenuGamepad(
           }
           direction = current;
         }
-      } else if (intent.camera && !previous.camera)
-        // Camera is a semantic action rather than a synthetic keyboard event.
-        window.dispatchEvent(new Event('vn-camera-toggle'));
+      }
       if (
         intent.pause ||
         (root &&

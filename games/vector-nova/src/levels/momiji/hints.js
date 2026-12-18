@@ -1,6 +1,6 @@
 import { slingRules } from './slings.js';
 
-const airbrake = { control: 'airbrake', key: 'SPACE' };
+const airbrake = { control: 'airbrake' };
 
 export function slingHint(track, { state, motion }) {
   // Distance is cumulative. Read the original stations only on lap one.

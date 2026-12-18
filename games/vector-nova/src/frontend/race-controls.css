@@ -1,0 +1,297 @@
+#front-shell .preferences [hidden] {
+  display: none;
+}
+.preferences {
+  color: #eee;
+  min-width: 0;
+  width: 100%;
+}
+.preferences-tabs,
+.mode-switch,
+.control-reset,
+.mapping-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#front-shell .preferences-tabs {
+  border-bottom: 1px solid #ffffff30;
+  gap: clamp(12px, 3vw, 45px);
+  margin: 0 0 20px;
+}
+#front-shell .preferences-tabs button,
+#front-shell .mode-switch button,
+#front-shell .control-reset button {
+  font: italic 700 17px/1.1 var(--menu-display, 'Arial Narrow', sans-serif);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: #ffffff08;
+  border: 1px solid #ffffff30;
+  padding: 9px 14px;
+  color: #ccc;
+  min-height: 0;
+}
+#front-shell .preferences-tabs button {
+  background: none;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  font-size: clamp(15px, 1.6vw, 22px);
+}
+#front-shell .preferences-tabs button[aria-pressed='true'] {
+  color: white;
+  border-bottom-color: #d01818;
+}
+#front-shell .mode-switch button[aria-pressed='true'] {
+  background: #a81010;
+  color: #fff;
+  border-color: #d01818;
+}
+.controls-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(282px, 1fr);
+  gap: clamp(20px, 4vw, 68px);
+  align-items: start;
+}
+.mapping-header {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.mapping-header small,
+.controls-editor p {
+  font:
+    13px/1.45 Arial,
+    sans-serif;
+  color: #bbb;
+}
+.mapping-row,
+.mapping-list header {
+  display: grid;
+  grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr) minmax(84px, 0.72fr);
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  border-bottom: 1px solid #ffffff1f;
+  font:
+    14px/1.2 Arial,
+    sans-serif;
+}
+.mapping-list header,
+.controls-editor h3,
+.binding-dialog small {
+  color: #bbb;
+  text-transform: uppercase;
+  font:
+    700 12px/1.2 Arial,
+    sans-serif;
+  letter-spacing: 0.1em;
+}
+.mapping-list header {
+  padding: 8px 0;
+}
+.controls-editor h3 {
+  margin: 15px 0 6px;
+  color: #eee;
+}
+.mapping-row > div {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+#front-shell [data-bind] {
+  padding: 4px 7px;
+  min-width: 32px;
+  display: inline-grid;
+  place-items: center;
+  text-align: center;
+  min-height: 27px;
+  justify-self: start;
+  border: 1px solid #ffffff42;
+  border-radius: 4px;
+  background: #222;
+  color: #f6f6f6;
+  font:
+    600 13px/1.2 Arial,
+    sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+  box-shadow: inset 0 -2px 0 #0005;
+  overflow-wrap: anywhere;
+}
+#front-shell [data-face='true'] {
+  border-radius: 50%;
+  min-width: 28px;
+  height: 28px;
+  padding: 1px;
+  font-weight: 800;
+}
+#front-shell [data-bind].is-active {
+  background: #fff;
+  color: #111;
+}
+#front-shell
+  :is(.preferences, .garage-slot)
+  button:is(:hover, :focus-visible, [data-controller-focus]),
+.binding-dialog button:focus {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+.fixed-row {
+  color: #aaa;
+  min-height: 32px;
+}
+#front-shell .controls-editor .controller-settings {
+  background: #171717bd;
+  border: 1px solid #ffffff24;
+  padding: clamp(14px, 1.8vw, 26px);
+  margin: 0;
+  display: block;
+}
+.controls-editor h2,
+.binding-dialog h2 {
+  font: italic 800 26px/1.1 var(--menu-display, 'Arial Narrow', sans-serif);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin: 0;
+}
+.controls-editor .controller-settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font:
+    14px/1.3 Arial,
+    sans-serif;
+  padding: 10px 0;
+}
+.controls-editor .controller-settings select {
+  color-scheme: dark;
+  color: #eee;
+  background: #252525;
+  border: 1px solid #ffffff38;
+  border-radius: 3px;
+  min-width: 46%;
+  padding: 8px;
+  font-size: 14px;
+}
+.stick-calibration {
+  margin: 10px 0;
+  border-block: 1px solid #ffffff25;
+  padding: 6px 0;
+}
+.stick-calibration input {
+  width: 100%;
+  accent-color: #d01818;
+  margin: 6px 0;
+}
+.control-reset {
+  flex-wrap: wrap;
+}
+.binding-dialog {
+  width: min(365px, 80vw);
+  box-sizing: border-box;
+  padding: 28px;
+  background: #171717;
+  border: 1px solid #555;
+  color: white;
+  font:
+    16px/1.5 Arial,
+    sans-serif;
+}
+.binding-dialog::backdrop {
+  background: #030303c9;
+}
+.binding-dialog h2 {
+  margin-top: 12px;
+}
+.binding-dialog small {
+  font-size: 11px;
+}
+.binding-dialog div {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+}
+.binding-dialog button {
+  padding: 12px 22px;
+  color: white;
+  border: 1px solid #666;
+  background: #272727;
+  font: bold 15px Arial;
+  cursor: pointer;
+}
+.binding-dialog button + button {
+  background: #a81010;
+}
+.garage-slots {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.garage-slot {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  background: #181818;
+  border: 1px solid #ffffff30;
+  padding: 4px 9px 4px 4px;
+  flex: 1 0 222px;
+  min-width: 0;
+}
+.garage-slot:has([aria-pressed='true']) {
+  border-color: #d01818;
+  box-shadow: inset 3px 0 #d01818;
+}
+#front-shell .garage-slot [data-slot] {
+  text-align: left;
+  flex: 1;
+  background: none;
+  border: 0;
+  min-height: 32px;
+  padding: 4px 8px;
+  color: white;
+  font:
+    600 14px/1.2 Arial,
+    sans-serif;
+}
+.garage-slot b {
+  color: #aaa;
+  margin-right: 6px;
+}
+@media (max-width: 780px) {
+  .controls-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mapping-row,
+  .mapping-list header {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .mapping-header small {
+    display: none;
+  }
+}
+
+#front-shell [data-face='true'] {
+  font-size: 15px;
+  width: 28px;
+  flex-shrink: 0;
+}
+#front-shell .controls-editor .stick-test {
+  width: 100%;
+  margin: 14px 0;
+}
+#front-shell .controls-editor .controller-settings p {
+  color: #bbb;
+}
+#front-shell .controls-editor .controller-settings [data-pad-label] {
+  color: white;
+}
+#front-shell .controls-editor select:focus-visible {
+  outline: 2px solid white;
+}
+#front-shell .mapping-row:focus-within {
+  background: #ffffff08;
+}

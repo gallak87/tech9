@@ -1,3 +1,5 @@
+import { loadSettings } from './index.js';
+import { buttonName } from '../input/bindings.js';
 import { MAX_SAVE_BYTES } from './save-transfer.js';
 import { careerView, escapeHTML } from './view.js';
 import { careerNameIcons } from './career-name.js';
@@ -45,7 +47,7 @@ export function createProgressionMenu({
       onRenameCareer && !sandbox && !ask
         ? renaming
           ? `<div class="career-name-editor"><input data-career-name aria-label="Career name" aria-describedby="career-page-notice" maxlength="32" value="${escapeHTML(renameDraft)}" autocomplete="off" spellcheck="false"><div class="career-name-actions" role="group" aria-label="Career name actions"><button type="button" data-career-save aria-label="Save career name" title="Save career name">${careerNameIcons.check}</button><button type="button" data-career-cancel aria-label="Cancel career rename" title="Cancel career rename">${careerNameIcons.cancel}</button></div></div>`
-          : `<button type="button" data-career-rename data-controller-skip aria-label="Rename ${title}" title="Rename career · Controller Y">${careerNameIcons.pencil}</button>`
+          : `<button type="button" data-career-rename data-controller-skip aria-label="Rename ${title}" title="Rename career · Controller ${buttonName(3, loadSettings())}">${careerNameIcons.pencil}</button>`
         : '';
     const header = `<header class="progression-header"><div><span class="kicker">VECTOR//NOVA · ${sandbox ? 'PLAYTEST PROFILE' : 'CAREER'}</span><div class="career-name-heading"><h1 id="career-page-title" ${renaming ? 'class="sr-only"' : ''}>${title}</h1>${rename}</div></div><button data-close aria-label="Back from ${title}">Back</button></header>`;
     career.innerHTML = `${header}${ask}<div class="progression-body">${notice}${content}</div>`;

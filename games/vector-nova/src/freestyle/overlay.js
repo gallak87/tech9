@@ -1,7 +1,7 @@
 import { Object3D, Vector3 } from 'three';
 import { createReadoutAnchor } from '../pickups/readout-anchor.js';
 import { TRICKS } from './controller.js';
-import { controllerLayout } from '../input/gamepad.js';
+import { actionLabel } from '../input/bindings.js';
 import { freestyleAttitudeCue, freestyleLaunchSpeed } from './feedback.js';
 import { createFreestyleArcade, FREESTYLE_GRADES } from './arcade.js';
 
@@ -21,7 +21,7 @@ export function createFreestyleOverlay({
     track.jumps.map((_, i) => `<i>${i + 1}</i>`).join('') +
     '</div><div class="fs-flight"><span class="fs-phase"></span><h3 class="fs-transfer"></h3><small class="fs-last" hidden></small></div>' +
     (showDiagnostics
-      ? '<div class="fs-diagnostics"><p class="fs-approach"></p><p class="fs-receiver"></p><small class="fs-speed"></small><small class="fs-alignment"></small><div class="fs-rotation" aria-label="Rotation speed"><i></i></div><p class="fs-catch"></p><div class="fs-controls"><span><b>← / →</b>ROLL</span><span><b>↑ / ↓</b>FLIP</span><span><b>Q / E</b>FLAT SPIN</span><span class="fs-brake"><b>SPACE</b>BRAKE / FINE TRIM</span></div></div>'
+      ? '<div class="fs-diagnostics"><p class="fs-approach"></p><p class="fs-receiver"></p><small class="fs-speed"></small><small class="fs-alignment"></small><div class="fs-rotation" aria-label="Rotation speed"><i></i></div><p class="fs-catch"></p><div class="fs-controls"><span><b></b>ROLL</span><span><b></b>FLIP</span><span><b></b>FLAT SPIN</span><span class="fs-brake"><b></b>BRAKE / FINE TRIM</span></div></div>'
       : '');
   host.append(root);
   const air = document.createElement('section');
@@ -163,14 +163,18 @@ export function createFreestyleOverlay({
     finishedTransfers,
   ) {
     if (!diagnostics) return;
-    const names = frame.gamepad
-      ? [
-          'RIGHT STICK ←→',
-          'RIGHT STICK ↑↓',
-          'X / Y',
-          controllerLayout(frame.settings).airbrake,
-        ]
-      : ['← / →', '↑ / ↓', 'Q / E', 'SPACE'];
+    const label = (action) =>
+      actionLabel(frame.settings, frame.gamepad, action, true).toUpperCase();
+    const names = [
+      frame.gamepad
+        ? label('attitude') + ' ←→'
+        : label('rollLeft') + ' / ' + label('rollRight'),
+      frame.gamepad
+        ? label('attitude') + ' ↑↓'
+        : label('pitchDown') + ' / ' + label('pitchUp'),
+      label('spinLeft') + ' / ' + label('spinRight'),
+      label('airbrake'),
+    ];
     diagnostics.controls.forEach((node, i) => {
       node.querySelector('b').textContent = names[i];
     });
@@ -212,6 +216,7 @@ export function createFreestyleOverlay({
       reference && airborne && !data.flight.failed
         ? freestyleAttitudeCue(reference, {
             gamepad: frame.gamepad,
+            settings: frame.settings,
             brake: names[3],
             angularSpeed: omega,
           })

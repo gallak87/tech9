@@ -304,22 +304,8 @@ test('ordinary C camera remains separate from equipment and Freestyle axes are a
   assert.equal('aerialRoll' in input.sample(), false);
 });
 
-test('controller camera commands never latch Freestyle yaw and respect suspension', (t) => {
-  const { input, window, commands } = harness(t, { freestyle: true });
-  window.dispatchEvent(new Event('vn-camera-toggle'));
-  assert.deepEqual(commands, ['camera']);
-  assert.equal(input.sample().aerialYaw, 0);
-  input.setEnabled(false);
-  window.dispatchEvent(new Event('vn-camera-toggle'));
-  assert.deepEqual(commands, ['camera']);
-  input.setEnabled(true);
-  window.dispatchEvent(new Event('vn-camera-toggle'));
-  assert.deepEqual(commands, ['camera', 'camera']);
-  assert.equal(input.sample().aerialYaw, 0);
-});
-
-test('Freestyle right stick pitches and rolls while X/Y spin independently across all presets', (t) => {
-  const settings = { controllerPreset: 'classic', steeringDeadZone: 0.15 };
+test('Freestyle right stick pitches and rolls while LB/RB spin independently across all presets', (t) => {
+  const settings = { padLayout: 'race', steeringDeadZone: 0.15 };
   const { input, setPad } = harness(t, { freestyle: true }, settings);
   const pad = {
     id: 'freestyle-input',
@@ -331,39 +317,39 @@ test('Freestyle right stick pitches and rolls while X/Y spin independently acros
   };
   setPad(pad);
   input.sample();
-  for (const preset of ['classic', 'shoulders', 'arcade']) {
-    settings.controllerPreset = preset;
+  for (const preset of ['race', 'shoulders', 'arcade']) {
+    settings.padLayout = preset;
     pad.axes = [0.4, 0.8, 0.6, -0.9];
-    pad.buttons[2] = { value: 1, pressed: true };
+    pad.buttons[4] = { value: 1, pressed: true };
     let sample = input.sample();
     assert.ok(
       sample.aerialPitch > 0.8,
       'right stick up pitches the nose forward',
     );
     assert.ok(sample.aerialRoll > 0.5, 'right stick right rolls right');
-    assert.equal(sample.aerialYaw, 1, 'X spins left');
+    assert.equal(sample.aerialYaw, 1, 'LB spins left');
     assert.ok(sample.steer > 0.2, 'left stick still steers');
     assert.equal(sample.throttle, 0, preset);
     assert.equal(sample.brake, 0, preset);
     assert.equal(sample.boost, false, preset);
     assert.equal(sample.airbrake, false, preset);
     for (let i = 1; i <= 4; i++) assert.equal(sample[`equipment${i}`], false);
-    pad.buttons[3] = { value: 1, pressed: true };
+    pad.buttons[5] = { value: 1, pressed: true };
     assert.equal(
       input.sample().aerialYaw,
       0,
       'opposing flat-spin buttons cancel',
     );
-    pad.buttons[2] = { value: 0, pressed: false };
+    pad.buttons[4] = { value: 0, pressed: false };
     pad.axes = [0.4, -0.8, -0.6, 0.9];
     sample = input.sample();
-    assert.equal(sample.aerialYaw, -1, 'Y spins right');
+    assert.equal(sample.aerialYaw, -1, 'RB spins right');
     assert.ok(sample.aerialRoll < -0.5, 'right stick left rolls left');
     assert.ok(
       sample.aerialPitch < -0.8,
       'right stick down pulls the nose back',
     );
-    pad.buttons[3] = { value: 0, pressed: false };
+    pad.buttons[5] = { value: 0, pressed: false };
     input.sample();
   }
   input.setEnabled(false);
@@ -457,7 +443,7 @@ test('Freestyle left and right bank the actual hull toward that side of the rear
   }
 });
 
-test('Freestyle Q/X and E/Y turn the actual nose left and right in the rear chase view', (t) => {
+test('Freestyle Q/LB and E/RB turn the actual nose left and right in the rear chase view', (t) => {
   const { input, key, setPad } = harness(t, { freestyle: true });
   const pad = {
     id: 'freestyle-yaw-direction',
@@ -476,8 +462,8 @@ test('Freestyle Q/X and E/Y turn the actual nose left and right in the rear chas
   for (const [code, button, left] of [
     ['KeyQ', null, true],
     ['KeyE', null, false],
-    [null, 2, true],
-    [null, 3, false],
+    [null, 4, true],
+    [null, 5, false],
   ]) {
     if (code) key('keydown', code);
     if (button !== null) pad.buttons[button] = { value: 1, pressed: true };

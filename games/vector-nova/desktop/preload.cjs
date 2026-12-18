@@ -14,6 +14,13 @@ contextBridge.exposeInMainWorld(
     quit: () => ipcRenderer.send('window:quit'),
     platform: Object.freeze({
       status: () => ipcRenderer.invoke('platform:request', 'status'),
+      scores: (board, scope, page) =>
+        ipcRenderer.invoke('platform:request', 'scores', board, scope, page),
+      submit: (board, ms, ship) =>
+        ipcRenderer.invoke('platform:request', 'submit', board, ms, ship),
+      award: (id) => ipcRenderer.invoke('platform:request', 'award', id),
+      presence: (message) =>
+        ipcRenderer.invoke('platform:request', 'presence', message),
       subscribe(callback) {
         const listener = (_event, data) => callback(data);
         ipcRenderer.on('platform:event', listener);

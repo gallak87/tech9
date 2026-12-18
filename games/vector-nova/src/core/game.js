@@ -115,6 +115,7 @@ export async function createGame({
   onTunes,
   onResults,
   onTrialRecord,
+  onTrialFinish,
   onAttempt,
   trialStorage,
   onCupRetry,
@@ -761,6 +762,7 @@ export async function createGame({
               race,
               ...(trialStorage ? { store: trialStorage } : {}),
               onRecord: onTrialRecord,
+              onValidFinish: onTrialFinish,
             })
           : null;
         ghostSamples = trial?.reference?.samples;

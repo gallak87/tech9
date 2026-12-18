@@ -11,6 +11,7 @@ export function createPlatform(
   };
   const platform = {
     status: offline,
+    bridge,
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);

@@ -35,6 +35,11 @@ test('only development runs accept Spacewar, callbacks stop on shutdown', async 
   t.after(() => service.stop());
   assert.equal(service.request('status').id, '76561199000000000');
   assert.equal(service.request('shutdown'), null);
+  assert.equal(service.request('award', 'VN_CLEAN'), null);
+  assert.equal(
+    service.request('submit', 'vn_v1_jackpot_flying_all', 42000, 0),
+    null,
+  );
   await new Promise((resolve) => setTimeout(resolve, 40));
   assert(events[0].open);
   assert.equal(shutdown, 1);

@@ -73,6 +73,8 @@ import {
   customLevelPanel,
   supportsCustomLevels,
 } from './custom-levels.js';
+import { createPlatform } from '../online/platform.js';
+import { boardPanel, createBoards } from '../online/boards.js';
 import { recordsView } from './records.js';
 import {
   difficultyBonusDescription,
@@ -165,6 +167,18 @@ export async function createFrontend(
           storage,
         )
       : null;
+  const local =
+    import.meta.env.DEV && parameters.has('online')
+      ? (await import('../online/local.js')).localPlatform(
+          parameters.get('online') || 'Pilot',
+        )
+      : undefined;
+  const platform = createPlatform(local);
+  await platform.refresh();
+  const boards = createBoards(platform);
+  const board = { scope: 'personal', start: 'standing', page: 0 };
+  const hasBoards = () =>
+    platform.status.online && platform.status.appId !== 480;
   const careerStorage = () => developer?.storage?.() ?? storage;
   const profileStore = createProfileStore(careerStorage);
   const profile = () => profileStore.snapshot().state;
@@ -1187,7 +1201,7 @@ export async function createFrontend(
         ? `<header class="picker-tabs"><h2 class="records-heading">Records</h2>${button('records-back', recordsBack === 'results' ? '← Results' : '← Back')}</header>`
         : ''
       : `<header class="picker-header">${button(backAction, backLabel)}</header>`;
-    const pickerContent = !picking
+    let pickerContent = !picking
       ? ''
       : records
         ? recordsView({
@@ -1219,10 +1233,33 @@ export async function createFrontend(
                   trackCard,
                 })
               : circuitPanel());
+    if (records && hasBoards()) {
+      const tracks = circuits().filter((t) => !eventTypeFor(t.id));
+      const known = (id) => tracks.some((t) => t.id === id);
+      board.track = known(recordTrack)
+        ? recordTrack
+        : known(selected)
+          ? selected
+          : tracks[0].id;
+      board.ship = recordShip;
+      board.start = isSprint(board.track)
+        ? 'sprint'
+        : board.start === 'flying'
+          ? 'flying'
+          : 'standing';
+      pickerContent = boardPanel(
+        board,
+        tracks,
+        platform.status.sample,
+        pickerContent,
+      );
+    }
     shell.className = 'cinematic-menu';
     shell.innerHTML = `${topNavigation()}<main class="front-content menu-layout ${wide ? 'menu-wide' : 'menu-narrow'}" data-page="${screen}">${wide || !picking ? homeMenu() : ''}${picking ? `<section class="menu-picker ${records ? 'menu-records-picker' : cup ? 'menu-cup-picker' : 'menu-track-picker'}" aria-label="${records ? 'Time Trial records' : cup ? 'Championship selection' : 'Track selection'}">${pickerHeader}${pickerContent}</section>` : ''}</main>`;
     menuBackdrop.mount(shell);
     mountMenuHeader();
+    if (records && hasBoards())
+      void boards.load(shell.querySelector('.board-data'), board);
     if (!cup && !records && picking && (!customSource || hasCustomSelection()))
       showDetail(selected);
     shell
@@ -1873,8 +1910,27 @@ export async function createFrontend(
             }
           : {}),
         onAttempt() {
+          if (platform.status.online)
+            void platform.bridge
+              .presence(
+                'Racing · ' +
+                  (catalog.find((c) => c.id === id)?.name ?? 'Practice'),
+              )
+              .catch(() => {});
           if (disposed || signal.aborted || token !== generation) return;
           beginRewardAttempt();
+        },
+        onTrialFinish(data) {
+          if (
+            !custom &&
+            !developer &&
+            !special &&
+            !tool &&
+            !disposed &&
+            !signal.aborted &&
+            token === generation
+          )
+            void boards.submit(id, data);
         },
         onTrialRecord(data) {
           if (custom || disposed || signal.aborted || token !== generation)
@@ -2003,6 +2059,15 @@ export async function createFrontend(
             data.final &&
             sessionCup &&
             !cupComplete(cupStore.snapshot().state);
+          if (
+            !custom &&
+            !developer &&
+            !special &&
+            !tool &&
+            data.playerValid &&
+            ['race', 'cup'].includes(sessionIntent)
+          )
+            void boards.award('VN_FINISH');
           const courseEvent = [
             'freestyle',
             'eliminator',
@@ -2025,6 +2090,8 @@ export async function createFrontend(
             const cup = cupDefinition(championship.cupId);
             const fresh = outcome.celebration?.fresh;
             const won = Boolean(outcome.celebration);
+            if (won && !developer && !special && !tool)
+              void boards.award('VN_CUP');
             notices.unshift({
               id: `${won ? 'trophy' : 'championship'}-${cup.id}`,
               kind: 'trophy',
@@ -2714,7 +2781,18 @@ export async function createFrontend(
       )
         void refreshCustomCourses({ focus: '[data-record-filter="track"]' });
     },
+    'board-prev'() {
+      board.page = Math.max(0, board.page - 1);
+      render();
+      focusMenu('[data-record-filter="scope"]');
+    },
+    'board-next'() {
+      board.page++;
+      render();
+      focusMenu('[data-record-filter="scope"]');
+    },
     'record-trial'() {
+      if (board.scope !== 'personal' && hasBoards()) recordTrack = board.track;
       if (
         recordTrack !== 'all' &&
         (customCourses.has(recordTrack) || circuitAvailable(recordTrack))
@@ -3036,7 +3114,9 @@ export async function createFrontend(
     (e) => {
       if (e.target.dataset.recordFilter) {
         const key = e.target.dataset.recordFilter;
-        if (key === 'ship') recordShip = e.target.value;
+        board.page = 0;
+        if (key === 'scope' || key === 'start') board[key] = e.target.value;
+        else if (key === 'ship') recordShip = e.target.value;
         else recordTrack = e.target.value;
         render();
         shell.querySelector(`[data-record-filter="${key}"]`).focus();
@@ -3495,6 +3575,7 @@ export async function createFrontend(
   function dispose() {
     if (disposal) return disposal;
     disposed = true;
+    platform.dispose();
     generation++;
     launchGeneration++;
     previewGeneration++;

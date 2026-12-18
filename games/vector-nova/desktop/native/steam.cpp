@@ -34,6 +34,52 @@ struct JS {
     set(v, "overlay", flag(SteamUtils()->IsOverlayEnabled()));
     return v;
   }
+  template<class T>
+  bool result(HSteamPipe pipe, SteamAPICallCompleted_t *call, T &data) {
+    bool failed = false;
+    return SteamAPI_ManualDispatch_GetAPICallResult(pipe, call->m_hAsyncCall,
+        &data, sizeof(T), T::k_iCallback, &failed) && !failed;
+  }
+  Value complete(HSteamPipe pipe, SteamAPICallCompleted_t *call) {
+    switch (call->m_iCallback) {
+      case LeaderboardFindResult_t::k_iCallback: {
+        LeaderboardFindResult_t data{};
+        if (result(pipe, call, data) && data.m_bLeaderboardFound) return id(data.m_hSteamLeaderboard);
+        break;
+      }
+      case LeaderboardScoreUploaded_t::k_iCallback: {
+        LeaderboardScoreUploaded_t data{};
+        if (result(pipe, call, data) && data.m_bSuccess) {
+          auto v = object();
+          set(v, "rank", num(data.m_nGlobalRankNew));
+          set(v, "previous", num(data.m_nGlobalRankPrevious));
+          set(v, "improved", flag(data.m_bScoreChanged));
+          return v;
+        }
+        break;
+      }
+      case LeaderboardScoresDownloaded_t::k_iCallback: {
+        LeaderboardScoresDownloaded_t data{};
+        if (!result(pipe, call, data)) break;
+        auto rows = array();
+        for (int i=0; i<data.m_cEntryCount; ++i) {
+          LeaderboardEntry_t entry{};
+          int32 ship = -1;
+          if (!SteamUserStats()->GetDownloadedLeaderboardEntry(
+                data.m_hSteamLeaderboardEntries, i, &entry, &ship, 1)) continue;
+          auto v = object();
+          set(v, "id", id(entry.m_steamIDUser.ConvertToUint64()));
+          set(v, "name", str(SteamFriends()->GetFriendPersonaName(entry.m_steamIDUser)));
+          set(v, "ms", num(entry.m_nScore));
+          set(v, "rank", num(entry.m_nGlobalRank));
+          set(v, "ship", num(ship));
+          push(rows, v);
+        }
+        return rows;
+      }
+    }
+    return flag(false);
+  }
   Value poll() {
     Value out = array();
     HSteamPipe pipe = SteamAPI_GetHSteamPipe();
@@ -43,6 +89,13 @@ struct JS {
       if (msg.m_iCallback == GameOverlayActivated_t::k_iCallback) {
         auto v = event("overlay");
         set(v, "open", flag(reinterpret_cast<GameOverlayActivated_t*>(msg.m_pubParam)->m_bActive));
+        push(out, v);
+      }
+      if (msg.m_iCallback == SteamAPICallCompleted_t::k_iCallback) {
+        auto call = reinterpret_cast<SteamAPICallCompleted_t*>(msg.m_pubParam);
+        auto v = event("result");
+        set(v, "call", id(call->m_hAsyncCall));
+        set(v, "data", complete(pipe, call));
         push(out, v);
       }
       SteamAPI_ManualDispatch_FreeLastCallback(pipe);
@@ -75,6 +128,27 @@ Value invoke(napi_env env, napi_callback_info info) {
     return js.identity();
   }
   if (!active) return js.flag(false);
+  if (op == "presence") return js.flag(SteamFriends()->SetRichPresence("status", a[1].c_str()));
+  if (op == "award") {
+    bool earned = false;
+    auto stats = SteamUserStats();
+    return js.flag(stats->GetAchievement(a[1].c_str(), &earned) &&
+        (earned || (stats->SetAchievement(a[1].c_str()) && stats->StoreStats())));
+  }
+  if (op == "find") return js.id(SteamUserStats()->FindLeaderboard(a[1].c_str()));
+  if (op == "scores") {
+    auto scope = a[2]=="friends" ? k_ELeaderboardDataRequestFriends :
+        a[2]=="near" ? k_ELeaderboardDataRequestGlobalAroundUser : k_ELeaderboardDataRequestGlobal;
+    int start = a[2]=="near" ? -5 : std::atoi(a[3].c_str());
+    return js.id(SteamUserStats()->DownloadLeaderboardEntries(
+        std::strtoull(a[1].c_str(), nullptr, 10), scope, start, start + 10));
+  }
+  if (op == "submit") {
+    int32 ship = std::atoi(a[3].c_str());
+    return js.id(SteamUserStats()->UploadLeaderboardScore(
+        std::strtoull(a[1].c_str(), nullptr, 10), k_ELeaderboardUploadScoreMethodKeepBest,
+        std::atoi(a[2].c_str()), &ship, 1));
+  }
   if (op == "status") return js.identity();
   if (op == "poll") return js.poll();
   if (op == "shutdown") {

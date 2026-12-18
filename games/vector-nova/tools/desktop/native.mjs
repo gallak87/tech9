@@ -1,11 +1,23 @@
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, cpSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, cpSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 
 const root = resolve(import.meta.dirname, '../..');
-const sdk = resolve(process.env.STEAMWORKS_SDK || '../../../steam/sdk');
+function sdkPath() {
+  if (process.env.STEAMWORKS_SDK) return resolve(process.env.STEAMWORKS_SDK);
+  // A linked worktree may be nested below the main checkout.
+  for (let dir = resolve(root, '../../..'); ; dir = dirname(dir)) {
+    const path = join(dir, 'steam', 'sdk');
+    if (existsSync(join(path, 'public', 'steam', 'steam_api.h'))) return path;
+    if (dirname(dir) === dir) break;
+  }
+  throw Error(
+    'Set STEAMWORKS_SDK to the extracted SDK directory containing public/steam.',
+  );
+}
+const sdk = sdkPath();
 const source = join(root, 'desktop/native');
 const out = join(root, '.desktop/steam');
 const addon = join(out, 'vn_steam.node');

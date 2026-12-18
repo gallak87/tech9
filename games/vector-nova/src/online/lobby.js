@@ -55,6 +55,7 @@ export function createLobby({
     notice = '',
     rows = null,
     reading = false,
+    pendingAction = null,
     previous = '',
     listing = 0;
   const host = () => room?.owner === me;
@@ -135,7 +136,7 @@ export function createLobby({
   }
   function draw(target) {
     if (!live()) return;
-    const before = document.activeElement?.dataset.room;
+    const before = panel.ownerDocument.activeElement?.dataset.room;
     const view = lobbyView({
       me,
       tab,
@@ -185,13 +186,7 @@ export function createLobby({
     scanning = true;
     nextScan = performance.now() + 3000;
     try {
-      const data = await service(
-        tab === 'friends'
-          ? 'friends'
-          : platform.status.sample
-            ? 'feed'
-            : 'list',
-      );
+      const data = await service(tab === 'friends' ? 'friends' : 'feed');
       if (revision !== listing || !live()) return;
       if (!Array.isArray(data)) throw Error();
       rows = data
@@ -245,6 +240,7 @@ export function createLobby({
     if (room || working) void service('leave');
     room = results = pilot = null;
     working = previous = '';
+    pendingAction = null;
     launchAt = 0;
     tab = 'maps';
     notice = message;
@@ -279,7 +275,7 @@ export function createLobby({
             sprint: sprint(map.id),
             private: mode === 'private',
             combat: mode !== 'pure',
-            ai: false,
+            ai: true,
             version: 1,
             phase: 'open',
           };
@@ -298,8 +294,12 @@ export function createLobby({
       if (id === epoch) leave(error.message);
     }
   }
-  async function refresh(start = false) {
-    if (!room || reading || !live() || results) return;
+  async function refresh(action) {
+    if (!room || !live() || results) return;
+    if (reading) {
+      if (action) pendingAction = action;
+      return;
+    }
     reading = true;
     const id = epoch;
     nextRead = performance.now() + 350;
@@ -325,7 +325,15 @@ export function createLobby({
       if (pilot.ready !== rules.version) await publishPilot();
       if (id !== epoch) return;
       if (host() && rules.phase === 'open') {
-        if (ready() && (start || (launchAt && Date.now() >= launchAt))) {
+        if (action === 'ai') {
+          rules.ai = !rules.ai;
+          await publish();
+          previous = '';
+        } else if (
+          ready() &&
+          (action === 'start' || (launchAt && Date.now() >= launchAt))
+        ) {
+          rules.pilots = roster().map((p) => p.id);
           rules.phase = 'race';
           await publish();
         } else if (!rules.private && Boolean(rules.startAt) !== !!ready()) {
@@ -335,9 +343,16 @@ export function createLobby({
       }
       if (id !== epoch) return;
       launchAt = Number.isFinite(rules.startAt) ? rules.startAt : 0;
-      if (rules.phase === 'race' && ready()) {
-        playing = true;
+      if (rules.phase === 'race') {
         const players = roster();
+        if (
+          !Array.isArray(rules.pilots) ||
+          rules.pilots.length !== players.length ||
+          players.some((p, i) => rules.pilots[i] !== p.id)
+        )
+          return leave('The starting grid changed. Please find another race.');
+        if (!ready()) return;
+        playing = true;
         const result = await onRace({
           rules: { ...rules },
           players,
@@ -361,6 +376,11 @@ export function createLobby({
       if (id === epoch) leave(error.message);
     } finally {
       reading = false;
+      if (pendingAction) {
+        const next = pendingAction;
+        pendingAction = null;
+        if (id === epoch) void refresh(next);
+      }
     }
   }
   function update() {
@@ -385,6 +405,7 @@ export function createLobby({
             ...rules,
             version: rules.version + 1,
             startAt: 0,
+            pilots: undefined,
             phase: 'open',
           };
           await publish();
@@ -402,7 +423,8 @@ export function createLobby({
         notice = 'Steam overlay unavailable.';
         draw();
       }
-      if (k === 'start' && host() && ready()) await refresh(true);
+      if (host() && (k === 'ai' || (k === 'start' && ready())))
+        await refresh(k);
       return;
     }
     if (k === 'accept' && invite) return enter(invite);
@@ -481,7 +503,7 @@ export function createLobby({
       return room ? rules.track : map.id;
     },
     selectTrack,
-    click: (k) => void click(k).catch((err) => leave(err.message)),
+    click: (k) => click(k).catch((err) => leave(err.message)),
     back,
     mount(left, right) {
       controls = left;

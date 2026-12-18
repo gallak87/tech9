@@ -73,6 +73,7 @@ import {
   customLevelPanel,
   supportsCustomLevels,
 } from './custom-levels.js';
+import '../online/lobby.css';
 import { createLobby } from '../online/lobby.js';
 import { createPlatform } from '../online/platform.js';
 import { boardPanel, createBoards } from '../online/boards.js';

@@ -19,7 +19,10 @@ function startPlatform({ native, send, test = false }) {
     const id = native(op, ...args.map(String));
     if (!id || id === '0') return Promise.resolve(false);
     return new Promise((resolve) => {
-      const timeout = setTimeout(() => finish(false), 15000);
+      const timeout = setTimeout(
+        () => finish(false),
+        op === 'preview' ? 2000 : 15000,
+      );
       function finish(value) {
         clearTimeout(timeout);
         pending.delete(id);
@@ -59,7 +62,45 @@ function startPlatform({ native, send, test = false }) {
     boards.set(name, handle);
     return call(op, handle, a, op === 'scores' ? 1 + b * 10 : b);
   }
-  const tag = 'vector-nova/1';
+  const tag = 'vector-nova/2';
+  const previews = new Map();
+  let recent = [];
+  function preview(id) {
+    if (!previews.has(id)) {
+      previews.set(
+        id,
+        call('preview', id).finally(() => previews.delete(id)),
+      );
+    }
+    return previews.get(id);
+  }
+  async function feed() {
+    const rooms = await call('list', tag);
+    if (!Array.isArray(rooms)) return false;
+    const ids = new Set(rooms.map((r) => r.id));
+    // Steam omits locked lobbies. Refresh a bounded set of previously
+    // discovered public races so their rows can transition to Racing.
+    const missing = recent.filter((r) => !ids.has(r.id));
+    const running = [];
+    await Promise.all(
+      missing.map(async (old) => {
+        const row = await preview(old.id);
+        if (!row || row.tag !== tag) return;
+        try {
+          const rules = JSON.parse(row.rules);
+          if (!rules.private && rules.phase === 'race')
+            running.push({
+              ...row,
+              count: rules.pilots?.length || row.count || old.count,
+            });
+        } catch {
+          /* A closing room can lose its metadata. */
+        }
+      }),
+    );
+    recent = [...rooms, ...running].slice(0, 12);
+    return [...rooms, ...running];
+  }
   let room = null,
     joining = false;
   function leave() {
@@ -68,12 +109,11 @@ function startPlatform({ native, send, test = false }) {
   }
   async function lobby(action, arg, open) {
     if (action === 'list') return call('list', tag);
+    if (action === 'feed') return feed();
     if (action === 'friends') {
       const ids = new Set(native('friends'));
-      if (ids.size) await new Promise((resolve) => setTimeout(resolve, 600));
-      return [...ids]
-        .map((id) => native('preview', id))
-        .filter((r) => r.tag === tag);
+      const rows = await Promise.all([...ids].slice(0, 40).map(preview));
+      return rows.filter((r) => r && r.tag === tag);
     }
     if (action === 'create' || action === 'join') {
       if (room || joining || typeof arg !== 'string') return false;
@@ -182,6 +222,7 @@ function registerPlatform({ app, ipcMain, getWindow, trustedSender, edition }) {
       console.warn('Steam module unavailable:', error.message);
     }
   }
+  if (!service) return false;
   ipcMain.on('platform:packet', (event, ...args) => {
     if (trustedSender(event, getWindow())) service?.request('send', ...args);
   });
@@ -189,6 +230,7 @@ function registerPlatform({ app, ipcMain, getWindow, trustedSender, edition }) {
     if (!trustedSender(event, getWindow())) return null;
     return service?.request(op, ...args) ?? null;
   });
-  app.once('before-quit', () => service?.stop());
+  app.once('before-quit', () => service.stop());
+  return true;
 }
 module.exports = { startPlatform, registerPlatform };

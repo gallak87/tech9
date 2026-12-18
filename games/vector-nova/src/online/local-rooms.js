@@ -3,7 +3,7 @@
 export function localRooms(
   id,
   name,
-  { channel = 'vn-local-1', lag = 0, loss = 0, jitter = 0 } = {},
+  { channel = 'vn-local-2', lag = 0, loss = 0, jitter = 0 } = {},
 ) {
   const bus = new BroadcastChannel(channel),
     listeners = new Set(),

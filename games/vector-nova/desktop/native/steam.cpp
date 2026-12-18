@@ -183,6 +183,15 @@ struct JS {
     while (SteamAPI_ManualDispatch_GetNextCallback(pipe, &msg)) {
       if (msg.m_iCallback == SteamNetConnectionStatusChangedCallback_t::k_iCallback)
         connection(*reinterpret_cast<SteamNetConnectionStatusChangedCallback_t*>(msg.m_pubParam));
+      if (msg.m_iCallback == LobbyDataUpdate_t::k_iCallback) {
+        auto update = reinterpret_cast<LobbyDataUpdate_t*>(msg.m_pubParam);
+        if (update->m_ulSteamIDLobby == update->m_ulSteamIDMember) {
+          auto v = event("result");
+          set(v,"call",str("preview:" + std::to_string(update->m_ulSteamIDLobby)));
+          set(v,"data",update->m_bSuccess ? lobby(CSteamID(update->m_ulSteamIDLobby),false) : flag(false));
+          push(out,v);
+        }
+      }
       if (msg.m_iCallback == GameLobbyJoinRequested_t::k_iCallback) {
         auto v = event("invite");
         set(v,"id",id(reinterpret_cast<GameLobbyJoinRequested_t*>(msg.m_pubParam)->m_steamIDLobby.ConvertToUint64()));
@@ -264,7 +273,6 @@ Value invoke(napi_env env, napi_callback_info info) {
       auto user = friends->GetFriendByIndex(i,k_EFriendFlagImmediate);
       if (friends->GetFriendGamePlayed(user,&info) && info.m_steamIDLobby.IsValid()
           && info.m_gameID.AppID()==SteamUtils()->GetAppID()) {
-        mm->RequestLobbyData(info.m_steamIDLobby);
         js.push(rooms,js.id(info.m_steamIDLobby.ConvertToUint64()));
       }
     }
@@ -282,7 +290,8 @@ Value invoke(napi_env env, napi_callback_info info) {
   }
   if (op=="join") return js.id(mm->JoinLobby(room));
   if (op=="room") return js.lobby(room,true);
-  if (op=="preview") return js.lobby(room,false);
+  if (op=="preview")
+    return mm->RequestLobbyData(room) ? js.str("preview:" + a[1]) : js.flag(false);
   if (op=="rules") {
     if (!mm->SetLobbyData(room,"rules",a[2].c_str())) return js.flag(false);
     if (!mm->SetLobbyData(room,"vn",a[3].c_str())) return js.flag(false);

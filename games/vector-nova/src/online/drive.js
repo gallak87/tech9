@@ -1,4 +1,5 @@
 import { createGame } from '../core/game.js';
+import { GRID_SIZE } from './grid.js';
 import { createRaceLink } from './race.js';
 
 export async function drive({
@@ -91,7 +92,12 @@ export async function drive({
       link.green === null
         ? 'Waiting for pilots…'
         : link.host
-          ? 'HOST · ' + session.players.length + ' pilots'
+          ? 'HOST · ' +
+            session.players.length +
+            ' pilots' +
+            (session.rules.ai && session.players.length < GRID_SIZE
+              ? ' + ' + (GRID_SIZE - session.players.length) + ' AI'
+              : '')
           : Math.round(link.latency) + ' ms';
   }, 250);
   try {

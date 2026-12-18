@@ -70,7 +70,9 @@ try {
       }
     }, i);
   const host = await context.newPage();
-  async function secondWindow() {
+  const count = process.argv.includes('--four') ? 4 : 2;
+  const pages = [host];
+  async function arrangeWindows() {
     const session = await browser.newBrowserCDPSession();
     const first = await context.newCDPSession(host);
     const { targetInfo } = await first.send('Target.getTargetInfo');
@@ -80,24 +82,34 @@ try {
       left: screen.availLeft || 0,
       top: screen.availTop || 0,
     }));
-    const second = context.waitForEvent('page');
-    const { targetId } = await session.send('Target.createTarget', {
-      url: 'about:blank',
-      newWindow: true,
-      browserContextId: targetInfo.browserContextId,
-    });
-    const client = await second;
-    for (const [i, id] of [targetInfo.targetId, targetId].entries()) {
+    const ids = [targetInfo.targetId];
+    while (pages.length < count) {
+      const second = context.waitForEvent('page');
+      const { targetId } = await session.send('Target.createTarget', {
+        url: 'about:blank',
+        newWindow: true,
+        browserContextId: targetInfo.browserContextId,
+      });
+      ids.push(targetId);
+      pages.push(await second);
+    }
+    const rowHeight = Math.floor(height / (count / 2));
+    for (const [i, id] of ids.entries()) {
       const { windowId } = await session.send('Browser.getWindowForTarget', {
         targetId: id,
       });
       await session.send('Browser.setWindowBounds', {
         windowId,
-        bounds: { width, height, left: left + width * i, top },
+        bounds: {
+          width,
+          height: rowHeight,
+          left: left + width * (i % 2),
+          top: top + rowHeight * Math.floor(i / 2),
+        },
       });
     }
     await watch(450);
-    for (const page of [host, client]) {
+    for (const page of pages) {
       const size = await page.evaluate(() => [innerWidth, innerHeight]);
       const scale = Math.min(1, size[0] / 1080, size[1] / 770);
       if (scale < 1) {
@@ -114,9 +126,10 @@ try {
     console.log('Host left, guest right', width, height);
     await first.detach();
     await session.detach();
-    return client;
   }
-  const client = headed ? await secondWindow() : await context.newPage();
+  if (headed) await arrangeWindows();
+  else while (pages.length < count) pages.push(await context.newPage());
+  const client = pages[1];
   async function join(page, name) {
     collectPageErrors(page, faults, console.error);
     await page.goto(
@@ -133,7 +146,9 @@ try {
         document.title = name + ' · Vector Nova';
       }, name);
   }
-  await Promise.all([join(host, 'Host'), join(client, 'Guest')]);
+  await Promise.all(
+    pages.map((page, i) => join(page, ['Host', 'Guest', 'Nova', 'Vega'][i])),
+  );
   const press = async (p, key) => {
     await watch();
     await p.locator('[data-room="' + key + '"]').press('Enter');
@@ -198,9 +213,7 @@ try {
   await host.locator('[data-room=find]').focus();
   assert.equal(await host.locator(caption).textContent(), name);
   if (!process.argv.includes('--combat')) await press(host, 'pure');
-  const hero = await host
-    .locator('.circuit-hero .detail-image > img')
-    .elementHandle();
+  const hero = await host.locator('.circuit-hero').elementHandle();
   await host.locator('[data-room=find]').focus();
   await watch(1100);
   await tap(host, 0);
@@ -210,6 +223,10 @@ try {
   assert.equal(await host.locator('[data-clock]').count(), 0);
   await press(host, 'find');
   assert(await hero.evaluate((el) => el.isConnected));
+  assert.equal(
+    await host.locator('.circuit-hero .detail-image > img').getAttribute('src'),
+    image,
+  );
   assert(await host.locator('.circuit-grid').isHidden());
   if (process.argv.includes('--race')) {
     await watch(1800);
@@ -218,38 +235,62 @@ try {
   await host.locator('[data-room=start]').waitFor({ timeout: 19000 });
   assert(await host.locator('[data-room=start]').isDisabled());
   assert.equal(await host.locator(caption).textContent(), name);
-  await watch(2000);
-  await client.locator('[data-action=online]').press('Enter');
-  await press(client, 'find');
-  const row = client.locator('button.race-strip:enabled').first();
-  await row.waitFor({ timeout: 8000 });
-  assert((await row.textContent()).includes(name));
-  assert.equal(await row.locator('img').getAttribute('src'), image);
-  await watch(3800);
-  await row.press('Enter');
-  await host.locator('[data-room=start]:enabled').waitFor({ timeout: 8000 });
-  await client.locator('.online-grid li').nth(1).waitFor({ timeout: 8000 });
-  assert.equal(await client.locator(caption).textContent(), name);
-  assert.equal(await client.locator('[data-clock]').count(), 0);
-  assert(
-    (await client.locator('.online-label b').textContent()).includes(
-      process.argv.includes('--combat') ? 'Combat' : 'Pure racing',
-    ),
+  await watch(900);
+  await press(host, 'ai');
+  assert.equal(
+    await host.locator('[data-room=ai]').getAttribute('aria-pressed'),
+    'false',
   );
+  if (!process.argv.includes('--duel')) await press(host, 'ai');
+  for (const client of pages.slice(1)) {
+    await client.locator('[data-action=online]').press('Enter');
+    await client.locator('[data-action=ship-step]').press('Enter');
+    await client
+      .locator(
+        '[data-room="ship-' +
+          ['shrike', 'kestrel', 'bastion', 'needle'][pages.indexOf(client)] +
+          '"]',
+      )
+      .press('Enter');
+    await press(client, 'find');
+    const row = client.locator('button.race-strip:enabled').first();
+    await row.waitFor({ timeout: 8000 });
+    assert((await row.textContent()).includes(name));
+    assert.equal(await row.locator('img').getAttribute('src'), image);
+    await watch(client === pages[1] ? 3300 : 450);
+    await row.press('Enter');
+    await client
+      .locator('.online-grid li')
+      .nth(pages.indexOf(client))
+      .waitFor({ timeout: 8000 });
+    assert.equal(await client.locator(caption).textContent(), name);
+    assert.equal(await client.locator('[data-clock]').count(), 0);
+    assert(
+      (await client.locator('.online-label b').textContent()).includes(
+        process.argv.includes('--combat') ? 'Combat' : 'Pure racing',
+      ),
+    );
+  }
+  await host
+    .locator('.online-grid li')
+    .nth(count - 1)
+    .waitFor({ timeout: 8000 });
+  await host.locator('[data-room=start]:enabled').waitFor({ timeout: 8000 });
   console.log(
     'PASS boards, shared picker, keyboard/controller search and stop, ' +
       (process.argv.includes('--race') ? 'manual' : 'timed') +
       ' host, race feed, join and ready grid',
   );
   if (process.argv.includes('--race')) {
-    const pages = [host, client];
     for (const p of pages)
       p.on('console', (msg) => {
         if (msg.type() === 'error' || msg.text().includes('Online race failed'))
           console.log(msg.text().slice(0, 450));
       });
-    await watch(2000);
-    await press(host, 'start');
+    if (!process.argv.includes('--auto')) {
+      await watch(count === 2 ? 2000 : 200);
+      await press(host, 'start');
+    }
     try {
       await Promise.all(
         pages.map((p) =>
@@ -265,7 +306,7 @@ try {
       );
       await Promise.all(pages.map((p) => p.keyboard.down('w')));
       await host.waitForFunction(
-        () => window.__VN?.network?.().opponents[0] > 4,
+        () => window.__VN?.network?.().opponents.every((x) => x > 4),
         null,
         { timeout: 20000 },
       );
@@ -273,8 +314,23 @@ try {
         pages.map((p) => p.evaluate(() => window.__VN.network())),
       );
       console.log('Race positions', results);
-      assert(results[1].latest > 0);
-      assert(results[0].distance > 0 && results[1].distance > 0);
+      assert.equal(new Set(results.map((r) => r.me)).size, count);
+      assert(results.slice(1).every((r) => r.latest > 0));
+      assert(
+        results.every(
+          (r) =>
+            r.distance > 0 &&
+            r.opponents.length ===
+              (process.argv.includes('--duel') ? count - 1 : 3),
+        ),
+      );
+      console.log(
+        'PASS',
+        count,
+        'human pilots and',
+        results[0].opponents.length + 1 - count,
+        'AI',
+      );
       await watch(12500);
       await client.keyboard.press('Escape');
       await watch(2200);
@@ -298,7 +354,7 @@ try {
       throw error;
     }
   } else {
-    await press(client, 'leave');
+    for (const page of pages.slice(1)) await press(page, 'leave');
     await host.waitForFunction(
       () => document.querySelectorAll('.online-grid li').length === 1,
     );

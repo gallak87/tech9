@@ -1719,6 +1719,7 @@
 }
 
 .board-header {
+  gap: 14px;
   margin-bottom: 10px;
   align-items: center;
 }
@@ -1732,6 +1733,19 @@
   align-items: center;
   gap: 14px;
   justify-content: space-between;
+}
+.menu-layout
+  :is(.board-nav button, .records-toolbar [data-action='record-trial']) {
+  padding: 8px 12px;
+  min-height: 36px;
+  border: 1px solid var(--menu-divider);
+  border-radius: 4px;
+  background: var(--menu-button-surface);
+  font-size: 14px;
+}
+.board-nav button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 .board-data .vn-pilot {
   padding: 12px 4px;

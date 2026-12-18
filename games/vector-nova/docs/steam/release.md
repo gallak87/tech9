@@ -2,7 +2,7 @@
 
 Target Windows x64 first, pending hardware testing. The planned US base price is **$7.99**. Regional pricing, launch discount, release date and additional platforms remain open. Mac packages are for owner testing.
 
-The [desktop handoff](desktop.md) describes the current builds. The offline Electron demo ships Kestrel, Jackpot Boulevard and Nacre Tempest. Both editions have three local careers, separate saves, manual demo import and SteamPipe preparation. Steam runtime features are proposed.
+The [desktop handoff](desktop.md) describes the current builds. The offline Electron demo ships Kestrel, Jackpot Boulevard and Nacre Tempest. Both editions have three local careers, separate saves, manual demo import and SteamPipe preparation. The optional Steam runtime and [two-machine development test](desktop.md#two-machine-steam-test) require real-client verification before release.
 
 ## 1. Test the first ten minutes
 

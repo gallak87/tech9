@@ -1,3 +1,4 @@
+import { GRID_SIZE, raceGrid } from './grid.js';
 import { RACE_OPPONENTS } from '../race/roster.js';
 
 const idle = { throttle: 0, brake: 0, steer: 0, boost: false, airbrake: false };
@@ -46,25 +47,27 @@ export function raceField(players, local, rules, control) {
         name: peer.name,
         shipId: peer.ship,
         chassisId: peer.ship,
-        pace: 1,
+        pace: peer.bot ? spec.pace : 1,
       });
   }
   return { id: 'online', laps: rules.laps, opponents, grid, control };
 }
 export function createRaceLink({
-  players,
+  players: pilots,
   rules,
   room,
   platform,
   now = () => performance.now(),
   onEnd,
 }) {
-  const me = players.findIndex((p) => p.id === platform.status.id),
+  const players = raceGrid(pilots, rules.ai);
+  const me = pilots.findIndex((p) => p.id === platform.status.id),
     host = me === 0;
   if (
     me < 0 ||
-    players.length < 2 ||
-    players.length > 4 ||
+    pilots.length < 2 ||
+    pilots.length > GRID_SIZE ||
+    new Set(pilots.map((p) => p.id)).size !== pilots.length ||
     players[0].id !== rules.host
   )
     throw Error('Invalid race roster');
@@ -91,10 +94,20 @@ export function createRaceLink({
     latest = 0,
     correction = null,
     finalTick = Infinity;
-  const field = raceField(players, me, rules, ({ opponent }) => {
-    const slot = opponent.specification.slot;
-    return now() - peers[slot].inputAt > 400 ? brake : peers[slot].control;
-  });
+  const field = raceField(
+    players,
+    me,
+    rules,
+    ({ opponent, defaultControl }) => {
+      const slot = opponent.specification.slot;
+      const driver = peers[slot];
+      if (host && players[slot].bot) {
+        driver.control = defaultControl;
+        return defaultControl;
+      }
+      return now() - driver.inputAt > 400 ? brake : driver.control;
+    },
+  );
   function send(to, kind, payload, reliable = false) {
     platform.bridge.send(
       players[to].id,
@@ -104,7 +117,7 @@ export function createRaceLink({
   }
   function all(kind, data, reliable) {
     if (host)
-      players.forEach((p, i) => {
+      pilots.forEach((p, i) => {
         if (i) send(i, kind, data, reliable);
       });
     else send(0, kind, data, reliable);
@@ -123,7 +136,7 @@ export function createRaceLink({
       event.data.length > 16384
     )
       return;
-    const slot = players.findIndex((p) => p.id === event.from);
+    const slot = pilots.findIndex((p) => p.id === event.from);
     if (slot < 0 || slot === me || (!host && slot !== 0)) return;
     let msg;
     try {
@@ -260,7 +273,11 @@ export function createRaceLink({
     if (
       green !== null &&
       peers.some(
-        (p, i) => i !== me && (host || i === 0) && time - p.last > 10000,
+        (p, i) =>
+          i < pilots.length &&
+          i !== me &&
+          (host || i === 0) &&
+          time - p.last > 10000,
       )
     )
       return end({ message: 'Lost connection to the race.' });
@@ -268,7 +285,7 @@ export function createRaceLink({
     else if (
       green === null &&
       loaded &&
-      peers.slice(1).every((p) => p.loaded)
+      peers.slice(1, pilots.length).every((p) => p.loaded)
     ) {
       green = time + 3650;
       all('start', green, true);
@@ -346,13 +363,13 @@ export function createRaceLink({
         playerState: state,
         playerRace: race,
       }).standings;
-      if (standings.some((r) => r.finished))
+      if (standings.some((r) => r.finished && slotOf(r.id) < pilots.length))
         finalTick = Math.min(finalTick, tick + 3600);
       if (tick >= finalTick || standings.every((r) => r.finished)) {
         end({
           rows: standings.map((r) => ({
             slot: slotOf(r.id),
-            time: r.totalTime,
+            time: r.finished ? r.totalTime : null,
             valid: r.valid,
           })),
         });

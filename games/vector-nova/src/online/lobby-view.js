@@ -2,7 +2,7 @@ import { escapeHTML as esc } from '../ui/html.js';
 import { assetURL } from '../assets/url.js';
 import { SHIPS } from '../ships/catalog.js';
 import { formatTime } from '../race/timing.js';
-import './lobby.css';
+import { raceGrid, GRID_SIZE } from './grid.js';
 
 const hull = (id) => SHIPS.find((s) => s.id === id);
 const choice = (id, label, selected) =>
@@ -24,16 +24,16 @@ function switcher(label, options) {
 export function raceRow(entry, preview) {
   const { id, rules, count, track } = entry;
   const playing = rules.phase === 'race';
-  const locked = playing || count >= 4;
+  const locked = playing || count >= GRID_SIZE;
   return `<button class="race-strip" data-room="join-${esc(id)}" ${locked ? 'disabled' : ''}>
  ${preview(track.id)}
  <span class="strip-course"><strong>${esc(track.name)}</strong><small>${esc(rules.name || 'Host')} · ${modeName(rules)} · ${laps(rules)}</small></span>
- <span class="strip-count">${count}<small> / 4</small></span>
+ <span class="strip-count">${count}<small> / ${GRID_SIZE}</small></span>
  <b>${playing ? 'Racing' : locked ? 'Full' : 'Join →'}</b></button>`;
 }
 function pilotRow(p, me, owner, score) {
   const ship = hull(p.ship);
-  return `<li><img src="${assetURL('assets/menu/ships/' + (ship?.id ?? 'shrike') + '.jpg')}" alt=""><strong>${esc(p.name)}${p.id === me ? ' · YOU' : ''}</strong><span>${esc(ship?.name ?? 'Joining…')}</span><b>${score ? (score.time === null ? 'DNF' : score.valid ? formatTime(score.time) : 'Invalid') : p.id === owner ? 'Host' : p.ready ? 'Ready' : 'Joining'}</b></li>`;
+  return `<li><img src="${assetURL('assets/menu/ships/' + (ship?.id ?? 'shrike') + '.jpg')}" alt=""><strong>${esc(p.name)}${p.bot ? ' · AI' : p.id === me ? ' · YOU' : ''}</strong><span>${esc(ship?.name ?? 'Joining…')}</span><b>${score ? (score.time === null ? 'DNF' : score.valid ? formatTime(score.time) : 'Invalid') : p.id === owner ? 'Host' : p.ready ? 'Ready' : 'Joining'}</b></li>`;
 }
 
 export function lobbyView({
@@ -102,10 +102,19 @@ export function lobbyView({
   const top = `<header class="course-sources online-tabs">${tabs}<span class="online-account"><i></i>${esc(name)} · ${sample ? 'Local' : 'Steam'}</span></header>`;
   let content;
   if (room) {
+    const grid = raceGrid(players, rules.ai);
+    const fill = rules.ai ? grid.length - players.length : 0;
+    const ai = fill ? fill + ' AI' : 'No AI';
     const rows = results
-      ? results.map((r) => pilotRow(players[r.slot], me, room.owner, r))
+      ? results.map((r) => pilotRow(grid[r.slot], me, room.owner, r))
       : players.map((p) => pilotRow(p, me, room.owner));
-    content = `<div class="online-label"><b>${results ? 'Classification' : modeName(rules) + ' · ' + laps(rules) + ' · ' + (rules.private ? 'Private' : 'Public')}</b><span data-launch></span></div><ol class="online-grid">${rows.join('')}</ol>`;
+    const fillControl =
+      results || players.length >= GRID_SIZE
+        ? ''
+        : host
+          ? choice('ai', 'AI fill · ' + (rules.ai ? 'On' : 'Off'), rules.ai)
+          : `<span>${ai}</span>`;
+    content = `<div class="online-label"><b>${results ? 'Classification' : modeName(rules) + ' · ' + laps(rules) + ' · ' + (rules.private ? 'Private' : 'Public')}</b>${fillControl}<span data-launch></span></div><ol class="online-grid">${rows.join('')}</ol>`;
   } else if (tab === 'maps') {
     content = `<div class="race-difficulty map-preset" role="group" aria-label="Map selection"><button data-room="random" aria-pressed="${random}">${shuffleIcon} Random map</button>${choice('select', 'Select map', !random)}</div>`;
   } else if (tab === 'ships') {

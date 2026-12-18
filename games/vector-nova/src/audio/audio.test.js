@@ -2584,6 +2584,40 @@ test('circuit preview only requests the selected layer and reports a missing rec
   }
 });
 
+test('Alpine flight cues have a bass foundation and leave room for the engine', async () => {
+  const context = new Context();
+  await context.resume();
+  const audio = createAlpineAudio(context, {});
+  for (const id of [
+    'ready',
+    'deploy',
+    'charge',
+    'release',
+    'tuck',
+    'landing',
+  ]) {
+    assert.ok(audio.audition(id));
+    const samples = context.nodes
+      .findLast((node) => node.buffer)
+      .buffer.getChannelData(0);
+    let power = 0,
+      bass = 0,
+      peak = 0,
+      filtered = 0;
+    // Measure energy through a one-pole low pass at 200 Hz.
+    const alpha = 1 - Math.exp((-2 * Math.PI * 200) / context.sampleRate);
+    for (const sample of samples) {
+      filtered += alpha * (sample - filtered);
+      bass += filtered ** 2;
+      power += sample ** 2;
+      peak = Math.max(peak, Math.abs(sample));
+    }
+    assert.ok(bass > power * 0.55, id);
+    assert.ok(peak < 0.9 && peak > 0.1, id);
+  }
+  audio.dispose();
+});
+
 test('Alpine turbine follows charge and cuts out for the release signal', async () => {
   const context = new Context();
   await context.resume();
@@ -2603,6 +2637,10 @@ test('Alpine turbine follows charge and cuts out for the release signal', async 
   assert.equal(audio.getPresentation().activeVoices, 1);
   assert.ok(audio.trigger({ type: 'alpine-release', payload }));
   update(1, true);
+  assert.ok(turbine.playbackRate.value < 1.7);
+  assert.equal(turbine.destination.gain.value, 0);
+  assert.deepEqual(turbine.stops, [0.025]);
+  turbine.onended();
   assert.equal(turbine.disconnected, true);
   assert.equal(audio.getPresentation().lastCue, 'release');
   assert.ok(audio.trigger({ type: 'alpine-supercharge', payload }));

@@ -5,7 +5,6 @@ import {
   bindings,
   glyphFamily,
   glyphSource,
-  slots,
 } from '../input/bindings.js';
 import { createDevTools } from './dev-tools.js';
 import { createFinishFlag } from './finish-flag.js';
@@ -242,7 +241,7 @@ export function createUI(
       [label('camera'), 'Camera'],
       ...(flight
         ? [[label('spinLeft') + ' ' + label('spinRight'), 'Spin']]
-        : [[slots.map(label).join(' '), 'Equipment']]),
+        : []),
       [(gamepad ? 'Hold ' : '') + label('restart'), 'Recover / Retry'],
       [gamepad ? buttonName(9, settings) : 'Esc', 'Pause'],
     ];

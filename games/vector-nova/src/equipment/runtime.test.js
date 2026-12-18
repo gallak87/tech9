@@ -41,15 +41,17 @@ test('issued pursuit cadence repeats held fire without changing ordinary Lance c
     normalShots = 0;
   const issued = createEquipmentSystem({
     motion: {},
-    combat: { fireLance: () => ++issuedShots },
+    combat: { canFireLance: () => true, fireLance: () => ++issuedShots },
     tuning: { lance: { cooldown: 1.2, autoRepeat: true } },
   });
   const normal = createEquipmentSystem({
     motion: {},
-    combat: { fireLance: () => ++normalShots },
+    combat: { canFireLance: () => true, fireLance: () => ++normalShots },
   });
   issued.reset({ state });
   normal.reset({ state });
+  assert.equal(issued.hud(state).slots[0].autoRepeat, true);
+  assert.equal(normal.hud(state).slots[0].autoRepeat, false);
   for (let i = 0; i < 480; i++) {
     issued.beforeStep(state, { equipment1: true }, 1 / 120);
     normal.beforeStep(state, { equipment1: true }, 1 / 120);
@@ -139,11 +141,29 @@ test('Slipstream checks a prior bound rival before its next update, without firi
   combat.bind('player', player);
   combat.bind('rival', rival);
   combat.step(0.01);
+
+  const gear = createEquipmentSystem({ motion: {}, combat });
+  const state = {
+    ...createVehicleState(),
+    equipment: ['slipstream', 'injector', 'lance'],
+    energy: 100,
+  };
+  gear.reset({ state });
+  const snapshot = gear.snapshot();
+  const reasons = () => gear.hud(state).slots.map((slot) => slot.blocked);
+  assert.deepEqual(reasons(), ['', 'Full', '']);
+  rival.state.distance = 90;
+  state.energy = 40;
+  assert.deepEqual(reasons(), ['No target', '', '']);
+  const grounded = player.pose;
+  player.pose = () => ({ ...grounded(), grounded: false });
+  assert.deepEqual(reasons(), ['No target', '', 'Land']);
+  assert.deepEqual(gear.snapshot(), snapshot);
+  player.pose = grounded;
+  rival.state.distance = 140;
+  assert.equal(combat.draftTarget('player'), null);
   combat.bind('player', player);
   assert.equal(combat.draftTarget('player'), 'rival');
-  const gear = createEquipmentSystem({ motion: {}, combat });
-  const state = { ...createVehicleState(), equipment: ['slipstream'] };
-  gear.reset({ state });
   assert.ok(
     gear.beforeStep(state, { equipment1: true }, 0.01).modifiers.propulsion,
   );

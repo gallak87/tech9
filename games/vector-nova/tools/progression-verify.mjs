@@ -2041,11 +2041,32 @@ try {
           .locator('.equipment-hud-slot')
           .first()
           .waitFor({ state: 'visible' });
+        assert.deepEqual(
+          await page.locator('.equipment-hud-copy strong').allTextContents(),
+          ['Jump', 'Refill', 'Shield', 'Fire'],
+        );
+        assert.equal(
+          await page.locator('#legend').getByText('Equipment').count(),
+          0,
+        );
         if (keys) for (const code of keys) await key(page, code);
         else for (const button of [5, 1, 3, 2]) await pad(page, button);
         assert.deepEqual(
           await page.locator('.equipment-hud-slot kbd').allTextContents(),
           keys ? ['Q', 'E', '1', '4'] : ['X', 'Y', 'B', 'RB'],
+        );
+        assert.deepEqual(
+          await page
+            .locator('.equipment-hud-slot kbd')
+            .evaluateAll((keys) => keys.map((key) => key.dataset.shape)),
+          keys ? ['key', 'key', 'key', 'key'] : ['face', 'face', 'face', 'pad'],
+        );
+        assert.match(
+          await page
+            .locator('.equipment-hud-slot[data-state="cooldown"] em')
+            .first()
+            .innerText(),
+          /s$/i,
         );
         assert.ok(
           await page.evaluate(() =>

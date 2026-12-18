@@ -138,6 +138,20 @@ test('both keyboard layouts trigger the same equipment slots while driving, reta
   assert.equal(input.sample().equipment3, false, 'Command+1 stays a shortcut');
 });
 
+test('equipment cards preserve short taps, holds and release on suspension', (t) => {
+  const { input } = harness(t);
+  input.activateEquipment(0, true);
+  input.activateEquipment(1, true);
+  input.activateEquipment(1, false);
+  assert.ok(input.sample().equipment2);
+  input.consumeEquipment();
+  assert.ok(input.sample().equipment1);
+  assert.equal(input.sample().equipment2, false);
+  input.setEnabled(false);
+  input.setEnabled(true);
+  assert.equal(input.sample().equipment1, false);
+});
+
 test('equipment taps clear on suspension and blur, and typing never arms an item', (t) => {
   const { input, window, key } = harness(t);
   key('keydown', 'KeyQ');

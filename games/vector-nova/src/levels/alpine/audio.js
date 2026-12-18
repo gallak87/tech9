@@ -1,11 +1,21 @@
 const { sin, exp, PI, min } = Math;
 const tau = 2 * PI;
-const chime = (t, hz) =>
-  t < 0
-    ? 0
-    : min(1, 100 * t) *
-      exp(-6 * t) *
-      (0.09 * sin(tau * hz * t) + 0.028 * sin(tau * hz * 2.02 * t));
+// A short pitch drop into a resonant body, with enough midrange to
+// carry the attack on speakers that roll off the fundamental.
+function impact(t, hz, decay) {
+  if (t < 0) return 0;
+  const phase = tau * (hz * t + 2.8 * (1 - exp(-35 * t)));
+  return (
+    min(1, t * 340) *
+    exp(-decay * t) *
+    (0.34 * sin(phase) +
+      0.13 * sin(phase * 2.01) +
+      0.08 * sin(phase * 3) +
+      0.065 * exp(-14 * t) * sin(phase * 5.04))
+  );
+}
+
+const chargeRate = (charge) => 0.95 + 0.65 * charge;
 
 function voices(context) {
   const rate = min(context.sampleRate, 24000);
@@ -15,48 +25,63 @@ function voices(context) {
     const delay = Math.round(rate * echo);
     for (let i = 0; i < data.length; i++) {
       const t = i / rate;
+      // The turbine uses whole cycles with no envelope at the loop point.
+      if (!delay) {
+        data[i] = signal(t);
+        continue;
+      }
       const reflected = i >= delay ? data[i - delay] * 0.17 : 0;
       data[i] = min(1, t * 550, (seconds - t) * 15) * (signal(t) + reflected);
     }
     return buffer;
   }
-  // A sliding actuator and a short ratchet at the end of its stroke.
-  function servo(stroke, frequency, sweep) {
+  // Keep the two locks in sync with the physical foil travel.
+  function servo(stroke, frequency, sweep, latch) {
     return voice(
-      stroke + 0.23,
+      stroke + 0.25,
       (t) => {
         const u = min(1, t / stroke);
         const phase = tau * t * (frequency + sweep * u * 0.5);
-        const glide =
-          sin(PI * u) * (0.075 * sin(phase) + 0.026 * sin(phase * 2.01));
-        const hit = Math.max(0, t - stroke);
         return (
-          glide +
-          exp(-43 * hit) *
-            (0.127 * sin(tau * 147 * hit) +
-              0.082 * sin(tau * 1317 * hit) +
-              0.047 * sin(tau * 2081 * hit))
+          0.6 * impact(t, frequency, 20) +
+          sin(PI * u) * (0.17 * sin(phase) + 0.076 * sin(phase * 2.01)) +
+          impact(t - stroke, latch, 13)
         );
       },
       0.059,
     );
   }
   return {
-    deploy: servo(0.2, 265, 485),
-    tuck: servo(0.14, 655, -470),
-    ready: voice(0.67, (t) => chime(t, 880) + chime(t - 0.142, 880)),
-    // A seamless one-second turbine loop. Live pitch follows stored charge.
+    deploy: servo(0.2, 65, 86, 81),
+    tuck: servo(0.14, 143, -84, 63),
+    ready: voice(
+      0.67,
+      (t) => 0.55 * (impact(t, 108, 12) + impact(t - 0.17, 81, 8)),
+    ),
     charge: voice(
       1,
-      (t) => 0.038 * sin(tau * 176 * t) + 0.018 * sin(tau * 354 * t),
-      1,
+      (t) =>
+        0.088 * sin(tau * 64 * t) +
+        0.044 * sin(tau * 128 * t) +
+        0.028 * sin(tau * 131 * t) +
+        0.016 * sin(tau * 256 * t),
+      0,
     ),
-    release: voice(0.54, (t) => chime(t, 1318) + chime(t - 0.09, 1976), 0.14),
+    // The rising double hit is the driver's release window, before the tuck.
+    release: voice(
+      0.54,
+      (t) => impact(t, 88, 11) + impact(t - 0.105, 132, 7),
+      0.14,
+    ),
     landing: voice(1.18, (t) => {
-      const kick =
-        0.22 * exp(-5 * t) * sin(tau * (49 * t + 6 * (1 - exp(-27 * t))));
-      const jet = 0.1 * exp(-3 * t) * sin(tau * (124 * t + 440 * t * t));
-      return kick + jet + chime(t, 659) + chime(t - 0.07, 987);
+      const thrust = tau * (76 * t + 55 * t * t);
+      return (
+        1.22 * impact(t, 56, 4.8) +
+        0.63 * impact(t - 0.065, 85, 5) +
+        min(1, t * 12) *
+          exp(-2.7 * t) *
+          (0.2 * sin(thrust) + 0.075 * sin(thrust * 2.02))
+      );
     }),
     belfry: voice(
       3.45,
@@ -98,20 +123,36 @@ export function createAlpineAudio(context, bus, { track } = {}) {
     const source = context.createBufferSource();
     const pan = context.createStereoPanner();
     source.buffer = clips[id];
-    source.loop = loop;
-    if (loop) turbine = source;
+    source.loop = id === 'charge';
+    const start = context.currentTime + delay;
+    const level = id === 'charge' ? context.createGain() : null;
+    if (level) {
+      source.connect(level).connect(pan);
+      level.gain.setValueAtTime(0, start);
+      level.gain.linearRampToValueAtTime(1, start + 0.025);
+      if (loop) turbine = { source, level };
+      else {
+        // Auditions compress the complete charge sweep into one second.
+        source.playbackRate.setValueAtTime(chargeRate(0), start);
+        source.playbackRate.linearRampToValueAtTime(chargeRate(1), start + 1);
+        level.gain.setValueAtTime(1, start + 0.97);
+        level.gain.linearRampToValueAtTime(0, start + 1);
+      }
+    } else source.connect(pan);
     pan.pan.value = id === 'belfry' ? 0.57 : 0;
-    source.connect(pan).connect(bus);
+    pan.connect(bus);
     function release() {
-      if (turbine === source) turbine = null;
+      if (turbine?.source === source) turbine = null;
       active.delete(source);
       source.onended = null;
       source.disconnect();
+      level?.disconnect();
       pan.disconnect();
     }
     source.onended = release;
     active.set(source, release);
-    source.start(context.currentTime + delay);
+    source.start(start);
+    if (level && !loop) source.stop(start + 1);
     lastCue = id;
     return true;
   }
@@ -138,14 +179,19 @@ export function createAlpineAudio(context, bus, { track } = {}) {
       const glide = motion?.glide;
       if (glide?.open && !glide.ready) {
         if (!turbine) play('charge', 0, true);
-        turbine?.playbackRate.setTargetAtTime(
-          0.9 + 2.6 * glide.charge,
+        turbine?.source.playbackRate.setTargetAtTime(
+          chargeRate(glide.charge),
           context.currentTime,
           0.05,
         );
       } else if (turbine) {
-        turbine.stop();
-        active.get(turbine)?.();
+        const { source, level } = turbine;
+        turbine = null;
+        const now = context.currentTime;
+        level.gain.cancelScheduledValues(now);
+        level.gain.setValueAtTime(level.gain.value, now);
+        level.gain.linearRampToValueAtTime(0, now + 0.025);
+        source.stop(now + 0.025);
       }
       const { time, distance, speed } = state;
       const dt = time - previous?.time,

@@ -16,6 +16,7 @@ export function createInput(
   const touch = createTouchControls(abort.signal, () => enabled);
   const keyboard = () => bindings(getSettings?.(), false, freestyle);
   const equipmentPulses = slots.map(() => false);
+  const equipmentPointers = new Set();
   let steer = 0;
   const resetSteering = () => {
     steer = 0;
@@ -23,6 +24,7 @@ export function createInput(
   const clear = () => {
     resetSteering();
     equipmentPulses.fill(false);
+    equipmentPointers.clear();
     keys.clear();
     touch.clear();
     gamepad.clear();
@@ -90,15 +92,18 @@ export function createInput(
         Math.abs(delta) <= step ? target : steer + Math.sign(delta) * step;
       return steer;
     },
-    activateEquipment(slot) {
+    activateEquipment(slot, held) {
+      if (held === false) return equipmentPointers.delete(slot);
       if (
         enabled &&
         !freestyle &&
         Number.isInteger(slot) &&
         slot >= 0 &&
         slot < equipmentPulses.length
-      )
+      ) {
         equipmentPulses[slot] = true;
+        if (held) equipmentPointers.add(slot);
+      }
     },
     consumeEquipment() {
       equipmentPulses.fill(false);
@@ -127,7 +132,9 @@ export function createInput(
         ...Object.fromEntries(
           slots.map((action, index) => [
             action,
-            down(action) || equipmentPulses[index],
+            down(action) ||
+              equipmentPulses[index] ||
+              equipmentPointers.has(index),
           ]),
         ),
       };

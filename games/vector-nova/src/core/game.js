@@ -1809,9 +1809,9 @@ export async function createGame({
         : createEquipmentPresentation({
             host,
             airframe: ship.airframe,
-            activate: (slot) => {
-              if (mode === 'racing' && !suspended)
-                input.activateEquipment(slot);
+            activate: (slot, held) => {
+              if (held === false || (mode === 'racing' && !suspended))
+                input.activateEquipment(slot, held);
             },
           }),
     );
@@ -2174,7 +2174,9 @@ export async function createGame({
       landingVfx?.update(frame);
       eventPresentation?.update(frame);
       equipmentPresentation.update({
-        equipment: runtime.equipment?.(),
+        equipment: runtime.equipment?.(
+          mode === 'racing' && !suspended ? s : null,
+        ),
         cockpit,
         pose: runtime.pose(alpha),
         mode,

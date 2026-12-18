@@ -448,7 +448,8 @@ export function createDeviceRuntime({
       if (notifyPresentation) resetPresentation();
     },
     pose: (alpha) => motion.pose(alpha),
-    equipment: () => equipment?.snapshot() ?? null,
+    equipment: (state) =>
+      (state ? equipment?.hud(state) : equipment?.snapshot()) ?? null,
     getPresentation: () => presentation?.getPresentation?.() ?? null,
     observePresentation(observer) {
       presentationObservers.add(observer);

@@ -62,6 +62,15 @@ export function createEquipmentSystem({
     time = 0;
     shield = false;
   }
+  // Presentation reads between simulation ticks, after combat clears its touched set.
+  function blockedReason(id, state) {
+    if (id === 'injector' && state.energy >= 100) return 'Full';
+    if (id === 'slipstream' && !combat?.draftTarget(actorId, false))
+      return 'No target';
+    if (id === 'lance' && !combat?.canFireLance(actorId)) return 'Land';
+    if (id === 'jump' && !motion.jump) return 'Unavailable';
+    return '';
+  }
   function activate(slot, state) {
     const item = itemFor(slot.id);
     if (slot.remaining > 0) return false;
@@ -80,6 +89,21 @@ export function createEquipmentSystem({
   }
   return {
     reset,
+    hud(state) {
+      return {
+        time,
+        shield,
+        held: [...held],
+        slots: slots.map(
+          (slot) =>
+            slot && {
+              ...slot,
+              autoRepeat: !!tuning[slot.id]?.autoRepeat,
+              blocked: slot.remaining > 0 ? '' : blockedReason(slot.id, state),
+            },
+        ),
+      };
+    },
     readiness() {
       readiness.time = time;
       readiness.readyMask = readiness.heldMask = readiness.activeMask = 0;

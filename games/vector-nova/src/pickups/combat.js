@@ -548,8 +548,11 @@ export function createCombatSimulation({
       if (touch && movingFrames && Number.isFinite(actor.state.time))
         state.frameTime = actor.state.time;
     },
-    draftTarget(id) {
-      const source = eligible(id);
+    canFireLance(id) {
+      return !!eligible(id, false);
+    },
+    draftTarget(id, requireTouched = true) {
+      const source = eligible(id, requireTouched);
       if (!source) return null;
       for (const [target] of actors) {
         const other = eligible(target, false);

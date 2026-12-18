@@ -788,10 +788,10 @@
 .equipment-hud {
   position: absolute;
   z-index: 5;
-  bottom: 58px;
+  bottom: 51px;
   left: 50%;
   display: grid;
-  grid-template-columns: repeat(var(--equipment-count, 2), minmax(0, 1fr));
+  grid-template-columns: repeat(var(--equipment-count), minmax(0, 1fr));
   gap: 7px;
   width: max-content;
   max-width: calc(100% - 32px);
@@ -801,126 +801,180 @@
   display: none;
 }
 .equipment-hud .equipment-hud-slot {
-  --hud-card-cut: 5px;
-  --equipment-state: #c5a7ff;
+  --hud-card-cut: 7px;
+  --equipment-state: #69f4c4;
+  --cap-size: 32px;
+  --hud-card-surface: linear-gradient(112deg, #17242df5, #0a1019ee 68%);
   position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  isolation: isolate;
+  container-type: inline-size;
+  overflow: hidden;
+  clip-path: var(--hud-card-outline);
+  display: flex;
   align-items: center;
   gap: 7px;
-  width: 154px;
+  width: 158px;
   max-width: 100%;
-  min-height: 46px;
-  padding: 6px 8px;
+  height: 49px;
+  padding: 4px 7px 7px;
   border: 0;
   background: none;
-  color: #f4f1ef;
+  color: #fff;
   text-align: left;
-  font-family: var(--hud-font, sans-serif);
-  font-weight: 600;
-  letter-spacing: 0.025em;
+  text-transform: uppercase;
+  touch-action: none;
+  user-select: none;
 }
-.equipment-hud-slot:not(:disabled):hover,
-.equipment-hud-slot:focus-visible {
-  outline: 1px solid var(--hud-accent, #ef3939);
-  outline-offset: -1px;
-  background: none;
-}
-.equipment-hud .equipment-hud-slot:disabled {
+.equipment-hud .equipment-hud-slot:is(:disabled, [aria-disabled='true']) {
   opacity: 1;
   cursor: default;
 }
+.equipment-hud-slot:focus-visible,
+.equipment-hud-slot[aria-disabled='false']:hover {
+  --hud-card-edge: var(--equipment-state);
+}
+.equipment-hud-slot .reward-icon {
+  width: 34px;
+  height: 34px;
+}
+.equipment-hud-slot kbd {
+  display: grid;
+  place-content: center;
+  min-width: var(--cap-size);
+  height: var(--cap-size);
+  padding-inline: 4px;
+  border-radius: 5px;
+  box-shadow: 0 3px #95a5b1;
+  background: #f7fcff;
+  color: #101823;
+  font: 800 20px/1 var(--hud-font);
+  text-align: center;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.equipment-hud-slot [data-shape='face'] {
+  border-radius: 50%;
+  font:
+    800 19px/1 Arial,
+    sans-serif;
+}
+.equipment-hud-slot [data-shape='pad'] {
+  border-radius: 12px;
+  font-size: 17px;
+}
+.equipment-hud-slot kbd[data-wide] {
+  font-size: 12px;
+}
+.equipment-hud-slot[data-held] kbd {
+  transform: translateY(2px) scale(0.94);
+  box-shadow: 0 1px #758897;
+}
 .equipment-hud-copy {
   display: grid;
-  gap: 3px;
+  line-height: 1;
 }
 .equipment-hud-copy strong {
-  font-size: 14px;
+  font-size: 19px;
   font-style: italic;
+  font-weight: 800;
+  letter-spacing: 0.015em;
+}
+.equipment-hud-copy em {
+  font-size: 14px;
   font-weight: 700;
-  line-height: 1;
-  text-transform: uppercase;
-}
-.equipment-hud-state {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--equipment-state);
-}
-.equipment-hud-state em {
-  flex: none;
-  font-size: 12px;
   font-style: normal;
   font-variant-numeric: tabular-nums;
-  line-height: 1;
   white-space: nowrap;
+  color: var(--equipment-state);
 }
 .equipment-hud-charge {
-  flex: 1 1 auto;
+  position: absolute;
+  inset: auto 7px 1px;
   height: 3px;
-  overflow: hidden;
-  border-radius: 2px;
   background: #ffffff25;
 }
 .equipment-hud-charge::before {
   content: '';
   display: block;
-  width: var(--charge, 0%);
+  transform-origin: left;
+  transform: scaleX(var(--charge));
   height: 100%;
   background: var(--equipment-state);
 }
-.equipment-hud-slot.ready:not(.active) {
-  --equipment-state: #62f0c3;
+.equipment-hud-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    113deg,
+    transparent 35%,
+    #e3fff967,
+    transparent 65%
+  );
+  transform: translateX(-100%);
 }
-.equipment-hud-slot.ready:not(.active) em {
-  text-transform: uppercase;
+.equipment-hud-slot[data-state='active'] {
+  --equipment-state: #58edff;
+  --hud-card-edge: #58edffb3;
+  --hud-card-surface: linear-gradient(105deg, #0c334a, #05536c);
+  color: #bcfaff;
 }
-.equipment-hud-slot.ready:not(.active) .equipment-hud-charge {
+.equipment-hud-slot:is([data-state='cooldown'], [data-state='blocked']) {
+  --equipment-state: #b6c6d6;
+  color: #a9b7c5;
+}
+.equipment-hud-slot:is([data-state='cooldown'], [data-state='blocked']) kbd {
+  background: #364553;
+  color: #d7e3eb;
+  box-shadow: 0 1px #657585;
+}
+.equipment-hud-slot:is([data-state='cooldown'], [data-state='blocked'])
+  .reward-icon {
+  opacity: 0.52;
+}
+.equipment-hud-slot:is([data-state='cooldown'], [data-state='blocked']) strong {
+  font-size: 14px;
+}
+.equipment-hud-slot[data-state='blocked'] .equipment-hud-charge::before {
   display: none;
 }
-.equipment-hud-slot.active {
-  --equipment-state: #a7dbff;
-}
-.equipment-hud-slot .reward-icon {
-  width: 28px;
-  height: 28px;
-}
-.equipment-hud-slot kbd {
-  min-width: 23px;
-  padding: 4px;
-  border: 1px solid #ebe9e46b;
-  border-radius: 3px;
-  background: #151718b3;
-  color: #f4f1ef;
-  text-align: center;
-  font: 700 12px/1 var(--hud-font, sans-serif);
-  white-space: nowrap;
+.equipment-hud-slot[data-state='cooldown'] em {
+  font-size: 22px;
+  text-transform: lowercase;
+  color: #f2f7ff;
 }
 @media (max-width: 760px) {
   .equipment-hud {
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 140px);
     grid-template-columns: repeat(
-      min(2, var(--equipment-count, 2)),
+      min(2, var(--equipment-count)),
       minmax(0, 1fr)
     );
     gap: 5px;
   }
+}
+@media (max-width: 760px), (max-height: 570px) {
   .equipment-hud .equipment-hud-slot {
-    gap: 4px;
-    width: 124px;
-    min-height: 54px;
+    --cap-size: 25px;
+    width: 148px;
+    height: 46px;
     padding-inline: 6px;
+    gap: 4px;
   }
   .equipment-hud-slot .reward-icon {
     width: 24px;
     height: 24px;
   }
-  .equipment-hud-copy strong,
-  .equipment-hud-slot kbd {
-    font-size: 11px;
+  .equipment-hud-slot kbd,
+  .equipment-hud-slot [data-shape],
+  .equipment-hud-copy strong {
+    font-size: 16px;
   }
-  .equipment-hud-state em {
+  .equipment-hud-slot kbd[data-wide] {
     font-size: 10px;
+  }
+  .equipment-hud-slot[data-state='cooldown'] em {
+    font-size: 18px;
   }
 }
 @media (max-height: 570px) and (orientation: landscape) {
@@ -1285,23 +1339,6 @@
     grid-template-columns: repeat(var(--equipment-count), minmax(0, 1fr));
     gap: 3px;
   }
-  .equipment-hud.in-cockpit .equipment-hud-slot {
-    grid-template-columns: minmax(0, 1fr);
-    min-height: 50px;
-    padding: 3px;
-    text-align: center;
-  }
-  .equipment-hud.in-cockpit .equipment-hud-state {
-    justify-content: center;
-  }
-  .equipment-hud.in-cockpit :is(.reward-icon, kbd) {
-    display: none;
-  }
-  .equipment-hud.in-cockpit .equipment-hud-copy strong {
-    font-size: clamp(9px, 2.5vw, 11px);
-    letter-spacing: 0;
-    overflow-wrap: anywhere;
-  }
 }
 @media (max-height: 570px) and (orientation: landscape) {
   .equipment-hud.in-cockpit {
@@ -1315,12 +1352,41 @@
     transform: none;
     grid-template-columns: repeat(var(--equipment-count), minmax(0, 1fr));
   }
-  .equipment-hud.in-cockpit .equipment-hud-slot {
-    min-height: 36px;
-    padding-block: 2px;
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .equipment-hud.in-cockpit .equipment-hud-slot .reward-icon {
+}
+/* Wide bindings and compact cockpit cards keep the action legible. */
+.equipment-hud-slot:has(kbd[data-wide]) .reward-icon {
+  display: none;
+}
+@container (width < 128px) {
+  .equipment-hud-slot .reward-icon {
     display: none;
+  }
+}
+@container (width < 103px) {
+  .equipment-hud-slot .equipment-hud-copy :is(strong, em) {
+    font-size: 12px;
+  }
+}
+@container (width < 82px) {
+  .equipment-hud-slot .equipment-hud-copy {
+    position: absolute;
+    inset: auto 1px 5px;
+    text-align: center;
+  }
+  .equipment-hud-slot .equipment-hud-copy:has(em:not(:empty)) strong {
+    display: none;
+  }
+  .equipment-hud-slot .equipment-hud-copy :is(strong, em) {
+    font-size: clamp(8px, 21cqi, 12px);
+  }
+  .equipment-hud-slot kbd {
+    min-width: 20px;
+    height: 20px;
+    padding-inline: 2px;
+    font-size: 13px;
+    margin: 0 auto 12px;
+  }
+  .equipment-hud-slot kbd[data-wide] {
+    font-size: clamp(7px, 16cqi, 10px);
   }
 }

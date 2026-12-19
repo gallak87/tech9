@@ -6,7 +6,7 @@ An anti-gravity racer built with Three.js and Vite, playable in the browser or a
 
 Choose one of three career slots to open Campaign. New pilots borrow a Kestrel for the Asterion Orbital exhibition. Finishing in any position earns a Shrike and opens **Quick Race** and **Editor**.
 
-The playable opening runs through Cindercoil and currently includes Founders Cup. The [campaign plan](docs/campaign.md) moves Founders out of the story, adds World Tour invitations and factory contracts, and makes Apex the only required championship.
+Go straight from Glasswake to Cindercoil to earn Bastion. Finish any two [World Tour invitations](docs/campaign.md#invitations-in-campaign) to open the Needle and Kestrel contracts. Both contracts require a top-five finish.
 
 - 22 racing courses, including 19 available when Quick Race opens and three collection rewards. Freestyle, Eliminator and Interceptor each add three specialist courses. Choose from four ships as you earn them and race against nine AI rivals.
 - Quick Race, five regular championships and the unlockable Encore Cup, Time Trial and Practice. Time Trials use stock ships, manual boost and local standing/flying records with personal ghosts.

@@ -75,6 +75,17 @@ test('unknown selections and unavailable storage fall back to Kestrel', () => {
   assert.doesNotThrow(() => saveShipSelection('needle'));
 });
 
+test('earning Kestrel leaves the career on its starter until the pilot selects a hull', () => {
+  const preferences = new Map();
+  const storage = {
+    getItem: (key) => preferences.get(key) ?? null,
+    setItem: (key, value) => preferences.set(key, value),
+  };
+  assert.equal(loadShipSelection(storage, 'shrike').id, 'shrike');
+  saveShipSelection('bastion', storage);
+  assert.equal(loadShipSelection(storage, 'shrike').id, 'bastion');
+});
+
 test('every exported chassis fits the shared collision hull and owns its correct exhaust geometry', async () => {
   for (const spec of SHIPS) {
     const bytes = await readFile(

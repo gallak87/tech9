@@ -11,6 +11,15 @@ import {
   PROFILE_KEY,
 } from './profile.js';
 import { ENHANCEMENTS, REWARDS, AVAILABLE_EQUIPMENT } from './catalog.js';
+import {
+  OPENING,
+  INVITATIONS,
+  CONTRACTS,
+  eventAvailable,
+  eventBuild,
+  nextInvitationEvent,
+  qualifiedCount,
+} from './saga.js';
 import { Vector3, Quaternion } from 'three';
 import { createRace } from '../race/index.js';
 import {
@@ -578,14 +587,166 @@ test('campaign saves require current results and stage order', () => {
   current.saga = ['delivery', 'debut', 'canopy'];
   current.eventBests = { delivery: 5, debut: 1, canopy: 4 };
   assert.deepEqual(validateProfile(current), current);
+  assert.equal(validateProfile({ ...current, eventBests: {} }), null);
   for (const key of ['saga', 'eventBests', 'heatPoints']) {
     const incomplete = structuredClone(current);
     delete incomplete[key];
     assert.equal(validateProfile(incomplete), null);
   }
-  for (const id of ['delivery', 'unknown', 'flight'])
+  for (const id of ['delivery', 'unknown', 'alpine'])
     assert.equal(
-      validateProfile({ ...current, saga: [...current.saga, id] }),
+      validateProfile({
+        ...current,
+        saga: [...current.saga, id],
+        eventBests: { ...current.eventBests, [id]: 5 },
+      }),
       null,
     );
+});
+
+function startTour() {
+  const storage = memory();
+  const store = createProfileStore(() => storage);
+  const read = () => store.snapshot().state;
+  for (const event of OPENING) store.completeEvent(event.id, event.top ?? 10);
+  return { storage, store, read };
+}
+
+test('World Tour invitations start at Bastion and resume independently through save transfer', () => {
+  const rookieStorage = memory();
+  const rookie = createProfileStore(() => rookieStorage);
+  assert.equal(rookie.acceptInvitation('flight'), false);
+  assert.equal(validateProfile({ ...freshProfile(), invitations: [] }), null);
+  const { store, storage, read } = startTour();
+  assert.deepEqual(read().invitations, []);
+  const [flight, precision] = INVITATIONS;
+  assert.equal(eventAvailable(flight.events[0], read()), false);
+  assert.equal(store.acceptInvitation('unknown'), false);
+  assert.equal(store.acceptInvitation('precision'), true);
+  assert.equal(store.acceptInvitation('flight'), true);
+  assert.equal(store.acceptInvitation('flight'), false);
+  assert.equal(eventAvailable(flight.events[1], read()), false);
+  store.completeEvent('shatterline', 4);
+  store.completeEvent('narrows', 4);
+  store.completeEvent('momiji', 4);
+  store.completeEvent('bastion', 4);
+  assert.deepEqual(read().saga.slice(OPENING.length), ['momiji']);
+  const transfer = createSaveTransfer({
+    storage: () => storage,
+    profileStore: store,
+    cupStore: createCupStore(() => storage),
+  });
+  const restored = transfer.parse(transfer.export()).profile;
+  assert.deepEqual(restored, read());
+  assert.deepEqual(restored.invitations, ['precision', 'flight']);
+  assert.equal(nextInvitationEvent(flight, restored).id, 'alpine');
+  assert.equal(nextInvitationEvent(precision, restored).id, 'zephyr');
+  for (const invitations of [
+    undefined,
+    ['precision', 'precision'],
+    ['precision', 'unknown'],
+    ['flight'],
+  ])
+    assert.equal(validateProfile({ ...restored, invitations }), null);
+  for (const id of ['shatterline', 'needle', 'license']) {
+    const invalid = structuredClone(restored);
+    invalid.saga.push(id);
+    invalid.eventBests[id] = 5;
+    assert.equal(validateProfile(invalid), null);
+  }
+});
+
+test('any two completed invitations open both contracts and leave the third playable', () => {
+  const routes = INVITATIONS.map(({ id, events }) => [
+    id,
+    ...events.map((event) => event.track),
+  ]);
+  assert.deepEqual(routes, [
+    ['flight', 'alpine', 'shatterline'],
+    ['precision', 'momiji', 'zephyr'],
+    ['pursuit', 'narrows', 'tornado'],
+  ]);
+  assert.deepEqual(
+    CONTRACTS.map(({ ship, track }) => [ship, track]),
+    [
+      ['needle', 'nightweir'],
+      ['kestrel', 'helion'],
+    ],
+  );
+  for (const optional of INVITATIONS) {
+    const { store, storage, read } = startTour();
+    const pair = INVITATIONS.filter((branch) => branch !== optional);
+    for (const branch of pair) {
+      assert.equal(store.acceptInvitation(branch.id), true);
+      for (const event of branch.events) {
+        assert.equal(event.ship, undefined);
+        const build = sessionBuild(read(), 'shrike');
+        assert.deepEqual(eventBuild(event, build), build);
+      }
+      store.completeEvent(branch.events[0].id, 10);
+    }
+    assert.equal(qualifiedCount(read()), 0);
+    const qualifyingRace = pair[1].events[1];
+    const rewards = store.completeEvent(qualifyingRace.id, 10);
+    assert.deepEqual(
+      rewards.map((reward) => reward.id),
+      ['handling-1'],
+    );
+    assert.deepEqual(store.completeEvent(qualifyingRace.id, 5), []);
+    assert.equal(qualifiedCount(read()), 1);
+    for (const contract of CONTRACTS) {
+      assert.equal(eventAvailable(contract, read()), false);
+      store.completeEvent(contract.id, 5);
+      assert.equal(shipUnlocked(read(), contract.ship), false);
+    }
+    store.completeEvent(pair[0].events[1].id, 10);
+    assert.equal(qualifiedCount(read()), 2);
+    for (const contract of CONTRACTS)
+      assert.equal(eventAvailable(contract, read()), true);
+    const order = optional.id === 'flight' ? CONTRACTS.toReversed() : CONTRACTS;
+    for (const contract of order) {
+      const before = read();
+      assert.equal(shipUnlocked(before, contract.ship), false);
+      const build = sessionBuild(before, contract.ship);
+      assert.deepEqual(eventBuild(contract, build).equipment, contract.kit);
+      store.completeEvent(contract.id, 6);
+      assert.deepEqual(read(), before);
+      store.completeEvent(contract.id, 5);
+      assert.equal(shipUnlocked(read(), contract.ship), true);
+      assert.deepEqual(read().loadouts, before.loadouts);
+    }
+    assert.equal(store.acceptInvitation(optional.id), true);
+    for (const event of optional.events) store.completeEvent(event.id, 10);
+    assert.equal(qualifiedCount(read()), 3);
+    assert.deepEqual(
+      createProfileStore(() => storage).snapshot().state,
+      read(),
+    );
+    const invalid = read();
+    invalid.eventBests.needle = 6;
+    assert.equal(validateProfile(invalid), null);
+  }
+});
+
+test('earning ships through cups does not skip contracts or award the ship twice', () => {
+  const { store, read } = startTour();
+  store.recordCup('frontier');
+  store.recordCup('horizon');
+  for (const contract of CONTRACTS) {
+    assert.equal(shipUnlocked(read(), contract.ship), true);
+    assert.equal(eventAvailable(contract, read()), false);
+  }
+  for (const { id, events } of INVITATIONS.slice(0, 2)) {
+    store.acceptInvitation(id);
+    for (const event of events) store.completeEvent(event.id, 10);
+  }
+  for (const contract of CONTRACTS) {
+    const rewards = store.completeEvent(contract.id, 5);
+    assert.deepEqual(
+      rewards.map((reward) => reward.kind),
+      ['enhancement'],
+    );
+    assert.deepEqual(store.completeEvent(contract.id, 4), []);
+    assert.equal(read().eventBests[contract.id], 4);
+  }
 });

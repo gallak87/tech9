@@ -1,0 +1,362 @@
+// Seed the opening races with the real save store. Only the Vite response
+// gains a finish-line probe. Menus, race entry, results and saves run normally.
+import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
+import {
+  createCareerSlots,
+  createMemoryStorage,
+} from '../src/progression/careers.js';
+import { setupDeveloperRace } from '../src/progression/developer-runtime.js';
+import { PROFILE_KEY } from '../src/progression/profile.js';
+import { SAGA } from '../src/progression/saga.js';
+import { routeRuntimeProbe } from './runtime-probe.mjs';
+import {
+  collectPageErrors,
+  launchVerificationBrowser,
+} from './verification-browser.mjs';
+import {
+  careerKey,
+  createVerificationProfile,
+} from './verification-career.mjs';
+
+if (!process.env.VN_URL)
+  throw new Error('Set VN_URL to a running Vite dev server.');
+const url = new URL('?intro=0&music=0', process.env.VN_URL);
+const responsive = process.argv.includes('--responsive');
+
+function seed() {
+  const storage = createMemoryStorage();
+  const slots = createCareerSlots({ storage: () => storage, now: () => 1 });
+  slots.create(1);
+  const profile = createVerificationProfile(slots.storageFor(1));
+  function complete(id) {
+    profile.completeEvent(id, 4);
+    profile.recordRace({ id, position: 4, campaignHeat: true });
+  }
+  for (const id of ['debut', 'canopy', 'pursuit', 'storm']) complete(id);
+  assert.ok(profile.equip('shrike', 0, 'injector'));
+  if (responsive) {
+    complete('qualify');
+    complete('bastion');
+    profile.acceptInvitation('flight');
+    profile.acceptInvitation('precision');
+    for (const id of ['alpine', 'shatterline', 'momiji', 'zephyr'])
+      complete(id);
+  }
+  storage.setItem(
+    'vector-nova.settings',
+    JSON.stringify({ quality: 'low', volume: 0, reducedMotion: true }),
+  );
+  const localStorage = Array.from({ length: storage.length }, (_, i) => {
+    const name = storage.key(i);
+    return { name, value: storage.getItem(name) };
+  });
+  return { cookies: [], origins: [{ origin: url.origin, localStorage }] };
+}
+
+const profile = (page) =>
+  page.evaluate(
+    (key) => JSON.parse(localStorage.getItem(key)),
+    careerKey(PROFILE_KEY),
+  );
+const garage = (page) =>
+  page.evaluate(
+    ({ shipKey, circuitKey }) => {
+      const { shipId, selected } = window.__VN_FRONTEND.getState();
+      return {
+        shipId,
+        selected,
+        savedShip: localStorage.getItem(shipKey),
+        savedCircuit: localStorage.getItem(circuitKey),
+      };
+    },
+    {
+      shipKey: careerKey('vector-nova.ship'),
+      circuitKey: careerKey('vector-nova.circuit'),
+    },
+  );
+const action = (page, id) => page.locator(`[data-action="saga-${id}"]`);
+const invitation = (page, id) => page.locator(`[data-invitation="${id}"]`);
+const contract = (page, id) => page.locator(`[data-contract="${id}"]`);
+
+async function shot(page, name) {
+  if (!process.env.VN_EVIDENCE) return;
+  await page
+    .locator('img:visible')
+    .evaluateAll((images) =>
+      Promise.all(images.map((image) => image.decode())),
+    );
+  await page.screenshot({
+    path: resolve(process.env.VN_EVIDENCE, name + '.png'),
+  });
+}
+
+async function pad(page, index) {
+  for (const pressed of [true, false])
+    await page.evaluate(
+      ({ index, pressed }) => {
+        window.testPad.buttons[index] = { pressed, value: Number(pressed) };
+        return new Promise((done) =>
+          requestAnimationFrame(() => requestAnimationFrame(done)),
+        );
+      },
+      { index, pressed },
+    );
+}
+
+async function instrument(context) {
+  await context.addInitScript(() => {
+    window.testPad = {
+      id: 'Xbox verification',
+      index: 0,
+      mapping: 'standard',
+      connected: true,
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+    };
+    Object.defineProperty(navigator, 'getGamepads', {
+      value: () => [window.testPad],
+    });
+  });
+  await routeRuntimeProbe(
+    context,
+    `
+      tourBuild() { return structuredClone(playerBuild); },
+      finishTourHeat(place) {
+        cancelCountdown();
+        (${setupDeveloperRace})(
+          { track, state, race, runtime, racers, timeTrial, singleLap },
+          { finish: true, place },
+        );
+        prev = { ...state };
+        accumulator = 0;
+        mode = 'racing';
+        rig.reset();
+        ui.setMode(mode);
+      },`,
+  );
+}
+
+async function heat(page, id, place, retry = false) {
+  const event = SAGA.find((event) => event.id === id);
+  const before = await profile(page);
+  const setup = await garage(page);
+  if (retry) await page.locator('[data-action="retry-race"]').click();
+  else await action(page, 'play').press('Enter');
+  await page.waitForFunction(
+    (track) => {
+      const state = window.__VN_FRONTEND.getState();
+      return (
+        state.screen === 'race' &&
+        state.loadedId === track &&
+        window.__VN?.getSnapshot().sessionActive
+      );
+    },
+    event.track,
+    { timeout: 90000 },
+  );
+  const { ship, build } = await page.evaluate(() => ({
+    ship: window.__VN.getSnapshot().ship.id,
+    build: window.__VN.tourBuild(),
+  }));
+  assert.equal(ship, event.ship ?? setup.shipId);
+  if (event.kit) {
+    assert.ok(
+      !(await profile(page)).claims.includes(event.reward),
+      'ship still on loan',
+    );
+    assert.deepEqual(build.equipment, event.kit);
+  } else if (!event.ship) {
+    assert.deepEqual(build.equipment, before.loadouts[ship].slice(0, 2));
+  }
+  await page.evaluate(
+    (position) => window.__VN.finishTourHeat(position),
+    place,
+  );
+  await action(page, 'back').waitFor();
+  const after = await profile(page);
+  const passed = place <= (event.top ?? 10);
+  assert.equal(after.eventBests[id], passed ? place : undefined, id);
+  assert.deepEqual(after.saga, passed ? [...before.saga, id] : before.saga);
+  assert.deepEqual(after.cups, []);
+  assert.deepEqual(after.loadouts, before.loadouts);
+  assert.deepEqual(await garage(page), setup);
+  if (event.kit) assert.equal(after.claims.includes(event.reward), passed);
+  if (passed) await action(page, 'back').press('Enter');
+  console.log('PASS', id, 'P' + place);
+}
+
+async function hub(page, qualified) {
+  for (const id of ['flight', 'precision', 'pursuit'])
+    await invitation(page, id).waitFor();
+  const title = await page.locator('.saga-heading').first().innerText();
+  assert.ok(title.toLowerCase().includes(qualified + ' / 2 qualified'), title);
+  for (const id of ['needle', 'kestrel'])
+    assert.equal(await contract(page, id).isEnabled(), qualified === 2, id);
+}
+
+async function accept(page, branch) {
+  await invitation(page, branch).click();
+  const before = await profile(page);
+  await action(page, 'accept').press('Enter');
+  await action(page, 'play').waitFor();
+  assert.deepEqual((await profile(page)).invitations, [
+    ...before.invitations,
+    branch,
+  ]);
+}
+
+async function campaign(page) {
+  await action(page, 'play').waitFor();
+  await heat(page, 'qualify', 5);
+  await heat(page, 'bastion', 5);
+  await hub(page, 0);
+  await shot(page, 'world-tour');
+  await action(page, 'opening').click();
+  assert.equal(await page.locator('[data-beat]').count(), 7);
+  await page.locator('[data-beat="0"]').click();
+  await action(page, 'play').waitFor();
+  await action(page, 'tour').click();
+
+  await invitation(page, 'flight').press('Enter');
+  await action(page, 'accept').waitFor();
+  assert.equal(await page.locator('[data-beat]').count(), 2);
+  assert.equal(await action(page, 'play').count(), 0);
+  const tourPosition = await action(page, 'tour').boundingBox();
+  await shot(page, 'invitation');
+  await pad(page, 1);
+  await page.locator('[data-invitation="flight"]:focus').waitFor();
+  assert.deepEqual((await profile(page)).invitations, []);
+  await pad(page, 0);
+  await page.locator('[data-action="saga-accept"]:focus').waitFor();
+  await pad(page, 0);
+  await action(page, 'play').waitFor();
+  assert.deepEqual((await profile(page)).invitations, ['flight']);
+  assert.deepEqual(await action(page, 'tour').boundingBox(), tourPosition);
+  await page.locator('[data-beat]').last().click();
+  await action(page, 'current').press('Enter');
+
+  await heat(page, 'alpine', 2);
+  await action(page, 'tour').click();
+  await accept(page, 'precision');
+  await heat(page, 'momiji', 1);
+  await action(page, 'tour').click();
+  await hub(page, 0);
+  const partial = await profile(page);
+  await page.reload();
+  await hub(page, 0);
+  assert.deepEqual(await profile(page), partial);
+  await action(page, 'ship').click();
+  await page.locator('.garage-fleet [data-ship="bastion"]').click();
+  await page.locator('[data-equip="deflector"]').click();
+  await page.keyboard.press('Escape');
+  await hub(page, 0);
+  const setup = await garage(page);
+  assert.equal(setup.shipId, 'bastion');
+  assert.equal(setup.savedShip, setup.shipId);
+  assert.equal(setup.savedCircuit, setup.selected);
+  assert.equal((await profile(page)).loadouts.bastion[0], 'deflector');
+  await invitation(page, 'flight').click();
+  await heat(page, 'shatterline', 2);
+  await hub(page, 1);
+  assert.match(await invitation(page, 'flight').innerText(), /silver/i);
+  await invitation(page, 'precision').click();
+  await heat(page, 'zephyr', 1);
+  await hub(page, 2);
+  await page.locator('[data-contract="needle"]:focus').waitFor();
+  assert.match(await invitation(page, 'precision').innerText(), /gold/i);
+  await shot(page, 'contracts-open');
+
+  await contract(page, 'kestrel').click();
+  await action(page, 'play').waitFor();
+  await shot(page, 'kestrel');
+  await heat(page, 'kestrel', 6);
+  await heat(page, 'kestrel', 5, true);
+  await page.locator('[data-contract="needle"]:focus').waitFor();
+  await page.keyboard.press('Enter');
+  await heat(page, 'needle', 4);
+  await hub(page, 2);
+
+  await accept(page, 'pursuit');
+  await heat(page, 'narrows', 3);
+  await heat(page, 'tornado', 3);
+  await hub(page, 2);
+  const complete = await profile(page);
+  // Garage selection adds a Quick Race deep link. Reopen at the career URL.
+  await page.goto(url.href);
+  await hub(page, 2);
+  assert.deepEqual(await profile(page), complete);
+  assert.deepEqual(await garage(page), setup);
+  assert.match(await action(page, 'ship').innerText(), /bastion/i);
+  for (const id of ['kestrel', 'needle'])
+    assert.match(await contract(page, id).innerText(), /signed/i);
+  assert.match(await invitation(page, 'pursuit').innerText(), /bronze/i);
+  await shot(page, 'world-tour-complete');
+}
+
+async function touch(page, width) {
+  async function checkWidth() {
+    const clipped = await page
+      .locator('.saga-heading button, .saga-tour button, .saga-cta button')
+      .evaluateAll((buttons) =>
+        buttons
+          .filter((button) => {
+            const bounds = button.getBoundingClientRect();
+            return (
+              bounds.left < 0 ||
+              bounds.right > innerWidth ||
+              button.scrollWidth > button.clientWidth + 1
+            );
+          })
+          .map((button) => button.innerText),
+      );
+    assert.deepEqual(clipped, [], 'clipped Campaign controls');
+  }
+  await hub(page, 2);
+  await checkWidth();
+  await shot(page, 'hub-' + width);
+  await invitation(page, 'pursuit').tap();
+  await action(page, 'accept').waitFor();
+  await checkWidth();
+  await shot(page, 'preview-' + width);
+  await action(page, 'accept').tap();
+  await action(page, 'play').waitFor();
+  await action(page, 'tour').tap();
+  await contract(page, 'needle').tap();
+  await action(page, 'play').waitFor();
+  await checkWidth();
+  await shot(page, 'needle-' + width);
+  await action(page, 'tour').tap();
+  await hub(page, 2);
+  assert.ok((await profile(page)).invitations.includes('pursuit'));
+}
+
+const browser = await launchVerificationBrowser();
+try {
+  const sizes = responsive
+    ? [
+        [390, 844],
+        [844, 390],
+      ]
+    : [[1440, 900]];
+  for (const [width, height] of sizes) {
+    const context = await browser.newContext({
+      viewport: { width, height },
+      hasTouch: responsive,
+      storageState: seed(),
+    });
+    await context.routeWebSocket('**/*', () => {});
+    if (!responsive) await instrument(context);
+    const page = await context.newPage();
+    page.setDefaultTimeout(25000);
+    const errors = collectPageErrors(page, [], (error) => console.error(error));
+    await page.goto(url.href);
+    if (responsive) await touch(page, width);
+    else await campaign(page);
+    assert.deepEqual(errors, []);
+    console.log('PASS World Tour', width, height);
+    await context.close();
+  }
+} finally {
+  await browser.close();
+}

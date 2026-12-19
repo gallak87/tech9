@@ -118,11 +118,11 @@ export function getShip(id) {
   return SHIPS.find((entry) => entry.id === id) ?? SHIPS[0];
 }
 
-export function loadShipSelection(storage = null) {
+export function loadShipSelection(storage = null, initialId) {
   try {
-    return getShip(storage?.getItem('vector-nova.ship'));
+    return getShip(storage?.getItem('vector-nova.ship') ?? initialId);
   } catch {
-    return SHIPS[0];
+    return getShip(initialId);
   }
 }
 

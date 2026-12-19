@@ -13,6 +13,16 @@ import { createCupCollection } from './cup-collection.js';
 import { settleRaceResult, settleTrialRecord } from './result-coordinator.js';
 import { MODE_UNLOCKS } from '../levels/access.js';
 import { careerUnlockProgress } from './completion.js';
+import {
+  OPENING,
+  INVITATIONS,
+  nextEvent,
+  eventBuild,
+  eventReward,
+  licenseMark,
+  medal,
+  qualifiedCount,
+} from './saga.js';
 
 function stores(storage = createMemoryStorage()) {
   return {
@@ -603,8 +613,7 @@ test('storage failure keeps the existing in-session cup, progression and trophy 
   }
 });
 
-test('saga keeps loaners temporary, guarantees upgrades and accepts a nonwinning cup', async () => {
-  const { SAGA, nextEvent, eventBuild } = await import('./saga.js');
+test('Glasswake opens the Bastion factory trial directly, independent of Founders standings', () => {
   const context = stores();
   const { profileStore, cupStore, storage } = context;
   const profile = () => profileStore.snapshot().state;
@@ -619,24 +628,27 @@ test('saga keeps loaners temporary, guarantees upgrades and accepts a nonwinning
       }),
     );
   }
-  const loaner = eventBuild(SAGA[0], {});
+  const loaner = eventBuild(OPENING[0], {});
   assert.equal(loaner.enhancements.speed, 3);
   assert.equal(loaner.equipment.length, 2);
   profileStore.setPilotStyle('carbon');
   settleRaceResult(
     context,
     result(1, { finished: false }),
-    raceContext('abandoned', { sagaEvent: SAGA[0], courseId: SAGA[0].track }),
+    raceContext('abandoned', {
+      sagaEvent: OPENING[0],
+      courseId: OPENING[0].track,
+    }),
   );
   assert.deepEqual(profile().saga, []);
   assert.equal(shipUnlocked(profile(), 'shrike'), false);
-  fly(SAGA[0], 10, false);
+  fly(OPENING[0], 10, false);
   assert.equal(shipUnlocked(profile(), 'shrike'), true);
   assert.equal(shipUnlocked(profile(), 'kestrel'), false);
   assert.deepEqual(profile().claims, []);
   assert.equal(profile().finishes, 0);
   assert.deepEqual(loaner.equipment, ['jump', 'slipstream']);
-  for (const event of SAGA.slice(1, 6)) {
+  for (const event of OPENING.slice(1, -1)) {
     if (event.top) {
       fly(event, 10);
       assert.equal(nextEvent(profile()), event);
@@ -646,10 +658,12 @@ test('saga keeps loaners temporary, guarantees upgrades and accepts a nonwinning
     assert.deepEqual(fly(event, 10).rewards, []);
   }
   assert.equal(profile().points, 6);
-  assert.equal(
-    nextEvent(stores(storage).profileStore.snapshot().state).cup,
-    'founders',
-  );
+  const trial = nextEvent(stores(storage).profileStore.snapshot().state);
+  assert.equal(trial.track, 'cindercoil');
+  assert.equal(trial.ship, 'bastion');
+  assert.equal(licenseMark(profile()), '10');
+  assert.equal(cupStore.snapshot().state, null);
+  const opening = profile().saga;
   cupStore.start('founders', 'shrike', 'easy');
   for (const track of cupDefinition('founders').tracks) {
     settleRaceResult(context, result(8, { mode: 'cup' }), {
@@ -658,22 +672,22 @@ test('saga keeps loaners temporary, guarantees upgrades and accepts a nonwinning
     });
     cupStore.next();
   }
-  assert.equal(nextEvent(profile()).id, 'bastion');
+  assert.deepEqual(profile().saga, opening);
+  assert.equal(nextEvent(profile()), trial);
   assert.deepEqual(profile().cups, []);
-  fly(SAGA.at(-1), 6);
+  fly(trial, 6);
   assert.ok(!profile().claims.includes('ship-bastion'));
-  fly(SAGA.at(-1), 5);
+  fly(trial, 5);
   assert.ok(profile().claims.includes('ship-bastion'));
   assert.ok(profile().claims.includes('equipment-deflector'));
   assert.equal(nextEvent(profile()), null);
 });
 
-test('competitive openings keep equipment distinct and grant a podium bonus only once', async () => {
-  const { SAGA, eventReward } = await import('./saga.js');
+test('competitive openings keep equipment distinct and grant a podium bonus only once', () => {
   const { profileStore: store, storage } = stores();
   const read = () => store.snapshot().state;
   store.completeEvent('delivery', 8);
-  for (const event of SAGA.slice(1, 4)) {
+  for (const event of OPENING.slice(1, 4)) {
     const reward = eventReward(event, read());
     assert.equal(reward.id, event.reward);
     store.completeEvent(event.id, 2);
@@ -689,6 +703,51 @@ test('competitive openings keep equipment distinct and grant a podium bonus only
   store.recordRace({ id: 'open2', position: 1 });
   assert.ok(read().claims.includes('equipment-jump'));
   store.recordCup('founders');
-  assert.notEqual(eventReward(SAGA[4], read()).id, 'equipment-deflector');
-  assert.notEqual(eventReward(SAGA.at(-1), read()).id, 'ship-bastion');
+  assert.notEqual(eventReward(OPENING[4], read()).id, 'equipment-deflector');
+  assert.notEqual(eventReward(OPENING.at(-1), read()).id, 'ship-bastion');
+});
+
+test('Flight sprints resume after a finish and replays improve medals without repeating qualification', () => {
+  let context = stores();
+  const read = () => context.profileStore.snapshot().state;
+  for (const event of OPENING)
+    context.profileStore.completeEvent(event.id, event.top ?? 10);
+  context.profileStore.acceptInvitation('flight');
+  const [alpine, shatterline] = INVITATIONS.find(
+    (branch) => branch.id === 'flight',
+  ).events;
+  const sprint = (event, attempt, position, options) =>
+    settleRaceResult(
+      context,
+      { ...result(position, options), courseFormat: 'sprint', laps: 1 },
+      raceContext(attempt, { courseId: event.track, sagaEvent: event }),
+    );
+
+  settleRaceResult(
+    context,
+    result(1),
+    raceContext('quick', { courseId: 'alpine' }),
+  );
+  sprint(alpine, 'abandoned', 8, { finished: false });
+  assert.equal(read().eventBests.alpine, undefined);
+  sprint(alpine, 'first', 10, { valid: false });
+  const saved = read();
+  assert.equal(saved.eventBests.alpine, 10);
+  context = stores(context.storage);
+  sprint(alpine, 'first', 10);
+  assert.deepEqual(read(), saved);
+  assert.equal(qualifiedCount(read()), 0);
+
+  sprint(shatterline, 'second', 10);
+  assert.equal(qualifiedCount(read()), 1);
+  const { points, saga } = read();
+  sprint(shatterline, 'podium', 2);
+  assert.equal(medal(read().eventBests.shatterline), 'Silver');
+  assert.equal(read().points, points + 4 + 2); // Finish and first podium.
+  sprint(shatterline, 'win', 1);
+  sprint(shatterline, 'third', 3);
+  assert.equal(medal(read().eventBests.shatterline), 'Gold');
+  assert.equal(read().points, points + 4 + 2 + 5 + 3);
+  assert.deepEqual(read().saga, saga);
+  assert.equal(qualifiedCount(read()), 1);
 });

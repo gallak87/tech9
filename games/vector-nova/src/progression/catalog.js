@@ -117,9 +117,9 @@ const pointMilestones = {
   toughness: [20, 70, 120],
 };
 const shipRewards = [
-  ['founders', 'bastion', 'Bastion'],
-  ['frontier', 'needle', 'Needle'],
-  ['horizon', 'kestrel', 'Kestrel'],
+  ['founders', 'bastion', 'Bastion', 'Trial by fire'],
+  ['frontier', 'needle', 'Needle', 'Needle contract'],
+  ['horizon', 'kestrel', 'Kestrel', 'Kestrel contract'],
 ];
 const gearMilestones = {
   jump: { points: 8, freePlay: true },
@@ -147,14 +147,14 @@ export const ALL_REWARDS = Object.freeze([
             : { points: pointMilestones[stat.id][i] },
     })),
   ),
-  ...shipRewards.map(([cup, ship, name]) => ({
+  ...shipRewards.map(([cup, ship, name, event]) => ({
     id: `ship-${ship}`,
     kind: 'ship',
     ship,
     name,
     rarity: 3,
     description: 'New chassis unlocked',
-    requirement: ship === 'bastion' ? { cup, event: 'Trial by fire' } : { cup },
+    requirement: { cup, event },
   })),
   ...EQUIPMENT.map((item) => ({
     ...item,

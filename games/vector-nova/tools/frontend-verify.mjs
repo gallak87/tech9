@@ -5403,7 +5403,7 @@ try {
         await activate('race-tab');
         await activate('career');
         assert.equal((await front(page)).screen, 'career');
-        assert.equal(await page.locator('[data-beat]').count(), 8);
+        assert.equal(await page.locator('[data-beat]').count(), 7);
         await page.locator('[data-action="saga-collection"]').click();
         assert.equal(
           await page

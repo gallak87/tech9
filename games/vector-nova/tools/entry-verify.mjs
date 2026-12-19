@@ -453,7 +453,7 @@ async function home(page, id, touch = false) {
         .then((text) => text.toLowerCase()),
       'campaign',
     );
-    assert.equal(await page.locator('[data-beat]').count(), 8);
+    assert.equal(await page.locator('[data-beat]').count(), 7);
     await fleetTabs(
       page,
       (await front(page)).career.state.saga.includes('delivery'),

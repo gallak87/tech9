@@ -13,7 +13,7 @@ const exhibition = {
   pickupPreset: 'training',
   kit: ['jump', 'slipstream'],
 };
-export const SAGA = IS_DEMO
+export const OPENING = IS_DEMO
   ? [
       {
         ...exhibition,
@@ -116,18 +116,6 @@ export const SAGA = IS_DEMO
         result: 'Independent license issued. Entry 10 is yours for the season.',
       },
       {
-        id: 'license',
-        chapter: 'Independent',
-        name: 'First colours',
-        cup: 'founders',
-        reward: 'handling-1',
-        story:
-          'Your first championship starts at the back of the grid. A strong finish moves you forward for the next start. Score in every round to reach the Tour.',
-        objective: 'Score in every round',
-        result:
-          'World Tour entry confirmed. A factory evaluation is waiting at Cindercoil.',
-      },
-      {
         id: 'bastion',
         chapter: 'World Tour',
         name: 'Trial by fire',
@@ -140,20 +128,167 @@ export const SAGA = IS_DEMO
         story:
           'Test a factory Bastion through the furnace at Cindercoil. The yard has fitted reinforced armour and a Deflector for the run.',
         result:
-          'Evaluation passed. Bastion is in your fleet. Continue the tour in Championships.',
+          'Bastion is yours. Three World Tour invitations have arrived. Complete any two to qualify for factory contracts.',
       },
     ];
+export const INVITATIONS = IS_DEMO
+  ? []
+  : [
+      {
+        id: 'flight',
+        name: 'Flight',
+        events: [
+          {
+            id: 'alpine',
+            chapter: 'Flight',
+            name: 'Alpine Rush',
+            track: 'alpine',
+            sprint: true,
+            grid: 7,
+            story:
+              'Drop from Summit Station to the Winter Arena. Hold the airbrake over each ski jump and release on green to boost on landing.',
+            result:
+              'You cleared the Alps. Shatterline has twelve gaps waiting for you.',
+          },
+          {
+            id: 'shatterline',
+            chapter: 'Flight',
+            name: 'Shatterline',
+            track: 'shatterline',
+            sprint: true,
+            grid: 8,
+            story:
+              'Race down the ruins of a planetary launch array. Line up early for the three long flights and save boost for the broken decks.',
+          },
+        ],
+      },
+      {
+        id: 'precision',
+        name: 'Precision',
+        events: [
+          {
+            id: 'momiji',
+            chapter: 'Precision',
+            name: 'Momiji Pass',
+            track: 'momiji',
+            grid: 7,
+            story:
+              'Take the temple bells at speed. Hold the airbrake in gold to hook a bell and release at the mint markers to sling out of the turn.',
+            result:
+              'The bells are behind you. Head for the cathedral gates at Zephyr.',
+          },
+          {
+            id: 'zephyr',
+            chapter: 'Precision',
+            name: 'Zephyr Basilica',
+            track: 'zephyr',
+            grid: 8,
+            story:
+              'Thread the broken rose window and climb the nave. Brake before the wall ride, then hold boost on the marked approach to each waterfall.',
+          },
+        ],
+      },
+      {
+        id: 'pursuit',
+        name: 'Pursuit',
+        events: [
+          {
+            id: 'narrows',
+            chapter: 'Pursuit',
+            name: 'Neon Narrows',
+            track: 'narrows',
+            grid: 10,
+            story:
+              'Hunt down the pack on the twin expressways. Tap the airbrake on a magnetic panel to switch decks and catch the gold wake of the Kowloon Express.',
+            result: 'Next stop, the freight line through Tornado Alley.',
+          },
+          {
+            id: 'tornado',
+            chapter: 'Pursuit',
+            name: 'Tornado Alley',
+            track: 'tornado',
+            grid: 10,
+            story:
+              'Follow the freight line into the storm. Read the windsocks, steer into the gusts and straighten up before the amber launch marks.',
+          },
+        ],
+      },
+    ];
+export const CONTRACTS = IS_DEMO
+  ? []
+  : [
+      {
+        id: 'needle',
+        chapter: 'Factory contracts',
+        name: 'Needle contract',
+        track: 'nightweir',
+        sprint: true,
+        ship: 'needle',
+        grid: 8,
+        top: 5,
+        reward: 'ship-needle',
+        kit: ['slipstream', 'injector'],
+        story:
+          'Nightweir is coming back online. Take the factory Needle from the reservoir to the harbour, using the long spillway runs to slipstream past the pack.',
+        result: 'Contract signed. Needle is in your fleet.',
+      },
+      {
+        id: 'kestrel',
+        chapter: 'Factory contracts',
+        name: 'Kestrel contract',
+        track: 'helion',
+        ship: 'kestrel',
+        grid: 8,
+        top: 5,
+        reward: 'ship-kestrel',
+        kit: ['jump', 'deflector'],
+        story:
+          'The factory that gave you your first flight has one more test. Keep the Kestrel cool in the shelter lanes and clear the sweeping fire at Helion.',
+        result: 'Contract signed. This time you keep the Kestrel.',
+      },
+    ];
+export const SAGA = [
+  ...OPENING,
+  ...INVITATIONS.flatMap((branch) => branch.events),
+  ...CONTRACTS,
+];
+export const invitationFor = (event) =>
+  INVITATIONS.find((branch) => branch.events.includes(event));
+export const tourOpen = (profile) =>
+  !IS_DEMO && profile.saga.includes('bastion');
+export const invitationComplete = (branch, profile) =>
+  branch.events.every((event) => profile.saga.includes(event.id));
+export const qualifiedCount = (profile) =>
+  INVITATIONS.filter((branch) => invitationComplete(branch, profile)).length;
+export const REQUIRED_INVITATIONS = 2;
+export const contractsOpen = (profile) =>
+  qualifiedCount(profile) >= REQUIRED_INVITATIONS;
+export const nextInvitationEvent = (branch, profile) =>
+  branch.events.find((event) => !profile.saga.includes(event.id));
+
+// The opening has one next race. Beyond Cindercoil the pilot picks a branch.
 export function nextEvent(profile, savedCup) {
-  if (!IS_DEMO) return SAGA[profile.saga.length] ?? null;
+  if (!IS_DEMO)
+    return OPENING.find((event) => !profile.saga.includes(event.id)) ?? null;
   // The exhibition is optional. The cup always ends the demo campaign.
   if (savedCup && savedCup.results.length < DEMO_CUP_TRACKS.length)
     return SAGA[1];
   if (profile.saga.includes('demo-cup')) return null;
   return profile.saga.includes('delivery') ? SAGA[1] : SAGA[0];
 }
-export const eventAvailable = (event, profile) =>
-  SAGA.includes(event) &&
-  (IS_DEMO || profile.saga.includes(event.id) || event === nextEvent(profile));
+export function eventAvailable(event, profile) {
+  if (!SAGA.includes(event)) return false;
+  if (IS_DEMO || profile.saga.includes(event.id)) return true;
+  if (!tourOpen(profile)) return event === nextEvent(profile);
+  if (CONTRACTS.includes(event)) return contractsOpen(profile);
+  const branch = invitationFor(event);
+  return !!(
+    branch &&
+    profile.invitations.includes(branch.id) &&
+    event === nextInvitationEvent(branch, profile)
+  );
+}
+export const heatLength = (event) => (event.sprint ? '1 descent' : '1 lap');
 export const eventObjective = (event) =>
   event.objective ??
   (event.top ? `Finish in the top ${event.top}` : 'Finish in any position');
@@ -167,18 +302,15 @@ export const licenseMark = (profile) =>
       : profile.saga.length
         ? 'R'
         : 'EX';
-export const licenseName = (profile) =>
-  IS_DEMO
-    ? 'Demo pilot'
-    : profile.saga.length === SAGA.length
-      ? 'Tour pilot'
-      : profile.saga.includes('license')
-        ? 'World Tour'
-        : profile.saga.includes('qualify')
-          ? 'Independent'
-          : profile.saga.length
-            ? 'Reserve pilot'
-            : 'Factory pilot';
+export function licenseName(profile) {
+  if (IS_DEMO) return 'Demo pilot';
+  if (CONTRACTS.every((event) => profile.saga.includes(event.id)))
+    return 'Tour pilot';
+  if (contractsOpen(profile)) return 'Factory contracts';
+  if (tourOpen(profile)) return 'World Tour';
+  if (profile.saga.includes('qualify')) return 'Independent';
+  return profile.saga.length ? 'Reserve pilot' : 'Factory pilot';
+}
 export function eventGrid(event) {
   const order = RACE_OPPONENTS.map((r) => r.id);
   order.splice(event.grid - 1, 0, 'player');
@@ -186,7 +318,16 @@ export function eventGrid(event) {
 }
 // An alternate unlock from free play or a previous save never wastes a stage.
 export function eventReward(event, profile) {
-  if (!event.reward || profile.saga.includes(event.id)) return null;
+  if (profile.saga.includes(event.id)) return null;
+  // Only the first completed invitation guarantees Handling I.
+  const branch = invitationFor(event);
+  if (branch && event === branch.events.at(-1) && qualifiedCount(profile) === 0)
+    return (
+      REWARDS.find(
+        (r) => r.id === 'handling-1' && !profile.claims.includes(r.id),
+      ) ?? null
+    );
+  if (!event.reward) return null;
   const available = REWARDS.filter((r) => !profile.claims.includes(r.id));
   return (
     available.find((r) => r.id === event.reward) ??
@@ -211,6 +352,7 @@ export function eventBuild(event, build) {
       enhancements: { ...build.enhancements, toughness: 3 },
       equipment: [...event.kit],
     };
+  if (event.kit) return { ...build, equipment: [...event.kit] };
   // Fill only free slots, for this race. The permanent garage stays untouched.
   const equipment = [...build.equipment];
   for (const item of event.suggest ?? []) {
@@ -219,12 +361,10 @@ export function eventBuild(event, build) {
   }
   return { ...build, equipment };
 }
+export const meetsObjective = (event, position) =>
+  Number.isInteger(position) && position >= 1 && position <= (event.top ?? 10);
+
 export function eventPassed(event, data) {
   const player = data.standings?.find((row) => row.id === 'player');
-  return !!(
-    player?.finished &&
-    Number.isInteger(player.position) &&
-    player.position >= 1 &&
-    player.position <= (event.top ?? 10)
-  );
+  return !!player?.finished && meetsObjective(event, player.position);
 }

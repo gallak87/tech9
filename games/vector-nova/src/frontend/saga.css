@@ -247,7 +247,8 @@
   gap: 11px;
   color: #fff;
 }
-.saga-brief > .saga-tag:before {
+.saga-heading h2::before,
+.saga-hero:not(.saga-heading + .saga-hero) .saga-brief > .saga-tag::before {
   content: '';
   width: 28px;
   height: 13px;
@@ -300,7 +301,7 @@
   font-size: 17px;
 }
 .saga-cta {
-  gap: 18px;
+  gap: 12px;
 }
 #front-shell .saga-cta .primary {
   background: linear-gradient(115deg, #d92b28, #af1916);
@@ -323,7 +324,7 @@
 .saga-cups {
   display: grid;
   gap: 6px;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
 }
 #front-shell .saga-route button {
   min-width: 0;
@@ -382,7 +383,8 @@
     #111216 75%
   );
   padding: 24px 10px 8px;
-  border-top: 2px solid var(--metal);
+  border: 1px solid #ffffff38;
+  border-top: 3px solid var(--metal);
 }
 .saga-cups img {
   width: 85%;
@@ -579,11 +581,28 @@
   padding: 7px 12px;
   margin-top: 8px;
 }
-#front-shell .saga-cta [data-action='saga-garage'] {
-  font: 600 14px var(--hud-font);
-  letter-spacing: 0.04em;
+#front-shell :is(.saga-heading button, [data-action='saga-garage']) {
+  padding: 10px 18px;
+  color: #f1f2f4;
+  border: 1px solid #ffffff52;
+  border-radius: 2px;
+  background: var(--menu-grain), var(--menu-button-surface);
+  font: 600 14px/1.2 var(--hud-font);
+  letter-spacing: 0.055em;
   text-transform: uppercase;
-  padding: 13px 20px;
+}
+#front-shell .saga-heading button {
+  margin-left: auto;
+}
+#front-shell .saga-heading button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: -2px;
+}
+#front-shell .saga-heading button:hover {
+  border-color: white;
+}
+#front-shell [data-action='saga-garage'] {
+  align-self: stretch;
 }
 @media (max-width: 700px) {
   .saga-loadout {
@@ -636,7 +655,7 @@
   }
 }
 
-.saga-route.demo-route {
+.saga-route.short-route {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .demo-finale {
@@ -688,5 +707,301 @@
   }
   .demo-showcase {
     padding: 0 14px 14px;
+  }
+}
+
+.saga-heading,
+.saga-contract-title,
+.saga-contract,
+.saga-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.saga-heading,
+.saga-contract-title {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 4px 0 12px;
+}
+.saga-heading {
+  min-height: 42px;
+}
+.saga-heading h2,
+.saga-contract-title h3,
+.saga-tour strong {
+  margin: 0;
+  color: #fff;
+  font: italic 800 clamp(28px, 2.85vw, 42px)/1 var(--hud-font);
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+}
+.saga-heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.saga-heading h2::before {
+  flex: none;
+  height: 0.61em;
+  margin-left: 4px;
+}
+.saga-tour strong {
+  font-size: clamp(25px, 2.45vw, 37px);
+}
+.saga-contract-title h3 {
+  font-size: clamp(20px, 1.7vw, 28px);
+}
+.saga-heading .saga-tag,
+.saga-contract-title .saga-tag {
+  padding-left: 16px;
+  border-left: 1px solid #ffffff52;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+}
+.saga-hero + .saga-route {
+  margin-top: 12px;
+}
+@media (min-width: 1001px) {
+  .saga-library {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+  }
+  .saga-library :is(.career-summary, .career-unlocks) {
+    grid-column: 1 / -1;
+  }
+  .saga-library .career-transfer {
+    justify-content: flex-end;
+    text-align: right;
+  }
+  .saga-heading + .saga-hero .saga-brief {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: clamp(326px, 49vh, 470px);
+  }
+  .saga-heading + .saga-hero .saga-goal {
+    margin-top: auto;
+  }
+}
+@media (min-width: 1001px) and (max-height: 840px) {
+  .saga-heading + .saga-hero .saga-brief {
+    min-height: clamp(296px, 100vh - 440px, 400px);
+  }
+  .saga-heading {
+    margin: 0 0 7px;
+  }
+  .saga-hero + .saga-route {
+    margin-top: 7px;
+  }
+  .saga-tour .saga-invitations {
+    margin-bottom: 14px;
+  }
+  .saga-contract-title {
+    margin-bottom: 7px;
+  }
+}
+@media (max-width: 760px) {
+  .saga-heading,
+  .saga-contract-title {
+    gap: 6px 10px;
+  }
+  .saga-heading h2 {
+    gap: 8px;
+    font-size: clamp(20px, 5.8vw, 28px);
+  }
+  .saga-heading h2::before {
+    width: 18px;
+  }
+  .saga-heading .saga-tag,
+  .saga-contract-title .saga-tag {
+    font-size: 11px;
+    padding-left: 9px;
+  }
+  .saga-heading:has(button) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 8px;
+  }
+  #front-shell .saga-heading button {
+    grid-area: 1 / 2 / 3;
+    padding: 9px;
+    font-size: 12px;
+  }
+  .saga-heading:has(button) .saga-tag {
+    padding-left: 30px;
+    border: 0;
+  }
+}
+.saga-invitations,
+.saga-contracts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1.2vw, 18px);
+}
+.saga-invitations {
+  margin-bottom: clamp(20px, 3vh, 32px);
+}
+.saga-contracts {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#front-shell :is(.saga-invite, .saga-contract) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(14px, 1.6vw, 24px);
+  min-width: 0;
+  color: white;
+  background: #101116;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
+  border: 1px solid #ffffff38;
+  border-radius: 2px;
+  box-shadow: none;
+}
+#front-shell .saga-invite {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-height: clamp(256px, 36vh, 380px);
+}
+.saga-invite img,
+.saga-invite::before {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.saga-invite::before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    #070a103d,
+    transparent 18%,
+    #070a10de 61%,
+    #090a10
+  );
+}
+.saga-invite > .saga-tag {
+  background: #0d1018e6;
+  padding: 6px 9px;
+  color: white;
+  margin-bottom: auto;
+}
+.saga-invite strong {
+  padding-top: 32px;
+  text-shadow: 0 2px 12px #000a;
+}
+.saga-stops {
+  width: 100%;
+  margin: 9px 0 15px;
+  color: #e0e5ec;
+  font: 500 clamp(14px, 1.1vw, 17px)/1.55 var(--hud-font);
+}
+.saga-stops > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.saga-link {
+  color: #fff;
+  font: italic 800 15px/1.25 var(--hud-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.saga-invite .saga-link {
+  width: 100%;
+  padding-top: 13px;
+  border-top: 1px solid #ffffff38;
+}
+#front-shell .saga-contract {
+  background: var(--menu-grain), linear-gradient(105deg, #292b31, #121319);
+  padding-block: 6px;
+}
+.saga-contract strong {
+  display: block;
+  font-size: clamp(23px, 2.2vw, 32px);
+  margin-top: 3px;
+}
+.saga-contract .saga-ship {
+  width: 28%;
+  height: clamp(72px, 10vh, 112px);
+  mix-blend-mode: lighten;
+}
+.saga-contract .saga-link {
+  margin-left: auto;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 5px;
+}
+#front-shell .saga-contract:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.saga-contract:disabled :is(.saga-ship, strong) {
+  filter: grayscale(1);
+  opacity: 0.58;
+}
+.saga-contract:disabled .saga-link {
+  color: #bbbfc9;
+}
+.saga-tour .complete::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: #8cdfc1;
+}
+.saga-invite.complete > .saga-tag,
+.saga-contract.complete .saga-link {
+  color: #96efcf;
+}
+#front-shell .saga-tour button:enabled:hover {
+  border-color: #fff;
+  filter: brightness(1.15);
+}
+#front-shell .saga-tour button:enabled:focus-visible {
+  border-color: #fff;
+  outline: 2px solid white;
+  outline-offset: -2px;
+  filter: brightness(1.15);
+}
+@media (max-width: 960px) {
+  .saga-contract .saga-ship {
+    width: 23%;
+    object-fit: contain;
+  }
+  .saga-link {
+    font-size: 12px;
+  }
+}
+@media (max-width: 760px) {
+  .saga-invitations,
+  .saga-contracts {
+    grid-template-columns: 1fr;
+  }
+  #front-shell .saga-invite {
+    min-height: 0;
+  }
+  .saga-invite::before {
+    background: linear-gradient(80deg, #080910fa 8%, #080910d4 40%, #08091044);
+  }
+  .saga-invite strong {
+    padding-top: 10px;
+  }
+  .saga-stops {
+    margin: 5px 0;
+  }
+  .saga-invite .saga-link {
+    padding-top: 8px;
+  }
+  .saga-stops .saga-medal {
+    text-shadow: 0 1px 4px #000;
   }
 }

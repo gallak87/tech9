@@ -1,4 +1,11 @@
-import { SAGA, eventAvailable, eventReward } from './saga.js';
+import {
+  SAGA,
+  INVITATIONS,
+  eventAvailable,
+  eventReward,
+  meetsObjective,
+  tourOpen,
+} from './saga.js';
 import { IS_DEMO, DEMO_LOADOUT, quadCoreWins } from './edition.js';
 import { CUP_IDS } from '../race/cup.js';
 import { SHIPS } from '../ships/catalog.js';
@@ -30,6 +37,7 @@ export const equipmentCapacity = (profile, shipId) =>
     ? MAX_EQUIPMENT_SLOTS
     : STANDARD_EQUIPMENT_SLOTS;
 const copy = (value) => structuredClone(value);
+const knownInvitation = (id) => INVITATIONS.some((branch) => branch.id === id);
 const knownPilotStyle = (id) =>
   PILOT_FINISHES.some((finish) => finish.id === id);
 export const starterShip = () => (IS_DEMO ? 'kestrel' : 'shrike');
@@ -96,25 +104,23 @@ export function validateProfile(value) {
     !value.eventBests ||
     typeof value.eventBests !== 'object' ||
     Array.isArray(value.eventBests) ||
-    (IS_DEMO && Object.keys(value.eventBests).length !== value.saga.length) ||
+    Object.keys(value.eventBests).length !== value.saga.length ||
     !Number.isSafeInteger(value.heatPoints) ||
     value.heatPoints < 0 ||
     value.heatPoints > value.points
   )
     return null;
+  if (tourOpen(value)) {
+    if (!strings(value.invitations, INVITATIONS.length, knownInvitation))
+      return null;
+    next.invitations = [...value.invitations];
+  } else if (Object.hasOwn(value, 'invitations')) return null;
   for (const id of value.saga) {
     const event = SAGA.find((entry) => entry.id === id);
     if (!event || !eventAvailable(event, next)) return null;
+    const position = value.eventBests[id];
+    if (!meetsObjective(event, position)) return null;
     next.saga.push(id);
-  }
-  for (const [id, position] of Object.entries(value.eventBests)) {
-    if (
-      !next.saga.includes(id) ||
-      !Number.isInteger(position) ||
-      position < 1 ||
-      position > 10
-    )
-      return null;
     next.eventBests[id] = position;
   }
   next.heatPoints = value.heatPoints;
@@ -375,20 +381,29 @@ export function createProfileStore(
       persist(next);
       return true;
     },
+    acceptInvitation(id) {
+      if (
+        !tourOpen(state) ||
+        state.invitations.includes(id) ||
+        !knownInvitation(id)
+      )
+        return false;
+      const next = copy(state);
+      next.invitations.push(id);
+      persist(next);
+      return true;
+    },
     completeEvent(id, position) {
       const event = SAGA.find((e) => e.id === id);
-      if (
-        !event ||
-        !eventAvailable(event, state) ||
-        !Number.isInteger(position) ||
-        position < 1 ||
-        position > (event.top ?? 10)
-      )
+      if (!eventAvailable(event, state) || !meetsObjective(event, position))
         return [];
       const best = state.eventBests[id] ?? Infinity;
       if (position >= best) return [];
       const next = copy(state);
-      if (!next.saga.includes(id)) next.saga.push(id);
+      if (!next.saga.includes(id)) {
+        next.saga.push(id);
+        if (id === 'bastion') next.invitations = [];
+      }
       next.eventBests[id] = position;
       if (IS_DEMO) {
         persist(next);

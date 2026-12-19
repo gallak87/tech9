@@ -90,24 +90,26 @@ export function foundationContacts(track, terrain) {
   }
   // Over the inverted plunge there is no bed beneath the deck. Pick up
   // the outboard chords from the closest sound wall on either side.
-  const { rollIn, upright } = track.landmarks;
-  for (let station = rollIn + 178; station < upright - 155; station += 152) {
-    const f = track.sample(station);
-    for (const side of [-1, 1]) {
-      const head = framePoint(f, side * (track.width / 2 - 0.86), -3.04);
-      const axis = f.right
-        .clone()
-        .multiplyScalar(side)
-        .addScaledVector(f.up, -0.42)
-        .normalize();
-      anchors.push({
-        station,
-        side,
-        head,
-        ray: new T.Ray(head, axis),
-        limit: 155,
-        wall: true,
-      });
+  if (track.landmarks) {
+    const { rollIn, upright } = track.landmarks;
+    for (let station = rollIn + 178; station < upright - 155; station += 152) {
+      const f = track.sample(station);
+      for (const side of [-1, 1]) {
+        const head = framePoint(f, side * (track.width / 2 - 0.86), -3.04);
+        const axis = f.right
+          .clone()
+          .multiplyScalar(side)
+          .addScaledVector(f.up, -0.42)
+          .normalize();
+        anchors.push({
+          station,
+          side,
+          head,
+          ray: new T.Ray(head, axis),
+          limit: 155,
+          wall: true,
+        });
+      }
     }
   }
   probe(anchors, terrain.geometry);

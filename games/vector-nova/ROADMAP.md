@@ -22,6 +22,10 @@
 
 Next, run the [two-machine test](docs/steam/desktop.md#two-machine-steam-test) and validate larger groups before committing to a public player count. Keep casual races player-hosted. Consider downloadable ghosts, Workshop sharing or dedicated ranked servers separately after launch.
 
+### Track Workshop
+
+- [ ] [Migrate Glasswake to the comet biome](track-editor-roadmap.md#next-up). Preserve existing custom tracks and retire the remaining glacier assets once the editor, build tools and desktop packages no longer use them.
+
 ### Performance and devices
 
 - [ ] Revisit FPS and first-use frame pacing in Worldspire, Nightweir and Umbra, including Umbra Low's shader/program-reflection stalls. Keep GPU/CPU profiling separate from unprofiled acceptance measurements.

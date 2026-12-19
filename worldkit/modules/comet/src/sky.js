@@ -88,7 +88,8 @@ export const fragmentShader = `
     vec3 cream=mix(vec3(.99,.412,.163),vec3(1.36,.912,.608),smoothstep(.57,1.,tone));
     vec3 albedo=mix(metal,cream,smoothstep(.43,.8,tone));
     // Resolve the ring shadow on the cloud tops toward the subsolar point.
-    float plane=-dot(n,pole)/dot(sun,pole);
+    float pitch=dot(sun,pole);
+    float plane=abs(pitch)<.00001 ? 0. : -dot(n,pole)/pitch;
     float r=length(n+sun*plane);
     float depth=textureLod(rings,vec2((r-1.)/1.4,.5),4.).r;
     float shadow=plane>0. ? 1.-.65*depth : 1.;
@@ -132,7 +133,7 @@ export const fragmentShader = `
   vec3 wake(vec3 ray) {
     float y=ray.y;
     if(y<.015) return vec3(0.);
-    vec2 wind=-normalize(sun.xz);
+    vec2 wind=dot(sun.xz,sun.xz)<.00001 ? vec2(-1.,0.) : -normalize(sun.xz);
     vec2 side=vec2(wind.y,-wind.x);
     float t=(1500.-cameraPosition.y)/y;
     if(t<0.)return vec3(0.);

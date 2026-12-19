@@ -1,5 +1,6 @@
 import { createEliminatorCourse } from '../../events/eliminator-course.js';
-import { createGlasswakeBackdrop } from './backdrop.js';
+import { createGlasswakeCosmos } from '../glasswake/cosmos/index.js';
+import { buildFractureRoad } from './track/road.js';
 import { createGlasswakeEliminatorTrack } from './track/model.js';
 import { createGlasswakeEliminatorEnvironment } from './environment.js';
 
@@ -8,7 +9,10 @@ export default function createLevel() {
     id: 'eliminator-glasswake',
     createTrack: createGlasswakeEliminatorTrack,
     createEnvironment: createGlasswakeEliminatorEnvironment,
-    createBackdrop: createGlasswakeBackdrop,
+    createRoad: buildFractureRoad,
+    // Reach the ring plane halfway through the last-place eliminations.
+    createBackdrop: (options) =>
+      createGlasswakeCosmos({ ...options, yaw: 151, duration: 102 }),
     renderer: {
       world: 'glasswake-fracture',
       background: '#050b1c',
@@ -17,12 +21,8 @@ export default function createLevel() {
       bloomStrength: 0.06,
       bloomThreshold: 1.15,
       sunShadowExtent: 180,
-    },
-    palette: {
-      surface: '#afdae8',
-      structure: '#284c68',
-      edge: '#c0dce4',
-      guide: '#d7c7a4',
+      sunShadowSize: 1536,
+      sunShadowIntensity: 0.58,
     },
   });
 }

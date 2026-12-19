@@ -134,6 +134,8 @@ function lights(track, addMesh) {
     const n = Math.ceil((end - start) / 44);
     for (let i = 0; i < n; i++) {
       const s = start + ((end - start) * (i + 0.5)) / n;
+      // Leave a clear sightline to each cut warning on the same chord.
+      if (track.cutGates?.some((gate) => Math.abs(s - gate) < 8)) continue;
       if (
         track.jumps.some((j) => s > j.takeoff - 175 && s < j.landingStart + 230)
       )
@@ -141,7 +143,7 @@ function lights(track, addMesh) {
       const f = track.sample(s);
       for (const side of [-1, 1]) {
         const q = fixture(f, h, signals, side);
-        const surf = track.currents.some(
+        const surf = track.currents?.some(
           (c) => c.side === side && s >= c.start && s <= c.end,
         );
         const c = surf ? cue : amber;

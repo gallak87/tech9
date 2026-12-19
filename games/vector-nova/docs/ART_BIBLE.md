@@ -139,7 +139,7 @@ The grid climbs across the face of a copper planet. Its inclined rings cross two
 
 The expedition's clear glass raceway reveals titanium ribs, pale ceramic shoulders and amber guidance lamps. Turquoise current lanes run along three outside banks. Reserve amber chevrons for the launch and paired mint lights for the landing. The two long flights should reveal the scale of the broken nucleus. Keep jets to the sides of the landing sightlines. Windblown snow eases in the Ice Crown vault. Keep frost at the screen edges and off the flight path.
 
-**Glasswake Fracture** composes a continuously supported Eliminator circuit from the glacial kit. Clear cassette centres and margins reveal the canyon and deep-blue load ribs; broad frost travel bands and quieter transverse sills keep ships and bends readable. Unequal founded fault masses with angular recesses establish depth beside open bends. The crown sector has thick tapered fault planes, offset cobalt galleries and a dark cleaved mineral partly encased in the ice. Join the large masses into real basal geology and adjacent canyon shoulders; avoid detached shelf cages or a repeated row of hollow fins. Preserve pale crowns, cobalt recesses and the aurora aperture.
+**Glasswake Fracture** winds along the exposed rim of the same comet. Frame the copper planet above the grid, reveal the split crown beneath the clear glass and shelter the pack from snow under a deep blue vault. The open return brings back the rings, drifting ice and survey stations. Keep the three pack lanes continuous and reserve red lights for the elimination countdown.
 
 ## Cindercoil
 

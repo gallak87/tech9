@@ -1,6 +1,6 @@
 import * as T from 'three';
 // Large soft gust layers put fine snow in a depth context. Opaque terrain still
-// occludes them; low alpha reserves the driving corridor and the selected sky.
+// occludes them; low alpha preserves visibility between layers.
 export function createSnowDriftLayer() {
   const base = new T.PlaneGeometry(1, 1),
     geometry = new T.InstancedBufferGeometry();
@@ -43,7 +43,7 @@ export function createSnowDriftLayer() {
     }`,
   });
   const mesh = new T.Mesh(geometry, material);
-  mesh.name = 'Glasswake / layered snow gust';
+  mesh.name = 'Comet / layered snow gust';
   mesh.frustumCulled = false;
   mesh.renderOrder = 2;
   return { mesh, geometry, material, capacity: 64 };

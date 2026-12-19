@@ -39,6 +39,7 @@ export function createEliminatorCourse({
   createBackdrop,
   renderer = {},
   palette,
+  createRoad = (context) => createEliminatorRoad(context, palette),
 }) {
   return {
     version: `1.0.0-${id}`,
@@ -61,7 +62,7 @@ export function createEliminatorCourse({
     createTrack,
     createEnvironment,
     createBackdrop,
-    createRoad: (context) => createEliminatorRoad(context, palette),
+    createRoad,
     createRuntime: createMagneticRuntime,
     racing: {
       createDevices: createEliminatorDevices,

@@ -50,6 +50,7 @@ ocean.init({ scene });
 | `/basilica` | [Suspended Gothic districts](modules/basilica/README.md), leaded glass, stone, planted shelves, graphite road, silver falls, halo and distant geometry. |
 | `/habitat` | [Inhabited cylinders](modules/habitat/README.md), terraced landscapes, gardens, aqueducts, solar works, sails and mineral racing surfaces. |
 | `/volcanic`                   | [Volcanic landscapes](modules/volcanic/README.md), basalt columns, lava flows, ceramic finishes, launch beacons and ash effects.                                                                                                                                            |
+| `/comet` | [Comet geometry and materials](modules/comet/README.md), planetary sky and tails, tumbling fragments, glass decks, wind and snow. |
 | `/ice`                        | [Glacial ice](modules/ice/README.md) geometry, surface finishes, glacier and aurora textures and compressed kit URLs.                                                                                                                                                       |
 | `/weather`                    | `createWeather`, `createSnowRelease`, `DEFAULT_WEATHER`, `WEATHER_PRESETS`, `validateWeather`.                                                                                                                                                                              |
 

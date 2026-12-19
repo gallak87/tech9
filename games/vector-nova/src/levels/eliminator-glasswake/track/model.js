@@ -1,7 +1,7 @@
 import { createEliminatorTrack } from '../../../events/eliminator-track.js';
 
 export function createGlasswakeEliminatorTrack() {
-  return createEliminatorTrack({
+  const track = createEliminatorTrack({
     id: 'eliminator-glasswake',
     name: 'Glasswake Fracture',
     pace: Object.freeze({ cruiseScale: 1.15, boostScale: 1.1 }),
@@ -21,11 +21,14 @@ export function createGlasswakeEliminatorTrack() {
       [-300, 210, -240],
     ],
     sections: [
-      'Bluewater apron',
-      'The crystal crown',
-      'Cavern descent',
-      'Under the fracture',
-      'Aurora return',
+      'Rim station',
+      'The split crown',
+      'Fault descent',
+      'The blue vault',
+      'Ringfall return',
     ],
   });
+  track.supportedRuns = [[0, track.length]];
+  track.deviceProjection = 'rendered-surface';
+  return track;
 }

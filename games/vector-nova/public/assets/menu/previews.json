@@ -15,7 +15,7 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "cd9b3722acab13d67db993bd4b5231ef9035ed2c",
+      "sourceRevision": "28b5750b5b983a8f62a7bbceced465a6fe2380d5",
       "sourceDirty": true,
       "routeSignature": "17322c5214ede882"
     },
@@ -204,7 +204,7 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "649051116a0f1bb3dff8a416b6fbd773a02b248a",
+      "sourceRevision": "28b5750b5b983a8f62a7bbceced465a6fe2380d5",
       "sourceDirty": true,
       "routeSignature": "2ddcf9f54829d68a"
     },

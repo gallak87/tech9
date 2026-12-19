@@ -2,18 +2,26 @@ import * as T from 'three';
 import { createLifetime } from '../../../core/lifecycle.js';
 import { declareCollisionSolid } from '../../../physics/solid-metadata.js';
 import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
-import { roadFinish } from './finish.js';
+import { createCometDeck } from '@worldkit/environment/comet';
 import { addPiers, addRigging } from './rigging.js';
 import { visitSkin } from './skin.js';
 
 export function buildGlasswakeRoad(
   track,
-  { shape = false, collisionOnly = false } = {},
+  { shape = false, collisionOnly = false, laneDashes } = {},
 ) {
   const group = new T.Group();
   const life = createLifetime();
   group.name = 'Glasswake / ice survey causeway';
-  const finish = shape || collisionOnly ? null : roadFinish(track);
+  const finish =
+    shape || collisionOnly
+      ? null
+      : createCometDeck({
+          width: track.width,
+          jumps: track.jumps,
+          currents: track.currents,
+          laneDashes,
+        });
   if (finish) life.own(finish.minerals);
   const deck = life.own(
     finish?.deck ?? new T.MeshStandardMaterial({ color: 0x9bcdeb }),
@@ -39,7 +47,7 @@ export function buildGlasswakeRoad(
   const lamp = life.own(new T.MeshBasicMaterial());
   const box = life.own(new T.BoxGeometry());
   const socket = life.own(new T.CylinderGeometry(0.35, 0.5, 1, 8));
-  const materials = [deck, rail, beam, alloy];
+  const materials = { surface: deck, edge: rail, structure: beam, alloy };
   let disposed = false;
 
   function addMesh(id, count, lit, tapered) {
@@ -82,6 +90,7 @@ export function buildGlasswakeRoad(
 
   return {
     group,
+    materials,
     anchorToTerrain(terrain) {
       if (disposed || shape || group.userData.supportContacts) return;
       const contacts = addPiers(track, terrain, addMesh);
@@ -99,14 +108,14 @@ export function buildGlasswakeRoad(
     },
     setReflection(texture) {
       if (disposed || !finish) return;
-      for (const material of materials) {
+      for (const material of Object.values(materials)) {
         material.envMap = texture;
         material.needsUpdate = true;
       }
     },
     dispose() {
       disposed = true;
-      for (const material of materials) material.envMap = null;
+      for (const material of Object.values(materials)) material.envMap = null;
       life.dispose();
       group.clear();
     },

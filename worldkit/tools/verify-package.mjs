@@ -98,6 +98,7 @@ try {
     'modules/weather/NOTICE.md',
     'modules/industrial/assets/sky/provenance.json',
     'modules/industrial/assets/sky/prompt-v1.txt',
+    'modules/comet/README.md',
     'modules/ice/art/PROVENANCE.md',
     'modules/ice/art/asset-manifest-v5.json',
     'modules/volcanic/art/PROVENANCE.md',
@@ -156,6 +157,7 @@ try {
   await writeFile(
     path.join(consumer, 'main.js'),
     `
+    import * as comet from '@worldkit/environment/comet';
     import * as basilica from '@worldkit/environment/basilica';
     import * as habitat from '@worldkit/environment/habitat';
     import * as industrial from '@worldkit/environment/industrial';
@@ -168,7 +170,7 @@ try {
     import * as ice from '@worldkit/environment/ice';
     import * as volcanic from '@worldkit/environment/volcanic';
     import * as ancientTree from '@worldkit/environment/living-forest/ancient-tree';
-    window.worldkitConsumer = { basilica, habitat, industrial, ancientTree, worldkit, forest, landscape, ocean, water, weather, ice, volcanic };
+    window.worldkitConsumer = { comet, basilica, habitat, industrial, ancientTree, worldkit, forest, landscape, ocean, water, weather, ice, volcanic };
   `,
   );
   const result = await build({

@@ -1346,62 +1346,12 @@
     {
       "id": "glasswake-fracture-course",
       "source": "src/levels/eliminator-glasswake/ and src/events/eliminator-course.js",
-      "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original continuously supported Eliminator loop and crystal-canyon composition. Course-owned arches and founded canyon placements recompose the registered Glasswake GLB and its layered glacial finish around independent banking, clearances and cut timing. The separately registered fault-massif kit supplies unequal closed, recessed geological masses joined into real basal ice and adjoining canyon shoulders. A private crown-sector replacement adds thick faulted shear masses, offset cobalt galleries and an embedded mineral core under the same founded native placement; the other two massif sites remain unchanged. Private clear-pane frost bands and blue load ribs retain visible canyon depth; coarse spatial groups preserve source geometry and materials. The canonical aurora supplies the distant sky; original calving, weather and racing-runtime owners are not installed. No new downloaded media or generated runtime images.",
-      "rights": "Project-authored route and composition; borrowed project-authored/generated Glasswake assets retain their original registered provenance.",
-      "runtimeDependencies": ["three", "@dimforge/rapier3d-compat"],
-      "borrowedAssets": [
-        "../../worldkit/modules/ice/assets/glasswake-environment-v5.glb.gz",
-        "../../worldkit/modules/ice/assets/ice-surface-v1.png",
-        "../../worldkit/modules/ice/assets/aurora-sky-v1.png"
-      ],
-      "provenanceRecords": [
-        "../../worldkit/modules/ice/art/PROVENANCE.md",
-        "assets/levels/eliminator-glasswake/fault-massif-manifest.json",
-        "assets/levels/eliminator-glasswake/glacier-sector/manifest.json"
-      ]
-    },
-    {
-      "id": "glasswake-fracture-fault-massif",
-      "source": "assets/levels/eliminator-glasswake/build_fault_massif.py and fault-massif.blend",
-      "creator": "VECTOR//NOVA project contributors using Blender",
-      "provenance": "Original editable closed glacial body for Glasswake Fracture, developed against the registered scene concept and exact prompt. Unequal sloping fault shoulders, stepped strata and a deep angular melt undercut retain genuine recessed geometry and a founded closed foot. Existing project-owned ice material roles and the registered triplanar ice finish are reused without embedded textures. The local manifest records source, Blender, export and reference hashes, actual bounds, manifold checks and triangle counts. No driving geometry, runtime events, third-party models or new imagery.",
-      "rights": "Project-authored Blender geometry; canonical project-owned Glasswake scalar recipes and generated reference retain their original registered provenance.",
-      "runtimeDependencies": ["three"],
-      "provenanceRecord": "assets/levels/eliminator-glasswake/fault-massif-manifest.json",
-      "provenanceRecords": [
-        "assets/levels/eliminator-glasswake/README.md",
-        "../../worldkit/modules/ice/art/PROVENANCE.md"
-      ],
-      "sourceAssets": [
-        "assets/levels/eliminator-glasswake/build_fault_massif.py",
-        "assets/levels/eliminator-glasswake/fault-massif.blend"
-      ],
-      "runtimeAssets": [
-        "public/assets/levels/eliminator-glasswake/fault-massif.glb.gz"
-      ]
-    },
-    {
-      "id": "glasswake-fracture-crown-sector",
-      "source": "assets/levels/eliminator-glasswake/glacier-sector/build_glacier_sector.py and glacier-sector.blend",
-      "creator": "VECTOR//NOVA project contributors using Blender",
-      "provenance": "Original editable closed geological body replacing only the crown-fault host. Thick unequal shear masses, tapered fault planes and offset cobalt galleries retain a founded foot under the original production transform. A registered private derivative selects only the project-owned canonical dark mineral primitive, excluding its ornamental rings, and adds broad cleavage faces inside the new body. Exact source road, geology and native camera guides remain editor-only; the native identity runtime export contains no guides, lights, textures or gameplay surfaces. The local manifest records source, Blender, runtime and reference hashes, semantic guide identity, closedness, mineral containment and route/foundation checks.",
-      "rights": "Project-authored Blender geometry and tools; registered project-owned Glasswake mineral geometry, scalar material recipes and generated reference retain their existing provenance.",
-      "runtimeDependencies": ["three"],
-      "provenanceRecord": "assets/levels/eliminator-glasswake/glacier-sector/manifest.json",
-      "provenanceRecords": [
-        "assets/levels/eliminator-glasswake/glacier-sector/README.md",
-        "../../worldkit/modules/ice/art/PROVENANCE.md"
-      ],
-      "sourceAssets": [
-        "assets/levels/eliminator-glasswake/glacier-sector/build_glacier_sector.py",
-        "assets/levels/eliminator-glasswake/glacier-sector/glacier-sector.blend",
-        "assets/levels/eliminator-glasswake/export-sector-guides.mjs",
-        "assets/levels/eliminator-glasswake/authoring-views.json"
-      ],
-      "runtimeAssets": [
-        "public/assets/levels/eliminator-glasswake/glacier-sector.glb.gz"
-      ]
+      "creator": "VECTOR//NOVA and Worldkit contributors",
+      "provenance": "Original continuous Eliminator loop across a fractured comet. Level-authored split crown, ice vault, stations, debris trails and storm intervals use the procedural Worldkit comet kit. The supported glass deck retains pack lane markings and cut lights.",
+      "rights": "Project-authored geometry, shaders, textures and composition.",
+      "runtimeDependencies": ["three", "@worldkit/environment"],
+      "provenanceRecord": "../../worldkit/modules/comet/README.md",
+      "runtimeAssets": []
     },
     {
       "id": "saffron-ossuary-course",
@@ -1758,14 +1708,15 @@
       "creator": "VECTOR//NOVA project contributors",
       "provenance": "Original runtime-generated nucleus with fractured outcrops, layered ice and solar occlusion. Glass raceway, expedition observatories, wind, tumbling ice fragments, procedural planet, rings and twin tails. Course-owned weather and synthesized pressure sounds.",
       "rights": "Project-authored geometry, shaders, textures and audio.",
-      "runtimeDependencies": ["three"],
+      "runtimeDependencies": ["three", "@worldkit/environment"],
+      "provenanceRecord": "../../worldkit/modules/comet/README.md",
       "runtimeAssets": []
     },
     {
       "id": "glasswake-glacial-kit",
-      "source": "../../worldkit/modules/ice/art/ and src/levels/eliminator-glasswake/",
+      "source": "../../worldkit/modules/ice/art/ and src/editor/",
       "creator": "Worldkit and VECTOR//NOVA contributors and built-in imagegen",
-      "provenance": "Original Blender-authored ice kit, aurora panorama and glacier tile with editable sources and imagegen prompts in Worldkit. Seeded ice formations, crystal deck, blade fixtures, crack materials, procedural snow and splinters are package assets. Glasswake Fracture and Track Workshop use this kit.",
+      "provenance": "Original Blender-authored ice kit, aurora panorama and glacier tile with editable sources and imagegen prompts in Worldkit. Seeded ice formations, crystal deck, blade fixtures, crack materials, procedural snow and splinters are package assets. Track Workshop uses the aurora and ice surface. Its glacier model build reads materials from the original environment kit.",
       "rights": "Project-authored/generated; no third-party reference artwork or meshes",
       "runtimeDependencies": ["three", "@worldkit/environment"],
       "runtimeAssets": [

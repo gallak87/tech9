@@ -186,12 +186,19 @@ try {
             .addScaledVector(receiver.up, 14);
           camera.fov = 70;
         }
-        const eliminatorPreview = {
-          'eliminator-glasswake': 0.4,
-          'eliminator-saffron': 0.245,
-        }[id];
-        if (eliminatorPreview !== undefined) {
-          const station = track.length * eliminatorPreview - 110;
+        if (id === 'eliminator-glasswake') {
+          // Face the copper planet through the cut lamps on the return bend.
+          const lip = track.sample(track.length - 54);
+          camera.position
+            .copy(lip.position)
+            .addScaledVector(lip.right, -14)
+            .addScaledVector(lip.up, 16);
+          target.copy(track.sample(130).position);
+          target.y += 47;
+          camera.fov = 69;
+        }
+        if (id === 'eliminator-saffron') {
+          const station = track.length * 0.245 - 110;
           const frame = track.sample(station);
           camera.position
             .copy(frame.position)

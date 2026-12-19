@@ -37,6 +37,17 @@ test('Glasswake crosses the ring plane once, rewinds at retry and holds under re
   for (const count of counts.values()) assert.equal(count, 1);
 });
 
+test('Glasswake flyby timing is independent of the race length and countdown', (t) => {
+  const sky = createGlasswakeCosmos({ yaw: 45, duration: 80 });
+  t.after(() => sky.dispose());
+  const { planet, pole } = sky.group.children[0].material.uniforms;
+  const start = planet.value.clone();
+  sky.update({ time: 0, mode: 'countdown' });
+  assert.deepEqual(planet.value, start);
+  sky.update({ time: 40, mode: 'racing' });
+  assert.ok(Math.abs(planet.value.dot(pole.value)) < 1e-6);
+});
+
 test('Glasswake neutral shape backdrop has no borrowed assets or sky layers', () => {
   const lifetime = createLifetime();
   const sky = lifetime.own(createGlasswakeCosmos({ shape: true }));

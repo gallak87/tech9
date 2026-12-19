@@ -1,15 +1,22 @@
 import * as T from 'three';
-import { seededRandom } from '../../../track/geometry.js';
-import {
-  appendShaderPatch,
-  replaceShader,
-} from '../../../renderer/shader-patch.js';
+
+function replaceShader(source, anchor, patch) {
+  if (!source.includes(anchor))
+    throw new Error('Missing comet deck shader chunk ' + anchor);
+  return source.replace(anchor, patch);
+}
 
 // One repeating physical tile, including the coarse mineral boundaries.
 // Filter them along with the surface grain at grazing angles.
 function crystalMap() {
   const n = 256;
-  const rng = seededRandom(13817);
+  let seed = 13817;
+  const rng = () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return (seed >>> 0) / 4294967296;
+  };
   const data = new Uint8Array(n * n * 4);
   const field = Float32Array.from({ length: n * n }, rng);
   const noise = (x, y, step) => {
@@ -56,7 +63,7 @@ function crystalMap() {
       data[i + 3] = 255 * Math.exp(-28 * (second - first));
     }
   const tile = new T.DataTexture(data, n, n);
-  tile.name = 'Glasswake / fissures and inclusions';
+  tile.name = 'Comet / fissures and inclusions';
   tile.generateMipmaps = true;
   tile.minFilter = T.LinearMipmapLinearFilter;
   tile.magFilter = T.LinearFilter;
@@ -69,8 +76,13 @@ function crystalMap() {
 const common = /* glsl */ `
  varying vec2 station;
  uniform float halfSpan;
- uniform vec2 breaksAt[2];
- uniform vec4 channels[3];
+ uniform vec4 laneDashes;
+ #ifdef COMET_BREAKS
+   uniform vec2 breaksAt[COMET_BREAKS];
+ #endif
+ #ifdef COMET_CHANNELS
+   uniform vec4 channels[COMET_CHANNELS];
+ #endif
  const vec3 amber=vec3(1.,.39,.068);
  const vec3 turquoise=vec3(.015,1.,.782);
  float ink(float d,float r,float footprint){
@@ -117,7 +129,8 @@ const crystal = /* glsl */ `
   float highlight=max(ink(gapAt(s+.072,12.),.015,ds),ink(gapAt(x-halfSpan/6.+.054,halfSpan/3.),.014,dx));
   float guides=ink(edge-2.35,.078,dx)+ink(edge-2.74,.033,dx);
   float taper=ink(gapAt(s,36.),2.56,ds)*ink(edge-3.45,.28,dx);
-  float lane=ink(abs(x-.5*halfSpan),.073,dx)*(.24+.64*ink(gapAt(s,24.),3.6,ds));
+  float dash=gapAt(s-laneDashes.z,laneDashes.y);
+  float lane=ink(x-laneDashes.x,.073,dx)*(.24+.64*ink(dash,laneDashes.w*.5,ds));
   vec3 ocean=mix(vec3(.029,.126,.245),vec3(.112,.321,.439),cloudy);
   ocean=mix(ocean,vec3(.018,.10,.178),.41*core);
   ocean+=vec3(.18,.35,.45)*(fissure+.17*hairlines+.095*veil.a);
@@ -132,7 +145,8 @@ const crystal = /* glsl */ `
   // Route-space paint is part of the glass surface. The gliding channels
   // use the same signed lateral limits as propulsion and the gas effects.
   float surf=0.,ticks=0.,traces=0.;
-  for(int k=0;k<3;k++){
+  #ifdef COMET_CHANNELS
+  for(int k=0;k<COMET_CHANNELS;k++){
     vec4 bounds=channels[k];
     float trail=interval(s,bounds.x,bounds.y,ds);
     float width=bounds.w-bounds.z;
@@ -144,8 +158,10 @@ const crystal = /* glsl */ `
     ticks+=activeLane*barb*ink(d,width*.32,dx);
     traces+=trail*ink(d-width*.475,.16,dx);
   }
+  #endif
   float caution=0.,runway=0.;
-  for(int i=0;i<2;i++){
+  #ifdef COMET_BREAKS
+  for(int i=0;i<COMET_BREAKS;i++){
     float launch=breaksAt[i].x-s;
     float arrival=s-breaksAt[i].y;
     float bank=interval(launch,0.,137.,ds);
@@ -156,6 +172,7 @@ const crystal = /* glsl */ `
     float shoulder=interval(arrival,0.,212.,ds)*ink(edge-3.9,.68,dx)*ink(gapAt(arrival,21.),6.,ds);
     runway+=max(marker,max(ink(arrival-10.,.51,ds),shoulder));
   }
+  #endif
 
   float accent=clamp(max(guides+lip+lane,studs),0.,1.);
   float gold=max(caution,taper+detent*.64);
@@ -227,65 +244,82 @@ const trim = /* glsl */ `
   metalnessFactor=.24+shoe*.4;
 `;
 
-function finish(mat, { track, minerals }, isGlass) {
-  appendShaderPatch(
-    mat,
-    isGlass ? '/glasswake-laminate-v1' : '/glasswake-rails-v1',
-    (shader) => {
-      Object.assign(shader.uniforms, {
-        minerals: { value: minerals },
-        halfSpan: { value: track.width / 2 },
-        breaksAt: {
-          value: track.jumps.map(
-            (j) => new T.Vector2(j.takeoff, j.landingStart),
-          ),
-        },
-        channels: {
-          value: track.currents.map(
+function finish(
+  mat,
+  { width, minerals, jumps, currents, laneDashes },
+  isGlass,
+) {
+  // The same deck can run continuously. Omit unused paint, including the
+  // array uniforms, so courses without gaps need no invented stations.
+  if (isGlass && jumps.length) mat.defines.COMET_BREAKS = jumps.length;
+  if (isGlass && currents.length) mat.defines.COMET_CHANNELS = currents.length;
+  mat.customProgramCacheKey = () =>
+    isGlass ? 'comet-laminate-v1' : 'comet-rails-v1';
+  mat.onBeforeCompile = (shader) => {
+    if (isGlass) {
+      const { offset, repeat, center, length } = laneDashes;
+      shader.uniforms.minerals = { value: minerals };
+      shader.uniforms.halfSpan = { value: width / 2 };
+      shader.uniforms.laneDashes = {
+        value: new T.Vector4(offset, repeat, center, length),
+      };
+      if (jumps.length)
+        shader.uniforms.breaksAt = {
+          value: jumps.map((j) => new T.Vector2(j.takeoff, j.landingStart)),
+        };
+      if (currents.length)
+        shader.uniforms.channels = {
+          value: currents.map(
             (c) => new T.Vector4(c.start, c.end, c.min, c.max),
           ),
-        },
-      });
-      const varying = isGlass
-        ? 'varying vec3 deckRight;'
-        : 'varying float rimHeight;';
-      shader.vertexShader =
-        'attribute vec2 roadCoord; varying vec2 station;' +
-        varying +
-        (isGlass ? 'attribute vec3 across;' : 'attribute float rim;') +
-        '\n' +
-        replaceShader(
-          shader.vertexShader,
-          '#include <uv_vertex>',
-          '#include <uv_vertex>\n station=roadCoord.yx;' +
-            (isGlass ? 'deckRight=normalMatrix*across;' : 'rimHeight=rim;'),
-        );
-      shader.fragmentShader =
-        common +
-        varying +
-        'uniform sampler2D minerals;\n' +
-        replaceShader(
-          shader.fragmentShader,
-          '#include <normal_fragment_maps>',
-          '#include <normal_fragment_maps>\n' + (isGlass ? crystal : trim),
-        );
-      if (isGlass)
-        shader.fragmentShader = replaceShader(
-          shader.fragmentShader,
-          '#include <opaque_fragment>',
-          reflections + '\n#include <opaque_fragment>',
-        );
-    },
-  );
+        };
+    }
+    const varying = isGlass
+      ? 'varying vec3 deckRight;'
+      : 'varying float rimHeight;';
+    shader.vertexShader =
+      'attribute vec2 roadCoord; varying vec2 station;' +
+      varying +
+      (isGlass ? 'attribute vec3 across;' : 'attribute float rim;') +
+      '\n' +
+      replaceShader(
+        shader.vertexShader,
+        '#include <uv_vertex>',
+        '#include <uv_vertex>\n station=roadCoord.yx;' +
+          (isGlass ? 'deckRight=normalMatrix*across;' : 'rimHeight=rim;'),
+      );
+    shader.fragmentShader =
+      common +
+      varying +
+      'uniform sampler2D minerals;\n' +
+      replaceShader(
+        shader.fragmentShader,
+        '#include <normal_fragment_maps>',
+        '#include <normal_fragment_maps>\n' + (isGlass ? crystal : trim),
+      );
+    if (isGlass)
+      shader.fragmentShader = replaceShader(
+        shader.fragmentShader,
+        '#include <opaque_fragment>',
+        reflections + '\n#include <opaque_fragment>',
+      );
+  };
   return mat;
 }
 
-export function roadFinish(track) {
+// Distances are metres along the surface. Mark both sides at the same
+// unsigned offset. Callers own both materials and the shared mineral map.
+export function createCometDeck({
+  width,
+  jumps = [],
+  currents = [],
+  laneDashes = { offset: width / 4, repeat: 24, center: 0, length: 7.2 },
+}) {
   const minerals = crystalMap();
-  const inputs = { track, minerals };
+  const inputs = { width, minerals, jumps, currents, laneDashes };
   const deck = finish(
     new T.MeshStandardMaterial({
-      name: 'Glasswake / laminated silica',
+      name: 'Comet / laminated silica',
       color: 0xa2cdf6,
       transparent: true,
       opacity: 0.49,
@@ -300,7 +334,7 @@ export function roadFinish(track) {
   );
   const rail = finish(
     new T.MeshStandardMaterial({
-      name: 'Glasswake / ceramic edge guides',
+      name: 'Comet / ceramic edge guides',
       color: 0xffedd1,
       roughness: 0.36,
       envMapIntensity: 0.53,

@@ -12,16 +12,13 @@ export function createEliminatorRoad({ track, shape = false }, palette = {}) {
   group.name = `${track.name} / continuous racing deck`;
   lifetime.defer(() => group.clear());
   try {
-    const material = (name, color, roughness, metalness, emission = null) =>
+    const material = (name, color, roughness, metalness) =>
       lifetime.own(
         new T.MeshStandardMaterial({
           name: `${track.name} / ${name}`,
           color: shape ? '#829098' : color,
           roughness,
           metalness,
-          ...(emission && !shape
-            ? { emissive: emission, emissiveIntensity: 0.3 }
-            : {}),
         }),
       );
     const materials = {
@@ -45,7 +42,6 @@ export function createEliminatorRoad({ track, shape = false }, palette = {}) {
         0.25,
         palette.guide ?? '#d1ab68',
       ),
-      cut: material('cut signal', '#e84432', 0.45, 0.2, '#d7251a'),
     };
     const half = track.width / 2;
     function add(name, geometry, finish, driving = false) {
@@ -154,28 +150,10 @@ export function createEliminatorRoad({ track, shape = false }, palette = {}) {
     } finally {
       for (const geometry of marks) geometry.dispose();
     }
-    const signalGeometry = lifetime.own(new T.BoxGeometry(0.5, 2.8, 1.8));
-    const bracketGeometry = lifetime.own(new T.BoxGeometry(3, 0.35, 2.5));
-    for (const distance of track.cutGates)
-      for (const side of [-1, 1]) {
-        const frame = track.sample(distance),
-          signal = new T.Mesh(signalGeometry, materials.cut);
-        signal.name = 'Founded cut warning lamp';
-        signal.position
-          .copy(frame.position)
-          .addScaledVector(frame.right, side * (half + 1.7))
-          .addScaledVector(frame.up, 1.4);
-        signal.quaternion.copy(frame.quaternion);
-        group.add(signal);
-        const bracket = new T.Mesh(bracketGeometry, materials.structure);
-        bracket.name = 'Cut lamp / seated rail bracket';
-        bracket.position
-          .copy(frame.position)
-          .addScaledVector(frame.right, side * (half + 1))
-          .addScaledVector(frame.up, -0.1);
-        bracket.quaternion.copy(frame.quaternion);
-        group.add(bracket);
-      }
+    const signals = addCutSignals(track, group, lifetime, materials.structure, {
+      shape,
+    });
+    materials.cut = signals.material;
     return {
       group,
       materials,
@@ -185,20 +163,67 @@ export function createEliminatorRoad({ track, shape = false }, palette = {}) {
           material.needsUpdate = true;
         }
       },
-      update(frame) {
-        const cut = frame.eliminator,
-          remaining = cut?.nextCut - cut?.elapsed;
-        const warning = remaining >= 0 && remaining <= 3 && !cut?.result;
-        materials.cut.emissiveIntensity = warning
-          ? frame.settings.reducedMotion
-            ? 1.1
-            : 0.9 + Math.sin(frame.time * 8) * 0.25
-          : 0.3;
-      },
+      update: signals.update,
       dispose: () => lifetime.dispose(),
     };
   } catch (error) {
     lifetime.dispose();
     throw error;
   }
+}
+
+// Both pack circuits signal the final three seconds on the rails. The
+// bracket straddles the outer chord, clear of the magnetic driving width.
+export function addCutSignals(
+  track,
+  group,
+  lifetime,
+  structure,
+  { shape = false, offset = 1.7 } = {},
+) {
+  const half = track.width / 2;
+  const cut = lifetime.own(
+    new T.MeshStandardMaterial({
+      name: track.name + ' / cut signal',
+      color: shape ? '#829098' : '#e84432',
+      metalness: 0.2,
+      roughness: 0.45,
+      ...(!shape ? { emissive: '#d7251a', emissiveIntensity: 0.3 } : {}),
+    }),
+  );
+  const signalGeometry = lifetime.own(new T.BoxGeometry(0.5, 2.8, 1.8));
+  const bracketGeometry = lifetime.own(new T.BoxGeometry(3, 0.35, 2.5));
+  for (const distance of track.cutGates)
+    for (const side of [-1, 1]) {
+      const frame = track.sample(distance),
+        signal = new T.Mesh(signalGeometry, cut);
+      signal.name = 'Founded cut warning lamp';
+      signal.position
+        .copy(frame.position)
+        .addScaledVector(frame.right, side * (half + offset))
+        .addScaledVector(frame.up, 1.4);
+      signal.quaternion.copy(frame.quaternion);
+      group.add(signal);
+      const bracket = new T.Mesh(bracketGeometry, structure);
+      bracket.name = 'Cut lamp / seated rail bracket';
+      bracket.position
+        .copy(frame.position)
+        .addScaledVector(frame.right, side * (half + 1))
+        .addScaledVector(frame.up, -0.1);
+      bracket.quaternion.copy(frame.quaternion);
+      group.add(bracket);
+    }
+  return {
+    material: cut,
+    update(frame) {
+      const phase = frame.eliminator,
+        remaining = phase?.nextCut - phase?.elapsed;
+      const warning = remaining >= 0 && remaining <= 3 && !phase?.result;
+      cut.emissiveIntensity = warning
+        ? frame.settings.reducedMotion
+          ? 1.1
+          : 0.9 + Math.sin(frame.time * 8) * 0.25
+        : 0.3;
+    },
+  };
 }

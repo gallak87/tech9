@@ -91,7 +91,9 @@ export function visitSkin(track, visit) {
       const start = a + ((b - a) * i) / cells;
       const end = i === cells - 1 ? b : a + ((b - a) * (i + 1)) / cells;
       const twist =
-        end > track.landmarks.rollIn && start < track.landmarks.upright;
+        track.landmarks &&
+        end > track.landmarks.rollIn &&
+        start < track.landmarks.upright;
       const apron = track.jumps.some(
         (j) => start >= j.landingStart && end <= j.landingEnd,
       );

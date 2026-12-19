@@ -1,118 +1,26 @@
 import * as T from 'three';
-import { variation as random } from './nucleus.js';
+import {
+  cometVariation as random,
+  createCometFragments,
+} from '@worldkit/environment/comet';
 
 const Y = new T.Vector3(0, 1, 0);
 
-// Broken bedding planes in local XZ, wound counterclockwise. The first
-// outline has a sheared-off edge at +X. Turn a second casting around to
-// reveal the split between the two faces.
-const outlines = [
-  [
-    [-1.04, -0.25],
-    [-0.42, -0.85],
-    [-0.21, -0.54],
-    [0.09, -0.93],
-    [0.52, -0.69],
-    [0.52, 0.75],
-    [-0.22, 0.94],
-    [-0.35, 0.37],
-    [-0.88, 0.58],
-  ],
-  [
-    [-1.07, -0.33],
-    [-0.48, -0.94],
-    [-0.09, -0.63],
-    [0.87, -0.57],
-    [0.98, 0.14],
-    [0.47, 0.22],
-    [0.28, 0.85],
-    [-0.47, 0.74],
-    [-0.6, 0.28],
-  ],
-  [
-    [-1.14, 0.06],
-    [-0.29, -0.4],
-    [-0.23, -0.86],
-    [0.71, -0.58],
-    [0.91, 0.49],
-    [0.29, 0.86],
-    [0.07, 0.41],
-  ],
-];
-
-function fragment(outline, seed) {
-  const xyz = [];
-  // Shallow chips at the crown, long cantilever over a torn underside.
-  const layer = (h, scale, shear, roughness) =>
-    outline.map(([x, z], i) => {
-      const cut = x === 0.52;
-      const noise = random(i * 17 + seed * 223 + h) - 0.5;
-      const r = cut ? 1 : scale + noise * roughness;
-      return [
-        x * r + (cut ? 0 : shear),
-        h + x * 0.13 - z * 0.18 + noise * roughness,
-        z * r,
-      ];
-    });
-  const levels = [
-    layer(-0.8, 0.53, 0.08, 0.4),
-    layer(-0.11, 0.96, -0.07, 0.31),
-    layer(0.56, 1, 0, 0.19),
-    layer(0.74, 0.72, 0.03, 0.33),
-  ];
-  for (let i = 0; i < outline.length; i++) {
-    const j = (i + 1) % outline.length;
-    xyz.push(0, -0.93, 0, ...levels[0][i], ...levels[0][j]);
-    for (let k = 1; k < levels.length; k++) {
-      const lower = levels[k - 1],
-        upper = levels[k];
-      xyz.push(...lower[i], ...upper[i], ...lower[j]);
-      xyz.push(...upper[i], ...upper[j], ...lower[j]);
-    }
-    xyz.push(0.06, 1.08, 0.17, ...levels[3][j], ...levels[3][i]);
-  }
-  const geometry = new T.BufferGeometry();
-  geometry.setAttribute('position', new T.Float32BufferAttribute(xyz, 3));
-  geometry.computeVertexNormals();
-  return geometry;
-}
-
-export function fragments(track, material) {
-  const group = new T.Group(),
-    formations = [],
-    drifters = [];
+export function fragments(track, material, { trails = [] } = {}) {
   const route = [];
   for (let i = 0; i < track.length; i += 13)
     route.push(track.sample(i).position);
-  const temp = new T.Object3D();
-  const objects = [[], [], []];
-  const geometry = outlines.map(fragment);
-  const add = (p, batch, x, y, z, rotation, drift, phase, spin) => {
-    // Bound the full tumble about the local origin and the entire orbit.
-    const positions = geometry[batch].attributes.position;
-    let radius = 0;
-    for (let i = 0; i < positions.count; i++)
-      radius = Math.max(
-        radius,
-        (x * positions.getX(i)) ** 2 +
-          (y * positions.getY(i)) ** 2 +
-          (z * positions.getZ(i)) ** 2,
-      );
-    const margin = 117 + Math.sqrt(radius) + 2.1 * drift;
-    if (route.some((v) => p.distanceToSquared(v) < margin ** 2)) return;
-    temp.position.copy(p);
-    temp.scale.set(x, y, z);
-    temp.rotation.copy(rotation);
-    temp.updateMatrix();
-    drifters.push({
+  const instances = [];
+  const add = (position, batch, x, y, z, rotation, drift, phase, spin) => {
+    instances.push({
+      position,
       batch,
-      n: objects[batch].length,
-      base: temp.clone(),
+      scale: new T.Vector3(x, y, z),
+      rotation,
       drift,
       phase,
       spin,
     });
-    objects[batch].push(temp.matrix.clone());
   };
 
   const bounds = new T.Box3().setFromPoints(route),
@@ -249,36 +157,72 @@ export function fragments(track, material) {
       );
     }
   }
-  for (const [i, list] of objects.entries()) {
-    const mesh = new T.InstancedMesh(geometry[i], material, list.length);
-    mesh.name = 'Glasswake / orbiting fragments ' + i;
-    list.forEach((m, k) => mesh.setMatrixAt(k, m));
-    mesh.frustumCulled = false;
-    formations.push(mesh);
-    group.add(mesh);
+  // Secondary break-offs on the open flanks. Each slab sheds a plume
+  // of chips that fans out along the solar wind, away from the sun.
+  for (const {
+    s,
+    side,
+    offset = 320,
+    height = 85,
+    size = 82,
+    count = 50,
+  } of trails) {
+    const f = track.sample(s);
+    const root = f.position
+      .clone()
+      .addScaledVector(f.right, side * offset)
+      .addScaledVector(Y, height);
+    const heading = Math.atan2(f.tangent.x, f.tangent.z);
+    const phase = random(s + 109) * 6;
+    add(
+      root,
+      1 + Math.floor(2 * random(s + 111)),
+      size,
+      size * (0.35 + 0.37 * random(s + 112)),
+      size * 0.78,
+      new T.Euler(-0.37, heading, side * (0.32 + 0.6 * random(s)), 'YXZ'),
+      8,
+      phase,
+      0.012 * side,
+    );
+    for (let i = 0; i < count; i++) {
+      const seed = s * 71 + i * 9 + 31;
+      const d = random(seed);
+      const run = size * (0.91 + 4.4 * d);
+      const spread = size * (0.65 + 2.25 * d);
+      const p = new T.Vector3(
+        -run,
+        run * 0.085 + spread * (random(seed + 1) - 0.5),
+        run * 0.21 + spread * (random(seed + 2) - 0.5),
+      ).add(root);
+      const k = size * (0.021 + 0.36 * random(seed + 3) ** 4 * (1 - d * 0.78));
+      const tilt = new T.Euler(
+        random(seed + 4) - 0.5,
+        heading + random(seed + 5) * 1.6,
+        random(seed + 6) * 1.85 - 0.9,
+        'YXZ',
+      );
+      add(
+        p,
+        i % 3,
+        k,
+        k * 0.4,
+        k * 0.61,
+        tilt,
+        8 + d * 17,
+        phase + d,
+        side * (0.03 + random(seed + 7) * 0.08),
+      );
+    }
   }
-  return {
-    group,
-    update(time) {
-      for (const { batch, n, base, phase, drift, spin } of drifters) {
-        const t = phase + 0.34 * time;
-        temp.position.copy(base.position);
-        temp.position.x += drift * Math.sin(t);
-        temp.position.y += drift * 0.64 * Math.cos(t);
-        temp.position.z += drift * 1.7 * Math.cos(t + 0.22);
-        temp.rotation.copy(base.rotation);
-        temp.rotation.y += spin * time;
-        temp.scale.copy(base.scale);
-        temp.updateMatrix();
-        formations[batch].setMatrixAt(n, temp.matrix);
-      }
-      for (const mesh of formations) mesh.instanceMatrix.needsUpdate = true;
+
+  return createCometFragments({
+    name: 'Glasswake / orbiting fragments',
+    material,
+    instances,
+    accept(position, radius) {
+      const limit = (117 + radius) ** 2;
+      return !route.some((p) => position.distanceToSquared(p) < limit);
     },
-    dispose() {
-      for (const m of formations) {
-        m.geometry.dispose();
-        m.dispose();
-      }
-    },
-  };
+  });
 }

@@ -1,11 +1,15 @@
 import * as T from 'three';
+import { cometVariation as variation } from '@worldkit/environment/comet';
 import { vents } from '../vents.js';
 import { wind } from './wind.js';
-import { variation } from './nucleus.js';
 
 // Ribbon meshes in road coordinates, with time only advecting the gas. The
 // complete lane on the circuit remains fixed when particles are reduced.
-export function createEjecta(track, stone) {
+export function createEjecta(
+  track,
+  stone,
+  { vents: sites = vents, wind: windOptions } = {},
+) {
   const group = new T.Group();
   const clock = { value: 0 };
   const material = new T.ShaderMaterial({
@@ -53,7 +57,7 @@ export function createEjecta(track, stone) {
       if (i < count) indices.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
     }
   }
-  for (const { start, end, side, min, max } of track.currents) {
+  for (const { start, end, side, min, max } of track.currents ?? []) {
     for (let h = 0; h < 4; h++)
       sheet(90, 0, (t, j) => {
         const f = track.sample(start + (end - start) * t);
@@ -71,7 +75,7 @@ export function createEjecta(track, stone) {
           );
       });
   }
-  for (const { s, side, height } of vents) {
+  for (const { s, side, height } of sites) {
     const f = track.sample(s);
     const origin = f.position.clone().addScaledVector(f.right, side * 255);
     origin.y -= 152;
@@ -96,7 +100,7 @@ export function createEjecta(track, stone) {
   const ribbons = new T.Mesh(geometry, material);
   ribbons.name = 'Glasswake / sublimation jets and current streamers';
   ribbons.userData.aoExclude = true;
-  const grains = wind(clock);
+  const grains = wind(clock, windOptions);
   group.add(ribbons, grains.flow);
   return {
     group,

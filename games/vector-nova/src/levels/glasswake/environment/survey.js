@@ -99,9 +99,22 @@ function detailing(material, dish) {
   );
 }
 
+// Low outposts on the two diving stretches keep the skyline open.
+const cometStations = [
+  [93, -1, 11],
+  [573, 1, 0],
+  [1220, -1, 9],
+  [3200, 1, 0],
+  [3770, -1, 11],
+  [4250, 1, 0],
+  [5460, 1, 8],
+  [7580, -1, 0],
+  [8260, 1, 11],
+];
+
 // Everything is cantilevered off the outer steel chord. Leave the entire
 // flight and recovery corridors to the launch and landing signal towers.
-export function buildSurveyStations(track, life) {
+export function buildSurveyStations(track, life, stations = cometStations) {
   const group = new T.Group();
   group.name = 'Glasswake / nucleus observatories';
   const metal = life.own(
@@ -148,7 +161,7 @@ export function buildSurveyStations(track, life) {
     const p = (x, y, z = 0) =>
       f.position
         .clone()
-        .addScaledVector(f.right, side * x)
+        .addScaledVector(f.right, side * (x + track.width / 2 - 26))
         .addScaledVector(f.up, y)
         .addScaledVector(f.tangent, z);
     const box = (x, y, z, w, h, d, c) =>
@@ -348,18 +361,7 @@ export function buildSurveyStations(track, life) {
     block(at(0, 0, -0.86), axis, new T.Vector3(1.45, 1.45, 2.3), blue);
     glow(at(0, 0, -0.97), axis, new T.Vector3(1.28, 1.28, 0.48), cold);
   }
-  // Low outposts on the two diving stretches keep the skyline open.
-  for (const [i, [distance, sign, radius]] of [
-    [93, -1, 11],
-    [573, 1, 0],
-    [1220, -1, 9],
-    [3200, 1, 0],
-    [3770, -1, 11],
-    [4250, 1, 0],
-    [5460, 1, 8],
-    [7580, -1, 0],
-    [8260, 1, 11],
-  ].entries())
+  for (const [i, [distance, sign, radius]] of stations.entries())
     station(distance, sign, radius, i + 1);
   const colour = new T.Color();
   for (const { name, geometry, material, parts } of batches) {

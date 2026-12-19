@@ -1,9 +1,9 @@
 import * as T from 'three';
-import { variation } from './nucleus.js';
+import { cometVariation as variation } from './variation.js';
 
 // Seamless noise and Voronoi distance in a single mip chain. The solid's
 // coordinates determine the bedding, even on the back of the inverted vault.
-export function mineralMap() {
+export function createCometMineralMap() {
   const size = 512,
     pixels = new Uint8Array(size * size * 4);
   function value(x, z, n) {
@@ -62,7 +62,7 @@ export function mineralMap() {
   return map;
 }
 
-export function cometMaterial(map, sun, fragment = false) {
+export function createCometIce(map, sun, fragment = false) {
   return new T.ShaderMaterial({
     name: 'Glasswake / carbon seams and blue fracture ice',
     uniforms: { stone: { value: map }, key: { value: sun } },

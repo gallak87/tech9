@@ -1,10 +1,10 @@
 import * as T from 'three';
-import { createLcgRandom } from '../../../environment/random.js';
+import { randomSequence } from '../../landscape/src/layout.js';
 
 // A periodic field shared by stellar dust, the weather deck and outflow.
 // RG holds adjacent Z samples for 3D lookups; B and A are independent seeds.
 export function createFlowField() {
-  const rand = createLcgRandom(81719);
+  const rand = randomSequence(81719);
   const data = new Uint8Array(256 * 256 * 4);
   for (let y = 0; y < 256; y++)
     for (let x = 0; x < 256; x++) {
@@ -15,7 +15,7 @@ export function createFlowField() {
       data[i + 3] = rand() * 256;
     }
   const field = new T.DataTexture(data, 256, 256);
-  field.name = 'Glasswake / gas, ions and dust';
+  field.name = 'Comet / gas, ions and dust';
   field.wrapS = field.wrapT = T.RepeatWrapping;
   field.minFilter = field.magFilter = T.LinearFilter;
   field.needsUpdate = true;
@@ -47,7 +47,7 @@ const belts = [
 ];
 
 export function createRingField() {
-  const rand = createLcgRandom(75977);
+  const rand = randomSequence(75977);
   const size = 4096;
   const data = new Uint8Array(size * 2);
   const byte = (v) => Math.max(0, Math.min(255, v * 255));
@@ -62,7 +62,7 @@ export function createRingField() {
     data[i * 2 + 1] = byte(band[3] + 0.1 * fine);
   }
   const field = new T.DataTexture(data, size, 1, T.RGFormat);
-  field.name = 'Glasswake / optical depth and ice by orbital radius';
+  field.name = 'Comet / optical depth and ice by orbital radius';
   field.generateMipmaps = true;
   field.minFilter = T.LinearMipmapLinearFilter;
   field.magFilter = T.LinearFilter;
@@ -71,7 +71,7 @@ export function createRingField() {
 }
 
 export function createStarField(uniforms) {
-  const rand = createLcgRandom(98663);
+  const rand = randomSequence(98663);
   const count = 15500;
   const coords = new Float32Array(count * 3);
   const radiances = new Float32Array(count * 3);
@@ -103,7 +103,7 @@ export function createStarField(uniforms) {
   geometry.setAttribute('position', new T.BufferAttribute(coords, 3));
   geometry.setAttribute('color', new T.BufferAttribute(radiances, 3));
   const material = new T.ShaderMaterial({
-    name: 'Glasswake / stars occulted by the copper giant',
+    name: 'Comet / stars occulted by the copper giant',
     uniforms,
     vertexColors: true,
     transparent: true,
@@ -142,8 +142,7 @@ export function createStarField(uniforms) {
     `,
   });
   const field = new T.Points(geometry, material);
-  field.name = 'Glasswake / galactic clusters';
-  field.userData.reflectionExclude = true;
+  field.name = 'Comet / galactic clusters';
   field.renderOrder = -999;
   field.frustumCulled = false;
   return field;

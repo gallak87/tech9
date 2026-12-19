@@ -13,7 +13,7 @@ export const SAGA = [
     grid: 10,
     tutorial: true,
     pickupPreset: 'training',
-    kit: ['slipstream', 'injector'],
+    kit: ['jump', 'slipstream'],
     story:
       'Asterion Dockyard needs a stand-in. Take the factory Kestrel through the pack for one lap. The ship goes back at the flag.',
     prize: 'Reserve entry · Shrike',

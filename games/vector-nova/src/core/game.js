@@ -2252,8 +2252,21 @@ export async function createGame({
       );
       // Sample once after the physics ticks. The hint must never disagree
       // with the equipment strip, even on a frame that loses the draft.
-      if (lesson && mode === 'racing' && !finishing && !document.hidden)
-        lesson.update(elapsed, state.distance, equipment?.slots[0]);
+      if (
+        lesson &&
+        !lesson.finished &&
+        mode === 'racing' &&
+        !finishing &&
+        !document.hidden
+      )
+        lesson.update(elapsed, {
+          state,
+          input: sampledInput,
+          equipment,
+          grounded: runtime.pose(1)?.grounded !== false,
+          opponents: racers.opponents,
+          emitters: combat.view().emitters,
+        });
       equipmentPresentation.update({
         equipment,
         cockpit,
@@ -2663,9 +2676,7 @@ export async function createGame({
       startHeat({ gridOrder }) {
         singleLap = true;
         heatGrid = gridOrder;
-        lesson = lessonHint
-          ? flightLesson(devices.find((d) => d.id === 'rise-aegis'))
-          : null;
+        lesson = lessonHint ? flightLesson(devices) : null;
         restart(true, true, false);
         audio.unlock().catch(() => {});
       },

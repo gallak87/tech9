@@ -17,7 +17,7 @@ Campaign opens after profile selection in the full game. Quick Race keeps the ex
 | Founders Cup      | Score in every round                       | Tour entry and Handling I   |
 | Cindercoil        | Top five in a reinforced loaner            | Bastion                     |
 
-Asterion runs with nine opponents and two fitted items. The shared Alpine Rush and Neon Narrows indicators teach the shield gate and Slipstream. Each slows the simulation for up to 2.8 seconds. Slipstream waits for a valid draft and clears on use or loss of target. Missing either cue never blocks a finish.
+Asterion starts in P10 with Jump Drive and Slipstream fitted. The same indicators used in Alpine Rush and Neon Narrows guide the pilot through the shield gate, a jump over a rival’s charging Repulsor, a Slipstream pass and a boost roughly 400 metres later. Each cue allows up to 3.8 seconds of slow motion and ends on success. The jump needs a nearby threat. Slipstream needs a valid target after landing. If no draft opens, the boost lesson can still run from 700 metres. Prompts follow the current bindings and never block a finish.
 
 Heats fill spare slots for that run. **Fit gear & start cup** saves the displayed additions in empty slots. Factory loans leave the Garage unchanged. The first podium per event adds two progress points, except in the exhibition. Replays can improve medals and earn normal race progress. First-clear prizes never repeat. An owned prize becomes an unclaimed fleet upgrade while one remains.
 

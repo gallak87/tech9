@@ -95,13 +95,16 @@ export function createVehicleState(shipId = 'kestrel') {
 }
 
 // Ground and flight share reserve hysteresis, brake cancellation and feedback.
-export function updateBoostState(state, input, events) {
-  const boost =
-    !!input?.boost &&
+export function canBoost(state, input) {
+  return (
     finite(input?.throttle) > 0 &&
     state.energy > (state.boosting ? 0 : 12) &&
     state.speed > 20 &&
-    finite(input?.brake) < 0.1;
+    finite(input?.brake) < 0.1
+  );
+}
+export function updateBoostState(state, input, events) {
+  const boost = !!input?.boost && canBoost(state, input);
   if (boost !== state.boosting)
     events.push({ type: 'boost', payload: { active: boost } });
   state.boosting = boost;

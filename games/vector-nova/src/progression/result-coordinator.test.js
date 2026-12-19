@@ -628,7 +628,7 @@ test('saga keeps loaners temporary, guarantees upgrades and accepts a nonwinning
   fly(SAGA[0], 1);
   assert.deepEqual(profile().claims, []);
   assert.equal(profile().finishes, 0);
-  assert.deepEqual(loaner.equipment, ['slipstream', 'injector']);
+  assert.deepEqual(loaner.equipment, ['jump', 'slipstream']);
   for (const event of SAGA.slice(1, 6)) {
     if (event.top) {
       fly(event, 10);

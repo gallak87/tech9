@@ -1,4 +1,4 @@
-import { SAGA, nextEvent } from './saga.js';
+import { SAGA, nextEvent, eventReward } from './saga.js';
 import { IS_DEMO, CAREER_SHIPS, quadCoreWins } from './edition.js';
 import { ALL_CUP_IDS } from '../race/cup.js';
 import { SHIPS } from '../ships/catalog.js';
@@ -35,6 +35,8 @@ export function freshProfile() {
   return {
     version: CAREER_VERSION,
     saga: [],
+    eventBests: {},
+    heatPoints: 0,
     wins: 0,
     finishes: 0,
     points: 0,
@@ -90,15 +92,57 @@ export function validateProfile(value) {
   )
     return null;
   const next = freshProfile();
-  if (value.saga !== undefined) {
+  const stages = value.saga === undefined ? [] : value.saga;
+  const previous = [
+    'delivery',
+    'debut',
+    'canopy',
+    'coast',
+    'flight',
+    'license',
+    'bastion',
+  ];
+  if (!Array.isArray(stages) || stages.length > SAGA.length) return null;
+  if (stages.every((id, i) => id === SAGA[i].id)) next.saga = [...stages];
+  else if (
+    value.eventBests === undefined &&
+    stages.length <= previous.length &&
+    stages.every((id, i) => id === previous[i])
+  ) {
+    // Keep the player's chapter, existing claims and any in-progress cup.
+    next.saga = SAGA.slice(0, stages.length + (stages.length >= 5 ? 1 : 0)).map(
+      (e) => e.id,
+    );
+  } else return null;
+  if (value.eventBests !== undefined) {
     if (
-      !Array.isArray(value.saga) ||
-      value.saga.length > SAGA.length ||
-      !value.saga.every((id, i) => id === SAGA[i].id)
+      !value.eventBests ||
+      typeof value.eventBests !== 'object' ||
+      Array.isArray(value.eventBests)
     )
       return null;
-    next.saga = [...value.saga];
+    for (const [id, position] of Object.entries(value.eventBests)) {
+      if (
+        !next.saga.includes(id) ||
+        !Number.isInteger(position) ||
+        position < 1 ||
+        position > 10
+      )
+        return null;
+      next.eventBests[id] = position;
+    }
   }
+  if (value.heatPoints !== undefined) {
+    if (
+      !Number.isSafeInteger(value.heatPoints) ||
+      value.heatPoints < 0 ||
+      value.heatPoints > value.points
+    )
+      return null;
+    next.heatPoints = value.heatPoints;
+  }
+  const bonuses =
+    Object.values(next.eventBests).filter((place) => place <= 3).length * 2;
   for (const key of [
     'wins',
     'raceClaims',
@@ -108,6 +152,15 @@ export function validateProfile(value) {
     'exoticShip',
   ])
     next[key] = copy(value[key]);
+  if (stages.includes('coast')) {
+    for (const event of SAGA)
+      if (
+        next.saga.includes(event.id) &&
+        event.reward &&
+        !next.claims.includes(event.reward)
+      )
+        next.claims.push(event.reward);
+  }
   next.finishedCourses = copy(finishedCourses ?? []);
   if (
     !Number.isSafeInteger(value.finishes) ||
@@ -115,7 +168,7 @@ export function validateProfile(value) {
     value.finishes > 1000000 ||
     !Number.isSafeInteger(value.points) ||
     value.points < value.finishes ||
-    value.points > value.finishes * 5 ||
+    value.points > value.finishes * 5 + bonuses ||
     !value.raceScores ||
     typeof value.raceScores !== 'object' ||
     Array.isArray(value.raceScores) ||
@@ -221,11 +274,14 @@ export function buildIdentity(build) {
     equipment: [...(build.equipment ?? [])],
   };
 }
+export const progressPoints = (profile, requirement) =>
+  profile.points - (requirement.freePlay ? (profile.heatPoints ?? 0) : 0);
 function earned(profile, requirement) {
   if (requirement.after && !profile.claims.includes(requirement.after))
     return false;
   if (requirement.finishes) return profile.finishes >= requirement.finishes;
-  if (requirement.points) return profile.points >= requirement.points;
+  if (requirement.points)
+    return progressPoints(profile, requirement) >= requirement.points;
   if (requirement.trials)
     return profile.trialTracks.length >= requirement.trials;
   if (requirement.cup) return profile.cups.includes(requirement.cup);
@@ -238,7 +294,10 @@ export function rewardProgress(profile, requirement) {
       requirement.finishes,
     ];
   if (requirement.points)
-    return [Math.min(profile.points, requirement.points), requirement.points];
+    return [
+      Math.min(progressPoints(profile, requirement), requirement.points),
+      requirement.points,
+    ];
   if (requirement.trials)
     return [
       Math.min(profile.trialTracks.length, requirement.trials),
@@ -333,12 +392,27 @@ export function createProfileStore(storage = () => localStorage) {
       persist(next);
       return true;
     },
-    completeEvent(id) {
-      const event = nextEvent(state);
-      if (!event || event.id !== id) return [];
+    completeEvent(id, position) {
+      const event = SAGA.find((e) => e.id === id);
+      if (
+        IS_DEMO ||
+        !event ||
+        (!state.saga.includes(id) && event !== nextEvent(state)) ||
+        !Number.isInteger(position) ||
+        position < 1 ||
+        position > (event.top ?? 10)
+      )
+        return [];
+      const best = state.eventBests[id] ?? Infinity;
+      if (position >= best) return [];
       const next = copy(state);
-      next.saga.push(id);
-      return award(next, event.reward);
+      if (!next.saga.includes(id)) next.saga.push(id);
+      next.eventBests[id] = position;
+      if (!event.tutorial && best > 3 && position <= 3) {
+        next.points += 2;
+        next.heatPoints += 2;
+      }
+      return award(next, eventReward(event, state)?.id);
     },
     recordRace({
       id,
@@ -346,6 +420,7 @@ export function createProfileStore(storage = () => localStorage) {
       valid = true,
       finished = true,
       won = false,
+      campaignHeat = false,
       cup = null,
     }) {
       const score =
@@ -359,6 +434,7 @@ export function createProfileStore(storage = () => localStorage) {
       if (score <= previous) return [];
       const next = copy(state);
       next.points += score - previous;
+      if (campaignHeat) next.heatPoints += score - previous;
       if (score === 5) next.wins++;
       if (!previous) {
         next.finishes++;

@@ -628,12 +628,17 @@ test('saga keeps loaners temporary, guarantees upgrades and accepts a nonwinning
   fly(SAGA[0], 1);
   assert.deepEqual(profile().claims, []);
   assert.equal(profile().finishes, 0);
-  for (const event of SAGA.slice(1, 5)) {
-    fly(event, 10);
+  assert.deepEqual(loaner.equipment, ['slipstream', 'injector']);
+  for (const event of SAGA.slice(1, 6)) {
+    if (event.top) {
+      fly(event, 10);
+      assert.equal(nextEvent(profile()), event);
+    }
+    fly(event, event.top ?? 10);
     assert.ok(profile().claims.includes(event.reward));
     assert.deepEqual(fly(event, 10).rewards, []);
   }
-  assert.equal(profile().points, 3);
+  assert.equal(profile().points, 6);
   assert.equal(
     nextEvent(stores(storage).profileStore.snapshot().state).cup,
     'founders',
@@ -652,6 +657,31 @@ test('saga keeps loaners temporary, guarantees upgrades and accepts a nonwinning
   assert.ok(!profile().claims.includes('ship-bastion'));
   fly(SAGA.at(-1), 5);
   assert.ok(profile().claims.includes('ship-bastion'));
-  assert.ok(!profile().claims.includes('equipment-deflector'));
+  assert.ok(profile().claims.includes('equipment-deflector'));
   assert.equal(nextEvent(profile()), null);
+});
+
+test('competitive openings keep equipment distinct and grant a podium bonus only once', async () => {
+  const { SAGA, eventReward } = await import('./saga.js');
+  const { profileStore: store, storage } = stores();
+  const read = () => store.snapshot().state;
+  store.completeEvent('delivery', 8);
+  for (const event of SAGA.slice(1, 4)) {
+    const reward = eventReward(event, read());
+    assert.equal(reward.id, event.reward);
+    store.completeEvent(event.id, 2);
+    store.recordRace({ id: event.id, position: 2, campaignHeat: true });
+    const points = read().points;
+    store.completeEvent(event.id, 1);
+    assert.equal(read().points, points);
+    assert.equal(read().eventBests[event.id], 1);
+  }
+  assert.ok(!read().claims.includes('equipment-jump'));
+  assert.deepEqual(stores(storage).profileStore.snapshot().state, read());
+  store.recordRace({ id: 'open', position: 1 });
+  store.recordRace({ id: 'open2', position: 1 });
+  assert.ok(read().claims.includes('equipment-jump'));
+  store.recordCup('founders');
+  assert.notEqual(eventReward(SAGA[4], read()).id, 'equipment-deflector');
+  assert.notEqual(eventReward(SAGA.at(-1), read()).id, 'ship-bastion');
 });

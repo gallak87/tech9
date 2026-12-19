@@ -1,7 +1,8 @@
-import { ENHANCEMENTS } from './catalog.js';
+import { ENHANCEMENTS, REWARDS } from './catalog.js';
 import { IS_DEMO } from './edition.js';
+import { RACE_OPPONENTS } from '../race/roster.js';
 
-// Stable story beats. The championship schedule belongs to race/cup.js.
+// Stable event IDs are save data. The shared championship owns its own schedule.
 export const SAGA = [
   {
     id: 'delivery',
@@ -9,25 +10,27 @@ export const SAGA = [
     name: 'Special delivery',
     track: 'orbital',
     ship: 'kestrel',
-    solo: true,
+    grid: 10,
+    tutorial: true,
+    kit: ['slipstream', 'injector'],
     story:
-      'You fly acceptance tests at Asterion Dockyard. A factory Kestrel is due on the next transport. Take it through the rings before handover.',
-    objective: 'Complete the solo lap',
+      'Asterion Dockyard needs a stand-in for the factory exhibition. Take the Kestrel through the pack. The ship goes back to the yard at the flag.',
     prize: 'Reserve entry · Shrike',
     result:
-      'Kestrel delivered. A reserve entry has opened on the grid. The yard can spare one stock Shrike.',
+      'Kestrel returned. You have a reserve entry at Costa Aurea and a stock Shrike of your own.',
   },
   {
     id: 'debut',
     chapter: 'Reserve',
     name: 'The tenth seat',
-    track: 'orbital',
+    track: 'costa',
     ship: 'shrike',
+    grid: 6,
     reward: 'speed-1',
     story:
-      'Nine pilots have season contracts. You have three heats to secure the last seat. Start on the same dockyard circuit you just flew.',
+      'Nine pilots hold season contracts. The last entry is open. Start your qualifying run between the harbour bridges of Costa Aurea.',
     result:
-      'First heat logged. Your next start is under the lantern trees of Vesper.',
+      'First heat logged. A faster Shrike is ready for the climb at Vesper.',
   },
   {
     id: 'canopy',
@@ -35,36 +38,55 @@ export const SAGA = [
     name: 'Above the canopy',
     track: 'vesper-forest',
     ship: 'shrike',
-    reward: 'acceleration-1',
+    grid: 8,
+    reward: 'equipment-injector',
     story:
-      'The Shrike is faster now. Carry speed over the two canopy jumps and save a little boost for the climb home.',
-    result: 'Two heats down. The last reserve race takes you to the Riviera.',
-  },
-  {
-    id: 'coast',
-    chapter: 'Reserve',
-    name: 'Last call',
-    track: 'costa',
-    ship: 'shrike',
-    reward: 'equipment-jump',
-    story:
-      'The harbour bridges are lifting. Cross the line at Costa Aurea to secure entry 10 and collect your first flight kit.',
+      'Carry speed over the canopy jumps. The yard is offering a reserve upgrade for the long straights ahead.',
     result:
-      'Entry 10 confirmed. Your final flight check takes place over open water.',
+      'The Reserve Injector is ready. Spend some boost first, then refill on the move.',
   },
   {
-    id: 'flight',
-    chapter: 'Independent',
-    name: 'Flight check',
+    id: 'pursuit',
+    chapter: 'Reserve',
+    name: 'Catch the pack',
+    track: 'jackpot',
+    ship: 'shrike',
+    grid: 10,
+    top: 7,
+    reward: 'equipment-slipstream',
+    suggest: ['injector'],
+    story:
+      'Last on the grid. Gain three places by the flag. The cyan bumpers give you a kick over the rooftops and refill your reserve.',
+    result:
+      'Slipstream Drive unlocked. Slot in behind another ship to get a four-second surge.',
+  },
+  {
+    id: 'storm',
+    chapter: 'Reserve',
+    name: 'Into the storm',
     track: 'nacre',
     ship: 'shrike',
-    solo: true,
-    reward: 'boost-1',
+    grid: 8,
+    reward: 'equipment-deflector',
+    suggest: ['slipstream', 'injector'],
     story:
-      'Two gaps above a storm ocean. A Jump Drive is fitted in slot one for this test. Use it before the drop if you need extra lift.',
-    objective: 'Complete the solo lap',
+      'Combat systems are live across the causeways. Use the green gates to absorb a hit and save boost for the two ocean jumps.',
     result:
-      'Flight check complete. Your first championship entry is confirmed.',
+      'Deflector cleared for use. Time it to block an incoming weapon at Glasswake.',
+  },
+  {
+    id: 'qualify',
+    chapter: 'Reserve',
+    name: 'Last call',
+    track: 'glasswake',
+    ship: 'shrike',
+    grid: 7,
+    top: 5,
+    reward: 'acceleration-1',
+    suggest: ['slipstream', 'deflector'],
+    story:
+      'The final qualifier runs across the ice. Brake early on the pale sections. A top-five finish secures a permanent place on the grid.',
+    result: 'Independent license issued. Entry 10 is yours for the season.',
   },
   {
     id: 'license',
@@ -73,10 +95,10 @@ export const SAGA = [
     cup: 'founders',
     reward: 'handling-1',
     story:
-      'Your name is on the official grid. Start at the back and earn a better grid position for the next round. Every finish counts.',
+      'Your first championship starts at the back of the grid. A strong finish moves you forward for the next start. Score in every round to reach the Tour.',
     objective: 'Score in every round',
     result:
-      'Your first championship is on the books. A manufacturer has offered a test in the Bastion.',
+      'Your season entry is confirmed. A factory evaluation is waiting at Cindercoil.',
   },
   {
     id: 'bastion',
@@ -84,45 +106,79 @@ export const SAGA = [
     name: 'Trial by fire',
     track: 'cindercoil',
     ship: 'bastion',
-    reward: 'ship-bastion',
+    grid: 8,
     top: 5,
+    reward: 'ship-bastion',
+    kit: ['deflector', 'injector'],
     story:
-      'A factory Bastion is waiting at Cindercoil. Its reinforced chassis and Deflector are yours for one lap. Bring it home in the top five to keep the ship.',
-    objective: 'Finish in the top five',
+      'Test a factory Bastion through the furnace at Cindercoil. The yard has fitted reinforced armour and a Deflector for the run.',
     result:
-      'Factory evaluation passed. Bastion is yours to race. The rest of the tour is open in Championships.',
+      'Evaluation passed. Bastion is in your fleet. Continue the tour in Championships.',
   },
 ];
 export const nextEvent = (profile) =>
-  IS_DEMO ? null : (SAGA[profile.saga?.length ?? 0] ?? null);
-
+  IS_DEMO ? null : (SAGA[profile.saga.length] ?? null);
+export const eventObjective = (event) =>
+  event.objective ??
+  (event.top ? `Finish in the top ${event.top}` : 'Finish in any position');
+export const medal = (place) =>
+  place === 1 ? 'Gold' : place === 2 ? 'Silver' : place === 3 ? 'Bronze' : '';
+export const licenseName = (profile) =>
+  profile.saga.length === SAGA.length
+    ? 'Tour pilot'
+    : profile.saga.includes('qualify')
+      ? 'Independent'
+      : profile.saga.length
+        ? 'Reserve pilot'
+        : 'Factory pilot';
+export function eventGrid(event) {
+  const order = RACE_OPPONENTS.map((r) => r.id);
+  order.splice(event.grid - 1, 0, 'player');
+  return order;
+}
+// An alternate unlock from free play or a previous save never wastes a stage.
+export function eventReward(event, profile) {
+  if (!event.reward || profile.saga.includes(event.id)) return null;
+  const available = REWARDS.filter((r) => !profile.claims.includes(r.id));
+  return (
+    available.find((r) => r.id === event.reward) ??
+    available
+      .filter((r) => r.kind === 'enhancement' && !r.requirement.trials)
+      .sort((a, b) => a.rank - b.rank)[0] ??
+    null
+  );
+}
 export function eventBuild(event, build) {
-  if (event.id === 'delivery')
+  if (event.tutorial)
     return {
       version: 1,
       enhancements: Object.fromEntries(
         ENHANCEMENTS.map(({ id, gains }) => [id, gains.length - 1]),
       ),
-      equipment: ['injector', 'jump'],
+      equipment: [...event.kit],
     };
-  if (event.id === 'flight') return { ...build, equipment: ['jump', null] };
   if (event.id === 'bastion')
     return {
       ...build,
       enhancements: { ...build.enhancements, toughness: 3 },
-      equipment: ['deflector', null],
+      equipment: [...event.kit],
     };
-  return build;
+  // Fill only free slots, for this race. The permanent garage stays untouched.
+  const equipment = [...build.equipment];
+  for (const item of event.suggest ?? []) {
+    const slot = equipment.indexOf(null);
+    if (slot >= 0 && !equipment.includes(item)) equipment[slot] = item;
+  }
+  return { ...build, equipment };
 }
-
 export function eventPassed(event, data) {
-  if (!data?.playerValid) return false;
-  if (event.solo) return true;
-  const row = data.standings?.find((r) => r.id === 'player');
+  const player = data.standings?.find((row) => row.id === 'player');
   return !!(
-    row?.valid &&
-    row.finished &&
-    row.position >= 1 &&
-    row.position <= (event.top ?? 10)
+    data.playerValid &&
+    player?.valid &&
+    player.finished &&
+    Number.isInteger(player.position) &&
+    player.position >= 1 &&
+    player.position <= (event.top ?? 10)
   );
 }

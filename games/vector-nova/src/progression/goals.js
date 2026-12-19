@@ -1,6 +1,6 @@
 import { IS_DEMO, QUAD_CORE_CUPS, quadCoreWins } from './edition.js';
 import { REWARDS, ENHANCEMENTS, requirementText } from './catalog.js';
-import { rewardProgress } from './profile.js';
+import { rewardProgress, progressPoints } from './profile.js';
 import { rewardIcon, escapeHTML } from './view.js';
 import { freestyleProgressPosition } from './result-coordinator.js';
 
@@ -100,9 +100,10 @@ export function rewardGoals(profile, { mode = 'race', trackId, cupId } = {}) {
           ? reward.requirement.finishes === 1
             ? 'Complete your first valid race'
             : `Complete ${reward.requirement.finishes} valid races · Every placing counts`
-          : reward.requirement.points <= profile.points
+          : reward.requirement.points <=
+              progressPoints(profile, reward.requirement)
             ? 'Complete a valid finish to claim'
-            : `Every valid finish · ${reward.requirement.points - profile.points} progress to go`,
+            : `Every valid finish · ${reward.requirement.points - progressPoints(profile, reward.requirement)} progress to go`,
       ),
     );
   if (mode !== 'cup') return raceGoals;

@@ -117,10 +117,10 @@ const shipRewards = [
   ['horizon', 'kestrel', 'Kestrel'],
 ];
 const gearMilestones = {
-  jump: { points: 8 },
-  injector: { points: 25 },
-  slipstream: { points: 35 },
-  deflector: { cup: 'founders' },
+  jump: { points: 8, freePlay: true },
+  injector: { points: 25, freePlay: true, event: 'Above the canopy' },
+  slipstream: { points: 35, freePlay: true, event: 'Catch the pack' },
+  deflector: { cup: 'founders', event: 'Into the storm' },
   stabilizer: { cup: 'frontier' },
   lance: { cup: 'apex' },
 };
@@ -182,6 +182,10 @@ export const AVAILABLE_EQUIPMENT = Object.freeze(
   ),
 );
 export function requirementText(requirement) {
+  if (requirement.event)
+    return `Campaign · ${requirement.event} or ${requirementText({ ...requirement, event: null })}`;
+  if (requirement.freePlay)
+    return `Earn ${requirement.points} progress outside campaign heats`;
   if (requirement.finishes)
     return requirement.finishes === 1
       ? 'Finish your first valid race'

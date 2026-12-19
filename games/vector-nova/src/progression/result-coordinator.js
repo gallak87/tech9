@@ -1,5 +1,10 @@
-import { eventPassed, nextEvent } from './saga.js';
-import { cupChampion, cupRewardRaceId, cupComplete } from '../race/cup.js';
+import { eventPassed, SAGA } from './saga.js';
+import {
+  cupChampion,
+  cupRewardRaceId,
+  cupComplete,
+  cupStandings,
+} from '../race/cup.js';
 import { raceProgressPoints } from './profile.js';
 import { levelUnlockRequirement } from '../levels/access.js';
 
@@ -80,7 +85,7 @@ export function settleRaceResult(
         finished: !!player?.finished,
       }),
     );
-    const event = nextEvent(profileStore.snapshot().state);
+    const event = SAGA.find((e) => e.cup === saved.cupId);
     if (
       event?.cup === saved.cupId &&
       cupComplete(saved) &&
@@ -88,7 +93,12 @@ export function settleRaceResult(
         rows.some((row) => row.id === 'player' && row.status === 'finished'),
       )
     )
-      rewards.push(...profileStore.completeEvent(event.id));
+      rewards.push(
+        ...profileStore.completeEvent(
+          event.id,
+          cupStandings(saved).find((row) => row.id === 'player').position,
+        ),
+      );
     if (cupChampion(saved)) {
       rewards.push(...profileStore.recordCup(saved.cupId));
       celebration = {
@@ -101,22 +111,21 @@ export function settleRaceResult(
     data.mode !== 'time-trial' &&
     ['race', 'eliminator'].includes(sessionIntent)
   ) {
-    rewards.push(
-      ...profileStore.recordRace({
-        id: attemptId,
-        position: player?.position,
-        valid: !!data.playerValid && !!player?.valid,
-        finished: !!player?.finished,
-      }),
-    );
+    const heat =
+      sessionIntent === 'race' && sagaEvent?.track === courseId && sagaEvent;
+    if (heat && eventPassed(heat, data))
+      rewards.push(...profileStore.completeEvent(heat.id, player.position));
+    if (!heat?.tutorial)
+      rewards.push(
+        ...profileStore.recordRace({
+          id: attemptId,
+          campaignHeat: !!heat,
+          position: player?.position,
+          valid: !!data.playerValid && !!player?.valid,
+          finished: !!player?.finished,
+        }),
+      );
   }
-  if (
-    sagaEvent &&
-    courseId === sagaEvent.track &&
-    sessionIntent === (sagaEvent.solo ? 'practice' : 'race') &&
-    eventPassed(sagaEvent, data)
-  )
-    rewards.push(...profileStore.completeEvent(sagaEvent.id));
   const validWin =
     (data.mode === 'cup'
       ? sessionCup && data.final

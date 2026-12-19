@@ -1754,9 +1754,18 @@
     },
     {
       "id": "glasswake-comet",
-      "source": "../../worldkit/modules/ice/art/ and src/levels/glasswake/",
+      "source": "src/levels/glasswake/",
+      "creator": "VECTOR//NOVA project contributors",
+      "provenance": "Original runtime-generated nucleus with fractured outcrops, layered ice and solar occlusion. Glass raceway, expedition observatories, wind, tumbling ice fragments, procedural planet, rings and twin tails. Course-owned weather and synthesized pressure sounds.",
+      "rights": "Project-authored geometry, shaders, textures and audio.",
+      "runtimeDependencies": ["three"],
+      "runtimeAssets": []
+    },
+    {
+      "id": "glasswake-glacial-kit",
+      "source": "../../worldkit/modules/ice/art/ and src/levels/eliminator-glasswake/",
       "creator": "Worldkit and VECTOR//NOVA contributors and built-in imagegen",
-      "provenance": "Original Blender-authored ice kit, aurora panorama and glacier tile with editable sources and imagegen prompts in Worldkit. Seeded ice formations, crystal deck, blade fixtures, crack materials, procedural snow and splinters are package assets. The course composes the rim, satellite, vault and calving basin and supplies event motion and original synthesized audio.",
+      "provenance": "Original Blender-authored ice kit, aurora panorama and glacier tile with editable sources and imagegen prompts in Worldkit. Seeded ice formations, crystal deck, blade fixtures, crack materials, procedural snow and splinters are package assets. Glasswake Fracture and Track Workshop use this kit.",
       "rights": "Project-authored/generated; no third-party reference artwork or meshes",
       "runtimeDependencies": ["three", "@worldkit/environment"],
       "runtimeAssets": [
@@ -2122,7 +2131,7 @@
         "src/editor/kits/glasswake-assets.json"
       ],
       "runtimeAssets": ["public/assets/editor/glasswake/glacier-kit.glb"],
-      "borrowedAssets": ["glasswake-comet"],
+      "borrowedAssets": ["glasswake-glacial-kit"],
       "provenanceRecord": "assets/editor/glasswake/manifest.json"
     },
     {
@@ -2190,7 +2199,7 @@
         "asterion-shipyard",
         "nacre-tempest",
         "vesper-forest",
-        "glasswake-comet",
+        "glasswake-glacial-kit",
         "editor-glasswake-glacier-kit",
         "cindercoil-caldera",
         "saffron-leviathan",

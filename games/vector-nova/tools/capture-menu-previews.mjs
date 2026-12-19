@@ -102,15 +102,7 @@ try {
           };
           game.loadScenario('__forgePreview');
         }
-        if (id === 'glasswake') {
-          // Hold the second collapse over the receiving span. Its real
-          // separation clock is sampled from the displayed race distance.
-          track.scenarios.__calvingPreview = {
-            ...track.scenarios['calving-open'],
-            distance: track.jumps[1].takeoff + 116,
-          };
-          game.loadScenario('__calvingPreview');
-        }
+        if (id === 'glasswake') game.loadScenario('breakaway-showcase');
         if (id === 'costa') {
           // Let the yacht clear the raised leaf before framing the harbour.
           track.scenarios.__harbour = {
@@ -374,9 +366,17 @@ try {
           camera.fov = 51;
         }
         if (id === 'glasswake') {
-          camera.position.set(478, 292, 674);
-          target.set(946, 278, 489);
-          camera.fov = 45;
+          // Look down Breakaway toward the planet and crossing tails.
+          const crest = track.sample(5655);
+          camera.position
+            .copy(crest.position)
+            .addScaledVector(crest.up, 21)
+            .addScaledVector(crest.right, -16);
+          target
+            .copy(track.sample(5800).position)
+            .addScaledVector(crest.up, 64)
+            .addScaledVector(crest.right, -21);
+          camera.fov = 65;
         }
         if (id === 'cindercoil') {
           // Look along Curtain Reach to the coil, over the diagonal spill.
@@ -392,12 +392,6 @@ try {
           requestAnimationFrame(() => requestAnimationFrame(done)),
         );
         game.setSuspended(true);
-        if (
-          id === 'glasswake' &&
-          scene.getObjectByName('Glasswake / layered comet geology').userData
-            .calving.phase !== 'separating'
-        )
-          throw new Error('Glasswake preview missed the second shelf collapse');
         if (id === 'nacre') {
           // Stage the real encounter in this one frozen frame. Advance the
           // scenery clock from the trigger through its authored hero pose.

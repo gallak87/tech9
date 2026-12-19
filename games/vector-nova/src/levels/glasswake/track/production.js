@@ -1,631 +1,113 @@
-import { groundGlasswakeSupports } from './grounding.js';
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import {
-  sweepGeometry,
-  boxProfile,
-  beamTransform,
-} from '../../../track/geometry.js';
-import { framePoint } from '../../../track/frames.js';
-import {
-  glacierSurfaceURL,
-  createCrystalDeckMaterials,
-  createIceBlade,
-  createIceBladeSocket,
-} from '@worldkit/environment/ice';
-
-// The running triangles already carry the real station and lateral offset.
-// Keep both distances to the cross joints in metres, including the shorter
-// panes beside frost zones, the end of the lap and the two broken spans.
-function setJointDistances(geometry, start, end, zone) {
-  const { roadCoord, uv } = geometry.attributes;
-  const edge = zone && new Float32Array(uv.count);
-  for (let i = 0; i < uv.count; i++) {
-    const d = roadCoord.getX(i);
-    uv.setXY(i, d - start, end - d);
-    if (zone) {
-      edge[i] =
-        zone.lateralMin < -zone.lateralMax
-          ? zone.lateralMax - roadCoord.getY(i)
-          : roadCoord.getY(i) - zone.lateralMin;
-    }
-  }
-  if (edge)
-    geometry.setAttribute('frostEdge', new THREE.BufferAttribute(edge, 1));
-}
+import * as T from 'three';
+import { createLifetime } from '../../../core/lifecycle.js';
+import { declareCollisionSolid } from '../../../physics/solid-metadata.js';
+import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
+import { roadFinish } from './finish.js';
+import { addPiers, addRigging } from './rigging.js';
+import { visitSkin } from './skin.js';
 
 export function buildGlasswakeRoad(
   track,
-  { shape = false, settings = {}, collisionOnly = false } = {},
+  { shape = false, collisionOnly = false } = {},
 ) {
-  const group = new THREE.Group();
-  group.name = shape
-    ? 'Glasswake / neutral route and authored fracture gaps'
-    : 'Glasswake / ribbed crystal raceway';
-  const geometries = new Set();
-  const deck = createCrystalDeckMaterials({
-    neutral: shape,
-    detail: !collisionOnly,
-  });
-  const {
-    crystalHigh,
-    crystalLow,
-    neutral,
-    frost,
-    cobalt,
-    ties,
-    deep,
-    edge,
-    glow,
-    warm,
-    strut,
-    plinth,
-    blades,
-    sockets,
-    diaphragm,
-  } = deck;
-  const add = (name, geometry, mat, data = {}) => {
-    geometries.add(geometry);
-    const mesh = new THREE.Mesh(geometry, mat);
-    mesh.name = name;
-    mesh.receiveShadow = true;
-    Object.assign(mesh.userData, data);
-    group.add(mesh);
-    return mesh;
-  };
-  const merge = (name, pieces, mat, data) => {
-    if (!pieces.length) return null;
-    const result = mergeGeometries(pieces);
-    pieces.forEach((piece) => piece.dispose());
-    return add(name, result, mat, data);
-  };
-  const sweepRuns = (name, profile, mat, step = 3) =>
-    merge(
-      name,
-      track.supportedRuns.map(([start, end]) =>
-        sweepGeometry(track, profile, { start, end, step }),
-      ),
-      mat,
-      { intervals: track.supportedRuns },
-    );
-  const half = track.width / 2;
-  const tops = { crystal: [], frost: [], reinforcement: [] };
-  const walls = [];
-  const sillEntries = [];
-  const cassetteIntervals = [];
-  // Frost and crystal are non-overlapping geometry. Break a cassette at every
-  // authored grip boundary so its visible material exactly matches simulation.
-  for (const [runStart, runEnd] of track.supportedRuns) {
-    const boundaries = new Set([runStart, runEnd]);
-    for (let distance = runStart + 12; distance < runEnd; distance += 12)
-      boundaries.add(distance);
-    for (const zone of track.gripZones)
-      for (const distance of [zone.start, zone.end])
-        if (distance > runStart && distance < runEnd) boundaries.add(distance);
-    const distances = [...boundaries].sort((a, b) => a - b);
-    for (let i = 0; i < distances.length - 1; i += 1) {
-      const start = distances[i];
-      const end = distances[i + 1];
-      if (end - start < 0.001) continue;
-      const middle = (start + end) / 2;
-      const zones = track.gripZones.filter(
-        (zone) => middle >= zone.start && middle < zone.end,
-      );
-      const cuts = [
-        ...new Set([
-          -half,
-          half,
-          ...zones.flatMap((zone) => [zone.lateralMin, zone.lateralMax]),
-        ]),
-      ].sort((a, b) => a - b);
-      const seam = Math.min(0.075, (end - start) / 6);
-      const reinforcement = !zones.length && Math.floor(middle / 12) % 11 === 7;
-      for (let band = 0; band < cuts.length - 1; band += 1) {
-        const left = cuts[band];
-        const right = cuts[band + 1];
-        const frostZone = zones.find(
-          (zone) =>
-            (left + right) / 2 >= zone.lateralMin &&
-            (left + right) / 2 <= zone.lateralMax,
-        );
-        // Keep every cassette top joined. The recessed cobalt sills still show
-        // the joints through the crystal without holes in the magnetic skin.
-        const from = start;
-        const to = end;
-        const kind = frostZone
-          ? 'frost'
-          : reinforcement
-            ? 'reinforcement'
-            : 'crystal';
-        const cassette = sweepGeometry(
-          track,
-          [
-            [left, 0],
-            [right, 0],
-          ],
-          { start: from, end: to, step: 2.5, transverseStep: 1 },
-        );
-        if (!shape && !collisionOnly)
-          setJointDistances(cassette, from, to, frostZone);
-        tops[kind].push(cassette);
-        cassetteIntervals.push({
-          start: from,
-          end: to,
-          lateralMin: left,
-          lateralMax: right,
-          kind,
-        });
-        // A visible side reveal gives panes thickness without a second clear
-        // floor shell. Cobalt sills and longitudinal ribs remain visible below.
-        walls.push(
-          sweepGeometry(
-            track,
-            [
-              [left, 0],
-              [left, -1.15],
-            ],
-            { start: from, end: to, step: 3 },
-          ),
-        );
-        walls.push(
-          sweepGeometry(
-            track,
-            [
-              [right, -1.15],
-              [right, 0],
-            ],
-            { start: from, end: to, step: 3 },
-          ),
-        );
-      }
-      sillEntries.push({
-        distance: start + seam,
-        y: -1.05,
-        scale: [track.width + 0.8, 0.65, 0.5],
-      });
-    }
-  }
-  const glass = merge(
-    'Optically clear crystal deck cassettes',
-    tops.crystal,
-    shape ? neutral : settings.quality === 'low' ? crystalLow : crystalHigh,
-    {
-      drivingSurface: true,
-      roadSurface: true,
-      intervals: track.supportedRuns,
-      materialRegions: cassetteIntervals.filter(
-        (entry) => entry.kind === 'crystal',
-      ),
-    },
+  const group = new T.Group();
+  const life = createLifetime();
+  group.name = 'Glasswake / ice survey causeway';
+  const finish = shape || collisionOnly ? null : roadFinish(track);
+  if (finish) life.own(finish.minerals);
+  const deck = life.own(
+    finish?.deck ?? new T.MeshStandardMaterial({ color: 0x9bcdeb }),
   );
-  merge('Bounded frosted travel bands / reduced grip', tops.frost, frost, {
-    drivingSurface: true,
-    roadSurface: true,
-    grip: 0.25,
-    zones: track.gripZones,
-  });
-  merge(
-    'Occasional opaque cobalt reinforcement cassettes',
-    tops.reinforcement,
-    shape ? cobalt : ties,
-    { drivingSurface: true, roadSurface: true, intervals: track.supportedRuns },
+  const rail = life.own(
+    finish?.rail ?? new T.MeshStandardMaterial({ color: 0xeae4d5 }),
   );
-  merge('Lit one-metre crystal cassette reveal walls', walls, strut);
-  for (const side of [-1, 1]) {
-    sweepRuns(
-      'Low cobalt blade plinth',
-      boxProfile(side * (half + 0.6), 0.45, 1.2, 0.9),
-      shape ? deep : plinth,
-    );
-    sweepRuns(
-      'Broad pale inner crystal edge',
-      boxProfile(side * (half - 0.52), 0.06, 0.64, 0.12),
-      edge,
-      2.5,
-    );
-    sweepRuns(
-      'Under-deck longitudinal crystal load rib',
-      boxProfile(side * 10, -2.2, 1.35, 2.5),
-      strut,
-    );
-    sweepRuns(
-      'Deep cobalt lower load chord',
-      boxProfile(side * 10, -3.65, 1.7, 0.5),
-      deep,
-    );
-    sweepRuns(
-      'Close-readable internal cassette rib',
-      boxProfile(side * 4.3, -1.2, 0.38, 0.7),
-      cobalt,
-    );
-  }
-  const instance = (name, geometry, mat, entries) => {
-    if (!entries.length) {
-      geometry.dispose();
-      return null;
-    }
-    geometries.add(geometry);
-    const mesh = new THREE.InstancedMesh(geometry, mat, entries.length);
-    mesh.name = name;
-    mesh.receiveShadow = true;
-    const transform = new THREE.Object3D();
-    for (const [index, entry] of entries.entries()) {
-      if (entry.matrix) {
-        entry.matrix.decompose(
-          transform.position,
-          transform.quaternion,
-          transform.scale,
-        );
-      } else if (entry.from) {
-        const beam = beamTransform(
-          entry.from,
-          entry.to,
-          entry.width,
-          entry.depth,
-        );
-        transform.position.copy(beam.position);
-        transform.quaternion.copy(beam.quaternion);
-        transform.scale.copy(beam.scale);
-      } else {
-        const frame = track.sample(entry.distance);
-        transform.position.copy(
-          framePoint(frame, entry.x ?? 0, entry.y ?? 0, entry.z ?? 0),
-        );
-        transform.quaternion.copy(frame.quaternion);
-        if (entry.rotation)
-          transform.quaternion.multiply(
-            new THREE.Quaternion().setFromAxisAngle(
-              new THREE.Vector3(0, 1, 0),
-              entry.rotation,
-            ),
-          );
-        transform.scale.fromArray(entry.scale ?? [1, 1, 1]);
-      }
-      transform.updateMatrix();
-      mesh.setMatrixAt(index, transform.matrix);
-    }
-    mesh.computeBoundingSphere();
-    mesh.userData.instances = entries.length;
-    group.add(mesh);
-    return mesh;
-  };
-  instance(
-    'Transverse blue cassette sills visible through glass',
-    new THREE.BoxGeometry(1, 1, 1),
-    cobalt,
-    sillEntries,
-  );
-  const fins = [],
-    faces = [],
-    supports = [],
-    collars = [],
-    footings = [];
-  const anchors = [];
-  const nearGap = (distance, margin = 7) =>
-    track.jumps.some(
-      (jump) =>
-        distance > jump.takeoff - margin &&
-        distance < jump.landingStart + margin,
-    );
-  for (let distance = 10; distance < track.length - 8; distance += 19) {
-    if (nearGap(distance)) continue;
-    const frame = track.sample(distance);
-    for (const side of [-1, 1]) {
-      const outer = side * frame.curvature < 0;
-      const height = shape ? 0.56 : outer ? 0.94 : 0.7;
-      const entry = {
-        distance: distance + (side > 0 ? 2 : 0),
-        x: side * (half + 0.68),
-        y: 0.85,
-        scale: [1, height, outer ? 1 : 0.8],
-      };
-      fins.push(entry);
-      faces.push({ ...entry, scale: [-side, height, outer ? 1 : 0.8] });
-    }
-  }
-  instance(
-    'Tall blue blade fins with dark outer thickness',
-    createIceBlade(),
-    shape ? deep : blades,
-    fins,
-  );
-  instance(
-    'Pale inward faces on tapered blade fins',
-    createIceBlade(true),
-    edge,
-    faces,
-  );
-  if (!shape && !collisionOnly)
-    instance(
-      'Amber-white low navigation fittings',
-      createIceBladeSocket(),
-      sockets,
-      fins,
-    );
-  for (let distance = 35; distance < track.length - 24; distance += 54) {
-    if (nearGap(distance, 18)) continue;
-    const frame = track.sample(distance);
-    const crossing =
-      distance > track.bridge.start && distance < track.bridge.end;
-    const depth = crossing ? 112 : 48;
-    for (const side of [-1, 1]) {
-      const shoulder = framePoint(frame, side * 11, -3.3);
-      const knee = framePoint(frame, side * 23, -25);
-      const root = framePoint(frame, side * 35, -depth);
-      anchors.push({
-        distance,
-        side,
-        knee: knee.clone(),
-        nominal: root.clone(),
-      });
-      for (const offset of [-1.8, 0, 1.8]) {
-        const shift = frame.tangent.clone().multiplyScalar(offset);
-        supports.push({
-          from: shoulder.clone().add(shift),
-          to: knee.clone().add(shift),
-          width: 1.4,
-          depth: 1.2,
-        });
-        if (shape)
-          supports.push({
-            from: knee.clone().add(shift),
-            to: root.clone().add(shift),
-            width: 1.8,
-            depth: 1.45,
-          });
-      }
-      collars.push({ distance, x: side * 23, y: -25, scale: [4.8, 3.2, 7.3] });
-      if (shape)
-        footings.push({
-          distance,
-          x: side * 35,
-          y: -depth,
-          scale: [12, 5, 13],
-        });
-    }
-  }
-  instance(
-    'Bundled articulated crystal compression struts',
-    new THREE.BoxGeometry(1, 1, 1),
-    strut,
-    supports,
-  );
-  instance(
-    'Blue coupling collars at articulated knees',
-    new THREE.BoxGeometry(1, 1, 1),
-    cobalt,
-    collars,
-  );
-  instance(
-    'Fractured bedrock anchor shoes',
-    new THREE.BoxGeometry(1, 1, 1),
-    deep,
-    footings,
-  );
-  const lipCues = [];
-  const ends = [],
-    beacons = [],
-    warnings = [],
-    braces = [];
-  for (const jump of track.jumps) {
-    for (const [distance, direction] of [
-      [jump.takeoff - 0.8, -1],
-      [jump.landingStart + 0.8, 1],
-    ]) {
-      ends.push({ distance, y: -1.65, scale: [track.width + 2.2, 2.6, 1.25] });
-      lipCues.push({ distance, y: 0.13, scale: [track.width, 0.2, 0.35] });
-      const frame = track.sample(distance);
-      const rootFrame = track.sample(distance + direction * 24);
-      for (const side of [-1, 1]) {
-        beacons.push({
-          distance: distance + direction * 1.2,
-          x: side * 16.4,
-          y: 4,
-          scale: [1.45, 8, 1.45],
-        });
-        beacons.push({
-          distance: distance + direction * 10,
-          x: side * 16.4,
-          y: 2.25,
-          scale: [1.15, 4.5, 1.15],
-        });
-        braces.push({
-          from: framePoint(frame, side * 11, -3),
-          to: framePoint(rootFrame, side * 12, -17),
-          width: 2.2,
-          depth: 2.8,
-        });
-      }
-    }
-    for (let i = 0; i < 8; i += 1)
-      for (const side of [-1, 1])
-        warnings.push({
-          distance: jump.takeoff - 5 - i * 7,
-          x: side * 11,
-          y: 0.045,
-          scale: [2.4, 0.07, 1.4],
-          rotation: side * 0.3,
-        });
-    for (const distance of [jump.landingStart + 7, jump.landingEnd - 7])
-      for (const side of [-1, 1])
-        beacons.push({
-          distance,
-          x: side * 16.4,
-          y: 2.1,
-          scale: [1.2, 4.2, 1.2],
-        });
-  }
-  instance(
-    'Amber cut-edge line / actual fracture boundary',
-    new THREE.BoxGeometry(1, 1, 1),
-    warm,
-    lipCues,
-  );
-  instance(
-    'Fracture lip and catch-deck diaphragms',
-    new THREE.BoxGeometry(1, 1, 1),
-    shape ? cobalt : diaphragm,
-    ends,
-  );
-  instance(
-    'Amber fracture alignment marks',
-    new THREE.BoxGeometry(1, 1, 1),
-    warm,
-    warnings,
-  );
-  instance(
-    'Pale takeoff and receiving-shelf beacons',
-    new THREE.BoxGeometry(1, 1, 1),
-    glow,
-    beacons,
-  );
-  instance(
-    'Cantilever crystal launch and receiving braces',
-    new THREE.BoxGeometry(1, 1, 1),
-    strut,
-    braces,
-  );
-  group.userData.kind = shape ? 'glasswake-shape' : 'glasswake-production';
-  group.userData.reviewKind = shape ? 'bare-track' : 'production';
-  group.userData.deckThickness = 1.15;
-  group.userData.gripZones = track.gripZones;
-  group.userData.surfaceRegions = cassetteIntervals;
-  group.userData.openSpans = track.jumps.map(
-    ({ id, takeoff, landingStart }) => ({
-      id,
-      start: takeoff,
-      end: landingStart,
+  const beam = life.own(
+    new T.MeshStandardMaterial({
+      color: 0x304460,
+      roughness: 0.45,
+      metalness: 0.45,
+      emissive: 0x060e19,
     }),
   );
-  group.userData.surfaceCoverage = track.surfaceCoverage;
-  group.userData.sourceBudgets = {
-    calls: group.children.length,
-    triangles: 0,
-    textures: 0,
-    textureBytes: 0,
-    parts: 0,
-  };
-  group.traverse((mesh) => {
-    if (!mesh.geometry) return;
-    group.userData.sourceBudgets.triangles +=
-      ((mesh.geometry.index?.count ?? mesh.geometry.attributes.position.count) /
-        3) *
-      (mesh.count ?? 1);
-    group.userData.sourceBudgets.parts += mesh.count ?? 1;
-  });
+  const alloy = life.own(
+    new T.MeshStandardMaterial({
+      metalness: 0.26,
+      roughness: 0.44,
+      emissive: 0x080f16,
+    }),
+  );
+  const lamp = life.own(new T.MeshBasicMaterial());
+  const box = life.own(new T.BoxGeometry());
+  const socket = life.own(new T.CylinderGeometry(0.35, 0.5, 1, 8));
+  const materials = [deck, rail, beam, alloy];
   let disposed = false;
-  let currentQuality = settings.quality;
-  let surfaceTexture = null;
-  const ready =
-    shape || collisionOnly || typeof document === 'undefined'
-      ? Promise.resolve(false)
-      : new THREE.TextureLoader()
-          .loadAsync(glacierSurfaceURL)
-          .then((texture) => {
-            if (disposed) {
-              texture.dispose();
-              return false;
-            }
-            surfaceTexture = texture;
-            texture.colorSpace = THREE.SRGBColorSpace;
-            texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-            texture.anisotropy = 4;
-            deck.finish(texture);
-            group.userData.sourceBudgets.textures = 1;
-            group.userData.sourceBudgets.textureBytes =
-              (texture.image.width * texture.image.height * 4 * 4) / 3;
-            return true;
-          })
-          .catch((reason) => {
-            throw new Error(
-              'Glasswake frost detail failed to load: image request failed',
-              { cause: reason },
-            );
-          });
+
+  function addMesh(id, count, lit, tapered) {
+    if (lit && collisionOnly) return;
+    const mesh = life.own(
+      new T.InstancedMesh(tapered ? socket : box, lit ? lamp : alloy, count),
+    );
+    mesh.name = 'Glasswake / ' + id;
+    mesh.receiveShadow = mesh.castShadow = !lit;
+    group.add(mesh);
+    return mesh;
+  }
+
+  try {
+    visitSkin(track, (id, geo, kind) => {
+      const material = kind === 'deck' ? deck : kind === 'rail' ? rail : beam;
+      const mesh = new T.Mesh(life.own(geo), material);
+      mesh.name = 'Glasswake / ' + id;
+      mesh.receiveShadow = true;
+      mesh.castShadow = kind !== 'deck';
+      mesh.userData.drivingSurface = mesh.userData.roadSurface =
+        kind === 'deck';
+      declareCollisionSolid(mesh, {
+        id,
+        kind,
+        roadBoundary: kind === 'rail',
+        routeCoordinates:
+          kind === 'structure'
+            ? undefined
+            : { attribute: 'roadCoord', distance: 0, lateral: 1 },
+      });
+      group.add(mesh);
+    });
+    addRigging(track, addMesh, shape);
+    if (finish) fadeSunShadowEdges(group);
+  } catch (error) {
+    life.dispose();
+    throw error;
+  }
+
   return {
     group,
-    ready,
-    // Presentation acquires the deck first and releases it last. The
-    // surrounding geology borrows this tile for that same lifetime.
-    get glacierTexture() {
-      return surfaceTexture;
-    },
-    update({ settings: nextSettings = settings } = {}) {
-      if (disposed || shape || nextSettings.quality === currentQuality) return;
-      currentQuality = nextSettings.quality;
-      glass.material = currentQuality === 'low' ? crystalLow : crystalHigh;
-    },
     anchorToTerrain(terrain) {
       if (disposed || shape || group.userData.supportContacts) return;
-      const contacts = groundGlasswakeSupports(track, anchors, terrain);
-      const legs = [],
-        shoes = [];
-      for (const contact of contacts) {
-        const f = track.sample(contact.distance);
-        for (const offset of [-1.8, 0, 1.8]) {
-          const shift = f.tangent.clone().multiplyScalar(offset);
-          legs.push({
-            from: contact.knee.clone().add(shift),
-            to: contact.root.clone().add(shift),
-            width: 1.8,
-            depth: 1.45,
-          });
-        }
-        shoes.push({
-          matrix: new THREE.Matrix4().compose(
-            contact.root,
-            new THREE.Quaternion().setFromUnitVectors(
-              new THREE.Vector3(0, 1, 0),
-              contact.normal,
-            ),
-            new THREE.Vector3(12, 3.8, 13),
-          ),
-        });
-      }
-      instance(
-        'Terrain-connected bundled compression legs',
-        new THREE.BoxGeometry(1, 1, 1),
-        strut,
-        legs,
+      const contacts = addPiers(track, terrain, addMesh);
+      group.userData.supportContacts = contacts.map(
+        ({ station, side, head, hit, normal, faceIndex, wall = false }) => ({
+          distance: station,
+          side,
+          faceIndex,
+          wall,
+          head: head.toArray(),
+          point: hit.toArray(),
+          normal: normal.toArray(),
+        }),
       );
-      instance(
-        'Anchor shoes embedded in actual geological faces',
-        new THREE.BoxGeometry(1, 1, 1),
-        deep,
-        shoes,
-      );
-      group.userData.supportContacts = contacts.map((c) => ({
-        distance: c.distance,
-        side: c.side,
-        knee: c.knee.toArray(),
-        point: c.point.toArray(),
-        root: c.root.toArray(),
-        normal: c.normal.toArray(),
-        terrain: c.terrain,
-        terrainUuid: c.terrainUuid,
-        instanceId: c.instanceId,
-      }));
-      group.userData.sourceBudgets.calls = group.children.length;
-      group.userData.sourceBudgets.parts += legs.length + shoes.length;
-      group.userData.sourceBudgets.triangles +=
-        (legs.length + shoes.length) * 12;
     },
     setReflection(texture) {
-      if (disposed) return;
-      for (const mat of [crystalHigh, crystalLow]) {
-        mat.envMap = texture;
-        mat.envMapIntensity = 0.62;
-        mat.needsUpdate = true;
+      if (disposed || !finish) return;
+      for (const material of materials) {
+        material.envMap = texture;
+        material.needsUpdate = true;
       }
     },
     dispose() {
-      if (disposed) return;
       disposed = true;
-      surfaceTexture?.dispose();
-      surfaceTexture = null;
-      geometries.forEach((geometry) => geometry.dispose());
-      deck.dispose();
-      geometries.clear();
+      for (const material of materials) material.envMap = null;
+      life.dispose();
       group.clear();
     },
   };

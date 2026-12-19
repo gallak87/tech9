@@ -6,7 +6,6 @@ import { createDeviceRuntime } from '../src/pickups/runtime.js';
 import { createRace } from '../src/race/index.js';
 import { createRacers, RACE_GRID } from '../src/race/racers.js';
 import { advanceSession } from '../src/core/session-runtime.js';
-import { FIRST_SHELF_RULES } from '../src/levels/glasswake/environment/first-shelf.js';
 
 const DT = 1 / 120;
 const controls = {
@@ -104,18 +103,16 @@ const cases = [
   },
   {
     level: 'glasswake',
-    start: () => ({
-      distance: FIRST_SHELF_RULES.triggerDistance - 0.01,
+    start: (track) => ({
+      distance: track.currents[0].start - 0.01,
       speed: 30,
+      lateral: 18,
     }),
-    local: ({ openingShelf, calvingSoundLap }) => ({
-      openingShelf,
-      calvingSoundLap,
-    }),
+    local: ({ surf }) => surf,
     assert(snapshot, events) {
-      assert.equal(snapshot.openingShelf, 0);
+      assert.equal(snapshot.surf, 'ridge');
       assert.equal(
-        events.filter((event) => event.type === 'glasswake-shelf').length,
+        events.filter((event) => event.type === 'glasswake-surf').length,
         1,
       );
     },

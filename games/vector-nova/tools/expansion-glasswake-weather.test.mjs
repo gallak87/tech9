@@ -37,26 +37,26 @@ test('ambient snow advances before green, carries into racing and freezes on pau
   assert.equal(state.time, 0, 'weather never advances the race clock');
 });
 test('weather is absolute, sheltered and independent of driving state', () => {
-  const rim = {
-    distance: track.sections.find((s) => s.id === 'rim').showcase,
+  const tail = {
+    distance: track.sections.find((s) => s.id === 'tail').showcase,
     time: 26,
     speed: 80,
   };
-  const copy = structuredClone(rim);
-  const a = sampleGlasswakeWeather(track, rim);
-  const b = sampleGlasswakeWeather(track, { ...rim, time: 0 });
+  const copy = structuredClone(tail);
+  const a = sampleGlasswakeWeather(track, tail);
+  const b = sampleGlasswakeWeather(track, { ...tail, time: 0 });
   assert.ok(a.storm > 0.4);
   assert.notEqual(a.gust, b.gust);
-  assert.deepEqual(sampleGlasswakeWeather(track, rim), a);
-  assert.deepEqual(rim, copy);
+  assert.deepEqual(sampleGlasswakeWeather(track, tail), a);
+  assert.deepEqual(tail, copy);
   const shelter = sampleGlasswakeWeather(track, {
-    ...rim,
-    distance: track.sections.find((s) => s.id === 'gallery').showcase,
+    ...tail,
+    distance: track.sections.find((s) => s.id === 'crown').showcase,
   });
   assert.ok(shelter.storm < 0.01);
   assert.ok(shelter.sheltered);
   assert.equal(
-    sampleGlasswakeWeather(track, rim, { reducedMotion: true }).time,
+    sampleGlasswakeWeather(track, tail, { reducedMotion: true }).time,
     0,
   );
 });
@@ -64,7 +64,7 @@ test('snow volumes preserve phase across presets, suppress review and dispose ea
   const weather = createGlasswakeWeather({ track });
   const camera = new T.PerspectiveCamera();
   const state = {
-    distance: track.sections.find((s) => s.id === 'rim').showcase,
+    distance: track.sections.find((s) => s.id === 'tail').showcase,
     time: 18,
     speed: 80,
   };

@@ -4,11 +4,6 @@ import { createRacers } from './racers.js';
 import { createDeviceRuntime } from '../pickups/runtime.js';
 import { createCircuitTransfer } from '../levels/circuit-transfer.js';
 import { createVehicleState } from '../physics/index.js';
-import {
-  glasswakeFlightState,
-  createGlasswakeRuntime,
-} from '../levels/glasswake/runtime.js';
-import { createGlasswakeTrack } from '../levels/glasswake/track/model.js';
 
 const circuits = [
   ['nacre', 'createLevel3Track', 'createNacreRuntime'],
@@ -123,23 +118,6 @@ for (const [slug, trackName, motionName] of circuits) {
     });
   }
 }
-
-test('CPU Glasswake factories never replace the player presentation ledger', () => {
-  const track = createGlasswakeTrack();
-  const player = createGlasswakeRuntime({ track });
-  const cpu = createGlasswakeRuntime({ track, presentation: false });
-  const state = { ...createVehicleState(), distance: 600, speed: 60 };
-  try {
-    const original = glasswakeFlightState(track);
-    cpu.advance(state, { throttle: 1 }, 0.1);
-    assert.deepEqual(glasswakeFlightState(track), original);
-    cpu.dispose();
-    assert.deepEqual(glasswakeFlightState(track), player.snapshot());
-  } finally {
-    cpu.dispose();
-    player.dispose();
-  }
-});
 
 test('shared Aegis absorbs a local airborne edge impact without changing its physical bounce', async () => {
   const { createCindercoilTrack } =

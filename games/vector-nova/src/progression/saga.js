@@ -112,7 +112,7 @@ export const OPENING = IS_DEMO
         reward: 'acceleration-1',
         suggest: ['slipstream', 'deflector'],
         story:
-          'The final qualifier runs across the ice. Brake early on the pale sections. A top-five finish secures a permanent place on the grid.',
+          'Surf the comet’s blue jets to boost without using reserve. Line up both leaps early. A top-five finish secures a permanent place on the grid.',
         result: 'Independent license issued. Entry 10 is yours for the season.',
       },
       {

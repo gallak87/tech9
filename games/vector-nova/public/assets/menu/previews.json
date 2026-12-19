@@ -15,9 +15,9 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "649051116a0f1bb3dff8a416b6fbd773a02b248a",
+      "sourceRevision": "cd9b3722acab13d67db993bd4b5231ef9035ed2c",
       "sourceDirty": true,
-      "routeSignature": "732cb17d56e49422"
+      "routeSignature": "17322c5214ede882"
     },
     "helion": {
       "file": "helion.webp",

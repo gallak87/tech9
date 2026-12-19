@@ -1,15 +1,13 @@
-// Bounds match the authored pale frost panels exactly. A clear rib lane has
-// ordinary magnetic response; no global handling or braking retune is applied.
-export function surfaceAt(track, distance, lateral = 0) {
-  const s = ((distance % track.length) + track.length) % track.length;
-  const zone = (track.gripZones ?? []).find(
-    (entry) =>
-      s >= entry.start &&
-      s < entry.end &&
-      lateral >= entry.lateralMin &&
-      lateral <= entry.lateralMax,
+// The painted strip and the ship centre use the same signed road coordinates.
+export function surfAt(track, distance, lateral = 0) {
+  const s =
+    distance >= 0 && distance < track.length
+      ? distance
+      : ((distance % track.length) + track.length) % track.length;
+  return (
+    track.currents.find(
+      ({ start, end, min, max }) =>
+        s >= start && s < end && lateral >= min && lateral <= max,
+    ) ?? null
   );
-  return zone
-    ? { id: zone.id, name: 'FROST', grip: zone.grip ?? 0.3 }
-    : { id: 'crystal', name: 'CRYSTAL', grip: 1 };
 }

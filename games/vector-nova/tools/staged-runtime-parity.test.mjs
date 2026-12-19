@@ -4,7 +4,6 @@ import { createVehicleState } from '../src/physics/index.js';
 import { createRapierWorld } from '../src/physics/rapier-world.js';
 import { createGlasswakeTrack } from '../src/levels/glasswake/track/model.js';
 import { createGlasswakeRuntime } from '../src/levels/glasswake/runtime.js';
-import { FIRST_SHELF_RULES } from '../src/levels/glasswake/environment/first-shelf.js';
 import createZephyr from '../src/levels/zephyr/index.js';
 import { createZephyrRuntime } from '../src/levels/zephyr/runtime.js';
 
@@ -38,7 +37,7 @@ for (const fixture of [
     name: 'Glasswake',
     createTrack: createGlasswakeTrack,
     createRuntime: createGlasswakeRuntime,
-    distance: () => FIRST_SHELF_RULES.triggerDistance - 1,
+    distance: (track) => track.currents[0].start - 1,
   },
   {
     name: 'Zephyr',

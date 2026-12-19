@@ -16,8 +16,8 @@ export function createGlasswakeWeather({ track, shape = false }) {
   let presentation = {};
   if (!shape)
     for (const [radius, height, capacity, size] of [
-      [28, 42, 2400, 0.09],
-      [120, 140, 4400, 0.22],
+      [28, 42, 2400, 0.15],
+      [120, 140, 4400, 0.43],
     ]) {
       const base = new T.PlaneGeometry(1, 1);
       const geometry = new T.InstancedBufferGeometry();
@@ -50,7 +50,7 @@ export function createGlasswakeWeather({ track, shape = false }) {
       void main(){
         float radius=${radius.toFixed(1)};float height=${height.toFixed(1)};
         vec3 p=vec3(snowSeed.x*radius*2.,snowSeed.y*height,snowSeed.z*radius*2.);
-        p.xz+=wind*clock*.8;
+        p.xz+=wind*clock*1.6;
         p.x+=sin(clock*.73+snowSeed.w*43.)*.8;
         p.z+=cos(clock*.59+snowSeed.x*25.)*.5;
         p.xz=mod(p.xz-eye.xz+radius,radius*2.)-radius+eye.xz;
@@ -61,7 +61,7 @@ export function createGlasswakeWeather({ track, shape = false }) {
         float size=${size.toFixed(3)}*(.35+snowSeed.w*snowSeed.w);
         vec2 velocity=(viewMatrix*vec4(wind.x,-1.6,wind.y,0.)).xy;
         vec2 along=normalize(velocity+vec2(.0001));vec2 across=vec2(along.y,-along.x);
-        mv.xy+=(across*position.x+along*position.y*(1.+stretch))*size;
+        mv.xy+=(across*position.x+along*position.y*(2.5+stretch*1.6))*size;
         gl_Position=projectionMatrix*mv;
         snowUv=uv;snowDistance=length(mv.xyz);
         snowFade=edge*smoothstep(1.,3.,-mv.z)*(1.-smoothstep(radius*.9,radius*1.6,snowDistance));
@@ -72,7 +72,7 @@ export function createGlasswakeWeather({ track, shape = false }) {
       void main(){float disk=1.-smoothstep(.16,.5,length(snowUv-.5));
         float fog=1.-exp(-fogDensity*fogDensity*snowDistance*snowDistance);
         vec3 color=mix(vec3(.87,.94,1.),fogColor,fog);
-        gl_FragColor=vec4(color,disk*snowFade*strength*.7);
+        gl_FragColor=vec4(color,disk*snowFade*strength*.89);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -120,7 +120,7 @@ export function createGlasswakeWeather({ track, shape = false }) {
         u.strength.value = Math.min(1, intensity * 2.5);
         u.stretch.value = settings.reducedMotion
           ? 0
-          : Math.min(1.4, (state.speed ?? 0) / 90);
+          : Math.min(1.5, (state.speed ?? 0) / 135);
         count += layer.geometry.instanceCount;
       }
       presentation = {

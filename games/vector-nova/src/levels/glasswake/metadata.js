@@ -9,20 +9,20 @@ export default {
     compactLandscape: true,
     stackedReview: true,
     edition: 'GLASSWAKE / COMET EXPEDITION',
-    subtitle: 'CRYSTAL CIRCUIT / 05',
-    eyebrow: 'COBALT CAVITIES · FRACTURE REACH',
+    subtitle: 'COMET CIRCUIT / 05',
+    eyebrow: 'SOLAR SCAR · BREAKAWAY',
     heading: ['GLASSWAKE', 'COMET.'],
     intro:
-      'A clear road over a cobalt abyss. Follow the crystal ribs through the ice and carry your momentum across Fracture Reach.',
+      'Ride a comet through a planetary ring. Cross Solar Scar and dive upside down into the blue ice.',
     detail:
-      'Pale frost lets the craft drift; clear crystal restores grip. Brake before frost. Hold a straight line and use boost for the broken spans.',
+      'Hold boost in the turquoise currents to save reserve. Line up before the amber launch strips and aim for the paired landing lights.',
     start: 'ENTER GLASSWAKE',
     tag: 'GLASSWAKE',
-    tagDetail: '05 / COMET CRYSTAL',
+    tagDetail: '05 / COMET SURF',
     shape: {
       eyebrow: 'GLASSWAKE COMET · ROUTE STUDY',
       intro:
-        'Inspect the linked cavern bends, exterior rim and two genuine fracture crossings.',
+        'Trace both long flights and the split roll through the inverted dive.',
       detail:
         'Neutral geometry shares the production route and mechanics. Select a section or jump approach.',
     },

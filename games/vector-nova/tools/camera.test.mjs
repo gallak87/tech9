@@ -56,8 +56,8 @@ test('chase keeps driving-side clearance through banks, tunnels, inversion and p
   const rig = createCameraRig(camera);
   for (const [track, distance] of [
     [orbital, orbital.scenarios.bank.distance],
-    [glasswake, glasswake.scenarios['mouth-showcase'].distance],
-    [glasswake, glasswake.scenarios['gallery-showcase'].distance],
+    [glasswake, glasswake.scenarios['grid-showcase'].distance],
+    [glasswake, glasswake.scenarios['crown-showcase'].distance],
     [vesper, corkscrew.start],
     [vesper, (corkscrew.start + corkscrew.end) / 2],
     [orbital, orbital.scenarios['dive-showcase'].distance],

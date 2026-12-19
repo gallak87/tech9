@@ -71,7 +71,7 @@ test('HUD snow caches small sprites, bounds repaint work and releases backing st
     const track = createGlasswakeTrack();
     screen = createGlasswakeScreen({ host, track });
     const state = {
-      distance: track.sections.find((s) => s.id === 'rim').showcase,
+      distance: track.sections.find((s) => s.id === 'tail').showcase,
       time: 0,
     };
     for (let tick = 0; tick < 120; tick++)
@@ -109,11 +109,11 @@ test('HUD snow caches small sprites, bounds repaint work and releases backing st
       1,
       'reset repaints the absolute phase',
     );
-    host.clientWidth = 390;
-    host.clientHeight = 844;
+    host.clientWidth = 1280;
+    host.clientHeight = 720;
     screen.update({ state, mode: 'racing' });
-    assert.equal(canvases[0].width, 390, 'resize invalidates the cache');
-    assert.equal(canvases[0].height, 844);
+    assert.equal(canvases[0].width, 1280, 'resize invalidates the cache');
+    assert.equal(canvases[0].height, 720);
     screen.dispose();
     screen.dispose();
     assert.equal(canvases[0].removed, true);

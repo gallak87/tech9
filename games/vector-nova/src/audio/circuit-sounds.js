@@ -1,3 +1,4 @@
+import { createGlasswakeAudio } from '../levels/glasswake/audio.js';
 import { createAlpineAudio } from '../levels/alpine/audio.js';
 import { createMomijiAudio } from '../levels/momiji/audio.js';
 import { createCostaAudio } from '../levels/costa/audio.js';
@@ -37,6 +38,12 @@ function group(prefix, group, createOwner, samples, cues) {
 }
 
 export const circuitSounds = [
+  ...group('glasswake', 'Glasswake Comet', createGlasswakeAudio, {}, [
+    ['surf', 'Current · hull pressure', 1.8],
+    ['vent', 'Jet · gas release', 2.2],
+    ['drop', 'Launch · low wake', 1.35],
+    ['sequence', 'Current to launch', 4],
+  ]),
   ...group('narrows', 'Neon Narrows', createNarrowsAudio, narrowsSamples, [
     ['approach', 'Polarity · panel ahead', 0.5, 'approach'],
     ['rise', 'Polarity · rise to ceiling', 0.82, 'transfer'],

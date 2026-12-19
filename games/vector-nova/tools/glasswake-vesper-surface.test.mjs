@@ -58,8 +58,8 @@ for (const [id, createLevel] of [
     const roll =
       id === 'glasswake'
         ? {
-            start: track.crevice.corkscrewStart,
-            end: track.crevice.corkscrewEnd,
+            start: track.landmarks.rollIn,
+            end: track.landmarks.upright,
           }
         : track.inversions[0];
     let peak = 0,
@@ -179,9 +179,6 @@ for (const [id, createLevel] of [
         triangles: collisionWorld.triangleCount,
       }),
     );
-    // Glasswake's authored bank-rate shoulder creates one localized whole-hull
-    // clearance trough. Keep that shape, while rejecting repeated large facets
-    // and the old missing-skin transitions; more rows do not remove the trough.
     assert.ok(peak < 0.03, `${peakAt}: ripple ${(peak * 1000).toFixed(2)}mm`);
     assert.ok(maxStep < 0.08, `abrupt step ${(maxStep * 1000).toFixed(2)}mm`);
   });

@@ -72,11 +72,8 @@ export function createGlasswakeScreen({ host, track }) {
         beads = 0;
       const visible = mode === 'racing' && !reviewing;
       canvas.style.display = visible ? 'block' : 'none';
-      const returning = track.sections.find((s) => s.id === 'return');
-      const inReturn =
-        returning &&
-        state.distance >= returning.start &&
-        state.distance < returning.end;
+      const station = state.distance % track.length;
+      const inReturn = station > 7960 && station < 8530;
       const key = [
         width,
         height,

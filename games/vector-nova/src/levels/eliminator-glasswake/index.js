@@ -1,5 +1,5 @@
 import { createEliminatorCourse } from '../../events/eliminator-course.js';
-import { createGlasswakeBackdrop } from '../glasswake/backdrop/index.js';
+import { createGlasswakeBackdrop } from './backdrop.js';
 import { createGlasswakeEliminatorTrack } from './track/model.js';
 import { createGlasswakeEliminatorEnvironment } from './environment.js';
 
@@ -8,20 +8,7 @@ export default function createLevel() {
     id: 'eliminator-glasswake',
     createTrack: createGlasswakeEliminatorTrack,
     createEnvironment: createGlasswakeEliminatorEnvironment,
-    // This course has no original calving/weather sections. The canonical sky
-    // remains an independently owned ambient aurora without that coupling.
-    createBackdrop: async ({ shape = false } = {}) => {
-      const backdrop = await createGlasswakeBackdrop({ shape });
-      return shape
-        ? backdrop
-        : {
-            ...backdrop,
-            sunIntensity: 2.25,
-            ambientIntensity: 0.9,
-            fillIntensity: 0.56,
-            environmentIntensity: 0.42,
-          };
-    },
+    createBackdrop: createGlasswakeBackdrop,
     renderer: {
       world: 'glasswake-fracture',
       background: '#050b1c',

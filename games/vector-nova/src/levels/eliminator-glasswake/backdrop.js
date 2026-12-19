@@ -1,8 +1,7 @@
 import { auroraSkyURL, createAuroraMaterial } from '@worldkit/environment/ice';
 import * as T from 'three';
-import { sampleGlasswakeWeather } from '../weather/state.js';
 
-export async function createGlasswakeBackdrop({ shape = false, track } = {}) {
+export async function createGlasswakeBackdrop({ shape = false } = {}) {
   const texture = shape
     ? null
     : await new T.TextureLoader().loadAsync(auroraSkyURL).catch((reason) => {
@@ -23,7 +22,7 @@ export async function createGlasswakeBackdrop({ shape = false, track } = {}) {
   group.userData.aoExclude = true;
   const material = createAuroraMaterial(texture, {
     neutral: shape,
-    stormVeil: Boolean(track),
+    stormVeil: false,
   });
   const sky = new T.Mesh(new T.SphereGeometry(7200, 48, 28), material);
   sky.frustumCulled = false;
@@ -35,21 +34,18 @@ export async function createGlasswakeBackdrop({ shape = false, track } = {}) {
     far: 11000,
     sunDirection: new T.Vector3(-0.58, 0.38, 0.72).normalize(),
     sunColor: '#e7f2ff',
-    sunIntensity: shape ? 2.4 : 2.8,
+    sunIntensity: shape ? 2.4 : 2.25,
     ambientSky: '#b4cedf',
     ambientGround: '#345168',
-    ambientIntensity: shape ? 1.6 : 0.8,
+    ambientIntensity: shape ? 1.6 : 0.9,
     fillColor: '#b7cfea',
-    fillIntensity: 0.48,
-    environmentIntensity: 0.5,
+    fillIntensity: shape ? 0.48 : 0.56,
+    environmentIntensity: shape ? 0.5 : 0.42,
     ownedTextures: texture ? [texture] : [],
-    update({ camera, state, reviewing = false, time = 0, settings = {} }) {
+    update({ camera, time = 0, settings = {} }) {
       if (disposed) return;
       if (camera) group.position.copy(camera.position);
-      material.uniforms.storm.value =
-        shape || reviewing || !track || !state
-          ? 0
-          : sampleGlasswakeWeather(track, state, settings).storm;
+      material.uniforms.storm.value = 0;
       material.uniforms.clock.value = settings.reducedMotion ? 0 : time;
     },
     dispose() {

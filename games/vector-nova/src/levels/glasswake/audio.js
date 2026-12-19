@@ -1,140 +1,132 @@
-// Original seeded ice/powder synthesis. No network assets, extra audio context,
-// render-loop work or unbounded voices; the shared bus owns volume and mute.
-export const SHELF_AUDIO_RULES = Object.freeze({
-  duration: 3.4,
-  peak: 0.86,
-  gain: 0.64,
-});
-export function createGlasswakeShelfBuffer(context) {
+import { vents } from './vents.js';
+
+const audibleVents = vents.filter(({ cue }) => cue !== undefined);
+
+// Coupled hull pressure. The same low register and
+// filtered stereo turbulence serve the race and the Sounds auditions.
+export function createGlasswakeAudio(context, bus, { track } = {}) {
   const rate = context.sampleRate;
-  const length = Math.ceil(rate * SHELF_AUDIO_RULES.duration);
-  const buffer = context.createBuffer(2, length, rate);
-  const left = buffer.getChannelData(0),
-    right = buffer.getChannelData(1);
-  let seed = 176403,
-    low = 0,
-    wide = 0,
-    peak = 0;
-  const response = 1 - Math.exp((-2 * Math.PI * 360) / rate);
-  const wideResponse = 1 - Math.exp((-2 * Math.PI * 2600) / rate);
-  for (let i = 0; i < length; i++) {
-    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    const noise = seed / 2147483648 - 1;
-    low += (noise - low) * response;
-    wide += (noise - wide) * wideResponse;
-    const t = i / rate;
-    const crack =
-      (noise - low) *
-      (Math.exp(-t / 0.05) +
-        (t > 0.085 ? 0.6 * Math.exp(-(t - 0.085) / 0.025) : 0) +
-        (t > 0.21 ? 0.4 * Math.exp(-(t - 0.21) / 0.032) : 0));
-    const body =
-      Math.sin(2 * Math.PI * (110 * t - 12 * t * t)) *
-      Math.exp(-t / 0.22) *
-      0.38;
-    const falling = Math.max(0, t - 0.4);
-    const rushEnvelope =
-      (1 - Math.exp(-falling / 0.14)) * Math.exp(-falling / 1.55);
-    const rush =
-      (wide * 0.9 + low * 2.5) *
-      rushEnvelope *
-      (0.8 + 0.2 * Math.sin(t * 11.3));
-    const fade = Math.min(
-      1,
-      t / 0.002,
-      (SHELF_AUDIO_RULES.duration - t) / 0.28,
-    );
-    const sample = (crack + body + rush) * fade;
-    left[i] = sample;
-    right[i] =
-      sample * 0.86 +
-      (i > Math.round(rate * 0.013)
-        ? left[i - Math.round(rate * 0.013)]
-        : sample) *
-        0.14;
-    peak = Math.max(peak, Math.abs(sample), Math.abs(right[i]));
+  let seed = 13683;
+  function pressure(seconds, attack, cutoff, rumble) {
+    const clip = context.createBuffer(2, Math.ceil(seconds * rate), rate);
+    for (let channel = 0; channel < 2; channel++) {
+      const data = clip.getChannelData(channel);
+      let a = 0,
+        b = 0,
+        sub = 0,
+        phase = 0;
+      for (let i = 0; i < data.length; i++) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const t = i / rate,
+          u = t / seconds;
+        const env = Math.min(1, t / attack) * (1 - u) ** 1.35;
+        const k =
+          (1 - Math.exp((-6.283 * cutoff) / rate)) *
+          (0.95 - 0.39 * u + 0.05 * Math.sin(t * 16));
+        a += k * (seed / 2147483648 - 1 - a);
+        b += k * (a - b);
+        sub += Math.min(1, 590 / rate) * (b - sub);
+        phase += (6.283 * (43 + 42 * Math.exp(-5 * t))) / rate;
+        data[i] =
+          env *
+          (1.34 * b + 2.55 * sub + rumble * Math.sin(phase) * Math.exp(-4 * t));
+      }
+    }
+    return clip;
   }
-  for (const channel of [left, right])
-    for (let i = 0; i < length; i++)
-      channel[i] *= SHELF_AUDIO_RULES.peak / Math.max(peak, 1e-6);
-  return buffer;
-}
-export function createGlasswakeShelfAudio(context, destination) {
-  // Prepare on the start gesture, before the fall: no synthesis burst in the racing tick.
-  let buffer = createGlasswakeShelfBuffer(context);
-  let voice,
-    lastId,
-    disposed = false,
+  const clips = {
+    surf: pressure(1.8, 0.065, 442, 0.31),
+    vent: pressure(2.2, 0.21, 303, 0.16),
+    drop: pressure(1.35, 0.069, 235, 0.32),
+  };
+  const active = new Map();
+  let disposed = false,
+    lastCue = null,
+    lastDistance = null,
     triggerCount = 0;
+  function play(id, side, offset = 0) {
+    if (
+      disposed ||
+      context.state !== 'running' ||
+      active.size >= 5 ||
+      !clips[id]
+    )
+      return false;
+    const source = context.createBufferSource(),
+      pan = context.createStereoPanner(),
+      gain = context.createGain();
+    source.buffer = clips[id];
+    gain.gain.value = id === 'surf' ? 0.52 : 0.41;
+    // In the +Z-forward road frame a positive lateral offset is pilot left.
+    pan.pan.value = -side * 0.46;
+    source.connect(gain).connect(pan).connect(bus);
+    const disconnect = () => {
+      source.onended = null;
+      active.delete(source);
+      source.disconnect();
+      gain.disconnect();
+      pan.disconnect();
+    };
+    source.onended = disconnect;
+    active.set(source, disconnect);
+    source.start(context.currentTime + offset);
+    triggerCount++;
+    lastCue = id;
+    return true;
+  }
   function stop() {
-    voice?.stop();
-    lastId = undefined;
+    for (const [source, release] of active) {
+      source.stop();
+      release();
+    }
+    lastCue = null;
+    lastDistance = null;
   }
   return {
-    trigger(event) {
-      if (
-        disposed ||
-        context.state !== 'running' ||
-        event?.type !== 'glasswake-shelf' ||
-        (event.id !== 'opening-sheet' &&
-          !/^calving-shelf:\d+$/.test(event.id)) ||
-        lastId === event.id ||
-        voice
-      )
-        return false;
-      const source = context.createBufferSource(),
-        gain = context.createGain(),
-        pan = context.createStereoPanner();
-      source.buffer = buffer;
-      pan.pan.value = -0.12;
-      const time = context.currentTime;
-      gain.gain.setValueAtTime(0, time);
-      gain.gain.linearRampToValueAtTime(SHELF_AUDIO_RULES.gain, time + 0.003);
-      gain.gain.setValueAtTime(
-        SHELF_AUDIO_RULES.gain,
-        time + buffer.duration - 0.04,
-      );
-      gain.gain.linearRampToValueAtTime(0, time + buffer.duration);
-      source.connect(gain).connect(pan).connect(destination);
-      let released = false;
-      const release = () => {
-        if (released) return;
-        released = true;
-        source.onended = null;
-        source.disconnect();
-        gain.disconnect();
-        pan.disconnect();
-        voice = undefined;
-      };
-      voice = {
-        stop() {
-          if (!released) {
-            source.stop();
-            release();
-          }
-        },
-      };
-      source.onended = release;
-      source.start();
-      source.stop(time + buffer.duration);
-      lastId = event.id;
-      triggerCount++;
-      return true;
+    update({ state, mode, reset }) {
+      if (reset) stop();
+      if (!state || mode !== 'racing') return;
+      const d = state.distance % (track?.length ?? Infinity);
+      if (lastDistance !== null && d > lastDistance && d - lastDistance < 70) {
+        for (const { cue, side } of audibleVents) {
+          if (lastDistance < cue && d >= cue) play('vent', side);
+        }
+      }
+      lastDistance = d;
     },
-    stop,
+    trigger({ type, payload }) {
+      if (
+        type === 'glasswake-surf' &&
+        payload?.active &&
+        lastCue !== payload.id
+      ) {
+        const fired = play('surf', payload.side);
+        if (fired) lastCue = payload.id;
+        return fired;
+      }
+      if (type === 'glasswake-surf' && !payload?.active) lastCue = null;
+      if (type === 'jump-launch' && ['scar', 'breakaway'].includes(payload?.id))
+        return play('drop', 0);
+      return false;
+    },
+    audition(id) {
+      stop();
+      if (id === 'sequence') {
+        play('surf', 1);
+        play('vent', -1, 1.5);
+        return play('drop', 0, 2.65);
+      }
+      return play(id, 0);
+    },
     getPresentation: () => ({
-      type: 'glasswake-shelf',
-      activeVoices: voice ? 1 : 0,
+      activeVoices: active.size,
+      lastCue,
       triggerCount,
-      lastId: lastId ?? null,
-      maxGain: SHELF_AUDIO_RULES.gain,
-      bufferSeconds: buffer?.duration ?? 0,
     }),
+    stop,
     dispose() {
-      if (disposed) return;
       disposed = true;
       stop();
-      buffer = undefined;
     },
   };
 }

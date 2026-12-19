@@ -41,14 +41,14 @@ test('shared road frames remain orthonormal and match ship-local axes', () => {
   }
 });
 
-test('compact tunnel circuit retains elevation, banking and a complete route', () => {
+test('comet circuit retains elevation, banking and a complete route', () => {
   const frames = Array.from({ length: 360 }, (_, i) =>
     track.sample((i * track.length) / 360),
   );
   const heights = frames.map((f) => f.position.y);
-  assert.ok(track.length >= 4500 && track.length <= 5500);
+  assert.ok(track.length >= 8600 && track.length <= 9000);
   assert.ok(
-    Math.max(...heights) - Math.min(...heights) >= 40,
+    Math.max(...heights) - Math.min(...heights) >= 750,
     'route must have meaningful elevation',
   );
   assert.ok(
@@ -56,7 +56,9 @@ test('compact tunnel circuit retains elevation, banking and a complete route', (
     'route must include substantial banking',
   );
   assert.ok(
-    track.sections.some((section) => section.tunnel),
+    track.sample(170).position.y -
+      track.sample(track.landmarks.underpass).position.y >
+      300,
     'short tunnel/overpass section must be represented',
   );
 });

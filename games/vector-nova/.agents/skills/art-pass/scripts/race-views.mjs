@@ -208,8 +208,8 @@ try {
     const response = await route.fetch();
     const body = (await response.text())
       .replace(
-        'accumulator = Math.min(0.1, accumulator + dt);',
-        'accumulator = window.artStation ? 0 : Math.min(0.1, accumulator + dt);',
+        'accumulator = Math.min(0.1, accumulator + dt * rate);',
+        'accumulator = window.artStation ? 0 : Math.min(0.1, accumulator + dt * rate);',
       )
       .replace(
         'view.render(now);',

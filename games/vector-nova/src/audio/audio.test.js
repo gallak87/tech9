@@ -2259,15 +2259,17 @@ test('Nacre thunder respects unlock, master mute, pause, reset and baseline isol
   await baseline.dispose();
 });
 
-test('level-owned shelf sound uses the shared master bus and obeys unlock, mute, pause, reset and disposal', async () => {
-  const { createGlasswakeShelfAudio } =
-    await import('../levels/glasswake/audio.js');
+test('Glasswake surf sound uses the shared master bus and obeys unlock, mute, pause, reset and disposal', async () => {
+  const { createGlasswakeAudio } = await import('../levels/glasswake/audio.js');
   const context = new Context();
   const audio = createAudio({
     createContext: () => context,
-    environment: createGlasswakeShelfAudio,
+    environment: createGlasswakeAudio,
   });
-  const event = { type: 'glasswake-shelf', id: 'opening-sheet' };
+  const event = {
+    type: 'glasswake-surf',
+    payload: { id: 'ridge', active: true, side: 1 },
+  };
   audio.event(event);
   assert.equal(context.nodes.length, 0);
   await audio.unlock();
@@ -2276,7 +2278,7 @@ test('level-owned shelf sound uses the shared master bus and obeys unlock, mute,
   assert.equal(
     audio.getPresentation().triggerCount,
     0,
-    'countdown does not play shelf events',
+    'countdown does not play surf events',
   );
   audio.update(state, 0, true);
   audio.event(event);
@@ -2286,10 +2288,13 @@ test('level-owned shelf sound uses the shared master bus and obeys unlock, mute,
   audio.event(event);
   assert.equal(audio.getPresentation().triggerCount, 1);
   assert.equal(audio.getPresentation().activeVoices, 1);
-  // The same cached crack/snow buffer serves the distant shelf too.
+  // All three currents share one pressure sample.
   const openingVoice = context.nodes.filter((n) => n.kind === 'buffer').at(-1);
   openingVoice.onended();
-  const secondCue = { type: 'glasswake-shelf', id: 'calving-shelf:0' };
+  const secondCue = {
+    type: 'glasswake-surf',
+    payload: { id: 'crown', active: true, side: 1 },
+  };
   audio.event(secondCue);
   audio.event(secondCue);
   assert.equal(audio.getPresentation().triggerCount, 2);
@@ -2298,7 +2303,7 @@ test('level-owned shelf sound uses the shared master bus and obeys unlock, mute,
     context.nodes.filter((n) => n.kind === 'buffer').at(-1).buffer,
     openingVoice.buffer,
   );
-  audio.event({ type: 'glasswake-shelf', id: 'unrelated' });
+  audio.event({ type: 'glasswake-surf', payload: { active: false } });
   assert.equal(audio.getPresentation().triggerCount, 2);
   audio.update(state, 0.35, false);
   assert.equal(audio.getPresentation().activeVoices, 0);

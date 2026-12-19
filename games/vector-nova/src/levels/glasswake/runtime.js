@@ -1,149 +1,119 @@
 import { createFlightModel } from '../../physics/flight.js';
 import { wrapStagedRuntime } from '../../physics/staged-runtime.js';
-import { surfaceAt } from './surface.js';
-import { FIRST_SHELF_RULES } from './environment/first-shelf.js';
-import {
-  CALVING_RULES,
-  calvingSeparationDistance,
-} from './environment/event.js';
+import { vehicleHandling } from '../../ships/catalog.js';
+import { surfAt } from './surface.js';
 
-export const GLASSWAKE_RULES = Object.freeze({ gravity: 26 });
-const flightModel = createFlightModel(GLASSWAKE_RULES);
-const runtimes = new WeakMap();
-export const glasswakeFlightState = (track) =>
-  runtimes.get(track)?.snapshot() ?? { mode: 'magnetic' };
-export const glasswakeFrameState = (track) =>
-  runtimes.get(track)?.readFrame() ?? { mode: 'magnetic' };
+const flight = createFlightModel({
+  gravity: 26,
+  timeout: 8,
+  missBelow: 85,
+  missBeyond: 60,
+  missLateral: 90,
+  airAcceleration: 4,
+  airYaw: 0.16,
+  pitchTolerance: 1.05,
+  railHeight: { scar: 1.2, breakaway: 1.2 },
+});
+
+// At high approach speeds the vents trade some forward momentum for lift.
+// Breakaway has a flat lip and a shorter apron, so its plume is stronger.
+const pressure = {
+  threshold: 245,
+  scar: { drag: 0.605, lift: 0.051 },
+  breakaway: { drag: 0.731, lift: 0.126 },
+};
+
 export function createGlasswakeRuntime(context) {
   const { track } = context;
-  const runtime = flightModel.createRuntime(context, {
+  const runtime = flight.createRuntime(context, {
+    id: 'glasswake-comet-surf',
+    version: 2,
+    rulesId:
+      'glasswake-comet-v2:' +
+      JSON.stringify({
+        geometry: track.geometryVersion,
+        pace: track.pace,
+        rules: flight.rules,
+        jumps: track.jumps,
+        currents: track.currents,
+        pressure,
+        surf: 'grounded-boost-waiver-v1',
+      }),
     testLaunch: Boolean(context.playtest),
-    forgivingContacts: Boolean(context.collisionWorld),
-    id: 'glasswake-fracture-grip',
-    version: 6,
-    rulesId: `glasswake-v6:${JSON.stringify({ geometry: track.geometryVersion, jumps: track.jumps, frost: track.gripZones, rules: flightModel.rules, openingShelf: FIRST_SHELF_RULES, calving: CALVING_RULES })}`,
-    scenarios: Object.fromEntries(
-      Object.entries(track.scenarios).map(([name, state]) => [
-        name,
-        {
-          state: { ...state },
-          label:
-            {
-              'jump1-approach':
-                'Fracture 1 · short setup · W + Shift from rest',
-              'jump1-straight-setup': 'Fracture 1 · straight boost setup',
-              'jump1-bend-approach':
-                'Gallery bend approach · steer into launch',
-              'jump2-approach': 'Fracture 2 · supported run-up · W + Shift',
-              'frost-matched': 'Frost lane · brake and steer at 270 km/h',
-              'crystal-matched': 'Clear lane · brake and steer at 270 km/h',
-              'first-shelf-approach': 'Opening sheet · first collapse approach',
-              'first-shelf-crack': 'Opening sheet · fracture',
-              'first-shelf-fall': 'Opening sheet · falling ice and powder',
-              'first-shelf-gone': 'Opening sheet · later-lap view',
-              'calving-approach': 'Calving shelf · approach',
-              'calving-cracks': 'Calving shelf · bright fractures',
-              'calving-open': 'Calving shelf · cavern reveal',
-              'calving-departure': 'Calving shelf · departure',
-            }[name] ?? name.replaceAll('-', ' '),
-        },
-      ]),
-    ),
-    groundOptions: ({ state }) => ({
-      surface: { grip: surfaceAt(track, state.distance, state.lateral).grip },
-    }),
+    automaticRecovery: context.playtest?.automaticRecovery !== false,
+    forgivingContacts: true,
+    supportHeight: 0.04,
+    groundOptions: () => ({ pace: track.pace }),
+    launchImpulse({ jump, velocity }) {
+      const { tangent } = track.sample(jump.takeoff);
+      const excess = velocity.dot(tangent) - pressure.threshold;
+      if (excess <= 0) return null;
+      const { drag, lift } = pressure[jump.id];
+      const impulse = tangent.clone().multiplyScalar(-drag * excess);
+      impulse.y += lift * excess;
+      return impulse;
+    },
   });
-  let openingShelf = null;
-  let calvingSoundLap = -1;
-  const calvingSoundAt = calvingSeparationDistance(track);
-  function finishLocal(state, events, beforeDistance, beforeTime) {
-    const elapsed = state.time - beforeTime;
-    if (!(elapsed > 0)) return events;
-    if (openingShelf !== null) {
-      openingShelf = Math.min(
-        FIRST_SHELF_RULES.duration,
-        openingShelf + elapsed,
-      );
-    } else if (state.distance >= FIRST_SHELF_RULES.triggerDistance) {
-      // A late section setup is already past the event. Only a real forward
-      // crossing releases the sheet and emits its once-per-session sound.
-      if (beforeDistance <= FIRST_SHELF_RULES.triggerDistance) {
-        openingShelf = 0;
-        events.push({
-          type: 'glasswake-shelf',
-          id: 'opening-sheet',
-          payload: { distance: state.distance },
-        });
-      } else openingShelf = FIRST_SHELF_RULES.duration;
-    }
-    // The second shelf remains route-sampled, including during real flight.
-    // Give each forward lap crossing one cue; seeking/recovery never farms it.
-    const launched = events.some(
-      (e) => e.type === 'jump-launch' && e.payload.id === track.jumps[1].id,
-    );
-    const lap = launched
-      ? Math.max(
-          0,
-          Math.round((state.distance - calvingSoundAt) / track.length),
-        )
-      : Math.floor((state.distance - calvingSoundAt) / track.length);
-    if (lap >= 0 && lap > calvingSoundLap) {
-      if (launched)
-        events.push({
-          type: 'glasswake-shelf',
-          id: `calving-shelf:${lap}`,
-          payload: { distance: state.distance },
-        });
-      calvingSoundLap = lap;
-    }
-    return events;
-  }
+  const sample = (state) =>
+    runtime.status().mode === 'magnetic'
+      ? surfAt(track, state.distance, state.lateral)
+      : null;
+  let surf = null;
+  const save = (data) => ({ ...data, surf: surf?.id ?? null });
   const owner = wrapStagedRuntime(runtime, {
     name: 'Glasswake',
-    capture: (state) => ({ distance: state.distance, time: state.time }),
-    finish: (state, events, before) =>
-      finishLocal(state, events, before.distance, before.time),
-    reset(args) {
-      if (args.reason === 'manual-recover') return;
-      openingShelf = null;
-      calvingSoundLap = -1;
-      if (args.reason === 'scenario') {
-        calvingSoundLap = Math.floor(
-          ((args.state?.distance ?? 0) - calvingSoundAt) / track.length,
-        );
-        const phases = {
-          'first-shelf-crack': 0.18,
-          'first-shelf-fall': 1.65,
-          'first-shelf-gone': FIRST_SHELF_RULES.duration,
-        };
-        openingShelf =
-          phases[args.scenario] ??
-          ((args.state?.distance ?? 0) > FIRST_SHELF_RULES.triggerDistance
-            ? FIRST_SHELF_RULES.duration
-            : null);
+    capture: (state) => ({
+      time: state.time,
+      energy: state.energy,
+      current: sample(state),
+    }),
+    finish(state, events, before) {
+      const elapsed = state.time - before.time;
+      if (elapsed <= 0) return events;
+      // Pay back only this grounded tick's manual boost. Collisions and other
+      // reserve costs still apply, even on the very last tick in a current.
+      if (before.current && state.boosting) {
+        const cost = vehicleHandling(state).boostDrain * elapsed;
+        state.energy = Math.min(before.energy, state.energy + cost);
       }
+      const next = sample(state);
+      if (next !== surf) {
+        const { id, side } = next ?? surf;
+        surf = next;
+        events.push({
+          type: 'glasswake-surf',
+          payload: { id, side, active: Boolean(surf) },
+        });
+      }
+      return events;
     },
-    snapshot: (data) => ({ ...data, openingShelf, calvingSoundLap }),
-    readFrame: (data) => ({ ...data, openingShelf }),
+    reset() {
+      surf = null;
+    },
+    snapshot: save,
+    readFrame: save,
     validateRestore(data) {
       if (
-        data?.openingShelf !== null &&
-        (!Number.isFinite(data?.openingShelf) ||
-          data.openingShelf < 0 ||
-          data.openingShelf > FIRST_SHELF_RULES.duration)
+        data?.surf !== null &&
+        !track.currents.some((c) => c.id === data?.surf)
       )
-        throw new Error('Invalid Glasswake opening shelf state.');
-      if (!Number.isInteger(data?.calvingSoundLap) || data.calvingSoundLap < -1)
-        throw new Error('Invalid Glasswake calving sound ledger.');
+        throw new Error('Invalid Glasswake current');
     },
     restore(data) {
-      openingShelf = data.openingShelf;
-      calvingSoundLap = data.calvingSoundLap;
-    },
-    dispose() {
-      if (runtimes.get(track) === owner) runtimes.delete(track);
+      surf = track.currents.find((c) => c.id === data.surf) ?? null;
     },
   });
-  if (context.presentation !== false) runtimes.set(track, owner);
+  // Match shared dynamics' fixed-step billing in standalone multi-tick probes.
+  const advance = owner.advance;
+  owner.advance = (state, input, dt, modifiers) => {
+    if (!Number.isFinite(dt) || dt <= flight.rules.step)
+      return advance(state, input, dt, modifiers);
+    const elapsed = Math.min(dt, 0.1);
+    const count = Math.ceil(elapsed / flight.rules.step - 1e-10);
+    const events = [];
+    for (let i = 0; i < count; i++)
+      events.push(...advance(state, input, elapsed / count, modifiers));
+    return events;
+  };
   return owner;
 }

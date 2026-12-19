@@ -507,3 +507,22 @@ test('save transfer carries trophies and rolls trophy writes back', () => {
   assert.equal(destination.getItem(CUP_COLLECTION_KEY), previous);
   assert.deepEqual(target.cupCollection.snapshot().cups, { founders: trophy });
 });
+
+test('a legacy reserve save retains the first three results and gains its earned heat kit', () => {
+  const old = freshProfile();
+  delete old.eventBests;
+  delete old.heatPoints;
+  old.saga = ['delivery', 'debut', 'canopy'];
+  old.claims = ['equipment-jump'];
+  const profile = validateProfile(old);
+  assert.deepEqual(profile.saga, old.saga);
+  assert.deepEqual(profile.eventBests, {});
+  assert.ok(profile.claims.includes('equipment-injector'));
+  assert.ok(profile.claims.includes('equipment-jump'));
+  assert.ok(!profile.claims.includes('equipment-slipstream'));
+  assert.deepEqual(validateProfile(profile), profile);
+  old.saga.push('coast', 'flight');
+  const migrated = validateProfile(old);
+  assert.equal(migrated.saga.at(-1), 'qualify');
+  assert.ok(migrated.claims.includes('equipment-deflector'));
+});

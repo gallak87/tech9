@@ -410,11 +410,24 @@ async function profiles(page, { empty = 3 } = {}) {
 async function home(page, id) {
   await page.waitForFunction(
     (id) =>
-      window.__VN_FRONTEND?.getState().screen === 'home' &&
+      ['home', 'career'].includes(window.__VN_FRONTEND?.getState().screen) &&
       window.__VN_FRONTEND.getState().careerSlot?.id === id,
     id,
     { timeout: 60000 },
   );
+  if ((await front(page)).screen === 'career') {
+    assert.equal(
+      await page
+        .locator('.menu-top-tabs button')
+        .first()
+        .innerText()
+        .then((text) => text.toLowerCase()),
+      'campaign',
+    );
+    assert.equal(await page.locator('[data-beat]').count(), 8);
+    await page.locator('.menu-top-tabs [data-action="race-tab"]').click();
+    assert.equal((await front(page)).screen, 'home');
+  }
   await page.waitForFunction(
     () => {
       const preload = window.__VN_FRONTEND.getState().preload;
@@ -1480,7 +1493,7 @@ try {
           ]);
           const garage = page.locator('[data-action="garage-tab"]');
           await garage.waitFor();
-          assert.equal((await front(page)).screen, 'home');
+          assert.equal((await front(page)).screen, 'career');
           assert.equal((await front(page)).preload.total, 1);
           assert.equal(await page.locator('.ship-preview').count(), 0);
           assert.equal(await garage.getAttribute('aria-busy'), null);

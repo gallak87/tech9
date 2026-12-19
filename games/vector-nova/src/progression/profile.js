@@ -152,7 +152,7 @@ export function validateProfile(value) {
     'exoticShip',
   ])
     next[key] = copy(value[key]);
-  if (stages.includes('coast')) {
+  if (value.eventBests === undefined && stages.length) {
     for (const event of SAGA)
       if (
         next.saga.includes(event.id) &&

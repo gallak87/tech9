@@ -70,8 +70,8 @@
 }
 .saga-metal {
   object-fit: contain;
-  width: 38%;
-  right: 6%;
+  width: 28%;
+  right: 22%;
   top: 10%;
   height: 80%;
   filter: drop-shadow(0 15px 22px #000b);
@@ -162,16 +162,6 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.saga-control {
-  color: #e0e2e4;
-  font-size: 14px;
-}
-.saga-control b {
-  border: 1px solid #fff6;
-  border-radius: 4px;
-  padding: 4px 7px;
-  margin-right: 5px;
-}
 .saga-row {
   justify-content: space-between;
   gap: 6px;
@@ -181,7 +171,7 @@
 .saga-cups {
   display: grid;
   gap: 6px;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(8, minmax(0, 1fr));
 }
 #front-shell .saga-route button {
   min-width: 0;
@@ -276,6 +266,8 @@
     width: 100%;
   }
   .saga-metal {
+    width: 38%;
+    right: 6%;
     height: 125px;
     top: 5px;
   }
@@ -320,5 +312,174 @@
   #front-shell .saga-nav button,
   #front-shell .saga-route button {
     min-height: 44px;
+  }
+}
+
+.saga-id {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.saga-id > div {
+  min-width: 0;
+}
+.saga-number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.9em;
+  height: 1.45em;
+  background: linear-gradient(115deg, #f43332, #af1916);
+  color: #fff;
+  font: italic 800 clamp(23px, 2.3vw, 36px)/1 var(--hud-font);
+  clip-path: polygon(13% 0, 100% 0, 87% 100%, 0 100%);
+}
+.saga-tag,
+.saga-route small {
+  line-height: 1.25;
+}
+.saga-loadout {
+  position: absolute;
+  bottom: clamp(18px, 2.2vw, 32px);
+  right: clamp(18px, 2.2vw, 32px);
+  display: grid;
+  gap: 7px;
+  width: min(275px, 31%);
+  padding: 12px 16px;
+  border-left: 3px solid var(--menu-red);
+  background: linear-gradient(100deg, #0c0d12f5, #0c0d12de);
+  box-shadow: 0 6px 25px #0003;
+}
+.saga-loadout > div,
+.saga-loadout > span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.saga-loadout > div {
+  padding-bottom: 7px;
+  border-bottom: 1px solid #ffffff36;
+}
+.saga-loadout strong {
+  display: block;
+  text-transform: uppercase;
+  font: italic 800 24px/1.1 var(--hud-font);
+}
+.saga-ship {
+  width: 90px;
+  height: 54px;
+  object-fit: cover;
+}
+.saga-loadout > span,
+.saga-goal small {
+  color: #d0d6de;
+  font-size: 13px;
+  font-weight: 500;
+}
+.saga-loadout b {
+  padding: 3px 5px;
+  min-width: 1.6em;
+  color: #fff;
+  border: 1px solid #ffffff63;
+  text-align: center;
+  font: 600 13px/1 var(--hud-font);
+}
+.saga-loadout .reward-icon {
+  width: 28px;
+  height: 28px;
+}
+.saga-goal small {
+  display: block;
+  margin-top: 4px;
+}
+.saga-medal {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #eca875;
+  font: 700 12px var(--hud-font);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.saga-medal:before {
+  content: '';
+  width: 0.7em;
+  height: 0.7em;
+  background: currentColor;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px #0002;
+}
+.saga-medal[data-medal='1'] {
+  color: #ffda77;
+}
+.saga-medal[data-medal='2'] {
+  color: #d5e5fc;
+}
+.saga-goal .saga-medal,
+.saga-debrief .saga-medal {
+  margin: 0 12px;
+}
+.saga-promotion {
+  display: inline-block;
+  background: #bd2423;
+  font: italic 800 19px/1 var(--hud-font);
+  text-transform: uppercase;
+  padding: 7px 12px;
+  margin-top: 8px;
+}
+#front-shell .saga-cta [data-action='saga-garage'] {
+  font: 600 14px var(--hud-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  padding: 13px 20px;
+}
+@media (max-width: 700px) {
+  .saga-loadout {
+    position: static;
+    width: auto;
+    border: 0;
+    border-top: 1px solid #ffffff26;
+    padding: 12px 18px;
+    grid-template-columns: 1fr 1fr;
+  }
+  .saga-loadout > div {
+    grid-column: 1 / -1;
+  }
+  .saga-loadout > span {
+    gap: 4px;
+    font-size: 12px;
+  }
+  .saga-cta {
+    gap: 8px;
+  }
+  #front-shell .saga-cta .primary {
+    min-width: auto;
+    padding: 14px 16px;
+  }
+}
+@media (min-width: 701px) and (max-height: 720px) {
+  .saga-brief {
+    padding: 16px 22px;
+  }
+  .saga-brief h2 {
+    font-size: 36px;
+    margin: 8px 0;
+  }
+  .saga-brief p,
+  .saga-goal {
+    margin: 10px 0;
+  }
+  .saga-brief p {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  #front-shell .saga-nav button {
+    padding: 9px 14px;
+  }
+  .saga-nav {
+    margin-bottom: 9px;
+  }
+  #front-shell .saga-cta .primary {
+    padding: 12px 18px;
   }
 }

@@ -7,7 +7,7 @@ export const SAGA = [
   {
     id: 'delivery',
     chapter: 'Prologue',
-    name: 'Special delivery',
+    name: 'Factory exhibition',
     track: 'orbital',
     ship: 'kestrel',
     grid: 10,
@@ -15,7 +15,7 @@ export const SAGA = [
     pickupPreset: 'training',
     kit: ['slipstream', 'injector'],
     story:
-      'Asterion Dockyard needs a stand-in for the factory exhibition. Take the Kestrel through the pack. The ship goes back to the yard at the flag.',
+      'Asterion Dockyard needs a stand-in. Take the factory Kestrel through the pack for one lap. The ship goes back at the flag.',
     prize: 'Reserve entry · Shrike',
     result:
       'Kestrel returned. You have a reserve entry at Costa Aurea and a stock Shrike of your own.',
@@ -100,7 +100,7 @@ export const SAGA = [
       'Your first championship starts at the back of the grid. A strong finish moves you forward for the next start. Score in every round to reach the Tour.',
     objective: 'Score in every round',
     result:
-      'Your season entry is confirmed. A factory evaluation is waiting at Cindercoil.',
+      'World Tour entry confirmed. A factory evaluation is waiting at Cindercoil.',
   },
   {
     id: 'bastion',
@@ -128,11 +128,13 @@ export const medal = (place) =>
 export const licenseName = (profile) =>
   profile.saga.length === SAGA.length
     ? 'Tour pilot'
-    : profile.saga.includes('qualify')
-      ? 'Independent'
-      : profile.saga.length
-        ? 'Reserve pilot'
-        : 'Factory pilot';
+    : profile.saga.includes('license')
+      ? 'World Tour'
+      : profile.saga.includes('qualify')
+        ? 'Independent'
+        : profile.saga.length
+          ? 'Reserve pilot'
+          : 'Factory pilot';
 export function eventGrid(event) {
   const order = RACE_OPPONENTS.map((r) => r.id);
   order.splice(event.grid - 1, 0, 'player');

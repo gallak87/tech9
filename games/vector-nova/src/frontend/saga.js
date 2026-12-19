@@ -1,4 +1,13 @@
-import { SAGA, nextEvent } from '../progression/saga.js';
+import {
+  SAGA,
+  nextEvent,
+  eventBuild,
+  eventObjective,
+  eventReward,
+  licenseName,
+  medal,
+} from '../progression/saga.js';
+import { sessionBuild } from '../progression/profile.js';
 import { REWARDS } from '../progression/catalog.js';
 import { rewardIcon } from '../progression/view.js';
 import { cupDefinition, cupComplete } from '../race/cup.js';
@@ -10,8 +19,12 @@ import './saga.css';
 
 const tag = (s) => `<span class="saga-tag">${esc(s)}</span>`;
 const shipName = (id) => SHIPS.find((ship) => ship.id === id)?.name;
-const eventPrize = (event) =>
-  event.prize ?? REWARDS.find((r) => r.id === event.reward)?.name;
+const shipArt = (id) =>
+  `<img class="saga-ship" src="${assetURL('assets/menu/ships/' + id + '.jpg')}" alt="">`;
+const medalView = (place) =>
+  medal(place)
+    ? `<span class="saga-medal" data-medal="${place}">${medal(place)}</span>`
+    : '';
 
 function trophyRoom(cups, awards) {
   return `<div class="saga-cups">${cups
@@ -26,6 +39,55 @@ function trophyRoom(cups, awards) {
     .join('')}</div>`;
 }
 
+// This panel previews the build the race will actually use, including holes
+// between occupied slots. A factory loan never edits a pilot's loadout.
+function loadout(model, equipment, factory, binding) {
+  const items = equipment
+    .map((id, i) => {
+      if (!id) return '';
+      const gear = REWARDS.find((r) => r.id === 'equipment-' + id);
+      const action = 'equipment' + (i + 1);
+      return `<span>${rewardIcon(gear.id)}<b data-hint="${action}">${esc(binding(action))}</b>${esc(gear.name)}</span>`;
+    })
+    .join('');
+  return `<aside class="saga-loadout">
+  <div>${shipArt(model)}<div>${tag(factory ? 'Factory loan' : 'Your ship')}<strong>${esc(shipName(model))}</strong></div></div>
+  ${items || '<span>No equipment fitted</span>'}
+  </aside>`;
+}
+
+function objective(event, profile, done) {
+  const prize = eventReward(event, profile);
+  const best = profile.eventBests[event.id];
+  const bonus = !event.tutorial && !medal(best);
+  const label = done
+    ? best
+      ? 'Best finish · P' + best
+      : 'Completed'
+    : eventObjective(event);
+  const title = done
+    ? best === 1
+      ? 'Gold secured'
+      : 'Improve your finish'
+    : (prize?.name ?? event.prize ?? 'Advance the campaign');
+  return `<div class="saga-goal">
+  ${prize ? rewardIcon(prize.id) : !done && event.tutorial ? shipArt('shrike') : ''}
+  <div>${tag(label)}<strong>${esc(title)}</strong>
+  ${bonus ? '<small>Optional · First podium +2 XP</small>' : medalView(best)}</div></div>`;
+}
+
+function timeline(profile, event) {
+  const count = profile.saga.length;
+  return `<div class="saga-row">${tag('Season 01  /  Opening series')}${tag(count + ' of ' + SAGA.length + ' complete')}</div>
+ <div class="saga-route">${SAGA.map((step, i) => {
+   const name = step.cup ? cupDefinition(step.cup).name : step.name;
+   const best = profile.eventBests[step.id];
+   const status = i < count ? 'Completed' : i === count ? 'Current' : 'Preview';
+   return `<button data-beat="${i}" class="${i < count ? 'complete' : i === count ? 'current' : ''}" aria-pressed="${step === event}" aria-label="${esc(name)} · ${status}${best ? ' · P' + best : ''}">
+ <small>${i < count ? '✓' : i === count ? '▶' : '0' + (i + 1)} &nbsp;${medalView(best) || step.chapter}</small><strong>${esc(name)}</strong></button>`;
+ }).join('')}</div>`;
+}
+
 export function sagaView({
   profile,
   tab,
@@ -37,14 +99,14 @@ export function sagaView({
   route,
   catalog,
   shipId,
-  fitJump,
+  cupEquipment,
   difficulty,
   binding,
   resume,
+  canAdjust,
 }) {
   const current = nextEvent(profile);
-  const count = profile.saga.length;
-  const nav = `<nav class="saga-nav" aria-label="Career pages">${[
+  const nav = `<nav class="saga-nav" aria-label="Campaign pages">${[
     ['story', 'The tenth seat'],
     ['trophies', 'Trophy room'],
     ['collection', 'Collection & saves'],
@@ -66,75 +128,103 @@ export function sagaView({
   const index = state ? state.results.length : 0;
   const track = cup ? cup.tracks[index] : (event?.track ?? 'cindercoil');
   const level = catalog.find((entry) => entry.id === track);
-  const art = route(track);
-  const active = event === current;
-  const done = event && count > SAGA.indexOf(event);
+  const done = event && profile.saga.includes(event.id);
+  const locked = event && !done && event !== current;
   const model = event?.ship ?? state?.shipId ?? shipId;
-  const factory = ['delivery', 'bastion'].includes(event?.id);
-  const prize = event && eventPrize(event);
-  const label = !active
+  const factory = !!event?.kit;
+  const fitting = cup && !state && cupEquipment.length > 0;
+  const build = sessionBuild(profile, model);
+  const equipment = cup
+    ? [...build.equipment]
+    : event
+      ? eventBuild(event, build).equipment
+      : [];
+  if (fitting) for (const { slot, id } of cupEquipment) equipment[slot] = id;
+  const label = locked
     ? 'Back to current event'
     : !event
       ? 'View championships'
       : blocked
         ? 'Manage saved cup'
-        : resume
+        : resume === event
           ? 'Resume event'
           : cup
             ? state
               ? 'Continue cup'
-              : fitJump
-                ? 'Fit Jump Drive & start cup'
+              : fitting
+                ? 'Fit gear & start cup'
                 : 'Start cup'
-            : event.solo
-              ? 'Start flight'
-              : 'Start heat';
-  const ownsBastion = profile.claims.includes('ship-bastion');
+            : done
+              ? 'Replay heat'
+              : event.tutorial
+                ? 'Start exhibition'
+                : 'Start heat';
   const note = blocked
     ? `Finish or abandon your saved ${cupDefinition(savedCup.cupId).name} before entering this championship.`
     : !event
       ? SAGA.at(-1).result
-      : done
-        ? event.result
-        : event.id === 'bastion' && ownsBastion
-          ? 'Take the factory version of your Bastion through the furnace at Cindercoil. Finish in the top five to close the opening series.'
-          : event.story;
+      : event.story;
   const facts = event
     ? [
-        factory ? 'Factory ' + shipName(model) : shipName(model),
         cup ? `Round ${index + 1} / ${cup.tracks.length}` : '1 lap',
-        event.solo ? 'Solo' : (state?.difficulty ?? difficulty),
+        cup ? shipName(model) : 'Grid P' + event.grid + ' / 10',
+        state?.difficulty ?? difficulty,
+        ...(event.pickupPreset === 'noncombat' ? ['Boost + shield gates'] : []),
       ]
-    : ['World Tour', 'Independent pilot'];
-  const item =
-    event?.id === 'flight'
-      ? 'Jump Drive'
-      : event?.id === 'bastion'
-        ? 'Deflector'
-        : null;
+    : ['World Tour', licenseName(profile)];
   const title = cup?.name ?? event?.name ?? 'Tour unlocked';
+  const adjust =
+    event &&
+    !locked &&
+    !factory &&
+    !blocked &&
+    canAdjust &&
+    !state &&
+    resume !== event;
   return (
     nav +
     `<article class="saga-hero">
- <img class="saga-world" src="${assetURL(art.preview)}" alt="">
+ <img class="saga-world" src="${assetURL(route(track).preview)}" alt="">
  <div class="saga-brief">
- ${tag(event ? `${event.chapter}  //  ${level.name}` : 'Opening series complete')}
+ ${tag(event ? `${locked ? 'Preview  /  ' : ''}${event.chapter}  //  ${level.name}` : 'Opening series complete')}
  <h2>${esc(title)}</h2>
  <div class="saga-facts">${facts.map((f) => `<span>${esc(f)}</span>`).join('')}</div>
  <p>${esc(note)}</p>
- ${event ? `<div class="saga-goal">${event.reward ? rewardIcon(event.reward) : ''}<div>${tag(event.objective ?? 'Finish in any position')}<strong>${esc(prize)}${profile.claims.includes(event.reward) ? ' · Owned' : ''}</strong></div></div>` : ''}
- <div class="saga-cta"><button class="primary" data-action="${active ? 'saga-play' : 'saga-story'}">${label} →</button>
- ${item ? `<span class="saga-control"><b data-hint="equipment1">${esc(binding)}</b> ${item}</span>` : ''}</div>
+ ${event && !blocked ? objective(event, profile, done) : ''}
+ <div class="saga-cta"><button class="primary" data-action="${locked ? 'saga-story' : 'saga-play'}">${label} →</button>
+ ${adjust ? '<button data-action="saga-garage">Garage</button>' : ''}</div>
  </div>
  ${cup ? `<img class="saga-metal" src="${cupArt(cup.id).trophy}" alt="">` : ''}
- </article>
- <div class="saga-row">${tag('Season 01  /  Opening series')}${tag(count + ' of ' + SAGA.length + ' complete')}</div>
- <div class="saga-route">${SAGA.map(
-   (
-     step,
-     i,
-   ) => `<button data-beat="${i}" class="${i < count ? 'complete' : i === count ? 'current' : ''}" aria-pressed="${step === event}" aria-label="${esc(step.name)} · ${i < count ? 'Completed' : i === count ? 'Current' : 'Preview'}">
- <small>${i < count ? '✓' : i === count ? '▶' : '0' + (i + 1)} &nbsp;${step.chapter}</small><strong>${step.cup ? cupDefinition(step.cup).name : esc(step.name)}</strong></button>`,
- ).join('')}</div>`
+ ${event && !blocked ? loadout(model, equipment, factory, binding) : ''}
+ </article>` +
+    timeline(profile, event)
   );
+}
+
+export function sagaDebrief(event, before, after, place) {
+  const previous = before.eventBests[event.id];
+  const replay = before.saga.includes(event.id);
+  const promoted = licenseName(before) !== licenseName(after);
+  const bonus = !event.tutorial && !medal(previous) && medal(place);
+  const best = after.eventBests[event.id];
+  const reward = eventReward(event, before);
+  const message = replay
+    ? best < (previous ?? Infinity)
+      ? 'New best finish · P' + best
+      : 'Best finish · P' + best
+    : event.reward &&
+        reward?.id !== event.reward &&
+        event.chapter === 'Reserve' &&
+        event.id !== 'qualify'
+      ? reward
+        ? 'Heat complete. Your next upgrade is ready in the garage.'
+        : 'Heat complete. Your next entry is confirmed.'
+      : event.result;
+  const next = nextEvent(after);
+  return `<div class="saga-debrief">
+    ${promoted ? `<strong class="saga-promotion">10 &nbsp; / &nbsp; ${esc(licenseName(after))}</strong>` : ''}
+    ${medalView(place)}${bonus ? tag('First podium · +2 XP') : ''}
+    <p>${esc(message)}</p>
+    ${next ? tag('Next  /  ' + (next.cup ? cupDefinition(next.cup).name : next.name)) : ''}
+    </div>`;
 }

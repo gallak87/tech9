@@ -5080,11 +5080,11 @@ try {
               (text) => text.trim(),
             ),
             [
-              'Race',
+              'Campaign',
+              'Quick Race',
               'Garage',
               'Editor',
               'Settings',
-              'Career',
               'Tunes',
               'Switch career',
             ],
@@ -5278,11 +5278,11 @@ try {
             (text) => text.trim(),
           ),
           [
-            'Race',
+            'Campaign',
+            'Quick Race',
             'Garage',
             'Editor',
             'Settings',
-            'Career',
             'Tunes',
             'Switch career',
           ],
@@ -5301,7 +5301,7 @@ try {
         await activate('career');
         assert.equal((await front(page)).screen, 'career');
         if (await page.locator('[data-action="saga-play"]').count()) {
-          assert.equal(await page.locator('[data-beat]').count(), 7);
+          assert.equal(await page.locator('[data-beat]').count(), 8);
           await page.locator('[data-action="saga-collection"]').click();
         }
         assert.equal(
@@ -5493,6 +5493,13 @@ try {
           await tab('tunes').evaluate((el) => el === document.activeElement),
         );
         await page.keyboard.press('Home');
+        assert.ok(
+          await tab('career').evaluate((el) => el === document.activeElement),
+        );
+        await page.keyboard.press('ArrowRight');
+        assert.ok(
+          await tab('race-tab').evaluate((el) => el === document.activeElement),
+        );
         await page.keyboard.press('ArrowRight');
         assert.equal(
           await tab('garage-tab').evaluate(

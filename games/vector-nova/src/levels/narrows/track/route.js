@@ -77,24 +77,44 @@ export function narrowsRoute(roof = false) {
   );
   mark('viaduct');
   parallel(350);
+  // Orbit one climbing axis on opposite sides. At the crest the jade
+  // deck hangs above the magenta deck. The dive undoes the half twist.
+  // Use the horizontal normal of the bend, never a fixed world offset.
+  function braid(east, north, de, dn, height, turn) {
+    const bank = 180 * ease(Math.min(turn / 0.94, 1));
+    const radius = (roof ? -1 : 1) * (22 + 10 * wave(turn));
+    const offset = (radius * Math.sin(bank * rad)) / Math.hypot(de, dn);
+    return [
+      east - dn * offset,
+      north + de * offset,
+      height - radius * Math.cos(bank * rad) - (roof ? 44 : 0),
+      bank,
+    ];
+  }
   mark('tower');
-  run(800, (t) => [
-    1890 + 245 * Math.sin(Math.PI * t),
-    -225 + 245 * Math.cos(Math.PI * t),
-    55 + 130 * ease(t),
-    (roof ? 33 : 78) * wave(t),
-  ]);
+  run(1000, (t) => {
+    const a = Math.PI * t;
+    return braid(
+      1890 + 245 * Math.sin(a),
+      -225 + 245 * Math.cos(a),
+      Math.cos(a),
+      -Math.sin(a),
+      77 + 204 * ease(t),
+      t,
+    );
+  });
   mark('balconies');
-  bend(
-    1610,
-    -470,
-    1550,
-    -800,
-    1270,
-    -800,
-    102,
-    (t) => -31 * Math.sin(2 * Math.PI * t) * Math.sin(Math.PI * t),
-  );
+  run(1000, (t) => {
+    const u = 1 - t;
+    return braid(
+      bezier(1890, 1610, 1550, 1270, t),
+      bezier(-470, -470, -800, -800, t),
+      -280 * (u * u + t * t) - 120 * t * u,
+      -660 * t * u,
+      281 - 157 * ease(ease(t)),
+      u,
+    );
+  });
   mark('junction');
   run(340, (t) => [1270 - 340 * t, -800, 102, 0]);
   mark('dragon');
@@ -112,22 +132,14 @@ export function narrowsRoute(roof = false) {
     return [
       -280 - 180 * Math.sin(a),
       -620 - 180 * Math.cos(a),
-      102 + 180 * ease(t),
+      102 + 246 * ease(t),
       44 * Math.min(ease(Math.min(1, t * 7)), ease(Math.min(1, (1 - t) * 7))),
     ];
   });
   mark('roofs');
-  bend(-460, -451, -594, -345, -735, -345, 245, -33);
-  bend(
-    -937,
-    -345,
-    -943,
-    -520,
-    -1125,
-    -520,
-    208,
-    (t) => -23 * Math.sin(2 * Math.PI * t) * Math.sin(Math.PI * t),
-  );
+  // Counter-roll across the ridge, then unwind down to Harbour Bend.
+  bend(-460, -451, -594, -345, -735, -345, 315, (t) => -128 * ease(t));
+  bend(-937, -345, -943, -520, -1125, -520, 185, (t) => -128 * ease(1 - t));
   mark('harbour');
   bend(-1258, -520, -1365, -413, -1365, -280, 174, 39);
   // The short downhill lip aims north over the harbour. Its guide curve

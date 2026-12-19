@@ -80,6 +80,8 @@ The magnetic catch, confirmed Miss and points tally keep their Small-SFX recordi
 
 ## Circuit recordings
 
+Run `node tools/render-narrows-sfx.mjs` to rebuild the four Neon Narrows stereo masters from the registered Jump Drive catch, magnetic touchdown and Slipstream Drive WAVs. The [renderer](../../tools/render-narrows-sfx.mjs) synthesizes the relay strikes and pressure layers. It takes the steady airflow from 1.03 s into Slipstream Drive and crossfades the loop across 20 ms. In Sounds, **Polarity · transfer and draft** previews the four masters together.
+
 Tornado Alley uses the funnel, diesel engine, roof and pole takes. Jackpot Boulevard uses the fountain recording in three spatial mixes. All five came from local Small-SFX with the pinned MLX runtime and no reference audio. Each [configuration](../../assets/audio/sfx/circuits/) records its prompt, seed and generation settings. Keep the raw renders separate from the game masters.
 
 ```sh

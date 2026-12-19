@@ -5,9 +5,9 @@
       "id": "neon-narrows",
       "source": "src/levels/narrows/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original procedural Hong Kong city, magnetic expressways, dragon tower, market, train and harbour. Hand-drawn neon signs, wet surface shaders and synthesised race cues. The menu image comes from the in-game dragon split.",
+      "provenance": "Original procedural Hong Kong city, twin helical expressways, dragon tower, market, double-decker Kowloon Express and harbour. Hand-drawn neon signs, wet surface, slipstream and electrical arc shaders, and synthesised race cues. The menu image comes from the in-game dragon split.",
       "rights": "Project-authored geometry, lettering, shaders and synthesis.",
-      "runtimeDependencies": ["three"],
+      "runtimeDependencies": ["three", "narrows-sfx"],
       "runtimeAssets": ["public/assets/menu/narrows.webp"],
       "sourceAssets": [],
       "provenanceRecords": ["public/assets/menu/previews.json"]
@@ -116,6 +116,26 @@
         "../../worldkit/modules/prairie/art/provenance.json",
         "assets/levels/halcyon/asphalt/provenance.json"
       ]
+    },
+    {
+      "id": "narrows-sfx",
+      "source": "tools/render-narrows-sfx.mjs",
+      "creator": "VECTOR//NOVA project contributors",
+      "provenance": "Deterministic stereo synthesis of the relay pair, transfer pressure wave, magnetic catch and train wake. The transfer and catch incorporate the existing Jump Drive and touchdown recordings. The wake loops a crossfaded section of the Slipstream Drive airflow. Races and Sounds share these masters.",
+      "rights": "Project-authored synthesis and edits of the registered synthesized-device-sfx, landing-freestyle-sfx and equipment-sfx masters. Original source rights apply.",
+      "runtimeDependencies": [],
+      "sourceAssets": [
+        "assets/audio/sfx/jump-land.wav",
+        "assets/audio/sfx/landing-catch.wav",
+        "assets/audio/sfx/slipstream-activate.wav"
+      ],
+      "runtimeAssets": [
+        "assets/audio/sfx/circuits/narrows-panel.wav",
+        "assets/audio/sfx/circuits/narrows-transfer.wav",
+        "assets/audio/sfx/circuits/narrows-lock.wav",
+        "assets/audio/sfx/circuits/narrows-draft.wav"
+      ],
+      "provenanceRecord": "docs/audio/sfx.md"
     },
     {
       "id": "circuit-sfx",

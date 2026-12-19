@@ -4,24 +4,56 @@ import { smooth } from '../../audio/propulsion.js';
 import { trains } from './trains.js';
 import { panelCue, panelLead } from './panels.js';
 
+export const narrowsSamples = {
+  approach: new URL(
+    '../../../assets/audio/sfx/circuits/narrows-panel.wav',
+    import.meta.url,
+  ).href,
+  transfer: new URL(
+    '../../../assets/audio/sfx/circuits/narrows-transfer.wav',
+    import.meta.url,
+  ).href,
+  lock: new URL(
+    '../../../assets/audio/sfx/circuits/narrows-lock.wav',
+    import.meta.url,
+  ).href,
+  draft: new URL(
+    '../../../assets/audio/sfx/circuits/narrows-draft.wav',
+    import.meta.url,
+  ).href,
+};
+
+// A short pass through the wake for Sounds. In a race the ship's actual
+// overlap drives the same loop continuously, including after a replay seek.
+const draftSeconds = 1.36;
+const curveSteps = Math.round(200 * draftSeconds);
+const draftCurve = Float32Array.from({ length: curveSteps + 1 }, (_, i) => {
+  const t = (i / curveSteps) * draftSeconds;
+  const { smoothstep } = MathUtils;
+  const dip = smoothstep(t, 0.59, 0.77) * (1 - smoothstep(t, 0.78, 0.94));
+  return (
+    smoothstep(t, 0, 0.145) *
+    (1 - smoothstep(t, 1.12, draftSeconds)) *
+    (1 - 0.38 * dip)
+  );
+});
+
 export function narrowsAudio(context, bus, { track, fetchAudio }) {
   const m = track.landmarks;
   return createCircuitAudio(context, bus, {
     track,
     fetchAudio,
     createWorld: createNarrowsAudio,
-    samples: {},
+    samples: narrowsSamples,
     flybys: [m.arcade, m.train, m.spiral],
   });
 }
 
-// The approach plays an open fifth. The coil winds up or down on release,
-// then resolves on the destination deck only after magnetic contact.
 function voices(context) {
   const rate = Math.min(context.sampleRate, 24000);
   const { sin, exp, PI } = Math;
   const tau = PI * 2;
-  let seed = 137;
+  let seed = 2951547145;
   function sound(seconds, sample) {
     const buffer = context.createBuffer(1, Math.round(seconds * rate), rate);
     const data = buffer.getChannelData(0);
@@ -38,34 +70,13 @@ function voices(context) {
     }
     return buffer;
   }
-  function ping(t, hz) {
-    if (t < 0) return 0;
-    const phase = tau * hz * t;
-    return (sin(phase) + 0.36 * sin(phase * 2.01)) * 0.071 * exp(-10 * t);
-  }
-  function coil(from, to) {
-    return sound(0.71, (t, air) => {
-      const phase = tau * (from * t + ((to - from) * t * t) / 1.42);
-      const sweep = sin((PI * t) / 0.71);
-      return (
-        (0.12 * air +
-          0.064 * sin(phase + 1.1 * sin(phase * 2.01)) +
-          0.045 * sin(phase * 0.5)) *
-          sweep +
-        0.16 * exp(-27 * t) * sin(tau * 92 * t)
-      );
-    });
-  }
   return {
-    approach: sound(0.49, (t) => ping(t, 523.25) + ping(t - 0.105, 784)),
-    rise: coil(102, 523.25),
-    fall: coil(523.25, 102),
-    lock: sound(0.54, (t, air) => {
-      const phase = tau * (54 * t + 3.7 * (1 - exp(-41 * t)));
+    shock: sound(0.47, (t, air) => {
+      const crackle = Math.max(0, sin(t * 340) * sin(t * 149));
+      const drop = tau * (48 * t + 5.7 * (1 - exp(-32 * t)));
       return (
-        0.21 * exp(-11 * t) * sin(phase) +
-        0.26 * air * exp(-42 * t) +
-        ping(t, 1046.5) * 0.68
+        (0.23 * air + 0.14 * sin(drop)) * exp(-9 * t) +
+        crackle * air * 0.19 * exp(-3 * t)
       );
     }),
     // Paired axle joints, traction motor and air wash. Join on a quiet
@@ -85,20 +96,24 @@ function voices(context) {
   };
 }
 
-export function createNarrowsAudio(context, bus, { track } = {}) {
+export function createNarrowsAudio(context, bus, { track, sample }) {
   const clips = voices(context);
   const active = new Map();
   let disposed = false,
     previousTime,
     previousDistance,
     rail,
+    draft,
+    quietSince,
     lastCue = null;
   function play(id, delay = 0, loop = false) {
-    if (active.size >= 8) return;
+    const key = id === 'rise' || id === 'fall' ? 'transfer' : id;
+    const buffer = Object.hasOwn(clips, key) ? clips[key] : sample(key);
+    if (!buffer || active.size >= 8) return;
     const source = context.createBufferSource();
     const level = context.createGain();
     const stereo = context.createStereoPanner();
-    source.buffer = clips[id];
+    source.buffer = buffer;
     source.loop = loop;
     level.gain.value = loop ? 0 : 1;
     source.connect(level).connect(stereo).connect(bus);
@@ -111,17 +126,45 @@ export function createNarrowsAudio(context, bus, { track } = {}) {
     }
     source.onended = release;
     active.set(source, release);
-    source.start(context.currentTime + delay);
+    const when = context.currentTime + delay;
+    if (id === 'draft' && !loop)
+      level.gain.setValueCurveAtTime(draftCurve, when, draftSeconds);
+    source.start(when);
     if (!loop) lastCue = id;
-    return { gain: level.gain, pan: stereo.pan };
+    return { source, gain: level.gain, pan: stereo.pan };
   }
   function stop() {
     for (const [source, release] of active) {
       source.stop();
       release();
     }
-    previousTime = previousDistance = rail = undefined;
+    previousTime = previousDistance = rail = draft = quietSince = undefined;
     lastCue = null;
+  }
+  function followDraft(frame) {
+    const { polarity, mode } = frame.motion ?? {};
+    const strength =
+      mode === 'magnetic' && polarity?.upper && !polarity.shift
+        ? (polarity.draft ?? 0)
+        : 0;
+    const now = context.currentTime;
+    if (strength > 0) {
+      quietSince = undefined;
+      if (!draft) {
+        draft = play('draft', 0, true);
+        if (draft) lastCue = 'draft';
+      }
+      if (draft) smooth(draft.gain, strength, now, 0.045);
+    } else if (draft) {
+      // A brief exit can reopen this same voice without stacking attacks.
+      if (quietSince === undefined) {
+        quietSince = now;
+        smooth(draft.gain, 0, now, 0.035);
+      } else if (now - quietSince > 0.25) {
+        draft.source.stop();
+        draft = undefined;
+      }
+    }
   }
   function train(frame) {
     const cars = trains.get(track);
@@ -166,6 +209,7 @@ export function createNarrowsAudio(context, bus, { track } = {}) {
       previousTime = time;
       previousDistance = distance;
       train(frame);
+      followDraft(frame);
     },
     trigger({ type, payload }) {
       if (
@@ -177,18 +221,21 @@ export function createNarrowsAudio(context, bus, { track } = {}) {
       if (type === 'polarity-launch')
         return !!play(payload.upper ? 'rise' : 'fall');
       if (type === 'polarity-land') return !!play('lock');
+      if (type === 'narrows-arc') return !!play('shock');
       return false;
     },
     audition(id) {
       if (disposed) return false;
       stop();
       if (id === 'sequence') {
-        play('approach');
-        play('rise', 0.74);
-        play('lock', 1.48);
+        if (!Object.keys(narrowsSamples).every(sample)) return false;
+        play('approach', 0.16);
+        play('rise', 1.13);
+        play('lock', 1.87);
+        play('draft', 2.16);
         return true;
       }
-      return Object.hasOwn(clips, id) && !!play(id);
+      return !!play(id);
     },
     stop,
     getPresentation: () => ({ lastCue, activeVoices: active.size }),

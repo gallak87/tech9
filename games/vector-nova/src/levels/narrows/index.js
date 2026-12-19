@@ -7,6 +7,7 @@ import { createSky } from './sky.js';
 import { createNarrowsCollisionWorld } from './collision.js';
 import { createNarrowsRuntime } from './runtime.js';
 import { createDevices } from './devices.js';
+import { trains } from './trains.js';
 import { narrowsAudio } from './audio.js';
 
 function approach(t, state) {
@@ -27,9 +28,10 @@ function approach(t, state) {
 export default function createLevel({ shape = false } = {}) {
   let track;
   return {
-    version: '0.1.0-narrows',
+    version: '0.2.0-narrows',
     renderer: {
       world: 'narrows',
+      racingSubjects: { positions: () => trains.get(track), radius: 9 },
       background: '#10152c',
       near: 0.54,
       fog: { color: '#261c3c', density: 0.00155 },

@@ -11,14 +11,14 @@ export default {
     edition: 'NEON NARROWS',
     subtitle: 'HONG KONG CIRCUIT / 24',
     intro:
-      'Race above Hong Kong’s night markets. Tap the airbrake on a magnetic panel to switch between the road and the ceiling.',
+      'Tap the airbrake on a magnetic panel to switch decks. Follow the gold wake behind the Kowloon Express to slipstream.',
     detail:
-      'Follow the arrows to pick a line around the dragon tower. Hold your line through the spiral and clear the Harbour Leap.',
+      'Electric arcs change decks each lap. Take the clear route or follow the green arrows through the gap.',
     tag: 'NEON NARROWS',
     tagDetail: 'POLARITY SHIFT / HARBOUR LEAP',
     shape: {
       intro:
-        'Trace the opposing expressways, the split around the dragon tower and the spiral climb to the Harbour Leap.',
+        'Trace the double helix, the split around the dragon tower and the rooftop plunge to the Harbour Leap.',
     },
   },
 };

@@ -5,7 +5,14 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const BRAKING_FRACTION = 0.45;
 const PREVIEW_FRACTIONS = [1 / 3, 2 / 3, 1];
 
-export function previewCourse(track, state, handling, speedProfile, driver) {
+export function previewCourse(
+  track,
+  state,
+  handling,
+  speedProfile,
+  driver,
+  speedScale = 1,
+) {
   const sampleSurface = (distance) =>
     track.movingSurfaces === true && track.surfaceAtTime
       ? track.surfaceAtTime(distance, state.lateral, state.time)
@@ -21,10 +28,11 @@ export function previewCourse(track, state, handling, speedProfile, driver) {
   const cornerLimit = (curve, turnLoad) =>
     Math.max(
       63,
-      Math.sqrt(
-        Math.min(driver.cornerLoad, turnLoad * handling.turn) /
-          Math.max(Math.abs(curve), 0.000001),
-      ),
+      speedScale *
+        Math.sqrt(
+          Math.min(driver.cornerLoad, turnLoad * handling.turn) /
+            Math.max(Math.abs(curve), 0.000001),
+        ),
     );
 
   let cornerSpeed;

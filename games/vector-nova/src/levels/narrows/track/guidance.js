@@ -1,47 +1,46 @@
 import * as T from 'three';
+import { hazardAtPanel } from '../hazards.js';
 import { framePoint } from '../../../track/frames.js';
 
-// One face for each direction of travel through a transfer. The branch
-// colours match the two edge lights even while the ship turns over.
-function enamel(line, upper) {
+// Read each sign from its own deck. Put both options in the same order
+// as the roads in the driver's view, including while inverted.
+function enamel(track, panel, upper) {
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = 160;
   const g = canvas.getContext('2d');
-  const next = upper ? '#48ffcb' : '#ff4295',
-    stay = upper ? '#ff4295' : '#48ffcb';
-  g.fillStyle = '#060d1c';
-  g.fillRect(0, 0, 1024, 160);
-  g.fillStyle = stay;
-  g.fillRect(0, 149, 1024, 8);
-  g.fillStyle = next;
-  g.fillRect(0, 2, 1024, 8);
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.font = '900 72px Arial, sans-serif';
-  g.fillStyle = 'white';
-  g.fillText('AIRBRAKE', 512, 59);
-  g.font = 'bold 32px Arial, sans-serif';
-  g.fillStyle = next;
-  g.fillText(line, 512, 116);
-  for (const x of [92, 932]) {
-    for (const [y, c] of [
-      [53, next],
-      [115, stay],
-    ]) {
-      g.strokeStyle = c;
-      g.lineWidth = 14;
-      g.beginPath();
-      g.moveTo(x - 40, y + 16);
-      g.lineTo(x, y - 13);
-      g.lineTo(x + 40, y + 16);
-      g.stroke();
-    }
-  }
   const map = new T.CanvasTexture(canvas);
   map.colorSpace = T.SRGBColorSpace;
   map.anisotropy = 4;
-  return map;
+  function draw(distance) {
+    const gate = hazardAtPanel(track, panel.id, distance);
+    g.fillStyle = '#04101f';
+    g.fillRect(0, 0, 1024, 160);
+    g.textBaseline = 'middle';
+    for (const [i, ceiling] of [!upper, upper].entries()) {
+      const y = 40 + i * 80;
+      const arc = gate?.upper === ceiling;
+      let label = 'CLEAR';
+      if (panel.returnOnly) label = ceiling ? 'AUTO RETURN' : 'MERGE';
+      else if (ceiling && panel.id === 'train') label = 'TRAIN DRAFT';
+      else if (ceiling && panel.id === 'junction')
+        label = arc ? 'BOOST + ARC' : 'BOOST';
+      else if (arc) label = 'ARC';
+      const colour = ceiling ? '#ff5399' : '#50ffcf';
+      g.fillStyle = colour;
+      g.fillRect(0, y - 36, 18, 72);
+      g.fillRect(482, y - 26, 5, 52);
+      g.textAlign = 'left';
+      g.font = '900 65px Arial, sans-serif';
+      g.fillText(ceiling ? 'CEILING' : 'FLOOR', 54, y + 2);
+      g.fillStyle = arc ? '#ffac26' : '#ffffff';
+      g.textAlign = 'center';
+      g.fillText(label, 747, y + 2, 478);
+    }
+    map.needsUpdate = true;
+  }
+  draw(0);
+  return { map, draw };
 }
 export function guidance(track, shape) {
   const group = new T.Group(),
@@ -62,7 +61,7 @@ export function guidance(track, shape) {
     jade = new T.Color(0.052, 2.1, 1.54),
     amber = new T.Color(3.8, 1.17, 0.056);
   const metal = '#384261';
-  function board(s, upper, label) {
+  function board(s, upper, panel) {
     const f = upper ? track.upper(s) : track.sample(s);
     if (!f) return;
     for (const side of [-1, 1]) {
@@ -73,30 +72,21 @@ export function guidance(track, shape) {
     }
     block(f, 0, 14.34, 0, 21.8, 3.74, 1.25, metal);
     if (shape || typeof document === 'undefined') return;
+    const { map, draw } = enamel(track, panel, upper);
     const mat = new T.MeshBasicMaterial({
-      map: enamel(label, upper),
+      map,
       color: new T.Color(1.6, 1.6, 1.6),
     });
     const face = new T.Mesh(new T.PlaneGeometry(21.28, 3.325), mat);
     face.position.copy(framePoint(f, 0, 14.34, -0.637));
     face.quaternion.copy(f.quaternion);
     face.rotateY(Math.PI);
-    signs.push(face);
+    signs.push({ face, draw });
     group.add(face);
   }
   for (const p of track.panels) {
-    if (!p.returnOnly)
-      board(
-        p.start - 92,
-        false,
-        p.id === 'junction' ? 'CEILING   /   BOOST' : 'SHIFT TO CEILING',
-      );
-    if (p.id !== 'train')
-      board(
-        p.start - 50,
-        true,
-        p.returnOnly ? 'DROP   /   AUTO MERGE AHEAD' : 'SHIFT TO FLOOR',
-      );
+    if (!p.returnOnly) board(p.start - 92, false, p);
+    if (p.id !== 'train') board(p.start - 50, true, p);
     for (const s of [p.start, p.end]) {
       const f = track.sample(s);
       const height = track.upper(s).position.y - f.position.y;
@@ -141,10 +131,17 @@ export function guidance(track, shape) {
     blocks.setColorAt(i, colours[i]);
   });
   group.add(blocks);
+  let lap = 0;
   return {
     group,
+    update(distance) {
+      const next = Math.max(0, Math.floor(distance / track.length));
+      if (lap === next) return;
+      lap = next;
+      for (const { draw } of signs) draw(distance);
+    },
     dispose() {
-      for (const o of signs) {
+      for (const { face: o } of signs) {
         o.material.map.dispose();
         o.geometry.dispose();
         o.material.dispose();

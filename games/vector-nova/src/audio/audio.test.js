@@ -1,7 +1,7 @@
 import { createAlpineAudio } from '../levels/alpine/audio.js';
 import { createMomijiAudio } from '../levels/momiji/audio.js';
 import { createNarrowsTrack } from '../levels/narrows/track/model.js';
-import { narrowsAudio } from '../levels/narrows/audio.js';
+import { narrowsAudio, narrowsSamples } from '../levels/narrows/audio.js';
 import { panelLead } from '../levels/narrows/panels.js';
 import { trains } from '../levels/narrows/trains.js';
 import test from 'node:test';
@@ -52,6 +52,9 @@ class Param {
   setValueAtTime(value, time) {
     this.value = value;
     this.automation.push({ type: 'set', value, time });
+  }
+  setValueCurveAtTime(curve, time, duration) {
+    this.automation.push({ type: 'curve', curve, time, duration });
   }
   linearRampToValueAtTime(value, time) {
     this.value = value;
@@ -2592,8 +2595,15 @@ test('Narrows uses live deck crossings, accepted shifts and the nearest train ca
   assert.equal(shift('polarity-land', true), 'lock');
   assert.equal(shift('polarity-launch', false), 'fall');
   assert.equal(shift('polarity-land', false), 'lock');
+  assert.equal(shift('narrows-arc', false), 'shock');
   const shots = context.nodes.filter((n) => n.kind === 'buffer' && !n.loop);
-  assert.equal(shots.length, 5);
+  assert.equal(shots.length, 6);
+  assert.deepEqual(
+    shots.slice(0, 5).map((n) => n.buffer.sampleUrl),
+    ['approach', 'transfer', 'lock', 'transfer', 'lock'].map(
+      (id) => narrowsSamples[id],
+    ),
+  );
   audio.update(state, 0, true);
   assert.equal(shift('polarity-launch', true), null, 'muted');
   assert.equal(step(first - 1).lastCue, null);
@@ -2619,11 +2629,94 @@ test('Narrows uses live deck crossings, accepted shifts and the nearest train ca
   assert.equal(step(last + 13).lastCue, null);
   audio.resetEnvironment();
   assert.equal(audio.getPresentation().activeVoices, 0);
-  for (const node of [...shots, rail]) {
+  for (const node of [shots.at(-1), rail]) {
     const peak = node.buffer
       .getChannelData(0)
       .reduce((p, v) => Math.max(p, Math.abs(v)), 0);
     assert.ok(peak > 0.05 && peak < 0.6);
+  }
+});
+
+test('Kowloon Express follows the wake without triggering equipment or stacking voices', async (t) => {
+  const context = sampleContext();
+  const track = createNarrowsTrack();
+  const audio = narrowsAudio(context, context.destination, {
+    track,
+    fetchAudio,
+  });
+  t.after(() => audio.dispose());
+  await context.resume();
+  await audio.prepare();
+  const step = (strength, upper = true, mode = 'magnetic') => {
+    const time = (context.currentTime += 0.04);
+    const distance = track.landmarks.train + 300 + 150 * time;
+    audio.update({
+      mode: 'racing',
+      time,
+      state: { distance, time, speed: 150, lateral: -10 },
+      motion: { mode, polarity: { upper, draft: strength } },
+      ship: { group: { position: track.sample(distance).position } },
+      settings: {},
+    });
+  };
+  const sources = () =>
+    context.nodes.filter((n) => n.buffer?.sampleUrl === narrowsSamples.draft);
+  audio.trigger({ type: 'express-draft', payload: { upper: true } });
+  step(1, false);
+  step(1, true, 'recovery');
+  assert.equal(sources().length, 0);
+  step(0.35);
+  const [loop] = sources();
+  assert.equal(loop.buffer.sampleUrl, narrowsSamples.draft);
+  assert.equal(loop.loop, true);
+  assert.equal(loop.destination.gain.value, 0.35);
+  step(0);
+  assert.equal(loop.destination.gain.value, 0);
+  step(1);
+  assert.equal(loop.destination.gain.value, 1);
+  assert.equal(sources().length, 1);
+  assert.equal(loop.stops.length, 0);
+  for (let i = 0; i < 9; i++) step(0);
+  assert.equal(loop.stops.length, 1);
+  loop.onended();
+  assert.equal(audio.getPresentation().activeVoices, 0);
+  step(1);
+  assert.equal(sources().length, 2);
+  audio.stop();
+  assert.ok(sources().every((node) => node.disconnected));
+});
+
+test('Narrows full audition uses all four race masters and skips an incomplete bank', async (t) => {
+  const sequence = soundEffects.find((s) => s.id === 'narrows-sequence');
+  for (const missing of [null, narrowsSamples.lock]) {
+    const context = sampleContext();
+    const preview = sequence.circuit(context, context.destination, {
+      fetchAudio: (url) => (url === missing ? { ok: false } : fetchAudio(url)),
+    });
+    t.after(() => preview.dispose());
+    await preview.prepare();
+    assert.equal(preview.getPresentation().loaded, !missing);
+    assert.equal(preview.trigger(sequence.event), !missing);
+    const voices = context.nodes.filter((n) => n.kind === 'buffer');
+    if (missing) {
+      assert.equal(voices.length, 0);
+      continue;
+    }
+    assert.deepEqual(
+      voices.map((n) => n.buffer.sampleUrl),
+      Object.values(narrowsSamples),
+    );
+    assert.deepEqual(
+      voices.flatMap((n) => n.startTimes),
+      [0.16, 1.13, 1.87, 2.16],
+    );
+    const [flow] = voices.at(-1).destination.gain.automation;
+    assert.equal(flow.curve[0], 0);
+    assert.equal(flow.curve.at(-1), 0);
+    assert.equal(Math.max(...flow.curve), 1);
+    assert.ok(sequence.seconds >= flow.time + flow.duration);
+    preview.stop();
+    assert.ok(voices.every((node) => node.disconnected));
   }
 });
 

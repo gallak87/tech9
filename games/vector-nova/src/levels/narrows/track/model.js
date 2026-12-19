@@ -1,5 +1,7 @@
 import { Box3 } from 'three';
 import { bankedCircuit } from '../../../track/banked-circuit.js';
+import { hazardAtPanel } from '../hazards.js';
+import { expressRules } from '../trains.js';
 import { narrowsRoute } from './route.js';
 
 const names = {
@@ -8,7 +10,7 @@ const names = {
   train: 'Kowloon Express',
   cut: 'Rail Cut',
   viaduct: 'Exchange',
-  tower: 'Tower Wall',
+  tower: 'Tower Helix',
   balconies: 'Balcony Dive',
   junction: 'Midnight Junction',
   dragon: 'Twin Dragons',
@@ -22,6 +24,7 @@ const names = {
   home: 'Market Return',
 };
 const width = 38;
+const cruiseScale = 1.8;
 export function createNarrowsTrack() {
   const route = narrowsRoute(),
     roof = narrowsRoute(true);
@@ -53,9 +56,10 @@ export function createNarrowsTrack() {
         (roof.landmarks[all[i + 1]?.id ?? 'spiral'] - origin) / (end - start);
       return { start, end, origin, scale };
     });
+  const onCeiling = (s) => s >= m.train && s <= m.spiral;
   function upper(distance, lateral) {
     const s = wrap(distance);
-    if (s < m.train || s > m.spiral) return null;
+    if (!onCeiling(s)) return null;
     const span = spans.find((a) => s <= a.end);
     const d = span.origin + (s - span.start) * span.scale;
     if (lateral === undefined) return ceiling.sample(d);
@@ -111,7 +115,16 @@ export function createNarrowsTrack() {
     inspection: { distance: 55, speed: 0 },
     'finish-approach': { distance: length - 165, speed: 152 },
     'ceiling-dragon': { distance: m.dragon - 75, speed: 172 },
-    'ceiling-train': { distance: m.cut - 95, speed: 141 },
+    'ceiling-train': {
+      distance: m.cut - 95,
+      speed: 195,
+      lateral: expressRules.lane,
+    },
+    'ceiling-helix': { distance: m.tower + 12, speed: 192 },
+    'helix-climb': { distance: m.tower + 34, speed: 211 },
+    'balcony-dive': { distance: m.balconies - 52, speed: 212 },
+    'dragon-arc': { distance: m.dragon + 186, speed: 200, lateral: -8 },
+    'roof-roll': { distance: m.roofs - 70, speed: 206 },
     'harbour-approach': { distance: m.leap - 112, speed: 177 },
     'harbour-launch': { distance: m.leap - 0.5, speed: 190 },
     'harbour-short': { distance: m.leap - 0.5, speed: 50 },
@@ -162,24 +175,23 @@ export function createNarrowsTrack() {
       if (!p) return false;
       const inverted = pose?.surfaceId === 'ceiling';
       if (p.returnOnly) return inverted;
-      const choose =
-        p.id === 'train'
-          ? driver.lane > 0
-          : p.id === 'viaduct'
-            ? driver.pace > 0.96
-            : driver.lane < 0;
-      return inverted !== choose;
+      if (p.id === 'train') return inverted !== driver.lane > 0;
+      // Split the field. Most prefer the clear road while the faster
+      // pilots will cut through the uncharged side of a broken feeder.
+      const gate = hazardAtPanel(track, p.id, state.distance);
+      const risk = p.id === 'junction' ? driver.lane > 0 : driver.pace > 0.96;
+      return inverted !== (risk ? gate.upper : !gate.upper);
     },
     id: 'neon-narrows',
     name: 'Neon Narrows',
-    geometryVersion: 'narrows-v1',
+    geometryVersion: 'narrows-v2',
     closed: true,
     length,
     width,
     bounds,
     groundY: 0,
     pace: Object.freeze({
-      cruiseScale: 1.8,
+      cruiseScale,
       boostScale: 1.9,
       aerodynamicDragScale: 0.68,
       overspeedDeceleration: 0.6,
@@ -201,16 +213,19 @@ export function createNarrowsTrack() {
       { start: m.quay, end: length },
     ],
     aiSurfacePreview: true,
+    // The banked turns and deep harbour receiver carry the faster cruise pace.
+    aiHardSpeedScale: cruiseScale,
     deviceProjection: 'rendered-surface',
     surfaceCoverage: (d) => (isGap(d) ? 0 : 1),
     review: {
       kind: 'bare-track',
       description:
-        'Four magnetic gates, a 450° rising helix and the Harbour Leap.',
+        'Four magnetic gates, braided expressways and the Harbour Leap.',
     },
   };
   const roofTrack = {
     ...track,
+    surfaceCoverage: (d) => (onCeiling(wrap(d)) ? 1 : 0),
     sample: (d) => upper(d) ?? sample(d),
     sampleSurface: (d, l = 0) => upper(d, l) ?? sampleSurface(d, l),
   };

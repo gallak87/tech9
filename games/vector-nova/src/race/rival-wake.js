@@ -28,6 +28,7 @@ export function createRivalWake(scene, ship, specification) {
       opponent,
       quaternion,
       recovering,
+      wakeVisibility = 1,
       blend,
       speed,
       boost,
@@ -37,7 +38,8 @@ export function createRivalWake(scene, ship, specification) {
     }) {
       const paused = mode === 'paused';
       const distance = cameraPosition?.distanceTo(ship.position) ?? 0;
-      const visibility = 1 - MathUtils.smoothstep(distance, 85, 135);
+      const visibility =
+        wakeVisibility * (1 - MathUtils.smoothstep(distance, 85, 135));
       if (reducedMotion || visibility === 0 || (!paused && mode !== 'racing')) {
         if (visible) reset();
         return;

@@ -1,3 +1,5 @@
+@import './action-banner.css';
+
 @font-face {
   font-family: 'Barlow Condensed';
   src: url('./fonts/barlow-condensed-600-normal.woff2') format('woff2');

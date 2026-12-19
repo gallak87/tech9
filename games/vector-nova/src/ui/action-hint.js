@@ -1,19 +1,51 @@
 import { actionLabel } from '../input/bindings.js';
 
-// A level overlay owns the cue's timing. Read it from the current frame so
-// pausing, jumping to a scenario or restoring a race cannot queue stale hints.
-export function createActionHint({ host, track }, sample) {
-  const root = document.createElement('aside');
+function timingKey(root) {
   root.className = 'action-hint';
   root.setAttribute('role', 'status');
   root.setAttribute('aria-atomic', 'true');
   root.innerHTML = '<kbd></kbd><strong></strong><i aria-hidden="true"></i>';
-  const key = root.querySelector('kbd');
-  const instruction = root.querySelector('strong');
-  const outline = root.querySelector('i');
+  const [key, instruction, outline] = root.children;
+  return (cue, frame) => {
+    const binding = actionLabel(
+      frame.settings,
+      frame.gamepad,
+      cue.control,
+    ).toUpperCase();
+    if (key.textContent !== binding) key.textContent = binding;
+    if (instruction.textContent !== cue.instruction)
+      instruction.textContent = cue.instruction;
+    // The outline meets the key on the first tick that accepts the action.
+    const remaining = frame.settings.reducedMotion ? 0 : 1 - cue.progress;
+    outline.style.setProperty('--remaining', remaining);
+    outline.style.opacity = String(0.34 + 0.66 * cue.progress);
+  };
+}
+
+function actionBanner(root) {
+  root.className = 'action-banner';
+  root.innerHTML =
+    '<small></small><strong role="status"></strong><i aria-hidden="true"></i>';
+  const [detail, action, meter] = root.children;
+  return (cue, frame) => {
+    root.classList.toggle('in-cockpit', Boolean(frame.cockpit));
+    if (cue.accent && root.style.getPropertyValue('--accent') !== cue.accent)
+      root.style.setProperty('--accent', cue.accent);
+    if (action.textContent !== cue.action) action.textContent = cue.action;
+    if (detail.textContent !== cue.detail) detail.textContent = cue.detail;
+    meter.hidden = cue.progress === undefined;
+    if (!meter.hidden)
+      meter.style.setProperty('--fill', Math.min(1, cue.progress));
+  };
+}
+
+// Read the level's current cue on every frame. Pausing, changing scenarios and
+// replaying a race must never leave an instruction from the preceding frame.
+export function createActionHint({ host, track }, sample, layout = 'key') {
+  const root = document.createElement('aside');
+  const render = layout === 'banner' ? actionBanner(root) : timingKey(root);
   root.hidden = true;
   host.append(root);
-
   return {
     update(frame) {
       const cue =
@@ -22,19 +54,8 @@ export function createActionHint({ host, track }, sample) {
         if (!root.hidden) root.hidden = true;
         return;
       }
-      const binding = actionLabel(
-        frame.settings,
-        frame.gamepad,
-        cue.control,
-      ).toUpperCase();
-      if (key.textContent !== binding) key.textContent = binding;
-      if (instruction.textContent !== cue.instruction)
-        instruction.textContent = cue.instruction;
       if (root.dataset.phase !== cue.phase) root.dataset.phase = cue.phase;
-      // The outline meets the key on the first tick that accepts the action.
-      const remaining = frame.settings.reducedMotion ? 0 : 1 - cue.progress;
-      outline.style.setProperty('--remaining', remaining);
-      outline.style.opacity = String(0.34 + 0.66 * cue.progress);
+      render(cue, frame);
       if (root.hidden) root.hidden = false;
     },
     reset() {

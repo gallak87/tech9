@@ -1,6 +1,8 @@
 import { MathUtils, Quaternion, Vector3 } from 'three';
 import { createFlightModel } from '../../physics/flight.js';
 import { VEHICLE_HULL } from '../../physics/hull.js';
+import { expressRules, sampleDraft } from './trains.js';
+import { crossedHazard, hazardAtPanel, hazardRules } from './hazards.js';
 
 const flight = createFlightModel({
   gravity: 26,
@@ -16,9 +18,19 @@ const rules = Object.freeze({
   duration: 0.74,
   maxTravel: 178,
   hover: VEHICLE_HULL.hover + 0.05,
+  draftAcceleration: 36,
+  draftLimit: 350,
+  arcLoss: 0.22,
+  maxLoss: 55,
 });
 const upAxis = new Vector3(0, 1, 0);
 const forward = new Vector3(0, 0, 1);
+const ceilingStarts = new Set([
+  'ceiling-train',
+  'ceiling-helix',
+  'ceiling-dragon',
+  'return-shift',
+]);
 
 // A private moving magnetic plane keeps all racers in the same Rapier world.
 // Turn about the craft's lane, not about the road centre. At 180° the very
@@ -63,7 +75,12 @@ function changingFrame(track, shift, d, lateral) {
 
 export function createNarrowsRuntime(context) {
   const { track, dynamics } = context;
+  // Presentation timestamps outlive one-tick contacts. Restores clear
+  // them, but retain draft strength so a replay cannot repeat the entry.
+  let lockedAt = null,
+    arcAt = null;
   let upper = false,
+    draft = 0,
     held = false,
     justLanded = false,
     shift = null,
@@ -90,17 +107,19 @@ export function createNarrowsRuntime(context) {
     },
     {
       id: 'narrows-polarity',
-      version: 1,
+      version: 2,
       rulesId: JSON.stringify({
         version: track.geometryVersion,
         pace: track.pace,
         panels: track.panels,
         boost: track.overdrive,
+        train: expressRules,
+        hazards: hazardRules,
         rules,
         jumps: track.jumps,
         flight: flight.rules,
       }),
-      groundOptions: ({ state }) => ({
+      groundOptions: ({ state, input }) => ({
         pace: track.pace,
         // Magnetic capture resists sideways slip throughout the half roll.
         // Apply force through the solver so contact can still deflect the hull.
@@ -109,7 +128,19 @@ export function createNarrowsRuntime(context) {
               lateralAcceleration:
                 -160 * (state.lateral - shift.pivot) - 20 * state.lateralSpeed,
             }
-          : undefined,
+          : draft > 0 && !input.brake && !input.airbrake
+            ? {
+                forwardAcceleration:
+                  rules.draftAcceleration *
+                  draft *
+                  (1 -
+                    MathUtils.smoothstep(
+                      state.speed,
+                      rules.draftLimit - 32,
+                      rules.draftLimit,
+                    )),
+              }
+            : undefined,
       }),
       forgivingContacts: true,
       supportHeight: 0.05,
@@ -125,11 +156,11 @@ export function createNarrowsRuntime(context) {
     held = !!input.airbrake;
     const s = track.wrap(state.distance);
     const events = [];
-    if (
+    const supported =
       !shift &&
       motion.status().mode === 'magnetic' &&
-      !motion.pose(1)?.recovering
-    ) {
+      !motion.pose(1)?.recovering;
+    if (supported) {
       const panel = track.panels.find((p) => s >= p.start && s <= p.end);
       const exit = track.panels.at(-1);
       const merge = upper && s > exit.end && s < track.landmarks.spiral;
@@ -146,6 +177,7 @@ export function createNarrowsRuntime(context) {
           .filter((r) => r.start <= s + rules.maxTravel + 10 && r.end >= s - 10)
           .map((r) => r.id);
         last = id;
+        lockedAt = null;
         shift = {
           id,
           upper: !upper,
@@ -161,7 +193,24 @@ export function createNarrowsRuntime(context) {
       }
       if (!panel && !merge) last = null;
     }
-    if (!shift) return { input, events, s };
+    // The wake is a moving patch of air. Only apply thrust while actually
+    // following a carriage, with no stored bonus once it passes.
+    const previousDraft = draft;
+    draft =
+      supported && upper && !shift && state.speed > 30
+        ? sampleDraft(track, state)
+        : 0;
+    if (draft > 0 && previousDraft === 0)
+      events.push(event('express-draft', state, { id: 'train', upper }));
+    if (!shift)
+      return {
+        input,
+        events,
+        s,
+        supported,
+        distance: state.distance,
+        lateral: state.lateral,
+      };
     shift.elapsed = Math.min(shift.duration, shift.elapsed + dt);
     // Keep a shallow yaw through the rotating frame; an incoming rail
     // deflection can still steer the hull and is solved by normal contacts.
@@ -187,10 +236,27 @@ export function createNarrowsRuntime(context) {
     if (shift && events.some((e) => e.type === 'road-departure')) shift = null;
     if (shift && shift.elapsed >= shift.duration) {
       justLanded = true;
+      lockedAt = state.time;
       state.lateral -= 2 * shift.pivot;
       upper = shift.upper;
       events.push(event('polarity-land', state, shift));
       shift = null;
+    }
+    if (pending.supported && motion.status().mode === 'magnetic') {
+      const gate = crossedHazard(
+        track,
+        pending.distance,
+        state,
+        upper,
+        pending.lateral,
+      );
+      if (gate && state.speed > 0) {
+        const loss = Math.min(state.speed * rules.arcLoss, rules.maxLoss);
+        const f = surface().sampleSurface(state.distance, state.lateral);
+        motion.applyImpulse(state, f.tangent.multiplyScalar(-loss));
+        arcAt = state.time;
+        events.push(event('narrows-arc', state, gate));
+      }
     }
     const strip = track.overdrive;
     if (
@@ -216,6 +282,7 @@ export function createNarrowsRuntime(context) {
   let pending = null;
   const read = () => ({
     upper,
+    draft,
     held,
     justLanded,
     last,
@@ -246,6 +313,20 @@ export function createNarrowsRuntime(context) {
       }
       return events;
     },
+    aiRulesId: 'narrows-draft-and-arcs-v1',
+    aiHazardPlan(state) {
+      if (shift) return null;
+      const s = track.wrap(state.distance);
+      if (upper && s < track.landmarks.viaduct)
+        return { lane: expressRules.lane };
+      for (const rule of hazardRules) {
+        const gap = track.landmarks[rule.landmark] + rule.offset - s;
+        if (gap < -6 || gap > 515) continue;
+        const gate = hazardAtPanel(track, rule.panelId, state.distance);
+        if (gate.upper === upper) return { lane: -gate.side * 9 };
+      }
+      return null;
+    },
     jump: (state) => !shift && !upper && motion.jump(state),
     pose(alpha = 1) {
       const pose = motion.pose(alpha);
@@ -253,24 +334,36 @@ export function createNarrowsRuntime(context) {
       // The two endpoints have opposite lane coordinates. Interpolate the
       // physical pose until the first fully supported frame on the new deck.
       if (shift || (justLanded && alpha < 1))
-        return { ...pose, grounded: false, steeringBank: false };
+        return {
+          ...pose,
+          grounded: false,
+          steeringBank: false,
+          // A continuous trail cuts through the wing as the hull inverts.
+          wakeVisibility: shift
+            ? 1 -
+              MathUtils.smoothstep(shift.elapsed / shift.duration, 0.03, 0.3)
+            : 0,
+        };
       return upper ? { ...pose, surfaceId: 'ceiling' } : pose;
     },
     reset(args) {
       pending = shift = last = null;
       held = justLanded = false;
+      lockedAt = arcAt = null;
+      draft = 0;
       upper = Boolean(
         args?.state &&
         track.upper(args.state.distance) &&
         (args.reason === 'manual-recover'
           ? upper
-          : ['ceiling-train', 'ceiling-dragon', 'return-shift'].includes(
-              args.scenario,
-            )),
+          : ceilingStarts.has(args.scenario)),
       );
       motion.reset(args);
     },
-    readFrame: () => ({ ...motion.readFrame(), polarity: read() }),
+    readFrame: () => ({
+      ...motion.readFrame(),
+      polarity: { ...read(), lockedAt, arcAt },
+    }),
     snapshot: () => ({ ...motion.snapshot(), polarity: read() }),
     restore(data) {
       const p = data?.polarity,
@@ -278,6 +371,9 @@ export function createNarrowsRuntime(context) {
       if (
         !p ||
         typeof p.upper !== 'boolean' ||
+        !Number.isFinite(p.draft) ||
+        p.draft < 0 ||
+        p.draft > 1 ||
         typeof p.held !== 'boolean' ||
         typeof p.justLanded !== 'boolean' ||
         (p.last !== null &&
@@ -298,7 +394,8 @@ export function createNarrowsRuntime(context) {
       )
         throw Error('Invalid polarity snapshot');
       motion.restore(data);
-      ({ upper, held, justLanded, last } = p);
+      lockedAt = arcAt = null;
+      ({ upper, draft, held, justLanded, last } = p);
       shift = c && { ...c, owners: [...c.owners] };
       pending = null;
     },

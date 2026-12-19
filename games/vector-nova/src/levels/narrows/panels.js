@@ -1,5 +1,5 @@
 // Start the sound and the key cue with the advance chevrons on the road.
-export const panelLead = 125;
+export const panelLead = 320;
 
 export function panelCue(track, { mode, reviewing, state, motion }) {
   const polarity = motion?.polarity;

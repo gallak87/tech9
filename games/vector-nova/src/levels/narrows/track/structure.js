@@ -79,7 +79,11 @@ export function supports(track) {
   const columns = [];
   for (let s = 44; s < track.length; s += 71) {
     if (track.isGap(s)) continue;
-    const f = track.sample(s);
+    // In the braid anchor whichever road faces up. Leave the near-vertical
+    // spans and the inverted roof garden cantilevered between bearings.
+    let f = track.sample(s);
+    if (f.up.y < 0) f = track.upper(s) ?? f;
+    if (f.up.y < 0.34) continue;
     if (s > track.landmarks.spiral + 990 && s < track.landmarks.roofs + 78)
       continue;
     const bearing = framePoint(f, 0, -7.6);
@@ -95,7 +99,7 @@ export function supports(track) {
     pier(x, y * 0.5, z, 6.2, y, 6.2);
     pier(x, y - 2.25, z, 8, 5, 8);
     pier(x, 1.6, z, 10, 3.2, 10);
-    // Keep the upright shaft wholly below the 78° bank, then seat
+    // Keep the upright shaft wholly below the bank, then seat
     // the bearing block in the inclined crosshead, normal to the deck.
     const seat = framePoint(f, 0, -6.2);
     pier(seat.x, seat.y, seat.z, 8, 4, 5.72, f.quaternion);

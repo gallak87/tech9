@@ -3,14 +3,14 @@ import { createMomijiAudio } from '../levels/momiji/audio.js';
 import { createCostaAudio } from '../levels/costa/audio.js';
 import { createJackpotAudio, jackpotSamples } from '../levels/jackpot/audio.js';
 import { createTornadoAudio, tornadoSamples } from '../levels/tornado/audio.js';
-import { createNarrowsAudio } from '../levels/narrows/audio.js';
+import { createNarrowsAudio, narrowsSamples } from '../levels/narrows/audio.js';
 import { createFlightAudio } from './flight.js';
 import { createSampleBank } from './sample-bank.js';
 
 // Auditions have their own owners. No synthetic race events are injected
 // into the active level and no track or renderer needs to be instantiated.
 function group(prefix, group, createOwner, samples, cues) {
-  return cues.map(([id, label, seconds, sample]) => ({
+  return cues.map(([id, label, seconds, ...keys]) => ({
     id: prefix + '-' + id,
     label,
     group,
@@ -18,7 +18,7 @@ function group(prefix, group, createOwner, samples, cues) {
     bus: 'race',
     event: { type: 'circuit-audition' },
     circuit(context, bus, { fetchAudio }) {
-      const files = sample ? { [sample]: samples[sample] } : {};
+      const files = Object.fromEntries(keys.map((key) => [key, samples[key]]));
       const bank = createSampleBank(context, files, { fetchAudio });
       const owner = createOwner(context, bus, { sample: bank.get });
       return {
@@ -37,13 +37,20 @@ function group(prefix, group, createOwner, samples, cues) {
 }
 
 export const circuitSounds = [
-  ...group('narrows', 'Neon Narrows', createNarrowsAudio, {}, [
-    ['approach', 'Polarity · panel ahead', 0.54],
-    ['rise', 'Polarity · rise to ceiling', 0.76],
-    ['fall', 'Polarity · fall to floor', 0.76],
-    ['lock', 'Polarity · magnetic lock', 0.6],
-    ['sequence', 'Polarity · full transfer', 2.1],
+  ...group('narrows', 'Neon Narrows', createNarrowsAudio, narrowsSamples, [
+    ['approach', 'Polarity · panel ahead', 0.5, 'approach'],
+    ['rise', 'Polarity · rise to ceiling', 0.82, 'transfer'],
+    ['fall', 'Polarity · fall to floor', 0.82, 'transfer'],
+    ['lock', 'Polarity · magnetic lock', 0.6, 'lock'],
+    [
+      'sequence',
+      'Polarity · transfer and draft',
+      3.72,
+      ...Object.keys(narrowsSamples),
+    ],
     ['rail', 'Kowloon Express · electric train', 2.1],
+    ['draft', 'Kowloon Express · slipstream', 1.42, 'draft'],
+    ['shock', 'Broken feeder · arc contact', 0.5],
   ]),
   ...group('alpine', 'Alpine Rush', createAlpineAudio, {}, [
     ['ready', 'Ski jump · approach signal', 0.7],

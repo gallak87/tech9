@@ -72,9 +72,11 @@ Crown Leap looks down through white fountain fans into the warm hotel district. 
 
 ## Neon Narrows
 
-Hong Kong at midnight after rain. Let red lanterns and market awnings crowd the grid. Cut through the warm shop galleries and emerge alongside the elevated train. On the tower wall, upright windows and steel supports show how far the ship has banked. Keep a view through both branches to the dragon’s gold whiskers and jade coils.
+Hong Kong at midnight after rain. Let red lanterns and market awnings crowd the grid. Give the warm shop galleries depth with recessed windows, hanging menus and spectators at eye level with the banked road. Bring the red and ivory Kowloon Express alongside at eye level on the left. As the train climbs past the transfer, trail a gold slipstream onto the ceiling. Keep the two rows of lit windows distinct at speed.
 
-Jade follows the floor and magenta follows the ceiling. Give the transfer chevrons the colour of the destination. Keep them legible through broken reflections on rain-black concrete. Let the shop lights thin out above the roofs. Frame the Harbour Leap with amber beacons, a dark gap over the ferries and a clear view of the turn beyond the quay.
+Anchor the Tower Helix with upright apartment windows. Keep the jade and magenta ribbons visible together as they trade heights and dive through the balconies. Mark live wires with amber lightning and point green arrows into the open lane. Keep a view through both branches to the dragon’s gold whiskers and jade coils.
+
+Jade follows the floor and magenta follows the ceiling. Give the transfer chevrons the colour of the destination. Frame the rolling ship with open arcs of that colour. At contact, collapse the arcs into a ring on the receiving deck. Keep the lane ahead legible through broken reflections on rain-black concrete. Let the shop lights thin out above the roofs. Frame the Harbour Leap with amber beacons, a dark gap over the ferries and a clear view of the turn beyond the quay.
 
 ## Tornado Alley
 

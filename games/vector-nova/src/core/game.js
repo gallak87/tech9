@@ -2268,7 +2268,11 @@ export async function createGame({
       const wakeActive = mode === 'racing' || mode === 'paused';
       const wakeTime = T.MathUtils.lerp(prev.time, state.time, alpha);
       glideWake?.update({
-        active: wakeActive && !worldPose?.recovering,
+        active:
+          wakeActive &&
+          !worldPose?.recovering &&
+          worldPose?.wakeVisibility !== 0,
+        visibility: worldPose?.wakeVisibility,
         paused: mode === 'paused',
         time: wakeTime,
         resetCount: s.resetCount,

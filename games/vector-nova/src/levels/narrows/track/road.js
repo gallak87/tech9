@@ -1,6 +1,8 @@
 import * as T from 'three';
 import { visitRoad, supports } from './structure.js';
 import { rainTexture, wetFinish, pierFinish } from './wet.js';
+import { createPolarityField } from './polarity.js';
+import { createHazards } from './hazards.js';
 import { guidance } from './guidance.js';
 import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 
@@ -66,7 +68,10 @@ export function createNarrowsRoad({ track, shape }) {
   pylons.castShadow = pylons.receiveShadow = true;
   group.add(pylons);
   const cues = guidance(track, shape);
-  group.add(cues.group);
+  const hazards = createHazards(track, shape);
+  group.add(cues.group, hazards.group);
+  const field = shape ? null : createPolarityField();
+  if (field) group.add(field.mesh);
   fadeSunShadowEdges(group);
   return {
     group,
@@ -77,10 +82,17 @@ export function createNarrowsRoad({ track, shape }) {
       }
     },
     update(frame) {
+      field?.update(frame);
+      if (frame.state) {
+        hazards.update(frame);
+        cues.update(frame.state.distance);
+      }
       clock.value = frame.settings?.reducedMotion ? 0 : frame.time * 5;
     },
     dispose() {
       cues.dispose();
+      hazards.dispose();
+      field?.dispose();
       grain?.dispose();
       pylons.geometry.dispose();
       pylons.dispose();

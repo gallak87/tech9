@@ -128,3 +128,28 @@ test('received weapons rattle for their whole bounded recovery, while shields an
     );
   }
 });
+
+test('a polarity catch seats the hull once and leaves no impact or residual camera offset', () => {
+  const feedback = createRaceFeedback();
+  const neutral = feedback.update(frame(1));
+  const catchDeck = { type: 'polarity-land', time: 1 };
+  feedback.event(catchDeck);
+  const peak = feedback.update(frame(1.07));
+  assert.ok(peak.hullHeave < -0.23);
+  assert.ok(peak.fov < neutral.fov);
+  assert.equal(peak.impact, 0);
+  assert.deepEqual(feedback.update(frame(1.07, { mode: 'paused' })), peak);
+  assert.deepEqual(feedback.update(frame(1.3)), neutral);
+  for (const interrupt of ['road-recovery', 'road-departure', 'reduced']) {
+    feedback.reset();
+    feedback.event(catchDeck);
+    if (interrupt === 'reduced')
+      assert.deepEqual(feedback.update(frame(1.04, { reducedMotion: true })), {
+        ...neutral,
+        speed: 0,
+        fov: 0,
+      });
+    else feedback.event({ type: interrupt, time: 1.04 });
+    assert.deepEqual(feedback.update(frame(1.07)), neutral);
+  }
+});

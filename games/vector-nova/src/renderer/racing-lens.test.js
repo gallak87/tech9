@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { racingBlurStrength, racingLens } from './racing-lens.js';
+import {
+  racingBlurStrength,
+  racingLens,
+  trackRacingSubjects,
+} from './racing-lens.js';
 
 const strength = (kmh, options = {}) =>
   racingBlurStrength({ speed: kmh / 3.6, ...options });
@@ -48,4 +53,37 @@ test('each view can size the craft protection used by the blur mask and sample g
     /smoothstep\(craftRadius,craftRadius\+\.13,fromCraft\)/,
   );
   assert.match(racingLens.fragmentShader, /fromCraft-craftRadius/);
+});
+
+test('only the configured racing lens protects nearby visible subjects', (t) => {
+  const camera = new PerspectiveCamera(60, 16 / 9, 0.1, 2000);
+  const targets = [
+    new Vector3(0, 0, -40),
+    new Vector3(0, 0, 20),
+    new Vector3(0, 0, -600),
+    new Vector3(200, 0, -40),
+  ];
+  const pass = new ShaderPass(racingLens);
+  t.after(() => pass.dispose());
+  const project = trackRacingSubjects(pass, {
+    positions: () => targets,
+    radius: 9,
+  });
+  const other = new ShaderPass(racingLens);
+  t.after(() => other.dispose());
+  assert.equal(other.material.defines.RACING_SUBJECTS, undefined);
+  assert.equal(other.uniforms.subjects, undefined);
+  const { uniforms, defines } = pass.material;
+  project(camera);
+  assert.equal(uniforms.subjectCount.value, 1);
+  assert.equal(uniforms.aspect.value, camera.aspect);
+  const projected = uniforms.subjects.value;
+  assert.equal(projected.length, defines.RACING_SUBJECTS * 4);
+  assert.equal(projected[0], 0.5);
+  assert.equal(projected[1], 0.5);
+  assert.ok(projected[2] > 0);
+  assert.equal(projected[3], 1);
+  camera.position.z = -50;
+  project(camera);
+  assert.equal(uniforms.subjectCount.value, 0);
 });

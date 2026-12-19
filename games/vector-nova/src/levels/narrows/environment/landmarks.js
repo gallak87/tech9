@@ -61,7 +61,9 @@ export function createLandmarks(track, atlas) {
       };
     });
     function update(seconds, frame) {
-      run(seconds);
+      // Train position controls grip. Reduced Motion still needs a truthful
+      // moving tail, but suppresses the decorative flow on its wake.
+      run(frame?.state?.time ?? seconds, frame?.settings?.reducedMotion);
       const eye = frame?.camera?.position;
       for (const { part, centre, range } of regions)
         part.visible = !eye || eye.distanceToSquared(centre) < range;

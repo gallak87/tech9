@@ -145,6 +145,9 @@ export function createCombatSimulation({
   }
   const courseFrame = (distance, time = state.frameTime) =>
     movingFrames ? track.frameAtTime(distance, time) : track.sample(distance);
+  // Resolve a detached deck by the shot's launch ID, never the shooter's
+  // current pose. Its lane frame already includes the lateral offset.
+  const boltRoad = (id) => (id == null ? null : track.forSurface?.(id));
   function eligible(id, requireTouched = true) {
     const actor = actors.get(id);
     const pose = actor?.pose();
@@ -182,7 +185,12 @@ export function createCombatSimulation({
         T.MathUtils.euclideanModulo(ahead + track.length / 2, track.length) -
         track.length / 2;
     if (ahead <= 0 || ahead > COMBAT_RULES.arcLockRange) return null;
-    const frame = courseFrame(other.actor.state.distance);
+    if (track.forSurface && other.pose.surfaceId !== shot.surfaceId)
+      return null;
+    const { distance, lateral: lane } = other.actor.state;
+    const frame =
+      boltRoad(shot.surfaceId)?.sampleSurface(distance, lane) ??
+      courseFrame(distance);
     const height = other.pose.position
       .clone()
       .sub(frame.position)
@@ -444,10 +452,14 @@ export function createCombatSimulation({
   }
   function shoot(id, actor, pose, heavy = false, signature) {
     const direction = forward.clone().applyQuaternion(pose.quaternion);
-    const frame = courseFrame(
-      actor.state.distance,
-      Number.isFinite(actor.state.time) ? actor.state.time : state.frameTime,
-    );
+    const surfaceId = !signature && track.forSurface ? pose.surfaceId : null;
+    const road = boltRoad(surfaceId);
+    const frame =
+      road?.sampleSurface(actor.state.distance, actor.state.lateral) ??
+      courseFrame(
+        actor.state.distance,
+        Number.isFinite(actor.state.time) ? actor.state.time : state.frameTime,
+      );
     const heading = Math.atan2(
       direction.dot(frame.right),
       direction.dot(frame.tangent),
@@ -456,11 +468,12 @@ export function createCombatSimulation({
       pose.position
         .clone()
         .sub(frame.position)
-        .addScaledVector(frame.right, -actor.state.lateral)
+        .addScaledVector(frame.right, road ? 0 : -actor.state.lateral)
         .dot(frame.up) + (signature ? 0 : ARC_SHOT_HEIGHT);
     const shot = {
       id: state.sequence++,
       source: id,
+      ...(surfaceId != null ? { surfaceId } : {}),
       ...(heavy ? { heavy: true } : {}),
       ...(signature ? { signature } : {}),
       age: 0,
@@ -809,6 +822,7 @@ export function createCombatSimulation({
         // Bounded homing adjusts road-local yaw; hills and banks still need
         // no separate pitch aim, and every movement keeps the swept collision.
         if (!shot.signature) steerArc(shot, dt);
+        const road = boltRoad(shot.surfaceId);
         let b;
         if (shot.signature) {
           // A siege bolt leaves its real offset muzzle along the frozen aim.
@@ -823,18 +837,27 @@ export function createCombatSimulation({
           shot.distance = projected.distance;
           shot.lateral = projected.lateral;
         } else {
-          shot.distance += shot.speed * Math.cos(shot.heading) * dt;
+          const metric =
+            road?.sampleSurface(shot.distance, shot.lateral)
+              .longitudinalMetric ?? 1;
+          shot.distance += (shot.speed * Math.cos(shot.heading) * dt) / metric;
           shot.lateral += shot.speed * Math.sin(shot.heading) * dt;
+          // A detached deck can end before the shot expires. Never sweep
+          // across the gap to the default road used by camera lookahead.
+          if (road?.surfaceCoverage?.(shot.distance, shot.lateral) === 0)
+            return false;
         }
         if (
           (track.closed === false && shot.distance > track.length) ||
           Math.abs(shot.lateral) > track.width / 2
         )
           return false;
-        const frame = courseFrame(shot.distance);
+        const frame =
+          road?.sampleSurface(shot.distance, shot.lateral) ??
+          courseFrame(shot.distance);
         b ??= frame.position
           .clone()
-          .addScaledVector(frame.right, shot.lateral)
+          .addScaledVector(frame.right, road ? 0 : shot.lateral)
           .addScaledVector(frame.up, shot.height);
         const velocity = b.clone().sub(a).divideScalar(dt);
         const quaternion = shot.signature
@@ -1059,8 +1082,19 @@ export function createCombatSimulation({
         !Number.isSafeInteger(data.sequence) ||
         !Array.isArray(data.shots) ||
         data.shots.length > 30 ||
-        data.shots.some(
-          (shot) =>
+        data.shots.some((shot) => {
+          if (shot.surfaceId !== undefined) {
+            const road = boltRoad(shot.surfaceId);
+            if (
+              typeof shot.surfaceId !== 'string' ||
+              !road ||
+              road === track ||
+              shot.signature !== undefined ||
+              road.surfaceCoverage?.(shot.distance, shot.lateral) === 0
+            )
+              return true;
+          }
+          return (
             shot.signature !== undefined &&
             !(
               (['goliath-pressure', 'bulwark-slab'].includes(shot.signature) &&
@@ -1068,8 +1102,9 @@ export function createCombatSimulation({
               (shot.signature === 'wraith-scissor' &&
                 shot.heavy === undefined &&
                 shot.target === null)
-            ),
-        ) ||
+            )
+          );
+        }) ||
         !Array.isArray(data.wakes) ||
         data.wakes.length > 256 ||
         !Array.isArray(data.flashes) ||

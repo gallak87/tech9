@@ -240,6 +240,7 @@ export async function createRacerPresentation({
             opponent,
             quaternion: wakeOrientation,
             recovering: pose?.recovering,
+            wakeVisibility: pose?.wakeVisibility,
             blend,
             speed,
             boost: Number(Boolean(catapulting || state.boosting)),

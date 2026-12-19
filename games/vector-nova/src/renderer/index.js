@@ -17,7 +17,11 @@ import { attachWorldPass } from './world-pass.js';
 import { drawUnculledScene } from './warm-scene.js';
 import { mobileGraphics } from './device.js';
 import { createGraphicsContext } from './graphics-context.js';
-import { racingLens, racingBlurStrength } from './racing-lens.js';
+import {
+  racingLens,
+  racingBlurStrength,
+  trackRacingSubjects,
+} from './racing-lens.js';
 import { graphicsBudget } from './quality-budget.js';
 import { createTextureBudget } from './texture-budget.js';
 import { createStaticSunShadows } from './static-sun-shadows.js';
@@ -204,6 +208,9 @@ export async function createRenderer(
     // Radial streaks convey speed without frame history.
     // Preserve the vanishing point and the lower-centre ship silhouette.
     const racingBlur = lifetime.own(new ShaderPass(racingLens));
+    const projectSubjects = options.racingSubjects
+      ? trackRacingSubjects(racingBlur, options.racingSubjects)
+      : null;
     const projectedCraft = new T.Vector3();
     racingBlur.enabled = false;
     composer.addPass(racingBlur);
@@ -448,6 +455,7 @@ export async function createRenderer(
         racingBlur.enabled =
           settings.quality === 'high' &&
           racingBlur.uniforms.strength.value > 0.0001;
+        if (racingBlur.enabled) projectSubjects?.(camera);
         cabin.enabled = Boolean(frame.cockpit);
         const withComposition = needsComposition || racingBlur.enabled;
         if (staticSunShadows?.available)

@@ -136,6 +136,9 @@ export function createRacers({
     ...(field ? { field: { id: field.id, order: initialOrder } } : {}),
     grid: initialGrid,
     drivers: DRIVER_PROFILES,
+    ...(track.aiHardSpeedScale
+      ? { aiHardSpeedScale: track.aiHardSpeedScale }
+      : {}),
     reorient: REORIENT,
     racecraft: RACECRAFT_RULES,
     opponents: opponents.map(({ specification, runtime }) => ({

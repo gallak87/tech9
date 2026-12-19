@@ -1,3 +1,4 @@
+import { createActionHint } from '../../ui/action-hint.js';
 import { actionLabel } from '../../input/bindings.js';
 import { releaseWindow } from './runtime.js';
 
@@ -60,33 +61,6 @@ export function chargeHint(track, { state, motion, gamepad, settings }) {
   };
 }
 
-export async function createChargeHint({ host, track }) {
-  await import('./charge.css');
-  const root = document.createElement('aside');
-  root.className = 'alpine-charge';
-  root.innerHTML =
-    '<small></small><strong role="status"></strong><i aria-hidden="true"></i>';
-  const [detail, action, meter] = root.children;
-  root.hidden = true;
-  host.append(root);
-  return {
-    update(frame) {
-      const hint = frame.mode === 'racing' && chargeHint(track, frame);
-      root.hidden = !hint;
-      if (!hint) return;
-      root.classList.toggle('in-cockpit', Boolean(frame.cockpit));
-      if (root.dataset.phase !== hint.phase) root.dataset.phase = hint.phase;
-      if (action.textContent !== hint.action) action.textContent = hint.action;
-      if (detail.textContent !== hint.detail) detail.textContent = hint.detail;
-      meter.hidden = hint.progress === undefined;
-      if (!meter.hidden)
-        meter.style.setProperty('--fill', Math.min(1, hint.progress));
-    },
-    reset() {
-      root.hidden = true;
-    },
-    dispose() {
-      root.remove();
-    },
-  };
+export function createChargeHint(context) {
+  return createActionHint(context, chargeHint, 'banner');
 }

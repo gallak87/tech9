@@ -107,7 +107,17 @@ export function controlsFor(
   const handling = vehicleHandling(state);
   const coursePace = getVehiclePace(state.shipId, track.pace, handling);
   const speedProfile = coursePace ?? handling;
-  const course = previewCourse(track, state, handling, speedProfile, profile);
+  // Only scale the driver's corner and jump targets. Braking distance,
+  // traffic avoidance and propulsion still use the actual ship and speed.
+  const speedScale = difficulty === 'hard' ? (track.aiHardSpeedScale ?? 1) : 1;
+  const course = previewCourse(
+    track,
+    state,
+    handling,
+    speedProfile,
+    profile,
+    speedScale,
+  );
   const { frame, curvature, cornerSpeed, jump, jumpAhead } = course;
   const laneSpeedLimit = Number.isFinite(track.aiLaneSpeedLimit)
     ? clamp(track.aiLaneSpeedLimit, 4, 30)
@@ -170,7 +180,10 @@ export function controlsFor(
   if (Number.isFinite(combatLane)) reference = combatLane;
   let launchSpeed;
   if (jump) {
-    launchSpeed = Math.min(speedProfile.boostSpeed, jump.targetSpeed ?? 112);
+    launchSpeed = Math.min(
+      speedProfile.boostSpeed,
+      (jump.targetSpeed ?? 112) * speedScale,
+    );
     // Arrive settled at the authored speed and centerline. Optional takeoffs
     // stay ordinary road choices and moving receivers can later aim the hull.
     targetSpeed = profile.brakingPreview

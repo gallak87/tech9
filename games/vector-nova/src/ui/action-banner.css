@@ -1,5 +1,5 @@
-.alpine-charge:not([hidden]) {
-  --signal: #ffca5b;
+.action-banner:not([hidden]) {
+  --signal: var(--accent, #ffca5b);
   position: absolute;
   pointer-events: none;
   left: 50%;
@@ -19,22 +19,22 @@
   box-shadow: inset 0 0.09em var(--signal);
   clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
 }
-.alpine-charge small {
+.action-banner small {
   font: italic 700 0.54em / 1 var(--hud-font);
   color: var(--signal);
   letter-spacing: 0.13em;
 }
-.alpine-charge strong {
+.action-banner strong {
   font: inherit;
   letter-spacing: 0.025em;
 }
-.alpine-charge i {
+.action-banner i {
   width: 96%;
   height: 0.24em;
   background: #ffffff35;
   transform: skew(-15deg);
 }
-.alpine-charge i::before {
+.action-banner i::before {
   content: '';
   display: block;
   height: 100%;
@@ -42,33 +42,38 @@
   transform-origin: left;
   transform: scaleX(var(--fill));
 }
-.alpine-charge[data-phase='prepare'] {
-  --signal: #e3f0ff;
+.action-banner[data-phase='prepare'] {
+  --signal: var(--accent, #e3f0ff);
 }
-.alpine-charge[data-phase='release'] {
+.action-banner[data-phase='tap'] {
+  --signal: #101125;
+  background: var(--accent, #ffca5b);
+  color: #101125;
+}
+.action-banner[data-phase='release'] {
   --signal: #002e28;
   font-size: clamp(30px, 4.5vmin, 48px);
   background: linear-gradient(105deg, #17ffa9, #a6ffe5, #17ffa9);
   color: #041f22;
   box-shadow: inset 0 0.1em white;
 }
-.alpine-charge[data-phase='release'] i {
+.action-banner:is([data-phase='tap'], [data-phase='release']) i {
   background: #00594842;
 }
-.alpine-charge:is([data-phase='armed'], [data-phase='boost']) {
+.action-banner:is([data-phase='armed'], [data-phase='boost']) {
   --signal: #49ffd0;
 }
-.alpine-charge[data-phase='miss'] {
+.action-banner[data-phase='miss'] {
   --signal: #ff947b;
 }
 
 /* The desktop equipment strip ends 100px above the bottom of the view. */
-@media (min-width: 1200px) and (min-height: 650px) and (orientation: landscape) {
-  .alpine-charge:not([hidden]) {
+@media (width > 760px) and (height > 570px) and (orientation: landscape) {
+  .action-banner:not([hidden]) {
     top: auto;
     bottom: 112px;
   }
-  .alpine-charge.in-cockpit:not([hidden]) {
+  .action-banner.in-cockpit:not([hidden]) {
     bottom: max(6vh, 52px);
   }
 }

@@ -347,7 +347,7 @@ Momiji Pass (`momiji`) is a 9.75 km circuit for single races and time trials. It
 
 Each bell defines the entry, radius and exit for the road markings, simulation and presentation. A ship holding airbrake at 32 m/s or faster catches the tether in the entry zone. Jump Drive can catch a bell in midair or carry an existing catch into flight. The tether holds the ship about 7 m above the banked road until release. Capture, release and the timing hint follow the projected position while race progress waits for touchdown. The magnetic force follows the bend and the driver can trim the captured line. Releasing from 8 m before to 18 m after the exit adds 22 m/s along the tangent. Holding past the turn pulls the ship inward until the tether breaks at 33 m. The runtime snapshots the current catch and emits capture and release events for the bell sounds.
 
-The [action hint](src/ui/action-hint.js) is an optional level overlay. Its sampler returns a key, controller action, instruction, phase and progress from the live frame. On lap one Momiji closes a timing outline around a translucent rectangular keycap at capture and again at release. Reduced Motion keeps the outline stationary. The cue reads the same stations and timing rules as the sling and never changes input or physics.
+The [action hint](src/ui/action-hint.js) is an optional level overlay. The default layout shows the mapped key and an instruction. Alpine Rush and Neon Narrows use its lower-centre `banner` layout, whose sampler supplies an action, detail, phase and optional meter progress and accent. On lap one Momiji closes a timing outline around a translucent rectangular keycap at capture and again at release. Reduced Motion keeps the outline stationary. The cue reads the same stations and timing rules as the sling and never changes input or physics.
 
 ## Costa Aurea
 
@@ -363,9 +363,21 @@ Four banks of three pinball drums use the same centres and radii for rendering a
 
 ## Neon Narrows
 
-Neon Narrows (`narrows`) is a 10.72 km Hong Kong circuit. The lower deck defines lap distance and checkpoint order. The inverted deck uses its own arc length between shared stations. Its lane metric converts physical travel into timing distance. `track.forSurface(surfaceId)` selects each ship’s road for steering, traffic, cameras and contact shadows. Both decks and their rails remain solid in the same physics world.
+Neon Narrows (`narrows`) is a 10.88 km Hong Kong circuit. The jade floor defines lap distance and checkpoint order. The magenta ceiling uses its own arc length between shared stations. Its lane metric converts physical travel into timing distance. `track.forSurface(surfaceId)` selects each ship’s road for steering, traffic, cameras and contact shadows. Both decks and their rails remain solid in the same physics world.
+
+Deck names stay fixed through the Tower Helix. The roads twist 180° around a shared climbing axis, exchanging heights. The floor crests upside down at 303 m and unwinds through a 201 m drop. After the decks rejoin, the Roof Gardens roll 128° and back on the descent towards the harbour.
+
+Lance and Arc retain the launch deck in each shot’s replay state. Ceiling shots use that lane’s surface normal and distance metric through the helix and the dragon split. They expire where the ceiling ends. Arc can only lock onto a ship on the same deck.
 
 A fresh airbrake press on a panel starts a guided half roll about the ship’s lane. The runtime moves the magnetic support frame across the 44 m gap and mirrors the lane coordinate on arrival. Replay snapshots retain the active deck, button latch and roll progress. Three panels allow a route choice. The last panel offers early return from the ceiling, with automatic transfer at its far edge before the 450° spiral. The ceiling takes the wider line around the dragon and carries an overdrive strip.
+
+The Kowloon Express uses simulation time and measured rail distance for the train, its gold wake and the draft force. Ceiling grip in the wake adds up to 36 m/s² of acceleration. Braking suspends thrust. The airflow loop follows wake strength directly, including after snapshot restoration. Spatial audio and the High racing lens borrow the rendered carriage centres.
+
+On lap one, electrical arcs cover the left half of the ceiling at the helix and the right half of the floor at the dragon. They change decks each lap. The signs, action banner and rivals read the same hazard rules. At a crossing the runtime interpolates the ship’s lateral position and tests the hull against the live half. A hit removes 22% of forward speed, capped at 55 m/s.
+
+The level batches magnetic arcs and contact rings around the rendered player and rivals. A pose can fade its glide wake with `wakeVisibility` and clear the old trail at zero. A transient landing timestamp survives multiple ticks between frames. Reduced Motion keeps the deck colours and suppresses the camera impulse and sparks.
+
+Neon Narrows sets `aiHardSpeedScale` to its cruise multiplier. Hard drivers use this factor for corner and launch speed targets. Their braking distances, propulsion, equipment and steering still use the actual ship and track. The factor is part of the field replay identity.
 
 The Harbour Leap is separate from polarity. The ship leaves support at the lip and crosses a 168 m gap to a quay 94 m lower. Road meshes and collision omit the guide curve. The same dock and building placements supply solids for wide misses.
 

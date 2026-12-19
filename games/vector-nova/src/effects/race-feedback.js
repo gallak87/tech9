@@ -1,4 +1,5 @@
 import { MathUtils } from 'three';
+import { applyLandingImpulse } from '../presentation/landing-feedback.js';
 import {
   combatDisruption,
   sampleCombatDisruption,
@@ -22,6 +23,7 @@ const empty = () => ({
 // never accumulating camera drift or feeding a force into vehicle handling.
 export function createRaceFeedback() {
   let pulses = [],
+    magneticLock = null,
     previousTime = null,
     pressure = 0,
     grinder = null,
@@ -29,6 +31,7 @@ export function createRaceFeedback() {
     last = empty();
   function reset() {
     pulses = [];
+    magneticLock = null;
     previousTime = null;
     pressure = 0;
     grinder = null;
@@ -38,6 +41,9 @@ export function createRaceFeedback() {
   return {
     reset,
     event({ type, payload = {}, time = 0 }) {
+      if (type === 'polarity-land') magneticLock = time;
+      if (type === 'road-recovery' || type === 'road-departure')
+        magneticLock = null;
       if (type === 'colossus-conveyor-exit' || type === 'jump-launch') {
         grinder = null;
         pulses = pulses.filter((pulse) => !pulse.grinder);
@@ -119,6 +125,7 @@ export function createRaceFeedback() {
       }
       if (reducedMotion) {
         pulses = [];
+        magneticLock = null;
         grinder = null;
         disruption = null;
         last = empty();
@@ -198,6 +205,17 @@ export function createRaceFeedback() {
         hullPitch: rattle * 0.012 + weaponRattle * 0.012,
         hullRoll: roll * 0.022 + weaponRoll * 0.022,
       };
+      // A magnetic catch seats the hull in one quick stroke. The lens
+      // returns more slowly, without a collision kick or damage flash.
+      if (magneticLock !== null) {
+        const age = time - magneticLock;
+        if (age >= 0 && age < 0.28)
+          last = applyLandingImpulse(last, {
+            seat: Math.sin(Math.PI * Math.min(age / 0.14, 1)) ** 2,
+            lock: Math.sin((Math.PI * age) / 0.28) * Math.exp(-age * 5),
+          });
+        else magneticLock = null;
+      }
       return last;
     },
   };

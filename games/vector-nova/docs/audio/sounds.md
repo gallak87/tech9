@@ -10,10 +10,11 @@ In the same inspector, choose a **Reward unlock** and press **Replay unlock** to
 
 ## Circuit auditions
 
-Search for **Momiji**, **Costa**, **Jackpot**, **Tornado** or **flight** to hear the four circuits without loading a race. Full passes and hit sequences use the live sound sources with a scripted approach or contact rhythm. Isolated layers make it easy to hear what each contributes.
+Search by circuit name or **flight** to audition cues without loading a race. Full passes and hit sequences use the live sound sources with a scripted approach or contact rhythm. Isolated layers make it easy to hear what each contributes.
 
 | Group             | Picker entries                                                 | During a race                                                                                                                                                                                               |
 | ----------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Neon Narrows      | Polarity, Kowloon Express, Broken feeder                       | Two relay clicks announce a panel. A pressure wave follows release and a mechanical catch marks contact. The passing train pans with the camera. Wake strength controls the airflow loop.                   |
 | Momiji Pass       | Magnetic capture, Ichi, Ni, San, timed release and Three bells | Catching the tether plays a short magnetic tone. Each release rings its own bell. A well-timed release adds a second, brighter note. Three bells previews the full sequence.                                |
 | Costa Aurea       | Drawbridge                                                     | The hydraulic motor follows the lifting leaf at Porto and Regina. A bronze warning bell sounds twice on approach.                                                                                           |
 | Costa Aurea       | Regina and Bypass                                              | The liner's horn follows its position in the channel. Enter the covered bypass to hear the ship rush past the gallery seams. All four harbour cues use procedural synthesis.                                |
@@ -26,7 +27,7 @@ Search for **Momiji**, **Costa**, **Jackpot**, **Tornado** or **flight** to hear
 | Tornado Alley     | Barn and Power line                                            | The barn roof tears off on lap one. The pole snaps and wires whip on lap two. Each has separate recording and synthetic layer previews.                                                                     |
 | Speed & flight    | Air pressure, Jump, Landing and Flyby                          | All four circuits use actual speed, camera view, vertical velocity and time aloft. Supports sweep past the ship at speed. Heavy confirmed catches add a low compression hit beneath the existing touchdown. |
 
-The [circuit catalog](../../src/audio/circuit-sounds.js) lists all the layer and sequence previews. The [mastering recipe](sfx.md#circuit-recordings) covers the five shared recordings. The level mixers use the regular effects volume, pause and retry controls. Other courses retain their own sound design.
+The [circuit catalog](../../src/audio/circuit-sounds.js) lists all the layer and sequence previews. The [mastering recipes](sfx.md#circuit-recordings) cover the shared recordings. The level mixers use the regular effects volume, pause and retry controls.
 
 ## Shared sound effects
 

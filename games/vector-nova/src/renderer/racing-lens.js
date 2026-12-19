@@ -1,4 +1,4 @@
-import { MathUtils, Vector2 } from 'three';
+import { MathUtils, Vector2, Vector3 } from 'three';
 
 // Use actual velocity on every course. Ease in off the line, then lengthen
 // streaks linearly through 700 km/h. The soft tail leaves room for fast dives.
@@ -40,6 +40,11 @@ export const racingLens = {
     uniform float time;
     uniform vec2 craftCenter;
     uniform float craftRadius;
+    #ifdef RACING_SUBJECTS
+      uniform vec4 subjects[RACING_SUBJECTS];
+      uniform int subjectCount;
+      uniform float aspect;
+    #endif
     varying vec2 racingUv;
     void main() {
       vec2 radial=racingUv-vec2(.5,.52);
@@ -53,6 +58,19 @@ export const racingLens = {
       float spread=smoothstep(.026,.09,strength);
       float sector=mix(mix(.22,1.,max(foreground,shoulder)),1.,spread);
       vec2 stride=radial*strength*edge*craft*sector;
+      #ifdef RACING_SUBJECTS
+        // Nearby vehicles travelling with the pilot have much less
+        // relative motion than the scenery. Feather into the full streak.
+        float focus=0.;
+        for(int i=0;i<RACING_SUBJECTS;i++) {
+          if(i>=subjectCount)break;
+          vec4 spot=subjects[i];
+          vec2 delta=(racingUv-spot.xy)*vec2(aspect,1.);
+          float falloff=smoothstep(.48,1.55,length(delta)/spot.z);
+          focus=max(focus,(1.-falloff)*spot.w);
+        }
+        stride*=1.-.82*focus;
+      #endif
       // A long tap near the silhouette must not collect the craft's image.
       stride*=min(1.,max(0.,fromCraft-craftRadius)/max(length(stride*hullMetric),.00001));
       if(dot(stride,stride)<.00000001) {
@@ -88,3 +106,43 @@ export const racingLens = {
       gl_FragColor=streak;
     }`,
 };
+
+// Opt in only on courses with moving subjects. A short list of projected
+// centres keeps the existing blur pass, with no extra texture or draw.
+export function trackRacingSubjects(pass, { positions, radius }) {
+  const capacity = 8;
+  const centres = new Float32Array(capacity * 4);
+  const point = new Vector3();
+  pass.material.defines.RACING_SUBJECTS = capacity;
+  const { uniforms } = pass;
+  uniforms.subjects = { value: centres };
+  uniforms.subjectCount = { value: 0 };
+  uniforms.aspect = { value: 1 };
+  return (camera) => {
+    camera.updateMatrixWorld();
+    uniforms.aspect.value = camera.aspect;
+    let count = 0;
+    for (const centre of positions() ?? []) {
+      point.copy(centre).applyMatrix4(camera.matrixWorldInverse);
+      const depth = -point.z;
+      if (depth < 6 || depth >= 135) continue;
+      point.applyMatrix4(camera.projectionMatrix);
+      const size = Math.min(
+        0.32,
+        (camera.projectionMatrix.elements[5] * radius) / (2 * depth),
+      );
+      if (
+        Math.abs(point.x) > 1 + (3.1 * size) / camera.aspect ||
+        Math.abs(point.y) > 1 + 3.1 * size
+      )
+        continue;
+      const i = count++ * 4;
+      centres[i] = point.x * 0.5 + 0.5;
+      centres[i + 1] = point.y * 0.5 + 0.5;
+      centres[i + 2] = size;
+      centres[i + 3] = 1 - MathUtils.smoothstep(depth, 86, 135);
+      if (count === capacity) break;
+    }
+    uniforms.subjectCount.value = count;
+  };
+}

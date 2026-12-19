@@ -762,6 +762,9 @@
   }
 }
 @media (max-width: 430px) {
+  .career-name-editor {
+    flex-wrap: wrap;
+  }
   .equipment-grid {
     grid-template-columns: 1fr;
   }

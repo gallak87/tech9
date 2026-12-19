@@ -22,6 +22,15 @@ async function cabinYoke(id) {
   return yoke;
 }
 
+// Palm contact points on the right handles, in millimetres from the
+// steering pivot. Mirror them for the left glove.
+const palmContacts = {
+  kestrel: [201, 50, 26],
+  shrike: [201, 25, 18],
+  bastion: [154, 8, 15],
+  needle: [208, 19, 22],
+};
+
 for (const { id, liveryAccent } of SHIPS) {
   test(`${id} portrait and cockpit share one seated pose and suit`, async (t) => {
     const life = createLifetime();
@@ -59,6 +68,23 @@ for (const { id, liveryAccent } of SHIPS) {
       group.updateMatrixWorld();
       cabin.updateMatrixWorld();
       const { bones } = skin.skeleton;
+      for (const [index, side] of [
+        [0, -1],
+        [3, 1],
+      ]) {
+        const wrist = bones[index].position;
+        const elbow = bones[index + 1].position;
+        const [x, y, z] = palmContacts[id];
+        const palm = new Vector3(side * x, y, z)
+          .multiplyScalar(0.001)
+          .applyQuaternion(yoke.quaternion);
+        const forearm = wrist.clone().sub(elbow);
+        const bend = (forearm.angleTo(palm.sub(wrist)) * 180) / Math.PI;
+        assert.ok(
+          bend < (angle === 0 ? 1 : 10),
+          `wrist bent ${bend}° at steer ${angle}`,
+        );
+      }
       for (const [i, bone] of bones.entries()) {
         bone.getWorldPosition(point);
         arms.skeleton.bones[i].getWorldPosition(target);

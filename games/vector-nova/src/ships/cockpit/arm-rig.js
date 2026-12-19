@@ -2,12 +2,14 @@ import { Bone, Skeleton, Vector3 } from 'three';
 
 const upperLength = 0.284;
 const forearmLength = 0.27;
+const palmLength = 0.078;
 
 // All joints use the unrotated yoke's coordinate system. The two arms
 // share one skin with three independent bones per side, ordered from
 // the glove back to the shoulder.
-export function createArmRig(yoke, wrists, lifetime) {
+export function createArmRig(yoke, palms, lifetime) {
   const bones = [];
+  const wrists = [];
   const elbows = [];
   const shoulders = [];
   const reach = new Vector3();
@@ -16,12 +18,12 @@ export function createArmRig(yoke, wrists, lifetime) {
 
   // The two fixed bone lengths intersect in a circle perpendicular to
   // the reach. Pick the point down and slightly out beside the seat.
-  function solveElbow(shoulder, wrist, side, target) {
-    reach.subVectors(wrist, shoulder);
+  function solveElbow(shoulder, end, length, side, target) {
+    reach.subVectors(end, shoulder);
     const distance = reach.length();
     reach.divideScalar(distance);
     const along =
-      (upperLength ** 2 - forearmLength ** 2 + distance ** 2) / (2 * distance);
+      (upperLength ** 2 - length ** 2 + distance ** 2) / (2 * distance);
     const radius = Math.sqrt(Math.max(0, upperLength ** 2 - along ** 2));
     bend
       .set(side * 0.225, -1, 0)
@@ -33,10 +35,22 @@ export function createArmRig(yoke, wrists, lifetime) {
       .addScaledVector(bend, radius);
   }
 
-  const arms = wrists.map((wrist, i) => {
+  const arms = palms.map((palm, i) => {
     const side = i === 0 ? -1 : 1;
     const shoulder = new Vector3(side * 0.18, -0.18, 0.04).sub(yoke.position);
-    const elbow = solveElbow(shoulder, wrist, side, new Vector3());
+    // At rest, reach through the wrist to the palm in one straight line.
+    // Steering then carries that wrist with the handle and flexes the elbow.
+    const elbow = solveElbow(
+      shoulder,
+      palm,
+      forearmLength + palmLength,
+      side,
+      new Vector3(),
+    );
+    const wrist = palm
+      .clone()
+      .lerp(elbow, palmLength / (forearmLength + palmLength));
+    wrists.push(wrist);
     shoulders.push(shoulder);
     elbows.push(elbow);
     const forearmAxis = wrist.clone().sub(elbow).normalize();
@@ -54,7 +68,13 @@ export function createArmRig(yoke, wrists, lifetime) {
       // bind pose every time so a steering reversal cannot accumulate drift.
       hand.quaternion.copy(yoke.quaternion);
       hand.position.copy(wrist).applyQuaternion(hand.quaternion);
-      solveElbow(shoulder, hand.position, side, forearm.position);
+      solveElbow(
+        shoulder,
+        hand.position,
+        forearmLength,
+        side,
+        forearm.position,
+      );
       direction.subVectors(hand.position, forearm.position).normalize();
       forearm.quaternion.setFromUnitVectors(forearmAxis, direction);
       direction.subVectors(forearm.position, shoulder).normalize();
@@ -63,6 +83,7 @@ export function createArmRig(yoke, wrists, lifetime) {
   });
 
   return {
+    wrists,
     elbows,
     shoulders,
     bind(mesh) {

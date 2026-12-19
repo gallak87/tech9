@@ -5,16 +5,45 @@ import { fitJacket } from './jacket.js';
 import { createArmRig } from './arm-rig.js';
 import { createSuitMaterial } from './fabric.js';
 
-// Millimetres from the Yoke spindle, +Z toward the pilot. The thumb
-// rests on the inner lip or encoder below the main button.
+// Millimetres from the spindle, +Z toward the pilot. Tilt is the inward
+// slope of the grip. Pad depths run from index to little finger, measured
+// forward from the grip center. The first paddleCount fingers rest on
+// the shifter, the rest follow the curved rubber.
 const fittings = {
-  kestrel: { center: [181, 54, 5], thumb: [130, 55, 44], cloth: 0x961521 },
-  shrike: { center: [182, 29, -3], thumb: [136, 41, 69], cloth: 0x00777a },
-  bastion: { center: [142, 12, 0], thumb: [97, 4, 71], cloth: 0xc6500e },
-  needle: { center: [191, 23, 1], thumb: [143, 24, 69], cloth: 0x7539ab },
+  kestrel: {
+    center: [181, 54, 5],
+    tilt: 0,
+    padDepth: [46, 42, 37, 31],
+    paddleCount: 0,
+    thumb: [134, 60, 37],
+    cloth: 0x961521,
+  },
+  shrike: {
+    center: [181, 29, -3],
+    tilt: 0.03,
+    padDepth: [36, 35, 33, 36],
+    paddleCount: 0,
+    thumb: [134, 39, 70],
+    cloth: 0x00777a,
+  },
+  bastion: {
+    center: [134, 12, -6],
+    tilt: -0.04,
+    padDepth: [51, 51, 51, 49],
+    paddleCount: 4,
+    thumb: [101, -4, 66],
+    cloth: 0xc6500e,
+  },
+  needle: {
+    center: [188, 23, 1],
+    tilt: 0.18,
+    padDepth: [56, 54, 36, 37],
+    paddleCount: 2,
+    thumb: [136, 17, 71],
+    cloth: 0x7539ab,
+  },
 };
 
-const wristFlare = 15;
 const { sin, cos, exp, PI } = Math;
 const { smoothstep } = T.MathUtils;
 const tau = PI * 2;
@@ -122,42 +151,141 @@ function panelAngle(j, inner, edge, end) {
   return T.MathUtils.lerp(0.046, PI, (j - 37) / 11);
 }
 
-function glove(cut, fit, grip, cloth) {
-  // Palm from wrist to metacarpals: depth, offset, rise, half thickness,
-  // half span, contact darkening. Vary the compression around the cuff.
-  const palm = [
-    [98, 0, -32, 27, 35, 0.4],
-    [94, 0, -30, 30, 37, 0.6],
-    [91, 0, -28, 31, 38, 0.97],
-    [89, 0, -27, 30, 38, 0.5],
-    [87, 0, -26, 31, 38, 0.95],
-    [84, 0, -25, 31, 38, 1],
-    [80, 0, -23, 30, 37, 0.84],
-    [77, 0, -21, 30, 38, 1],
-    [73, 1, -19, 31, 39, 1],
-    [69, 2, -17, 31.5, 40, 1],
-    [66, 3, -16, 32, 41, 0.95],
-    [62, 4, -14, 32, 41, 1],
-    [58, 5, -12, 32, 42, 1],
-    [54, 6, -10, 33, 43, 1],
-    [50, 8, -8, 33, 44, 1],
-    [45, 11, -6, 32, 44, 1],
-    [40, 15, -4, 30, 45, 1],
-    [34, 21, 0, 26, 45, 1],
-    [28, 25, 2, 23, 45, 0.98],
-    [22, 29, 3, 20, 46, 1],
-    [16, 32, 3, 17, 46, 1],
-    [10, 34, 3, 15, 47, 1],
-    [5, 34, 3, 14, 47, 0.92],
-    [0, 34, 3, 13, 46, 0.85],
-    [-5, 33, 3, 12, 45, 0.65],
-    [-11, 31, 3, 8, 41, 0.32],
-    [-14, 30, 3, 0, 0, 0.16],
+function fitFingers(cut, fit, grip, cloth) {
+  // Let each finger rise out of its knuckle, then lay the pads across
+  // the far face. The little finger stops short of the longer fingers.
+  const fingers = [
+    // Radius, length reduction, fingertip rise, knuckle inset.
+    [11.2, 3, 6, 4],
+    [11.6, 0, 3, 0],
+    [11.1, 3, 1, 1],
+    [10, 10, -1, 3],
   ];
+  for (let k = 0; k < fingers.length; k++) {
+    const y = 36 - k * 22;
+    const base = grip.clone().add(new V(-fit.tilt * y, y, 0));
+    const [r, shorter, rise, inset] = fingers[k];
+    const tip = k === 0 ? 5 : 0;
+    // A paddle occupies the space behind the grip. Carry the proximal
+    // joint past its outer edge and lay the pad flat across its face.
+    const paddle = k < fit.paddleCount;
+    const z = -fit.padDepth[k];
+    const d = paddle ? 0 : z + 35;
+    const path = paddle
+      ? [
+          [35 - inset, -8],
+          [35 - inset, -14],
+          [34 - inset * 0.5, z + 28],
+          [32 - inset * 0.5, z + 19],
+          [28, z + 12],
+          [22, z + 6],
+          [14, z + 2],
+          [5, z],
+          [-3 + shorter * 0.25, z],
+          [-10 + shorter * 0.5, z],
+          [-14 + shorter * 0.6, z],
+          [-15 + shorter * 0.6, z],
+        ]
+      : [
+          [35 - inset, -7 + d * 0.4],
+          [34 - inset, -11 + d * 0.5],
+          [30 - inset, -20 + d * 0.75],
+          [24 - inset, z + 8],
+          [16 - inset * 0.5, z + 4],
+          [9, z + 2],
+          [shorter * 0.15, z - tip * 0.3],
+          [-8 + shorter * 0.4, z + 1 - tip * 0.7],
+          [-14 + shorter * 0.65, z + 3 - tip],
+          [-19 + shorter, z + 5 - tip],
+          [-22 + shorter, z + 7 - tip],
+          [-23 + shorter, z + 8 - tip],
+        ];
+    // Keep the panel seams and joint padding at the same stations on both paths.
+    const sections = [
+      [0, r * 0.94, 11, 0.8],
+      [1, r * 0.9, 9.7, 0.45],
+      [2, r * 0.93, 10.7, 0.93],
+      [3, r, 11.7, 1],
+      [3, r * 0.94, 10.1, 0.87],
+      [2 + rise * 0.5, r * 0.87, 9.2, 0.46],
+      [1 + rise, r * 0.9, 10, 1],
+      [rise, r * 0.88, 9.8, 0.9],
+      [rise - 1, r * 0.8, 9, 0.76],
+      [rise - 2, 7, 7, 0.55],
+      [rise - 2, 4, 4, 0.4],
+      [rise - 2, 0, 0, 0.3],
+    ];
+    finger(
+      cut,
+      base,
+      [
+        [27 - inset, -12 + k, 22, r * 0.6, 6, 0.55],
+        [30 - inset, -8 + k, 13, r * 0.83, 10, 0.85],
+        [33 - inset, -5 + k, 6, r, 12, 1],
+        [35 - inset, -2 + k, -2 + d * 0.25, r, 12.5, 1],
+        ...path.map(([x, depth], i) => {
+          const [lift, width, height, shade] = sections[i];
+          return [x, lift, depth, width, height, shade];
+        }),
+      ],
+      new V(0, 1, 0),
+      (i, j) => {
+        if (j === 2 || j === 5 || i === 5 || i === 9) return seam;
+        if (j === 3 || j === 4) {
+          if (i < 5) return k < 2 ? cloth : hide;
+          return i < 9 ? graphite : hide;
+        }
+        return black;
+      },
+    );
+  }
+}
+
+function glove(cut, fit, grip, wrist, lower, cloth) {
+  // Back of the hand, from the ribbed cuff to the knuckles. Cut each
+  // section across the forearm at the wrist and across the grip at the
+  // fingers so the glove rolls smoothly onto the handle.
+  const knuckleCenter = grip.clone().add(new V(34, 3, 0));
+  const palm = [
+    // Depth, inset, half thickness, half span, contact darkening.
+    [98, 0, 27, 35, 0.4],
+    [94, 0, 30, 37, 0.6],
+    [91, 0, 31, 38, 0.97],
+    [89, 0, 30, 38, 0.5],
+    [87, 0, 31, 38, 0.95],
+    [84, 0, 31, 38, 1],
+    [80, 0, 30, 37, 0.84],
+    [77, 0, 30, 38, 1],
+    [73, 1, 31, 39, 1],
+    [69, 2, 31.5, 40, 1],
+    [66, 3, 32, 41, 0.95],
+    [62, 4, 32, 41, 1],
+    [58, 5, 32, 42, 1],
+    [54, 6, 32, 43, 1],
+    [50, 7, 32, 44, 1],
+    [45, 7, 31, 44, 1],
+    [40, 7, 29, 45, 1],
+    [34, 6, 26, 45, 1],
+    [28, 5, 23, 45, 0.98],
+    [22, 3, 20, 46, 1],
+    [16, 1, 17, 46, 1],
+    [10, 0, 15, 46, 1],
+    [5, 0, 14, 45, 0.92],
+    [0, 0, 13, 44, 0.85],
+    [-5, 1, 11, 42, 0.65],
+    [-11, 3, 7, 39, 0.32],
+    [-14, 4, 0, 0, 0.16],
+  ].map(([z, inset, rx, ry, shade]) => {
+    const center = knuckleCenter.clone().lerp(wrist, z / 91);
+    center.x -= inset;
+    const normal = new V(0, 0, 1).lerp(lower, smoothstep(z, 0, 85)).normalize();
+    const axis = new V(1, 0, 0).projectOnPlane(normal).normalize();
+    return { z, center, axis, cross: normal.cross(axis), rx, ry, shade };
+  });
   // Back panels follow the knuckles. A tapered ivory inlay lies in
   // the fabric between two cuts, with a rolled seam on either edge.
   cut.grid(palm.length - 1, 48, (i, j) => {
-    const [z, x, y, rx, ry, shade] = palm[i];
+    const { z, center, axis, cross, rx, ry, shade } = palm[i];
     const f = T.MathUtils.smoothstep(z, 32, 94);
     const inner = -1.36 - 1.46 * T.MathUtils.smoothstep(z, 15, 67);
     const mark = -1.63 + 0.82 * f,
@@ -174,21 +302,16 @@ function glove(cut, fit, grip, cloth) {
         T.MathUtils.smoothstep(z, 48, 79) *
         (0.55 + 0.35 * cos(angle * 3)) +
       0.47 * sin(z * 0.35 + 9 * s + 4 * c);
-    const knuckles =
-      T.MathUtils.smoothstep(35 - z, 5, 29) * cos((ry * s * tau) / 22 + PI);
+    const knuckles = smoothstep(35 - z, 5, 29) * cos((ry * s * tau) / 22 + PI);
     const puff =
-      1.4 * fold + 1.4 * knuckles + (welt ? -1.25 : stitch ? 0.35 : 0);
-    // Roll over the thumb web, then flare toward the outside of the wrist.
+      1.4 * fold + 2.3 * knuckles + (welt ? -1.25 : stitch ? 0.35 : 0);
     const web = Math.max(0, -c) ** 2 * Math.exp(-(((z - 56) / 19) ** 2));
-    const p = grip
+    const p = center
       .clone()
-      .add(
-        new V(
-          x + wristFlare * f * f + (rx + puff) * c + 3 * s - 12 * web,
-          y - (ry + puff) * s,
-          z + 1.3 * sin(3 * angle + z * 0.061),
-        ),
-      );
+      .addScaledVector(axis, (rx + puff) * c + 3 * s * (1 - f) - 12 * web)
+      .addScaledVector(cross, -(ry + puff) * s);
+    p.x -= fit.tilt * (p.y - grip.y) * (1 - f);
+    p.z += 1.3 * sin(3 * angle + z * 0.061);
     const panel = j > 10 && j < 34;
     let color = cloth;
     if (i < 2 || z < 6) color = black;
@@ -206,70 +329,34 @@ function glove(cut, fit, grip, cloth) {
     ];
   });
 
-  // Index through little finger, closing over the far side of the grip.
-  for (let k = 0; k < 4; k++) {
-    const y = 36 - k * 22;
-    const shorter = [2, 0, 2, 7][k];
-    const r = [11.4, 11.9, 11.2, 10.4][k];
-    const base = grip.clone().add(new V(-shorter * 0.45, y, 2));
-    // Splay the knuckles slightly and pull the shorter fingers farther
-    // around the grip. A welt divides the padded back from the gusset.
-    const curl = (k - 1) * 0.041;
-    finger(
-      cut,
-      base,
-      [
-        [32, 0, 16, r * 0.73, 8, 0.55],
-        [35, -curl * 14, 7, r, 12, 0.85],
-        [35, -curl * 11, 0, r, 13, 1],
-        [33, -curl * 6, -8, r * 0.97, 11, 0.92],
-        [30, 0, -14, r * 0.92, 10, 0.52],
-        [25, 0, -22, r * 0.94, 10.7, 0.93],
-        [18, 0, -29, r, 11.7, 1],
-        [12, curl * 7, -32, r * 0.93, 10.1, 0.87],
-        [6, curl * 14, -34, r * 0.88, 9.2, 0.46],
-        [-5 + shorter, curl * 18, -34, r * 0.89, 9.8, 1],
-        [-13 + shorter, 0, -31, r * 0.91, 10.2, 0.92],
-        [-20 + shorter, -1, -25, r * 0.84, 9.5, 0.8],
-        [-24 + shorter, -2, -19, 7, 8, 0.35],
-        [-26 + shorter, -3, -15, 4, 5, 0.3],
-        [-27 + shorter, -3, -14, 0, 0, 0.2],
-      ],
-      new V(0, 1, 0),
-      (i, j) => {
-        if (j === 2 || j === 5) return seam;
-        if (j === 3 || j === 4) return i < 8 ? hide : graphite;
-        return black;
-      },
-    );
-  }
+  fitFingers(cut, fit, grip, cloth);
 
-  // Transfer the thumb pad from the reference grip to its control,
-  // leaving the root seated in the palm.
-  const reach = new V(...fit.thumb).sub(grip).sub(new V(-46, 1, 35));
+  // A shallow arch from the web to each wheel's actual thumb rest.
+  // Continue past the contact point to round off the tip.
+  const root = new V(17, -28, 58);
+  const pad = new V(...fit.thumb).sub(grip);
   const thumb = [
-    [0, -18, 65, 19, 14, 0.75],
-    [-10, -14, 64, 25, 17, 0.95],
-    [-18, -11, 61, 25, 17, 0.94],
-    [-23, -8, 59, 23, 17, 1],
-    [-27, -6, 56, 20, 17, 0.86],
-    [-29, -5, 54, 18, 16, 0.75],
-    [-31, -4, 51, 17, 15, 0.97],
-    [-34, -3, 46, 16, 14.8, 0.87],
-    [-36, -3, 44, 15.5, 14, 0.54],
-    [-39, -1, 41, 15.4, 13, 0.92],
-    [-44, 1, 37, 14, 12.8, 1],
-    [-49, 1, 34, 12, 11.3, 0.85],
-    [-54, 1, 33, 9.4, 9, 0.65],
-    [-57, 1, 32, 5, 5, 0.5],
-    [-58, 1, 32, 0, 0, 0.4],
-  ];
-  for (const [i, section] of thumb.entries()) {
-    const t = T.MathUtils.smoothstep(i, 0, 10);
-    section[0] += reach.x * t;
-    section[1] += reach.y * t;
-    section[2] += reach.z * t;
-  }
+    [0, 18, 13, 0.75],
+    [0.14, 22, 16, 0.95],
+    [0.28, 24, 17, 0.94],
+    [0.4, 23, 17, 1],
+    [0.49, 20, 17, 0.86],
+    [0.56, 18, 16, 0.75],
+    [0.64, 17, 15, 0.97],
+    [0.72, 16, 14.8, 0.87],
+    [0.78, 15.5, 14, 0.54],
+    [0.86, 15.4, 13, 0.92],
+    [0.95, 14, 12.8, 1],
+    [1.04, 12, 11.3, 0.85],
+    [1.12, 9.4, 9, 0.65],
+    [1.17, 5, 5, 0.5],
+    [1.19, 0, 0, 0.4],
+  ].map(([t, r, h, shade]) => {
+    const p = root.clone().lerp(pad, t);
+    p.y += 8 * t * (1 - t);
+    p.z += 32 * t * (1 - t);
+    return [p.x, p.y, p.z, r, h, shade];
+  });
   finger(cut, grip, thumb, new V(0, 1, 0), (i, j) =>
     i < 7 && j >= 5 ? cloth : i === 7 ? seam : hide,
   );
@@ -277,8 +364,7 @@ function glove(cut, fit, grip, cloth) {
 
 // Jacket sections are cut perpendicular to the limb. Turn the section
 // gradually around the elbow, blending skin weights across both joints.
-function sleeve(cut, wrist, elbow, shoulder, cloth) {
-  const lower = elbow.clone().sub(wrist).normalize();
+function sleeve(cut, wrist, lower, elbow, shoulder, cloth) {
   const upper = shoulder.clone().sub(elbow).normalize();
   const sections = [];
   function station(p, n, r, h, shade, color, bone, mix, length) {
@@ -327,14 +413,9 @@ function sleeve(cut, wrist, elbow, shoulder, cloth) {
     [166, 52, 54, 0.95],
     [177, 51, 53, 1],
   ]) {
-    // The lip of the ribbed cuff stays square to the glove. Roll into
-    // the sleeve over the next 55 mm so the inside edge stays closed.
-    const normal = new V(0, 0, 1)
-      .lerp(lower, T.MathUtils.clamp((d - 2) / 55, 0, 1))
-      .normalize();
     station(
       wrist.clone().addScaledVector(lower, d),
-      normal,
+      lower,
       r,
       h,
       shade,
@@ -521,23 +602,25 @@ export function createPilot(
   const grip = new V(...fit.center);
   const cloth = new T.Color(fit.cloth).lerp(trim, 0.18);
   const sides = [-1, 1];
-  const wrists = sides.map((side) =>
-    new V(
-      side * (grip.x + wristFlare),
-      grip.y - 28,
-      grip.z + 91,
-    ).multiplyScalar(0.001),
+  // Center of pressure on the near face of the grip.
+  const palm = grip.clone().add(new V(20, -4, 21));
+  const palms = sides.map((side) =>
+    new V(side * palm.x, palm.y, palm.z).multiplyScalar(0.001),
   );
-  const rig = createArmRig(yoke, wrists, lifetime);
+  const rig = createArmRig(yoke, palms, lifetime);
   const cut = tailor();
   for (const [i, side] of sides.entries()) {
     cut.arm(i);
-    glove(cut, fit, grip, cloth);
     const mm = new V(side * 1000, 1000, 1000);
+    const wrist = rig.wrists[i].clone().multiply(mm);
+    const elbow = rig.elbows[i].clone().multiply(mm);
+    const lower = elbow.clone().sub(wrist).normalize();
+    glove(cut, fit, grip, wrist, lower, cloth);
     sleeve(
       cut,
-      wrists[i].clone().multiply(mm),
-      rig.elbows[i].clone().multiply(mm),
+      wrist,
+      lower,
+      elbow,
       rig.shoulders[i].clone().multiply(mm),
       cloth,
     );

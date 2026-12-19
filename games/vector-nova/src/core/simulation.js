@@ -1,4 +1,5 @@
-import { heatDevices } from './flight-lesson.js';
+import { flightGuide, heatDevices } from './flight-lesson.js';
+import { launchFence } from './launch-fence.js';
 import { validateCollisionWorld, validateTrack } from '../levels/contract.js';
 import { createCombatSimulation } from '../pickups/combat.js';
 import { createDeviceRuntime } from '../pickups/runtime.js';
@@ -114,6 +115,7 @@ export function createSimulationActors(
   const lifetime = createLifetime();
   let devices,
     combat,
+    playerRuntime,
     disposed = false;
   const alive = () => {
     if (disposed) throw new Error('Simulation actors are disposed.');
@@ -172,18 +174,23 @@ export function createSimulationActors(
       transferred = false;
     try {
       const runtimeContext = contextFor(context);
+      if (pickupPreset === 'training')
+        runtimeContext.laneFence = launchFence(prepareRacing().devices, () =>
+          playerRuntime?.equipmentOnCooldown('jump'),
+        );
       motion = await motionFactory(runtimeContext);
       alive();
       prepareRacing();
       runtimeContext.combat = combat;
-      // Live and worker players create motion before devices. The same context
-      // object remains borrowed by that motion when combat is attached afterward.
+      // The same context object remains borrowed by motion when combat is
+      // attached. Only a fenced launch needs the layout before motion setup.
       transferred = true;
       const runtime = racingEnabled
         ? await wrap(runtimeContext, { motion, devices, ...definition.racing })
         : motion;
       ownRuntime(runtime);
       alive();
+      playerRuntime = runtime;
       return { motion, runtime };
     } catch (error) {
       if (motion && !transferred) motion.dispose();
@@ -231,10 +238,21 @@ export function createSimulationActors(
       prepareRacing();
       const { createRacers } = await import('../race/racers.js');
       alive();
+      const guide =
+        pickupPreset === 'training'
+          ? flightGuide(devices, () =>
+              playerRuntime?.equipmentOnCooldown('slipstream'),
+            )
+          : null;
+      // Avoid a chain of overlapping pulses from the pack behind the guide.
+      const packDevices = guide
+        ? devices.filter((d) => d.id !== guide.reservedGate)
+        : devices;
       const racers = createRacers({
         track,
         continuous,
         field,
+        guide,
         devices,
         dynamics,
         createRuntime(specification, { validation = false } = {}) {
@@ -260,7 +278,12 @@ export function createSimulationActors(
             )(context);
             runtime = wrapDeviceRuntime(
               { track, combat: actorCombat, combatId: specification.id },
-              { motion, devices, identity: definition.racing.identity },
+              {
+                motion,
+                devices:
+                  specification.id === guide?.racer ? devices : packDevices,
+                identity: definition.racing.identity,
+              },
             );
           }
           if (!validation)

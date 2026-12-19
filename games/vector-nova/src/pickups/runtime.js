@@ -450,6 +450,7 @@ export function createDeviceRuntime({
       if (notifyPresentation) resetPresentation();
     },
     pose: (alpha) => motion.pose(alpha),
+    equipmentOnCooldown: (id) => equipment?.onCooldown(id) ?? false,
     equipment: (state) =>
       (state ? equipment?.hud(state) : equipment?.snapshot()) ?? null,
     getPresentation: () => presentation?.getPresentation?.() ?? null,

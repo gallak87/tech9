@@ -49,6 +49,7 @@ export function createRacers({
   dynamics = null,
   continuous = false,
   field = null,
+  guide = null,
 }) {
   if (typeof createRuntime !== 'function')
     throw new Error('Racers require the circuit simulation factory');
@@ -138,6 +139,7 @@ export function createRacers({
   let identity = {
     ...(continuous ? { continuous: true } : {}),
     ...(field ? { field: { id: field.id, order: initialOrder } } : {}),
+    ...(guide ? { guide: guide.racer } : {}),
     grid: initialGrid,
     drivers: DRIVER_PROFILES,
     ...(track.aiHardSpeedScale
@@ -338,6 +340,14 @@ export function createRacers({
         nearby,
         difficulty,
         elapsed,
+        shortHeat && opponent.specification.id === guide?.racer
+          ? guide.plan(
+              opponent.state,
+              playerPrevious ?? playerState,
+              elapsed,
+              playerPose,
+            )
+          : null,
       );
       if (!fieldControl) return defaultControl;
       const control = fieldControl({

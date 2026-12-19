@@ -1,45 +1,86 @@
 # Campaign · The Tenth Seat
 
-You borrow a factory ship for one exhibition, earn the last open seat and build a fleet capable of winning the Tour. Your number, equipment, grid position and trophies tell the story. No recurring cast or rival scorecards are required.
+Borrow a factory ship for one exhibition, earn the last open seat and win the world title. Your number, equipment, grid position and trophies tell the story. No recurring cast or rival scorecards are required.
 
-## Handoff · Careers and pilots
+## Agreed campaign route
 
-- **Career** is one of three renameable [save slots](intro-and-profiles.md). A new career opens the pilot picker with Carbon checked. **Finish** saves the helmet and opens **Campaign** with **Start exhibition** focused. Returning players go straight to Campaign.
-- The eight stops through Cindercoil are playable. Glasswake earns the Independent license and number 10. Next, playtest Founders with only guaranteed upgrades and resolve the shared cup question below before extending the Tour.
-- **Garage → Pilots** and the Campaign portrait let you change your [helmet](../src/ships/pilot-finishes.js) at any time after setup. Each change saves immediately. Jacket and glove trim follow the loaned Kestrel until the pilot earns a ship, then follow the selected Garage ship.
-- The Garage and Campaign ship slot stay empty until the pilot finishes the exhibition in any position. That finish awards the Shrike and reveals **Quick Race** and **Editor**. Both developer sessions bypass setup and these restrictions in memory.
-- The [seated pilot](../src/ships/cockpit/driver.js) shares one arm rig, suit and steering pose across Garage and the cockpit. The Garage preview fits a helmet to the jacket and frames the driver against a bucket seat. Tilt up for a wider view of the controls.
+**Apex is the only required championship.** Winning the series changes entry **#10** to **#01** and ends the story. The separate 37-unlock collection opens Encore.
 
-## Playable opening
+```text
+PROLOGUE
+  Asterion Orbital       Factory exhibition → earn Shrike
+       ↓
+RESERVE
+  Costa Aurea            Harbour race
+  Vesper Forest          Canopy jumps
+  Jackpot Boulevard      Overtaking challenge
+  Nacre Tempest          Combat introduction
+  Glasswake Comet        Independent license → #10
+       ↓
+WORLD TOUR
+  Cindercoil             Factory trial → earn Bastion
+       ├── Flight        Alpine Rush → Shatterline
+       ├── Precision     Momiji Pass → Zephyr Basilica
+       └── Pursuit       Neon Narrows → Tornado Alley
+       ↓ Complete any two invitations
+FACTORY CONTRACTS
+       ├── Nightweir     Earn Needle
+       └── Helion Flare  Earn Kestrel
+       ↓ Complete both contracts
+APEX CHAMPIONSHIP
+  Worldspire → Umbra Fold → Colossus Works
+       ↓ Win on overall points
+WORLD CHAMPION           #01
+```
 
-Select a future event to preview it or a finished event to improve a medal. The [event list](../src/progression/saga.js) owns the sequence. A championship reads its tracks from the [cup schedule](../src/race/cup.js).
+The title takes **16 races** with two invitations, or **18** with all three. Go straight from Glasswake to Cindercoil. Only campaign events award ships. Factory trials and contracts let pilots race the ship they can earn.
 
-| Stop              | Challenge                                  | First clear                 |
-| ----------------- | ------------------------------------------ | --------------------------- |
-| Asterion Orbital  | Bring a loaned Kestrel home from P10       | Reserve entry in a Shrike   |
-| Costa Aurea       | Finish from P6 with boost and shield gates | Top speed I                 |
-| Vesper Forest     | Finish from P8                             | Reserve Injector            |
-| Jackpot Boulevard | P10 to top seven                           | Slipstream Drive            |
-| Nacre             | Finish a combat heat                       | Deflector                   |
-| Glasswake         | Finish in the top five                     | Entry 10 and Acceleration I |
-| Founders Cup      | Score in every round                       | Tour entry and Handling I   |
-| Cindercoil        | Top five in a reinforced loaner            | Bastion                     |
+### Invitations in Campaign
 
-Asterion starts in P10 with Jump Drive and Slipstream fitted. The same indicators used in Alpine Rush and Neon Narrows guide the pilot through the shield gate, a jump over a rival’s charging Repulsor, a Slipstream pass and a boost roughly 400 metres later. Each cue allows up to 3.8 seconds of slow motion and ends on success. The jump needs a nearby threat. Slipstream needs a valid target after landing. If no draft opens, the boost lesson can still run from 700 metres. Prompts follow the current bindings and never block a finish.
+Earning Bastion expands the existing timeline into three illustrated invitation cards. Show **World Tour · 0 / 2 qualified**, each discipline, its track art, **2 events** and **View invitation**. Keep Factory Contracts visible and locked below the cards. Invitations need no inbox, unread count or extra tab.
 
-Heats fill spare slots for that run. **Fit gear & start cup** saves the displayed additions in empty slots. Factory loans leave the Garage unchanged. The first podium per event adds two progress points, except in the exhibition. Replays can improve medals and earn normal race progress. First-clear prizes never repeat. An owned prize becomes an unclaimed fleet upgrade while one remains.
+1. **View invitation** previews the two events in the existing event panel. **Accept invitation** opens that branch. Acceptance alone earns no qualification credit.
+2. Pilots can switch branches freely and resume where they left off. Completing both events stamps the card, shows the earned medal and counts one invitation toward qualification.
+3. Two completed invitations open both factory contracts. The third invitation remains available for medals. Earlier chapters collapse into replayable sections.
 
-## Proposed continuation
+Track completion by event ID so two half-finished branches never count as one completed invitation.
 
-1. **World Tour** — Offer three invitations at once. Let the pilot pick two to qualify. Keep the third available for medals. Use tracks with distinct skills, such as an Alpine Rush glide and a Neon Narrows transfer.
-2. **Factory contracts** — Give each chassis a specialist event. Lend a tuned ship before asking the pilot to earn it. Let pilots keep a successful build as a Garage preset.
-3. **Apex** — Qualify through results across disciplines. Put the title on the line in one final series. Winning replaces entry 10 with 01.
-4. **Homecoming** — Return to Asterion in the player's own ship against their exhibition ghost. Record a compatible opening run first. Offer a target time for older saves. Keep the existing 37-unlock collection finale and Encore separate from winning the title.
+### Championships and rewards
 
-## Open decision · Championships
+Keep one championship system in **Quick Race → Championships**. Founders through Velocity are optional competitions for trophies, specialist modes and premium equipment. Campaign and Championships share Apex results and one trophy. Replaying a series can improve a best finish without awarding a first-win prize twice.
 
-**Keep shared cups** is the leading option for playtesting. Founders already shares its run and wins with Quick Race. A finish in each round after qualification advances the story from either menu. A win earns the trophy. A previous win keeps its trophy. The pilot still races the story event.
+| Cup         | Planned rounds in order                             | Role                         |
+| ----------- | --------------------------------------------------- | ---------------------------- |
+| Founders    | Asterion Orbital → Nacre Tempest → new easy circuit | Optional · opens Freestyle   |
+| Frontier    | Vesper Forest → Glasswake Comet → Cindercoil        | Optional · opens Eliminator  |
+| Horizon     | Shatterline → Zephyr Basilica → Saffron Leviathan   | Optional · opens Interceptor |
+| High Stakes | Costa Aurea → Jackpot Boulevard → Tornado Alley     | Optional                     |
+| Velocity    | Alpine Rush → Momiji Pass → Neon Narrows            | Optional                     |
+| Apex        | Worldspire → Umbra Fold → Colossus Works            | World title                  |
+| Encore      | Oriel → Ravel → Nomad Procession                    | Bonus at 37/37               |
 
-Before expanding, decide whether a past finish should count retroactively. Store best finish and completion separately from wins, show both in Quick Race → Championships, and allow repeat entries without duplicate prizes. Keep the lineup editable until the track selection settles.
+The new Founders circuit is a placeholder.
 
-**Retire cups** if the second schedule adds little. Move each ship, mode and equipment unlock to an equivalent campaign event and preserve existing wins, claims and saves. Playtest the first championship with only guaranteed upgrades before deciding.
+### Where progress belongs
+
+| Surface            | Planned display                                             |
+| ------------------ | ----------------------------------------------------------- |
+| Career slots       | Current chapter, license and campaign progress              |
+| Campaign           | Chapter progress, current objective and invitation branches |
+| Quick Race         | Race setup and available modes. Remove the collection bar.  |
+| Championships      | Trophies, best overall finishes and the active championship |
+| Collection & saves | The 37-unlock bar, reward details and save controls         |
+
+Quick Race still contributes to the collection. Collecting all 28 rewards and nine specialist course unlocks opens Oriel, Ravel, Nomad Procession, Encore Cup and the collection cinematic. Pilots can win Apex before reaching 37/37.
+
+## Current build
+
+- [Eight linear stops](../src/progression/saga.js) through Cindercoil. Invitations and contracts come next.
+- [Founders](../src/race/cup.js) still gates the Tour. Reassign its Handling I reward when removing that step.
+- [Cup wins](../src/progression/catalog.js) still grant ships. Quick Race and save slots still show the collection bar.
+
+## Exhibition cues
+
+In the Asterion exhibition, Pike takes the opening Repulsor gate while the player collects a shield. Only Pike can trigger that gate among the AI racers. Jump Drive appears for a real incoming pulse. Pike aims to stay about 43 metres ahead in the player’s lane until Slipstream activates, either ship recovers, or the opening stretch ends. The rest of the race and Quick Race use ordinary AI.
+
+After landing, the player gets two seconds at normal speed before a Slipstream prompt can appear. It requires a live draft target. Boost follows 0.75 seconds after the surge ends. Skipping Slipstream keeps the distance-based Boost fallback. Each prompt uses the current bindings and ends on success or after at most 3.8 seconds of slow motion. No prompt is required to finish.

@@ -520,6 +520,7 @@ export function createFlightModel(overrides = {}) {
       collisionWorld = null,
       dynamics = null,
       playtest = null,
+      laneFence = null,
     },
     options,
   ) {
@@ -578,7 +579,10 @@ export function createFlightModel(overrides = {}) {
       previousEnd = Math.max(jump.landingEnd, jump.recovery);
       ids.add(jump.id);
     }
-    const actor = dynamics?.createActor({ hull: R });
+    const actor = dynamics?.createActor({
+      hull: R,
+      movementLimitId: laneFence?.id,
+    });
     const contactFeedback = createContactFeedback();
     const magneticBody =
       actor &&
@@ -591,6 +595,7 @@ export function createFlightModel(overrides = {}) {
         automaticRecovery,
         recoveryDelay: R.recoveryDelay,
         supportVelocity: options.supportVelocity,
+        laneFence,
       });
     let pending = null;
     let mode = 'magnetic';
@@ -1541,6 +1546,18 @@ export function createFlightModel(overrides = {}) {
       // integrates the trajectory and resolves real walls/ceilings; only the
       // powered hop gains the same curve-following acceleration as its runway.
       const acceleration = curvature.multiplyScalar(along * along);
+      const fence = laneFence?.air(
+        flight.from,
+        guide.frame,
+        guide.lateral,
+        across,
+        state.steer,
+      );
+      if (fence) {
+        state.steer = fence.steer;
+        acceleration.addScaledVector(guide.frame.right, fence.acceleration);
+        pending.movementLimit = fence.movementLimit;
+      }
       const tether = options.equipmentTether?.({
         state,
         input,
@@ -1746,6 +1763,7 @@ export function createFlightModel(overrides = {}) {
       actor.stage({
         active: true,
         support: null,
+        movementLimit: laneFence ? (pending.movementLimit ?? null) : undefined,
         acceleration,
         angularAcceleration: angularVelocity
           ? angularVelocity
@@ -2747,6 +2765,7 @@ export function createFlightModel(overrides = {}) {
         }
       };
     }
+    if (dynamics && laneFence) adapter.rulesId += ':' + laneFence.id;
     if (dynamics) {
       adapter.beginAdvance = (state, input, dt, modifiers = {}) => {
         if (pending)

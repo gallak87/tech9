@@ -104,6 +104,9 @@ export function createEquipmentSystem({
         ),
       };
     },
+    onCooldown(id) {
+      return slots.some((slot) => slot?.id === id && slot.remaining > 0);
+    },
     readiness() {
       readiness.time = time;
       readiness.readyMask = readiness.heldMask = readiness.activeMask = 0;

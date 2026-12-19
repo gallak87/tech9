@@ -41,15 +41,21 @@ function actionBanner(root) {
 
 // Read the level's current cue on every frame. Pausing, changing scenarios and
 // replaying a race must never leave an instruction from the preceding frame.
-export function createActionHint({ host, track }, sample, layout = 'key') {
+export function createActionHint(
+  { host, track, showCountdown = false },
+  sample,
+  layout = 'key',
+) {
   const root = document.createElement('aside');
   const render = layout === 'banner' ? actionBanner(root) : timingKey(root);
   root.hidden = true;
   host.append(root);
   return {
     update(frame) {
-      const cue =
-        frame.mode === 'racing' && !frame.reviewing && sample(track, frame);
+      const visible =
+        frame.mode === 'racing' ||
+        (showCountdown && frame.mode === 'countdown');
+      const cue = visible && !frame.reviewing && sample(track, frame);
       if (!cue) {
         if (!root.hidden) root.hidden = true;
         return;

@@ -186,6 +186,7 @@ export function createMagneticBody({
   automaticRecovery = true,
   recoveryDelay = 1.5,
   supportVelocity,
+  laneFence,
 }) {
   const sampleRoad = dynamics.sampleRoadSurface;
   let initialized = false,
@@ -574,6 +575,7 @@ export function createMagneticBody({
         actor.stage({
           active: true,
           support: null,
+          movementLimit: laneFence ? null : undefined,
           acceleration: new T.Vector3(),
           angularAcceleration: new T.Vector3(),
         });
@@ -589,7 +591,9 @@ export function createMagneticBody({
       const handling = vehicleHandling(state);
       const throttle = clamp(finite(input?.throttle), 0, 1);
       const brake = clamp(finite(input?.brake), 0, 1);
-      const steer = clamp(finite(input?.steer), -1, 1);
+      const rawSteer = clamp(finite(input?.steer), -1, 1);
+      const fence = laneFence?.ground(state, f, rawSteer);
+      const steer = fence?.steer ?? rawSteer;
       const airbrake = Boolean(input?.airbrake);
       const boost = updateBoostState(state, input, events);
       const resolvedPace = getVehiclePace(state.shipId, options.pace, handling);
@@ -774,6 +778,7 @@ export function createMagneticBody({
       actor.stage({
         active: true,
         support: targetSupport,
+        movementLimit: laneFence ? (fence?.movementLimit ?? null) : undefined,
         acceleration,
         angularAcceleration,
       });

@@ -67,6 +67,7 @@ export function controlsFor(
   nearby,
   difficulty,
   time,
+  guide = null,
 ) {
   const state = opponent.state;
   const profile = DRIVER_PROFILES[difficulty];
@@ -212,6 +213,12 @@ export function controlsFor(
   if (jump && jumpAhead <= Math.max(95, jump.launchAlignment ?? 0)) {
     targetLane = onRoad(0, course);
     if (persistent) opponent.driverPlan = null;
+  } else if (guide) {
+    targetLane = onRoad(guide.lane, course);
+    targetSpeed = brakeSpeed = guide.speed;
+    wantsBoost = guide.boost;
+    trafficLimited = true;
+    opponent.driverPlan = null;
   } else {
     const traffic = planRacecraft(
       state,

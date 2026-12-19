@@ -604,7 +604,7 @@ export async function createGame({
       pickupPreset === 'training'
         ? lifetime.own(
             createActionHint(
-              { host, track },
+              { host, track, showCountdown: true },
               (_, frame) => lesson?.hint(frame),
               'banner',
             ),

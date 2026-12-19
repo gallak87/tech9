@@ -4,25 +4,26 @@ An anti-gravity racer built with Three.js and Vite, playable in the browser or a
 
 ## Current game
 
-This review branch includes:
+Choose one of three career slots to open Campaign. New pilots borrow a Kestrel for the Asterion Orbital exhibition. Finishing in any position earns a Shrike and opens **Quick Race** and **Editor**.
 
-- Twenty racing courses, with seventeen available initially and three unlocked through career completion. Freestyle, Eliminator and Interceptor each add three mode courses. Four player ships and nine physical AI rivals remain.
-- Quick Race, five initial championships and the unlockable Encore Cup, Time Trial and Practice. Time Trials use stock ships, manual boost and local standing/flying records with personal ghosts.
-- One 37-unlock career collection: 28 existing reward items—permanent enhancements, ship unlocks, six equipped abilities and Quad Core—plus nine derived course unlocks. Road devices add automatic boost, shields and combat during races and practice.
-- A manual Start screen, three named career slots, dedicated Race/Garage pages, save export/import, shared Settings and a persistent Tunes player.
+The playable opening runs through Cindercoil and currently includes Founders Cup. The [campaign plan](docs/campaign.md) moves Founders out of the story, adds World Tour invitations and factory contracts, and makes Apex the only required championship.
+
+- 23 racing courses, including 20 available when Quick Race opens and three collection rewards. Freestyle, Eliminator and Interceptor each add three specialist courses. Choose from four ships as you earn them and race against nine AI rivals.
+- Quick Race, five regular championships and the unlockable Encore Cup, Time Trial and Practice. Time Trials use stock ships, manual boost and local standing/flying records with personal ghosts.
+- **Campaign → Collection & saves** tracks 28 rewards and nine specialist course unlocks. Export and import saves here, including transfers from the Kestrel-only demo.
 - [Track Workshop](docs/TRACK_EDITOR.md): click and drag roads in 3D, generate Circuit or Downhill courses through 20 km with starter jumps, choose seeded Nightweir world presets, add connected rotation/straight sections, fill pickups and test drive. Track files save separately from careers. Planned biome/prop/hazard expansion is in the [editor roadmap](track-editor-roadmap.md).
 
-Start, choose or create a career, then configure a session. Browsing courses and ships does not load a world. Escape pauses a race; returning to setup retains it until you resume or start another run. The full game starts with Shrike; the demo starts with Kestrel. Demo progress can be transferred manually through career save export/import.
+Browsing courses and ships does not load a world. Escape pauses a race. Returning to setup retains it until you resume or start another run. Road devices add automatic boost, shields and combat during races and practice.
 
 Blue Hour is the startup track. Pausing music on the startup screens is remembered; starting a race respects that choice. Master, gameplay effects and Tunes have separate synchronized volume controls.
 
-Winning Founders Cup, Frontier Cup or Horizon Cup adds Freestyle, Eliminator or Interceptor to the Race menu and opens its first course. A valid full Freestyle finish opens its next course; Eliminator and Interceptor require wins. Locked courses remain selectable previews with Start disabled. See [mode rules](ARCHITECTURE.md#session-devices-and-replay) and the [roadmap](ROADMAP.md) for remaining navigation, performance and release work.
+Winning Founders Cup, Frontier Cup or Horizon Cup opens Freestyle, Eliminator or Interceptor respectively in Quick Race. Each win opens the first course in that mode. A valid full Freestyle finish opens its next course. Eliminator and Interceptor require wins. You can preview locked courses. See the [mode rules](ARCHITECTURE.md#session-devices-and-replay) and the [roadmap](ROADMAP.md).
 
-Collecting all 37 unlocks opens the original Oriel, Ravel and Nomad Procession racing courses, their Encore Cup and a cinematic starring the last-used racer. Course unlocks are computed from cup wins and earlier course finishes; no extra equipment claims are stored. The mode variants have separate identities, so earning 37 does not require those bonus racing courses. Browser `?dev=1` or `?dev=2` also exposes them for development. Original 28-item requirements stay unchanged; Encore has its own trophy and is not required for completion.
+Campaign progress and collection progress are separate. Collecting all 37 unlocks opens Oriel, Ravel and Nomad Procession, their Encore Cup and a cinematic starring the last-used racer. The specialist variants count separately, so you can reach 37/37 before racing the bonus courses. Encore has its own trophy.
 
 The bonus set includes the playable [Ravel solar-sail circuit](docs/levels/ravel.md): a 13.5 km closed circuit with moving sail waves, three interwoven routes and a giant transfer. Development previews support direct section practice, free-camera inspection and art review.
 
-Oriel adds a 9.34 km medium circuit inside an inhabited cylindrical world, with planted promenade/orchard chicanes, a spatial garden corkscrew, a complete wall climb and ceiling inversion, two composed waterfront quarters, connected civic promenades, Worldkit gardens and two physical transfers with guided launch approaches. Its local centrifugal flight field points outward from the habitat axis; it unlocks with Encore while the demo and original championship requirements retain their existing scope.
+Oriel adds a 9.34 km medium circuit inside an inhabited cylindrical world, with planted promenade/orchard chicanes, a spatial garden corkscrew, a complete wall climb and ceiling inversion, two composed waterfront quarters, connected civic promenades, Worldkit gardens and two physical transfers with guided launch approaches. Its local centrifugal flight field points outward from the habitat axis.
 
 ## Run and check
 

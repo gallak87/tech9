@@ -10,33 +10,38 @@ const gate = {
   type: 'aegis',
 };
 const target = () => true;
-test('shield and slipstream cues end on actual activations, even across a pause', () => {
-  let cue;
-  const lesson = flightLesson(gate, (value) => (cue = value));
+test('shield and slipstream cues end on actual activations, using the current control binding', () => {
+  const lesson = flightLesson(gate);
+  const cue = (gamepad = false) =>
+    lesson.hint({
+      settings: { glyphStyle: 'xbox' },
+      gamepad,
+      state: { distance: 175 },
+    });
   assert.equal(lesson.update(0.1, 0, target), 1);
   assert.ok(lesson.update(0.1, 145, target) < 1);
-  assert.equal(cue, 'shield');
-  lesson.hide();
-  assert.equal(cue, null);
+  assert.equal(cue().action, 'Get a shield');
+  assert.ok(cue().progress > 0 && cue().progress < 1);
   lesson.update(0.1, 175, target);
-  assert.equal(cue, 'shield');
+  assert.equal(cue().action, 'Get a shield');
   lesson.event({ type: 'pickup-activate', payload: { deviceId: gate.id } });
-  assert.equal(cue, null);
+  assert.equal(cue(), null);
   assert.equal(lesson.update(0.1, 246, target), 1);
   assert.equal(
     lesson.update(0.1, 310, () => false),
     1,
   );
   assert.ok(lesson.update(0.1, 345, target) < 1);
-  assert.equal(cue, 'slipstream');
+  assert.equal(cue().action, 'Press Q now');
+  assert.equal(cue(true).action, 'Press X now');
   lesson.event({ type: 'equipment-activate', payload: { kind: 'injector' } });
-  assert.equal(cue, 'slipstream');
+  assert.equal(cue().detail, 'Slipstream');
   lesson.event({ type: 'equipment-activate', payload: { kind: 'slipstream' } });
-  assert.equal(cue, null);
+  assert.equal(cue(), null);
   assert.equal(lesson.update(0.1, 360, target), 1);
 });
 test('misses, lost targets and early activations never trap a pilot in slow motion', () => {
-  const lesson = flightLesson(gate, () => {});
+  const lesson = flightLesson(gate);
   assert.ok(lesson.update(2.6, 160, target) < 1);
   assert.equal(lesson.update(0.3, 160, target), 1);
   assert.equal(lesson.update(0.1, 180, target), 1);

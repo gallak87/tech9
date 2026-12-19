@@ -1,6 +1,5 @@
 import { flightLesson } from './flight-lesson.js';
-import { actionLabel } from '../input/bindings.js';
-import './flight-lesson.css';
+import { createActionHint } from '../ui/action-hint.js';
 import { createEquipmentPresentation } from '../equipment/presentation.js';
 import { buildIdentity } from '../progression/profile.js';
 import {
@@ -602,36 +601,16 @@ export async function createGame({
     });
     const { combat, devices } = simulationActors.prepareRacing();
     const hasDraftTarget = () => combat?.draftTarget('player', false);
-    const prompt =
-      pickupPreset === 'training' ? document.createElement('div') : null;
-    if (prompt) {
-      prompt.className = 'flight-lesson';
-      prompt.hidden = true;
-      prompt.setAttribute('role', 'status');
-      host.append(prompt);
-      lifetime.defer(() => prompt.remove());
-    }
-    function showLesson(cue) {
-      prompt.hidden = !cue;
-      if (!cue) return;
-      const label =
-        cue === 'shield'
-          ? ''
-          : actionLabel(settings, input.usingGamepad, 'equipment1');
-      if (prompt.dataset.cue === cue && prompt.dataset.label === label) return;
-      prompt.dataset.cue = cue;
-      prompt.dataset.label = label;
-      const highlight = document.createElement('strong');
-      if (cue === 'shield') {
-        highlight.textContent = 'SHIELD';
-        prompt.replaceChildren('Fly through the green gate for a ', highlight);
-      } else {
-        const key = document.createElement('kbd');
-        key.textContent = label;
-        highlight.textContent = 'SLIPSTREAM';
-        prompt.replaceChildren('Press ', key, ' to trigger ', highlight);
-      }
-    }
+    const lessonHint =
+      pickupPreset === 'training'
+        ? lifetime.own(
+            createActionHint(
+              { host, track },
+              (_, frame) => lesson?.hint(frame),
+              'banner',
+            ),
+          )
+        : null;
     const { createDeviceRuntime } = interceptor
       ? await import('../pickups/runtime.js')
       : {};
@@ -1343,7 +1322,7 @@ export async function createGame({
       if (pausedCountdown) {
         countdown.pause();
       }
-      lesson?.hide();
+      lessonHint?.reset();
       mode = 'paused';
       cupFinishFrameAt = null;
       ui.setFinish(null);
@@ -1569,7 +1548,7 @@ export async function createGame({
       sessionActive = false;
       singleLap = false;
       heatGrid = undefined;
-      lesson?.hide();
+      lessonHint?.reset();
       lesson = null;
       ui.setFinish(null);
       ui.setResultsAvailable(false);
@@ -2319,6 +2298,7 @@ export async function createGame({
         ship.group.position,
       );
       world.update(frame);
+      lessonHint?.update(frame);
       const wakeActive = mode === 'racing' || mode === 'paused';
       const wakeTime = T.MathUtils.lerp(prev.time, state.time, alpha);
       glideWake?.update({
@@ -2679,11 +2659,8 @@ export async function createGame({
       startHeat({ gridOrder }) {
         singleLap = true;
         heatGrid = gridOrder;
-        lesson = prompt
-          ? flightLesson(
-              devices.find((d) => d.id === 'rise-aegis'),
-              showLesson,
-            )
+        lesson = lessonHint
+          ? flightLesson(devices.find((d) => d.id === 'rise-aegis'))
           : null;
         restart(true, true, false);
         audio.unlock().catch(() => {});
@@ -2747,7 +2724,7 @@ export async function createGame({
           countdown.pause();
           countdownReady = true;
         }
-        if (value) lesson?.hide();
+        if (value) lessonHint?.reset();
         suspended = value;
         if (value) cupFinishFrameAt = null;
         ui.setSuspended(value);

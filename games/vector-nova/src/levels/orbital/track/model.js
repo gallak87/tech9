@@ -256,8 +256,8 @@ export function createLevel2Track() {
     groundY: -150,
     sample,
     pace: {
-      cruiseScale: 1.12,
-      boostScale: 1.08,
+      cruiseScale: 1.344,
+      boostScale: 1.296,
       aerodynamicDragScale: 0.8,
       overspeedDeceleration: 0.65,
     },

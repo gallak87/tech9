@@ -1,3 +1,4 @@
+import { heatDevices } from './flight-lesson.js';
 import { validateCollisionWorld, validateTrack } from '../levels/contract.js';
 import { createCombatSimulation } from '../pickups/combat.js';
 import { createDeviceRuntime } from '../pickups/runtime.js';
@@ -101,7 +102,13 @@ function wrapDeviceRuntime(context, { motion, devices, identity, scenarios }) {
 // before their borrowed scene resources and before the separately owned world.
 export function createSimulationActors(
   world,
-  { settings = {}, signal, forceCombat = false, combatOptions = {} } = {},
+  {
+    settings = {},
+    signal,
+    forceCombat = false,
+    combatOptions = {},
+    pickupPreset,
+  } = {},
 ) {
   const { definition, track, collisionWorld, dynamics, racingEnabled } = world;
   const lifetime = createLifetime();
@@ -131,7 +138,9 @@ export function createSimulationActors(
   function prepareRacing() {
     alive();
     if (devices) return { devices, combat };
-    devices = racingEnabled ? definition.racing.createDevices(track) : [];
+    devices = racingEnabled
+      ? heatDevices(definition.racing.createDevices(track), pickupPreset)
+      : [];
     combat =
       forceCombat ||
       devices.some((device) => ['repulsor', 'arc', 'ion'].includes(device.type))

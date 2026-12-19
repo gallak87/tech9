@@ -12,6 +12,7 @@ export const SAGA = [
     ship: 'kestrel',
     grid: 10,
     tutorial: true,
+    pickupPreset: 'training',
     kit: ['slipstream', 'injector'],
     story:
       'Asterion Dockyard needs a stand-in for the factory exhibition. Take the Kestrel through the pack. The ship goes back to the yard at the flag.',
@@ -26,6 +27,7 @@ export const SAGA = [
     track: 'costa',
     ship: 'shrike',
     grid: 6,
+    pickupPreset: 'noncombat',
     reward: 'speed-1',
     story:
       'Nine pilots hold season contracts. The last entry is open. Start your qualifying run between the harbour bridges of Costa Aurea.',

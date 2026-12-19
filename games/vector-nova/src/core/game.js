@@ -1,3 +1,6 @@
+import { flightLesson } from './flight-lesson.js';
+import { actionLabel } from '../input/bindings.js';
+import './flight-lesson.css';
 import { createEquipmentPresentation } from '../equipment/presentation.js';
 import { buildIdentity } from '../progression/profile.js';
 import {
@@ -122,6 +125,7 @@ export async function createGame({
   onCupRetry,
   onCircuit,
   contentAccess = { complete: false },
+  pickupPreset,
   customCourse = null,
   customMode = 'test-drive',
 } = {}) {
@@ -398,6 +402,8 @@ export async function createGame({
     pilotCabin.fitHull(ship);
     let playerBuild = { version: 1, enhancements: {}, equipment: [] };
     let rivalSetup = null,
+      heatGrid,
+      lesson,
       singleLap = false;
     const playerState = (stock = false) => ({
       ...createVehicleState(ship.selected.id),
@@ -445,6 +451,7 @@ export async function createGame({
       api && (api.ready = false);
     });
     const emit = (e) => {
+      lesson?.event(e);
       const event = { ...e, tick, time: state.time };
       if (e.type === 'player-race-complete') {
         const finish = racers?.snapshot({
@@ -481,7 +488,7 @@ export async function createGame({
       )
         freestylePractice.outcome = freestylePracticeOutcome(e);
       try {
-        if (e.type === 'lap' && competition) {
+        if (e.type === 'lap' && competition && !singleLap) {
           if (!eliminator && race.history.length === 1)
             audio.event({ type: 'final-lap' });
         } else if (e.type === 'eliminator-warning') {
@@ -539,7 +546,8 @@ export async function createGame({
       createSimulationActors(simulation, {
         settings,
         signal,
-        forceCombat: !!interceptor,
+        pickupPreset,
+        forceCombat: !!interceptor || !!pickupPreset,
         ...(online?.rules.combat
           ? { combatOptions: { network: online.combat } }
           : {}),
@@ -592,7 +600,38 @@ export async function createGame({
           }
         : {}),
     });
-    const { combat } = simulationActors.prepareRacing();
+    const { combat, devices } = simulationActors.prepareRacing();
+    const hasDraftTarget = () => combat?.draftTarget('player', false);
+    const prompt =
+      pickupPreset === 'training' ? document.createElement('div') : null;
+    if (prompt) {
+      prompt.className = 'flight-lesson';
+      prompt.hidden = true;
+      prompt.setAttribute('role', 'status');
+      host.append(prompt);
+      lifetime.defer(() => prompt.remove());
+    }
+    function showLesson(cue) {
+      prompt.hidden = !cue;
+      if (!cue) return;
+      const label =
+        cue === 'shield'
+          ? ''
+          : actionLabel(settings, input.usingGamepad, 'equipment1');
+      if (prompt.dataset.cue === cue && prompt.dataset.label === label) return;
+      prompt.dataset.cue = cue;
+      prompt.dataset.label = label;
+      const highlight = document.createElement('strong');
+      if (cue === 'shield') {
+        highlight.textContent = 'SHIELD';
+        prompt.replaceChildren('Fly through the green gate for a ', highlight);
+      } else {
+        const key = document.createElement('kbd');
+        key.textContent = label;
+        highlight.textContent = 'SLIPSTREAM';
+        prompt.replaceChildren('Press ', key, ' to trigger ', highlight);
+      }
+    }
     const { createDeviceRuntime } = interceptor
       ? await import('../pickups/runtime.js')
       : {};
@@ -1057,7 +1096,7 @@ export async function createGame({
         enabled,
         difficulty: raceDifficulty,
         singleLap,
-        gridOrder: cupRace?.gridOrder,
+        gridOrder: cupRace?.gridOrder ?? heatGrid,
         fieldBuild:
           enabled && !raceField
             ? (fieldBuild ??
@@ -1251,7 +1290,8 @@ export async function createGame({
         if (competition)
           Object.assign(
             state,
-            raceField?.grid.player ?? createRaceGrid(cupRace?.gridOrder).player,
+            raceField?.grid.player ??
+              createRaceGrid(cupRace?.gridOrder ?? heatGrid).player,
           );
         prev = { ...state };
         race = makeRace();
@@ -1303,6 +1343,7 @@ export async function createGame({
       if (pausedCountdown) {
         countdown.pause();
       }
+      lesson?.hide();
       mode = 'paused';
       cupFinishFrameAt = null;
       ui.setFinish(null);
@@ -1333,6 +1374,7 @@ export async function createGame({
       { fieldBuild } = {},
     ) {
       if (shipLoading) return;
+      lesson?.reset();
       if (cupRace) onCupRetry?.();
       if (track.closed === false && race?.complete) {
         const results = racers?.snapshot({
@@ -1360,7 +1402,8 @@ export async function createGame({
       if (competition)
         Object.assign(
           state,
-          raceField?.grid.player ?? createRaceGrid(cupRace?.gridOrder).player,
+          raceField?.grid.player ??
+            createRaceGrid(cupRace?.gridOrder ?? heatGrid).player,
         );
       prev = { ...state };
       race = makeRace();
@@ -1525,6 +1568,9 @@ export async function createGame({
       flyCamera?.leave();
       sessionActive = false;
       singleLap = false;
+      heatGrid = undefined;
+      lesson?.hide();
+      lesson = null;
       ui.setFinish(null);
       ui.setResultsAvailable(false);
       sceneShip();
@@ -1958,7 +2004,8 @@ export async function createGame({
     }
     function render(now) {
       if (!active) return;
-      const dt = last ? Math.min((now - last) / 1000, 0.1) : 1 / 60;
+      const elapsed = last ? (now - last) / 1000 : 1 / 60;
+      const dt = Math.min(elapsed, 0.1);
       last = now;
       // The visible finish beat runs on presentation time, even on slow frames.
       if (!suspended && !document.hidden && mode === 'racing')
@@ -2029,7 +2076,11 @@ export async function createGame({
       ) {
         // Keep a bounded backlog when a contact-heavy tick outlasts the
         // frame budget. Rendering and input get a turn before more catch-up.
-        accumulator = Math.min(0.1, accumulator + dt);
+        const rate =
+          lesson && mode === 'racing' && !finishing && !document.hidden
+            ? lesson.update(elapsed, state.distance, hasDraftTarget)
+            : 1;
+        accumulator = Math.min(0.1, accumulator + dt * rate);
         const control =
           mode === 'results' || finishing || online?.inMenu
             ? { throttle: 0, brake: 1, steer: 0, boost: false, airbrake: false }
@@ -2625,9 +2676,16 @@ export async function createGame({
         rivalSetup = structuredClone(rivals);
       },
       start,
-      startHeat({ solo }) {
+      startHeat({ gridOrder }) {
         singleLap = true;
-        restart(!solo, true, false);
+        heatGrid = gridOrder;
+        lesson = prompt
+          ? flightLesson(
+              devices.find((d) => d.id === 'rise-aegis'),
+              showLesson,
+            )
+          : null;
+        restart(true, true, false);
         audio.unlock().catch(() => {});
       },
       startCup(options) {
@@ -2689,6 +2747,7 @@ export async function createGame({
           countdown.pause();
           countdownReady = true;
         }
+        if (value) lesson?.hide();
         suspended = value;
         if (value) cupFinishFrameAt = null;
         ui.setSuspended(value);

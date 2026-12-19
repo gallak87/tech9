@@ -86,7 +86,12 @@ import { readTrialRecords } from '../race/time-trial.js';
 import { formatTime, formatDelta } from '../race/timing.js';
 import { discoverLevels } from '../levels/catalog.js';
 import { sagaView } from './saga.js';
-import { nextEvent, eventBuild, eventPassed } from '../progression/saga.js';
+import {
+  nextEvent,
+  eventBuild,
+  eventPassed,
+  eventGrid,
+} from '../progression/saga.js';
 import { DEFAULT_LEVEL, IS_DEMO } from '../progression/edition.js';
 import { canonicalLevelId } from '../levels/aliases.js';
 import {
@@ -1598,7 +1603,7 @@ export async function createFrontend(
         (inspecting ? 'PREPARING STUDIO' : 'LOADING CIRCUIT');
       const title =
         workshopLoad?.title ?? (inspecting ? 'Ship inspector' : level().name);
-      content.innerHTML = `<section class="loading-copy menu-card">${loadingRoute ? `<div class="loading-card">${picture(loadingRoute)}${routeArt(loadingRoute)}</div>` : ''}<div class="transfer-slot loading-transfer"></div>${heading(kicker, escape(title))}${circuit ? `<div class="session-facts">${pendingEvent ? `1 LAP · ${pendingEvent.solo ? 'SOLO' : '10 PILOTS'} · ${ship().name}` : facts()}</div><div class="loading-rewards">${pendingEvent ? '' : goalBadges()}</div>` : ''}<div class="front-actions">${button('cancel', 'Cancel')}${button('retry', 'Try again', true)}</div></section>`;
+      content.innerHTML = `<section class="loading-copy menu-card">${loadingRoute ? `<div class="loading-card">${picture(loadingRoute)}${routeArt(loadingRoute)}</div>` : ''}<div class="transfer-slot loading-transfer"></div>${heading(kicker, escape(title))}${circuit ? `<div class="session-facts">${pendingEvent ? `1 LAP · 10 PILOTS · ${ship().name}` : facts()}</div><div class="loading-rewards">${pendingEvent ? '' : goalBadges()}</div>` : ''}<div class="front-actions">${button('cancel', 'Cancel')}${button('retry', 'Try again', true)}</div></section>`;
     } else if (screen === 'settings') {
       content.innerHTML = `${settingsView(settings, {
         loadout: equippedItems(profile(), shipId),
@@ -2127,7 +2132,9 @@ export async function createFrontend(
           custom.route?.trackId,
           intent === 'race' ? 'field' : 'solo',
         ])
-      : selected;
+      : pendingEvent?.pickupPreset
+        ? [selected, pendingEvent.pickupPreset].join('/')
+        : selected;
     if (game && loadedWorldKey === worldKey && loadedId === selected)
       return game;
     if (pending?.worldKey === worldKey && !pending.signal.aborted)
@@ -2167,6 +2174,7 @@ export async function createFrontend(
       if (tool === 'jump') params.set('test', 'jump');
       if (tool === 'shape') params.set('review', 'shape');
       const gameOptions = {
+        pickupPreset: pendingEvent?.pickupPreset,
         host: gameHost,
         shipId,
         contentAccess: contentAccess(),
@@ -2750,18 +2758,20 @@ export async function createFrontend(
       current.setBuild?.(
         sessionEvent ? eventBuild(sessionEvent, build) : build,
         {
-          rivals: sessionEvent
-            ? { equipmentPool: [] }
-            : ['race', 'cup', 'eliminator'].includes(intent)
-              ? sessionRivalSetup(career, shipId)
-              : null,
+          rivals:
+            sessionEvent &&
+            !['storm', 'qualify', 'bastion'].includes(sessionEvent.id)
+              ? { equipmentPool: [] }
+              : ['race', 'cup', 'eliminator'].includes(intent)
+                ? sessionRivalSetup(career, shipId)
+                : null,
         },
       );
       if (tool === 'jump' && parameters.has('case'))
         current.selectPlaytestCase(parameters.get('case'));
       setScreen('race');
       if (sessionEvent) {
-        current.startHeat({ solo: !!sessionEvent.solo });
+        current.startHeat({ gridOrder: eventGrid(sessionEvent) });
         restoreSetup();
         return;
       }
@@ -2988,7 +2998,7 @@ export async function createFrontend(
     pendingEvent = event;
     selected = event.track;
     shipId = event.ship;
-    intent = event.solo ? 'practice' : 'race';
+    intent = 'race';
     void launch();
   }
   function openUtility(next) {

@@ -629,7 +629,7 @@ export function createCupFinish(options) {
     );
     await page.evaluate(() => window.cupResultsObserver.disconnect());
   }
-  await page.goto(base + '?intro=0&music=0');
+  await page.goto(base + '?intro=0&music=0&tab=race');
   await click('cup-hub');
   if (touch) await click('circuits');
   if (finalOnly) {

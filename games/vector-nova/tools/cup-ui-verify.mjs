@@ -253,7 +253,7 @@ await (async () => {
             false,
           );
       };
-      await page.goto(base + '?intro=0&music=0');
+      await page.goto(base + '?intro=0&music=0&tab=race');
       await resumeFinal();
       await page.locator('#home').click();
       assert.equal(
@@ -521,7 +521,7 @@ await (async () => {
       );
       return;
     }
-    await page.goto(base + '?intro=0&music=0');
+    await page.goto(base + '?intro=0&music=0&tab=race');
     await openCup();
     await page.locator('[data-cup="founders"]').focus();
     await page.keyboard.press('End');

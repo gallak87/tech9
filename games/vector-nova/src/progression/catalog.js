@@ -149,7 +149,7 @@ export const ALL_REWARDS = Object.freeze([
     name,
     rarity: 3,
     description: 'New chassis unlocked',
-    requirement: { cup },
+    requirement: ship === 'bastion' ? { cup, event: 'Trial by fire' } : { cup },
   })),
   ...EQUIPMENT.map((item) => ({
     ...item,

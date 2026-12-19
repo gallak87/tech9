@@ -5,6 +5,7 @@ import {
   eventObjective,
   eventReward,
   licenseName,
+  licenseMark,
   medal,
 } from '../progression/saga.js';
 import { sessionBuild } from '../progression/profile.js';
@@ -222,7 +223,7 @@ export function sagaDebrief(event, before, after, place) {
       : event.result;
   const next = nextEvent(after);
   return `<div class="saga-debrief">
-    ${promoted ? `<strong class="saga-promotion">10 &nbsp; / &nbsp; ${esc(licenseName(after))}</strong>` : ''}
+    ${promoted ? `<strong class="saga-promotion">${licenseMark(after)} &nbsp; / &nbsp; ${esc(licenseName(after))}</strong>` : ''}
     ${medalView(place)}${bonus ? tag('First podium · +2 XP') : ''}
     <p>${esc(message)}</p>
     ${next ? tag('Next  /  ' + (next.cup ? cupDefinition(next.cup).name : next.name)) : ''}

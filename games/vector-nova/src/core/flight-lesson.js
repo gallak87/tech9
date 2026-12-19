@@ -77,7 +77,10 @@ export function flightLesson(gate) {
         if (cue === 'shield') close();
       }
       if (!shieldDone && distance >= gate.distance - approach) cue = 'shield';
-      if (!slipDone && distance >= (gate?.distance ?? 245) + 40) {
+      if (
+        !slipDone &&
+        (cue === 'slipstream' || distance >= (gate?.distance ?? 245) + 40)
+      ) {
         const ready =
           slot?.id === 'slipstream' && slot.remaining <= 0 && !slot.blocked;
         if (distance > 1250 || (cue && !ready)) {

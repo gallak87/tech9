@@ -125,6 +125,8 @@ export const eventObjective = (event) =>
   (event.top ? `Finish in the top ${event.top}` : 'Finish in any position');
 export const medal = (place) =>
   place === 1 ? 'Gold' : place === 2 ? 'Silver' : place === 3 ? 'Bronze' : '';
+export const licenseMark = (profile) =>
+  profile.saga.includes('qualify') ? '10' : profile.saga.length ? 'R' : 'EX';
 export const licenseName = (profile) =>
   profile.saga.length === SAGA.length
     ? 'Tour pilot'

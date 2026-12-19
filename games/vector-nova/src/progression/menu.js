@@ -1,4 +1,4 @@
-import { licenseName } from './saga.js';
+import { licenseName, licenseMark } from './saga.js';
 import { loadSettings } from './index.js';
 import { buttonName } from '../input/bindings.js';
 import { MAX_SAVE_BYTES } from './save-transfer.js';
@@ -54,7 +54,7 @@ export function createProgressionMenu({
           : `<button type="button" data-career-rename data-controller-skip aria-label="Rename ${title}" title="Rename career · Controller ${buttonName(3, loadSettings())}">${careerNameIcons.pencil}</button>`
         : '';
     const badge = renderCareer
-      ? `<span class="saga-number" aria-label="Entry ${state.saga.includes('qualify') ? '10' : 'pending'}">${state.saga.includes('qualify') ? '10' : state.saga.length ? 'R' : 'EX'}</span>`
+      ? `<span class="saga-number" aria-label="Entry ${state.saga.includes('qualify') ? '10' : 'pending'}">${licenseMark(state)}</span>`
       : '';
     const heading = renderCareer ? licenseName(state) : 'Career';
     const header = `<header class="progression-header"><div class="saga-id">${badge}<div><span class="kicker">${sandbox ? 'PLAYTEST' : 'VECTOR//NOVA'} · ${heading.toUpperCase()}</span><div class="career-name-heading"><h1 id="career-page-title" ${renaming ? 'class="sr-only"' : ''}>${title}</h1>${rename}</div></div></div><button data-close aria-label="Back from ${title}">Back</button></header>`;

@@ -344,7 +344,9 @@ try {
       'PASS keyboard and controller capture, conflict swap/cancel, glyphs, Freestyle sticks, save, Garage swap, rebind and reset',
     );
   } else if (pauseOnly) {
-    await page.goto(new URL('?intro=0&music=0', process.env.VN_URL).href);
+    await page.goto(
+      new URL('?intro=0&music=0&tab=race', process.env.VN_URL).href,
+    );
     await page.locator('[data-action="launch"]').click();
     await waitMode('racing');
     const focused = () => page.evaluate(() => document.activeElement.id);
@@ -713,7 +715,7 @@ try {
       );
     }
   } else if (desktopControls) {
-    await page.goto(new URL('?intro=0', process.env.VN_URL).href);
+    await page.goto(new URL('?intro=0&tab=race', process.env.VN_URL).href);
     await page.waitForFunction(() =>
       document.querySelector('.entry-continue, .race-menu'),
     );

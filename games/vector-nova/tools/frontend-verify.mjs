@@ -4236,7 +4236,7 @@ try {
         await page.addInitScript(() => {
           localStorage.setItem('startUpMusicOn', 'false');
         });
-        await page.goto(url('dev=2'));
+        await page.goto(url('dev=2&tab=race'));
         await page.locator('[data-action="inspect"]').click();
         await inspectorReady(page);
         assert.equal(new URL(page.url()).searchParams.get('inspect'), '1');

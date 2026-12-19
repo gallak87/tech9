@@ -51,7 +51,7 @@ test('misses, lost targets and early activations never trap a pilot in slow moti
   assert.equal(advance(lesson, 0.3, 160, target), 1);
   assert.equal(advance(lesson, 0.1, 180, target), 1);
   assert.ok(advance(lesson, 0.1, 320, target) < 1);
-  assert.equal(advance(lesson, 0.1, 340, blocked), 1);
+  assert.equal(advance(lesson, 0.1, 270, blocked), 1);
   assert.equal(advance(lesson, 0.1, 365, target), 1);
   lesson.reset();
   lesson.event({ type: 'equipment-activate', payload: { kind: 'slipstream' } });

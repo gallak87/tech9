@@ -14,6 +14,7 @@ export function createProgressionMenu({
   careerName = 'Career',
   sandbox = false,
   catalog = [],
+  renderCareer = null,
 }) {
   const career = document.createElement('section');
   career.className = 'career-page';
@@ -38,7 +39,9 @@ export function createProgressionMenu({
     const state = profile();
     const title = escapeHTML(careerName);
     const incoming = imported ? careerUnlockProgress(imported.profile) : null;
-    const content = `<div class="career-transfer"><button data-export>Export save</button><button data-import>Import save</button><button data-backup aria-label="Export previous backup">Export backup</button><input type="file" accept=".json,application/json" hidden data-save-file><span>Includes rewards, courses, equipment, cups, records and ghosts.</span></div>${careerView(state, { catalog })}`;
+    const collection = () =>
+      `<div class="career-transfer"><button data-export>Export save</button><button data-import>Import save</button><button data-backup aria-label="Export previous backup">Export backup</button><input type="file" accept=".json,application/json" hidden data-save-file><span>Includes rewards, courses, equipment, cups, records and ghosts.</span></div>${careerView(state, { catalog })}`;
+    const content = renderCareer?.(state, collection) ?? collection();
     const ask = imported
       ? `<dialog class="progression-confirm" role="alertdialog" aria-labelledby="career-import-title" aria-describedby="career-import-description"><h3 id="career-import-title">Replace this career?</h3><p id="career-import-description">Incoming save: ${imported.profile.wins} wins · ${incoming.collected} / ${incoming.total} unlocks · ${imported.profile.cups.length} cup wins. A backup of your current career will be kept on this device.</p>${imported.cupUnavailable ? '<p>This championship can only resume in the other edition. Its results, rewards and trophies will stay saved.</p>' : ''}<button data-cancel autofocus>Cancel</button><button data-confirm-import>Import career</button></dialog>`
       : '';

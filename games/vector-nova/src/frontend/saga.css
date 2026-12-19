@@ -1,0 +1,324 @@
+#front-shell .career-page:has(.saga-nav) {
+  width: 100%;
+  max-width: 1360px;
+  margin: auto;
+}
+#front-shell .career-page:has(.saga-nav) .progression-header h1 {
+  font-size: clamp(20px, 2.3vw, 36px);
+}
+.saga-nav,
+.saga-row,
+.saga-facts,
+.saga-cta,
+.saga-goal {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.saga-nav {
+  gap: 4px;
+  margin-bottom: 14px;
+}
+#front-shell .saga-nav button {
+  color: #bcc1c9;
+  background: #18191bc7;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  font: 600 13px var(--hud-font);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 12px 19px;
+}
+#front-shell .saga-nav button[aria-pressed='true'] {
+  color: #fff;
+  background: linear-gradient(0deg, #fa41353d, #17181a);
+  box-shadow: inset 0 -3px var(--menu-red);
+}
+.saga-hero {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  color: white;
+  background: #101217;
+  border: 1px solid #ffffff35;
+}
+.saga-world,
+.saga-hero:before,
+.saga-metal {
+  position: absolute;
+  top: 0;
+  right: 0;
+  height: 100%;
+  width: 74%;
+  object-fit: cover;
+  z-index: -2;
+}
+.saga-hero:before {
+  content: '';
+  width: 100%;
+  z-index: -1;
+  background:
+    linear-gradient(
+      90deg,
+      #101217 26%,
+      #101217e0 39%,
+      #1012174d 61%,
+      transparent 80%
+    ),
+    linear-gradient(0deg, #0c0e1675, transparent 50%);
+}
+.saga-metal {
+  object-fit: contain;
+  width: 38%;
+  right: 6%;
+  top: 10%;
+  height: 80%;
+  filter: drop-shadow(0 15px 22px #000b);
+  z-index: -1;
+}
+.saga-brief {
+  padding: clamp(22px, 3vw, 44px);
+  max-width: min(58%, 680px);
+}
+.saga-tag,
+.saga-route small,
+.saga-facts {
+  font: 600 11px/1.5 var(--hud-font);
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: #c2c9d1;
+}
+.saga-brief > .saga-tag {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #fff;
+}
+.saga-brief > .saga-tag:before {
+  content: '';
+  width: 28px;
+  height: 13px;
+  transform: skewX(-20deg);
+  background: repeating-linear-gradient(
+    90deg,
+    var(--menu-red) 0 6px,
+    transparent 6px 10px
+  );
+}
+.saga-brief h2,
+.saga-cups h2 {
+  margin: 14px 0;
+  font: italic 800 clamp(36px, 4.5vw, 68px)/0.97 var(--hud-font);
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.saga-facts {
+  gap: 9px;
+  color: #eee;
+}
+.saga-facts span + span {
+  padding-left: 12px;
+  border-left: 1px solid #fff5;
+}
+.saga-brief p {
+  max-width: 46ch;
+  color: #d1d5dc;
+  font-size: clamp(15px, 1.15vw, 18px);
+  line-height: 1.5;
+  margin: 17px 0;
+}
+.saga-goal {
+  gap: 12px;
+  margin: 18px 0;
+  border-left: 3px solid #90e3c7;
+  padding-left: 12px;
+}
+.saga-goal .reward-icon {
+  width: 41px;
+  height: 41px;
+}
+.saga-goal .saga-tag {
+  display: block;
+  color: #a7ebd5;
+  margin-bottom: 3px;
+}
+.saga-goal strong {
+  font-size: 17px;
+}
+.saga-cta {
+  gap: 18px;
+}
+#front-shell .saga-cta .primary {
+  background: linear-gradient(115deg, #d92b28, #af1916);
+  color: #fff;
+  box-shadow: none;
+  border: 0;
+  border-radius: 2px;
+  min-width: 195px;
+  padding: 15px 24px;
+  font: italic 800 16px var(--hud-font);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.saga-control {
+  color: #e0e2e4;
+  font-size: 14px;
+}
+.saga-control b {
+  border: 1px solid #fff6;
+  border-radius: 4px;
+  padding: 4px 7px;
+  margin-right: 5px;
+}
+.saga-row {
+  justify-content: space-between;
+  gap: 6px;
+  padding: 17px 0 9px;
+}
+.saga-route,
+.saga-cups {
+  display: grid;
+  gap: 6px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+#front-shell .saga-route button {
+  min-width: 0;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border-radius: 0;
+  padding: 12px 10px;
+  box-shadow: none;
+  background: #16171ce8;
+  color: #b9bbc3;
+  border: 0;
+  border-top: 3px solid #52545a;
+}
+#front-shell .saga-route .current {
+  border-color: var(--menu-red);
+  color: #fff;
+}
+#front-shell .saga-route .complete {
+  border-color: #8cdfc1;
+}
+#front-shell .saga-route .complete small {
+  color: #8cdfc1;
+}
+#front-shell .saga-route [aria-pressed='true'] {
+  background: #3b3d44;
+  color: #fff;
+}
+.saga-route small {
+  font-size: 10px;
+  letter-spacing: 0.065em;
+  display: block;
+  margin-bottom: 4px;
+}
+.saga-route strong {
+  font-size: 14px;
+  line-height: 1.1;
+  text-transform: none;
+}
+#front-shell
+  :is(.saga-nav, .saga-route, .saga-cta)
+  button:is(:hover, :focus-visible) {
+  outline: 2px solid white;
+  outline-offset: -2px;
+  filter: brightness(1.2);
+}
+.saga-cups {
+  grid-template-columns: repeat(auto-fit, minmax(min(202px, 100%), 1fr));
+  gap: 12px;
+}
+.saga-cups article {
+  text-align: center;
+  background: radial-gradient(
+    ellipse at 50% 30%,
+    color-mix(in srgb, var(--metal) 25%, #17171c),
+    #111216 75%
+  );
+  padding: 24px 10px 8px;
+  border-top: 2px solid var(--metal);
+}
+.saga-cups img {
+  width: 85%;
+  max-height: 240px;
+  object-fit: contain;
+}
+.saga-cups article:not(.won) img {
+  opacity: 0.64;
+  filter: grayscale(0.82);
+}
+.saga-cups h2 {
+  font-size: 23px;
+}
+.saga-cups p {
+  color: var(--metal);
+  font-size: 13px;
+}
+@media (max-width: 1000px) {
+  .saga-route {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .saga-brief {
+    max-width: 66%;
+  }
+}
+@media (max-width: 700px) {
+  .saga-brief {
+    max-width: none;
+    padding: 140px 18px 19px;
+  }
+  .saga-world {
+    height: 220px;
+    width: 100%;
+  }
+  .saga-metal {
+    height: 125px;
+    top: 5px;
+  }
+  .saga-hero:before {
+    background: linear-gradient(180deg, transparent 40px, #101217 210px);
+  }
+  .saga-route {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #front-shell .saga-nav button {
+    font-size: 11px;
+    padding: 11px;
+    flex: 1;
+  }
+}
+#front-shell .saga-result .result-personal p {
+  max-width: 54ch;
+  line-height: 1.45;
+  font-size: 16px;
+  color: #ddd;
+}
+#front-shell .saga-result .results-list {
+  margin-top: 15px;
+}
+@media (min-width: 1001px) and (max-height: 840px) {
+  .saga-brief {
+    padding: 22px 32px;
+  }
+  .saga-brief h2 {
+    font-size: clamp(38px, 4vw, 52px);
+    margin: 10px 0;
+  }
+  .saga-brief p,
+  .saga-goal {
+    margin: 12px 0;
+  }
+  .saga-row {
+    padding-top: 11px;
+  }
+}
+@media (pointer: coarse) {
+  #front-shell .saga-nav button,
+  #front-shell .saga-route button {
+    min-height: 44px;
+  }
+}

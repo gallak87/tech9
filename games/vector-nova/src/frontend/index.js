@@ -85,7 +85,9 @@ import {
 import { readTrialRecords } from '../race/time-trial.js';
 import { formatTime, formatDelta } from '../race/timing.js';
 import { discoverLevels } from '../levels/catalog.js';
-import { DEFAULT_LEVEL } from '../progression/edition.js';
+import { sagaView } from './saga.js';
+import { nextEvent, eventBuild, eventPassed } from '../progression/saga.js';
+import { DEFAULT_LEVEL, IS_DEMO } from '../progression/edition.js';
 import { canonicalLevelId } from '../levels/aliases.js';
 import {
   MODE_UNLOCKS,
@@ -325,6 +327,18 @@ export async function createFrontend(
       )?.id ?? loadShipSelection(careerStorage()).id,
     settings = loadSettings();
   if (!shipUnlocked(profile(), shipId)) shipId = starterShip();
+  let sagaTab = 'story',
+    sagaPreview = null;
+  // Keep the selected Quick Race chassis and circuit independent of loaner flights.
+  let sessionEvent = null,
+    pendingEvent = null,
+    quickSetup = null;
+  function restoreSetup() {
+    if (!quickSetup) return;
+    ({ shipId, selected, intent } = quickSetup);
+    quickSetup = null;
+    pendingEvent = null;
+  }
   let sessionRewardId = '',
     earnedRewards = [],
     rewardStart = null,
@@ -368,7 +382,7 @@ export async function createFrontend(
     }),
     setScreen,
     onResume() {
-      intent = sessionIntent;
+      if (!sessionEvent) intent = sessionIntent;
     },
   });
   let progress = '',
@@ -482,6 +496,12 @@ export async function createFrontend(
       if (inspector)
         sounds.mount(inspectorHost.querySelector('#inspection-auditions'));
     });
+  function freeJumpSlot(state) {
+    const loadout = equippedItems(state, shipId);
+    return state.claims.includes('equipment-jump') && !loadout.includes('jump')
+      ? loadout.indexOf(null)
+      : -1;
+  }
   const progressionMenu = createProgressionMenu({
     store: createSaveTransfer({
       profileStore,
@@ -493,6 +513,28 @@ export async function createFrontend(
     sandbox: !!developer,
     catalog,
     careerName: career?.name,
+    renderCareer: IS_DEMO
+      ? null
+      : (state, collection) =>
+          sagaView({
+            profile: state,
+            tab: sagaTab,
+            preview: sagaPreview,
+            collection,
+            cups: cups(),
+            awards: cupCollection.snapshot().cups,
+            savedCup: cupStore.snapshot().state,
+            route,
+            catalog,
+            shipId,
+            fitJump: freeJumpSlot(state) >= 0,
+            difficulty: settings.difficulty,
+            binding: hintText(['equipment1']),
+            resume:
+              sessionEvent &&
+              sessionEvent === nextEvent(state) &&
+              sessionNavigation.canResume(),
+          }),
     onRenameCareer:
       career && onRenameCareer
         ? (name) => {
@@ -506,6 +548,8 @@ export async function createFrontend(
       if (disposed) return;
       garageNotice = '';
       if (imported) {
+        sessionEvent = null;
+        sagaPreview = null;
         stopCompletion();
         generation++;
         launchGeneration++;
@@ -634,6 +678,7 @@ export async function createFrontend(
       return `[data-record-key="${element.dataset.recordKey}"]`;
     if (element.matches('.results-list')) return '.results-list';
     for (const key of [
+      'beat',
       'rewardInfo',
       'level',
       'ship',
@@ -733,6 +778,8 @@ export async function createFrontend(
   }
   function setScreen(next) {
     if (disposed) return;
+    if (screen === 'loading' && next !== 'race' && next !== 'loading')
+      restoreSetup();
     if (['home', 'cup', 'circuits', 'setup', 'loading'].includes(next))
       clearCompletedCup();
     const navigating = screen !== next;
@@ -796,7 +843,11 @@ export async function createFrontend(
               : next === 'settings'
                 ? '[data-action="settings-back"]'
                 : next === 'career'
-                  ? '[data-export]'
+                  ? IS_DEMO
+                    ? '[data-export]'
+                    : sagaTab === 'story'
+                      ? '[data-action="saga-play"]'
+                      : '.saga-nav [aria-pressed="true"]'
                   : next === 'loading'
                     ? '[data-action="cancel"]'
                     : cupCelebration
@@ -1154,19 +1205,21 @@ export async function createFrontend(
       !hasResumableSession()
     )
       return '';
-    const name = sessionCup
-      ? 'Cup Race'
-      : sessionIntent === 'freestyle'
-        ? 'Freestyle'
-        : sessionIntent === 'eliminator'
-          ? 'Eliminator'
-          : sessionIntent === 'interceptor'
-            ? 'Interceptor'
-            : sessionIntent === 'time-trial'
-              ? 'Time Trial'
-              : sessionIntent === 'practice'
-                ? 'Practice'
-                : 'Quick Race';
+    const name =
+      sessionEvent?.name ??
+      (sessionCup
+        ? 'Cup Race'
+        : sessionIntent === 'freestyle'
+          ? 'Freestyle'
+          : sessionIntent === 'eliminator'
+            ? 'Eliminator'
+            : sessionIntent === 'interceptor'
+              ? 'Interceptor'
+              : sessionIntent === 'time-trial'
+                ? 'Time Trial'
+                : sessionIntent === 'practice'
+                  ? 'Practice'
+                  : 'Quick Race');
     const course = escape(loadedLevel().name);
     const label = `Resume ${name} · ${course}`;
     return `<button type="button" class="session-return" data-action="resume-session" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-5 5 5 5M4 9h10a6 6 0 0 1 0 12h-2"/></svg><span class="session-return-copy"><strong>Resume ${name}</strong><small>${course}</small></span><span class="session-return-short" aria-hidden="true">Resume</span></button>`;
@@ -1518,6 +1571,15 @@ export async function createFrontend(
       shell.querySelector('.front-footer span').textContent =
         workshopLoad?.kicker ?? 'SHIP INSPECTOR';
     if (screen === 'loading') menuBackdrop.mount(shell);
+    const storyRun =
+      screen === 'loading'
+        ? pendingEvent
+        : screen === 'results'
+          ? sessionEvent
+          : null;
+    if (storyRun)
+      shell.querySelector('.front-footer span').textContent =
+        `Career · ${storyRun.name}`;
     if (screen === 'settings') {
       shell.innerHTML = `${topNavigation()}<main class="front-content utility-page" data-page="settings"><header class="utility-heading"><div><span class="kicker">PREFERENCES</span><h1>Settings</h1></div>${button('settings-back', '← Back')}</header><section class="utility-content"></section></main>`;
       menuBackdrop.mount(shell);
@@ -1531,11 +1593,12 @@ export async function createFrontend(
       const circuit = !inspecting && !workshopLoad;
       const loadingRoute = circuit ? route() : workshopLoad?.route;
       const kicker =
+        pendingEvent?.name ??
         workshopLoad?.kicker ??
         (inspecting ? 'PREPARING STUDIO' : 'LOADING CIRCUIT');
       const title =
         workshopLoad?.title ?? (inspecting ? 'Ship inspector' : level().name);
-      content.innerHTML = `<section class="loading-copy menu-card">${loadingRoute ? `<div class="loading-card">${picture(loadingRoute)}${routeArt(loadingRoute)}</div>` : ''}<div class="transfer-slot loading-transfer"></div>${heading(kicker, escape(title))}${circuit ? `<div class="session-facts">${facts()}</div><div class="loading-rewards">${goalBadges()}</div>` : ''}<div class="front-actions">${button('cancel', 'Cancel')}${button('retry', 'Try again', true)}</div></section>`;
+      content.innerHTML = `<section class="loading-copy menu-card">${loadingRoute ? `<div class="loading-card">${picture(loadingRoute)}${routeArt(loadingRoute)}</div>` : ''}<div class="transfer-slot loading-transfer"></div>${heading(kicker, escape(title))}${circuit ? `<div class="session-facts">${pendingEvent ? `1 LAP · ${pendingEvent.solo ? 'SOLO' : '10 PILOTS'} · ${ship().name}` : facts()}</div><div class="loading-rewards">${pendingEvent ? '' : goalBadges()}</div>` : ''}<div class="front-actions">${button('cancel', 'Cancel')}${button('retry', 'Try again', true)}</div></section>`;
     } else if (screen === 'settings') {
       content.innerHTML = `${settingsView(settings, {
         loadout: equippedItems(profile(), shipId),
@@ -1570,6 +1633,32 @@ export async function createFrontend(
         `${currentCup().name} · ${currentCup()
           .tracks.map((id) => catalog.find((entry) => entry.id === id).name)
           .join(' → ')}`;
+      const finishButton = content.querySelector('[data-action="cup-hub"]');
+      if (
+        finishButton &&
+        rewardStart &&
+        nextEvent(rewardStart)?.cup === currentCup().id
+      ) {
+        finishButton.dataset.action = 'saga-back';
+        finishButton.textContent = profile().saga.includes('license')
+          ? 'Continue career →'
+          : 'Return to career →';
+      }
+    } else if (screen === 'results' && sessionEvent) {
+      const passed = eventPassed(sessionEvent, lastResults);
+      const rank = lastResults.standings.find(
+        (row) => row.id === 'player',
+      )?.position;
+      const message = passed
+        ? sessionEvent.result
+        : !lastResults.playerValid
+          ? 'Missed checkpoint. Complete a valid lap to advance.'
+          : sessionEvent.objective;
+      content.innerHTML = `<section class="result-panel saga-result">${heading(escape(sessionEvent.chapter + ' / ' + loadedLevel().name), passed ? escape(sessionEvent.name) : 'Try again')}
+        <div class="front-actions results-actions">${passed ? button('saga-back', 'Continue career →', true) : button('retry-race', 'Retry event', true) + button('saga-back', 'Back to career')}</div>
+        <div class="result-personal"><span class="kicker">${sessionEvent.solo ? 'SOLO FLIGHT' : 'FINAL POSITION · ' + (lastResults.playerValid ? 'P' + rank : 'UNRANKED')}</span><strong>${stamp(lastResults.playerTotalTime)}</strong><p>${escape(message)}</p></div>
+        ${sessionEvent.solo ? '' : '<div><ol class="results-list" aria-label="Race classification"></ol><p class="results-note" role="status"></p></div>'}</section>`;
+      if (!sessionEvent.solo) updateResults(lastResults);
     } else if (screen === 'results' && lastResults?.mode === 'freestyle') {
       const r = lastResults;
       content.innerHTML = `<section class="result-panel freestyle-results">${heading('FREESTYLE / ' + escape(loadedLevel().name.toUpperCase()), r.playerValid ? `${r.medal}${r.improved ? ' · Personal best' : ''}` : 'Practice score · unranked')}<div class="fs-result-score">${r.score.toLocaleString()}</div><div class="fs-result-summary"><span><b>${r.bestChain}</b>best chain</span><span><b>${r.landed ?? r.legs.filter((leg) => leg.landed || leg.clean).length} / ${transferCount(loadedId)}</b>landed · ${r.clean} clean</span><span><b>${r.best?.toLocaleString() ?? '—'}</b>personal best</span></div><ol aria-label="Transfer scores">${r.legs.map((leg, i) => `<li><b>TRANSFER ${i + 1}</b><span>${escape(leg.reason)}${leg.tricks.length ? ' · ' + leg.tricks.map((k) => TRICKS[k].name).join(' + ') : ''}</span><span>${leg.bank ? '+' : ''}${leg.bank.toLocaleString()}</span></li>`).join('')}</ol><p class="results-note">${r.playerValid ? (r.improved ? (r.saved ? 'Personal best saved on this device.' : 'Best retained for this session; storage unavailable.') : 'Personal best unchanged.') : 'An incomplete route or manual recovery invalidated this record. Retry from the start for a ranked score.'}</p><div class="front-actions results-actions">${button('change', 'Race setup →', true)}${button('retry-race', 'Retry Freestyle')}</div></section>`;
@@ -1644,12 +1733,14 @@ export async function createFrontend(
       (lastResults?.mode !== 'cup' || lastResults.final)
     ) {
       const progression =
-        raceProgressView(
-          rewardStart,
-          profile(),
-          rewardContext ?? {},
-          lastResults,
-        ) +
+        (sessionEvent
+          ? ''
+          : raceProgressView(
+              rewardStart,
+              profile(),
+              rewardContext ?? {},
+              lastResults,
+            )) +
         courseResultsView(rewardStart, profile(), catalog) +
         rewardsView(earnedRewards);
       if (resultPanel && progression) {
@@ -2151,6 +2242,10 @@ export async function createFrontend(
             error = info.error.message;
             setScreen('loading');
           } else {
+            if (sessionEvent && screen === 'race') {
+              showSaga();
+              return;
+            }
             if (['race', 'review'].includes(screen) && game?.hasSession()) {
               intent = sessionIntent;
               customSource = Boolean(custom);
@@ -2256,6 +2351,7 @@ export async function createFrontend(
             ? { rewards: [] }
             : settleRaceResult(resultStores, data, {
                 sessionIntent,
+                sagaEvent: sessionEvent,
                 sessionCup,
                 attemptId: sessionRewardId,
                 courseId: id,
@@ -2394,8 +2490,14 @@ export async function createFrontend(
   async function loadView(target, enter) {
     if (launching || !circuitAvailable(selected)) return;
     // A retry from Loading keeps the original menu view as its destination.
-    if (choosingSession() || screen === 'cup' || screen === 'results') {
-      launchBack = intent === 'cup' ? 'cup' : screen;
+    if (
+      choosingSession() ||
+      screen === 'career' ||
+      screen === 'cup' ||
+      screen === 'results'
+    ) {
+      launchBack =
+        screen === 'career' ? 'career' : intent === 'cup' ? 'cup' : screen;
       launchFocus = focusSelector();
     }
     launching = true;
@@ -2412,6 +2514,7 @@ export async function createFrontend(
       current.configure(settings);
       if (target === 'race') {
         sessionCup = false;
+        sessionEvent = null;
         current.prepareSession();
       }
       if (
@@ -2638,21 +2741,30 @@ export async function createFrontend(
   function launch() {
     return loadView('race', (current) => {
       sessionIntent = intent;
+      sessionEvent = pendingEvent;
       beginRewardAttempt();
       const career = profile();
+      const build = sessionBuild(career, shipId, {
+        stock: ['time-trial', 'freestyle', 'interceptor'].includes(intent),
+      });
       current.setBuild?.(
-        sessionBuild(career, shipId, {
-          stock: ['time-trial', 'freestyle', 'interceptor'].includes(intent),
-        }),
+        sessionEvent ? eventBuild(sessionEvent, build) : build,
         {
-          rivals: ['race', 'cup', 'eliminator'].includes(intent)
-            ? sessionRivalSetup(career, shipId)
-            : null,
+          rivals: sessionEvent
+            ? { equipmentPool: [] }
+            : ['race', 'cup', 'eliminator'].includes(intent)
+              ? sessionRivalSetup(career, shipId)
+              : null,
         },
       );
       if (tool === 'jump' && parameters.has('case'))
         current.selectPlaytestCase(parameters.get('case'));
       setScreen('race');
+      if (sessionEvent) {
+        current.startHeat({ solo: !!sessionEvent.solo });
+        restoreSetup();
+        return;
+      }
       if (tool === 'jump') {
         sessionIntent = 'practice';
         current.start();
@@ -2675,6 +2787,7 @@ export async function createFrontend(
   }
   function cancel(destination = invalidLevel ? 'home' : launchBack) {
     if (workshopLoad) return workshopLoad.cancel();
+    restoreSetup();
     if (launchTarget === 'inspection') setInspectorURL(false);
     generation++;
     launchGeneration++;
@@ -2830,6 +2943,54 @@ export async function createFrontend(
     setScreen('home');
     focusMenu(`[data-action="${mode === 'race' ? 'quick-race' : mode}"]`);
   }
+  function showSaga() {
+    settingsBack = 'home';
+    settingsFocus = '[data-action="career"]';
+    sagaTab = 'story';
+    sagaPreview = null;
+    setScreen('career');
+    focusMenu('[data-action="saga-play"]');
+  }
+  function sagaSection(tab, preview = null) {
+    sagaTab = tab;
+    sagaPreview = preview;
+    render();
+    focusMenu(
+      preview !== null
+        ? `[data-beat="${preview}"]`
+        : tab === 'story'
+          ? '[data-action="saga-play"]'
+          : `[data-action="saga-${tab}"]`,
+    );
+  }
+  function playEvent() {
+    if (screen !== 'career' || launching || IS_DEMO) return;
+    const event = nextEvent(profile());
+    clearCompletedCup();
+    if (!event) return openCup();
+    if (event.cup) {
+      const state = cupStore.snapshot().state;
+      if (state && state.cupId !== event.cup) return openCup();
+      if (cupFinishPending()) return actions['cup-finish']();
+      selectedCup = event.cup;
+      if (!state) {
+        const slot = freeJumpSlot(profile());
+        if (slot >= 0) profileStore.equip(shipId, slot, 'jump');
+        cupStore.start(event.cup, shipId, settings.difficulty);
+      } else if (state.phase === 'results') return actions['cup-next']();
+      else if (sessionCup && sessionNavigation.canResume())
+        return actions['resume-session']();
+      return launchCup();
+    }
+    if (sessionEvent === event && sessionNavigation.canResume())
+      return actions['resume-session']();
+    quickSetup = { shipId, selected, intent };
+    pendingEvent = event;
+    selected = event.track;
+    shipId = event.ship;
+    intent = event.solo ? 'practice' : 'race';
+    void launch();
+  }
   function openUtility(next) {
     if (screen === next) return;
     if (!utilityPage()) {
@@ -2939,7 +3100,26 @@ export async function createFrontend(
       render();
       focusMenu('[data-action="toggle-exotic"]');
     },
+    'saga-story'() {
+      sagaSection('story');
+    },
+    'saga-collection'() {
+      sagaSection('collection');
+    },
+    'saga-trophies'() {
+      sagaSection('trophies');
+    },
+    'saga-play': playEvent,
+    'saga-back'() {
+      clearCompletedCup();
+      if (sessionEvent) game?.prepareSession();
+      sessionEvent = null;
+      showSaga();
+    },
     career() {
+      if (screen === 'career' && !IS_DEMO) return sagaSection('story');
+      sagaTab = 'story';
+      sagaPreview = null;
       earnedRewards = [];
       openUtility('career');
     },
@@ -3138,6 +3318,7 @@ export async function createFrontend(
       game.restartRace();
     },
     change() {
+      if (sessionEvent) return actions['saga-back']();
       intent = sessionIntent;
       selected = loadedId;
       shipId = game.getSnapshot().ship.id;
@@ -3160,6 +3341,8 @@ export async function createFrontend(
         if (el.dataset.action === 'circuits') return lobby.click('select');
         if (el.dataset.action === 'ship-step') return lobby.click('ships');
       }
+      if (el.dataset.beat !== undefined)
+        return sagaSection('story', Number(el.dataset.beat));
       if (el.dataset.bind && showingShip()) return captureBinding(el);
       if (el.dataset.slot !== undefined) {
         for (const slot of shell.querySelectorAll('[data-slot]'))

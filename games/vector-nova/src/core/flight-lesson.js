@@ -33,6 +33,9 @@ export function flightLesson(gate) {
   reset();
   return {
     reset,
+    get rate() {
+      return cue === 'slipstream' ? 0.24 : cue ? 0.32 : 1;
+    },
     hint({ settings, gamepad, state }) {
       if (cue === 'shield')
         return {
@@ -68,25 +71,23 @@ export function flightLesson(gate) {
         if (cue === 'slipstream') close();
       }
     },
-    update(seconds, distance, hasTarget) {
+    update(seconds, distance, slot) {
       if (!shieldDone && distance >= gate.distance) {
         shieldDone = true;
         if (cue === 'shield') close();
       }
       if (!shieldDone && distance >= gate.distance - approach) cue = 'shield';
-      if (!slipDone && distance >= (gate?.distance ?? 245) + 55) {
-        if (distance > 1250 || (cue && !hasTarget())) {
+      if (!slipDone && distance >= (gate?.distance ?? 245) + 40) {
+        const ready =
+          slot?.id === 'slipstream' && slot.remaining <= 0 && !slot.blocked;
+        if (distance > 1250 || (cue && !ready)) {
           slipDone = true;
           if (cue) close();
-        } else if (!cue && hasTarget()) cue = 'slipstream';
+        } else if (!cue && ready) cue = 'slipstream';
       }
-      if (!cue) return 1;
+      if (!cue) return;
       elapsed += seconds;
-      if (elapsed >= readingTime) {
-        close();
-        return 1;
-      }
-      return 0.32;
+      if (elapsed >= readingTime) close();
     },
   };
 }

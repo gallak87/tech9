@@ -600,7 +600,6 @@ export async function createGame({
         : {}),
     });
     const { combat, devices } = simulationActors.prepareRacing();
-    const hasDraftTarget = () => combat?.draftTarget('player', false);
     const lessonHint =
       pickupPreset === 'training'
         ? lifetime.own(
@@ -2057,7 +2056,7 @@ export async function createGame({
         // frame budget. Rendering and input get a turn before more catch-up.
         const rate =
           lesson && mode === 'racing' && !finishing && !document.hidden
-            ? lesson.update(elapsed, state.distance, hasDraftTarget)
+            ? lesson.rate
             : 1;
         accumulator = Math.min(0.1, accumulator + dt * rate);
         const control =
@@ -2248,10 +2247,15 @@ export async function createGame({
       audio.setEnvironment(frame);
       landingVfx?.update(frame);
       eventPresentation?.update(frame);
+      const equipment = runtime.equipment?.(
+        mode === 'racing' && !suspended ? s : null,
+      );
+      // Sample once after the physics ticks. The hint must never disagree
+      // with the equipment strip, even on a frame that loses the draft.
+      if (lesson && mode === 'racing' && !finishing && !document.hidden)
+        lesson.update(elapsed, state.distance, equipment?.slots[0]);
       equipmentPresentation.update({
-        equipment: runtime.equipment?.(
-          mode === 'racing' && !suspended ? s : null,
-        ),
+        equipment,
         cockpit,
         pose: runtime.pose(alpha),
         mode,

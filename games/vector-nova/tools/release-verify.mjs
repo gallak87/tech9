@@ -604,6 +604,7 @@ try {
             'new unlocks extend the filled section without leaving holes',
           );
           await page.locator('[data-action="career"]').click();
+          await page.locator('[data-action="saga-collection"]').click();
           assert.equal(
             await page
               .locator(

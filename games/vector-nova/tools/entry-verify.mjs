@@ -523,6 +523,7 @@ async function pulse(page, index, pressed) {
 }
 async function importCareer(page) {
   await page.locator('.menu-top-tabs [data-action="career"]').click();
+  await page.locator('[data-action="saga-collection"]').click();
   await page.locator('[data-save-file]').setInputFiles({
     name: 'career.json',
     mimeType: 'application/json',
@@ -1068,6 +1069,7 @@ async function activeCareerRename(page, { touch, initialName, pickerPencil }) {
       false,
       'normal D-pad navigation skips the header pencil',
     );
+    await page.locator('[data-action="saga-collection"]').click();
     await page.locator('[data-export]').focus();
     await tapPad(3);
     assert.equal(
@@ -1913,6 +1915,7 @@ try {
         await page
           .locator('.menu-top-tabs [data-action="career"]')
           .press('Enter');
+        await page.locator('[data-action="saga-collection"]').click();
         const file = {
           name: 'career.json',
           mimeType: 'application/json',

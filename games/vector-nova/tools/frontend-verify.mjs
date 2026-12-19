@@ -1780,6 +1780,7 @@ try {
         );
         assert.equal(await page.locator('.course-progress-bar').count(), 0);
         await page.locator('[data-action="career"]').click();
+        await page.locator('[data-action="saga-collection"]').click();
         assert.equal(await page.locator('.career-course-card').count(), 9);
         assert.equal(
           await page.locator('.career-course-card.is-locked').count(),
@@ -1821,6 +1822,7 @@ try {
           'the collected total fills continuously from the left',
         );
         await page.locator('[data-action="career"]').click();
+        await page.locator('[data-action="saga-collection"]').click();
         assert.equal(
           await page.locator('.career-course-card.is-completed').count(),
           9,
@@ -2569,6 +2571,7 @@ try {
             37,
           );
           await page.locator('[data-action="career"]').press('Enter');
+          await page.locator('[data-action="saga-collection"]').click();
           assert.equal(await page.locator('.career-course-card').count(), 9);
           assert.match(
             await page.locator('.career-summary').textContent(),
@@ -5297,6 +5300,10 @@ try {
         await activate('race-tab');
         await activate('career');
         assert.equal((await front(page)).screen, 'career');
+        if (await page.locator('[data-action="saga-play"]').count()) {
+          assert.equal(await page.locator('[data-beat]').count(), 7);
+          await page.locator('[data-action="saga-collection"]').click();
+        }
         assert.equal(
           await page
             .locator('.utility-content [data-progression-career]')
@@ -5400,6 +5407,8 @@ try {
           'Back from the reward explanation restores the Career tab',
         );
         await activate('career');
+        if (!demo)
+          await page.locator('[data-action="saga-collection"]').click();
         assert.equal(await rules.getAttribute('open'), null);
         assert.equal(
           await page.evaluate(() => {

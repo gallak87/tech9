@@ -1718,6 +1718,7 @@ try {
       await pad(page, 0);
       assert.equal((await state(page)).screen, 'home');
       await action(page, 'career');
+      await action(page, 'saga-collection');
       const download = page.waitForEvent('download');
       await page.locator('[data-export]').focus();
       await pad(page, 0);
@@ -1977,6 +1978,7 @@ try {
       await page.waitForFunction(() => window.__VN_FRONTEND);
       await matchesProfile();
       await action(page, 'career');
+      await action(page, 'saga-collection');
       const download = page.waitForEvent('download');
       await page.locator('[data-export]').focus();
       await key(page, 'Enter');
@@ -1990,6 +1992,7 @@ try {
       await key(page, 'Enter');
       assert.equal((await state(page)).career.state.exoticShip, null);
       await action(page, 'career');
+      await action(page, 'saga-collection');
       await page.locator('[data-save-file]').setInputFiles({
         name: 'quad-core-save.json',
         mimeType: 'application/json',

@@ -843,6 +843,8 @@ try {
     await page.locator('[data-action="career"]').waitFor();
     await navigate('[data-action="career"]');
     await tap(0);
+    await navigate('[data-action="saga-collection"]');
+    await tap(0);
     const rules = page.locator('details.career-rules');
     const summary = rules.locator('summary');
     assert.equal(await rules.getAttribute('open'), null);

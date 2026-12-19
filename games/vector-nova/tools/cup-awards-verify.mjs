@@ -145,7 +145,7 @@ try {
         path: `${process.env.VN_CUP_CAPTURE}/${name}.png`,
       });
   };
-  await page.goto(base + '?intro=0&music=0');
+  await page.goto(base + '?intro=0&music=0&tab=race');
   await openCup();
   await page.locator('[data-cup="founders"]').focus();
   await settle();

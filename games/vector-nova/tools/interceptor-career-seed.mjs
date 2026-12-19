@@ -3,7 +3,7 @@ import {
   createCareerSlots,
   createMemoryStorage,
 } from '../src/progression/careers.js';
-import { createProfileStore } from '../src/progression/profile.js';
+import { createVerificationProfile } from './verification-career.mjs';
 import { modeUnlockRequirement } from '../src/levels/access.js';
 
 // Seed only the real prerequisites. The course under test must still earn its
@@ -15,7 +15,7 @@ export async function seedInterceptorCareer(page, levelId = 'interceptor') {
   const storage = createMemoryStorage();
   const careers = createCareerSlots({ storage: () => storage, now: () => 1 });
   careers.create(1);
-  const profile = createProfileStore(() => careers.storageFor(1));
+  const profile = createVerificationProfile(careers.storageFor(1));
   profile.recordCup(unlock.cupId);
   for (const previous of unlock.levelIds.slice(0, index))
     if (!profile.recordCourseFinish(previous))

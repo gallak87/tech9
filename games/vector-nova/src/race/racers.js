@@ -32,11 +32,13 @@ function finishFrom(race, count = RACE_LAPS) {
   const lapsRequired = race.course.format === 'sprint' ? 1 : count;
   if (race.history.length < lapsRequired) return null;
   const laps = race.history.slice(0, lapsRequired);
+  // The route only appends a lap after the ordered finish crossing. A flag
+  // against an individual lap time cannot disqualify a completed race.
   return {
     lapTimes: laps.map((lap) => lap.duration),
     lapValidity: laps.map((lap) => lap.valid),
     totalTime: laps.reduce((total, lap) => total + lap.duration, 0),
-    valid: laps.every((lap) => lap.valid),
+    valid: true,
   };
 }
 
@@ -507,7 +509,7 @@ export function createRacers({
       currentLapTime: race.elapsed,
       totalTime: finish?.totalTime ?? null,
       finished: !!finish,
-      valid: finish?.valid ?? race.valid,
+      valid: enabled || !!finish || race.valid,
     };
   }
 
@@ -540,10 +542,8 @@ export function createRacers({
         ),
       );
     standings.sort((a, b) => {
-      const classifiedA = a.finished && a.valid;
-      const classifiedB = b.finished && b.valid;
-      if (classifiedA !== classifiedB) return classifiedA ? -1 : 1;
-      if (classifiedA)
+      if (a.finished !== b.finished) return a.finished ? -1 : 1;
+      if (a.finished)
         return a.totalTime - b.totalTime || a.id.localeCompare(b.id);
       return (
         b.progress - a.progress ||
@@ -552,10 +552,8 @@ export function createRacers({
         a.id.localeCompare(b.id)
       );
     });
-    let position = 0;
-    standings.forEach((entry) => {
-      // An invalid completed run is visible but cannot claim a timed place.
-      if (!entry.finished || entry.valid) entry.position = ++position;
+    standings.forEach((entry, index) => {
+      entry.position = index + 1;
     });
     const playerIndex = standings.findIndex((entry) => entry.id === 'player');
     const player = standings[playerIndex];

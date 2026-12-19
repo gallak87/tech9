@@ -21,6 +21,10 @@ import {
 } from '@worldkit/environment/volcanic';
 import { musicTracks } from '../../src/audio/tracks.js';
 import {
+  PILOT_FINISHES,
+  pilotPortrait,
+} from '../../src/ships/pilot-finishes.js';
+import {
   DEMO_CUP_TRACKS,
   DEMO_REQUIREMENTS,
 } from '../../src/progression/edition.js';
@@ -151,6 +155,14 @@ export function includePublic(path, edition) {
     return true;
   if (policy.ships.some((id) => path === `assets/menu/ships/${id}.jpg`))
     return true;
+  if (path === 'assets/ships/pilot-garage.png') return edition === 'full';
+  if (path.startsWith('assets/menu/pilots/'))
+    return (
+      edition === 'full' &&
+      policy.ships.some((ship) =>
+        PILOT_FINISHES.some(({ id }) => path === pilotPortrait(id, ship)),
+      )
+    );
   if (path === 'assets/menu/cups/encore-trophy.webp') return edition === 'full';
   if (
     /^assets\/menu\/cups\/(founders|frontier|horizon|high-stakes|apex)-(trophy|background)\.webp$/.test(

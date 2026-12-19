@@ -15,7 +15,7 @@ import { getShip } from '../ships/catalog.js';
 
 function stateAt(
   position,
-  { complete = false, valid = true, cupId = 'founders' } = {},
+  { complete = false, finished = true, valid = true, cupId = 'founders' } = {},
 ) {
   const ids = RACE_OPPONENTS.map((row) => row.id);
   ids.splice(position - 1, 0, 'player');
@@ -26,7 +26,7 @@ function stateAt(
     store.finish({
       standings: ids.map((id, i) => ({
         id,
-        finished: true,
+        finished: id !== 'player' || finished,
         valid: id !== 'player' || valid,
         totalTime: 100 + i,
       })),
@@ -271,6 +271,8 @@ test('waiting for cup classification offers the cup hub before a secondary retry
       /<div class="front-actions"><button data-action="cup-hub" class="primary">Cup hub<\/button>/,
     );
     assert.match(html, /role="status">Finalizing race standings…<\/p>/);
+    assert.match(html, /Race finished\./);
+    assert.match(html, /<span>1<\/span><b>YOU<\/b><span>2:00\.000<\/span>/);
     assert.match(html, /data-action="cup-retry" class="">Retry this race/);
     assert.doesNotMatch(html, /data-action="cup-next"/);
   }
@@ -278,15 +280,24 @@ test('waiting for cup classification offers the cup hub before a secondary retry
 test('results explain the earned next grid instead of promising pole after a win', () => {
   assert.match(resultAt(1), /Next grid: P03 \/ 10/);
   assert.match(resultAt(5), /Next grid: P10 \/ 10/);
-  assert.match(resultAt(1, { valid: false }), /Next grid: P10 \/ 10/);
+  assert.match(resultAt(1, { valid: false }), /Next grid: P03 \/ 10/);
 });
-test('invalid finishes stay visible with zero points and storage warnings survive the compact view', () => {
+test('a flagged lap still shows the earned place, time and points', () => {
+  const html = resultAt(1, { valid: false });
+  assert.deepEqual(ranks(html), [1, 2, 3]);
+  assert.match(html, /<span class="cup-place-prefix">P<\/span>01<\/dd>/);
+  assert.match(html, /<dd>\+25<\/dd>/);
+  assert.match(html, /<dd class="cup-personal-time">1:40\.000<\/dd>/);
+  assert.doesNotMatch(html, /invalid|unranked/i);
+});
+test('DNFs stay visible with zero points and storage warnings survive the compact view', () => {
   const html = resultAt(1, {
+    finished: false,
     valid: false,
     notice: 'Could not save <progress>.',
   });
   assert.deepEqual(ranks(html), [8, 9, 10]);
-  assert.match(html, /<dd>Invalid<\/dd>/);
+  assert.match(html, /<dd>DNF<\/dd>/);
   assert.match(html, /<dd>\+0<\/dd>/);
   assert.match(html, /role="status">Could not save &lt;progress&gt;\.<\/p>/);
 });

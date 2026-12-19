@@ -15,9 +15,161 @@
   align-items: center;
   flex-wrap: wrap;
 }
+/* The two shortcuts share the height of the name and page navigation. */
+.career-page .progression-header:has(.saga-nav) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(408px, 37vw, 510px);
+  gap: 12px 18px;
+  padding-bottom: 14px;
+}
 .saga-nav {
   gap: 4px;
-  margin-bottom: 14px;
+}
+.saga-garage {
+  grid-area: 1 / 2 / 3;
+  align-self: stretch;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+#front-shell .saga-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  min-width: 0;
+  padding: 0;
+  color: white;
+  border: 1px solid #ffffff38;
+  border-radius: 3px;
+  background: var(--menu-grain), linear-gradient(115deg, #38383f, #17181c);
+  text-align: left;
+  text-transform: uppercase;
+}
+#front-shell button.saga-card:is(:hover, :focus-visible) {
+  border-color: var(--menu-focus);
+  background: var(--menu-grain), linear-gradient(115deg, #502b29, #282629);
+}
+#front-shell button.saga-card::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  top: 11px;
+  width: 6px;
+  height: 6px;
+  border: solid #ffffff7a;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.saga-card > span {
+  margin-left: 56%;
+}
+.saga-card strong {
+  display: block;
+  margin-top: 3px;
+  font: italic 800 clamp(21px, 1.9vw, 29px)/1 var(--menu-display);
+  letter-spacing: 0;
+}
+.saga-card > :is(img, svg) {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 57%;
+  height: 100%;
+  object-fit: cover;
+}
+.saga-card .saga-ship {
+  mix-blend-mode: lighten;
+  object-fit: cover;
+}
+.saga-pilot img {
+  object-position: center top;
+  transform-origin: 45% top;
+  transform: scale(1.1);
+  mask-image: linear-gradient(90deg, black 76%, transparent 93%);
+}
+#front-shell .saga-card.is-empty {
+  background: var(--menu-grain), linear-gradient(115deg, #16171c, #191a1f);
+  color: #c4c5cc;
+  border-style: dashed;
+}
+.saga-card.is-empty svg {
+  padding: 7%;
+  color: #848793;
+}
+#front-shell .saga-card.is-empty path {
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: butt;
+}
+.saga-card.is-empty small {
+  display: block;
+  margin-top: 6px;
+  font: 500 11px/1.2 var(--hud-font);
+  letter-spacing: 0.04em;
+  color: #aaadb7;
+}
+@media (max-width: 960px) {
+  .career-page .progression-header:has(.saga-nav) {
+    grid-template-columns: minmax(0, 1fr) 350px;
+  }
+  .saga-garage {
+    grid-area: 1 / 2;
+    gap: 6px;
+    min-height: 70px;
+  }
+  .saga-nav {
+    grid-column: 1 / -1;
+  }
+  .saga-card > span {
+    margin-left: 52%;
+  }
+  .saga-card > :is(img, svg) {
+    width: 50%;
+  }
+  .saga-card strong {
+    font-size: 19px;
+  }
+  #front-shell button.saga-card::after {
+    right: 9px;
+    top: 8px;
+    width: 4px;
+    height: 4px;
+  }
+  .saga-card .saga-tag {
+    font-size: 10px;
+  }
+  .saga-card.is-empty small {
+    font-size: 9px;
+    margin-top: 3px;
+  }
+}
+@media (max-width: 760px) {
+  .career-page .progression-header:has(.saga-nav) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .saga-garage {
+    grid-area: auto;
+    min-height: clamp(58px, 18vw, 86px);
+  }
+  .saga-card > :is(img, svg) {
+    object-fit: contain;
+  }
+  .saga-card .saga-ship {
+    object-fit: cover;
+    max-height: 110px;
+  }
+  .saga-card.is-empty svg {
+    padding: 5%;
+  }
+}
+@media (max-width: 380px) {
+  .saga-card strong {
+    font-size: 17px;
+  }
+  .saga-card.is-empty small {
+    display: none;
+  }
 }
 #front-shell .saga-nav button {
   color: #bcc1c9;
@@ -476,8 +628,8 @@
   #front-shell .saga-nav button {
     padding: 9px 14px;
   }
-  .saga-nav {
-    margin-bottom: 9px;
+  .career-page .progression-header:has(.saga-nav) {
+    padding-bottom: 9px;
   }
   #front-shell .saga-cta .primary {
     padding: 12px 18px;

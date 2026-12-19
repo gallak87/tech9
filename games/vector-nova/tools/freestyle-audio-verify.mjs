@@ -8,14 +8,14 @@ import {
   createCareerSlots,
   createMemoryStorage,
 } from '../src/progression/careers.js';
-import { createProfileStore } from '../src/progression/profile.js';
+import { createVerificationProfile } from './verification-career.mjs';
 
 const base = process.env.VN_URL;
 assert.ok(base, 'VN_URL must select this checkout dev server');
 const storage = createMemoryStorage(),
   careers = createCareerSlots({ storage: () => storage, now: () => 1 });
 careers.create(1);
-createProfileStore(() => careers.storageFor(1)).recordCup('founders');
+createVerificationProfile(careers.storageFor(1)).recordCup('founders');
 const seed = Array.from({ length: storage.length }, (_, i) => {
   const key = storage.key(i);
   return [key, storage.getItem(key)];

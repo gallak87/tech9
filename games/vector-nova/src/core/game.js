@@ -922,7 +922,6 @@ export async function createGame({
           targetLateral: target.state.lateral,
           playerBoost: !!control.boost,
           playerBoosting: !!state.boosting,
-          playerValid: race.valid,
         })) {
           if (event.type === 'interceptor-fire')
             pendingMissionFire.push(event.payload);

@@ -19,6 +19,7 @@ import {
   readTrialBest,
 } from '../race/time-trial.js';
 import { createCupStore } from '../race/cup.js';
+import { createCareerSlots } from './careers.js';
 import { createSaveTransfer, SAVE_BACKUP_KEY } from './save-transfer.js';
 import { MODE_UNLOCKS } from '../levels/access.js';
 import { vehicleHandling, getShip } from '../ships/catalog.js';
@@ -35,9 +36,59 @@ const memory = () => {
     removeItem: (k) => values.delete(k),
   };
 };
+test('pilot helmet persists per career without changing progress or race builds', () => {
+  const storage = memory();
+  const careers = createCareerSlots({ storage: () => storage });
+  careers.create(1);
+  careers.create(2);
+  const read = (slot) => createProfileStore(() => careers.storageFor(slot));
+  const store = read(1);
+  assert.equal(store.snapshot().state.pilotStyle, null);
+  assert.equal(store.setPilotStyle('carbon'), true);
+  assert.equal(read(1).snapshot().state.pilotStyle, 'carbon');
+  store.completeEvent('delivery', 3);
+  store.recordRace({ id: 'first', won: true });
+  const before = store.snapshot().state;
+  assert.equal(before.pilotStyle, 'carbon');
+  const changes = [];
+  store.subscribe((profile) => changes.push(profile.pilotStyle));
+  for (const id of ['flux', 'solar', 'blaze', 'carbon']) {
+    assert.equal(store.setPilotStyle(id), true);
+    assert.equal(store.setPilotStyle(id), false);
+    assert.equal(store.setPilotStyle('unknown'), false);
+    const restored = read(1).snapshot().state;
+    assert.deepEqual(restored, { ...before, pilotStyle: id });
+    assert.deepEqual(
+      sessionBuild(restored, 'shrike'),
+      sessionBuild(before, 'shrike'),
+    );
+    assert.equal(read(2).snapshot().state.pilotStyle, null);
+  }
+  assert.deepEqual(changes, ['flux', 'solar', 'blaze', 'carbon']);
+});
+
+test('only a completed exhibition grants the starter ship to a new career', () => {
+  const storage = memory(),
+    store = createProfileStore(() => storage);
+  store.setPilotStyle('blaze');
+  const fresh = store.snapshot().state;
+  assert.equal(shipUnlocked(fresh, 'shrike'), false);
+  assert.equal(shipUnlocked(fresh, 'shrike', true), true);
+  assert.equal(shipUnlocked(fresh, 'kestrel'), false);
+  assert.equal(store.equip('shrike', 0, null), false);
+  store.completeEvent('delivery', 0);
+  assert.equal(shipUnlocked(store.snapshot().state, 'shrike'), false);
+  store.completeEvent('delivery', 10);
+  const restored = createProfileStore(() => storage).snapshot().state;
+  assert.equal(shipUnlocked(restored, 'shrike'), true);
+  assert.equal(shipUnlocked(restored, 'kestrel'), false);
+  assert.equal(restored.pilotStyle, 'blaze');
+});
+
 test('wins award each milestone once, starter and ordered cup unlocks persist', () => {
   const storage = memory(),
     store = createProfileStore(() => storage);
+  store.completeEvent('delivery', 10);
   assert.equal(shipUnlocked(store.snapshot().state, 'shrike'), true);
   assert.equal(shipUnlocked(store.snapshot().state, 'kestrel'), false);
   assert.deepEqual(store.recordRace({ id: 'loss', won: false }), []);
@@ -65,6 +116,7 @@ test('wins award each milestone once, starter and ordered cup unlocks persist', 
 });
 test('full collection requires distinct valid Time Trial maps and Quad Core expands one loadout', () => {
   const store = createProfileStore(() => memory());
+  store.completeEvent('delivery', 10);
   for (let i = 0; i < 24; i++) store.recordRace({ id: `${i}`, won: true });
   for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
     store.recordCup(cup);
@@ -128,6 +180,7 @@ test('rival setup uses every unlocked eligible item independently of the equippe
 test('Quad Core requires the original four cups, excluding High Stakes, Encore and demo', () => {
   const storage = memory(),
     store = createProfileStore(() => storage);
+  store.completeEvent('delivery', 10);
   assert.equal(store.chooseExotic('shrike'), false);
   assert.equal(store.removeExotic(), false);
   for (const cup of [
@@ -164,6 +217,7 @@ test('Quad Core requires the original four cups, excluding High Stakes, Encore a
 test('Quad Core transfers and removes atomically while preserving progress and base loadouts', () => {
   const storage = memory(),
     store = createProfileStore(() => storage);
+  store.completeEvent('delivery', 10);
   for (let i = 0; i < 24; i++) store.recordRace({ id: `quad-${i}`, won: true });
   for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
     store.recordCup(cup);
@@ -294,17 +348,27 @@ test('save transfer validates, backs up and rolls back a failed write', () => {
     storage: () => storage,
   });
   profileStore.recordRace({ id: 'one', won: true });
+  profileStore.setPilotStyle('solar');
   cupStore.start('founders', 'shrike', 'easy');
   const first = transfer.export();
   profileStore.recordRace({ id: 'two', won: true });
+  profileStore.setPilotStyle('flux');
   const previous = transfer.export();
   transfer.replace(transfer.parse(first));
   assert.equal(profileStore.snapshot().state.wins, 1);
+  assert.equal(profileStore.snapshot().state.pilotStyle, 'solar');
+  const invalid = JSON.parse(first);
+  for (const id of [undefined, 'unknown', ['flux']]) {
+    invalid.profile.pilotStyle = id;
+    assert.equal(validateProfile(invalid.profile), null);
+    assert.throws(() => transfer.parse(JSON.stringify(invalid)), /career/);
+  }
   const backup = JSON.parse(storage.getItem(SAVE_BACKUP_KEY)),
     expected = JSON.parse(previous);
   delete backup.savedAt;
   delete expected.savedAt;
   assert.deepEqual(backup, expected);
+  assert.equal(backup.profile.pilotStyle, 'flux');
   assert.equal(cupStore.snapshot().state.cupId, 'founders');
   assert.throws(() => transfer.parse('{bad'));
   const damaged = JSON.parse(first);
@@ -409,6 +473,7 @@ test('early Time Trial milestones wait for the preceding boost tier and are not 
 test('only current careers are accepted and equipment stays limited to two/four items', () => {
   const storage = memory(),
     store = createProfileStore(() => storage);
+  store.completeEvent('delivery', 10);
   for (let i = 0; i < 24; i++)
     store.recordRace({ id: `equipment-${i}`, won: true });
   for (const cup of ['founders', 'frontier', 'horizon', 'apex'])

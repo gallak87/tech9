@@ -116,8 +116,8 @@ export function cupGridOrder(state, { next = false } = {}) {
   return rivals;
 }
 
-// Only actual, valid finishes earn points. Missing times sort behind complete
-// totals; equal points/wins/time share a rank, with stable IDs for display only.
+// Every finisher scores by elapsed time, independent of checkpoint timing.
+// A DNF has no place or points and sorts behind every finisher.
 export function classifyCupRace(results) {
   if (
     !results ||
@@ -127,12 +127,11 @@ export function classifyCupRace(results) {
     throw new Error('Cup results require the complete field');
   const rows = results.standings.map((row) => {
     if (!field.includes(row.id)) throw new Error('Unknown cup racer');
-    const status = !row.finished ? 'dnf' : row.valid ? 'finished' : 'invalid';
-    const timeMs =
-      status === 'finished' ? Math.round(row.totalTime * 1000) : null;
-    if (status === 'finished' && !validTime(timeMs))
+    if (!row.finished) return { id: row.id, status: 'dnf', timeMs: null };
+    const timeMs = Math.round(row.totalTime * 1000);
+    if (!Number.isFinite(row.totalTime) || !validTime(timeMs))
       throw new Error('Invalid cup finish time');
-    return { id: row.id, status, timeMs };
+    return { id: row.id, status: 'finished', timeMs };
   });
   rows.sort(
     (a, b) =>
@@ -231,7 +230,7 @@ export function validateCup(value, { crossEdition = false } = {}) {
     for (const r of rows)
       if (
         !field.includes(r?.id) ||
-        !['finished', 'dnf', 'invalid'].includes(r.status) ||
+        !['finished', 'dnf'].includes(r.status) ||
         (r.status === 'finished' ? !validTime(r.timeMs) : r.timeMs !== null)
       )
         return null;

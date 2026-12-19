@@ -16,6 +16,7 @@ import { cupArt } from './cup-art.js';
 import { escapeHTML as esc } from '../ui/html.js';
 import { assetURL } from '../assets/url.js';
 import { SHIPS } from '../ships/catalog.js';
+import { PILOT_FINISHES, pilotPortrait } from '../ships/pilot-finishes.js';
 import './saga.css';
 
 const tag = (s) => `<span class="saga-tag">${esc(s)}</span>`;
@@ -26,6 +27,30 @@ const medalView = (place) =>
   medal(place)
     ? `<span class="saga-medal" data-medal="${place}">${medal(place)}</span>`
     : '';
+
+// The pilot wears the exhibition colours until the first ship is earned.
+function garageCards(profile, shipId, hasShip) {
+  const helmet = PILOT_FINISHES.find(({ id }) => id === profile.pilotStyle);
+  const ship = hasShip
+    ? `<button class="saga-card saga-ship-slot" data-action="saga-ship" aria-label="Open Garage, selected ship ${esc(shipName(shipId))}">
+        ${shipArt(shipId)}
+        <span>${tag('Your ship')}<strong>${esc(shipName(shipId))}</strong></span>
+      </button>`
+    : `<div class="saga-card saga-ship-slot is-empty">
+        <svg viewBox="0 0 100 70" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
+          <path d="M6 22V9h14m60 0h14v13M6 48v13h14m60 0h14V48"/>
+          <path stroke-dasharray="4 3" d="M15 48 54 26l21-9-4 13 13-2-8 9 2 12-17-3-21 12 8-17z"/>
+        </svg>
+        <span>${tag('Your ship')}<strong>Empty</strong><small>Finish exhibition</small></span>
+      </div>`;
+  return `<section class="saga-garage" aria-label="Garage">
+    <button class="saga-card saga-pilot" data-action="saga-pilot" aria-label="Choose pilot helmet, selected ${esc(helmet.name)}">
+      <img src="${assetURL(pilotPortrait(helmet.id, hasShip ? shipId : SAGA[0].ship))}" alt="">
+      <span>${tag('Pilot')}<strong>${esc(helmet.name)}</strong></span>
+    </button>
+    ${ship}
+  </section>`;
+}
 
 function trophyRoom(cups, awards) {
   return `<div class="saga-cups">${cups
@@ -52,7 +77,7 @@ function loadout(model, equipment, factory, binding) {
     })
     .join('');
   return `<aside class="saga-loadout">
-  <div>${shipArt(model)}<div>${tag(factory ? 'Factory loan' : 'Your ship')}<strong>${esc(shipName(model))}</strong></div></div>
+  <div>${shipArt(model)}<div>${tag(factory ? 'Factory loan' : 'Race entry')}<strong>${esc(shipName(model))}</strong></div></div>
   ${items || '<span>No equipment fitted</span>'}
   </aside>`;
 }
@@ -97,9 +122,9 @@ export function sagaView({
   cups,
   awards,
   savedCup,
-  route,
   catalog,
   shipId,
+  hasShip,
   cupEquipment,
   difficulty,
   binding,
@@ -117,8 +142,9 @@ export function sagaView({
         `<button data-action="saga-${id}" aria-pressed="${id === tab}">${name}</button>`,
     )
     .join('')}</nav>`;
-  if (tab === 'collection') return nav + collection();
-  if (tab === 'trophies') return nav + trophyRoom(cups, awards);
+  const header = garageCards(profile, shipId, hasShip) + nav;
+  if (tab === 'collection') return { header, content: collection() };
+  if (tab === 'trophies') return { header, content: trophyRoom(cups, awards) };
   const event = SAGA[preview] ?? current;
   const cup = event?.cup && cupDefinition(event.cup);
   const state =
@@ -182,10 +208,11 @@ export function sagaView({
     canAdjust &&
     !state &&
     resume !== event;
-  return (
-    nav +
-    `<article class="saga-hero">
- <img class="saga-world" src="${assetURL(route(track).preview)}" alt="">
+  return {
+    header,
+    content:
+      `<article class="saga-hero">
+ <img class="saga-world" src="${assetURL(`assets/menu/${track}.webp`)}" alt="">
  <div class="saga-brief">
  ${tag(event ? `${locked ? 'Preview  /  ' : ''}${event.chapter}  //  ${level.name}` : 'Opening series complete')}
  <h2>${esc(title)}</h2>
@@ -197,9 +224,8 @@ export function sagaView({
  </div>
  ${cup ? `<img class="saga-metal" src="${cupArt(cup.id).trophy}" alt="">` : ''}
  ${event && !blocked ? loadout(model, equipment, factory, binding) : ''}
- </article>` +
-    timeline(profile, event)
-  );
+ </article>` + timeline(profile, event),
+  };
 }
 
 export function sagaDebrief(event, before, after, place) {

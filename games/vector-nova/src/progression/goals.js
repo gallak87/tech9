@@ -98,12 +98,12 @@ export function rewardGoals(profile, { mode = 'race', trackId, cupId } = {}) {
         reward,
         reward.requirement.finishes
           ? reward.requirement.finishes === 1
-            ? 'Complete your first valid race'
-            : `Complete ${reward.requirement.finishes} valid races · Every placing counts`
+            ? 'Complete your first race'
+            : `Complete ${reward.requirement.finishes} races · Every placing counts`
           : reward.requirement.points <=
               progressPoints(profile, reward.requirement)
-            ? 'Complete a valid finish to claim'
-            : `Every valid finish · ${reward.requirement.points - progressPoints(profile, reward.requirement)} progress to go`,
+            ? 'Finish a race to claim'
+            : `Every finish · ${reward.requirement.points - progressPoints(profile, reward.requirement)} progress to go`,
       ),
     );
   if (mode !== 'cup') return raceGoals;
@@ -175,7 +175,7 @@ export function raceProgressView(before, after, context, result) {
       ? freestyleProgressPosition(result) != null
       : ['time-trial', 'interceptor'].includes(context.mode)
         ? result?.playerValid
-        : player?.valid && player?.finished;
+        : player?.finished && (context.mode !== 'eliminator' || player.valid);
   const finishes = after.finishes - before.finishes;
   const label =
     IS_DEMO && finishes

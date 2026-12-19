@@ -1,8 +1,5 @@
-import {
-  CAREER_VERSION,
-  PROFILE_KEY,
-  createProfileStore,
-} from '../src/progression/profile.js';
+import { CAREER_VERSION, PROFILE_KEY } from '../src/progression/profile.js';
+import { createVerificationProfile } from './verification-career.mjs';
 import {
   createCareerSlots,
   createMemoryStorage,
@@ -18,7 +15,12 @@ const base = process.env.VN_URL;
 if (!base) throw new Error('Set VN_URL to a running browser build.');
 const responsive = process.argv.includes('--responsive');
 const careerStorage = createMemoryStorage();
-createCareerSlots({ storage: () => careerStorage, now: () => 1 }).create(1);
+const careers = createCareerSlots({
+  storage: () => careerStorage,
+  now: () => 1,
+});
+careers.create(1);
+createVerificationProfile(careers.storageFor(1));
 const careerSeed = Array.from({ length: careerStorage.length }, (_, index) => {
   const key = careerStorage.key(index);
   return [key, careerStorage.getItem(key)];
@@ -74,6 +76,7 @@ async function check(name, fn) {
 const open = async (page, query) => {
   const target = new URL(`?${query}`, base);
   target.searchParams.set('intro', '0');
+  target.searchParams.set('tab', 'race');
   await page.goto(target.href);
   await page.waitForFunction(() => window.__VN_FRONTEND);
 };
@@ -112,7 +115,7 @@ async function seedFleetUpgrades(page, full = false) {
   const storage = createMemoryStorage();
   const slots = createCareerSlots({ storage: () => storage, now: () => 1 });
   slots.create(1);
-  const profile = createProfileStore(() => slots.storageFor(1));
+  const profile = createVerificationProfile(slots.storageFor(1));
   for (let index = 0; index < (full ? 24 : 2); index++)
     profile.recordRace({ id: `fleet-upgrade-${index}`, position: 1 });
   for (const cup of full
@@ -168,7 +171,7 @@ try {
       const freshProfile = (await state(page)).career.state;
       await page.locator('[data-fleet-upgrade="speed-1"]').hover();
       assert.match(await detail.innerText(), /Top speed I/);
-      assert.match(await detail.innerText(), /Finish your first valid race/i);
+      assert.match(await detail.innerText(), /Finish your first race/i);
       await page.mouse.move(10, 10);
       assert.equal(await detail.count(), 0);
       assert.deepEqual((await state(page)).career.state, freshProfile);
@@ -1783,6 +1786,9 @@ try {
       await open(page, 'dev=2');
       await page.evaluate((profileKey) => {
         const profile = window.__VN_FRONTEND.getState().career.state;
+        const saved = JSON.parse(localStorage.getItem(profileKey));
+        profile.saga = saved.saga;
+        profile.eventBests = saved.eventBests;
         profile.exoticShip = null;
         for (const slots of Object.values(profile.loadouts)) {
           slots[2] = null;

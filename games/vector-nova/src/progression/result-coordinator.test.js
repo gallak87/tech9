@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStorage } from './careers.js';
-import { createProfileStore } from './profile.js';
+import { createProfileStore, shipUnlocked } from './profile.js';
 import {
   CUP_STORAGE_KEY,
   classifyCupRace,
@@ -102,7 +102,7 @@ function nearComplete(
   completeCourses(s, missingCourse);
 }
 
-test('valid race finishes award progression once per attempt and best-score improvements retain their delta', () => {
+test('race finishes award progression once per attempt and best-score improvements retain their delta', () => {
   const s = stores();
   const first = settleRaceResult(s, result(4), raceContext('attempt'));
   assert.deepEqual(
@@ -365,14 +365,25 @@ test('invalid or unclassified event results cannot queue the finale or inspect t
   }
 });
 
-test('invalid, unfinished, practice and ordinary trial results do not award races or inspect the retained ship', () => {
+test('a flagged lap still earns a regular race finish and win', () => {
+  const s = stores();
+  const outcome = settleRaceResult(
+    s,
+    result(1, { valid: false }),
+    raceContext('flagged'),
+  );
+  assert.equal(s.profileStore.snapshot().state.finishes, 1);
+  assert.equal(s.profileStore.snapshot().state.wins, 1);
+  assert.equal(outcome.completionEligible, true);
+});
+
+test('unfinished, practice and ordinary trial results do not award races or inspect the retained ship', () => {
   const s = stores(),
     before = s.profileStore.snapshot().state;
   const unusedShip = () => {
     throw new Error('noneligible result must not inspect runtime');
   };
   for (const [data, intent] of [
-    [result(1, { valid: false }), 'race'],
     [result(1, { finished: false }), 'race'],
     [result(1), 'practice'],
     [result(1, { mode: 'time-trial' }), 'time-trial'],
@@ -623,9 +634,17 @@ test('saga keeps loaners temporary, guarantees upgrades and accepts a nonwinning
   const loaner = eventBuild(SAGA[0], {});
   assert.equal(loaner.enhancements.speed, 3);
   assert.equal(loaner.equipment.length, 2);
-  fly(SAGA[0], 1, false);
+  profileStore.setPilotStyle('carbon');
+  settleRaceResult(
+    context,
+    result(1, { finished: false }),
+    raceContext('abandoned', { sagaEvent: SAGA[0], courseId: SAGA[0].track }),
+  );
   assert.deepEqual(profile().saga, []);
-  fly(SAGA[0], 1);
+  assert.equal(shipUnlocked(profile(), 'shrike'), false);
+  fly(SAGA[0], 10, false);
+  assert.equal(shipUnlocked(profile(), 'shrike'), true);
+  assert.equal(shipUnlocked(profile(), 'kestrel'), false);
   assert.deepEqual(profile().claims, []);
   assert.equal(profile().finishes, 0);
   assert.deepEqual(loaner.equipment, ['jump', 'slipstream']);

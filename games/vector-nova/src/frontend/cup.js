@@ -34,7 +34,7 @@ function raceTable(rows, complete, colors) {
   )
     .map(
       (r) =>
-        `<tr ${classificationRowAttributes(r.id, colors)}><td>${r.position ?? '—'}</td><th scope="row">${r.name}</th><td>${r.status === 'finished' ? time(r.timeMs) : r.status === 'dnf' ? 'DNF' : 'Invalid'}</td><td>+${r.points}</td></tr>`,
+        `<tr ${classificationRowAttributes(r.id, colors)}><td>${r.position ?? '—'}</td><th scope="row">${r.name}</th><td>${r.status === 'finished' ? time(r.timeMs) : 'DNF'}</td><td>+${r.points}</td></tr>`,
     )
     .join('')}</tbody></table>`;
 }
@@ -91,7 +91,7 @@ function resultsView({
     : confirm
       ? confirmation(confirm)
       : `<div class="cup-result-actions"><div class="front-actions">${button('cup-next', 'Next race →', true)}${button('cup-retry', 'Retry race')}${button('home', 'Back to setup')}</div><details class="cup-options"><summary>Cup options</summary><div class="front-actions">${button('cup-restart', 'Restart cup')}${button('cup-abandon', 'Abandon cup')}</div></details></div>`;
-  return `<section class="cup-panel cup-results-panel" aria-label="${esc(cup.name)}"><div class="cup-result-heading"><div class="front-heading"><span class="kicker">${complete ? esc(cup.name.toUpperCase()) + ' / FINAL' : `CHAMPIONSHIP / RACE ${state.eventIndex + 1} OF ${cup.tracks.length}`}</span><h1 tabindex="-1">${title}</h1></div><dl class="cup-personal"><div><dt>Race finish</dt><dd>${player.position ? `<span class="cup-place-prefix">P</span>${String(player.position).padStart(2, '0')}` : player.status === 'dnf' ? 'DNF' : 'Invalid'}</dd></div><div><dt>Points</dt><dd>+${player.points}</dd></div><div><dt>Race time</dt><dd class="cup-personal-time">${player.status === 'finished' ? time(player.timeMs) : '—'}</dd></div></dl></div>${actions}${gridSummary(state, cup)}${route}${notice ? `<p class="cup-save" role="status">${esc(notice)}</p>` : ''}${standingsTable(standings, complete, colors)}<details class="cup-race-details"><summary>Race results</summary>${state.results.map((rows, i) => `<section><h2>Race ${i + 1} · ${esc(trackName(cup.tracks[i]))}</h2>${raceTable(rows, complete, colors)}</section>`).join('')}</details></section>`;
+  return `<section class="cup-panel cup-results-panel" aria-label="${esc(cup.name)}"><div class="cup-result-heading"><div class="front-heading"><span class="kicker">${complete ? esc(cup.name.toUpperCase()) + ' / FINAL' : `CHAMPIONSHIP / RACE ${state.eventIndex + 1} OF ${cup.tracks.length}`}</span><h1 tabindex="-1">${title}</h1></div><dl class="cup-personal"><div><dt>Race finish</dt><dd>${player.position ? `<span class="cup-place-prefix">P</span>${String(player.position).padStart(2, '0')}` : 'DNF'}</dd></div><div><dt>Points</dt><dd>+${player.points}</dd></div><div><dt>Race time</dt><dd class="cup-personal-time">${player.status === 'finished' ? time(player.timeMs) : '—'}</dd></div></dl></div>${actions}${gridSummary(state, cup)}${route}${notice ? `<p class="cup-save" role="status">${esc(notice)}</p>` : ''}${standingsTable(standings, complete, colors)}<details class="cup-race-details"><summary>Race results</summary>${state.results.map((rows, i) => `<section><h2>Race ${i + 1} · ${esc(trackName(cup.tracks[i]))}</h2>${raceTable(rows, complete, colors)}</section>`).join('')}</details></section>`;
 }
 // The primary action follows the saved championship phase.
 export function cupLaunch(state, cupId, live = false) {
@@ -203,12 +203,12 @@ function waitingRows(data, shipId) {
   return nearby(data.standings)
     .map(
       (r) =>
-        `<li ${classificationRowAttributes(r.id, colors)}><span>${r.finished && r.valid ? r.position : '—'}</span><b>${r.id === 'player' ? 'YOU' : esc(r.name)}</b><span>${r.finished ? (r.valid ? formatTime(r.totalTime) : 'INVALID') : 'ON TRACK'}</span></li>`,
+        `<li ${classificationRowAttributes(r.id, colors)}><span>${r.finished ? r.position : '—'}</span><b>${r.id === 'player' ? 'YOU' : esc(r.name)}</b><span>${r.finished ? formatTime(r.totalTime) : 'ON TRACK'}</span></li>`,
     )
     .join('');
 }
 export function cupWaitingView(data, shipId = data.shipId) {
-  return `<section class="result-panel cup-waiting"><div class="front-heading"><span class="kicker">CUP / ${data.courseFormat === 'sprint' ? 'SPRINT' : 'RACE'} FINISH</span><h1 tabindex="-1">${data.playerValid ? 'Race finished.' : 'Unranked finish.'}</h1></div><p>Your time: ${formatTime(data.playerTotalTime)}</p><ol class="results-list" aria-label="Live race classification">${waitingRows(data, shipId)}</ol><p class="results-note" role="status">Finalizing race standings…</p><div class="front-actions">${button('cup-hub', 'Cup hub', true)}${button('cup-retry', 'Retry this race')}</div></section>`;
+  return `<section class="result-panel cup-waiting"><div class="front-heading"><span class="kicker">CUP / ${data.courseFormat === 'sprint' ? 'SPRINT' : 'RACE'} FINISH</span><h1 tabindex="-1">Race finished.</h1></div><p>Your time: ${formatTime(data.playerTotalTime)}</p><ol class="results-list" aria-label="Live race classification">${waitingRows(data, shipId)}</ol><p class="results-note" role="status">Finalizing race standings…</p><div class="front-actions">${button('cup-hub', 'Cup hub', true)}${button('cup-retry', 'Retry this race')}</div></section>`;
 }
 export function updateCupWaitingView(panel, data, shipId = data.shipId) {
   // Keep the animated panel and focused controls mounted as rivals finish.

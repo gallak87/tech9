@@ -6,7 +6,12 @@ import {
   createMemoryStorage,
   CAREER_SLOTS_KEY,
 } from './careers.js';
-import { createProfileStore, PROFILE_KEY, sessionBuild } from './profile.js';
+import {
+  createProfileStore,
+  freshProfile,
+  PROFILE_KEY,
+  sessionBuild,
+} from './profile.js';
 import { createCupStore, CUP_STORAGE_KEY } from '../race/cup.js';
 import { createCupCollection, CUP_COLLECTION_KEY } from './cup-collection.js';
 import { createSaveTransfer, SAVE_BACKUP_KEY } from './save-transfer.js';
@@ -228,6 +233,86 @@ test('the Time Trial memory fallback is isolated even when record writes are den
   const identity = recordGhost(one);
   assert.ok(readTrialBest(identity, slots.storageFor(1)).samples.length > 2);
   assert.equal(readTrialBest(identity, two), null);
+  slots.remove(1);
+  slots.create(1);
+  assert.equal(readTrialBest(identity, slots.storageFor(1)), null);
+});
+
+test('removing one career clears its entire namespace and recreates a fresh slot', () => {
+  const source = memory(),
+    slots = createCareerSlots({ storage: () => source, now: () => 100 });
+  const empty = slots.list()[1];
+  for (const id of [1, 2, 3]) slots.create(id);
+  slots.rename(2, 'Second pilot');
+  const two = slots.storageFor(2);
+  const profile = createProfileStore(() => two);
+  profile.setPilotStyle('solar');
+  profile.completeEvent('delivery', 3);
+  createCupStore(() => two).start('founders', 'shrike', 'easy');
+  saveShipSelection('shrike', two);
+  two.setItem('vector-nova.circuit', 'halcyon');
+  two.setItem(CUP_COLLECTION_KEY, 'trophies');
+  two.setItem(SAVE_BACKUP_KEY, 'backup');
+  two.setItem('future-slot-key', 'future data');
+  const identity = recordGhost(two);
+  recordGhost(slots.storageFor(1));
+  source.setItem('vector-nova.settings', 'shared settings');
+  source.setItem('vector-nova.music', 'shared music');
+  source.setItem(PROFILE_KEY, 'unscoped');
+  const before = entries(source);
+  const active = slots.active();
+  assert.deepEqual(slots.remove(2), empty);
+  assert.equal(two.length, 0);
+  assert.equal(readTrialBest(identity, two), null);
+  assert.ok(readTrialBest(identity, slots.storageFor(1)));
+  assert.deepEqual(slots.active(), active);
+  for (const [key, value] of Object.entries(before)) {
+    if (key === CAREER_SLOTS_KEY) continue;
+    assert.equal(
+      source.getItem(key),
+      key.startsWith(`${CAREER_SLOTS_KEY}.slot.2.`) ? null : value,
+      key,
+    );
+  }
+  const restored = createCareerSlots({ storage: () => source, now: () => 200 });
+  assert.deepEqual(restored.list()[1], empty);
+  assert.throws(() => restored.remove(2), /empty/);
+  assert.throws(() => restored.remove(4), /three careers/);
+  assert.equal(restored.create(2).createdAt, 200);
+  assert.deepEqual(entries(two), {
+    [PROFILE_KEY]: JSON.stringify(freshProfile()),
+  });
+  assert.equal(restored.remove(2).empty, true);
+  assert.equal(slots.active(), null);
+});
+
+test('failed deletion preserves the selected career, its data and cached ghosts', () => {
+  const source = memory(),
+    slots = createCareerSlots({ storage: () => source, now: () => 100 });
+  slots.create(1);
+  slots.create(2);
+  const two = slots.storageFor(2);
+  const identity = recordGhost(two);
+  two.setItem(SAVE_BACKUP_KEY, 'backup');
+  const before = entries(source);
+  const { setItem, removeItem } = source;
+  source.setItem = () => {
+    throw Error('denied');
+  };
+  assert.throws(() => slots.remove(2), /could not be deleted/);
+  assert.deepEqual(entries(source), before);
+  source.setItem = setItem;
+  source.removeItem = (key) => {
+    if (key.endsWith(SAVE_BACKUP_KEY)) throw Error('denied');
+    removeItem(key);
+  };
+  assert.throws(() => slots.remove(2), /could not be deleted/);
+  assert.deepEqual(entries(source), before);
+  assert.equal(slots.active().id, 2);
+  assert.ok(readTrialBest(identity, two));
+  source.removeItem = removeItem;
+  assert.equal(slots.remove(2).empty, true);
+  assert.equal(slots.active(), null);
 });
 
 test('a failed new career rolls back its payload and leaves every existing career unchanged', () => {

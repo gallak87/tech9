@@ -1,4 +1,5 @@
 import { SHIPS } from '../ships/catalog.js';
+import { PILOT_FINISHES, pilotPortrait } from '../ships/pilot-finishes.js';
 import { assetURL } from '../assets/url.js';
 import { IS_DEMO } from '../progression/edition.js';
 import {
@@ -27,6 +28,61 @@ const fleet = ['shrike', 'bastion', 'needle', 'kestrel']
   .map((id) => SHIPS.find((ship) => ship.id === id))
   .filter(Boolean);
 
+const pilotsButton = IS_DEMO
+  ? ''
+  : `<button class="garage-pilots" data-action="pilots">
+    <svg viewBox="0 0 48 40" aria-hidden="true">
+      <path d="M5 27C2 14 10 4 22 4c11 0 17 6 19 13l3 16-17 3-8-6-12-1Z"/>
+      <path d="m40 14-20 2 3 6 19 1M9 25l10 1 9 6 10-2"/>
+      <path class="helmet-glint" d="m30 18 7-.6"/>
+    </svg>
+    Pilots
+  </button>`;
+
+export function emptyGarageView() {
+  return `<section class="garage-empty">
+    <h1>No ships yet</h1>
+    <p>Finish the factory exhibition to earn your Shrike.</p>
+    <div class="garage-rail">
+      ${pilotsButton}
+      <button class="primary" data-action="career">Go to Campaign</button>
+    </div>
+  </section>`;
+}
+
+export function pilotsView(
+  craft,
+  { selected, preview, directPilot, firstPilot, loan },
+) {
+  const accent = '#' + craft.liveryAccent.toString(16).padStart(6, '0');
+  return `<div class="pilot-layout">
+    <header class="pilot-heading">
+      <h1>${firstPilot ? 'Choose pilot' : 'Pilots'}</h1>
+      ${
+        firstPilot
+          ? '<button class="primary" data-action="pilots-finish">Finish</button>'
+          : `<button data-action="pilots-back">← ${directPilot ? 'Campaign' : 'Back to ships'}</button>`
+      }
+    </header>
+    <div class="ship-preview-slot" style="--pilot-bay:url('${assetURL('assets/ships/pilot-garage.png')}');--pilot-still:url('${assetURL(pilotPortrait(preview, craft.id))}')"><p role="status">Loading pilot preview…</p></div>
+    <section class="pilot-finishes" aria-label="Choose helmet">
+      ${PILOT_FINISHES.map(
+        ({
+          id,
+          name,
+          description,
+        }) => `<button data-finish="${id}" aria-pressed="${selected === id}" data-preview="${preview === id}">
+          <span class="finish-swatch"><img src="${assetURL(pilotPortrait(id, craft.id))}" alt="" draggable="false"></span>
+          <span><strong>${name}</strong><small>${description}</small></span>
+          <span class="finish-check" aria-hidden="true">✓</span>
+        </button>`,
+      ).join('')}
+      <p class="pilot-jacket">${loan ? 'Jacket trim · Factory loan' : 'Jacket trim follows your ship'} <strong style="--pilot-accent:${accent}">${craft.name}</strong></p>
+      <span class="garage-notice" role="status"></span>
+    </section>
+  </div>`;
+}
+
 function fleetUpgradesView(profile, stock) {
   const ranks = enhancementRanks(profile);
   const upgrades = ENHANCEMENTS.flatMap((stat) => {
@@ -52,11 +108,12 @@ export function garageView({
   craft,
   selectedShip,
   lockedShip,
+  developer = false,
   stock = false,
   notice = '',
   restart = false,
 }) {
-  const unlocked = shipUnlocked(profile, craft.id);
+  const unlocked = shipUnlocked(profile, craft.id, developer);
   const cupLocked = !!lockedShip && lockedShip !== craft.id;
   const capacity = equipmentCapacity(profile, craft.id);
   const loadout = equippedItems(profile, craft.id);
@@ -75,7 +132,9 @@ export function garageView({
     !IS_DEMO && profile.claims.includes('exotic-slot') && unlocked
       ? `<section class="garage-quad-core" aria-label="Quad Core"><button type="button" class="garage-core-toggle" data-action="toggle-exotic" aria-pressed="${coreFitted}" aria-label="${escapeHTML(coreAction)}" aria-describedby="garage-core-hint" title="${escapeHTML(coreTitle)}" ${stock || cupLocked ? 'disabled' : ''}>${rewardIcon('exotic-slot')}<span class="garage-core-label"><strong>Quad Core</strong><small>${coreFitted ? 'Equipped on this ship' : 'Equip on this ship'}</small></span><span class="garage-core-state" aria-hidden="true">${coreFitted ? '✓' : '+'}</span></button><p id="garage-core-hint">${stock ? 'Inactive in stock Time Trial.' : 'Four equipment slots'}</p></section>`
       : '';
-  const unlockedFleet = fleet.filter((ship) => shipUnlocked(profile, ship.id));
+  const unlockedFleet = fleet.filter((ship) =>
+    shipUnlocked(profile, ship.id, developer),
+  );
   const equipment = AVAILABLE_EQUIPMENT.filter((item) =>
     profile.claims.includes(`equipment-${item.id}`),
   );
@@ -88,12 +147,12 @@ export function garageView({
     `${item.name} · ${item.detail} · ${item.cooldown}s cooldown`;
   const initial =
     equipment.find((item) => loadout.includes(item.id)) ?? equipment[0];
-  return `<div class="garage-layout"><nav class="garage-fleet" aria-label="Choose ship" style="--garage-ships:${unlockedFleet.length}">${unlockedFleet
+  return `<div class="garage-layout"><div class="garage-rail">${pilotsButton}<nav class="garage-fleet" aria-label="Choose ship" style="--garage-ships:${unlockedFleet.length}">${unlockedFleet
     .map(
       (ship) =>
         `<button data-ship="${ship.id}" aria-pressed="${ship.id === selectedShip}" data-preview="${ship.id === craft.id}" aria-label="Select ${ship.name}"><img src="${assetURL(`assets/menu/ships/${ship.id}.jpg`)}" alt=""><strong>${ship.name}${ship.id === selectedShip ? ' ✓' : ''}</strong></button>`,
     )
-    .join('')}</nav>
+    .join('')}</nav></div>
     ${
       lockedShip
         ? `<div class="garage-cup-lock"><strong>Locked for this championship</strong><button type="button" data-action="garage-cup-abandon" aria-haspopup="dialog" aria-label="Abandon championship">Abandon</button></div>
@@ -151,7 +210,7 @@ export function navigateGarage(event, root) {
     ...root.querySelectorAll('button, canvas[tabindex]'),
   ].filter((item) => !item.disabled && item.getClientRects().length);
   const group = button.closest(
-    '.garage-fleet, .garage-upgrade-list, .garage-equipment-grid',
+    '.garage-fleet, .garage-upgrade-list, .garage-equipment-grid, .pilot-finishes',
   );
   const items = group
     ? [...group.querySelectorAll('button')].filter((item) => !item.disabled)
@@ -172,16 +231,37 @@ export function navigateGarage(event, root) {
         ? items.length - 1
         : items.indexOf(button) + step;
   let next = items[index];
-  if (group?.classList.contains('garage-fleet') && vertical)
+  if (button.closest('.garage-rail') && vertical)
     next =
       event.code === 'ArrowUp'
         ? (root.querySelector('[data-action="resume-session"]') ??
           root.querySelector('[data-action="garage-tab"]'))
-        : (root.querySelector('[data-action="garage-cup-abandon"]') ??
+        : (root.querySelector('.garage-empty [data-action="career"]') ??
+          root.querySelector('[data-action="garage-cup-abandon"]') ??
           root.querySelector('.garage-upgrade') ??
           slotButton ??
           root.querySelector('.garage-equipment-card:not(:disabled)') ??
           root.querySelector('.ship-preview canvas'));
+  if (button.dataset.action === 'pilots-back' && vertical)
+    next = root.querySelector(
+      direction < 0
+        ? '[data-action="garage-tab"]'
+        : '[data-finish][aria-pressed="true"]',
+    );
+  if (
+    button.dataset.action === 'pilots-finish' &&
+    (vertical || event.code === 'ArrowLeft')
+  )
+    next = root.querySelector('[data-finish][aria-pressed="true"]');
+  if (button.dataset.finish) {
+    if (event.code === 'ArrowLeft')
+      next = root.querySelector('.ship-preview canvas');
+    else if (event.code === 'ArrowRight' || !next)
+      next =
+        root.querySelector('[data-action="pilots-finish"]') ??
+        next ??
+        root.querySelector('[data-action="pilots-back"]');
+  }
   if (button.dataset.action === 'garage-cup-abandon' && vertical)
     next = root.querySelector(
       event.code === 'ArrowUp'

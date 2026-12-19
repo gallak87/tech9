@@ -3,11 +3,22 @@ import {
   createCareerSlots,
   createMemoryStorage,
 } from '../src/progression/careers.js';
+import { createProfileStore } from '../src/progression/profile.js';
 
-// Browser checks seed a real isolated career, then use its ordinary scoped saves.
-// Preserve that career on reload so persistence assertions exercise production.
+// Quick Race, Editor and the first owned hull all open after the exhibition.
+// Exercise the same two writes as a new player, without earning later rewards.
+export function createVerificationProfile(storage) {
+  const profile = createProfileStore(() => storage);
+  profile.setPilotStyle('carbon');
+  profile.completeEvent('delivery', 1);
+  return profile;
+}
+
+// Preserve the isolated career on reload so persistence assertions exercise production.
 const storage = createMemoryStorage();
-createCareerSlots({ storage: () => storage, now: () => 1 }).create(1);
+const careers = createCareerSlots({ storage: () => storage, now: () => 1 });
+careers.create(1);
+createVerificationProfile(careers.storageFor(1));
 const entries = Array.from({ length: storage.length }, (_, index) => {
   const key = storage.key(index);
   return [key, storage.getItem(key)];

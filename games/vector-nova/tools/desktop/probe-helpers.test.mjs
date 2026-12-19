@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   activeCareerKey,
   CAREER_SLOTS_KEY,
+  starterCareerSave,
   unlockedCareerSave,
 } from './probe-helpers.mjs';
 import {
@@ -43,6 +44,23 @@ test('desktop probe keys follow the active real career and reject missing select
       /selected career/,
     );
   assert.equal(storage.getItem('vector-nova.ship'), null);
+});
+
+test('desktop Quick Race seed has only the pilot and exhibition completed', () => {
+  const storage = createMemoryStorage();
+  const profileStore = createProfileStore(() => storage);
+  const transfer = createSaveTransfer({
+    profileStore,
+    cupStore: createCupStore(() => storage),
+    storage: () => storage,
+  });
+  transfer.replace(transfer.parse(starterCareerSave()));
+  const { state } = profileStore.snapshot();
+  assert.equal(state.pilotStyle, 'carbon');
+  assert.deepEqual(state.saga, ['delivery']);
+  assert.equal(shipUnlocked(state, 'shrike'), true);
+  assert.deepEqual(state.claims, []);
+  assert.equal(state.points, 0);
 });
 
 test('desktop full-fleet fixture imports as a complete current career with earned hulls', () => {

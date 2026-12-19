@@ -2,7 +2,7 @@ import {
   CAREER_SLOTS_KEY,
   createMemoryStorage,
 } from '../../src/progression/careers.js';
-import { createProfileStore } from '../../src/progression/profile.js';
+import { createVerificationProfile } from '../verification-career.mjs';
 import { COURSE_IDS } from '../../src/levels/access.js';
 import {
   createCupStore,
@@ -25,11 +25,39 @@ export function activeCareerKey(registry, key) {
   return `${CAREER_SLOTS_KEY}.slot.${registry.active}.${key}`;
 }
 
+// Drive the packaged Campaign import UI without writing renderer storage.
+export async function importCareer(text, { click, wait, evaluate }) {
+  await click('.menu-top-tabs [data-action="career"]');
+  await click('[data-action="saga-collection"]');
+  await wait(`!!document.querySelector('[data-save-file]')`);
+  await evaluate(`(() => {
+    const input = document.querySelector('[data-save-file]');
+    const files = new DataTransfer();
+    files.items.add(new File([${JSON.stringify(text)}], 'desktop-career.json', { type: 'application/json' }));
+    input.files = files.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await click('[data-confirm-import]');
+  await wait(
+    `document.querySelector('.progression-notice')?.textContent.includes('Save imported.')`,
+  );
+}
+
+// Start packaged Quick Race and Editor checks with just the exhibition completed.
+export function starterCareerSave() {
+  const storage = createMemoryStorage();
+  return createSaveTransfer({
+    profileStore: createVerificationProfile(storage),
+    cupStore: createCupStore(() => storage),
+    storage: () => storage,
+  }).export();
+}
+
 // Earn the three hull rewards through normal CPU stores, then export a complete
 // current save for the public import flow. No developer flags or raw unlock keys.
 export function unlockedCareerSave({ complete = false } = {}) {
   const storage = createMemoryStorage();
-  const profileStore = createProfileStore(() => storage);
+  const profileStore = createVerificationProfile(storage);
   const cupStore = createCupStore(() => storage);
   const cupCollection = createCupCollection(() => storage);
   for (const id of complete

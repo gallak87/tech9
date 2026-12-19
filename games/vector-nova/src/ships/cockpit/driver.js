@@ -1,4 +1,7 @@
 import * as T from 'three';
+import { getShip } from '../catalog.js';
+import { fitHelmet } from './helmet.js';
+import { fitJacket } from './jacket.js';
 import { createArmRig } from './arm-rig.js';
 import { createSuitMaterial } from './fabric.js';
 
@@ -12,14 +15,15 @@ const fittings = {
 };
 
 const wristFlare = 15;
-const { sin, cos, PI } = Math;
+const { sin, cos, exp, PI } = Math;
+const { smoothstep } = T.MathUtils;
 const tau = PI * 2;
 const V = T.Vector3;
 const black = new T.Color(0x39363b);
 const hide = new T.Color(0x484045);
 const seam = new T.Color(0x100e14);
 const ivory = new T.Color(0xf5eee1);
-const originalJacket = new T.Color(0x464750);
+const graphite = new T.Color(0x444854);
 
 function tailor() {
   const positions = [],
@@ -98,7 +102,7 @@ function finger(cut, origin, path, axis, finish) {
     return [
       p,
       finish(i, j),
-      shade * (0.85 + 0.15 * sin(t) ** 2),
+      shade * (0.48 + 0.52 * sin(t) ** 2),
       j / 7,
       along / 36,
     ];
@@ -206,30 +210,37 @@ function glove(cut, fit, grip, cloth) {
   for (let k = 0; k < 4; k++) {
     const y = 36 - k * 22;
     const shorter = [2, 0, 2, 7][k];
-    const r = [11.4, 11.8, 11.4, 10.6][k];
-    const base = grip.clone().add(new V(-shorter * 0.7, y, 2));
+    const r = [11.4, 11.9, 11.2, 10.4][k];
+    const base = grip.clone().add(new V(-shorter * 0.45, y, 2));
+    // Splay the knuckles slightly and pull the shorter fingers farther
+    // around the grip. A welt divides the padded back from the gusset.
+    const curl = (k - 1) * 0.041;
     finger(
       cut,
       base,
       [
         [32, 0, 16, r * 0.73, 8, 0.55],
-        [35, 0, 7, r, 12.2, 0.95],
-        [35, 0, 0, r, 13, 1],
-        [33, 0, -8, r, 12, 0.96],
-        [30, 0, -14, r * 0.95, 11, 0.8],
-        [25, 0, -22, r * 0.97, 11, 1],
-        [18, 0, -29, r, 11, 1],
-        [12, 0, -32, r, 10.6, 0.8],
-        [6, 0, -34, r * 0.92, 9.8, 0.8],
-        [-5 + shorter, 0, -34, r * 0.89, 10, 0.7],
-        [-13 + shorter, -1, -31, r * 0.94, 10.1, 0.62],
-        [-20 + shorter, -2, -25, r * 0.8, 9, 0.46],
+        [35, -curl * 14, 7, r, 12, 0.85],
+        [35, -curl * 11, 0, r, 13, 1],
+        [33, -curl * 6, -8, r * 0.97, 11, 0.92],
+        [30, 0, -14, r * 0.92, 10, 0.52],
+        [25, 0, -22, r * 0.94, 10.7, 0.93],
+        [18, 0, -29, r, 11.7, 1],
+        [12, curl * 7, -32, r * 0.93, 10.1, 0.87],
+        [6, curl * 14, -34, r * 0.88, 9.2, 0.46],
+        [-5 + shorter, curl * 18, -34, r * 0.89, 9.8, 1],
+        [-13 + shorter, 0, -31, r * 0.91, 10.2, 0.92],
+        [-20 + shorter, -1, -25, r * 0.84, 9.5, 0.8],
         [-24 + shorter, -2, -19, 7, 8, 0.35],
         [-26 + shorter, -3, -15, 4, 5, 0.3],
         [-27 + shorter, -3, -14, 0, 0, 0.2],
       ],
       new V(0, 1, 0),
-      () => black,
+      (i, j) => {
+        if (j === 2 || j === 5) return seam;
+        if (j === 3 || j === 4) return i < 8 ? hide : graphite;
+        return black;
+      },
     );
   }
 
@@ -266,15 +277,7 @@ function glove(cut, fit, grip, cloth) {
 
 // Jacket sections are cut perpendicular to the limb. Turn the section
 // gradually around the elbow, blending skin weights across both joints.
-function sleeve(
-  cut,
-  wrist,
-  elbow,
-  shoulder,
-  cloth,
-  jacket = originalJacket,
-  upperOnly = false,
-) {
+function sleeve(cut, wrist, elbow, shoulder, cloth) {
   const lower = elbow.clone().sub(wrist).normalize();
   const upper = shoulder.clone().sub(elbow).normalize();
   const sections = [];
@@ -308,18 +311,21 @@ function sleeve(
     [32, 36, 43, 0.94],
     [35, 37, 43, 0.85],
     [41, 38, 43, 1],
+    [43, 38, 43, 1],
     [48, 39, 44, 1],
     [55, 36, 42, 0.76],
     [59, 37, 42, 0.84],
     [67, 39, 44, 1],
     [83, 40, 45, 1],
-    [102, 43, 47, 0.86],
-    [109, 41, 46, 0.7],
-    [122, 45, 48, 1],
-    [128, 45, 48, 1],
-    [146, 47, 50, 1],
-    [154, 47, 51, 0.97],
-    [167, 49, 52, 1],
+    [95, 43, 46, 1],
+    [106, 44, 47, 0.92],
+    [119, 46, 49, 1],
+    [132, 49, 50, 1],
+    [146, 51, 52, 1],
+    [153, 52, 53, 1],
+    [156, 51, 53, 0.78],
+    [166, 52, 54, 0.95],
+    [177, 51, 53, 1],
   ]) {
     // The lip of the ribbed cuff stays square to the glove. Roll into
     // the sleeve over the next 55 mm so the inside edge stays closed.
@@ -332,130 +338,188 @@ function sleeve(
       r,
       h,
       shade,
-      d <= 26 ? black : jacket,
+      d <= 26 ? black : graphite,
       0,
       T.MathUtils.smoothstep(d, 5, 65),
       d,
     );
   }
-  // Leave room on the inside of the elbow for the fabric to compress.
+  // Follow the actual elbow angle with an arc tangent to both limbs.
+  // A constant radius leaves room for a folded gusset on the inside.
   const lowerLength = Math.round(elbow.distanceTo(wrist));
-  const bendRadius = 98;
-  const a = elbow.clone().addScaledVector(lower, -bendRadius);
-  const b = elbow.clone().addScaledVector(upper, bendRadius);
-  const bend = new T.QuadraticBezierCurve3(a, elbow, b);
-  for (let i = 0; i <= 16; i++) {
-    const t = i / 16;
+  const reach = 86;
+  const angle = lower.angleTo(upper);
+  const pivot = lower.clone().cross(upper).normalize();
+  const radius = reach / Math.tan(angle / 2);
+  const radial = lower.clone().cross(pivot).multiplyScalar(radius);
+  const center = elbow.clone().addScaledVector(lower, -reach).sub(radial);
+  for (let i = 0; i <= 20; i++) {
+    const t = i / 20;
+    const joint = sin(PI * t) ** 2;
     station(
-      bend.getPoint(t),
-      bend.getTangent(t),
-      49,
-      52,
+      radial
+        .clone()
+        .applyAxisAngle(pivot, angle * t)
+        .add(center),
+      lower.clone().applyAxisAngle(pivot, angle * t),
+      51 - 3 * joint + 2 * t,
+      53 + 5 * joint + 3 * t,
       1,
-      jacket,
+      graphite,
       1,
-      T.MathUtils.smoothstep(t, 0.05, 0.95),
-      lowerLength + bendRadius * (2 * t - 1),
+      smoothstep(t, 0.05, 0.95),
+      lowerLength + reach * (2 * t - 1),
     );
   }
-  for (const [d, r] of [
-    [106, 52],
-    [119, 54],
-    [123, 54],
-    [134, 55],
-    [142, 55],
-    [159, 56],
-    [188, 59],
-    [194, 58],
-    [199, 60],
-    [218, 61],
-    [254, 64],
-    [280, 58],
-    [297, 41],
-    [302, 0],
+  // Round the biceps into the armpit, then lift the sleeve head
+  // outwards over the deltoid, rolling under the jacket epaulette.
+  for (const [d, r, h] of [
+    [94, 55, 58],
+    [101, 56, 59],
+    [113, 57, 61],
+    [121, 59, 64],
+    [130, 60, 66],
+    [141, 61, 67],
+    [152, 61, 68],
+    [163, 61, 67],
+    [173, 60, 66],
+    [184, 60, 64],
+    [195, 61, 63],
+    [204, 62, 63],
+    [216, 64, 65],
+    [226, 66, 67],
+    [239, 68, 69],
+    [251, 70, 70],
+    [264, 71, 71],
+    [277, 70, 70],
+    [286, 68, 68],
+    [296, 62, 61],
+    [304, 56, 54],
+    [310, 47, 46],
+    [315, 39, 37],
+    [320, 25, 23],
+    [322, 0, 0],
   ]) {
     station(
       elbow.clone().addScaledVector(upper, d),
       upper,
       r,
-      r,
+      h,
       1,
-      jacket,
+      graphite,
       2,
       0,
       lowerLength + d,
     );
   }
-  if (upperOnly)
-    sections.splice(
-      0,
-      sections.findIndex((s) => s.bone === 2),
-    );
-  cut.grid(sections.length - 1, 48, (i, j) => {
+  // Concentrate samples at the bound edges. The insert can then be
+  // a few millimetres wide without increasing the cockpit skin budget.
+  function panel(j) {
+    if (j <= 10) return T.MathUtils.lerp(-PI, -1.05, j / 10);
+    if (j <= 16) return [-0.9, -0.84, -0.8, -0.71, -0.67, -0.61][j - 11];
+    if (j <= 24) return T.MathUtils.lerp(-0.61, 0.8, (j - 16) / 8);
+    if (j <= 30) return [0.94, 0.98, 1.02, 1.1, 1.14, 1.18][j - 25];
+    return T.MathUtils.lerp(1.18, PI, (j - 30) / 10);
+  }
+  // A tension fold gathers cloth on one lip and pinches it into a
+  // darker valley. The runs converge at the inside of the elbow.
+  function tuck(x) {
+    return 0.72 * exp(-((x + 1.35) ** 2)) - exp(-(x ** 2));
+  }
+  cut.grid(sections.length - 1, 40, (i, j) => {
     const { p, axis, cross, r, h, shade, color, bone, mix, length } =
       sections[i];
-    const t = (tau * j) / 48;
+    const d = length - lowerLength;
+    const armpit = smoothstep(d, 102, 174);
+    const bend = exp(-((d / 88) ** 2));
+    const t = T.MathUtils.lerp(
+      PI * (j / 20 - 1),
+      panel(j) + 0.15 * sin(d / 57) + 0.08 * bend,
+      smoothstep(length, 26, 66),
+    );
+    const s = sin(t),
+      c = cos(t);
     const rib = length >= 6 && length <= 26 ? (j % 2 ? 1.3 : -0.7) : 0;
-    const elbowPanel =
-      T.MathUtils.smoothstep(length, 160, 190) *
-      (1 - T.MathUtils.smoothstep(length, 360, 383));
-    const inside = Math.max(0, sin(t)) * elbowPanel;
-    const crease = sin(length * 0.24 + 4 * cos(t)) * inside;
+    const gusset = smoothstep(d, -118, -96) * (1 - smoothstep(d, 87, 115));
+    const inside = Math.max(0, s) * gusset;
+    const underarm = Math.max(0, -c) * armpit;
+    const tension = smoothstep(length, 38, 66) * (1 - smoothstep(d, 256, 309));
     const fold =
-      length > 29
-        ? sin(t * 3 + length * 0.14) +
-          0.8 * sin(t * 7 + length * 0.08) +
-          2.4 * crease
-        : 0;
-    // Double topstitch on the outer arm and a reinforced elbow patch.
-    const stitch = length > 26 && (j === 6 || j === 42);
-    const patch = elbowPanel > 0 && j > 24 && j < 43;
-    const piping = length >= 48 && length <= 458 && (j === 43 || j === 44);
+      tension *
+      (1.2 * sin(4 * t + length * 0.043) +
+        0.8 * sin(7 * t - length * 0.073) +
+        4.1 * tuck((length - 96 + 29 * s) / 10) +
+        3.5 * tuck((length - 142 - 19 * c) / 9) +
+        (0.7 + 0.54 * s) *
+          (6 * tuck((d + 60 - 26 * s + 12 * c) / 10) +
+            7.5 * tuck((d - 2 + 13 * c) / 9) +
+            5 * tuck((d - 48 + 12 * s + 24 * c) / 10) +
+            6 * tuck((d - 115 + 36 * c) / 11)) +
+        5.1 * tuck((d - 188 - 28 * c - 19 * s) / 10) +
+        3.8 * tuck((d - 217 - 29 * s) / 10));
+    const stitch = length > 48 && (j === 12 || j === 26);
+    const patch = gusset > 0 && j > 1 && j < 12;
+    const band =
+      (length >= 43 && length <= 48) ||
+      (d >= 101 && d <= 277 && (j === 27 || j === 28));
+    const piping = length > 48 && d <= 101 && (j === 13 || j === 14);
     let relief = fold + rib;
-    if (stitch) relief -= 1.2;
-    else if (patch) relief += 1.7 * elbowPanel;
-    else if (piping) relief += 0.6;
+    if (stitch) relief -= 1.6;
+    else if (patch) relief += 2 * gusset;
+    else if (piping || band) relief += 1;
+    // The extensor ridge rolls over the outside of the forearm.
+    // The back of the elbow needs the full pad thickness as the
+    // flexor side compresses, especially with the narrow Bastion grip.
+    const ridge = exp(-(((length - 156) / 57) ** 2)) * Math.max(0, c);
+    const flex = Math.max(0, s) * exp(-(((d - 145) / 58) ** 2));
     const point = p
       .clone()
-      .addScaledVector(axis, (r + relief) * cos(t))
-      .addScaledVector(cross, (h + relief - 11 * inside) * sin(t));
+      .addScaledVector(axis, (r + relief + 4 * ridge - 8 * underarm) * c)
+      .addScaledVector(cross, (h + relief + 4 * flex - 20 * inside) * s);
+    // Drop the sleeve head away from the collar over the outside of the
+    // shoulder. Keep the seam below the sloping epaulette as the arm turns.
+    const span = point.x - shoulder.x;
+    point.y -=
+      smoothstep(point.y - shoulder.y, -61, 44) *
+      (17 + 0.304 * span + 0.0028 * span ** 2);
     let fabric = color;
-    if (stitch) fabric = seam;
-    else if (piping) fabric = cloth;
-    else if (patch || (length > 26 && j > 6 && j < 19)) fabric = black;
-    const light = 0.92 + fold * 0.055 + rib * 0.36 - inside * 0.29;
-    return [point, fabric, shade * light, j / 6, length / 36, bone, mix];
+    if (band) fabric = ivory;
+    else if (stitch) fabric = seam;
+    else if (
+      (d >= 275 && j > 1 && j < 12) ||
+      piping ||
+      (length > 48 && length <= 153 && j > 26 && j < 36)
+    )
+      fabric = cloth;
+    else if (patch || (length > 26 && j > 26 && j < 36)) fabric = black;
+    const light =
+      (0.9 + fold * 0.055 + rib * 0.31 - inside * 0.26) * (1 - 0.57 * underarm);
+    return [
+      point,
+      fabric,
+      shade * light,
+      (t * 8) / tau,
+      length / 36,
+      bone,
+      mix,
+    ];
   });
 }
 
-// Reuse the cockpit's upper-arm pattern, folds and seam stitching on a
-// stationary shoulder. The preview has no hands, elbow rig or skeleton.
-export function jacketShoulders(palette) {
-  const cut = tailor();
-  const jacket = new T.Color(palette.suit);
-  const trim = new T.Color(palette.trim);
-  for (let side = 0; side < 2; side++) {
-    cut.arm(side);
-    sleeve(
-      cut,
-      new V(226, -315, 280),
-      new V(228, -228, 12),
-      new V(188, 65, -12),
-      trim,
-      jacket,
-      true,
-    );
-  }
-  const geometry = cut.finish();
-  geometry.deleteAttribute('skinIndex');
-  geometry.deleteAttribute('skinWeight');
-  return geometry;
-}
-
-export function fitPilot(yoke, ship, lifetime) {
+// Each view uses the same seat, steering pose and six-bone skin. The eye
+// pass omits the rigid panels that surround and would obscure its camera.
+export function createPilot(
+  yoke,
+  ship,
+  lifetime,
+  { firstPerson = false, panorama } = {},
+) {
+  const group = new T.Group();
+  group.name = 'Seated pilot';
+  const trim = new T.Color(getShip(ship).liveryAccent);
   const fit = fittings[ship];
   const grip = new V(...fit.center);
-  const cloth = new T.Color(fit.cloth);
+  const cloth = new T.Color(fit.cloth).lerp(trim, 0.18);
   const sides = [-1, 1];
   const wrists = sides.map((side) =>
     new V(
@@ -478,12 +542,32 @@ export function fitPilot(yoke, ship, lifetime) {
       cloth,
     );
   }
-  const pilot = new T.SkinnedMesh(
-    lifetime.own(cut.finish()),
-    createSuitMaterial(lifetime),
-  );
+  const material = createSuitMaterial(lifetime);
+  const pilot = new T.SkinnedMesh(lifetime.own(cut.finish()), material);
   pilot.name = 'Pilot';
   rig.bind(pilot);
-  yoke.parent.add(pilot);
-  return rig.update;
+  group.add(pilot);
+
+  let body, setFinish;
+  if (!firstPerson) {
+    // The jacket and helmet are tailored in millimetres facing +Z. Match
+    // the seam at (±180, 65, −12) to the fixed shoulders in cabin space.
+    body = new T.Group();
+    body.name = 'Flight jacket';
+    body.position.set(0, -0.245, 0.028);
+    body.rotation.y = PI;
+    body.scale.setScalar(0.001);
+    group.add(body);
+    fitJacket(body, lifetime, material, graphite, cloth, ivory);
+    setFinish = fitHelmet(body, lifetime, panorama);
+  }
+  return { group, body, trim, setFinish, update: rig.update };
+}
+
+export function fitPilot(yoke, ship, lifetime) {
+  const { group, update } = createPilot(yoke, ship, lifetime, {
+    firstPerson: true,
+  });
+  yoke.parent.add(group);
+  return update;
 }

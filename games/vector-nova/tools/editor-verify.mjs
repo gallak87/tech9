@@ -7,10 +7,7 @@ import {
   enterRecoveredWorkspace,
 } from './editor-controls.mjs';
 import { readFile } from 'node:fs/promises';
-import {
-  createCareerSlots,
-  createMemoryStorage,
-} from '../src/progression/careers.js';
+import { seedVerificationCareer } from './verification-career.mjs';
 import {
   launchVerificationBrowser,
   collectPageErrors,
@@ -21,12 +18,6 @@ const base = process.env.VN_URL;
 if (!base) throw new Error('Set VN_URL to the worktree dev server.');
 const responsive = process.argv.includes('--responsive');
 const navigationOnly = process.argv.includes('--navigation');
-const source = createMemoryStorage();
-createCareerSlots({ storage: () => source, now: () => 1 }).create(1);
-const careerSeed = Array.from({ length: source.length }, (_, i) => {
-  const key = source.key(i);
-  return [key, source.getItem(key)];
-});
 const browser = await launchVerificationBrowser();
 const context = await browser.newContext({
   viewport: responsive
@@ -96,9 +87,8 @@ async function save(page) {
 }
 try {
   await context.routeWebSocket('**/*', () => {});
-  await context.addInitScript((seed) => {
-    for (const [key, value] of seed)
-      if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+  await seedVerificationCareer(context);
+  await context.addInitScript(() => {
     localStorage.setItem('startUpMusicOn', 'false');
     localStorage.setItem(
       'vector-nova.settings',
@@ -116,7 +106,7 @@ try {
       configurable: true,
       value: () => [window.__editorPad],
     });
-  }, careerSeed);
+  });
   const page = await context.newPage();
   collectPageErrors(page, errors);
   await page.goto(new URL('?intro=0&music=0', base).href);

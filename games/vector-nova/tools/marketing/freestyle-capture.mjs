@@ -12,10 +12,8 @@ import {
   createCareerSlots,
   createMemoryStorage,
 } from '../../src/progression/careers.js';
-import {
-  createProfileStore,
-  PROFILE_KEY,
-} from '../../src/progression/profile.js';
+import { PROFILE_KEY } from '../../src/progression/profile.js';
+import { createVerificationProfile } from '../verification-career.mjs';
 import { saveShipSelection } from '../../src/ships/catalog.js';
 import { createStuntPilot } from './freestyle-driver.mjs';
 import {
@@ -256,7 +254,7 @@ try {
   careers.create(1);
   careers.rename(1, 'Trailer Freestyle');
   const careerStorage = careers.storageFor(1);
-  const profile = createProfileStore(() => careerStorage);
+  const profile = createVerificationProfile(careerStorage);
   profile.recordCup('founders');
   const seededProfile = JSON.parse(careerStorage.getItem(PROFILE_KEY));
   if (ship !== 'shrike' && !seededProfile.claims.includes(`ship-${ship}`))

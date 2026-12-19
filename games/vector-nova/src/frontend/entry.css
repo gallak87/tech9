@@ -232,7 +232,7 @@
   display: flex;
   flex: none;
 }
-.entry-shell :is(.entry-rename, .entry-rename-actions button) {
+.entry-shell :is(.entry-profile-name, .entry-rename-actions) button {
   display: grid;
   place-items: center;
   flex: none;
@@ -242,12 +242,15 @@
   padding: 10px;
   pointer-events: auto;
 }
-.entry-profile-name .entry-rename {
+.entry-profile-name button {
   margin-block: -10px;
 }
-.entry-shell :is(.entry-rename, .entry-rename-actions button) svg {
+.entry-shell :is(.entry-profile-name, .entry-rename-actions) svg {
   width: 19px;
   height: 19px;
+}
+.entry-shell .entry-delete:not(:hover, :focus) {
+  color: #b8b8b8;
 }
 #front-shell.entry-shell .entry-profile {
   position: absolute;
@@ -270,7 +273,7 @@
   border-left-color: var(--entry-accent);
 }
 #front-shell.entry-shell
-  :is(.entry-rename, .entry-rename-actions button, .entry-back):is(
+  :is(.entry-profile-name button, .entry-rename-actions button, .entry-back):is(
     :hover,
     :focus-visible
   ) {
@@ -280,6 +283,43 @@
   outline-offset: -4px;
   box-shadow: none;
   background: #af343426;
+}
+[data-career-delete-dialog] {
+  box-sizing: border-box;
+  width: min(430px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: clamp(16px, 4vw, 24px);
+  border: 1px solid #494949;
+  border-left: 3px solid var(--entry-accent);
+  color: var(--entry-paper);
+  background: var(--menu-grain), var(--menu-surface);
+}
+[data-career-delete-dialog]::backdrop {
+  background: #090909bf;
+}
+[data-career-delete-dialog] h2 {
+  margin: 0;
+  font: italic 800 28px/1.1 var(--menu-display);
+  text-transform: uppercase;
+}
+[data-career-delete-dialog] p {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+[data-career-delete-dialog] .front-actions button {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 6px;
+  border: 1px solid #555;
+  text-align: center;
+}
+#front-shell.entry-shell [data-career-delete-dialog] button:is(:hover, :focus) {
+  outline: 2px solid var(--entry-paper);
+  outline-offset: 2px;
+  box-shadow: none;
 }
 .entry-profile-row input[data-career-name] {
   flex: 0 1 200px;
@@ -492,6 +532,18 @@
   }
   .entry-utility .settings-layout {
     grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 520px) {
+  .entry-profile-row:has(.entry-delete) .entry-profile-copy {
+    grid-area: 1 / 2 / 2 / -1;
+  }
+  .entry-profile-row:has(.entry-delete) .entry-profile-action {
+    grid-area: 1 / 3;
+    align-self: end;
+  }
+  .entry-profile-row:has(.entry-delete) .entry-career-detail {
+    padding-right: 110px;
   }
 }
 @media (orientation: landscape) and (max-height: 500px) {

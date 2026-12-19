@@ -24,12 +24,11 @@ test('High Stakes never promises the final Quad Core win', () => {
   assert.equal(offers('apex'), true);
 });
 
-test('all ten valid places earn progress, while invalid runs and missing finishes earn nothing', () => {
+test('all ten finishes earn progress even with a flagged lap, unfinished races earn nothing', () => {
   for (const [index, points] of [5, 4, 3, 2, 2, 1, 1, 1, 1, 1].entries()) {
     const storage = memory(),
       store = createProfileStore(() => storage);
-    const result = { id: 'race', position: index + 1 };
-    assert.deepEqual(store.recordRace({ ...result, valid: false }), []);
+    const result = { id: 'race', position: index + 1, valid: false };
     assert.deepEqual(store.recordRace({ ...result, finished: false }), []);
     assert.deepEqual(
       store.recordRace(result).map((r) => r.id),
@@ -161,7 +160,7 @@ test('result progress shows the earned delta and does not double-count a reopene
     after,
     { mode: 'race' },
     {
-      standings: [{ id: 'player', valid: false, finished: true }],
+      standings: [{ id: 'player', valid: false, finished: false }],
     },
   );
   assert.match(invalid, /<h3>No progress · A valid finish is required<\/h3>/);

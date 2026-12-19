@@ -2,6 +2,7 @@ import { SAGA, nextEvent, eventReward } from './saga.js';
 import { IS_DEMO, CAREER_SHIPS, quadCoreWins } from './edition.js';
 import { ALL_CUP_IDS } from '../race/cup.js';
 import { SHIPS } from '../ships/catalog.js';
+import { PILOT_FINISHES } from '../ships/pilot-finishes.js';
 import { isCareerComplete } from './completion.js';
 import { COURSE_IDS, courseAvailable } from '../levels/access.js';
 import { canonicalLevelId } from '../levels/aliases.js';
@@ -29,11 +30,15 @@ export const equipmentCapacity = (profile, shipId) =>
     ? MAX_EQUIPMENT_SLOTS
     : STANDARD_EQUIPMENT_SLOTS;
 const copy = (value) => structuredClone(value);
+const knownPilotStyle = (id) =>
+  PILOT_FINISHES.some((finish) => finish.id === id);
 export const starterShip = () =>
   SHIPS.some((ship) => ship.id === 'shrike') ? 'shrike' : SHIPS[0].id;
 export function freshProfile() {
   return {
     version: CAREER_VERSION,
+    // Only Finish commits the first helmet. Closing setup leaves it pending.
+    pilotStyle: IS_DEMO ? PILOT_FINISHES[0].id : null,
     saga: [],
     eventBests: {},
     heatPoints: 0,
@@ -69,6 +74,7 @@ export function validateProfile(value) {
   if (
     !value ||
     value.version !== CAREER_VERSION ||
+    (value.pilotStyle !== null && !knownPilotStyle(value.pilotStyle)) ||
     !Number.isSafeInteger(value.wins) ||
     value.wins < 0 ||
     value.wins > 1000000 ||
@@ -144,6 +150,7 @@ export function validateProfile(value) {
   const bonuses =
     Object.values(next.eventBests).filter((place) => place <= 3).length * 2;
   for (const key of [
+    'pilotStyle',
     'wins',
     'raceClaims',
     'cups',
@@ -226,8 +233,11 @@ export function validateProfile(value) {
   }
   return next;
 }
-export function shipUnlocked(profile, id) {
+export const hasFleet = (profile, developer = false) =>
+  IS_DEMO || developer || profile.saga.includes(SAGA[0].id);
+export function shipUnlocked(profile, id, developer = false) {
   return (
+    hasFleet(profile, developer) &&
     SHIPS.some((ship) => ship.id === id) &&
     (id === starterShip() || profile.claims.includes(`ship-${id}`))
   );
@@ -307,7 +317,10 @@ export function rewardProgress(profile, requirement) {
     return [Number(profile.cups.includes(requirement.cup)), 1];
   return [Math.min(quadCoreWins(profile), requirement.cups), requirement.cups];
 }
-export function createProfileStore(storage = () => localStorage) {
+export function createProfileStore(
+  storage = () => localStorage,
+  { developer = false } = {},
+) {
   let state = freshProfile(),
     saved = true,
     notice = '';
@@ -368,6 +381,11 @@ export function createProfileStore(storage = () => localStorage) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    setPilotStyle(id) {
+      if (!knownPilotStyle(id) || state.pilotStyle === id) return false;
+      persist({ ...state, pilotStyle: id });
+      return true;
+    },
     queueCompletion(shipId) {
       if (
         !isCareerComplete(state) ||
@@ -417,16 +435,14 @@ export function createProfileStore(storage = () => localStorage) {
     recordRace({
       id,
       position,
-      valid = true,
       finished = true,
       won = false,
       campaignHeat = false,
       cup = null,
     }) {
-      const score =
-        valid && finished
-          ? raceProgressPoints(position ?? (won ? 1 : null))
-          : 0;
+      const score = finished
+        ? raceProgressPoints(position ?? (won ? 1 : null))
+        : 0;
       if (!score || typeof id !== 'string' || !id || id.length > 160) return [];
       const previous = Object.hasOwn(state.raceScores, id)
         ? state.raceScores[id]
@@ -489,7 +505,7 @@ export function createProfileStore(storage = () => localStorage) {
     },
     equip(ship, slot, id, { swap = false } = {}) {
       if (
-        !shipUnlocked(state, ship) ||
+        !shipUnlocked(state, ship, developer) ||
         !state.loadouts[ship] ||
         !Number.isInteger(slot) ||
         slot < 0 ||
@@ -513,7 +529,7 @@ export function createProfileStore(storage = () => localStorage) {
         IS_DEMO ||
         state.exoticShip === ship ||
         !state.claims.includes('exotic-slot') ||
-        !shipUnlocked(state, ship)
+        !shipUnlocked(state, ship, developer)
       )
         return false;
       const next = copy(state);

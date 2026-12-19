@@ -5,10 +5,7 @@ import {
   openEditorSection,
 } from './editor-controls.mjs';
 import { generateDocument } from '../src/editor/document.js';
-import {
-  createCareerSlots,
-  createMemoryStorage,
-} from '../src/progression/careers.js';
+import { seedVerificationCareer } from './verification-career.mjs';
 import {
   launchVerificationBrowser,
   collectPageErrors,
@@ -17,12 +14,6 @@ import {
 const base = process.env.VN_URL;
 if (!base) throw new Error('Set VN_URL to the editor dev server.');
 const responsive = process.argv.includes('--responsive');
-const values = createMemoryStorage();
-createCareerSlots({ storage: () => values, now: () => 1 }).create(1);
-const seed = Array.from({ length: values.length }, (_, i) => {
-  const key = values.key(i);
-  return [key, values.getItem(key)];
-});
 const browser = await launchVerificationBrowser();
 const context = await browser.newContext({
   viewport: responsive
@@ -68,15 +59,14 @@ const watchdog = setTimeout(() => {
 let page;
 try {
   await context.routeWebSocket('**/*', () => {});
-  await context.addInitScript((seed) => {
-    for (const [key, value] of seed)
-      if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+  await seedVerificationCareer(context);
+  await context.addInitScript(() => {
     localStorage.setItem('startUpMusicOn', 'false');
     localStorage.setItem(
       'vector-nova.settings',
       JSON.stringify({ quality: 'low', volume: 0, reducedMotion: true }),
     );
-  }, seed);
+  });
   page = await context.newPage();
   collectPageErrors(page, faults);
   await page.goto(new URL('?intro=0&music=0&editor=1', base).href);

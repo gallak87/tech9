@@ -4,15 +4,15 @@ You borrow a factory ship for one exhibition, earn the last open seat and build 
 
 ## Handoff · Careers and pilots
 
-- **Career** is a [save slot](intro-and-profiles.md). Keep the three renameable slots and one-click create or continue. **Campaign** is the guided sequence inside that save. **Quick Race** stays one tab away with its existing setup.
-- The eight stops through Cindercoil are playable. Glasswake earns the Independent license and number 10. There is no pilot picker or portrait reveal. Next, playtest Founders with only guaranteed upgrades and resolve the shared cup question below before extending the Tour.
-- **Pilot identity is undecided.** An optional Garage preference shared across saves is one possibility. Keep character creation out of the launch flow. The cockpit still uses ship colors.
-- [createPilotBust({ model })](../tools/pilot-bust/model.js) returns a Three.js group and a dispose function. `aero` has a diagonal zip and red shoulder trim. `rally` has quilting, a straight zip and no straps. Both are jacket studies only. The helmet was discarded.
-- The study reuses [cockpit sleeves](../src/ships/cockpit/driver.js) and [fabric](../src/ships/cockpit/fabric.js). It is still a static bust. If pilots return, use one model and rig across views. Avoid maintaining a separate menu torso.
+- **Career** is one of three renameable [save slots](intro-and-profiles.md). A new career opens the pilot picker with Carbon checked. **Finish** saves the helmet and opens **Campaign** with **Start exhibition** focused. Returning players go straight to Campaign.
+- The eight stops through Cindercoil are playable. Glasswake earns the Independent license and number 10. Next, playtest Founders with only guaranteed upgrades and resolve the shared cup question below before extending the Tour.
+- **Garage → Pilots** and the Campaign portrait let you change your [helmet](../src/ships/pilot-finishes.js) at any time after setup. Each change saves immediately. Jacket and glove trim follow the loaned Kestrel until the pilot earns a ship, then follow the selected Garage ship.
+- The Garage and Campaign ship slot stay empty until the pilot finishes the exhibition in any position. That finish awards the Shrike and reveals **Quick Race** and **Editor**. Both developer sessions bypass setup and these restrictions in memory.
+- The [seated pilot](../src/ships/cockpit/driver.js) shares one arm rig, suit and steering pose across Garage and the cockpit. The Garage preview fits a helmet to the jacket and frames the driver against a bucket seat. Tilt up for a wider view of the controls.
 
 ## Playable opening
 
-Campaign opens after career selection in the full game. Quick Race keeps the existing setup and Garage one tab away. Select a future event to preview it or a finished event to improve a medal. The [event list](../src/progression/saga.js) owns the sequence. A championship reads its tracks from the [cup schedule](../src/race/cup.js).
+Select a future event to preview it or a finished event to improve a medal. The [event list](../src/progression/saga.js) owns the sequence. A championship reads its tracks from the [cup schedule](../src/race/cup.js).
 
 | Stop              | Challenge                                  | First clear                 |
 | ----------------- | ------------------------------------------ | --------------------------- |
@@ -38,7 +38,7 @@ Heats fill spare slots for that run. **Fit gear & start cup** saves the displaye
 
 ## Open decision · Championships
 
-**Keep shared cups** is the leading option for playtesting. Founders already shares its run and wins with Quick Race. A valid finish in each round after qualification advances the story from either menu. A win earns the trophy. A previous win keeps its trophy. The pilot still races the story event.
+**Keep shared cups** is the leading option for playtesting. Founders already shares its run and wins with Quick Race. A finish in each round after qualification advances the story from either menu. A win earns the trophy. A previous win keeps its trophy. The pilot still races the story event.
 
 Before expanding, decide whether a past finish should count retroactively. Store best finish and completion separately from wins, show both in Quick Race → Championships, and allow repeat entries without duplicate prizes. Keep the lineup editable until the track selection settles.
 

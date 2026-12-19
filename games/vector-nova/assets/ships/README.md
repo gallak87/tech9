@@ -38,6 +38,10 @@ Build the production hull first, including final texture compression. Follow the
 
 The [pilot model](../../src/ships/cockpit/driver.js) fits both gloves and jacket sleeves to the exported `Yoke` at runtime. Set each grip centre and thumb contact in millimetres in Three.js yoke space, with +Z toward the pilot. The [arm rig](../../src/ships/cockpit/arm-rig.js) keeps the wrists attached through the full steering arc. Leave room for the curled fingers between each grip and its fixed console.
 
+[Garage → Pilots](../../src/frontend/pilot-preview.js) reuses this rig, suit material and the selected interior’s steering pivot. The first-person view skips the rigid jacket, helmet and seat around the eye. Keep [helmet profiles](../../src/ships/cockpit/helmet.js) in jacket millimetres, facing +Z. Changing helmets swaps the fitted surfaces without a separate head pivot. Run `node --test src/ships/pilot.test.js` to compare both views on every ship.
+
+After changing the pilot or jacket colors, point `VN_URL` at the local dev server and run `node tools/capture-pilot-previews.mjs`. This renders transparent WebP portraits for each helmet and ship combination. Campaign reads one portrait without starting a 3D preview. The picker crops the same portraits for the four helmet choices and shows the selected pose until the interactive model is ready.
+
 Keep the `Yoke` pivot, UV-mapped `DashScreen`, paired eight-lamp `ShiftLamps` banks and `Glass` finish. The [instrument pod](cockpits/parts.py) places a circular speedometer forward of the two side displays. All three surfaces share one draw and a [live atlas](../../src/ships/cockpit/instruments.js) with a 768 × 320 coordinate system. Check the lower end of each reserve rail against the moving grip. The [cockpit test](../../src/ships/cockpit.test.js) loads the production GLBs and checks glazing and forebody alignment within 0.1 mm, paint coordinates, sightlines, scale, control animation, hand contact, arm lengths, displays, resource lifetime and mesh budgets. Check display clearance at both steering limits in the game as well.
 
 ## Interceptor hulls

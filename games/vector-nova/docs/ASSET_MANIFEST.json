@@ -1930,6 +1930,42 @@
       ]
     },
     {
+      "id": "pilot-garage",
+      "source": "assets/ships/pilots/",
+      "creator": "VECTOR//NOVA with OpenAI ImageGen",
+      "provenance": "Original four-helmet design study and a pit panorama. The preview lights the procedural pilot with the panorama and uses it in the visor and backdrop. Helmet thumbnails render from the same model.",
+      "rights": "Original generated artwork and project-authored geometry.",
+      "runtimeAssets": ["public/assets/ships/pilot-garage.png"],
+      "runtimeDependencies": ["three"],
+      "provenanceRecord": "assets/ships/pilots/provenance.json"
+    },
+    {
+      "id": "campaign-pilot-portraits",
+      "source": "tools/capture-pilot-previews.mjs",
+      "creator": "VECTOR//NOVA",
+      "provenance": "864×672 transparent WebP captures of the seated Garage pilot with the selected helmet and ship trim. Rendered by src/frontend/ship-preview.js using the registered pilot-garage panorama.",
+      "rights": "Project-authored model captures. Underlying artwork retains its registered provenance.",
+      "runtimeAssets": [
+        "public/assets/menu/pilots/blaze-bastion.webp",
+        "public/assets/menu/pilots/blaze-kestrel.webp",
+        "public/assets/menu/pilots/blaze-needle.webp",
+        "public/assets/menu/pilots/blaze-shrike.webp",
+        "public/assets/menu/pilots/carbon-bastion.webp",
+        "public/assets/menu/pilots/carbon-kestrel.webp",
+        "public/assets/menu/pilots/carbon-needle.webp",
+        "public/assets/menu/pilots/carbon-shrike.webp",
+        "public/assets/menu/pilots/flux-bastion.webp",
+        "public/assets/menu/pilots/flux-kestrel.webp",
+        "public/assets/menu/pilots/flux-needle.webp",
+        "public/assets/menu/pilots/flux-shrike.webp",
+        "public/assets/menu/pilots/solar-bastion.webp",
+        "public/assets/menu/pilots/solar-kestrel.webp",
+        "public/assets/menu/pilots/solar-needle.webp",
+        "public/assets/menu/pilots/solar-shrike.webp"
+      ],
+      "provenanceRecord": "assets/ships/README.md"
+    },
+    {
       "id": "ship-basis-decoder",
       "source": "three@0.186.1/examples/jsm/libs/basis/",
       "creator": "Binomial LLC / Basis Universal contributors",

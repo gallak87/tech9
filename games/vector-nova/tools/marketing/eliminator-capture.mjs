@@ -9,11 +9,8 @@ import {
   createCareerSlots,
   createMemoryStorage,
 } from '../../src/progression/careers.js';
-import {
-  createProfileStore,
-  PROFILE_KEY,
-  shipUnlocked,
-} from '../../src/progression/profile.js';
+import { PROFILE_KEY, shipUnlocked } from '../../src/progression/profile.js';
+import { createVerificationProfile } from '../verification-career.mjs';
 import { modeUnlockRequirement } from '../../src/levels/access.js';
 import { saveShipSelection, SHIPS } from '../../src/ships/catalog.js';
 import {
@@ -117,7 +114,7 @@ const careers = createCareerSlots({ storage: () => memory, now: () => 1 });
 careers.create(1);
 careers.rename(1, 'Trailer Eliminator');
 const storage = careers.storageFor(1);
-const profileStore = createProfileStore(() => storage);
+const profileStore = createVerificationProfile(storage);
 profileStore.recordCup('frontier');
 const mode = modeUnlockRequirement('eliminator');
 for (const previous of mode.levelIds.slice(

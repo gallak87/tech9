@@ -12,6 +12,7 @@ import { DEFAULT_LEVEL, IS_DEMO } from './edition.js';
 import { REWARDS, AVAILABLE_EQUIPMENT } from './catalog.js';
 import { CUPS, CUP_STORAGE_KEY, createCupStore } from '../race/cup.js';
 import { RACE_OPPONENTS } from '../race/roster.js';
+import { PILOT_FINISHES } from '../ships/pilot-finishes.js';
 import {
   SHIPS,
   loadShipSelection,
@@ -35,6 +36,8 @@ export function createDeveloperSession(parameters, sourceStorage = null) {
     : sourceStorage
       ? createProfileStore(() => sourceStorage).snapshot().state
       : freshProfile();
+  // Skip first-time setup only in the temporary playtest copy.
+  if (state.pilotStyle === null) state.pilotStyle = PILOT_FINISHES[0].id;
   // Seed the menu, Quad Core and URL overrides from the same sandbox ship.
   const shipId =
     SHIPS.find((ship) => ship.id === parameters.get('ship'))?.id ??

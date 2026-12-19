@@ -12,7 +12,7 @@ import {
   createCareerSlots,
   createMemoryStorage,
 } from '../src/progression/careers.js';
-import { createProfileStore } from '../src/progression/profile.js';
+import { createVerificationProfile } from './verification-career.mjs';
 
 // Earned rewards/cups use the real progression reducer. Founders opens Skywell;
 // its own course finish remains unearned until the native run below. The full
@@ -20,7 +20,7 @@ import { createProfileStore } from '../src/progression/profile.js';
 const storage = createMemoryStorage();
 const careers = createCareerSlots({ storage: () => storage, now: () => 1 });
 careers.create(1);
-const profile = createProfileStore(() => careers.storageFor(1));
+const profile = createVerificationProfile(careers.storageFor(1));
 for (let i = 0; i < 24; i++)
   profile.recordRace({ id: `fixture-${i}`, position: 1 });
 for (const cup of ['founders', 'frontier', 'horizon', 'apex'])

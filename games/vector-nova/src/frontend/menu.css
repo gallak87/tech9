@@ -30,6 +30,18 @@
   padding: 88px clamp(24px, 4vw, 64px) 24px;
   display: block;
 }
+.front-content[data-preparing-circuits] > div {
+  margin: auto;
+  position: relative;
+  padding: 14px 22px;
+  text-align: center;
+  font: italic 800 clamp(20px, 2vw, 28px)/1.25 var(--menu-display);
+  text-transform: uppercase;
+}
+.front-content[data-preparing-circuits] button {
+  display: block;
+  margin: 16px auto;
+}
 .menu-layout h1,
 .menu-layout h2,
 .menu-layout h3,

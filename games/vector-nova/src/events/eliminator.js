@@ -7,7 +7,6 @@ const copy = (value) => structuredClone(value);
 export function qualifiedEliminatorFinishTime(progress) {
   return progress?.course?.format === 'sprint' &&
     progress.complete &&
-    progress.valid &&
     Number.isFinite(progress.lastLap) &&
     progress.lastLap > 0
     ? progress.lastLap

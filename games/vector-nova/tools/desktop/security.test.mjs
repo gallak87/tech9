@@ -542,6 +542,24 @@ test('full edition includes all fleet rail stills without shipping their source 
   assert.equal(includePublic('assets/menu/ships/README.md', 'full'), false);
 });
 
+test('only the full game ships the Garage panorama and all Campaign portraits', async () => {
+  const { PILOT_FINISHES, pilotPortrait } =
+    await import('../../src/ships/pilot-finishes.js');
+  const images = ['assets/ships/pilot-garage.png'];
+  for (const ship of editionPolicy('full').ships)
+    for (const helmet of PILOT_FINISHES)
+      images.push(pilotPortrait(helmet.id, ship));
+  for (const path of images) {
+    assert.equal(includePublic(path, 'full'), true, path);
+    assert.equal(includePublic(path, 'demo'), false, path);
+    const data = await readFile(
+      new URL('../../public/' + path, import.meta.url),
+    );
+    assert.ok(data.length > 0, path);
+  }
+  assert.equal(includePublic('assets/menu/pilots/study.png', 'full'), false);
+});
+
 test('desktop editions include their reward icons but omit artwork sources and prompts', async () => {
   const { REWARDS } = await import('../../src/progression/catalog.js');
   const { DEMO_REQUIREMENTS } =

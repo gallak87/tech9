@@ -939,15 +939,16 @@ export function createUI(
         : r.lastLap
           ? `LAST ${fmt(r.lastLap)}`
           : 'LAST —';
+      const timed = competition?.enabled || r.valid;
       $('best').textContent = sprint
         ? r.complete
-          ? r.valid
+          ? timed
             ? 'RESULT RECORDED'
             : 'UNTIMED RESULT'
-          : r.valid
+          : timed
             ? (copy.courseLabel ?? 'SUMMIT → RECEIVING ARRAY')
             : 'UNTIMED RUN'
-        : !r.valid
+        : !timed
           ? practice
             ? 'PRACTICE SECTION'
             : 'LAP INVALID'

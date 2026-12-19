@@ -4,10 +4,7 @@ import {
   revealEditorAction,
   openEditorSection,
 } from './editor-controls.mjs';
-import {
-  createCareerSlots,
-  createMemoryStorage,
-} from '../src/progression/careers.js';
+import { seedVerificationCareer } from './verification-career.mjs';
 import {
   launchVerificationBrowser,
   collectPageErrors,
@@ -36,12 +33,6 @@ const cameraActions = [
 ];
 const cameraOnly = process.argv.includes('--map-camera');
 const primary = ['undo', 'redo', 'save', 'test', 'exit'];
-const storage = createMemoryStorage();
-createCareerSlots({ storage: () => storage, now: () => 1 }).create(1);
-const entries = Array.from({ length: storage.length }, (_, i) => {
-  const key = storage.key(i);
-  return [key, storage.getItem(key)];
-});
 const browser = await launchVerificationBrowser();
 const context = await browser.newContext({
   viewport: responsive
@@ -580,9 +571,9 @@ async function mapCameraChecks(page) {
 
 try {
   await context.routeWebSocket('**/*', () => {});
+  await seedVerificationCareer(context);
   await context.addInitScript(
-    ({ seed, controller }) => {
-      for (const [key, value] of seed) localStorage.setItem(key, value);
+    ({ controller }) => {
       localStorage.setItem('startUpMusicOn', 'false');
       localStorage.setItem(
         'vector-nova.settings',
@@ -606,7 +597,7 @@ try {
         });
       }
     },
-    { seed: entries, controller: !responsive },
+    { controller: !responsive },
   );
   const page = await context.newPage();
   collectPageErrors(page, faults);

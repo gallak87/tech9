@@ -1,4 +1,3 @@
-import { shipUnlocked } from '../progression/profile.js';
 import * as T from 'three';
 import { createLifetime } from '../core/lifecycle.js';
 import { createPilotView } from '../camera/cockpit.js';
@@ -31,6 +30,7 @@ export async function createInspector({
   onProgress,
   onBack,
   getProfile,
+  ownsShip,
 }) {
   const lifetime = createLifetime();
   const listeners = new AbortController();
@@ -155,7 +155,7 @@ export async function createInspector({
         },
       },
       getShip(shipId),
-      { getProfile },
+      { getProfile, ownsShip },
     );
     function refreshProgression() {
       if (!getProfile) return;
@@ -227,12 +227,7 @@ export async function createInspector({
       layout = null;
     }
     async function selectShip(id) {
-      if (
-        disposed ||
-        loading ||
-        tab !== 'fleet' ||
-        (getProfile && !shipUnlocked(getProfile(), id))
-      )
+      if (disposed || loading || tab !== 'fleet' || (ownsShip && !ownsShip(id)))
         return false;
       loading = true;
       pickupTools?.setShip(null);

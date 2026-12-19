@@ -17,10 +17,13 @@ import {
 } from '../src/race/cup.js';
 import { createRaceGrid, RACE_ORDER } from '../src/race/roster.js';
 import { createMemoryStorage } from '../src/progression/careers.js';
-import { createProfileStore } from '../src/progression/profile.js';
 import { REWARDS } from '../src/progression/catalog.js';
 import { SHIPS } from '../src/ships/catalog.js';
-import { careerKey, seedVerificationCareer } from './verification-career.mjs';
+import {
+  careerKey,
+  createVerificationProfile,
+  seedVerificationCareer,
+} from './verification-career.mjs';
 // Final-only checks stage earlier scores, then drive the actual finale.
 const cup = cupDefinition(process.env.VN_CUP_ID ?? 'founders');
 assert.ok(cup, 'VN_CUP_ID must name an available cup');
@@ -47,7 +50,7 @@ const faults = [];
 try {
   await seedVerificationCareer(context);
   const fixture = createMemoryStorage();
-  const profile = createProfileStore(() => fixture);
+  const profile = createVerificationProfile(fixture);
   const shipReward = REWARDS.find((reward) => reward.ship === shipId);
   if (shipReward?.requirement.cup)
     profile.recordCup(shipReward.requirement.cup);
@@ -563,9 +566,9 @@ export function createCupFinish(options) {
     assert.equal(result.laps, laps);
     assert.equal(result.playerLapTimes.length, laps);
     assert.equal(
-      result.playerValid,
+      result.standings.find((row) => row.id === 'player').finished,
       true,
-      'the player completes a valid course',
+      'the player finishes the course',
     );
     assert.equal(snapshot.lap.history.length, laps);
     assert.equal(
@@ -777,7 +780,7 @@ export function createCupFinish(options) {
   await click('career');
   assert.equal((await state()).screen, 'career');
   await assertCompleted();
-  await page.locator('[data-progression-career] [data-close]').click();
+  await page.keyboard.press('Escape');
   assert.equal((await state()).screen, 'results');
   await assertCompleted();
   await page.getByText('Final cup standings', { exact: true }).waitFor();

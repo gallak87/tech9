@@ -14,11 +14,8 @@ import {
   createCareerSlots,
   createMemoryStorage,
 } from '../../src/progression/careers.js';
-import {
-  freshProfile,
-  PROFILE_KEY,
-  validateProfile,
-} from '../../src/progression/profile.js';
+import { PROFILE_KEY, validateProfile } from '../../src/progression/profile.js';
+import { createVerificationProfile } from '../verification-career.mjs';
 import { REWARDS } from '../../src/progression/catalog.js';
 import { careerUnlockProgress } from '../../src/progression/completion.js';
 import { BONUS_LEVEL_IDS, levelAvailable } from '../../src/levels/access.js';
@@ -105,7 +102,7 @@ function showcaseSeed(id, fixture) {
   const garage = id === 'menu-garage';
   // A staged, valid production career: all gear is earned, while the mode-course
   // chains remain unfinished. Launch permissions must never expose bonus worlds.
-  const profile = freshProfile();
+  const profile = createVerificationProfile(selected).snapshot().state;
   profile.wins = 24;
   profile.finishes = 24;
   profile.points = 120;

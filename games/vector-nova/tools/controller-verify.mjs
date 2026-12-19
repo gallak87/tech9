@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createProfileStore } from '../src/progression/profile.js';
+import { createVerificationProfile } from './verification-career.mjs';
 import {
   launchVerificationBrowser,
   collectPageErrors,
@@ -26,9 +26,9 @@ const careers = createCareerSlots({
   now: () => 1,
 });
 careers.create(1);
+const gear = createVerificationProfile(careers.storageFor(1));
 const controlsOnly = process.argv.includes('--bindings');
 if (controlsOnly) {
-  const gear = createProfileStore(() => careers.storageFor(1));
   for (let i = 0; i < 24; i++)
     gear.recordRace({ id: 'bindings-' + i, position: 1 });
   gear.recordCup('founders');

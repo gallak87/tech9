@@ -42,7 +42,7 @@ export function createProgressionMenu({
     const incoming = imported ? careerUnlockProgress(imported.profile) : null;
     const collection = () =>
       `<div class="career-transfer"><button data-export>Export save</button><button data-import>Import save</button><button data-backup aria-label="Export previous backup">Export backup</button><input type="file" accept=".json,application/json" hidden data-save-file><span>Includes rewards, courses, equipment, cups, records and ghosts.</span></div>${careerView(state, { catalog })}`;
-    const content = renderCareer?.(state, collection) ?? collection();
+    const campaign = renderCareer?.(state, collection);
     const ask = imported
       ? `<dialog class="progression-confirm" role="alertdialog" aria-labelledby="career-import-title" aria-describedby="career-import-description"><h3 id="career-import-title">Replace this career?</h3><p id="career-import-description">Incoming save: ${imported.profile.wins} wins · ${incoming.collected} / ${incoming.total} unlocks · ${imported.profile.cups.length} cup wins. A backup of your current career will be kept on this device.</p>${imported.cupUnavailable ? '<p>This championship can only resume in the other edition. Its results, rewards and trophies will stay saved.</p>' : ''}<button data-cancel autofocus>Cancel</button><button data-confirm-import>Import career</button></dialog>`
       : '';
@@ -57,12 +57,17 @@ export function createProgressionMenu({
       ? `<span class="saga-number" aria-label="Entry ${state.saga.includes('qualify') ? '10' : 'pending'}">${licenseMark(state)}</span>`
       : '';
     const heading = renderCareer ? licenseName(state) : 'Career';
-    const header = `<header class="progression-header"><div class="saga-id">${badge}<div><span class="kicker">${sandbox ? 'PLAYTEST' : 'VECTOR//NOVA'} · ${heading.toUpperCase()}</span><div class="career-name-heading"><h1 id="career-page-title" ${renaming ? 'class="sr-only"' : ''}>${title}</h1>${rename}</div></div></div><button data-close aria-label="Back from ${title}">Back</button></header>`;
-    career.innerHTML = `${header}${ask}<div class="progression-body">${notice}${content}</div>`;
+    const controls =
+      campaign?.header ??
+      `<button data-close aria-label="Back from ${title}">Back</button>`;
+    const header = `<header class="progression-header"><div class="saga-id">${badge}<div><span class="kicker">${sandbox ? 'PLAYTEST' : 'VECTOR//NOVA'} · ${heading.toUpperCase()}</span><div class="career-name-heading"><h1 id="career-page-title" ${renaming ? 'class="sr-only"' : ''}>${title}</h1>${rename}</div></div></div>${controls}</header>`;
+    career.innerHTML = `${header}${ask}<div class="progression-body">${notice}${campaign?.content ?? collection()}</div>`;
     career.setAttribute('aria-labelledby', 'career-page-title');
     if (ask) career.querySelector('.progression-confirm').showModal();
     else if (focus !== false)
-      career.querySelector(focus ?? '[data-close]')?.focus();
+      career
+        .querySelector(focus ?? '[data-close], .saga-nav [aria-pressed=true]')
+        ?.focus();
   }
   function cancelImport() {
     imported = null;
@@ -233,6 +238,7 @@ export function createProgressionMenu({
           message =
             'Save imported. Your previous save is available with Export previous backup.';
           onChange({ imported: true });
+          if (!careerMounted) return;
         } catch (error) {
           message = error.message;
           imported = null;

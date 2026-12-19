@@ -3,10 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { routeCurve } from '../src/editor/route.js';
 import { createDocument, generateDocument } from '../src/editor/document.js';
-import {
-  createCareerSlots,
-  createMemoryStorage,
-} from '../src/progression/careers.js';
+import { seedVerificationCareer } from './verification-career.mjs';
 import {
   collectPageErrors,
   launchVerificationBrowser,
@@ -27,12 +24,6 @@ const tools = [
   ['move', 'select-mode', 'v'],
   ['height', 'height-mode', 'h'],
 ];
-const storage = createMemoryStorage();
-createCareerSlots({ storage: () => storage, now: () => 1 }).create(1);
-const entries = Array.from({ length: storage.length }, (_, i) => {
-  const key = storage.key(i);
-  return [key, storage.getItem(key)];
-});
 const browser = await launchVerificationBrowser();
 const context = await browser.newContext({
   viewport: responsive
@@ -964,8 +955,8 @@ async function mapInputChecks(page) {
 
 try {
   await context.routeWebSocket('**/*', () => {});
-  await context.addInitScript((seed) => {
-    for (const [key, value] of seed) localStorage.setItem(key, value);
+  await seedVerificationCareer(context);
+  await context.addInitScript(() => {
     localStorage.setItem('startUpMusicOn', 'false');
     localStorage.setItem(
       'vector-nova.settings',
@@ -983,7 +974,7 @@ try {
       configurable: true,
       value: () => [window.__editorToolsPad],
     });
-  }, entries);
+  });
   const page = await context.newPage();
   collectPageErrors(page, faults);
   await page.goto(new URL('?intro=0&editor=1', base).href);

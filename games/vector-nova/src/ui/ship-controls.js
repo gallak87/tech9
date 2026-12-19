@@ -1,5 +1,4 @@
 import { performanceView } from '../progression/view.js';
-import { shipUnlocked } from '../progression/profile.js';
 import { SHIPS } from '../ships/catalog.js';
 import { RIVAL_SHIPS } from '../ships/rivals.js';
 
@@ -33,12 +32,12 @@ export function createShipControls(
   root,
   actions,
   selectedShip = SHIPS[0],
-  { getProfile } = {},
+  { getProfile, ownsShip } = {},
 ) {
   const $ = (id) => root.querySelector('#' + id);
   const shipPickers = [];
   const availableShips = SHIPS.filter(
-    (craft) => !getProfile || shipUnlocked(getProfile(), craft.id),
+    (craft) => !ownsShip || ownsShip(craft.id),
   );
   for (const [panelId, prefix] of [['inspection-panel', 'inspection']]) {
     if (!$(panelId)) continue;

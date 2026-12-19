@@ -159,10 +159,7 @@ test('demo awards four reachable milestones, independent of placing and with two
     api.rewardGoals(profile.snapshot().state).map((g) => g.id),
     ['speed-1', 'equipment-jump'],
   );
-  assert.match(
-    api.rewardGoals(profile.snapshot().state)[1].detail,
-    /3 valid races/,
-  );
+  assert.match(api.rewardGoals(profile.snapshot().state)[1].detail, /3 races/);
   assert.doesNotMatch(
     api.rewardGoals(profile.snapshot().state, {
       mode: 'time-trial',
@@ -185,10 +182,10 @@ test('demo awards four reachable milestones, independent of placing and with two
     [],
   );
   assert.deepEqual(
-    profile.recordRace({ id: 'invalid', position: 1, valid: false }),
+    profile.recordRace({ id: '2', position: 10, valid: false }),
     [],
   );
-  assert.deepEqual(profile.recordRace({ id: '2', position: 10 }), []);
+  assert.equal(profile.snapshot().state.finishes, 2);
   assert.deepEqual(
     profile.recordRace({ id: '3', position: 8 }).map((r) => r.id),
     ['equipment-jump'],
@@ -344,6 +341,7 @@ test('demo saves carry rewards and trophy to full; full saves round-trip through
       toughness: 0,
     },
   );
+  target.profile.completeEvent('delivery', 10);
   for (const id of ['founders', 'frontier', 'horizon'])
     target.profile.recordCup(id);
   assert.ok(!target.profile.snapshot().state.claims.includes('exotic-slot'));

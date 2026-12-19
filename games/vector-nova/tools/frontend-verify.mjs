@@ -7,7 +7,8 @@ import {
   createCareerSlots,
   CAREER_SLOTS_KEY,
 } from '../src/progression/careers.js';
-import { createProfileStore, PROFILE_KEY } from '../src/progression/profile.js';
+import { PROFILE_KEY } from '../src/progression/profile.js';
+import { createVerificationProfile } from './verification-career.mjs';
 import { saveShipSelection } from '../src/ships/catalog.js';
 import {
   COURSE_IDS,
@@ -40,9 +41,9 @@ const seedStorage = {
 };
 const careers = createCareerSlots({ storage: () => seedStorage, now: () => 1 });
 careers.create(1);
-const careerSeed = [...careerValues];
 const careerStorage = careers.storageFor(1);
-const fleetProfile = createProfileStore(() => careerStorage);
+const fleetProfile = createVerificationProfile(careerStorage);
+const careerSeed = [...careerValues];
 // Earned chassis also unlock defensive gear; the player equips none and has no
 // stat upgrades. Rival races still receive the actual unlocked equipment pool.
 const cupSeeds = new Map();
@@ -5465,12 +5466,12 @@ try {
         );
         await activate('race-tab');
         await activate('career');
-        await page.locator('[data-progression-career] [data-close]').click();
+        await page.keyboard.press('Escape');
         assert.equal((await front(page)).screen, 'home');
         assert.equal(
           await tab('career').evaluate((el) => el === document.activeElement),
           true,
-          'Career Back restores its top-level tab focus',
+          'Escape from Career restores its top-level tab focus',
         );
         await tab('race-tab').focus();
         await page.keyboard.press('End');

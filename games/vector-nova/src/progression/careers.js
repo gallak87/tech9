@@ -1,8 +1,10 @@
 import { PROFILE_KEY, freshProfile } from './profile.js';
+import { clearTrialMemory } from '../race/time-trial.js';
 
 export const CAREER_SLOTS_KEY = 'vector-nova.careers.v1';
 const VERSION = 1;
 const ids = [1, 2, 3];
+const slotPrefix = (id) => `${CAREER_SLOTS_KEY}.slot.${id}.`;
 const copy = (value) => structuredClone(value);
 const freshRegistry = () => ({
   version: VERSION,
@@ -96,49 +98,56 @@ export function createCareerSlots({
     if (!validTime(time)) throw new Error('The career timestamp is invalid.');
     return time;
   }
-  function write(next, writes = new Map()) {
+  function write(next, { set = [], remove = [] } = {}) {
     const target = storage();
-    const updates = new Map(writes);
+    const updates = new Map(set);
     updates.set(CAREER_SLOTS_KEY, JSON.stringify(next));
+    // A denied registry write must fail before any slot data is erased.
+    for (const key of remove) updates.set(key, null);
     const previous = new Map(
       [...updates.keys()].map((key) => [key, target.getItem(key)]),
     );
+    const apply = (key, value) => {
+      if (value === null) target.removeItem(key);
+      else target.setItem(key, value);
+    };
     try {
-      for (const [key, value] of updates) target.setItem(key, value);
+      for (const [key, value] of updates) apply(key, value);
     } catch {
       for (const [key, value] of previous) {
         try {
-          if (value === null) target.removeItem(key);
-          else target.setItem(key, value);
+          apply(key, value);
         } catch {
           /* The failed career is never activated in memory. */
         }
       }
-      notice = 'Career could not be saved. Your other careers are unchanged.';
+      notice = remove.length
+        ? 'Career could not be deleted. Your other careers are unchanged.'
+        : 'Career could not be saved. Your other careers are unchanged.';
       throw new Error(notice);
     }
     registry = next;
     notice = '';
   }
+  function slotKeys(prefix) {
+    const source = storage(),
+      result = [];
+    for (let i = 0; i < source.length; i++) {
+      const key = source.key(i);
+      if (key?.startsWith(prefix)) result.push(key);
+    }
+    return result;
+  }
   function storageFor(id) {
     indexOf(id);
     if (adapters.has(id)) return adapters.get(id);
-    const prefix = `${CAREER_SLOTS_KEY}.slot.${id}.`;
-    const keys = () => {
-      const source = storage(),
-        result = [];
-      for (let i = 0; i < source.length; i++) {
-        const key = source.key(i);
-        if (key?.startsWith(prefix)) result.push(key.slice(prefix.length));
-      }
-      return result;
-    };
+    const prefix = slotPrefix(id);
     const adapter = {
       isolated: true,
       get length() {
-        return keys().length;
+        return slotKeys(prefix).length;
       },
-      key: (index) => keys()[index] ?? null,
+      key: (index) => slotKeys(prefix)[index]?.slice(prefix.length) ?? null,
       getItem: (key) => storage().getItem(prefix + String(key)),
       setItem: (key, value) =>
         storage().setItem(prefix + String(key), String(value)),
@@ -170,15 +179,20 @@ export function createCareerSlots({
         lastPlayed: time,
       };
       next.active = id;
-      write(
-        next,
-        new Map([
-          [
-            `${CAREER_SLOTS_KEY}.slot.${id}.${PROFILE_KEY}`,
-            JSON.stringify(freshProfile()),
-          ],
-        ]),
-      );
+      write(next, {
+        set: [[slotPrefix(id) + PROFILE_KEY, JSON.stringify(freshProfile())]],
+      });
+      return descriptor(id);
+    },
+    remove(id) {
+      requireStorage();
+      const index = indexOf(id);
+      if (!registry.slots[index]) throw new Error('This career is empty.');
+      const next = copy(registry);
+      next.slots[index] = null;
+      if (next.active === id) next.active = null;
+      write(next, { remove: slotKeys(slotPrefix(id)) });
+      clearTrialMemory(storageFor(id));
       return descriptor(id);
     },
     select(id) {

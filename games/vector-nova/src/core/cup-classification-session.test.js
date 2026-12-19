@@ -201,10 +201,10 @@ test('selected CPU session restores a real Bastion Shatterline finish and matche
     const result = await session.resolve(checkpoint);
     assert.deepEqual(result, expected);
     assert.deepEqual(classifyCupRace(result), classifyCupRace(expected));
-    assert.equal(
-      result.standings.filter((row) => row.finished && !row.valid).length,
-      1,
+    const flagged = result.standings.find((row) =>
+      row.lapValidity.includes(false),
     );
+    assert.ok(flagged.finished && flagged.valid && flagged.position);
     assert.deepEqual(loaded, ['shatterline']);
     assert.deepEqual(
       checkpoint,

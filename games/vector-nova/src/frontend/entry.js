@@ -36,6 +36,8 @@ const {
   check: checkIcon,
   cancel: cancelIcon,
 } = careerNameIcons;
+const trashIcon =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 13a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7"/></svg>';
 
 export function readCareerSlot(careers, slot) {
   if (slot.empty || slot.unavailable) return { profile: null, cup: null };
@@ -144,13 +146,15 @@ export async function startEntry(host) {
     const titleId = `entry-career-title-${slot.id}`;
     const actionId = `entry-career-action-${slot.id}`;
     const detailId = `entry-career-detail-${slot.id}`;
-    const rename =
+    const title = escapeHTML(slot.name);
+    const controls =
       slot.empty || slot.unavailable
         ? ''
-        : `<button type="button" class="entry-rename" data-career-rename="${slot.id}" data-controller-skip aria-label="Rename ${escapeHTML(slot.name)}" title="Rename career · Controller ${buttonName(3, loadSettings())}">${pencilIcon}</button>`;
+        : `<button type="button" class="entry-rename" data-career-rename="${slot.id}" data-controller-skip aria-label="Rename ${title}" title="Rename career · Controller ${buttonName(3, loadSettings())}">${pencilIcon}</button>
+           <button type="button" class="entry-delete" data-career-delete="${slot.id}" data-controller-skip aria-label="Delete ${title}" aria-haspopup="dialog" title="Delete career">${trashIcon}</button>`;
     const name = editing
       ? `<div class="entry-profile-name-editor"><input data-career-name aria-label="Career name" aria-describedby="entry-career-notice" maxlength="32" value="${escapeHTML(renameDraft)}" autocomplete="off" spellcheck="false"><div class="entry-rename-actions" role="group" aria-label="Career name actions"><button type="button" data-career-save aria-label="Save career name" title="Save career name">${checkIcon}</button><button type="button" data-career-cancel aria-label="Cancel career rename" title="Cancel career rename">${cancelIcon}</button></div></div>`
-      : `<div class="entry-profile-name"><span id="${titleId}" class="entry-profile-title">${escapeHTML(slot.name)}</span>${rename}</div>`;
+      : `<div class="entry-profile-name"><span id="${titleId}" class="entry-profile-title">${title}</span>${controls}</div>`;
     // The full-card launch button is a sibling of the editor, never its parent.
     const launch = editing
       ? ''
@@ -224,6 +228,68 @@ export async function startEntry(host) {
     shell
       .querySelector(`[data-career-slot="${id}"]`)
       ?.focus({ preventScroll: true });
+  }
+  function confirmDelete(id, opener) {
+    if (
+      transitioning ||
+      stage !== 'profiles' ||
+      shell.querySelector('dialog:modal')
+    )
+      return;
+    const slot = careers.list().find((entry) => entry.id === id);
+    if (!slot || slot.empty || slot.unavailable) return;
+    const dialog = document.createElement('dialog');
+    dialog.dataset.careerDeleteDialog = '';
+    dialog.setAttribute('role', 'alertdialog');
+    dialog.setAttribute('aria-labelledby', 'entry-delete-title');
+    dialog.setAttribute('aria-describedby', 'entry-delete-description');
+    dialog.innerHTML = `<h2 id="entry-delete-title">Delete career?</h2>
+      <p id="entry-delete-description">All progress, records and backups for <strong>${escapeHTML(slot.name)}</strong> in slot 0${id} will be permanently deleted. This cannot be undone.</p>
+      <div class="front-actions">
+        <button type="button" data-delete-cancel autofocus>Cancel</button>
+        <button type="button" class="primary" data-delete-confirm>Delete career</button>
+      </div>`;
+    const cancel = dialog.querySelector('[data-delete-cancel]');
+    const confirm = dialog.querySelector('[data-delete-confirm]');
+    function dismiss() {
+      dialog.close();
+      dialog.remove();
+      opener.focus({ preventScroll: true });
+    }
+    cancel.addEventListener('click', dismiss);
+    dialog.addEventListener('cancel', dismiss);
+    dialog.addEventListener('keydown', (event) => {
+      event.stopPropagation();
+      if (event.code === 'Escape') {
+        event.preventDefault();
+        dismiss();
+      } else if (
+        ['Tab', 'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(
+          event.code,
+        )
+      ) {
+        event.preventDefault();
+        (event.target === cancel ? confirm : cancel).focus();
+      } else if (event.repeat && event.key === 'Enter') event.preventDefault();
+    });
+    confirm.addEventListener('click', () => {
+      if (!dialog.open) return;
+      try {
+        // A different window may have replaced this save while we were asking.
+        const current = careers.list().find((entry) => entry.id === id);
+        if (current.createdAt !== slot.createdAt || current.name !== slot.name)
+          throw new Error('This career changed. Check the slot and try again.');
+        careers.remove(id);
+        message = `Deleted ${slot.name}.`;
+      } catch (error) {
+        message = error.message;
+      }
+      dialog.close();
+      render();
+      shell.querySelector(`[data-career-slot="${id}"]`)?.focus();
+    });
+    shell.append(dialog);
+    dialog.showModal();
   }
   async function showIntro() {
     stage = 'intro';
@@ -337,7 +403,7 @@ export async function startEntry(host) {
     shell.addEventListener(
       'click',
       (event) => {
-        if (transitioning) return;
+        if (transitioning || shell.querySelector('dialog:modal')) return;
         const button = event.target.closest('button');
         const action = button?.dataset.entryAction;
         const id = Number(button?.dataset.careerSlot);
@@ -346,12 +412,28 @@ export async function startEntry(host) {
           finishRename(false);
         else if (button?.dataset.careerRename)
           beginRename(Number(button.dataset.careerRename));
+        else if (button?.dataset.careerDelete)
+          confirmDelete(Number(button.dataset.careerDelete), button);
         else if (id) void openCareer(id);
         else if (action === 'tunes') music?.open(button);
         else if (action) showPage(action);
       },
       { signal: entryLife.signal },
     );
+    // Vertical pad navigation skips both icons. Right puts the trash button
+    // in the controller path until focus returns to the cards.
+    for (const type of ['focusin', 'focusout'])
+      shell.addEventListener(
+        type,
+        (event) => {
+          if (event.target.matches('[data-career-delete]'))
+            event.target.toggleAttribute(
+              'data-controller-skip',
+              type === 'focusout',
+            );
+        },
+        { signal: entryLife.signal },
+      );
     shell.addEventListener(
       'input',
       (event) => {
@@ -413,6 +495,33 @@ export async function startEntry(host) {
           return;
         }
         if (stage === 'intro') return;
+        const row = event.target.closest('[data-career-id]');
+        if (
+          row &&
+          event.target.matches('[data-career-slot], [data-career-delete]')
+        ) {
+          const trash = row.querySelector('[data-career-delete]');
+          if (event.key === 'Enter' && event.repeat) {
+            event.preventDefault();
+            return;
+          }
+          if (trash && event.code === 'Delete') {
+            event.preventDefault();
+            if (!event.repeat)
+              confirmDelete(Number(row.dataset.careerId), event.target);
+            return;
+          }
+          if (trash && event.code === 'ArrowRight') {
+            event.preventDefault();
+            trash.focus();
+            return;
+          }
+          if (event.target === trash && event.code === 'ArrowLeft') {
+            event.preventDefault();
+            row.querySelector('[data-career-slot]').focus();
+            return;
+          }
+        }
         const tab = event.target.closest('.entry-tab');
         if (
           tab &&

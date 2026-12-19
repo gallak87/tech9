@@ -6,6 +6,7 @@ import {
 import { Quaternion, Vector3 } from 'three';
 import {
   createProfileStore,
+  freshProfile,
   PROFILE_KEY,
   starterShip,
 } from '../src/progression/profile.js';
@@ -37,6 +38,7 @@ const browser = await launchVerificationBrowser({
 });
 const url = (query = 'intro=1') => new URL(`?${query}`, base).href;
 const front = (page) => page.evaluate(() => window.__VN_FRONTEND.getState());
+const finishPilot = '[data-action="pilots-finish"]';
 const stage = (page, value) =>
   page.locator(`[data-entry-stage="${value}"]`).waitFor();
 const frame = (page) =>
@@ -45,6 +47,8 @@ const frame = (page) =>
 function fixture() {
   const storage = createMemoryStorage();
   const profile = createProfileStore(() => storage);
+  profile.setPilotStyle('carbon');
+  profile.completeEvent('delivery', 1);
   profile.recordRace({ id: 'first', won: true });
   profile.recordRace({ id: 'second', won: true });
   profile.recordCup('founders');
@@ -254,6 +258,11 @@ async function fits(page) {
     return;
   }
   const menuTabs = page.locator('.menu-topbar .menu-top-tabs');
+  if (await page.locator(finishPilot).count()) {
+    assert.equal(await menuTabs.count(), 0, 'first pilot setup hides the tabs');
+    assert.ok(await page.locator(finishPilot).isVisible());
+    return;
+  }
   if (await menuTabs.count()) {
     assert.ok(
       await menuTabs.evaluate((element) => {
@@ -407,14 +416,34 @@ async function profiles(page, { empty = 3 } = {}) {
     );
   await fits(page);
 }
-async function home(page, id) {
+async function fleetTabs(page, available) {
+  for (const action of ['race-tab', 'track-editor']) {
+    const tab = page.locator(`.menu-top-tabs [data-action="${action}"]`);
+    if (available) assert.ok(await tab.isVisible(), `visible ${action}`);
+    else assert.equal(await tab.count(), 0, `no ${action} before delivery`);
+  }
+}
+async function home(page, id, touch = false) {
   await page.waitForFunction(
-    (id) =>
-      ['home', 'career'].includes(window.__VN_FRONTEND?.getState().screen) &&
-      window.__VN_FRONTEND.getState().careerSlot?.id === id,
+    (id) => {
+      const state = window.__VN_FRONTEND?.getState();
+      return (
+        state?.careerSlot?.id === id &&
+        ['setup', 'home', 'career'].includes(state.screen)
+      );
+    },
     id,
     { timeout: 60000 },
   );
+  if ((await front(page)).screen === 'setup') {
+    assert.equal((await front(page)).career.state.pilotStyle, null);
+    await fits(page);
+    const finish = page.locator(finishPilot);
+    if (touch) await finish.tap();
+    else await finish.click();
+    assert.equal((await front(page)).screen, 'career');
+    assert.equal((await front(page)).career.state.pilotStyle, 'carbon');
+  }
   if ((await front(page)).screen === 'career') {
     assert.equal(
       await page
@@ -425,8 +454,10 @@ async function home(page, id) {
       'campaign',
     );
     assert.equal(await page.locator('[data-beat]').count(), 8);
-    await page.locator('.menu-top-tabs [data-action="race-tab"]').click();
-    assert.equal((await front(page)).screen, 'home');
+    await fleetTabs(
+      page,
+      (await front(page)).career.state.saga.includes('delivery'),
+    );
   }
   await page.waitForFunction(
     () => {
@@ -474,7 +505,7 @@ async function activateCareerCard(
 }
 async function choose(page, id, touch = false) {
   await activateCareerCard(page, id, touch);
-  await home(page, id);
+  await home(page, id, touch);
 }
 async function renameBesideLabel(label, pencil) {
   const text = await label.boundingBox();
@@ -556,6 +587,223 @@ async function setCircuit(page, id) {
     await page.locator('.menu-selection[data-action="circuits"]').click();
   await page.locator(`[data-level="${id}"]`).click();
   assert.equal((await front(page)).selected, id);
+}
+
+// Stage the post-exhibition branch on an isolated browser slot through the
+// profile API. Reload to exercise normal startup with the awarded ship.
+async function completeExhibition(page, id, cup) {
+  await page.evaluate(
+    async ({ id, cup }) => {
+      const { createCareerSlots } = await import('/src/progression/careers.js');
+      const { createProfileStore } =
+        await import('/src/progression/profile.js');
+      const slots = createCareerSlots();
+      const store = createProfileStore(() => slots.storageFor(id));
+      store.completeEvent('delivery', 1);
+      if (cup) store.recordCup(cup);
+    },
+    { id, cup },
+  );
+}
+
+const isHull = (path) =>
+  /\/assets\/ships\/.*\.glb$/.test(path) && !path.endsWith('/cockpit.glb');
+
+async function pilotFinishes(page) {
+  const hulls = [];
+  page.on('request', (request) => {
+    const path = new URL(request.url()).pathname;
+    if (isHull(path)) hulls.push(path);
+  });
+  const keyboard = (key) => page.keyboard.press(key);
+  const pilot = '[data-action="saga-pilot"]';
+  const ship = '[data-action="saga-ship"]';
+  const pad = async (key) => {
+    const index = {
+      ArrowUp: 12,
+      Enter: 0,
+      Escape: 1,
+      ArrowDown: 13,
+      ArrowLeft: 14,
+      ArrowRight: 15,
+    }[key];
+    await pulse(page, index, true);
+    await pulse(page, index, false);
+  };
+  const focused = async (selector) =>
+    assert.equal(
+      await page.locator(`${selector}:focus`).count(),
+      1,
+      `focus on ${selector}`,
+    );
+  const equipped = async (id, saved = id) => {
+    assert.equal((await front(page)).career.state.pilotStyle, saved);
+    assert.equal(
+      await page
+        .locator('[data-finish][aria-pressed="true"]')
+        .getAttribute('data-finish'),
+      id,
+    );
+  };
+  async function firstPilot(press, slot, choice) {
+    await page.locator('[data-finish="carbon"]:focus').waitFor();
+    assert.equal((await front(page)).screen, 'setup');
+    assert.equal(await page.locator(finishPilot).textContent(), 'Finish');
+    await fits(page);
+    await equipped('carbon', null);
+    assert.match(await page.locator('.pilot-jacket').innerText(), /kestrel/i);
+    if (choice === 'blaze') {
+      await press('ArrowDown');
+      await press('Enter');
+      await equipped(choice, null);
+      await press('ArrowDown');
+      await focused('[data-finish="flux"][data-preview="true"]');
+      await press('Escape');
+    } else await press('ArrowUp');
+    await focused(finishPilot);
+    const storedStyle = async () =>
+      JSON.parse((await slotData(page)).slots[slot - 1].entries[PROFILE_KEY])
+        .pilotStyle;
+    assert.equal(await storedStyle(), null, 'Finish must confirm the choice');
+    await press('Enter');
+    await page.locator('[data-action="saga-play"]:focus').waitFor();
+    assert.equal((await front(page)).screen, 'career');
+    assert.equal(await storedStyle(), choice);
+    await fleetTabs(page, false);
+  }
+  async function portrait(style, hull) {
+    const image = page.locator(`${pilot} img`);
+    await image.evaluate((img) => img.decode());
+    assert.ok(
+      (await image.getAttribute('src')).endsWith(`/${style}-${hull}.webp`),
+      'the Campaign portrait matches the saved helmet and selected jacket',
+    );
+  }
+  async function reachHeader(press, target) {
+    await page.locator('[data-action="saga-play"]:focus').waitFor();
+    // Poll the newly connected pad at rest before sending the first edge.
+    await frame(page);
+    await frame(page);
+    // Walk up from the event action through the three Campaign tabs.
+    for (let i = 0; i < 4; i++) await press('ArrowUp');
+    await focused(target);
+  }
+  async function changeFinish(press, initial, direct, garage) {
+    await reachHeader(press, pilot);
+    assert.equal(
+      await page.locator('.progression-header [data-close]').count(),
+      0,
+    );
+    assert.equal(await page.locator(ship).count(), 0);
+    assert.match(await page.locator('.saga-ship-slot').innerText(), /empty/i);
+    assert.match(await page.locator('.saga-loadout').innerText(), /kestrel/i);
+    await portrait(initial, 'kestrel');
+    await press('Enter');
+    await page
+      .locator('.ship-preview[data-pilot][data-state="ready"]')
+      .waitFor();
+    await focused(`[data-finish="${initial}"]`);
+    await press('ArrowDown');
+    await press('ArrowDown');
+    await equipped(initial);
+    await press('Enter');
+    await equipped(direct);
+    await press('Escape');
+    await focused(pilot);
+    await portrait(direct, 'kestrel');
+
+    // Before delivery, the ordinary Garage path offers only Pilots and Campaign.
+    await press('Escape');
+    await focused('.menu-top-tabs [data-action="career"]');
+    await press('ArrowRight');
+    await focused('[data-action="garage-tab"]');
+    await press('Enter');
+    assert.ok(await page.locator('.garage-empty').isVisible());
+    assert.equal(
+      await page.locator('.ship-preview, button[data-ship]').count(),
+      0,
+    );
+    assert.equal((await front(page)).preload.total, 0);
+    await press('ArrowDown');
+    await focused('[data-action="pilots"]');
+    await press('Enter');
+    await page
+      .locator('.ship-preview[data-pilot][data-state="ready"]')
+      .waitFor();
+    await focused(`[data-finish="${direct}"]`);
+    const swatches = await page
+      .locator('[data-finish]')
+      .evaluateAll((buttons) =>
+        Promise.all(
+          buttons.map(async (button) => {
+            const image = button.querySelector('.finish-swatch img');
+            await image.decode();
+            return image.src.endsWith(
+              '/' + button.dataset.finish + '-kestrel.webp',
+            )
+              ? button.dataset.finish
+              : null;
+          }),
+        ),
+      );
+    assert.deepEqual(swatches, ['carbon', 'blaze', 'flux', 'solar']);
+    await press('ArrowUp');
+    await focused(`[data-finish="${garage}"][data-preview="true"]`);
+    await equipped(direct);
+    await press('Enter');
+    await equipped(garage);
+    await press('ArrowLeft');
+    await focused('.ship-preview canvas');
+    await press('ArrowUp');
+    await focused('.ship-preview canvas');
+    await press('Enter');
+    await equipped(garage);
+    await press('Escape');
+    await focused('[data-action="pilots"]');
+    await press('ArrowDown');
+    await focused('.garage-empty [data-action="career"]');
+    await press('Enter');
+    await focused('[data-action="saga-play"]');
+    await portrait(garage, 'kestrel');
+  }
+  await page.goto(url('intro=0&music=0'));
+  await stage(page, 'profiles');
+  await page.keyboard.press('Enter');
+  await firstPilot(keyboard, 1, 'carbon');
+  await changeFinish(keyboard, 'carbon', 'flux', 'blaze');
+  await page.reload();
+  await changeFinish(pad, 'blaze', 'solar', 'flux');
+  await switchCareer(page);
+  await pad('ArrowDown');
+  await pad('Enter');
+  await firstPilot(pad, 2, 'blaze');
+  const { careerSlot, career } = await front(page);
+  assert.equal(careerSlot.id, 2);
+  assert.equal(career.state.pilotStyle, 'blaze');
+  const first = (await slotData(page)).slots[0];
+  assert.equal(JSON.parse(first.entries[PROFILE_KEY]).pilotStyle, 'flux');
+  assert.deepEqual(hulls, [], 'no ship warmups before the exhibition');
+
+  // Complete the exhibition and unlock a second hull in the isolated slot.
+  await completeExhibition(page, 2, 'founders');
+  await page.reload();
+  await reachHeader(keyboard, ship);
+  await fleetTabs(page, true);
+  for (const [press, from, direction, to] of [
+    [keyboard, 'shrike', 'ArrowRight', 'bastion'],
+    [pad, 'bastion', 'ArrowLeft', 'shrike'],
+  ]) {
+    await press('Enter');
+    await focused(`button[data-ship="${from}"]`);
+    await press(direction);
+    await focused(`button[data-ship="${to}"]`);
+    await press('Enter');
+    await press('Escape');
+    await focused(ship);
+    assert.equal((await front(page)).shipId, to);
+    assert.match(await page.locator(ship).innerText(), new RegExp(to, 'i'));
+    await portrait('blaze', to);
+  }
 }
 
 async function careerLoading(page, activation, fail = false) {
@@ -673,6 +921,98 @@ async function careerLoading(page, activation, fail = false) {
     release();
     await page.unrouteAll({ behavior: 'wait' });
   }
+}
+
+async function careerDelete(page, touch = false) {
+  const activate = (control) => (touch ? control.tap() : control.click());
+  const pad = async (index) => {
+    await pulse(page, index, true);
+    await pulse(page, index, false);
+  };
+  const focused = async (control) =>
+    assert.ok(
+      await control.evaluate((element) => element === document.activeElement),
+      `focus on ${control}`,
+    );
+  // Delete a populated, inactive save on desktop and the active slot on touch.
+  const id = touch ? 2 : 1;
+  const slot = page.locator(`[data-career-slot="${id}"]`);
+  const trash = page.locator(`[data-career-delete="${id}"]`);
+  const dialog = page.locator('dialog[data-career-delete-dialog]');
+  const cancel = dialog.locator('[data-delete-cancel]');
+  const confirm = dialog.locator('[data-delete-confirm]');
+  const name = 'Night <Crew> "One"';
+  const checkDialog = async () => {
+    await dialog.waitFor();
+    await focused(cancel);
+    assert.ok((await dialog.textContent()).includes(name));
+  };
+  await page.goto(url('intro=1&music=0'));
+  await activate(page.getByRole('button', { name: 'Start', exact: true }));
+  await profiles(page, { empty: 2 });
+  await choose(page, 2, touch);
+  await activate(page.locator('[data-action="switch-career"]'));
+  await profiles(page, { empty: 1 });
+  await activate(page.locator(`[data-career-rename="${id}"]`));
+  await page.locator('[data-career-name]').fill(name);
+  await activate(page.locator('[data-career-save]'));
+  const before = await slotData(page);
+  assert.equal(await page.locator('[data-career-delete]').count(), 2);
+  assert.equal(await trash.getAttribute('aria-label'), `Delete ${name}`);
+  assert.ok(await trash.locator('svg').isVisible());
+  await activate(trash);
+  await checkDialog();
+  await activate(cancel);
+  await focused(trash);
+  if (!touch) {
+    await slot.focus();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await focused(trash);
+    await page.keyboard.press('Enter');
+    await checkDialog();
+    await page.keyboard.press('Enter');
+    await focused(trash);
+    await slot.press('Delete');
+    await checkDialog();
+    await page.keyboard.press('Tab');
+    await focused(confirm);
+    await page.keyboard.press('Escape');
+    await focused(slot);
+    await pad(15);
+    await focused(trash);
+    await pad(0);
+    await checkDialog();
+    await pad(15);
+    await focused(confirm);
+    await pad(1);
+    await focused(trash);
+  }
+  assert.deepEqual(await slotData(page), before, 'cancel preserves all saves');
+  if (touch) await trash.tap();
+  else await pad(0);
+  await checkDialog();
+  if (touch) await confirm.tap();
+  else {
+    await pad(15);
+    await focused(confirm);
+    await pad(0);
+  }
+  await profiles(page, { empty: 2 });
+  await focused(slot);
+  assert.equal(await trash.count(), 0);
+  const after = await slotData(page);
+  assert.equal(after.active, before.active === id ? null : before.active);
+  assert.ok(after.slots[id - 1].empty);
+  assert.deepEqual(after.slots[id - 1].entries, {}, 'all slot data removed');
+  const others = ({ slots }) => slots.filter((item) => item.id !== id);
+  assert.deepEqual(others(after), others(before));
+  await activate(slot);
+  await page.locator(finishPilot).waitFor();
+  const recreated = await front(page);
+  assert.deepEqual(recreated.careerSlot, { id, name: `Career ${id}` });
+  assert.deepEqual(recreated.career.state, freshProfile());
+  assert.deepEqual(others(await slotData(page)), others(before));
 }
 
 async function careerRename(page, { touch = false } = {}) {
@@ -1386,14 +1726,14 @@ async function headerWordmarkContinuity(page) {
   sameGlyph(
     await measure('.menu-topbar .menu-wordmark'),
     picker,
-    'career picker to Race',
+    'career picker to Campaign',
   );
   await switchCareer(page);
   await profiles(page, { empty: 2 });
   sameGlyph(
     await measure('.entry-topbar .entry-wordmark'),
     picker,
-    'Race back to career picker',
+    'Campaign back to career picker',
   );
   assert.equal(
     await page
@@ -1449,12 +1789,17 @@ try {
         (page) => startWordmark(page, 'touch'),
         { viewport, touch: true },
       );
-  if (!flags.includes('--responsive'))
+  if (!flags.includes('--responsive')) {
+    await check('career delete keyboard and controller', careerDelete, {
+      existingCareer: true,
+      reducedMotion: true,
+    });
     await check(
       'career rename pointer, keyboard, controller and persistence',
       (page) => careerRename(page),
       { existingCareer: true },
     );
+  }
   if (!flags.includes('--desktop'))
     for (const viewport of [
       { width: 390, height: 844 },
@@ -1466,10 +1811,90 @@ try {
         (page) => careerRename(page, { touch: true }),
         { existingCareer: true, viewport, touch: true, reducedMotion: true },
       );
+  if (!flags.includes('--desktop'))
+    for (const viewport of [
+      { width: 320, height: 700 },
+      { width: 844, height: 390 },
+    ])
+      await check(
+        `career delete touch ${viewport.width}×${viewport.height}`,
+        (page) => careerDelete(page, true),
+        { existingCareer: true, viewport, touch: true, reducedMotion: true },
+      );
   if (!flags.includes('--responsive')) {
+    await check(
+      'Garage pilot finishes preview and save per career by keyboard and controller',
+      pilotFinishes,
+      { viewport: { width: 1280, height: 720 } },
+    );
+    await check(
+      'pilot setup resumes until Finish and direct links respect the exhibition',
+      async (page) => {
+        const outlines = [];
+        page.on('request', (request) => {
+          if (request.url().includes('menu-catalog'))
+            outlines.push(request.url());
+        });
+        await page.goto(url('intro=0&editor=1&music=0'));
+        await page.locator('[data-career-slot="1"]').click();
+        await page.locator('[data-finish="solar"]').click();
+        await page.reload();
+        await page.locator('[data-finish="carbon"]:focus').waitFor();
+        assert.equal((await front(page)).career.state.pilotStyle, null);
+        await page.locator('[data-finish="flux"]').click();
+        await page.locator(finishPilot).click();
+        for (const query of ['editor=1', 'tab=race', 'level=halcyon']) {
+          await page.goto(url(`intro=0&music=0&${query}`));
+          await page.locator('[data-action="saga-play"]:focus').waitFor();
+          assert.equal((await front(page)).career.state.pilotStyle, 'flux');
+          await fleetTabs(page, false);
+          assert.equal((await front(page)).editor, null);
+        }
+        assert.deepEqual(
+          outlines,
+          [],
+          'the exhibition does not load Quick Race outlines',
+        );
+        await completeExhibition(page, 1);
+        await page.goto(url('intro=0&music=0'));
+        await page.locator('[data-action="saga-play"]:focus').waitFor();
+        await page.locator('[data-action="race-tab"]').click();
+        await page.locator('.race-menu').waitFor();
+        assert.equal(outlines.length, 1);
+        assert.ok(
+          await page.evaluate(() =>
+            window.__VN_FRONTEND.routes.every((r) => r.path),
+          ),
+        );
+      },
+    );
+    await check(
+      'developer sessions expose Quick Race, Editor and Garage before delivery',
+      async (page) => {
+        for (const dev of [1, 2]) {
+          await page.goto(url(`intro=0&music=0&dev=${dev}`));
+          const garage = page.locator(
+            '.menu-top-tabs [data-action="garage-tab"]',
+          );
+          await garage.waitFor();
+          assert.equal((await front(page)).developer, true);
+          assert.equal(await page.locator(finishPilot).count(), 0);
+          await fleetTabs(page, true);
+          await garage.click();
+          await page
+            .locator('.garage-fleet button[data-ship]')
+            .first()
+            .waitFor();
+          assert.equal(await page.locator('.garage-empty').count(), 0);
+        }
+      },
+    );
     await check(
       'career opens during ship warmup and Garage signals the pending preview',
       async (page) => {
+        await page.goto(url('intro=0&music=0'));
+        await choose(page, 1);
+        await completeExhibition(page, 1);
         const ship = starterShip();
         const shipPath = `/assets/ships/${ship}/${ship}.glb`;
         const isStarter = (url) => url.pathname === shipPath;
@@ -1478,7 +1903,7 @@ try {
         const inspector = [];
         page.on('request', (request) => {
           const path = new URL(request.url()).pathname;
-          if (/\/assets\/ships\/.*\.glb$/.test(path)) ships.push(path);
+          if (isHull(path)) ships.push(path);
           if (path.endsWith('/src/ships/inspector.js')) inspector.push(path);
         });
         await page.route(isStarter, async (route) => {
@@ -1486,10 +1911,9 @@ try {
           await route.continue();
         });
         try {
-          await page.goto(url('intro=0&music=0'));
           await Promise.all([
             page.waitForRequest((request) => isStarter(new URL(request.url()))),
-            page.locator('[data-career-slot="1"]').click(),
+            page.reload(),
           ]);
           const garage = page.locator('[data-action="garage-tab"]');
           await garage.waitFor();
@@ -1530,7 +1954,8 @@ try {
         const requests = [];
         let workers = 0;
         page.on('request', (request) => {
-          if (/\/assets\/ships\/(?:.*\.glb|decoder\/)/.test(request.url()))
+          const path = new URL(request.url()).pathname;
+          if (isHull(path) || path.includes('/assets/ships/decoder/'))
             requests.push(request.url());
         });
         page.on('worker', () => workers++);
@@ -2029,6 +2454,9 @@ try {
           'new careers must not inherit the prior route URL',
         );
         assert.equal(state.cup.state, null);
+        await completeExhibition(page, 2);
+        await page.reload();
+        await home(page, 2);
         await setCircuit(page, 'nacre');
         await switchCareer(page);
         await choose(page, 1);
@@ -2114,8 +2542,13 @@ try {
           '2',
         );
         await pulse(page, 0, true);
-        await home(page, 2);
+        await page.locator(finishPilot).waitFor();
+        await frame(page);
         await pulse(page, 0, false);
+        const state = await front(page);
+        assert.equal(state.careerSlot.id, 2);
+        assert.equal(state.screen, 'setup');
+        assert.equal(state.career.state.pilotStyle, null);
         assert.equal(await page.locator('canvas#world').count(), 0);
       },
     );

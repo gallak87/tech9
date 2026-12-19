@@ -4,6 +4,7 @@ import { access, mkdir, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { chromium } from 'playwright';
+import { seedVerificationCareer } from '../verification-career.mjs';
 import {
   installNativeAudioTap,
   startTabRecording,
@@ -122,6 +123,7 @@ try {
     viewport: { width: 1600, height: 900 },
     deviceScaleFactor: 1,
   });
+  await seedVerificationCareer(context);
   await context.addInitScript(
     ({ record }) => {
       localStorage.setItem(
@@ -148,10 +150,9 @@ try {
       const { PROFILE_KEY } = await import('/src/progression/profile.js');
       const { saveShipSelection } = await import('/src/ships/catalog.js');
       const careers = createCareerSlots();
-      careers.create(1);
       careers.rename(1, 'Trailer Time Trial');
       const storage = careers.storageFor(1);
-      // Unlock only the chosen hull in this fresh browser context. No races,
+      // Add only the chosen hull after the exhibition. No Time Trial
       // timers, checkpoints, records or ghost samples are seeded.
       const profile = JSON.parse(storage.getItem(PROFILE_KEY));
       if (ship !== 'shrike') profile.claims.push(`ship-${ship}`);

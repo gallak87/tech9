@@ -8,7 +8,7 @@ import {
   createMemoryStorage,
   CAREER_SLOTS_KEY,
 } from '../src/progression/careers.js';
-import { createProfileStore } from '../src/progression/profile.js';
+import { createVerificationProfile } from './verification-career.mjs';
 import { getShip, saveShipSelection } from '../src/ships/catalog.js';
 import { createCupStore, cupRewardRaceId } from '../src/race/cup.js';
 import { RACE_ORDER } from '../src/race/roster.js';
@@ -63,7 +63,7 @@ function fixture({
   const careers = createCareerSlots({ storage: () => storage, now: () => 1 });
   careers.create(1);
   const scoped = careers.storageFor(1);
-  const store = createProfileStore(() => scoped);
+  const store = createVerificationProfile(scoped);
   for (const id of starterCups) store.recordCup(id);
   for (let i = 0; i < wins; i++)
     store.recordRace({ id: `release-race-${i}`, won: true });
@@ -104,6 +104,7 @@ const url = (query = '') => {
   const target = new URL(base);
   target.search = query;
   target.searchParams.set('intro', '0');
+  target.searchParams.set('tab', 'race');
   target.searchParams.set('music', '0');
   return target.href;
 };
@@ -625,7 +626,7 @@ try {
             await page.locator('.career-summary').textContent(),
             new RegExp(`${after.collected} / 37 unlocks`),
           );
-          await page.locator('.career-page [data-close]').click();
+          await page.keyboard.press('Escape');
           await page.locator(`[data-level="${next}"]`).click();
           assert.equal(
             await page.locator('[data-action="launch"]').isDisabled(),

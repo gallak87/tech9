@@ -57,7 +57,6 @@ export function settleRaceResult(
       ...profileStore.recordRace({
         id: attemptId,
         position: freestylePosition,
-        valid: freestyleComplete,
         finished: freestyleComplete,
       }),
     );
@@ -66,8 +65,7 @@ export function settleRaceResult(
       ...profileStore.recordRace({
         id: attemptId,
         position: data.won ? 1 : 10,
-        valid: interceptorComplete,
-        finished: true,
+        finished: interceptorComplete,
       }),
     );
   } else if (
@@ -81,7 +79,6 @@ export function settleRaceResult(
       ...profileStore.recordRace({
         id: cupRewardRaceId(saved),
         position: player?.position,
-        valid: !!player?.valid,
         finished: !!player?.finished,
       }),
     );
@@ -121,8 +118,10 @@ export function settleRaceResult(
           id: attemptId,
           campaignHeat: !!heat,
           position: player?.position,
-          valid: !!data.playerValid && !!player?.valid,
-          finished: !!player?.finished,
+          finished:
+            sessionIntent === 'eliminator'
+              ? eliminatorComplete
+              : !!player?.finished,
         }),
       );
   }
@@ -130,8 +129,6 @@ export function settleRaceResult(
     (data.mode === 'cup'
       ? sessionCup && data.final
       : sessionIntent === 'race') &&
-    !!data.playerValid &&
-    !!player?.valid &&
     !!player?.finished &&
     player.position === 1;
   const trialWin =

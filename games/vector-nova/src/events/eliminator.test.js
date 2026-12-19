@@ -260,7 +260,7 @@ test('real player and continuous rival sprint races qualify with their exact ter
     assert.equal(event.snapshot().result.elapsed, 10);
     assert.equal(event.snapshot().result.won, id === 'player');
     progress.valid = false;
-    assert.equal(qualifiedEliminatorFinishTime(progress), null);
+    assert.equal(qualifiedEliminatorFinishTime(progress), 10);
   }
 });
 

@@ -93,9 +93,15 @@ if (!process.versions.electron) {
       `(() => { const element = ${target}; element.focus(); element.click(); })()`,
     );
   }
-  async function openWorkshop() {
+  async function openWorkshop({ first = false } = {}) {
     await click('.entry-continue');
     await click('[data-career-slot="1"]');
+    if (first) {
+      const { importCareer, starterCareerSave } =
+        await import('./probe-helpers.mjs');
+      await click('[data-action="pilots-finish"]');
+      await importCareer(starterCareerSave(), { click, wait, evaluate });
+    }
     await click('[data-action="track-editor"]');
     await wait(
       '!!document.querySelector("#track-editor-host #workshop-route-map")',
@@ -213,7 +219,7 @@ if (!process.versions.electron) {
       await loadSaved(uiEntry.id, uiEntry.name);
       assert.equal((await call('read', uiEntry.id)).points.length, 0);
       await loadSaved(starter.id, starter.name);
-      assert.equal((await call('read', starter.id)).jumps.length, 1);
+      assert.equal((await call('read', starter.id)).jumps.length, 2);
       assert.equal(await call('remove', starter.id), true);
       assert.equal(await call('remove', uiEntry.id), true);
       assert.equal(await call('remove', draft.id), true);
@@ -262,7 +268,7 @@ if (!process.versions.electron) {
         ),
         draft,
       );
-      await openWorkshop();
+      await openWorkshop({ first: true });
       await evaluate(
         `(() => { const input = document.querySelector('[data-editor-field="name"]'); input.value = 'Native UI draft'; input.dispatchEvent(new Event('change', {bubbles:true})); })()`,
       );
@@ -282,7 +288,7 @@ if (!process.versions.electron) {
       const starter = (await call('list')).find(
         (entry) => entry.biome === 'shatterline',
       );
-      assert.equal((await call('read', starter.id)).jumps.length, 1);
+      assert.equal((await call('read', starter.id)).jumps.length, 2);
       await testNativeDrive();
       assert.equal(
         (await call('read', uiEntry.id)).points.length,

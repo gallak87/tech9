@@ -120,7 +120,7 @@ async function checkTitle() {
     ),
   );
 }
-async function enterCareer() {
+async function enterCareer({ first = false, finale = false } = {}) {
   await checkTitle();
   assert(await evaluate(`document.activeElement.matches('.entry-continue')`));
   await press('Enter');
@@ -129,27 +129,37 @@ async function enterCareer() {
     10000,
   );
   await click('[data-career-slot="1"]');
+  if (manifest.edition === 'full') {
+    if (first) {
+      await click('[data-action="pilots-finish"]');
+      await wait(`document.activeElement.matches('[data-action="saga-play"]')`);
+      assert.equal(
+        await evaluate(
+          `document.querySelectorAll('[data-action="race-tab"], [data-action="track-editor"]').length`,
+        ),
+        0,
+      );
+      const { importCareer, starterCareerSave } =
+        await import('./probe-helpers.mjs');
+      await importCareer(starterCareerSave(), { click, wait, evaluate });
+    }
+    // The cinematic owns focus until the credit roll is acknowledged.
+    if (finale) return;
+    await click('[data-action="race-tab"]');
+  }
   await wait(menu);
   await wait(`document.querySelector('.transfer-status')?.hidden === true`);
-  // Also assert the slot namespace before any progression/selections are seeded.
+  // The slot namespace must survive setup, import and restart.
   await careerKey('vector-nova.career.v1');
 }
 async function unlockFullFleet() {
-  const { unlockedCareerSave } = await import('./probe-helpers.mjs');
-  const text = unlockedCareerSave({ complete: true });
-  await click('.menu-top-tabs [data-action="career"]');
-  await wait(`!!document.querySelector('[data-save-file]')`);
-  await evaluate(`(() => {
-    const input = document.querySelector('[data-save-file]');
-    const files = new DataTransfer();
-    files.items.add(new File([${JSON.stringify(text)}], 'desktop-career.json', { type: 'application/json' }));
-    input.files = files.files;
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-  })()`);
-  await click('[data-confirm-import]');
-  await wait(
-    `document.querySelector('.progression-notice')?.textContent.includes('Save imported.')`,
-  );
+  const { importCareer, unlockedCareerSave } =
+    await import('./probe-helpers.mjs');
+  await importCareer(unlockedCareerSave({ complete: true }), {
+    click,
+    wait,
+    evaluate,
+  });
   const profile = JSON.parse(await readCareer('vector-nova.career.v1'));
   for (const ship of ['bastion', 'needle', 'kestrel'])
     assert(profile.claims.includes(`ship-${ship}`));
@@ -161,7 +171,7 @@ async function checkFinaleOffline() {
   profile.completion = { shipId: 'needle', acknowledged: false };
   await writeCareer({ 'vector-nova.career.v1': JSON.stringify(profile) });
   await window.loadURL('vn-game://app/index.html');
-  await enterCareer();
+  await enterCareer({ finale: true });
   await wait(
     `document.querySelector('.completion-cinematic')?.dataset.phase === 'playing'`,
   );
@@ -187,6 +197,7 @@ async function checkFinaleOffline() {
       .acknowledged,
     true,
   );
+  await click('[data-action="race-tab"]');
   await click('[data-action="quick-race"]');
   console.log(
     'PASS full: offline last-racer finale, weapon audio assets, credits, keyboard Close and saved acknowledgement',
@@ -296,7 +307,7 @@ async function run() {
     await evaluate('window.vectorNovaDesktop.quit()');
     return;
   }
-  await enterCareer();
+  await enterCareer({ first: process.env.VN_PROBE_RESTART === '0' });
   await checkCollection();
   assert(
     await evaluate(

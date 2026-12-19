@@ -557,7 +557,7 @@ test('player completion keeps unfinished rivals honest and returns defensive res
   racers.dispose();
 });
 
-test('invalid laps remain visible without claiming a timed placement', () => {
+test('completed races keep their time and placement even with a flagged lap', () => {
   const racers = createHalcyonRacers({ track });
   racers.reset({ enabled: true });
   const context = playerWithTwoLaps({ valid: false });
@@ -565,10 +565,11 @@ test('invalid laps remain visible without claiming a timed placement', () => {
   const snapshot = racers.snapshot(context);
   const player = snapshot.standings.find((entry) => entry.id === 'player');
   assert.equal(snapshot.playerFinished, true);
-  assert.equal(player.valid, false);
-  assert.equal(player.position, null);
+  assert.equal(player.valid, true);
+  assert.equal(player.position, 1);
+  assert.equal(player.totalTime, 119);
   assert.deepEqual(player.lapValidity, [false, true]);
-  assert.equal(snapshot.results.playerValid, false);
+  assert.equal(snapshot.results.playerValid, true);
   racers.dispose();
 });
 

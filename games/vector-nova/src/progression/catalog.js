@@ -188,10 +188,10 @@ export function requirementText(requirement) {
     return `Earn ${requirement.points} progress outside campaign heats`;
   if (requirement.finishes)
     return requirement.finishes === 1
-      ? 'Finish your first valid race'
-      : `Complete ${requirement.finishes} valid race finishes`;
+      ? 'Finish your first race'
+      : `Complete ${requirement.finishes} races`;
   if (requirement.points)
-    return `Earn ${requirement.points} race progress · Every valid finish counts`;
+    return `Earn ${requirement.points} race progress · Every finish counts`;
   if (requirement.trials)
     return `Set clean Time Trial records on ${requirement.trials} different map${requirement.trials === 1 ? '' : 's'}${requirement.after ? ` · Requires Boost duration ${ranks[Number(requirement.after.split('-')[1]) - 1]}` : ''}`;
   if (requirement.cup)

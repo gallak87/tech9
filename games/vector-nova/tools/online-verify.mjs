@@ -2,25 +2,12 @@ import {
   launchVerificationBrowser,
   collectPageErrors,
 } from './verification-browser.mjs';
-import { createCareerSlots } from '../src/progression/careers.js';
+import { seedVerificationCareer } from './verification-career.mjs';
 import { GRID_SIZE } from '../src/online/grid.js';
 import assert from 'node:assert/strict';
 
 const base = process.env.VN_URL;
 if (!base) throw Error('Set VN_URL to a Vite development server');
-const seed = new Map();
-const careers = createCareerSlots({
-  storage: () => ({
-    getItem: (k) => seed.get(k) ?? null,
-    setItem: (k, v) => seed.set(k, String(v)),
-    removeItem: (k) => seed.delete(k),
-    get length() {
-      return seed.size;
-    },
-    key: (i) => [...seed.keys()][i],
-  }),
-});
-careers.create(1);
 const headed = process.argv.includes('--headed');
 const watch = async (ms = 1300) => {
   if (headed) await new Promise((r) => setTimeout(r, ms));
@@ -39,30 +26,27 @@ try {
     viewport: headed ? null : { width: 1280, height: 800 },
   });
   await context.routeWebSocket('**/*', () => {});
-  await context.addInitScript(
-    (seed) => {
-      for (const [k, v] of seed) localStorage.setItem(k, v);
-      localStorage.setItem(
-        'vector-nova.settings',
-        JSON.stringify({ quality: 'low', volume: 0, reducedMotion: true }),
-      );
-      window.pad = {
-        id: 'Standard controller',
-        index: 0,
-        mapping: 'standard',
-        connected: true,
-        axes: [0, 0, 0, 0],
-        buttons: Array.from({ length: 17 }, () => ({
-          pressed: false,
-          value: 0,
-        })),
-      };
-      Object.defineProperty(navigator, 'getGamepads', {
-        value: () => [window.pad],
-      });
-    },
-    [...seed],
-  );
+  await seedVerificationCareer(context);
+  await context.addInitScript(() => {
+    localStorage.setItem(
+      'vector-nova.settings',
+      JSON.stringify({ quality: 'low', volume: 0, reducedMotion: true }),
+    );
+    window.pad = {
+      id: 'Standard controller',
+      index: 0,
+      mapping: 'standard',
+      connected: true,
+      axes: [0, 0, 0, 0],
+      buttons: Array.from({ length: 17 }, () => ({
+        pressed: false,
+        value: 0,
+      })),
+    };
+    Object.defineProperty(navigator, 'getGamepads', {
+      value: () => [window.pad],
+    });
+  });
   const tap = (page, i) =>
     page.evaluate(async (i) => {
       for (const pressed of [true, false]) {

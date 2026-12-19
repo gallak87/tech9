@@ -11,13 +11,13 @@ function memory() {
     setItem: (key, value) => values.set(key, value),
   };
 }
-function finish(position = 1, valid = true) {
+function finish(position = 1, { valid = true, finished = true } = {}) {
   const ids = RACE_OPPONENTS.map((row) => row.id);
   ids.splice(position - 1, 0, 'player');
   return {
     standings: ids.map((id, i) => ({
       id,
-      finished: true,
+      finished,
       valid,
       totalTime: 100 + i,
     })),
@@ -60,12 +60,23 @@ test('earned cups survive reload, retry, restart, abandon and subsequent losses'
   external.cups.founders.points = 0;
   assert.equal(collection.snapshot().cups.founders.points, 50);
 });
-test('zero-point ties, invalid finishes and unfinished schedules never earn a cup', () => {
+test('finishing first with flagged laps earns the championship trophy', () => {
+  const storage = memory();
+  const store = createCupStore(() => storage);
+  store.start('founders', 'kestrel', 'easy');
+  store.finish(finish(1, { valid: false }));
+  store.next();
+  store.finish(finish(1, { valid: false }));
+  const collection = createCupCollection(() => storage);
+  assert.equal(collection.award(store.snapshot().state), true);
+  assert.equal(collection.snapshot().cups.founders.points, 50);
+});
+test('zero-point DNF ties and unfinished schedules never earn a cup', () => {
   const store = createCupStore(() => memory());
   store.start('founders', 'kestrel', 'easy');
   for (let i = 0; i < 2; i++) {
     if (i) store.next();
-    store.finish(finish(1, false));
+    store.finish(finish(1, { finished: false }));
   }
   assert.equal(cupChampion(store.snapshot().state), null);
   assert.equal(cupChampion(null), null);

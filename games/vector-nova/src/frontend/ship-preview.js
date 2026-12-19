@@ -7,7 +7,7 @@ import { createShip } from '../ships/index.js';
 import { configureShipTextures } from '../ships/texture-loader.js';
 import { getShip } from '../ships/catalog.js';
 
-// A small, on-demand studio owns only the selected chassis. It never loads a
+// The on-demand studio switches between the ship and its seated pilot. It never loads a
 // circuit or runs a second game loop, and releases its context on leaving setup.
 export function createShipPreview({
   autoRotate = false,
@@ -29,18 +29,30 @@ export function createShipPreview({
   renderer.toneMappingExposure = 1.05;
   const canvas = renderer.domElement;
   canvas.tabIndex = presentation ? -1 : 0;
+  let updateHint;
   if (presentation) canvas.style.pointerEvents = 'none';
   else {
     canvas.setAttribute('role', 'img');
-    canvas.dataset.controllerKeyboard = 'ArrowLeft ArrowRight Enter';
-    function updateHint() {
+    updateHint = () => {
       const pad = usingPad();
       const hint = element.querySelector('.ship-preview-hint');
       const rotate = pad ? 'D-PAD ← / →' : 'DRAG OR ARROWS';
       const reset = pad ? buttonName(0, loadSettings()) : 'HOME';
-      hint.innerHTML = `${rotate} TO ROTATE <i>/</i> ${reset} TO RESET`;
-      canvas.setAttribute('aria-label', 'Ship preview. ' + hint.textContent);
-    }
+      const pilot = !!element.dataset.pilot;
+      canvas.dataset.controllerKeyboard = pilot
+        ? 'ArrowLeft ArrowRight ArrowUp Enter'
+        : 'ArrowLeft ArrowRight Enter';
+      const seat = pilot ? '<i>/</i> ↑ WIDE VIEW ' : '';
+      hint.innerHTML =
+        pilot && !pad && matchMedia('(pointer: coarse)').matches
+          ? 'DRAG TO ROTATE <i>/</i> DRAG DOWN FOR WIDE VIEW'
+          : `${rotate} TO ROTATE ${seat}<i>/</i> ${reset} TO RESET`;
+      canvas.setAttribute(
+        'aria-label',
+        (element.dataset.pilot ? 'Pilot preview. ' : 'Ship preview. ') +
+          hint.textContent,
+      );
+    };
     updateHint();
     window.addEventListener('vn-input-device', updateHint, {
       signal: life.signal,
@@ -48,8 +60,7 @@ export function createShipPreview({
   }
   element.prepend(canvas);
   const scene = new THREE.Scene();
-  const environment = createStudioEnvironment(renderer);
-  scene.environment = environment.texture;
+  let environment;
   scene.environmentIntensity = 0.9;
   scene.add(new THREE.HemisphereLight('#e4eaf0', '#222830', 0.16));
   const key = new THREE.DirectionalLight('#fff5e6', 1.5);
@@ -83,8 +94,27 @@ export function createShipPreview({
   const size = new THREE.Vector3();
   const view = new THREE.Vector3(1.1, 0.75, 1.45).normalize();
 
+  const portraitView = new THREE.Vector3(-0.935, 0.07, 1).normalize();
+
   function fit(reset = false) {
     if (!current) return;
+    if (current.setFinish) {
+      const direction = reset
+        ? portraitView
+        : camera.position.clone().sub(controls.target).normalize();
+      // Lifting the camera widens the framing to include both grips.
+      const wide = THREE.MathUtils.smoothstep(direction.y, 0.09, 0.46);
+      center.set(0, -0.074 - 0.097 * wide, 0.023 + 0.114 * wide);
+      controls.target.copy(center);
+      const radius = Math.max(
+        0.245 + 0.164 * wide,
+        (0.232 + 0.15 * wide) / camera.aspect,
+      );
+      const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      camera.position.copy(center).addScaledVector(direction, radius / tangent);
+      controls.update();
+      return;
+    }
     if (reset) camera.position.copy(center).add(view);
     const direction = camera.position.clone().sub(controls.target).normalize();
     controls.target.copy(center);
@@ -127,8 +157,9 @@ export function createShipPreview({
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      fit();
+      if (!current.setFinish) fit();
     }
+    if (current.setFinish) fit();
     controls.update(Math.min((time - lastTime) / 1000, 0.05));
     lastTime = time;
     renderer.render(scene, camera);
@@ -167,12 +198,13 @@ export function createShipPreview({
             : event.code === 'ArrowRight'
               ? 0.15
               : 0;
+        const tilt = current.setFinish ? 0.5 : 0.15;
         spherical.phi = THREE.MathUtils.clamp(
           spherical.phi +
             (event.code === 'ArrowUp'
-              ? -0.15
+              ? -tilt
               : event.code === 'ArrowDown'
-                ? 0.15
+                ? tilt
                 : 0),
           controls.minPolarAngle,
           controls.maxPolarAngle,
@@ -201,12 +233,25 @@ export function createShipPreview({
     }
   }
 
-  async function setShip(id) {
-    if (
-      disposed ||
-      (requested === id && (loading || selected === id) && !error)
-    )
-      return;
+  let finish;
+
+  async function select(id, pilot) {
+    if (disposed) return;
+    const sameView = !!element.dataset.pilot === pilot;
+    if (sameView && requested === id && !error) {
+      if (loading) return;
+      if (selected === id) {
+        if (pilot) {
+          current.setFinish(finish);
+          invalidate();
+        }
+        return;
+      }
+    }
+    if (pilot) element.dataset.pilot = 'true';
+    else delete element.dataset.pilot;
+    updateHint?.();
+    const name = pilot ? 'Pilot' : getShip(id).name;
     requested = id;
     const token = ++generation;
     loading = true;
@@ -214,13 +259,27 @@ export function createShipPreview({
     error = '';
     controls.enabled = false;
     element.dataset.state = 'loading';
-    if (!current) canvas.style.visibility = 'hidden';
-    status.textContent = `Loading ${getShip(id).name}…`;
+    if (!current || !sameView) canvas.style.visibility = 'hidden';
+    status.textContent = `Loading ${name}…`;
     let loaded;
     try {
-      loaded = await createShip({ id });
+      loaded = pilot
+        ? await (await import('./pilot-preview.js')).loadPilotPreview(id)
+        : await createShip({ id });
       if (disposed || token !== generation) return;
-      loaded.update({ reducedMotion: true });
+      // Compile the selected helmet with the real light and shadow setup.
+      // Only ship hulls need the separate softbox environment.
+      if (pilot) loaded.setFinish(finish);
+      else {
+        environment ??= createStudioEnvironment(renderer);
+        loaded.update({ reducedMotion: true });
+      }
+      scene.environment = pilot ? loaded.panorama : environment.texture;
+      scene.environmentIntensity = pilot ? 1.85 : 0.9;
+      key.intensity = pilot ? 0.73 : 1.5;
+      rim.intensity = pilot ? 1.4 : 0.8;
+      renderer.shadowMap.enabled = pilot;
+      renderer.shadowMap.type = THREE.PCFShadowMap;
       // The displayed hull keeps its shader programs alive until the new hull
       // has claimed the shared variants and compiled any that it needs alone.
       await compileShip(loaded.group);
@@ -230,22 +289,34 @@ export function createShipPreview({
       loaded = null;
       selected = id;
       scene.add(current.group);
-      const bounds = current.group.userData.bounds;
-      new THREE.Box3(
-        new THREE.Vector3().fromArray(bounds.min),
-        new THREE.Vector3().fromArray(bounds.max),
-      ).getCenter(center);
-      const dimensions = current.group.userData.dimensionsMetres;
-      size.set(dimensions.width, dimensions.height, dimensions.length);
+      controls.autoRotate = false;
+      controls.minAzimuthAngle = pilot ? -1.21 : -Infinity;
+      controls.maxAzimuthAngle = pilot ? 1.21 : Infinity;
+      controls.minPolarAngle = pilot ? 1.08 : 0.15;
+      controls.maxPolarAngle = pilot ? 1.58 : Math.PI - 0.15;
+      camera.fov = pilot ? 22 : 32;
+      camera.updateProjectionMatrix();
+      if (pilot) {
+        // Selection can change while shaders are compiling.
+        current.setFinish(finish);
+      } else {
+        const bounds = current.group.userData.bounds;
+        new THREE.Box3(
+          new THREE.Vector3().fromArray(bounds.min),
+          new THREE.Vector3().fromArray(bounds.max),
+        ).getCenter(center);
+        const dimensions = current.group.userData.dimensionsMetres;
+        size.set(dimensions.width, dimensions.height, dimensions.length);
+      }
       controls.target.copy(center);
       fit(true);
-      controls.autoRotate = autoRotate;
+      controls.autoRotate = !pilot && autoRotate;
       element.dataset.state = 'ready';
       element.dataset.ship = id;
-      if (!presentation)
+      if (!presentation && !pilot)
         canvas.setAttribute(
           'aria-label',
-          `${getShip(id).name} 3D preview. Drag or use arrow keys to rotate; Home resets the view.`,
+          `${name} 3D preview. Drag or use arrow keys to rotate; Home resets the view.`,
         );
       canvas.style.visibility = '';
       controls.enabled = !presentation;
@@ -253,13 +324,13 @@ export function createShipPreview({
       invalidate();
     } catch {
       if (disposed || token !== generation) return;
-      error = `${getShip(id).name} preview could not load.`;
+      error = `${name} preview could not load.`;
       element.dataset.state = 'error';
       status.textContent = error;
       if (presentation) return;
       const retry = document.createElement('button');
       retry.textContent = 'Retry preview';
-      retry.addEventListener('click', () => void setShip(requested), {
+      retry.addEventListener('click', () => void select(id, pilot), {
         once: true,
       });
       status.append(retry);
@@ -273,7 +344,11 @@ export function createShipPreview({
   }
   return {
     element,
-    setShip,
+    setShip: (id) => select(id, false),
+    setPilot(id, style) {
+      finish = style;
+      return select(id, true);
+    },
     getState: () => ({ requested, selected, loading, error }),
     dispose() {
       if (disposed) return;
@@ -284,7 +359,7 @@ export function createShipPreview({
       controls.dispose();
       life.abort();
       current?.dispose();
-      environment.dispose();
+      environment?.dispose();
       scene.clear();
       renderer.dispose();
       renderer.forceContextLoss();

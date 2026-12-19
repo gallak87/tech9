@@ -29,7 +29,7 @@ try {
   const editor = (name) =>
     page.locator(`[data-editor-action="${name}"]`).first();
   page.setDefaultTimeout(60000);
-  await page.goto(new URL('?intro=0&music=0', base).href);
+  await page.goto(new URL('?intro=0&music=0&tab=race', base).href);
   console.log('Opened game setup');
   await action('custom-levels').press('Enter');
   await page.getByRole('heading', { name: 'No custom levels yet' }).waitFor();
@@ -144,7 +144,7 @@ try {
     },
     { documents: [draft, sprint, twin], prefix: TRACK_LIBRARY_KEY },
   );
-  await page.goto(new URL('?intro=0&dev=1&music=0', base).href);
+  await page.goto(new URL('?intro=0&dev=1&music=0&tab=race', base).href);
   await action('custom-levels').click();
   const cards = page.locator('button.circuit-card[data-level]');
   await page.waitForFunction(

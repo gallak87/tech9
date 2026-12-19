@@ -180,9 +180,7 @@ export function eventBuild(event, build) {
 export function eventPassed(event, data) {
   const player = data.standings?.find((row) => row.id === 'player');
   return !!(
-    data.playerValid &&
-    player?.valid &&
-    player.finished &&
+    player?.finished &&
     Number.isInteger(player.position) &&
     player.position >= 1 &&
     player.position <= (event.top ?? 10)

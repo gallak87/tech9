@@ -159,7 +159,7 @@ for (const cup of CUPS)
     assert.equal(createCupStore(() => storage).snapshot().state, null);
     assert.equal(createCupStore(() => storage).snapshot().notice, '');
   });
-test('ten places score once; invalid and missing finishes never score', () => {
+test('all timed finishes score in order, including those with flagged laps', () => {
   assert.deepEqual(
     cupRaceRows(classifyCupRace(result())).map((r) => r.points),
     CUP_POINTS,
@@ -168,10 +168,16 @@ test('ten places score once; invalid and missing finishes never score', () => {
   race.standings[0].valid = false;
   race.standings[1].finished = false;
   const scored = cupRaceRows(classifyCupRace(race));
-  assert.equal(scored.find((r) => r.id === 'player').points, 0);
-  assert.equal(scored.find((r) => r.id === 'rook').status, 'dnf');
+  assert.equal(scored[0].id, 'player');
+  assert.equal(scored[0].status, 'finished');
+  assert.equal(scored[0].timeMs, 100000);
   assert.equal(scored[0].points, 25);
-  assert.equal(scored[0].id, 'latch');
+  assert.equal(scored[1].id, 'latch');
+  assert.equal(scored.at(-1).id, 'rook');
+  assert.equal(scored.at(-1).status, 'dnf');
+  assert.equal(scored.at(-1).position, null);
+  assert.equal(scored.at(-1).points, 0);
+  assert.equal(scored.at(-1).timeMs, null);
 });
 
 test('earned cup grids survive retries/reloads and retain rival classification order', () => {
@@ -199,9 +205,8 @@ test('earned cup grids survive retries/reloads and retain rival classification o
   store = createCupStore(() => storage);
   const expected = ids
     .toReversed()
-    .filter((id) => !['player', 'rook', 'gannet'].includes(id));
-  expected.push('gannet', 'rook');
-  expected.splice(8, 0, 'player');
+    .filter((id) => !['player', 'gannet'].includes(id));
+  expected.push('gannet', 'player');
   assert.deepEqual(cupGridOrder(store.snapshot().state), expected);
   const order = cupGridOrder(store.snapshot().state);
   order.reverse();
@@ -265,11 +270,11 @@ test('Frontier rewards a podium after a win; Apex requires sustained winning res
   assert.equal(run('apex', [1, 1, 1, 3]), 2);
 });
 
-test('midfield holds grid progress; invalid finishes and DNFs lose earned places', () => {
-  for (const status of ['finished', 'invalid', 'dnf']) {
+test('midfield finishes retain grid progress with flagged laps and DNFs lose places', () => {
+  for (const finished of [true, false]) {
     for (const [cupId, expected] of [
-      ['frontier', status === 'finished' ? 5 : 8],
-      ['apex', status === 'finished' ? 8 : 10],
+      ['frontier', finished ? 5 : 8],
+      ['apex', finished ? 8 : 10],
     ]) {
       const storage = memory();
       let store = createCupStore(() => storage);
@@ -278,8 +283,8 @@ test('midfield holds grid progress; invalid finishes and DNFs lose earned places
       store.next();
       const race = resultInPlace(5);
       const player = race.standings.find((row) => row.id === 'player');
-      player.valid = status !== 'invalid';
-      player.finished = status !== 'dnf';
+      player.valid = false;
+      player.finished = finished;
       store.finish(race);
       store.next();
       store = createCupStore(() => storage);
@@ -395,10 +400,20 @@ test('damaged saves and unknown versions are ignored; impossible results rejecte
     assert.equal(createCupStore(() => storage).snapshot().state, null);
   }
   const race = result();
-  race.standings[0].totalTime = NaN;
-  assert.throws(() => classifyCupRace(race));
+  race.standings[0].valid = false;
+  for (const time of [NaN, Infinity, -1, 0, null, '100']) {
+    race.standings[0].totalTime = time;
+    assert.throws(() => classifyCupRace(race), /Invalid cup finish time/);
+  }
   race.standings[0] = race.standings[1];
   assert.throws(() => classifyCupRace(race));
+  const store = createCupStore(() => storage);
+  store.start('founders', 'shrike', 'easy');
+  store.finish(result());
+  const saved = store.snapshot().state;
+  saved.results[0][0].status = 'invalid';
+  saved.results[0][0].timeMs = null;
+  assert.equal(validateCup(saved), null);
 });
 
 test('Horizon retains circuit scores when its sprint finale is resumed and retried', () => {
@@ -429,12 +444,12 @@ test('Horizon retains circuit scores when its sprint finale is resumed and retri
   assert.deepEqual(store.snapshot().state.results.slice(0, 2), circuits);
   assert.equal(
     cupStandings(store.snapshot().state).find((r) => r.id === 'player').points,
-    52,
+    51,
   );
   assert.equal(
     cupRaceRows(store.snapshot().state.results[2]).find((r) => r.id === 'rook')
       .points,
-    0,
+    2,
   );
   assert.equal(store.finish(result()), false);
   assert.equal(store.next(), false);

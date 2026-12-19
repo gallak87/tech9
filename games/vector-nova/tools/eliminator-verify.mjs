@@ -4,7 +4,8 @@ import {
   createMemoryStorage,
   CAREER_SLOTS_KEY,
 } from '../src/progression/careers.js';
-import { createProfileStore, PROFILE_KEY } from '../src/progression/profile.js';
+import { PROFILE_KEY } from '../src/progression/profile.js';
+import { createVerificationProfile } from './verification-career.mjs';
 import { MODE_UNLOCKS } from '../src/levels/access.js';
 import { launchVerificationBrowser } from './verification-browser.mjs';
 
@@ -21,7 +22,7 @@ function careerSeed({ earned = false } = {}) {
   const storage = createMemoryStorage();
   const careers = createCareerSlots({ storage: () => storage, now: () => 1 });
   careers.create(1);
-  const store = createProfileStore(() => careers.storageFor(1));
+  const store = createVerificationProfile(careers.storageFor(1));
   if (earned) {
     store.recordCup('frontier');
     for (const id of levelIds.slice(0, levelIds.indexOf(levelId)))

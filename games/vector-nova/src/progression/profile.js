@@ -1,3 +1,4 @@
+import { SAGA, nextEvent } from './saga.js';
 import { IS_DEMO, CAREER_SHIPS, quadCoreWins } from './edition.js';
 import { ALL_CUP_IDS } from '../race/cup.js';
 import { SHIPS } from '../ships/catalog.js';
@@ -33,6 +34,7 @@ export const starterShip = () =>
 export function freshProfile() {
   return {
     version: CAREER_VERSION,
+    saga: [],
     wins: 0,
     finishes: 0,
     points: 0,
@@ -88,6 +90,15 @@ export function validateProfile(value) {
   )
     return null;
   const next = freshProfile();
+  if (value.saga !== undefined) {
+    if (
+      !Array.isArray(value.saga) ||
+      value.saga.length > SAGA.length ||
+      !value.saga.every((id, i) => id === SAGA[i].id)
+    )
+      return null;
+    next.saga = [...value.saga];
+  }
   for (const key of [
     'wins',
     'raceClaims',
@@ -270,10 +281,13 @@ export function createProfileStore(storage = () => localStorage) {
     for (const listener of listeners) listener(copy(state));
     return copy(state);
   }
-  function award(next) {
+  function award(next, guaranteed = null) {
     const rewards = [];
     for (const reward of REWARDS) {
-      if (next.claims.includes(reward.id) || !earned(next, reward.requirement))
+      if (
+        next.claims.includes(reward.id) ||
+        (reward.id !== guaranteed && !earned(next, reward.requirement))
+      )
         continue;
       next.claims.push(reward.id);
       rewards.push(reward);
@@ -318,6 +332,13 @@ export function createProfileStore(storage = () => localStorage) {
       next.completion.acknowledged = true;
       persist(next);
       return true;
+    },
+    completeEvent(id) {
+      const event = nextEvent(state);
+      if (!event || event.id !== id) return [];
+      const next = copy(state);
+      next.saga.push(id);
+      return award(next, event.reward);
     },
     recordRace({
       id,

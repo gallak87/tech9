@@ -603,3 +603,55 @@ test('storage failure keeps the existing in-session cup, progression and trophy 
     assert.ok(store.snapshot().notice);
   }
 });
+
+test('saga keeps loaners temporary, guarantees upgrades and accepts a nonwinning cup', async () => {
+  const { SAGA, nextEvent, eventBuild } = await import('./saga.js');
+  const context = stores();
+  const { profileStore, cupStore, storage } = context;
+  const profile = () => profileStore.snapshot().state;
+  function fly(event, place, valid = true) {
+    return settleRaceResult(
+      context,
+      result(place, { valid }),
+      raceContext(event.id, {
+        sessionIntent: event.solo ? 'practice' : 'race',
+        sagaEvent: event,
+        courseId: event.track,
+      }),
+    );
+  }
+  const loaner = eventBuild(SAGA[0], {});
+  assert.equal(loaner.enhancements.speed, 3);
+  assert.equal(loaner.equipment.length, 2);
+  fly(SAGA[0], 1, false);
+  assert.deepEqual(profile().saga, []);
+  fly(SAGA[0], 1);
+  assert.deepEqual(profile().claims, []);
+  assert.equal(profile().finishes, 0);
+  for (const event of SAGA.slice(1, 5)) {
+    fly(event, 10);
+    assert.ok(profile().claims.includes(event.reward));
+    assert.deepEqual(fly(event, 10).rewards, []);
+  }
+  assert.equal(profile().points, 3);
+  assert.equal(
+    nextEvent(stores(storage).profileStore.snapshot().state).cup,
+    'founders',
+  );
+  cupStore.start('founders', 'shrike', 'easy');
+  for (const track of cupDefinition('founders').tracks) {
+    settleRaceResult(context, result(8, { mode: 'cup' }), {
+      ...cupContext,
+      courseId: track,
+    });
+    cupStore.next();
+  }
+  assert.equal(nextEvent(profile()).id, 'bastion');
+  assert.deepEqual(profile().cups, []);
+  fly(SAGA.at(-1), 6);
+  assert.ok(!profile().claims.includes('ship-bastion'));
+  fly(SAGA.at(-1), 5);
+  assert.ok(profile().claims.includes('ship-bastion'));
+  assert.ok(!profile().claims.includes('equipment-deflector'));
+  assert.equal(nextEvent(profile()), null);
+});

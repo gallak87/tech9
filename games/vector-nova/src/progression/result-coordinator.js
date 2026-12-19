@@ -1,4 +1,5 @@
-import { cupChampion, cupRewardRaceId } from '../race/cup.js';
+import { eventPassed, nextEvent } from './saga.js';
+import { cupChampion, cupRewardRaceId, cupComplete } from '../race/cup.js';
 import { raceProgressPoints } from './profile.js';
 import { levelUnlockRequirement } from '../levels/access.js';
 
@@ -27,7 +28,7 @@ export function freestyleProgressPosition(data) {
 export function settleRaceResult(
   { profileStore, cupStore, cupCollection },
   data,
-  { sessionIntent, sessionCup, attemptId, getShipId, courseId } = {},
+  { sessionIntent, sessionCup, attemptId, getShipId, courseId, sagaEvent } = {},
 ) {
   const rewards = [];
   let celebration = null;
@@ -79,6 +80,15 @@ export function settleRaceResult(
         finished: !!player?.finished,
       }),
     );
+    const event = nextEvent(profileStore.snapshot().state);
+    if (
+      event?.cup === saved.cupId &&
+      cupComplete(saved) &&
+      saved.results.every((rows) =>
+        rows.some((row) => row.id === 'player' && row.status === 'finished'),
+      )
+    )
+      rewards.push(...profileStore.completeEvent(event.id));
     if (cupChampion(saved)) {
       rewards.push(...profileStore.recordCup(saved.cupId));
       celebration = {
@@ -100,6 +110,13 @@ export function settleRaceResult(
       }),
     );
   }
+  if (
+    sagaEvent &&
+    courseId === sagaEvent.track &&
+    sessionIntent === (sagaEvent.solo ? 'practice' : 'race') &&
+    eventPassed(sagaEvent, data)
+  )
+    rewards.push(...profileStore.completeEvent(sagaEvent.id));
   const validWin =
     (data.mode === 'cup'
       ? sessionCup && data.final

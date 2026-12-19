@@ -7,10 +7,9 @@ import {
   isEditorBiome,
 } from './biomes.js';
 
-test('asset-free whole-course registry contains exactly the17 active base families and strict preset IDs', () => {
+test('asset-free whole-course registry contains the active base families and strict preset IDs', () => {
   const expected = [
     'nightweir',
-    'halcyon',
     'orbital',
     'nacre',
     'vesper-forest',
@@ -31,7 +30,7 @@ test('asset-free whole-course registry contains exactly the17 active base famili
     EDITOR_BIOMES.map((biome) => biome.id),
     expected,
   );
-  assert.equal(new Set(expected).size, 17);
+  assert.equal(new Set(expected).size, 16);
   assert(Object.isFrozen(EDITOR_BIOMES));
   for (const biome of EDITOR_BIOMES) {
     assert.equal(editorBiome(biome.id), biome);

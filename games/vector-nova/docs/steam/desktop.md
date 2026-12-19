@@ -5,7 +5,7 @@ Run from `games/vector-nova` with Node 22.13+ and `npm ci`. Build outputs live i
 | Edition | Windows executable   | Save folder        | Content                                                                    |
 | ------- | -------------------- | ------------------ | -------------------------------------------------------------------------- |
 | Demo    | `VectorNovaDemo.exe` | `vector-nova-demo` | Kestrel, Asterion exhibition, Nacre Tempest, Jackpot Boulevard, Demo Cup   |
-| Full    | `VectorNova.exe`     | `vector-nova-full` | Four ships, 23 racing courses, nine mode courses, six cups, Track Workshop |
+| Full    | `VectorNova.exe`     | `vector-nova-full` | Four ships, 22 racing courses, nine mode courses, six cups, Track Workshop |
 
 The [demo campaign](../campaign.md#demo-campaign) starts at helmet selection and offers a replayable exhibition and the Nacre → Jackpot cup. The [demo policy](../../tools/desktop/policy.mjs) includes all eight songs, unlimited Quick Race, Practice and Time Trial with ghosts. Each edition has [three independent local careers](../intro-and-profiles.md#storage-contract). Only full builds support career import, native save and backup export, and [Workshop files](../TRACK_EDITOR.md).
 
@@ -21,7 +21,7 @@ npm run package:demo -- --platform win32 --arch x64
 npm run package:full -- --platform win32 --arch x64
 ```
 
-Packaging rebuilds and [audits](../../tools/desktop/audit.mjs) each offline app, producing a directory and ZIP under `release/<edition>/`. Ship the entire directory. For cached Electron archives append `--electron-zip-dir <directory>`. The muted verifier checks startup, careers, driving, saves and synthetic input. Use `VN_PROBE_LEVELS=halcyon,nacre` for a subset or `VN_PROBE_WINDOW_ONLY=1` for window checks.
+Packaging rebuilds and [audits](../../tools/desktop/audit.mjs) each offline app, producing a directory and ZIP under `release/<edition>/`. Ship the entire directory. For cached Electron archives append `--electron-zip-dir <directory>`. The muted verifier checks startup, careers, driving, saves and synthetic input. Use `VN_PROBE_LEVELS=orbital,nacre` for a subset or `VN_PROBE_WINDOW_ONLY=1` for window checks.
 
 For local Mac testing use `--platform darwin --arch arm64`. To verify a packaged archive run
 

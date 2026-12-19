@@ -10,7 +10,7 @@ import { sweepGeometry, boxProfile } from '../../../track/geometry.js';
 import { framePoint } from '../../../track/frames.js';
 import { createShatterlineTube } from './tube.js';
 import { quadTriangles } from './tube-tessellation.js';
-import { createAsphalt } from '../../halcyon/track/asphalt.js';
+import { createAsphalt } from '../../../track/asphalt.js';
 export { roadIntervals } from './road-runs.js';
 
 // Use the same complete-run row phase and Float32 vertices as finite-hull
@@ -64,7 +64,7 @@ export function createShatterlineRoad({
   const group = new T.Group();
   group.name = 'Shatterline / reinforced induction raceway';
   const materials = new Set();
-  // The topping borrows Halcyon's licensed scan, not its climate or road UVs.
+  // The shared asphalt uses Shatterline’s own moisture and road UVs.
   // CPU collision/shape construction does not load rendering assets.
   const asphalt =
     !shape && !collectSolid && view?.renderer

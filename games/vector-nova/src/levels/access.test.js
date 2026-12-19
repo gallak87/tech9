@@ -17,7 +17,7 @@ import {
 } from './access.js';
 
 test('bonus tracks unlock together only for complete careers or developer sessions', () => {
-  const catalog = [{ id: 'halcyon' }, ...BONUS_LEVEL_IDS.map((id) => ({ id }))];
+  const catalog = [{ id: 'orbital' }, ...BONUS_LEVEL_IDS.map((id) => ({ id }))];
   assert.deepEqual(filterAvailableLevels(catalog), [catalog[0]]);
   assert.deepEqual(filterAvailableLevels(catalog, { complete: true }), catalog);
   assert.deepEqual(
@@ -67,7 +67,7 @@ test('each championship victory unlocks its own mode and only its starter course
 
 test('career completion does not substitute for a mode cup win or add another mode prerequisite', () => {
   const catalog = [
-    { id: 'halcyon' },
+    { id: 'orbital' },
     ...MODE_UNLOCKS.flatMap(({ levelIds }) => levelIds.map((id) => ({ id }))),
   ];
   for (const access of [
@@ -183,22 +183,19 @@ test('locked-route messages identify the same cup used by mode and direct-route 
     }
   }
   assert.equal(modeUnlockRequirement('race'), null);
-  assert.equal(levelUnlockRequirement('halcyon'), null);
+  assert.equal(levelUnlockRequirement('orbital'), null);
   assert.match(lockedLevelMessage('oriel'), /37 career unlocks/);
 });
 
-test('old encounter links use the canonical course gate before boot', () => {
-  for (const [alias, id] of [
-    ['interceptor-orbital', 'interceptor-helion'],
-    ['interceptor-halcyon', 'interceptor-nightweir'],
-  ]) {
-    assert.equal(levelAvailable(alias), false);
-    assert.equal(previewSelectable(alias), true);
-    const access = { cupWins: ['horizon'], finishedCourses: ['interceptor'] };
-    assert.equal(levelAvailable(alias, access), levelAvailable(id, access));
-    assert.equal(
-      lockedLevelMessage(alias, access),
-      lockedLevelMessage(id, access),
-    );
-  }
+test('the old Orbital encounter link uses the Helion course gate before boot', () => {
+  const alias = 'interceptor-orbital';
+  const id = 'interceptor-helion';
+  assert.equal(levelAvailable(alias), false);
+  assert.equal(previewSelectable(alias), true);
+  const access = { cupWins: ['horizon'], finishedCourses: ['interceptor'] };
+  assert.equal(levelAvailable(alias, access), levelAvailable(id, access));
+  assert.equal(
+    lockedLevelMessage(alias, access),
+    lockedLevelMessage(id, access),
+  );
 });

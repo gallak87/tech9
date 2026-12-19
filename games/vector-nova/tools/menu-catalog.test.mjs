@@ -139,7 +139,7 @@ test('Orbital menu records use the production identity rather than its shape stu
 test('the full desktop catalogue and every championship resolve to the active worlds', async () => {
   const policy = editionPolicy('full');
   const routes = await menuCatalog({ levelIds: policy.levels, warn() {} });
-  assert.equal(routes.length, 32);
+  assert.equal(routes.length, 31);
   assert.deepEqual(
     new Set(policy.levels),
     new Set(routes.map((route) => route.id)),
@@ -191,7 +191,6 @@ test('the full desktop catalogue and every championship resolve to the active wo
     new Set(
       policy.levels.filter(
         (id) =>
-          id !== 'halcyon' &&
           id !== 'momiji' &&
           id !== 'alpine' &&
           id !== 'narrows' &&
@@ -242,8 +241,8 @@ test('shipped bonus courses and Encore remain gated by career completion or deve
   assert.equal(ALL_REWARDS.length, 28);
   const claims = ALL_REWARDS.map((reward) => reward.id);
   for (const [profile, developer, courseCount, cupCount] of [
-    [{ claims: claims.slice(0, -1) }, false, 20, 5],
-    [{ claims }, false, 20, 5],
+    [{ claims: claims.slice(0, -1) }, false, 19, 5],
+    [{ claims }, false, 19, 5],
     [
       {
         claims,
@@ -251,10 +250,10 @@ test('shipped bonus courses and Encore remain gated by career completion or deve
         finishedCourses: COURSE_IDS,
       },
       false,
-      32,
+      31,
       6,
     ],
-    [{ claims: [] }, true, 32, 6],
+    [{ claims: [] }, true, 31, 6],
   ]) {
     const access = {
       complete: isCareerComplete(profile),

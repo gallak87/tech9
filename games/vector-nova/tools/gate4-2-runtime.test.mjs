@@ -1,7 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createVehicleState, stepVehicle } from '../src/physics/index.js';
-import { createHalcyonSimulationRuntime } from '../src/levels/halcyon/device-runtime.js';
+import { createDevices } from '../src/levels/orbital/devices.js';
+import { createLevel2Track } from '../src/levels/orbital/track/model.js';
+import { createCircuitTransfer } from '../src/levels/circuit-transfer.js';
 import { createDeviceRuntime } from '../src/pickups/runtime.js';
 import {
   AEGIS_DURATION,
@@ -16,7 +18,7 @@ import {
 import { createRace } from '../src/race/index.js';
 
 const track = {
-  id: 'halcyon-viaduct-4-compact',
+  id: 'flat-device-test',
   length: 5000,
   width: 28,
   sample: () => ({
@@ -27,7 +29,15 @@ const track = {
   }),
 };
 const dt = 1 / 120;
-function session(distance = 30, lateral = 0, devices = null) {
+const launchStrip = {
+  id: 'launch',
+  type: 'vector',
+  distance: 70,
+  lateral: 0,
+  width: 14,
+  length: 54,
+};
+function session(distance = 30, lateral = 0, devices = [launchStrip]) {
   const state = {
     ...createVehicleState(),
     distance,
@@ -35,9 +45,7 @@ function session(distance = 30, lateral = 0, devices = null) {
     speed: 100,
     energy: 60,
   };
-  const runtime = devices
-    ? createDeviceRuntime({ track, devices })
-    : createHalcyonSimulationRuntime({ track });
+  const runtime = createDeviceRuntime({ track, devices });
   runtime.reset({ reason: 'scenario', state });
   const race = createRace(track, { rulesId: runtime.rulesId });
   const events = [];
@@ -67,7 +75,7 @@ test('strip entry catapults at the leading hull edge, spends no reserve and stop
   assert.equal(entry.payload.speedGain, 65);
   assert.ok(
     run.state.distance < 43,
-    'front hull contact precedes the visible leadingedge at43m',
+    'front hull contact precedes the visible leading edge at 43 m',
   );
   assert.ok(
     run.state.speed > baseline.speed + 64.9,
@@ -265,7 +273,12 @@ test('a second overlapping Vector strip grants its capped entry impulse through 
 
 test('shared pickup rules participate in custom and default runtime replay identities', (t) => {
   const defaultRuntime = createDeviceRuntime({ track, devices: [] });
-  const customRuntime = createHalcyonSimulationRuntime({ track });
+  const orbital = createLevel2Track();
+  const customRuntime = createDeviceRuntime({
+    track: orbital,
+    devices: createDevices(orbital),
+    motion: createCircuitTransfer({ track: orbital }),
+  });
   t.after(() => {
     defaultRuntime.dispose();
     customRuntime.dispose();
@@ -306,7 +319,7 @@ test('manual recovery clears effects without rearming; fresh lap deliberately re
   run.state.distance = 30;
   run.runtime.reset({ reason: 'manual-recover', state: run.state });
   assert.equal(run.runtime.snapshot().vectorActive, false);
-  assert.equal(run.runtime.snapshot().used['vector-launch'], 0);
+  assert.equal(run.runtime.snapshot().used[launchStrip.id], 0);
   run.events.length = 0;
   for (let i = 0; i < 40; i++) tick(run, { throttle: 1 });
   assert.ok(!run.events.some((event) => event.type === 'pickup-activate'));

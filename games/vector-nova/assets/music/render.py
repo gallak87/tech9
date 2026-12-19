@@ -1,4 +1,4 @@
-"""Generate the current Halcyon preview with quantized ACE-Step on Apple Metal."""
+"""Generate the current Blue Hour preview with quantized ACE-Step on Apple Metal."""
 
 import argparse
 from array import array
@@ -13,7 +13,7 @@ from tempfile import TemporaryDirectory
 import wave
 
 SOURCE = Path(__file__).resolve().parent
-GAME = SOURCE.parents[3]
+GAME = SOURCE.parents[1]
 ACE_ROOT = Path(os.environ.get("ACESTEP_ROOT", str(GAME / ".audio-model/acestep.cpp"))).expanduser().resolve()
 OUTPUT = SOURCE / "blue-hour-preview.wav"
 SEED = 70931
@@ -68,9 +68,9 @@ def main() -> None:
     """Generate one WAV master; audio:encode produces the playable MP3."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--prompt", type=Path, default=SOURCE / "prompt.txt",
-                        help="Text prompt file (default: current Halcyon prompt)")
+                        help="Text prompt file (default: current Blue Hour prompt)")
     parser.add_argument("--output", type=Path, default=OUTPUT,
-                        help="Destination WAV master (default: beside the Halcyon prompt)")
+                        help="Destination WAV master (default: beside the Blue Hour prompt)")
     parser.add_argument("--bpm", type=int, default=128,
                         help="Tempo in BPM (default: 128)")
     parser.add_argument("--key", default="F# minor",
@@ -108,7 +108,7 @@ def main() -> None:
         "output_format": "wav32",
     }
     # Native CLI intermediates exist only for this run and are removed on exit.
-    with TemporaryDirectory(prefix="halcyon-music-") as temporary:
+    with TemporaryDirectory(prefix="vector-nova-music-") as temporary:
         folder = Path(temporary)
         (folder / "request.json").write_text(json.dumps(request))
         print("Planning one instrumental with the quantized 0.6B model…", flush=True)

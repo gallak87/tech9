@@ -107,7 +107,7 @@ function showcaseSeed(id, fixture) {
   profile.finishes = 24;
   profile.points = 120;
   profile.cups = ['founders', 'frontier', 'horizon', 'apex'];
-  profile.trialTracks = ['halcyon', 'orbital'];
+  profile.trialTracks = ['orbital', 'nacre'];
   profile.claims = REWARDS.map(({ id }) => id).filter(
     (claim) => !garage || claim !== 'ship-kestrel',
   );

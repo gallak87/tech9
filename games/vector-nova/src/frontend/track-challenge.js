@@ -1,8 +1,7 @@
 // Course challenge is authored separately from the opponent difficulty setting.
-export const TRACK_CHALLENGES = ['Warm-up', 'Easy', 'Medium', 'Hard'];
+export const TRACK_CHALLENGES = ['Easy', 'Medium', 'Hard'];
 
 const challenges = {
-  halcyon: 'Warm-up',
   orbital: 'Easy',
   'vesper-forest': 'Easy',
   nacre: 'Easy',

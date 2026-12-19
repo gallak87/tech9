@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { createCameraRig } from '../src/camera/index.js';
-import { createTrack } from '../src/levels/halcyon/track/model.js';
+import { createLevel2Track as createTrack } from '../src/levels/orbital/track/model.js';
+import { createVesperTrack } from '../src/levels/vesper-forest/track/model.js';
+import { createGlasswakeTrack } from '../src/levels/glasswake/track/model.js';
 
 test('repeated feedback does not drift the chase rig and clears cleanly', () => {
   const track = createTrack();
@@ -46,25 +48,31 @@ test('chase transport retains the authored following distance at racing speed', 
 });
 
 test('chase keeps driving-side clearance through banks, tunnels, inversion and plunge', () => {
-  const track = createTrack();
+  const orbital = createTrack();
+  const vesper = createVesperTrack();
+  const glasswake = createGlasswakeTrack();
+  const [corkscrew] = vesper.inversions;
   const camera = new THREE.PerspectiveCamera(64, 16 / 9, 0.2, 14000);
   const rig = createCameraRig(camera);
-  for (const scenario of [
-    'bank',
-    'tunnel-showcase',
-    'gallery-showcase',
-    'signature-entry',
-    'signature-inverted',
-    'signature-drop',
-    'signature-exit',
+  for (const [track, distance] of [
+    [orbital, orbital.scenarios.bank.distance],
+    [glasswake, glasswake.scenarios['mouth-showcase'].distance],
+    [glasswake, glasswake.scenarios['gallery-showcase'].distance],
+    [vesper, corkscrew.start],
+    [vesper, (corkscrew.start + corkscrew.end) / 2],
+    [orbital, orbital.scenarios['dive-showcase'].distance],
+    [orbital, orbital.scenarios['catch-showcase'].distance],
   ]) {
     rig.reset();
-    const state = { ...track.scenarios[scenario], speed: 100 };
+    const state = { distance, lateral: 0, speed: 100 };
     for (let i = 0; i < 120; i++) {
       rig.update(track, state, 1 / 60, {});
       const frame = track.sample(state.distance - 15);
       const height = camera.position.clone().sub(frame.position).dot(frame.up);
-      assert.ok(height > 2.5 && height < 8, `${scenario} clearance ${height}m`);
+      assert.ok(
+        height > 2.5 && height < 8,
+        `${track.id} at ${distance} clearance ${height}m`,
+      );
       assert.ok(Math.abs(camera.up.length() - 1) < 1e-9);
       state.distance += state.speed / 60;
     }

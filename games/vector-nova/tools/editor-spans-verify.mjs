@@ -18,7 +18,7 @@ import {
 const base = process.env.VN_URL;
 if (!base) throw new Error('Set VN_URL to an isolated full-edition build.');
 const asphaltURL =
-  /\/assets\/levels\/halcyon\/asphalt\/(?:color|normal|arm)\.ktx2(?:\?|$)/;
+  /\/assets\/track\/asphalt\/(?:color|normal|arm)\.ktx2(?:\?|$)/;
 const browser = await launchVerificationBrowser();
 const watchdog = setTimeout(() => {
   void browser.close();

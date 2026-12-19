@@ -67,21 +67,24 @@ test('demo ships Asterion for the exhibition and opens Quick Race on Jackpot', (
   for (const path of [
     'assets/ships/needle/needle.glb',
     'assets/menu/ships/needle.png',
-    'assets/levels/halcyon/halcyon-clouds-v1.png',
-    'assets/levels/halcyon/audio/unused.mp3',
-    'assets/levels/halcyon/asphalt/normal.ktx2',
+    'assets/levels/colossus/colossus-sky-v1.png',
+    'assets/music/unused.mp3',
     'assets/levels/helion/thermal-observatory.glb.gz',
     'assets/levels/nightweir/nightweir-city.glb.gz',
     'assets/menu/previews.json',
     'assets/levels/jackpot/source.blend',
   ])
     assert(!includePublic(path, 'demo'), path);
+  for (const map of ['arm', 'color', 'normal']) {
+    const path = 'assets/track/asphalt/' + map + '.ktx2';
+    assert(includePublic(path, 'full'), path);
+    assert(!includePublic(path, 'demo'), path);
+  }
   assert.throws(() => editionPolicy('unlocked'));
 });
 test('full packages every original and bonus course without exposing bonus content in the demo', () => {
-  assert.equal(editionPolicy('full').levels.length, 32);
+  assert.equal(editionPolicy('full').levels.length, 31);
   for (const id of [
-    'halcyon',
     'ravel',
     'nomad',
     'oriel',

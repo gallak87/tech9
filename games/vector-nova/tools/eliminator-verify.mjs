@@ -274,7 +274,7 @@ async function runContest(label) {
 }
 
 try {
-  await page.goto(entryURL('halcyon'));
+  await page.goto(entryURL('orbital'));
   await page.waitForFunction(
     () => window.__VN_FRONTEND?.getState().screen === 'home',
   );
@@ -324,7 +324,7 @@ try {
   await pressButton('[data-action="quick-race"]');
   assert.equal(
     (await front()).selected,
-    'halcyon',
+    'orbital',
     'leaving Eliminator restores the selected race course',
   );
   assert.equal(
@@ -342,7 +342,7 @@ try {
   await page.evaluate((entries) => {
     for (const [key, value] of entries) localStorage.setItem(key, value);
   }, earnedSeed);
-  await page.goto(entryURL('halcyon'));
+  await page.goto(entryURL('orbital'));
   await page.waitForFunction(
     () => window.__VN_FRONTEND?.getState().screen === 'home',
   );

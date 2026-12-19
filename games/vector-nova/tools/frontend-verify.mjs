@@ -15,7 +15,7 @@ import {
   MODE_UNLOCKS,
   filterAvailableLevels,
 } from '../src/levels/access.js';
-import createHalcyonLevel from '../src/levels/halcyon/index.js';
+import createOrbitalLevel from '../src/levels/orbital/index.js';
 import { createVehicleState } from '../src/physics/index.js';
 import { RACE_GRID, getRacerControl } from '../src/race/racers.js';
 import { RACE_FIELD_SIZE, RACE_OPPONENTS } from '../src/race/roster.js';
@@ -63,7 +63,7 @@ const completedCourseSeed = [...careerValues];
 for (let i = 0; i < 24; i++)
   fleetProfile.recordRace({ id: `endgame-fixture-${i}`, position: 1 });
 fleetProfile.recordCup('apex');
-fleetProfile.recordTrial('halcyon', true);
+fleetProfile.recordTrial('orbital', true);
 fleetProfile.recordTrial('nacre', true);
 fleetProfile.queueCompletion('shrike');
 const pendingEndgameSeed = [...careerValues];
@@ -360,7 +360,7 @@ async function menuFits(page) {
   });
 }
 async function finishInputs(difficulty, initial, fieldBuild) {
-  const definition = createHalcyonLevel({ shape: false });
+  const definition = createOrbitalLevel({ shape: false });
   const track = definition.createTrack();
   // V8's platform math differs below a nanometre in the sampled route length.
   // Use the browser's recorded scalar for identities, after checking the route.
@@ -520,7 +520,7 @@ try {
           });
         });
         await seedMenuPad(page, '__finishMenuPad');
-        await page.goto(url('level=halcyon&music=0'));
+        await page.goto(url('level=orbital&music=0'));
         await page.waitForFunction(
           () => !!window.__VN_FRONTEND?.presentResultFixture,
         );
@@ -534,7 +534,7 @@ try {
         let returned = 0;
         for (const [mode, id, won] of [
           ['freestyle', 'zephyr-skywell', true],
-          ['race', 'halcyon', true],
+          ['race', 'orbital', true],
           ['race', 'shatterline', true],
           ['time-trial', 'shatterline', true],
           ['eliminator', 'eliminator-glasswake', true],
@@ -896,7 +896,7 @@ try {
               `${label}: keyboard focus and its ring remain fully visible after scrolling upward`,
             );
           };
-          await page.goto(url('level=halcyon&music=0'));
+          await page.goto(url('level=orbital&music=0'));
           await fleetReady(page);
           await exercise('Race');
           await page.locator('[data-action="records"]').click();
@@ -931,7 +931,7 @@ try {
       await check(
         `menu spacing stays stable across desktop heights ${width}`,
         async (page) => {
-          await page.goto(url('level=halcyon'));
+          await page.goto(url('level=orbital'));
           await fleetReady(page);
           const measure = () =>
             page.evaluate(async () => {
@@ -1004,7 +1004,7 @@ try {
     await check(
       'menu spacing stays stable across desktop heights header width fallback',
       async (page) => {
-        await page.goto(url('level=halcyon'));
+        await page.goto(url('level=orbital'));
         await fleetReady(page);
         await page.locator('[data-music-player]').waitFor();
         let titleTop;
@@ -1188,7 +1188,7 @@ try {
           );
           await layout();
         };
-        await page.goto(url('level=halcyon&music=0'));
+        await page.goto(url('level=orbital&music=0'));
         await page.locator('.mode-picker').waitFor();
         for (const action of ['circuits', 'ship-step']) {
           const summarySelector = `.menu-selection[data-action="${action}"]`;
@@ -1346,7 +1346,7 @@ try {
     await check(
       `loading holds the menu backdrop and restores cancellation focus ${viewport.width}×${viewport.height}`,
       async (page) => {
-        await page.goto(url('level=halcyon&music=0'));
+        await page.goto(url('level=orbital&music=0'));
         await page.locator('.menu-backdrop canvas').waitFor();
         await page.evaluate(() => {
           window.loadingBackdropCanvas = document.querySelector(
@@ -1601,7 +1601,7 @@ try {
             );
           assert.equal(await page.evaluate(() => !!window.__VN), false);
         };
-        await page.goto(url('level=halcyon&music=0'));
+        await page.goto(url('level=orbital&music=0'));
         await ready();
         await expectModes([]);
         await page.locator('[data-action="quick-race"]').focus();
@@ -1677,7 +1677,7 @@ try {
             for (const [key, value] of entries)
               localStorage.setItem(key, value);
           }, cupSeeds.get(cupId));
-          await page.goto(url('level=halcyon&music=0'));
+          await page.goto(url('level=orbital&music=0'));
           await ready();
           await expectModes(wins);
           await expectCourseBadge(mode, 2);
@@ -1763,7 +1763,7 @@ try {
     await check(
       'one 37-item career collection includes gear and derived course unlocks',
       async (page) => {
-        await page.goto(url('level=halcyon&music=0'));
+        await page.goto(url('level=orbital&music=0'));
         await page.locator('.career-progress-bar').waitFor();
         assert.equal(await page.locator('.career-progress-notch').count(), 37);
         assert.equal(await page.locator('.career-progress-bar').count(), 1);
@@ -1855,12 +1855,12 @@ try {
       'completion credits celebrate bonus courses independently of cup mode unlocks',
       async (page) => {
         await seedMenuPad(page, '__creditsPad');
-        await page.goto(url('level=halcyon&music=0'));
+        await page.goto(url('level=orbital&music=0'));
         await page.waitForFunction(() => !!window.__VN_FRONTEND);
         await page.evaluate((entries) => {
           for (const [key, value] of entries) localStorage.setItem(key, value);
         }, pendingEndgameSeed);
-        await page.goto(url('level=halcyon&music=0'));
+        await page.goto(url('level=orbital&music=0'));
         await page.waitForFunction(() => !!window.__VN_FRONTEND);
         await page.locator('[data-completion-skip]').waitFor();
         const pending = await front(page);
@@ -1936,7 +1936,7 @@ try {
       { reducedMotion: false },
     );
     for (const [id, mode, racers] of [
-      ['halcyon', 'race', 10],
+      ['orbital', 'race', 10],
       ['zephyr-skywell', 'freestyle', 0],
       ['freestyle-oriel', 'freestyle', 0],
       ['freestyle-ravel', 'freestyle', 0],
@@ -2027,7 +2027,7 @@ try {
         const options = await page
           .locator('[data-record-filter="track"] option')
           .evaluateAll((nodes) => nodes.map((node) => node.value));
-        assert.ok(options.includes('halcyon'));
+        assert.ok(options.includes('orbital'));
         assert.ok(COURSE_IDS.every((id) => !options.includes(id)));
       },
       { width: 1440, height: 900 },
@@ -2038,7 +2038,7 @@ try {
     await check(
       'menu waves animate independently of tracks and respect reduced motion',
       async (page) => {
-        await page.goto(url('level=halcyon&music=0'));
+        await page.goto(url('level=orbital&music=0'));
         const canvas = page.locator('.menu-backdrop canvas');
         await canvas.waitFor();
         await page.evaluate(() => {
@@ -2055,9 +2055,9 @@ try {
         const originalPreview = await page
           .locator('.detail-image > img')
           .getAttribute('src');
-        await page.locator('[data-level="orbital"]').focus();
+        await page.locator('[data-level="nacre"]').focus();
         await page.keyboard.press('Enter');
-        assert.equal((await front(page)).selected, 'orbital');
+        assert.equal((await front(page)).selected, 'nacre');
         assert.notEqual(
           await page.locator('.detail-image > img').getAttribute('src'),
           originalPreview,
@@ -2133,7 +2133,7 @@ try {
             value: () => [window.__modeTestPad],
           });
         });
-        await page.goto(url('level=halcyon&music=0'));
+        await page.goto(url('level=orbital&music=0'));
         const focusedAction = () =>
           page.evaluate(() => document.activeElement.dataset.action);
         const key = async (code, expected) => {
@@ -2203,9 +2203,9 @@ try {
         await page.locator('[data-action="records"]').click();
         await page
           .locator('[data-record-filter="track"]')
-          .selectOption('orbital');
+          .selectOption('nacre');
         await page.locator('[data-action="record-trial"]').click();
-        assert.equal((await front(page)).selected, 'orbital');
+        assert.equal((await front(page)).selected, 'nacre');
         assert.equal((await front(page)).shipId, 'shrike');
         assert.equal((await front(page)).intent, 'time-trial');
         await page.locator('[data-action="practice"]').click();
@@ -2224,7 +2224,7 @@ try {
           /Start Freestyle/,
         );
         await page.locator('[data-action="practice"]').click();
-        assert.equal((await front(page)).selected, 'orbital');
+        assert.equal((await front(page)).selected, 'nacre');
         await page.locator('[data-action="cup-hub"]').click();
         assert.equal((await front(page)).intent, 'cup');
         assert.equal(await page.locator('[data-cup]').count(), 6);
@@ -2253,7 +2253,7 @@ try {
       await endgameCheck(
         `post-credits mode switches preserve the cinematic menu at ${viewport.width}×${viewport.height}`,
         async (page) => {
-          await page.goto(url('level=halcyon&music=0'));
+          await page.goto(url('level=orbital&music=0'));
           await page.locator('.race-actions > .primary').waitFor();
           const anchors = () =>
             page.evaluate(() => ({
@@ -2352,7 +2352,7 @@ try {
     await fleetCheck(
       'explicit modes, records and setup without loading worlds',
       async (page) => {
-        await page.goto(url('level=halcyon&music=0'));
+        await page.goto(url('level=orbital&music=0'));
         await page.locator('.mode-picker').waitFor();
         assert.equal(await page.locator('.mode-picker button').count(), 7);
         for (const action of ['freestyle', 'eliminator', 'interceptor'])
@@ -2404,9 +2404,9 @@ try {
         await page.locator('[data-action="records"]').click();
         await page
           .locator('[data-record-filter="track"]')
-          .selectOption('orbital');
+          .selectOption('nacre');
         await page.locator('[data-action="record-trial"]').click();
-        assert.equal((await front(page)).selected, 'orbital');
+        assert.equal((await front(page)).selected, 'nacre');
         assert.equal((await front(page)).shipId, 'needle');
         assert.equal((await front(page)).intent, 'time-trial');
         await page.locator('[data-action="practice"]').click();
@@ -2449,7 +2449,7 @@ try {
       await check(
         `mode switches preserve the cinematic menu at ${viewport.width}×${viewport.height}`,
         async (page) => {
-          await page.goto(url('level=halcyon&music=0'));
+          await page.goto(url('level=orbital&music=0'));
           await page.locator('.race-actions > .primary').waitFor();
           const anchors = () =>
             page.evaluate(() => ({
@@ -2617,24 +2617,24 @@ try {
           await page.keyboard.press(key);
           if (selector) await focused(selector);
         };
-        await page.goto(url('level=halcyon'));
+        await page.goto(url('level=orbital'));
         await fleetReady(page);
         await focused('[data-action="launch"]');
         await press('ArrowUp', '.menu-selection[data-action="ship-step"]');
         await press('ArrowUp', '.menu-selection[data-action="circuits"]');
-        await press('Enter', '[data-level="halcyon"]');
-        await press('ArrowRight', '[data-level="orbital"]');
-        assert.equal((await front(page)).selected, 'halcyon');
+        await press('Enter', '[data-level="orbital"]');
+        await press('ArrowRight', '[data-level="nacre"]');
+        assert.equal((await front(page)).selected, 'orbital');
         assert.match(
           await page.locator('.circuit-hero h2').textContent(),
-          /Asterion/,
+          /Nacre/,
         );
-        await press('Space', '[data-level="orbital"]');
-        assert.equal((await front(page)).selected, 'orbital');
+        await press('Space', '[data-level="nacre"]');
+        assert.equal((await front(page)).selected, 'nacre');
         assert.equal(await page.locator('[data-level="costa"]').count(), 1);
         assert.equal(await page.locator('[data-level="momiji"]').count(), 1);
         await press('End', '[data-level="narrows"]');
-        await press('Home', '[data-level="halcyon"]');
+        await press('Home', '[data-level="orbital"]');
         await press('Escape', '.menu-selection[data-action="circuits"]');
         await press('ArrowDown', '.menu-selection[data-action="ship-step"]');
         await press('Enter', 'button[data-ship="kestrel"]');
@@ -2737,12 +2737,12 @@ try {
         );
         await press('Escape', '[data-action="settings"]');
         await page.locator('.menu-selection[data-action="circuits"]').focus();
-        await press('ArrowRight', '[data-level="orbital"]');
+        await press('ArrowRight', '[data-level="nacre"]');
         await press('End', '[data-level="narrows"]');
         // Reopening Settings retains the last edited control.
         await press('s', '[data-setting="reducedMotion"]');
         await press('Escape', '[data-level="narrows"]');
-        assert.equal((await front(page)).selected, 'orbital');
+        assert.equal((await front(page)).selected, 'nacre');
         await press('Tab', '.music-previous');
         await press('Tab', '.music-play');
         await press('Shift+Tab', '.music-previous');
@@ -2781,7 +2781,7 @@ try {
     await fleetCheck(
       'setup, hover/keyboard selection, settings and fleet cache',
       async (page) => {
-        await page.goto(url('level=halcyon'));
+        await page.goto(url('level=orbital'));
         await fleetReady(page);
         assert.match(
           await page.locator('[data-action="launch"]').textContent(),
@@ -2829,7 +2829,7 @@ try {
           );
         }
         await page.locator('[data-level="vesper-forest"]').hover();
-        assert.equal((await front(page)).selected, 'halcyon');
+        assert.equal((await front(page)).selected, 'orbital');
         assert.equal(
           await page.locator('.circuit-hero h2').textContent(),
           'Vesper Forest',
@@ -2936,9 +2936,9 @@ try {
         assert.equal(await page.locator('.card-challenge').count(), 0);
         assert.match(
           await page
-            .locator('[data-level="halcyon"]')
+            .locator('[data-level="orbital"]')
             .getAttribute('aria-label'),
-          /Warm-up/,
+          /Easy, circuit/,
         );
         assert.match(
           await page
@@ -3080,7 +3080,7 @@ try {
             );
           }
         };
-        await page.goto(url('level=halcyon'));
+        await page.goto(url('level=orbital'));
         await fleetReady(page);
         await page.locator('.menu-top-tabs [data-action="garage-tab"]').click();
         await page.locator('button[data-ship="needle"]').click();
@@ -3390,11 +3390,9 @@ try {
     await check(
       'held countdown controls survive green and release normally',
       async (page) => {
-        // Halcyon's 1.04× and Nacre's 1.10× boost scales both put a stock
-        // Shrike over 700 km/h with dial headroom. Orbital's 1.296× scale needs 900.
+        // The stock Shrike needs a higher dial limit for Orbital's 1.296× boost scale.
         for (const [level, boostKey, dialLimit] of [
           ['orbital', 'ShiftLeft', 900],
-          ['halcyon', 'ShiftLeft', 800],
           ['nacre', 'ShiftRight', 800],
         ]) {
           await page.goto(url(`level=${level}&music=0`));
@@ -3482,7 +3480,7 @@ try {
     await check(
       'race lights, retained session, inspection, finish and continue/pause',
       async (page) => {
-        await page.goto(url('level=halcyon&music=0'));
+        await page.goto(url('level=orbital&music=0'));
         await page.locator('[data-action="launch"]').click();
         await booted(page);
         await page.waitForFunction(
@@ -3537,7 +3535,7 @@ try {
         });
         await page.locator('#home').click();
         assert.equal((await front(page)).screen, 'home');
-        await assertHeaderResume(page, /^Resume Quick Race.*Halcyon Speedway/);
+        await assertHeaderResume(page, /^Resume Quick Race.*Asterion Orbital/);
         await page.locator('[data-action="resume-session"]').click();
         assert.ok(
           await page.evaluate(() => window.__VN === window.retainedRuntime),
@@ -3737,7 +3735,7 @@ try {
     await fleetCheck(
       'ten-pilot HUD and full AI inspector stay clear on desktop',
       async (page) => {
-        await page.goto(url('level=halcyon&music=0'));
+        await page.goto(url('level=orbital&music=0'));
         await page.locator('[data-action="launch"]').click();
         await booted(page);
         const lights = page.locator('#start-lights');
@@ -3899,7 +3897,7 @@ try {
         assert.deepEqual(await markers(layout.rows), ['player']);
         await page.keyboard.press('Escape');
         await page.locator('#home').click();
-        await page.goto(url('inspect=1&ship=kestrel&level=halcyon&dev=1'));
+        await page.goto(url('inspect=1&ship=kestrel&level=orbital&dev=1'));
         await booted(page);
         await page.getByRole('tab', { name: 'AI racers' }).click();
         assert.equal(
@@ -4093,7 +4091,7 @@ try {
     await check(
       'ship selectors after track selection never launch a session',
       async (page) => {
-        await page.goto(url('level=halcyon'));
+        await page.goto(url('level=orbital'));
         for (const selector of [
           '.menu-selection[data-action="ship-step"]',
           '.menu-top-tabs [data-action="garage-tab"]',
@@ -4108,7 +4106,7 @@ try {
           assert.equal(await page.evaluate(() => !!window.__VN), false);
           await page.locator('.menu-top-tabs [data-action="race-tab"]').click();
         }
-        await page.locator('[data-level="halcyon"]').click();
+        await page.locator('[data-level="orbital"]').click();
         await page.locator('[data-action="practice"]').click();
         await page.locator('[data-action="launch"]').click();
         await page.waitForFunction(
@@ -4155,12 +4153,11 @@ try {
           if (
             /\/src\/core\/game\.js|\/src\/physics\/|\/src\/levels\/[^/]+\/(?!metadata\.js)|\/assets\/game-[^/]+\.js|\/assets\/levels\//.test(
               path,
-            ) &&
-            !/\/audio\/.*\.(?:mp3|ogg)$/.test(path)
+            )
           )
             trackRequests.push(path);
         });
-        await page.goto(url('level=halcyon'));
+        await page.goto(url('level=orbital'));
         await page.locator('[data-level="worldspire"]').click();
         assert.equal((await front(page)).selected, 'worldspire');
         // The normal menu no longer exposes the developer inspector button.
@@ -4235,7 +4232,7 @@ try {
       'menu inspector preserves selections, music and a paused session',
       async (page) => {
         await page.goto(url('level=vesper-forest&dev=1'));
-        await page.locator('[data-level="halcyon"]').click();
+        await page.locator('[data-level="orbital"]').click();
         await page.evaluate(() => {
           window.retainedPlayer = document.querySelector('[data-music-player]');
         });
@@ -4321,7 +4318,7 @@ try {
         assert.equal((await front(page)).shipId, 'needle');
         assert.equal((await front(page)).screen, 'home');
         assert.equal((await front(page)).selected, 'worldspire');
-        assert.equal((await front(page)).loadedId, 'halcyon');
+        assert.equal((await front(page)).loadedId, 'orbital');
         const restored = await snapshot(page);
         assert.equal(restored.mode, 'paused');
         assert.equal(restored.tick, paused.tick);
@@ -4374,7 +4371,7 @@ try {
         assert.equal(await page.locator('.loading-card').count(), 0);
         assert.doesNotMatch(
           await page.locator('.transfer-status').textContent(),
-          /Halcyon|circuit|road/i,
+          /Asterion|circuit|road/i,
         );
         await page.unrouteAll({ behavior: 'wait' });
         await page.locator('[data-action="retry"]').click();
@@ -4388,7 +4385,7 @@ try {
     await check(
       'direct inspector, retired launcher links and current jump-test contract',
       async (page) => {
-        await page.goto(url('inspect=1&ship=shrike&level=halcyon'));
+        await page.goto(url('inspect=1&ship=shrike&level=orbital'));
         await page.waitForFunction(
           () =>
             window.__VN_INSPECTOR?.ready &&
@@ -4401,7 +4398,7 @@ try {
         await page.locator('#inspect-back').click();
         assert.equal((await front(page)).screen, 'home');
         assert.equal(new URL(page.url()).searchParams.has('inspect'), false);
-        await page.goto(url('level=halcyon&capture=1&music=0'));
+        await page.goto(url('level=orbital&capture=1&music=0'));
         await page.locator('[data-action="launch"]').waitFor();
         assert.equal((await front(page)).screen, 'home');
         assert.equal(
@@ -4425,7 +4422,7 @@ try {
     await check(
       'active cup race stays suspended across menus and resumes through the shared action',
       async (page) => {
-        await page.goto(url('level=halcyon'));
+        await page.goto(url('level=orbital'));
         await page.locator('[data-action="cup-hub"]').click();
         await page.locator('[data-cup="founders"]').click();
         await page.locator('[data-action="cup-start"]').click();
@@ -4781,7 +4778,7 @@ try {
           });
           observer.observe(document, { childList: true, subtree: true });
         });
-        await page.goto(url('level=halcyon&music=0'));
+        await page.goto(url('level=orbital&music=0'));
         const launch = page.locator('[data-action="launch"]');
         await launch.focus();
         await page.keyboard.press('Enter');
@@ -4805,7 +4802,7 @@ try {
       await page.locator('.transfer-status.failed').waitFor();
       await page.locator('[data-action="cancel"]').click();
       assert.equal((await front(page)).screen, 'home');
-      await page.locator('[data-level="halcyon"]').click();
+      await page.locator('[data-level="orbital"]').click();
       // Hold the lazy runtime import in dev or built output, then release it after cancel.
       let release;
       const gate = new Promise((resolve) => {
@@ -4846,7 +4843,7 @@ try {
           if (escape) await page.keyboard.press('Escape');
           else await page.locator('[data-action="cancel"]').click();
           assert.equal((await front(page)).screen, view);
-          assert.equal((await front(page)).selected, 'halcyon');
+          assert.equal((await front(page)).selected, 'orbital');
           assert.equal(
             await page
               .locator('.menu-top-tabs [data-action="race-tab"]')
@@ -4870,7 +4867,7 @@ try {
           '**/assets/ships/decoder/basis_transcoder.wasm',
           (route) => route.abort(),
         );
-        await page.goto(url('level=halcyon&music=0'));
+        await page.goto(url('level=orbital&music=0'));
         await page.waitForFunction(
           () => {
             const preload = window.__VN_FRONTEND?.getState().preload;
@@ -4907,7 +4904,7 @@ try {
       async (page) => {
         const desktop = viewport.width >= 900;
         if (desktop) await seedMenuPad(page, '__recordsPad');
-        await page.goto(url('level=halcyon&music=0'));
+        await page.goto(url('level=orbital&music=0'));
         // Valid saved-record fixtures exercise a long list without running twelve races.
         await page.evaluate(
           ({ trackId, careerPrefix }) => {
@@ -4940,7 +4937,10 @@ try {
               );
             }
           },
-          { trackId: createHalcyonLevel().createTrack().id, careerPrefix },
+          {
+            trackId: createOrbitalLevel({ shape: false }).createTrack().id,
+            careerPrefix,
+          },
         );
         await page.locator('[data-action="records"]').click();
         assert.equal(await page.locator('.records-list li').count(), 12);
@@ -4970,10 +4970,10 @@ try {
         if (desktop) {
           await trackFilter.focus();
           await tapMenuPad(page, '__recordsPad', 15);
-          assert.equal(await trackFilter.inputValue(), 'halcyon');
-          await tapMenuPad(page, '__recordsPad', 15);
           assert.equal(await trackFilter.inputValue(), 'orbital');
-        } else await trackFilter.selectOption('orbital');
+          await tapMenuPad(page, '__recordsPad', 15);
+          assert.equal(await trackFilter.inputValue(), 'nacre');
+        } else await trackFilter.selectOption('nacre');
         assert.match(
           await page.locator('.records-empty').textContent(),
           /No records match/,
@@ -4986,11 +4986,11 @@ try {
           await page.locator('[data-record-key]:focus').waitFor();
           await tapMenuPad(page, '__recordsPad', 0);
         } else {
-          await trackFilter.selectOption('halcyon');
+          await trackFilter.selectOption('orbital');
           await page.locator('[data-record-key]').last().click();
         }
         assert.equal((await front(page)).intent, 'time-trial');
-        assert.equal((await front(page)).selected, 'halcyon');
+        assert.equal((await front(page)).selected, 'orbital');
         assert.equal(
           (await front(page)).shipId,
           'shrike',
@@ -5024,7 +5024,7 @@ try {
       await check(
         `championship uses the same compact menu ${viewport.width}×${viewport.height}`,
         async (page) => {
-          await page.goto(url('level=halcyon&music=0'));
+          await page.goto(url('level=orbital&music=0'));
           await page.locator('.mode-picker').waitFor();
           const navigation = () => page.locator('.mode-picker').boundingBox();
           const original = await navigation();
@@ -5106,10 +5106,10 @@ try {
                 `focus after ${key} should be on ${selector}`,
               );
           };
-          await page.goto(url('level=halcyon'));
+          await page.goto(url('level=orbital'));
           await fleetReady(page);
           await page.locator('.menu-selection[data-action="circuits"]').focus();
-          await press('Enter', '[data-level="halcyon"]');
+          await press('Enter', '[data-level="orbital"]');
           await press('End', '[data-level="narrows"]');
           await press('Space', '[data-level="narrows"]');
           assert.equal((await front(page)).selected, 'narrows');
@@ -5167,7 +5167,7 @@ try {
       await check(
         `separate pickers and persistent Tunes ${viewport.width}×${viewport.height}`,
         async (page) => {
-          await page.goto(url('level=halcyon'));
+          await page.goto(url('level=orbital'));
           await fleetReady(page);
           assert.equal((await front(page)).preview, null);
           assert.equal((await front(page)).screen, 'home');
@@ -5291,7 +5291,7 @@ try {
     await check(
       `top-level utility pages ${viewport.width}×${viewport.height}`,
       async (page) => {
-        await page.goto(url('level=halcyon'));
+        await page.goto(url('level=orbital'));
         await fleetReady(page);
         const tab = (action) =>
           page.locator(`.menu-top-tabs [data-action="${action}"]`);

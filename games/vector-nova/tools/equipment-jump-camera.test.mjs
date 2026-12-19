@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import createOrbital from '../src/levels/orbital/index.js';
-import createHalcyon from '../src/levels/halcyon/index.js';
+import createNacre from '../src/levels/nacre/index.js';
 import { createCameraRig } from '../src/camera/index.js';
 import { createMagneticRuntime } from '../src/core/session-runtime.js';
 import { createVehicleState } from '../src/physics/index.js';
@@ -21,7 +21,7 @@ const subjectBounds = new T.Box3(
 
 for (const [id, createLevel] of [
   ['orbital', createOrbital],
-  ['halcyon', createHalcyon],
+  ['nacre', createNacre],
 ]) {
   test(`${id} powered landings carry the camera relative to the craft across render phases`, async (t) => {
     const level = createLevel({ shape: false });

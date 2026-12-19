@@ -5,7 +5,7 @@ export const musicTracks = [
     title: 'Blue Hour',
     bpm: 128,
     file: 'blue-hour-preview.mp3',
-    tags: ['halcyon'],
+    tags: ['mix'],
   },
   {
     id: 'phase-shift',
@@ -58,5 +58,5 @@ export const musicTracks = [
   },
 ].map((track) => ({
   ...track,
-  path: `assets/levels/halcyon/audio/${track.file}`,
+  path: `assets/music/${track.file}`,
 }));

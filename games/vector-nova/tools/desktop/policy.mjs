@@ -31,7 +31,6 @@ import { environmentThumbnailPath } from '../../src/editor/environment-thumbnail
 
 const fullShips = ['kestrel', 'shrike', 'bastion', 'needle'];
 export const fullLevels = [
-  'halcyon',
   'orbital',
   'nacre',
   'vesper-forest',
@@ -99,7 +98,6 @@ export async function verifyWorldkitBiomeAssets(files, edition) {
       );
   }
 }
-// Tunes are shared by both editions, even though their files live under Halcyon.
 const musicFiles = new Set(musicTracks.map(({ path }) => path));
 // The closing showcase gets stills only. Ship models, cockpit portraits
 // and world modules remain restricted to the playable edition catalog.
@@ -126,6 +124,11 @@ export function includePublic(path, edition) {
   const policy = editionPolicy(edition);
   if (/\.(?:map|blend|py|md|wav)$/.test(path) || path.endsWith('previews.json'))
     return false;
+  if (path.startsWith('assets/track/'))
+    return (
+      edition === 'full' &&
+      /^assets\/track\/asphalt\/(arm|color|normal)\.ktx2$/.test(path)
+    );
   if (path.startsWith('assets/editor/'))
     return edition === 'full' && workshopAssets.has(path);
   if (/^assets\/completion\//.test(path))

@@ -469,9 +469,9 @@ async function run() {
     );
   const { BONUS_LEVEL_IDS, COURSE_IDS } =
     await import('../../src/levels/access.js');
-  const { DEMO_DEFAULT_LEVEL, DEMO_CUP_TRACKS } =
+  const { DEFAULT_LEVEL, DEMO_DEFAULT_LEVEL, DEMO_CUP_TRACKS } =
     await import('../../src/progression/edition.js');
-  const defaultLevel = demo ? DEMO_DEFAULT_LEVEL : 'halcyon';
+  const defaultLevel = demo ? DEMO_DEFAULT_LEVEL : DEFAULT_LEVEL;
   const selectedLevel = () =>
     evaluate(
       `document.querySelector('button[data-level][aria-pressed="true"]')?.dataset.level`,

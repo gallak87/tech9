@@ -4,7 +4,7 @@ import * as T from 'three';
 import { indexedTriangles } from '../src/physics/collision-world.js';
 import createLevel from '../src/levels/saffron/index.js';
 import metadata from '../src/levels/saffron/metadata.js';
-import halcyonMetadata from '../src/levels/halcyon/metadata.js';
+import orbitalMetadata from '../src/levels/orbital/metadata.js';
 import { createCatalog } from '../src/levels/contract.js';
 import { createVehicleState } from '../src/physics/index.js';
 import { createDeviceRuntime } from '../src/pickups/runtime.js';
@@ -21,11 +21,11 @@ const track = level.createTrack();
 test('Saffron has one canonical identity with a 40 m production and shape route', async () => {
   const catalog = createCatalog(
     {
-      './halcyon/metadata.js': halcyonMetadata,
+      './orbital/metadata.js': orbitalMetadata,
       './saffron/metadata.js': metadata,
     },
     {
-      './halcyon/index.js': () => import('../src/levels/halcyon/index.js'),
+      './orbital/index.js': () => import('../src/levels/orbital/index.js'),
       './saffron/index.js': async () => ({ default: createLevel }),
     },
   );

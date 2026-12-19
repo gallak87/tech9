@@ -4,7 +4,7 @@ All circuits share the renderer-independent route contract: `sample(distance)` w
 
 Optional shared helpers live here: `frames.js` transports frames and offsets frame-local points; `geometry.js` sweeps caller-owned profiles and builds beams, boxes and road-conforming seals; `lighting.js` selects continuously faded practical lights. `../environment/placement.js` provides horizontal placement frames and sampled route clearance.
 
-Each circuit owns its route, profiles, materials, textures, support layout and scenery rules in `src/levels/<slug>/track/`, `environment/` and `backdrop/`. Halcyon’s city textures and fixture layout are local, as are Orbital’s lattice and Nacre’s ocean/flight systems. Shared helpers are optional; they supply no world preset or universal road profile.
+Each circuit owns its route, profiles, materials, textures, support layout and scenery rules in `src/levels/<slug>/track/`, `environment/` and `backdrop/`. Orbital’s lattice and Nacre’s ocean and flight systems stay local. Nightweir, Shatterline and Tornado Alley share the metre-scaled asphalt in [asphalt.js](asphalt.js). Shared helpers are optional; they supply no world preset or universal road profile.
 
 Run `npm test` for numerical regressions, `npm run lint` for formatting/source checks and `npm run build` for the selected-level bundles. Authored driving, camera/scenery clearance and visual checks remain necessary.
 

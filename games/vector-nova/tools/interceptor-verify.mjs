@@ -1024,7 +1024,7 @@ async function runMission(label, driver) {
 }
 
 try {
-  await page.goto(new URL('?level=halcyon&intro=0&music=0', base).href);
+  await page.goto(new URL('?level=orbital&intro=0&music=0', base).href);
   await page.waitForFunction(
     () => window.__VN_FRONTEND?.getState().screen === 'home',
   );
@@ -1061,7 +1061,7 @@ try {
     );
   }
   await pressButton('[data-action="quick-race"]');
-  assert.equal((await front()).selected, 'halcyon');
+  assert.equal((await front()).selected, 'orbital');
   await pressButton('[data-action="interceptor"]');
   await page.setViewportSize({ width: 1440, height: 960 });
   await pressButton('[data-action="launch"]');
@@ -1230,7 +1230,7 @@ try {
     assert.equal((await front()).selected, 'interceptor');
     await verifyDifficultyRetries();
     await pressButton('[data-action="quick-race"]');
-    assert.equal((await front()).selected, 'halcyon');
+    assert.equal((await front()).selected, 'orbital');
     console.log(
       'PASS · honest physical escape, one failure award and native Back/mode return',
     );

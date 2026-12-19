@@ -20,7 +20,6 @@ import './hud.css';
 import { formatTime, formatDelta } from '../race/timing.js';
 import { presentationDistance } from '../race/course.js';
 import { RACE_FIELD_SIZE } from '../race/roster.js';
-import { halcyonGraphicsDefaults } from '../progression/index.js';
 import { deviceCSSColor } from '../pickups/theme.js';
 import { classificationColors } from './race-classification.js';
 import {
@@ -573,7 +572,7 @@ export function createUI(
     closeFlySettings,
     updateDevTools,
   } = !import.meta.env?.VN_DESKTOP
-    ? createDevTools(root, actions, settings, metadata)
+    ? createDevTools(root, actions, settings)
     : {
         openFlySettings() {},
         toggleFlySettings() {},
@@ -597,17 +596,6 @@ export function createUI(
     'input',
     (event) => {
       if (event.target.type === 'range') updateSetting(event);
-    },
-    { signal: listeners.signal },
-  );
-  root.addEventListener(
-    'click',
-    (event) => {
-      const reset = event.target.closest('[data-graphics-reset]');
-      if (reset?.dataset.graphicsReset === 'halcyon') {
-        Object.assign(settings, halcyonGraphicsDefaults);
-        actions.settings();
-      }
     },
     { signal: listeners.signal },
   );
@@ -728,9 +716,6 @@ export function createUI(
         const value = next[control.dataset.setting];
         if (control.type === 'checkbox') control.checked = value;
         else control.value = value;
-      }
-      for (const output of root.querySelectorAll('[data-setting-output]')) {
-        output.value = `${Math.round(next[output.dataset.settingOutput] * 100)}%`;
       }
     },
     setResultsAvailable(available) {

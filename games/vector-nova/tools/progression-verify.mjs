@@ -123,7 +123,7 @@ async function seedFleetUpgrades(page, full = false) {
     : ['founders'])
     profile.recordCup(cup);
   if (full) {
-    profile.recordTrial('halcyon', true);
+    profile.recordTrial('orbital', true);
     profile.recordTrial('nacre', true);
     profile.chooseExotic('kestrel');
   }
@@ -952,7 +952,7 @@ try {
         ),
       );
       for (const controller of [false, true]) {
-        await page.locator('[data-level="halcyon"]').focus();
+        await page.locator('[data-level="orbital"]').focus();
         if (controller) await pad(page, 12);
         else await key(page, 'ArrowUp');
         assert.equal(
@@ -987,7 +987,7 @@ try {
         else await key(page, 'ArrowDown');
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.level),
-          'halcyon',
+          'orbital',
         );
       }
       await chips.first().hover();
@@ -1437,7 +1437,7 @@ try {
       await key(page, 'Escape');
       await page.locator('#home').click();
       await action(page, 'circuits');
-      await page.locator('[data-level="orbital"]').click();
+      await page.locator('[data-level="nacre"]').click();
       await launch(page);
       await page.waitForFunction(
         () =>
@@ -2287,7 +2287,7 @@ try {
       await pad(page, 0);
       assert.equal((await state(page)).screen, 'home');
       assert.equal(await page.locator('.menu-picker .picker-tabs').count(), 0);
-      await page.locator('[data-level="halcyon"]').focus();
+      await page.locator('[data-level="orbital"]').focus();
       await key(page, 'ArrowUp');
       assert.equal(
         await page.evaluate(() => document.activeElement.dataset.rewardInfo),

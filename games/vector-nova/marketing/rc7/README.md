@@ -10,7 +10,7 @@ All 23 gameplay sources were recorded on an Apple M1 Pro from revision `d8c80f35
 
 The driver uses a standard gamepad input stream in disposable sessions. Race scenarios set starting positions, speeds, reserves and equipment. Two staged approaches on Jackpot put Rook ahead so the same Lance move could be filmed from two angles. Both takes registered a clean hit and an overtake. The opening bumper chain struck drums 1 and 2. The Interceptor crew dodged Goliath’s pressure shots and the pilot landed a core hit. Shrike drove the two earlier Freestyle transfers before banking **23,581** on the double Corkscrew.
 
-The score uses the [Phase Shift master](../../assets/levels/halcyon/audio/phase-shift.wav) from 23.450 seconds. Added percussion, a gated octave line and a two-note logo sting follow the measured 133 BPM pulse. The major drop at frame 1,949 opens the view of Tornado Alley. The drums fall away at frame 3,681.
+The score uses the [Phase Shift master](../../assets/music/phase-shift.wav) from 23.450 seconds. Added percussion, a gated octave line and a two-note logo sting follow the measured 133 BPM pulse. The major drop at frame 1,949 opens the view of Tornado Alley. The drums fall away at frame 3,681.
 
 ## Rebuild and checks
 

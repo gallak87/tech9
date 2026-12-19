@@ -128,13 +128,11 @@ try {
         for (let i = 0; i < samples; i++)
           center.add(track.sample((i * track.length) / samples).position);
         center.multiplyScalar(1 / samples);
-        // Clear Halcyon’s tall bridge columns and Zephyr’s deep cathedral roofs.
+        // Clear Zephyr’s deep cathedral roofs.
         const framing =
-          id === 'halcyon'
-            ? { side: -6, lift: 18, back: -9, toward: 0.8 }
-            : id === 'zephyr'
-              ? { side: -14, lift: 13, back: -16, toward: 0.4 }
-              : { side: -4.5, lift: 3.5, back: -5.5, toward: 0.55 };
+          id === 'zephyr'
+            ? { side: -14, lift: 13, back: -16, toward: 0.4 }
+            : { side: -4.5, lift: 3.5, back: -5.5, toward: 0.55 };
         const target = start.position.clone().lerp(center, framing.toward);
         const scale = Math.max(24, track.width);
         camera.position
@@ -145,20 +143,6 @@ try {
         camera.up.set(0, 1, 0);
         camera.fov = 58;
         camera.clearViewOffset();
-        if (id === 'halcyon') {
-          const jump = track.jumps[0];
-          const lip = track.sample(jump.takeoff);
-          camera.position
-            .copy(lip.position)
-            .addScaledVector(lip.right, -64)
-            .addScaledVector(lip.up, 27)
-            .addScaledVector(lip.tangent, -45);
-          target
-            .copy(lip.position)
-            .lerp(track.sample(jump.landingStart).position, 0.53);
-          camera.up.copy(lip.up);
-          camera.fov = 65;
-        }
         if (id === 'orbital') {
           // Frame the moon in the receiving collar, with the return road below.
           const lip = track.sample(track.jumps[0].takeoff);

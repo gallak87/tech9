@@ -230,23 +230,12 @@ export function createProceduralAssemblies(context, source) {
 export function planManufacturedSites(
   context,
   kit,
-  { floating = false, dry = false, families, limit = 40, spacing = 300 } = {},
+  { floating = false, families, limit = 40, spacing = 300 } = {},
 ) {
   const { track, plan, placement, doc } = context;
   const random = placement.random;
   const density = doc.settings.density;
   const choose = () => families[Math.floor(random() * families.length)];
-  const onDryGround = (x, z, radius) =>
-    !dry ||
-    [
-      [x, z],
-      [x - radius, z],
-      [x + radius, z],
-      [x, z - radius],
-      [x, z + radius],
-    ].every(
-      ([px, pz]) => plan.surfaceHeight(px, pz) > plan.waterHeight(px, pz) + 2,
-    );
   let count = 0;
   if (track) {
     const length = track.finishDistance ?? track.length;
@@ -278,7 +267,6 @@ export function planManufacturedSites(
         const position = frame.position
           .clone()
           .addScaledVector(right, sign * (half + 90 + extra));
-        if (!onDryGround(position.x, position.z, half * 0.5)) continue;
         const y = floating ? frame.position.y - size.y * scale * height : null;
         if (
           kit.emit(asset, {
@@ -304,14 +292,6 @@ export function planManufacturedSites(
     const asset = choose();
     const size = kit.localBounds[asset].getSize(new T.Vector3());
     const scale = 0.9 + random() * 0.35;
-    if (
-      !onDryGround(
-        district.x,
-        district.z,
-        Math.max(size.x, size.z) * scale * 0.25,
-      )
-    )
-      continue;
     const y = floating ? district.y + 80 - size.y * 0.5 : null;
     if (
       kit.emit(asset, {

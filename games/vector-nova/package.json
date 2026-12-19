@@ -14,7 +14,7 @@
     "ship:compare": "node tools/ship-art-capture.mjs",
     "completion:capture": "node --max-old-space-size=8192 tools/capture-completion-runs.mjs",
     "audio:setup": "python3 tools/setup-audio.py",
-    "audio:generate": "python3 assets/levels/halcyon/audio/render.py",
+    "audio:generate": "python3 assets/music/render.py",
     "audio:encode": "node tools/encode-audio.mjs",
     "sfx:setup": "python3 tools/sfx.py setup",
     "sfx:generate": "python3 tools/sfx.py generate",

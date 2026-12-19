@@ -257,7 +257,7 @@ function auditDamage(mission, contacts) {
 }
 
 try {
-  await page.goto(new URL('?level=halcyon&music=0', base).href);
+  await page.goto(new URL('?level=orbital&music=0', base).href);
   await page.waitForFunction(
     () => window.__VN_FRONTEND?.getState().screen === 'home',
   );

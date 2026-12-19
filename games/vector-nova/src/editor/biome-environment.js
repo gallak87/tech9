@@ -203,9 +203,7 @@ export function createBiomeEnvironment(
       materials,
       collectSolid,
       clears,
-      districtCourts: ['halcyon', 'nomad', 'colossus', 'oriel'].includes(
-        family,
-      ),
+      districtCourts: ['nomad', 'colossus', 'oriel'].includes(family),
     },
   );
   if (!profile.waterEnabled)
@@ -252,8 +250,7 @@ export function createBiomeEnvironment(
     pendingKit.push({ geometry, material: mat, solid });
   }
   function kit(candidate, landmark = false) {
-    const random = randomFor(candidate.seed ?? plan.seed),
-      size = candidate.scale ?? 1,
+    const size = candidate.scale ?? 1,
       spread = (natural ? 82 : 75) * size,
       top =
         (family === 'worldspire'
@@ -433,17 +430,6 @@ export function createBiomeEnvironment(
     }
     let feature;
     switch (family) {
-      case 'halcyon':
-        facade(-25, -5, 30, 80 + random() * 35, 42);
-        facade(18, 8, 38, 48 + random() * 20, 38);
-        box(structure, 0, 16, 5, 94, 28, 58);
-        box(dark, 0, 31, 5, 88, 2, 52);
-        if (middle) {
-          facade(38, -28, 22, 110, 23);
-          frame(-15, 39, 72, 18, 9);
-        }
-        feature = 'setbacks';
-        break;
       case 'orbital':
         frame(0, -22, 78, 72, 13);
         frame(0, 25, 62, 90, 10);

@@ -1,13 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3, Quaternion } from 'three';
-import { createTrack } from '../src/levels/halcyon/track/model.js';
 import { createLevel2Track } from '../src/levels/orbital/track/model.js';
 import { createLevel3Track } from '../src/levels/nacre/track/model.js';
 import { assertTrackContract } from './level-checks/track-contract.mjs';
 
 for (const [name, create] of [
-  ['Halcyon', createTrack],
   ['Orbital', createLevel2Track],
   ['Nacre', createLevel3Track],
 ])

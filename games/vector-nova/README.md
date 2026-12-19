@@ -8,7 +8,7 @@ Choose one of three career slots to open Campaign. New pilots borrow a Kestrel f
 
 The playable opening runs through Cindercoil and currently includes Founders Cup. The [campaign plan](docs/campaign.md) moves Founders out of the story, adds World Tour invitations and factory contracts, and makes Apex the only required championship.
 
-- 23 racing courses, including 20 available when Quick Race opens and three collection rewards. Freestyle, Eliminator and Interceptor each add three specialist courses. Choose from four ships as you earn them and race against nine AI rivals.
+- 22 racing courses, including 19 available when Quick Race opens and three collection rewards. Freestyle, Eliminator and Interceptor each add three specialist courses. Choose from four ships as you earn them and race against nine AI rivals.
 - Quick Race, five regular championships and the unlockable Encore Cup, Time Trial and Practice. Time Trials use stock ships, manual boost and local standing/flying records with personal ghosts.
 - **Campaign → Collection & saves** tracks 28 rewards and nine specialist course unlocks. Full-game careers support export, import and a local backup of the previous save.
 - [Track Workshop](docs/TRACK_EDITOR.md): click and drag roads in 3D, generate Circuit or Downhill courses through 20 km with starter jumps, choose seeded Nightweir world presets, add connected rotation/straight sections, fill pickups and test drive. Track files save separately from careers. Planned biome/prop/hazard expansion is in the [editor roadmap](track-editor-roadmap.md).

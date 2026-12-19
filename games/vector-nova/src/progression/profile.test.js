@@ -121,9 +121,9 @@ test('full collection requires distinct valid Time Trial maps and Quad Core expa
   for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
     store.recordCup(cup);
   assert.equal(store.snapshot().state.claims.length, REWARDS.length - 2);
-  assert.deepEqual(store.recordTrial('halcyon', false), []);
-  store.recordTrial('halcyon', true);
-  store.recordTrial('halcyon', true);
+  assert.deepEqual(store.recordTrial('nacre', false), []);
+  store.recordTrial('nacre', true);
+  store.recordTrial('nacre', true);
   assert.equal(store.snapshot().state.claims.length, REWARDS.length - 1);
   store.recordTrial('orbital', true);
   assert.equal(store.snapshot().state.claims.length, REWARDS.length);
@@ -221,7 +221,7 @@ test('Quad Core transfers and removes atomically while preserving progress and b
   for (let i = 0; i < 24; i++) store.recordRace({ id: `quad-${i}`, won: true });
   for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
     store.recordCup(cup);
-  for (const track of ['halcyon', 'orbital']) store.recordTrial(track, true);
+  for (const track of ['nacre', 'orbital']) store.recordTrial(track, true);
   for (const mode of MODE_UNLOCKS)
     for (const id of mode.levelIds.slice(0, 2)) store.recordCourseFinish(id);
   assert.ok(store.queueCompletion('kestrel'));
@@ -451,7 +451,7 @@ test('full save transfer carries a playable Time Trial ghost to fresh storage', 
 test('early Time Trial milestones wait for the preceding boost tier and are not lost', () => {
   const storage = memory(),
     store = createProfileStore(() => storage);
-  assert.deepEqual(store.recordTrial('halcyon', true), []);
+  assert.deepEqual(store.recordTrial('nacre', true), []);
   assert.deepEqual(store.recordTrial('orbital', true), []);
   assert.equal(
     sessionBuild(store.snapshot().state, 'shrike').enhancements.boost,

@@ -792,11 +792,11 @@ test('all whole-course biomes validate their own presets without changing resolv
   assert.throws(() => validateDocument(foreign), /legacy Nightweir/);
   for (const generatorVersion of [1, 2]) {
     const oldBuilder = generateDocument({
-      biome: 'halcyon',
+      biome: 'orbital',
       generatorVersion,
       seed: 42,
     });
-    assert.equal(oldBuilder.biome, 'halcyon');
-    assert.equal(oldBuilder.settings.sceneryPreset, 'civic-v1');
+    assert.equal(oldBuilder.biome, 'orbital');
+    assert.equal(oldBuilder.settings.sceneryPreset, 'shipyard-v1');
   }
 });

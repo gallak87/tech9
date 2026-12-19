@@ -95,7 +95,7 @@ function nearComplete(
     s.profileStore.recordRace({ id: `earned-${i}`, position: 1 });
   for (const id of ['founders', 'frontier', 'horizon', 'apex'])
     if (id !== missingCup) s.profileStore.recordCup(id);
-  for (const id of ['halcyon', 'orbital'])
+  for (const id of ['nacre', 'orbital'])
     if (id !== missingTrial) s.profileStore.recordTrial(id, true);
   completeCourses(s, missingCourse);
 }
@@ -212,7 +212,7 @@ test('a valid Freestyle finish can earn the final existing reward and queue the 
     s.profileStore.recordRace({ id: `silver-${i}`, position: 2 });
   for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
     s.profileStore.recordCup(cup);
-  for (const track of ['halcyon', 'orbital'])
+  for (const track of ['nacre', 'orbital'])
     s.profileStore.recordTrial(track, true);
   completeCourses(s);
   assert.equal(s.profileStore.snapshot().state.points, 118);
@@ -286,7 +286,7 @@ for (const [mode, position, won] of [
     s.profileStore.recordRace({ id: 'silver', position: 2 });
     for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
       s.profileStore.recordCup(cup);
-    for (const track of ['halcyon', 'orbital'])
+    for (const track of ['nacre', 'orbital'])
       s.profileStore.recordTrial(track, true);
     completeCourses(s);
     assert.equal(s.profileStore.snapshot().state.points, 119);

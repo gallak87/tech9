@@ -341,11 +341,11 @@ try {
           },
         });
       });
-      await opening(page, 'artPass=1&level=halcyon');
+      await opening(page, 'artPass=1&level=orbital');
       await mode(page, 'fly');
       await focused(page, '#fly-settings-close');
       await page.keyboard.press('Shift+Tab');
-      await focused(page, '[data-graphics-reset="halcyon"]');
+      await focused(page, '#fly-settings [data-setting="reducedMotion"]');
       await page.keyboard.press('Tab');
       await focused(page, '#fly-settings-close');
       await pressPad(page, button.down);
@@ -376,26 +376,6 @@ try {
       );
       await pressPad(page, button.accept);
       assert.equal(await reduced.isChecked(), false);
-      await pressPad(page, button.down);
-      await focused(page, '[data-setting="halcyonRoadSheen"]');
-      const sheen = page.locator('[data-setting="halcyonRoadSheen"]');
-      const initial = Number(await sheen.inputValue());
-      await page.keyboard.press('ArrowLeft');
-      assert.ok(Number(await sheen.inputValue()) < initial);
-      await pressPad(page, button.right);
-      assert.equal(Number(await sheen.inputValue()), initial);
-      await pressPad(page, button.down);
-      const reflections = page.locator(
-        '[data-setting="halcyonRoadReflections"]',
-      );
-      await focused(page, '[data-setting="halcyonRoadReflections"]');
-      const active = await reflections.isChecked();
-      await pressPad(page, button.accept);
-      assert.equal(await reflections.isChecked(), !active);
-      await pressPad(page, button.down);
-      await focused(page, '[data-graphics-reset="halcyon"]');
-      await page.keyboard.press('Enter');
-      assert.equal(await reflections.isChecked(), active);
 
       const view = () => page.evaluate(() => window.__VN.getArtPassURL());
       const camera = await view();
@@ -482,7 +462,7 @@ try {
     },
   );
   await check('floating sound auditions during pause', async (page) => {
-    await opening(page, 'dev=1&level=halcyon');
+    await opening(page, 'dev=1&level=orbital');
     await page.locator('[data-action="launch"]').focus();
     await page.keyboard.press('Enter');
     await mode(page, 'racing');

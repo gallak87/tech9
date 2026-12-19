@@ -71,7 +71,7 @@ function fixture({
     for (const id of ['founders', 'frontier', 'horizon', 'apex'])
       store.recordCup(id);
   if (cups) for (const id of COURSE_IDS) store.recordCourseFinish(id);
-  for (const id of ['halcyon', 'orbital'].slice(0, trials))
+  for (const id of ['nacre', 'orbital'].slice(0, trials))
     store.recordTrial(id, true);
   if (horizonFinal) {
     store.recordCup('founders');
@@ -1170,7 +1170,7 @@ try {
       'last race win uses the retained racer after a different menu ship was selected',
       lastRace,
       async (page) => {
-        await page.goto(url('level=halcyon'));
+        await page.goto(url('level=orbital'));
         await ready(page);
         await page.locator('[data-action="launch"]').click();
         await page.waitForFunction(() => !!window.__releaseRace);

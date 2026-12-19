@@ -85,41 +85,6 @@ export const EDITOR_BIOMES = freeze([
     ['#667984', 0.00023],
   ),
   biome(
-    'halcyon',
-    'Halcyon',
-    [
-      preset(
-        'civic-v1',
-        'Civic waterfront',
-        'Pale civic districts, broad waterways and working promenades.',
-        0.82,
-        -28,
-      ),
-      preset(
-        'garden-v1',
-        'Garden districts',
-        'Planted courts, parks and quieter canal neighborhoods.',
-        0.78,
-        -36,
-      ),
-    ],
-    road(
-      'asphalt',
-      ['#657079', '#b4bec0', '#9caeb5', '#d8d6cc', '#30424c', '#ffdbac'],
-      0.72,
-      0.02,
-    ),
-    environment(
-      'halcyon',
-      ['#81917d', '#a1a89f', '#678b9c', '#d1d3c7', '#b78254', '#5c8060'],
-      true,
-      0.6,
-      0.7,
-    ),
-    '#77899d',
-    ['#8195af', 0.00025],
-  ),
-  biome(
     'orbital',
     'Asterion Orbital',
     [

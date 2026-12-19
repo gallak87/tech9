@@ -9,7 +9,7 @@ import {
   restoreReplayInitial,
   validateReplayInputs,
 } from '../src/core/session-runtime.js';
-import { createTrack } from '../src/levels/halcyon/track/index.js';
+import { createLevel2Track as createTrack } from '../src/levels/orbital/track/model.js';
 import { createVehicleState, stepVehicle } from '../src/physics/index.js';
 import { createRace } from '../src/race/index.js';
 const track = createTrack();
@@ -22,7 +22,7 @@ const inputs = Array.from({ length: 600 }, (_, i) => ({
   airbrake: i > 430,
 }));
 for (const course of [track, { ...track, pace: undefined }]) {
-  test(`magnetic adapter preserves state and events at ${course.pace ? 'Halcyon' : 'stock'} pace`, () => {
+  test(`magnetic adapter preserves state and events at ${course.pace ? 'Orbital' : 'stock'} pace`, () => {
     const direct = createVehicleState();
     const adapted = createVehicleState();
     const runtime = createMagneticRuntime({ track: course });

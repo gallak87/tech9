@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { framePoint } from '../track/frames.js';
 import { sweepGeometry, boxProfile, beamTransform } from '../track/geometry.js';
 import { groundFrame, createRouteClearance } from '../environment/placement.js';
-import { createAsphalt } from '../levels/halcyon/track/asphalt.js';
+import { createAsphalt } from '../track/asphalt.js';
 import { createMovingLatticeSurfaces } from '../levels/orbital/track/lattice.js';
 import { createMovingLattice } from '../levels/orbital/track/moving-lattice.js';
 import { assetURL } from '../assets/url.js';

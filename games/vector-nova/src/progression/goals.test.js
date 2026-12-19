@@ -116,20 +116,20 @@ test('mode goals hide undiscovered identities and omit practice and completed co
   fresh.claims = REWARDS.map((r) => r.id);
   assert.deepEqual(rewardGoals(fresh), []);
   assert.deepEqual(
-    rewardGoals(fresh, { mode: 'time-trial', trackId: 'halcyon' }),
+    rewardGoals(fresh, { mode: 'time-trial', trackId: 'nacre' }),
     [],
   );
 });
 test('Time Trial goals respect distinct maps and the first boost prerequisite', () => {
   const profile = freshProfile();
   assert.match(
-    rewardGoals(profile, { mode: 'time-trial', trackId: 'halcyon' })[0].detail,
+    rewardGoals(profile, { mode: 'time-trial', trackId: 'nacre' })[0].detail,
     /Race upgrade required/,
   );
   profile.claims = ['boost-1', 'boost-2'];
-  profile.trialTracks = ['halcyon'];
+  profile.trialTracks = ['nacre'];
   assert.match(
-    rewardGoals(profile, { mode: 'time-trial', trackId: 'halcyon' })[0].detail,
+    rewardGoals(profile, { mode: 'time-trial', trackId: 'nacre' })[0].detail,
     /Try another map/,
   );
   assert.equal(
@@ -166,8 +166,8 @@ test('result progress shows the earned delta and does not double-count a reopene
   assert.match(invalid, /<h3>No progress · A valid finish is required<\/h3>/);
   const trial = raceProgressView(
     before,
-    { ...before, trialTracks: ['halcyon'] },
-    { mode: 'time-trial', trackId: 'halcyon' },
+    { ...before, trialTracks: ['nacre'] },
+    { mode: 'time-trial', trackId: 'nacre' },
     { playerValid: true },
   );
   assert.match(trial, /<h3>New Time Trial map recorded<\/h3>/);

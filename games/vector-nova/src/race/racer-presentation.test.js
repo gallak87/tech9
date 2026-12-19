@@ -13,7 +13,7 @@ import { createRacerPresentation } from './racer-presentation.js';
 import { RACE_OPPONENTS } from './roster.js';
 import { createDeviceRuntime } from '../pickups/runtime.js';
 import { createVehicleState } from '../physics/index.js';
-import { createTrack } from '../levels/halcyon/track/model.js';
+import { createLevel2Track as createTrack } from '../levels/orbital/track/model.js';
 
 function deferredRoster(signal) {
   const opponents = RACE_OPPONENTS.slice(0, 7).map((specification) => ({

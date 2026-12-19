@@ -1,6 +1,5 @@
 import { execFileSync } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { musicTracks } from '../../src/audio/tracks.js';
 
 const rate = 48000;
@@ -142,7 +141,7 @@ export async function score(plan, sources, destination) {
   const track = musicTracks.find((t) => t.id === music.id);
   if (!track) throw new Error('Unregistered song');
   const count = frames * samples;
-  const master = join('assets/levels/halcyon/audio', track.id + '.wav');
+  const master = track.path.replace(/\.mp3$/, '.wav');
   const mix = decode(master, music.sourceOffset, count);
   overdub(mix, music.bpm);
   for (let i = 0; i < count; i++) {

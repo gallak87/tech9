@@ -13,14 +13,6 @@ import {
 } from '../levels/orbital/environment/stations.js';
 import { compileSite } from '../levels/orbital/environment/geometry.js';
 import { createOrbitalMaterials } from '../levels/orbital/environment/materials.js';
-import {
-  createBatches,
-  facadeGeometry,
-  roofGeometry,
-} from '../levels/halcyon/environment/geometry.js';
-import { buildRoadsideArchitecture } from '../levels/halcyon/environment/roadside.js';
-import { buildSkyline } from '../levels/halcyon/environment/skyline.js';
-import { createSurfaces } from '../levels/halcyon/environment/surfaces.js';
 import { createColossusLandform } from '../levels/colossus/environment/mountains.js';
 import { createIndustrialKit } from '@worldkit/environment/industrial';
 import { assetURL } from '../assets/url.js';
@@ -31,14 +23,12 @@ import {
 } from './procedural-assemblies.js';
 import { cindercoilBiomeDescriptor } from './cindercoil-biome.js';
 import { nacreBiomeDescriptor } from './nacre-biome.js';
-import { createDistrictWater } from './district-water.js';
-import { createFarGroundGeometry } from './far-ground.js';
-import { fillRoadsideKit, roadsideScenerySites } from './roadside-scenery.js';
+import { fillRoadsideKit } from './roadside-scenery.js';
 
 function placeTrackLandmark(
   { track, plan, placement },
   kit,
-  { id, asset, stations, scale, floating = false, dry = false },
+  { id, asset, stations, scale, floating = false },
 ) {
   if (!track) return false;
   const random = placement.random;
@@ -60,7 +50,6 @@ function placeTrackLandmark(
             side * (halfFootprint + track.width / 2 + extra),
           );
         const terrain = plan.surfaceHeight(x, z);
-        if (dry && terrain < plan.waterHeight(x, z) + 5) continue;
         if (!floating && terrain + size.y * scale < frame.position.y - 100)
           continue;
         if (
@@ -219,309 +208,6 @@ const orbital = {
     return kit;
   },
 };
-
-function halcyonBlock(batch, garden) {
-  const buildings = garden
-    ? [
-        [-61, -38, 63, 38, 69, '#b1a497'],
-        [-61, 40, 64, 46, 57, '#a99587'],
-        [56, 44, 57, 49, 100, '#97a5a6'],
-      ]
-    : [
-        [-61, -40, 61, 55, 134, '#b1a497'],
-        [-65, 37, 55, 61, 94, '#a9988a'],
-        [56, -38, 63, 48, 107, '#97a5a6'],
-        [37, 39, 39, 46, 72, '#b9b1a3'],
-        [77, 43, 34, 56, 164, '#a9a29e'],
-      ];
-  for (const [x, z, width, depth, height, tint] of buildings) {
-    const facade = facadeGeometry(width, depth, height, 1, 0.04);
-    const roof = roofGeometry(width, depth, 0.04);
-    batch.add(facade, 'stoneWindows', x, 0, z, 1, 1, 1, 0, false, tint, true);
-    batch.add(roof, 'roof', x, height, z, 1, 1, 1, 0, false, tint, true);
-    facade.dispose();
-    roof.dispose();
-  }
-  batch.primitive(
-    'box',
-    'pavement',
-    0,
-    -14,
-    0,
-    208,
-    28,
-    164,
-    0,
-    false,
-    '#a8aaa2',
-    true,
-  );
-  batch.primitive(
-    'plane',
-    'road',
-    0,
-    0.03,
-    0,
-    208,
-    1,
-    14,
-    0,
-    false,
-    '#8e989b',
-    true,
-  );
-  batch.primitive(
-    'plane',
-    'road',
-    0,
-    0.035,
-    0,
-    164,
-    1,
-    14,
-    Math.PI / 2,
-    false,
-    '#8e989b',
-    true,
-  );
-  if (garden) {
-    batch.primitive(
-      'box',
-      'landscape',
-      53,
-      0.45,
-      -42,
-      59,
-      0.9,
-      48,
-      0,
-      false,
-      '#798b73',
-      true,
-    );
-    for (const [x, z, height] of [
-      [37, -45, 8],
-      [52, -31, 11],
-      [69, -50, 9],
-    ])
-      batch.primitive(
-        'shrub',
-        'vegetation',
-        x,
-        height * 0.48,
-        z,
-        14,
-        height,
-        12,
-        0,
-        false,
-        '#8c9a82',
-        true,
-      );
-  }
-}
-
-function halcyonSource(renderer, collisionOnly) {
-  const fallback = {};
-  const surface = !collisionOnly && renderer ? createSurfaces(renderer) : null;
-  const surfaces =
-    surface?.surfaces ??
-    new Proxy(fallback, {
-      get(target, key) {
-        return (target[key] ??= new T.MeshStandardMaterial({
-          name: 'Halcyon / ' + String(key),
-          color: '#a6afad',
-          vertexColors: true,
-        }));
-      },
-    });
-  if (surface)
-    Object.entries(surfaces).forEach(([key, material]) => {
-      material.name = 'Halcyon / ' + key;
-    });
-  const prototypes = {},
-    batches = [];
-  for (const [id, style, height] of [
-    ['civic', 'civic', 92.4],
-    ['loft', 'loft', 63],
-    ['lens', 'lens', 260],
-    ['crown', 'crown', 215],
-    ['riverSpire', 'lens', 435],
-    ['borough', 'borough', 0],
-    ['gardenBorough', 'borough', 0],
-  ]) {
-    const group = new T.Group(),
-      batch = createBatches(group, surfaces);
-    if (style === 'borough') halcyonBlock(batch, id === 'gardenBorough');
-    else if (id === 'civic' || id === 'loft')
-      buildRoadsideArchitecture({ groundY: 0 }, batch, [
-        {
-          x: 0,
-          z: 0,
-          yaw: 0,
-          w: id === 'civic' ? 38 : 32,
-          d: id === 'civic' ? 96 : 78,
-          height,
-          style,
-        },
-      ]);
-    else
-      buildSkyline({ groundY: 0 }, batch, [
-        { x: 0, z: 0, yaw: 0, height, style },
-      ]);
-    batches.push(batch.finish());
-    // Recessed brick cores, tower shells and roofs retain their exact contact.
-    // The dense exposed mullions/stringcourses remain decorative surfaces.
-    group.traverse((node) => {
-      if (!node.isMesh) return;
-      const role = node.material.name.split('/').at(-1).trim();
-      if (
-        style === 'borough' ||
-        (!['brick', 'roof', 'ribbonGlass', 'silverGlass'].includes(role) &&
-          !(['lens', 'crown'].includes(style) && role === 'stone'))
-      )
-        node.userData.editorCollisionGeometry = false;
-    });
-    prototypes[id] = group;
-  }
-  const originalMaterials = new Set(
-    Object.values(surface?.surfaces ?? fallback),
-  );
-  return {
-    prototypes,
-    maxContactFaces: 90000,
-    ready: surface?.ready,
-    ownedTextures: surface?.textures ?? [],
-    update: (frame) => surface?.update(frame.time ?? 0),
-    dispose() {
-      batches.forEach((b) => b.dispose());
-      originalMaterials.forEach((m) => m.dispose());
-      surface?.textures.forEach((t) => t.dispose());
-      surface?.dispose();
-    },
-  };
-}
-
-const halcyon = {
-  name: 'Halcyon civic architecture',
-  limit: 90,
-  createFinish(context) {
-    return createDistrictWater(context, {
-      name: 'Halcyon / civic canals',
-      color: '#4b6d7b',
-    });
-  },
-  materials(owner, { finish }) {
-    const soil = owner.material('Halcyon / city foundations', {
-      color: '#596260',
-      roughness: 0.91,
-    });
-    return finish ? { soil, water: finish.water } : { soil };
-  },
-  build(context) {
-    const outskirts = context.owner.solid(
-      'Halcyon / distant city foundations',
-      createFarGroundGeometry(context.plan),
-      context.materials.soil,
-    );
-    outskirts.castShadow = false;
-    const kit = createProceduralAssemblies(
-      context,
-      halcyonSource(context.renderer, Boolean(context.collectSolid)),
-    );
-    const garden = context.doc.settings.sceneryPreset.includes('garden');
-    placeTrackLandmark(context, kit, {
-      id: 'halcyon-river-spire',
-      asset: 'riverSpire',
-      stations: [0.25, 0.43, 0.55, 0.76],
-      scale: garden ? 0.88 : 1.15,
-      dry: true,
-    });
-    fillHalcyonBlocks(context, kit, garden);
-    planManufacturedSites(context, kit, {
-      limit: garden ? 32 : 47,
-      spacing: 230,
-      dry: true,
-      families: garden
-        ? ['civic', 'loft', 'civic', 'lens']
-        : ['civic', 'loft', 'lens', 'crown'],
-    });
-    return kit;
-  },
-};
-
-function fillHalcyonBlocks({ doc, track, plan, placement }, kit, garden) {
-  const density = doc.settings.density;
-  const profile = garden ? 'gardenBorough' : 'borough';
-  let blocks = 0;
-  function place(id, x, z, yaw, scale) {
-    const corners = [
-      [-102, -80],
-      [-102, 80],
-      [102, -80],
-      [102, 80],
-    ];
-    const heights = corners.map(([a, b]) => {
-      const px = x + (a * Math.cos(yaw) + b * Math.sin(yaw)) * scale;
-      const pz = z + (b * Math.cos(yaw) - a * Math.sin(yaw)) * scale;
-      const ground = plan.surfaceHeight(px, pz);
-      return ground > plan.waterHeight(px, pz) + 4 ? ground : -Infinity;
-    });
-    const base = Math.min(...heights);
-    if (!Number.isFinite(base) || Math.max(...heights) - base > 26 * scale)
-      return false;
-    if (
-      kit.emit(profile, {
-        id: 'borough-' + id,
-        x,
-        z,
-        y: base - 15 * scale,
-        yaw,
-        scale,
-        embed: 0,
-        decorative: true,
-      })
-    ) {
-      blocks++;
-      return true;
-    }
-    return false;
-  }
-  for (const site of roadsideScenerySites(track, density, 28)) {
-    if (blocks >= Math.ceil((garden ? 8 : 14) * density)) break;
-    const scale = 0.92 + placement.random() * 0.3;
-    for (const offset of site.offsets) {
-      const lateral =
-        offset + Math.sign(offset) * (104 * scale + track.width / 2);
-      const { x, z } = site.position
-        .clone()
-        .addScaledVector(site.right, lateral);
-      if (!place('roadside-' + site.id, x, z, site.yaw, scale)) continue;
-      const inFront = site.forward.clone().multiplyScalar(168 * scale);
-      place('street-' + site.id, x + inFront.x, z + inFront.z, site.yaw, scale);
-      const beside = 218 * scale * Math.sign(offset);
-      place(
-        'cross-street-' + site.id,
-        x + site.right.x * beside,
-        z + site.right.z * beside,
-        site.yaw,
-        scale,
-      );
-      break;
-    }
-  }
-  for (const parcel of plan.parcels) {
-    if (blocks >= Math.ceil((garden ? 24 : 39) * density)) break;
-    if (parcel.type === 'trees' && !garden) continue;
-    place(
-      parcel.id,
-      parcel.x,
-      parcel.z,
-      parcel.yaw,
-      0.77 + placement.random() * 0.27,
-    );
-  }
-}
 
 function colossusSource(renderer, collisionOnly) {
   const finish = createIndustrialBiomeFinish(
@@ -731,7 +417,6 @@ export function proceduralBiomeDescriptor(id) {
   return (
     {
       orbital,
-      halcyon,
       colossus,
       cindercoil: cindercoilBiomeDescriptor,
       nacre: nacreBiomeDescriptor,

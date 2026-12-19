@@ -168,7 +168,7 @@ test('career, cup, trophies, ghost, backup, ship and circuit belong to their sel
     storage.setItem(SAVE_BACKUP_KEY, `backup-${index}`);
     storage.setItem(
       'vector-nova.circuit',
-      ['halcyon', 'glasswake', 'helion'][index],
+      ['nacre', 'glasswake', 'helion'][index],
     );
     saveShipSelection(['shrike', 'bastion', 'needle'][index], storage);
   }
@@ -194,7 +194,7 @@ test('career, cup, trophies, ghost, backup, ship and circuit belong to their sel
   );
   assert.deepEqual(
     [one, two, three].map((s) => s.getItem('vector-nova.circuit')),
-    ['halcyon', 'glasswake', 'helion'],
+    ['nacre', 'glasswake', 'helion'],
   );
   assert.ok(
     Object.keys(entries(one)).every((key) => !key.startsWith(CAREER_SLOTS_KEY)),
@@ -250,7 +250,7 @@ test('removing one career clears its entire namespace and recreates a fresh slot
   profile.completeEvent('delivery', 3);
   createCupStore(() => two).start('founders', 'shrike', 'easy');
   saveShipSelection('shrike', two);
-  two.setItem('vector-nova.circuit', 'halcyon');
+  two.setItem('vector-nova.circuit', 'nacre');
   two.setItem(CUP_COLLECTION_KEY, 'trophies');
   two.setItem(SAVE_BACKUP_KEY, 'backup');
   two.setItem('future-slot-key', 'future data');

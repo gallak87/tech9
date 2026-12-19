@@ -27,7 +27,6 @@ function continuous(before, after, label) {
 }
 
 for (const slug of [
-  'halcyon',
   'orbital',
   'nacre',
   'glasswake',

@@ -1843,7 +1843,7 @@ try {
         assert.equal((await front(page)).career.state.pilotStyle, null);
         await page.locator('[data-finish="flux"]').click();
         await page.locator(finishPilot).click();
-        for (const query of ['editor=1', 'tab=race', 'level=halcyon']) {
+        for (const query of ['editor=1', 'tab=race', 'level=nacre']) {
           await page.goto(url(`intro=0&music=0&${query}`));
           await page.locator('[data-action="saga-play"]:focus').waitFor();
           assert.equal((await front(page)).career.state.pilotStyle, 'flux');

@@ -5,7 +5,7 @@ import { SharedKTX2Loader as KTX2Loader } from '../../../assets/ktx2-loader.js';
 import { createShatterlineTrack } from './model.js';
 import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import { createShatterlineRoad } from './road.js';
-import { createAsphalt } from '../../halcyon/track/asphalt.js';
+import { createAsphalt } from '../../../track/asphalt.js';
 
 function deferred(t) {
   const pending = [];
@@ -24,7 +24,7 @@ function deferred(t) {
   };
 }
 
-test('asphalt reuse keeps both road UV scales metric and Halcyon defaults intact', async (t) => {
+test('asphalt reuse keeps both road UV scales metric and shared defaults intact', async (t) => {
   const { pending, renderer } = deferred(t);
   for (const [length, options] of [
     [16, undefined],
@@ -67,7 +67,7 @@ test('Shatterline awaits shared maps, preserves tube cutouts and releases owned 
     map.addEventListener('dispose', () => released[i]++),
   );
   assert.equal(pending.length, 3);
-  assert.ok(pending.every(({ url }) => url.includes('/halcyon/asphalt/')));
+  assert.ok(pending.every(({ url }) => url.includes('/track/asphalt/')));
   pending.forEach((load, i) => load.resolve(maps[i]));
   await road.ready;
   const decks = road.group.children.filter((o) => /^Deck \d+$/.test(o.name));

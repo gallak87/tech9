@@ -25,7 +25,7 @@ Next, run the [two-machine test](docs/steam/desktop.md#two-machine-steam-test) a
 ### Performance and devices
 
 - [ ] Revisit FPS and first-use frame pacing in Worldspire, Nightweir and Umbra, including Umbra Low's shader/program-reflection stalls. Keep GPU/CPU profiling separate from unprofiled acceptance measurements.
-- [ ] Reproduce the reported iPhone 13 graphics-context loss after Halcyon's countdown on the affected hardware and collect failure timing and graphics diagnostics. Browser emulation cannot establish whether this device-specific fault remains after the rendering-budget fixes.
+- [ ] Reproduce the reported iPhone 13 graphics-context loss after the race countdown on the affected hardware and collect failure timing and graphics diagnostics. Browser emulation cannot establish whether this device-specific fault remains after the rendering-budget fixes.
 
 ## Next
 
@@ -41,7 +41,7 @@ Next, run the [two-machine test](docs/steam/desktop.md#two-machine-steam-test) a
 ### Worlds, effects and presentation
 
 - [ ] Playtest the cockpit changes across all four ships. Review boost kick, braking, cornering and crest motion for comfort at race speed. Check road visibility, gauge readability and glove clearance at full steering lock, then compare with Reduced Motion enabled.
-- [ ] Refactor pickup placement on the remaining built-in courses, using Halcyon Speedway and Nacre Tempest as the completed references. Pace combat around launch traffic, jumps and track landmarks. Pair offensive gates with readable Aegis routes where appropriate, preserve useful boost strips and mode-specific mechanics, and playtest each layout before committing it.
+- [ ] Refactor pickup placement on the remaining built-in courses, using Nacre Tempest as the reference. Pace combat around launch traffic, jumps and track landmarks. Pair offensive gates with readable Aegis routes where appropriate, preserve useful boost strips and mode-specific mechanics, and playtest each layout before committing it.
 - [ ] Broaden static collision coverage where driving reveals missing scenery contacts outside current deck/jump corridors. Add sparks for actual contacts and consider bounded scrape marks; the shared physical racer-contact system already exists.
 - [ ] **Worldkit weather/VFX unification:** consolidate the reusable parts of [Glasswake's local snow/gust layers](src/levels/glasswake/weather/index.js) and [Nomad's wheel-salt wakes](src/levels/nomad/dust.js) with the public [Worldkit weather package](../../worldkit/modules/weather/README.md). Share seeded GPU particles, wind/turbulence, fading/culling, quality budgets and resource ownership through public APIs; keep wheel-contact history, moving/stacked surfaces and racing exclusions level-owned. Match High/Low appearance, pause/seek behavior and frame cost before migrating either consumer; the current static precipitation/cover field is not a direct moving-wheel emitter.
 - [ ] Review Saffron surroundings/clearance against its canonical 40 m roadway. Scope Umbra's adjacent scenery, supports and observatory against its canonical 35 m roadway.
@@ -56,7 +56,7 @@ Next, run the [two-machine test](docs/steam/desktop.md#two-machine-steam-test) a
 
 - [ ] **Reduce the asset footprint.** The 2026-12-01 audit measured 1.26 GiB of tracked game files.
   - Review archival storage for the [High Stakes review movie](marketing/rc7/README.md). Retain its edit plan and provenance.
-  - Review archival storage for Blender projects (170.0 MiB), Halcyon's asphalt source PNGs (48.4 MiB), and reward-icon originals (40.6 MiB). Keep required export inputs and provenance available. [Asset manifest](docs/ASSET_MANIFEST.json)
+  - Review archival storage for Blender projects (170.0 MiB), the shared asphalt source PNGs (48.4 MiB), and reward-icon originals (40.6 MiB). Keep required export inputs and provenance available. [Asset manifest](docs/ASSET_MANIFEST.json)
   - Profile remaining shipped assets, including Nightweir's textures. Compare package size, cold course load and collision when optimizing models or textures. [Desktop packaging policy](tools/desktop/policy.mjs)
 
 ## Later
@@ -90,5 +90,5 @@ Use the [local ACE-Step 1.5 workflow](docs/audio/README.md) to audition 30-secon
 
 ### Audio, authoring and tools
 
-- [ ] Expand beyond the eight-song pool only if useful; the earlier target was roughly sixteen. Finalize circuit assignments, race mix and audible loop transitions with the user. Blue Hour is tagged for Halcyon; seven tracks remain general mix auditions.
+- [ ] Expand beyond the eight-song pool only if useful; the earlier target was roughly sixteen. Finalize circuit assignments, race mix and audible loop transitions with the user. Blue Hour opens the shared playlist.
 - [ ] Optionally package the existing prompt → sequential render → Tunes audition → human-feedback process as an audio-generation Skill. Reuse its guide, provenance and one-current-take rules.

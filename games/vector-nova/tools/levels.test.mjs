@@ -9,18 +9,15 @@ import {
 import { createLevelPresentation } from '../src/levels/presentation.js';
 import { createLifetime } from '../src/core/lifecycle.js';
 import { createCameraRig } from '../src/camera/index.js';
-import halcyon from '../src/levels/halcyon/metadata.js';
 import orbital from '../src/levels/orbital/metadata.js';
 import nacre from '../src/levels/nacre/metadata.js';
-import createHalcyon from '../src/levels/halcyon/index.js';
 import createOrbital from '../src/levels/orbital/index.js';
 import createNacre from '../src/levels/nacre/index.js';
 
 const metadata = Object.fromEntries(
-  [halcyon, orbital, nacre].map((meta) => [`./${meta.id}/metadata.js`, meta]),
+  [orbital, nacre].map((meta) => [`./${meta.id}/metadata.js`, meta]),
 );
 const factories = {
-  halcyon: createHalcyon,
   orbital: createOrbital,
   nacre: createNacre,
 };
@@ -45,7 +42,7 @@ test('catalog lists metadata eagerly but loads only the selected implementation'
   const catalog = createCatalog(metadata, loaders);
   assert.deepEqual(
     catalog.list.map((meta) => meta.id),
-    ['halcyon', 'orbital', 'nacre'],
+    ['orbital', 'nacre'],
   );
   assert.deepEqual(calls, []);
   const selected = await catalog.load('nacre');
@@ -55,12 +52,15 @@ test('catalog lists metadata eagerly but loads only the selected implementation'
   assert.equal(calls.length, 1);
 });
 
+test('the full game defaults to Asterion Orbital without a level parameter', async () => {
+  const catalog = createCatalog(metadata, modules);
+  const { metadata: selected } = await catalog.load();
+  assert.equal(selected.id, 'orbital');
+  assert.equal(selected, catalog.list[0]);
+});
+
 test('prototype links load canonical courses without adding duplicate course cards', async () => {
-  const destinations = [
-    'interceptor-helion',
-    'interceptor-nightweir',
-    'zephyr-skywell',
-  ];
+  const destinations = ['interceptor-helion', 'zephyr-skywell'];
   const calls = [];
   const catalog = createCatalog(
     {
@@ -68,7 +68,7 @@ test('prototype links load canonical courses without adding duplicate course car
       ...Object.fromEntries(
         destinations.map((id, index) => [
           `./${id}/metadata.js`,
-          { ...halcyon, id, name: id, order: 43 + index },
+          { ...orbital, id, name: id, order: 43 + index },
         ]),
       ),
     },
@@ -79,7 +79,7 @@ test('prototype links load canonical courses without adding duplicate course car
           `./${id}/index.js`,
           async () => {
             calls.push(id);
-            return { default: createHalcyon };
+            return { default: createOrbital };
           },
         ]),
       ),
@@ -87,8 +87,7 @@ test('prototype links load canonical courses without adding duplicate course car
   );
   for (const [oldId, newId] of [
     ['interceptor-orbital', destinations[0]],
-    ['interceptor-halcyon', destinations[1]],
-    ['launchworks', destinations[2]],
+    ['launchworks', destinations[1]],
   ]) {
     assert.equal((await catalog.load(oldId)).metadata.id, newId);
     const url = circuitURL('http://localhost/', oldId);
@@ -97,10 +96,7 @@ test('prototype links load canonical courses without adding duplicate course car
   assert.deepEqual(calls, destinations);
   assert.ok(
     catalog.list.every(
-      (entry) =>
-        !['interceptor-orbital', 'interceptor-halcyon', 'launchworks'].includes(
-          entry.id,
-        ),
+      (entry) => !['interceptor-orbital', 'launchworks'].includes(entry.id),
     ),
   );
 });
@@ -134,35 +130,35 @@ test('unknown, incomplete and malformed circuit entries fail deliberately', asyn
   });
   await assert.rejects(broken.load('nacre'), /missing createTrack/);
   await assert.rejects(
-    createCatalog(metadata, modules).load('halcyon', { review: 'shape' }),
+    createCatalog(
+      { ...metadata, './orbital/metadata.js': { ...orbital, shape: false } },
+      modules,
+    ).load('orbital', { review: 'shape' }),
     /no shape preview/,
   );
 });
 
 test('all approved adapters preserve production/shape tracks and runtime identities', async () => {
   const catalog = createCatalog(metadata, modules);
-  for (const id of ['halcyon', 'orbital', 'nacre']) {
+  for (const id of ['orbital', 'nacre']) {
     const level = await catalog.load(id);
     const track = validateTrack(level.definition.createTrack());
     assert.equal(track.name, level.metadata.name);
-    if (id === 'halcyon') assert.equal(track.id, 'halcyon-viaduct-4-compact');
     if (id === 'orbital') assert.equal(track.id, 'asterion-orbital-1');
-    if (id !== 'halcyon') {
-      const shape = await catalog.load(id, { review: 'shape' });
-      const bare = validateTrack(shape.definition.createTrack());
-      assert.equal(bare.length, track.length);
-      for (const distance of [0, 1234, track.length - 1])
-        assert.ok(
-          bare
-            .sample(distance)
-            .position.distanceTo(track.sample(distance).position) < 1e-8,
-        );
-    }
+    const shape = await catalog.load(id, { review: 'shape' });
+    const bare = validateTrack(shape.definition.createTrack());
+    assert.equal(bare.length, track.length);
+    for (const distance of [0, 1234, track.length - 1])
+      assert.ok(
+        bare
+          .sample(distance)
+          .position.distanceTo(track.sample(distance).position) < 1e-8,
+      );
   }
 });
 
 test('track contract rejects malformed dimensions and non-finite frames before world construction', () => {
-  const track = createHalcyon({}).createTrack();
+  const track = createOrbital({}).createTrack();
   assert.throws(
     () => validateTrack({ ...track, width: Infinity }),
     /Invalid circuit track/,
@@ -176,13 +172,13 @@ test('track contract rejects malformed dimensions and non-finite frames before w
 test('circuit navigation retains deployment path and clears level-specific flags', () => {
   assert.equal(
     circuitURL(
-      'https://example.test/game/?features=halcyon-pickups&review=signature#old',
+      'https://example.test/game/?features=orbital-pickups&review=signature#old',
       'nacre',
     ).href,
     'https://example.test/game/?level=nacre',
   );
   assert.equal(
-    circuitURL('https://example.test/game/?level=nacre', 'halcyon').href,
+    circuitURL('https://example.test/game/?level=nacre', 'orbital').href,
     'https://example.test/game/',
   );
   assert.equal(
@@ -190,7 +186,7 @@ test('circuit navigation retains deployment path and clears level-specific flags
     'https://example.test/game/?music=1&level=nacre',
   );
   assert.equal(
-    circuitURL('https://example.test/game/?level=nacre&music=1', 'halcyon')
+    circuitURL('https://example.test/game/?level=nacre&music=1', 'orbital')
       .href,
     'https://example.test/game/?music=1',
   );
@@ -199,7 +195,7 @@ test('circuit navigation retains deployment path and clears level-specific flags
     'https://example.test/game/?music=0&level=nacre',
   );
   assert.equal(
-    circuitURL('https://example.test/game/?music=invalid', 'halcyon').href,
+    circuitURL('https://example.test/game/?music=invalid', 'orbital').href,
     'https://example.test/game/',
   );
   assert.throws(

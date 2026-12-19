@@ -45,7 +45,7 @@ function fingerprint(owner) {
 }
 
 test('canonical manufactured assemblies keep deterministic full bounds and matching rendered/CPU geometry', async () => {
-  for (const biome of ['orbital', 'halcyon', 'colossus']) {
+  for (const biome of ['orbital', 'colossus']) {
     const doc = generateDocument({
       biome,
       seed: 42,
@@ -543,7 +543,7 @@ test('assembly contact overrides keep rendered geometry and placement while leas
 });
 
 test('production scenery contact stays bounded for short and maximum-length courses', async () => {
-  for (const biome of ['orbital', 'halcyon', 'colossus', 'cindercoil', 'nacre'])
+  for (const biome of ['orbital', 'colossus', 'cindercoil', 'nacre'])
     for (const length of [3000, 20000]) {
       const doc = generateDocument({
         biome,

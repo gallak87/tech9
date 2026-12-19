@@ -7,7 +7,6 @@ import { createMagneticRuntime } from '../src/core/session-runtime.js';
 import { RACE_GRID, RACE_OPPONENTS } from '../src/race/roster.js';
 
 for (const slug of [
-  'halcyon',
   'orbital',
   'nacre',
   'glasswake',

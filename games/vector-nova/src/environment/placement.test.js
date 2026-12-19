@@ -117,7 +117,7 @@ test('transformed part bounds include the actual rotated and mirrored geometry w
   geometry.dispose();
 });
 
-test('unbounded parcel queries retain approved Halcyon clearance semantics', () => {
+test('unbounded parcel queries retain building clearance semantics', () => {
   const clearance = createRouteClearance(route());
   assert.equal(clearance.clears(0, 40, 2, 2, Infinity, 0, -Infinity), false);
   assert.equal(clearance.clears(100, 40, 2, 2, Infinity, 0, -Infinity), true);

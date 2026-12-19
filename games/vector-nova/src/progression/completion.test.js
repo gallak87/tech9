@@ -17,7 +17,7 @@ function completedStore(storage) {
   for (let i = 0; i < 24; i++) store.recordRace({ id: `race-${i}`, won: true });
   for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
     store.recordCup(cup);
-  store.recordTrial('halcyon', true);
+  store.recordTrial('nacre', true);
   store.recordTrial('orbital', true);
   for (const mode of MODE_UNLOCKS)
     for (const id of mode.levelIds.slice(0, 2)) store.recordCourseFinish(id);

@@ -1,6 +1,5 @@
 import { buttonName } from '../input/bindings.js';
-import { halcyonGraphicsControls } from './graphics-settings.js';
-export function createDevTools(root, actions, settings, metadata) {
+export function createDevTools(root, actions, settings) {
   const $ = (id) => root.querySelector('#' + id);
   const flyControls = document.createElement('section');
   flyControls.id = 'fly-controls';
@@ -25,7 +24,7 @@ export function createDevTools(root, actions, settings, metadata) {
   flySettings.setAttribute('role', 'dialog');
   flySettings.setAttribute('aria-modal', 'true');
   flySettings.setAttribute('aria-label', 'Free camera dev tools');
-  flySettings.innerHTML = `<div class="fly-heading"><b>DEV TOOLS</b><button id="fly-settings-close" aria-label="Close dev tools">CLOSE · ESC</button></div><dl class="dev-metrics"><div><dt>FPS</dt><dd id="dev-fps">—</dd></div><div><dt>Frame avg</dt><dd id="dev-frame-ms">—</dd></div><div><dt>Draw calls</dt><dd id="dev-calls">—</dd></div><div><dt>Triangles</dt><dd id="dev-triangles">—</dd></div></dl><label><span>Graphics</span><select data-setting="quality"><option value="high">High</option><option value="low">Low</option></select></label><label><span>Reduced motion</span><input type="checkbox" data-setting="reducedMotion"></label>${metadata.id === 'halcyon' ? halcyonGraphicsControls(settings) : ''}<p>Changes apply live and are saved on this device. Frame averages refresh every half second; draw counts include render passes.</p>`;
+  flySettings.innerHTML = `<div class="fly-heading"><b>DEV TOOLS</b><button id="fly-settings-close" aria-label="Close dev tools">CLOSE · ESC</button></div><dl class="dev-metrics"><div><dt>FPS</dt><dd id="dev-fps">—</dd></div><div><dt>Frame avg</dt><dd id="dev-frame-ms">—</dd></div><div><dt>Draw calls</dt><dd id="dev-calls">—</dd></div><div><dt>Triangles</dt><dd id="dev-triangles">—</dd></div></dl><label><span>Graphics</span><select data-setting="quality"><option value="high">High</option><option value="low">Low</option></select></label><label><span>Reduced motion</span><input type="checkbox" data-setting="reducedMotion"></label><p>Changes apply live and are saved on this device. Frame averages refresh every half second; draw counts include render passes.</p>`;
   root.append(flySettings);
   const viewLink = document.createElement('div');
   viewLink.className = 'dev-view-link';

@@ -137,39 +137,6 @@ try {
     );
   }
 
-  if (selected.test('halcyon')) {
-    await practice('halcyon');
-    for (const [quality, reducedMotion] of [
-      ['high', false],
-      ['low', false],
-      ['high', true],
-    ]) {
-      await page.evaluate((settings) => window.__VN.configure(settings), {
-        quality,
-        reducedMotion,
-      });
-      const { state, pipeline } = await replay('vector-launch', 84, 1);
-      assert.ok(
-        state.runtime.state.vectorActive,
-        'the craft is over the launch strip',
-      );
-      const enabled = quality === 'high' && !reducedMotion;
-      assert.equal(pipeline.racingBlur, enabled);
-      assert.equal(pipeline.racingBlurStrength > 0, enabled);
-      await page.evaluate(async () => {
-        window.__VN.pause();
-        await new Promise(requestAnimationFrame);
-      });
-      assert.equal(
-        await page.evaluate(() => window.__VN.getMetrics().pipeline.racingBlur),
-        false,
-      );
-    }
-    console.log(
-      'PASS Vector launch racing blur, quality, reduced motion and pause',
-    );
-  }
-
   if (selected.test('orbital')) {
     await practice('orbital');
     const wall = 'wallride-showcase';
@@ -192,6 +159,36 @@ try {
     }
     console.log(
       'PASS Asterion wall ride holds at rest and steers correctly on screen',
+    );
+
+    for (const [quality, reducedMotion] of [
+      ['high', false],
+      ['low', false],
+      ['high', true],
+    ]) {
+      await page.evaluate((settings) => window.__VN.configure(settings), {
+        quality,
+        reducedMotion,
+      });
+      const { state, pipeline } = await replay('departure-vector', 84, 1);
+      assert.ok(
+        state.runtime.state.vectorActive,
+        'the craft is over the launch strip',
+      );
+      const enabled = quality === 'high' && !reducedMotion;
+      assert.equal(pipeline.racingBlur, enabled);
+      assert.equal(pipeline.racingBlurStrength > 0, enabled);
+      await page.evaluate(async () => {
+        window.__VN.pause();
+        await new Promise(requestAnimationFrame);
+      });
+      assert.equal(
+        await page.evaluate(() => window.__VN.getMetrics().pipeline.racingBlur),
+        false,
+      );
+    }
+    console.log(
+      'PASS Vector launch racing blur, quality, reduced motion and pause',
     );
   }
 

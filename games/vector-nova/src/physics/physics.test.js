@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three';
-import { createTrack } from '../levels/halcyon/track/index.js';
+import { createLevel2Track } from '../levels/orbital/track/model.js';
+import { createVesperTrack } from '../levels/vesper-forest/track/model.js';
 import { createVehicleState, stepVehicle, STEERING_ASSIST } from './index.js';
 
 const idle = {
@@ -12,12 +13,16 @@ const idle = {
   airbrake: false,
 };
 const tick = 1 / 120;
-const actualTrack = createTrack();
+const actualTrack = createLevel2Track();
+const vesper = createVesperTrack();
+const [corkscrew] = vesper.inversions;
+const invertedDistance = (corkscrew.start + corkscrew.end) / 2;
+const dropDistance = actualTrack.scenarios['dive-showcase'].distance;
 const signatureScenarios = [
-  'signature-entry',
-  'signature-inverted',
-  'signature-drop',
-  'signature-exit',
+  [vesper, corkscrew.start],
+  [vesper, invertedDistance],
+  [actualTrack, dropDistance],
+  [actualTrack, actualTrack.scenarios['catch-showcase'].distance],
 ];
 function plane(grade = 0, bank = 0, curvature = 0) {
   const tangent = new Vector3(0, Math.sin(grade), Math.cos(grade));
@@ -131,14 +136,12 @@ test('reduced assist retains manual yaw authority; full assist reproduces prior 
 // This tests driver-visible direction through a real perspective projection,
 // rather than blessing a local lateral sign that is reversed in a +Z view.
 test('driver right projects right, and left projects left, across real track frames', () => {
-  const distances = [
-    ...[0, 0.18, 0.27, 0.53, 0.86].map(
-      (fraction) => actualTrack.length * fraction,
-    ),
-    ...signatureScenarios.map((name) => actualTrack.scenarios[name].distance),
-  ];
-  for (const distance of distances) {
-    const frame = actualTrack.sample(distance);
+  const samples = [0, 0.18, 0.27, 0.53, 0.86].map((fraction) => [
+    actualTrack,
+    actualTrack.length * fraction,
+  ]);
+  for (const [track, distance] of [...samples, ...signatureScenarios]) {
+    const frame = track.sample(distance);
     const camera = new PerspectiveCamera(65, 16 / 9, 0.1, 2000);
     camera.position
       .copy(frame.position)
@@ -149,8 +152,8 @@ test('driver right projects right, and left projects left, across real track fra
     camera.updateMatrixWorld();
     const positions = [-1, 0, 1].map((steer) => {
       const state = { ...createVehicleState(), distance, speed: 80 };
-      advance(state, { throttle: 1, steer }, 0.15, actualTrack);
-      const nextFrame = actualTrack.sample(state.distance);
+      advance(state, { throttle: 1, steer }, 0.15, track);
+      const nextFrame = track.sample(state.distance);
       return nextFrame.position
         .clone()
         .addScaledVector(nextFrame.right, state.lateral)
@@ -163,23 +166,18 @@ test('driver right projects right, and left projects left, across real track fra
 });
 
 test('actual inverted run and steep drop hold at rest, then release cleanly under throttle', () => {
-  const inverted = actualTrack.sample(
-    actualTrack.scenarios['inverted-rest'].distance,
-  );
-  const drop = actualTrack.sample(
-    actualTrack.scenarios['signature-drop'].distance,
-  );
+  const inverted = vesper.sample(invertedDistance);
+  const drop = actualTrack.sample(dropDistance);
   assert.ok(inverted.up.y < -0.98, 'must test the actual full inversion');
   assert.ok(drop.tangent.y < -Math.sin(Math.PI / 3), 'must test a >60° drop');
-  for (const name of signatureScenarios) {
-    const distance = actualTrack.scenarios[name].distance;
+  for (const [track, distance] of signatureScenarios) {
     const state = { ...createVehicleState(), distance };
-    advance(state, { steer: 1 }, 2, actualTrack);
+    advance(state, { steer: 1 }, 2, track);
     assert.equal(state.distance, distance);
     assert.equal(state.lateral, 0);
     assert.equal(state.speed, 0);
     assert.equal(state.lateralSpeed, 0);
-    stepVehicle(state, { ...idle, throttle: 1 }, actualTrack, tick);
+    stepVehicle(state, { ...idle, throttle: 1 }, track, tick);
     assert.ok(state.distance > distance);
     assert.ok(state.speed > 0);
     assertFinite(state);
@@ -187,8 +185,7 @@ test('actual inverted run and steep drop hold at rest, then release cleanly unde
 });
 
 test('actual signature segments sustain manually steered boost and brake to a held stop', () => {
-  for (const name of signatureScenarios) {
-    const scenario = actualTrack.scenarios[name];
+  for (const [track, distance] of signatureScenarios) {
     const steerThroughBend = (state, track) =>
       Math.max(
         -1,
@@ -197,7 +194,7 @@ test('actual signature segments sustain manually steered boost and brake to a he
           (-track.sample(state.distance).curvature * state.speed) / 1.5,
         ),
       );
-    const moving = { ...createVehicleState(), ...scenario, speed: 110 };
+    const moving = { ...createVehicleState(), distance, speed: 110 };
     const movingEvents = advance(
       moving,
       (state, track) => ({
@@ -206,7 +203,7 @@ test('actual signature segments sustain manually steered boost and brake to a he
         steer: steerThroughBend(state, track),
       }),
       1,
-      actualTrack,
+      track,
     );
     assert.ok(moving.speed > 110);
     assert.equal(moving.boosting, true);
@@ -218,7 +215,7 @@ test('actual signature segments sustain manually steered boost and brake to a he
 
     const braking = {
       ...createVehicleState(),
-      ...scenario,
+      distance,
       speed: 157,
       boosting: true,
     };
@@ -230,7 +227,7 @@ test('actual signature segments sustain manually steered boost and brake to a he
         steer: steerThroughBend(state, track),
       }),
       3,
-      actualTrack,
+      track,
     );
     assert.equal(braking.speed, 0);
     assert.equal(braking.lateralSpeed, 0);
@@ -240,7 +237,7 @@ test('actual signature segments sustain manually steered boost and brake to a he
       0,
     );
     const stopped = { distance: braking.distance, lateral: braking.lateral };
-    advance(braking, {}, 1, actualTrack);
+    advance(braking, {}, 1, track);
     assert.equal(braking.distance, stopped.distance);
     assert.equal(braking.lateral, stopped.lateral);
     assertFinite(braking);

@@ -7,7 +7,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { sweepGeometry } from '../../../track/geometry.js';
 import { framePoint } from '../../../track/frames.js';
-import { createAsphalt } from '../../halcyon/track/asphalt.js';
+import { createAsphalt } from '../../../track/asphalt.js';
 import { createHelionCeramicMaps } from '../../helion/track/ceramic-maps.js';
 
 export function roadIntervals(track) {

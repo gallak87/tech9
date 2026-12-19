@@ -1996,8 +1996,7 @@ body {
   border: 1px solid #444;
   pointer-events: auto;
 }
-:where(#app) #fly-settings label,
-:where(#app) .graphics-options label {
+:where(#app) #fly-settings label {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -2007,20 +2006,6 @@ body {
   font-size: 12px;
   letter-spacing: 0;
 }
-:where(#app) .graphics-options {
-  border: 0;
-  border-top: 1px solid #444;
-  margin: 20px 0 0;
-  padding: 12px 0 0;
-  min-width: 0;
-}
-:where(#app) .graphics-options legend {
-  font-size: 12px;
-  font-weight: 700;
-  padding-right: 12px;
-}
-:where(#app) .graphics-options small,
-:where(#app) .graphics-options p,
 :where(#app) #fly-settings p {
   display: block;
   color: #aaa;
@@ -2028,25 +2013,9 @@ body {
   line-height: 1.5;
   margin: 4px 0;
 }
-:where(#app) .graphics-options input,
 :where(#app) #fly-settings input {
   flex: 0 0 auto;
   accent-color: #b01818;
-}
-:where(#app) .graphics-options button {
-  font-size: 11px;
-  padding: 10px;
-  margin-top: 12px;
-}
-:where(#app) #fly-settings .graphics-slider,
-:where(#app) .graphics-options .graphics-slider {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-}
-:where(#app) .graphics-slider output {
-  float: right;
-  font-variant-numeric: tabular-nums;
 }
 :where(#app) .dev-metrics {
   margin: 14px 0;

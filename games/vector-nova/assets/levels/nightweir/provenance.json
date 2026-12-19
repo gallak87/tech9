@@ -75,13 +75,13 @@
   },
   "borrowedMaterials": [
     {
-      "id": "halcyon-asphalt",
+      "id": "shared-asphalt",
       "source": "https://polyhaven.com/a/asphalt_03",
       "authors": ["Charlotte Baglioni", "Dario Barresi"],
       "license": "CC0-1.0",
       "physicalRepeatMetres": [2.05, 2.05],
-      "provenance": "assets/levels/halcyon/asphalt/provenance.json",
-      "runtimeDirectory": "public/assets/levels/halcyon/asphalt/",
+      "provenance": "assets/track/asphalt/provenance.json",
+      "runtimeDirectory": "public/assets/track/asphalt/",
       "usage": "Municipal asphalt with local moisture and lighting."
     },
     {

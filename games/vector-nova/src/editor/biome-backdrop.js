@@ -7,7 +7,6 @@ import { editorBiome } from './biomes.js';
 
 // Fixed registered sources only. No saved document supplies an asset URL.
 const SKIES = Object.freeze({
-  halcyon: ['halcyon/halcyon-clouds-v1.png', 0.34],
   nacre: ['nacre/nacre-storm-sky-v1.png', 0.15],
   glasswake: [auroraSkyURL, 0.15],
   cindercoil: [ashSkyURL, 0.34],
@@ -21,16 +20,6 @@ const SKIES = Object.freeze({
   nomad: [saltSkyURL, 0.34],
 });
 const LIGHTS = {
-  halcyon: [
-    [-0.62, 0.145, 0.77],
-    '#ffe0b4',
-    2.35,
-    '#c0d0e4',
-    '#647384',
-    1.05,
-    0.45,
-    0.8,
-  ],
   nacre: [
     [-0.55, 0.72, 0.42],
     '#e8ece4',

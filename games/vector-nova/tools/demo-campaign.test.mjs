@@ -214,7 +214,7 @@ test('the optional exhibition replays with a personal best and stays outside Qui
   assert.deepEqual(demo.cupDefinition('demo').tracks, ['nacre', 'jackpot']);
   assert.equal(demo.levelAvailable('orbital', { developer: true }), false);
   assert.equal(demo.levelAvailable('orbital', { exhibition: true }), true);
-  assert.equal(demo.levelAvailable('halcyon', { exhibition: true }), false);
+  assert.equal(demo.levelAvailable('costa', { exhibition: true }), false);
   for (const id of demo.DEMO_CUP_TRACKS)
     assert.equal(demo.levelAvailable(id), true);
   const session = stores(demo);

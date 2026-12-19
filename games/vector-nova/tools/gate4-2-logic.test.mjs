@@ -7,11 +7,8 @@ import {
   sweptDeviceCrossings,
   sweptVectorContacts,
 } from '../src/pickups/simulation.js';
-import {
-  HALCYON_TRACK_ID,
-  createHalcyonDevices,
-} from '../src/levels/halcyon/devices.js';
-import { createTrack } from '../src/levels/halcyon/track/model.js';
+import { createLevel2Track as createTrack } from '../src/levels/orbital/track/model.js';
+import { createDevices } from '../src/levels/orbital/devices.js';
 import { createVehicleState } from '../src/physics/index.js';
 
 const dt = 1 / 120;
@@ -49,10 +46,9 @@ const acquireShield = () => {
   return sim;
 };
 
-test('Halcyon keeps four boost strips and pairs each optional weapon gate with an earlier shield', () => {
+test('Orbital keeps four boost strips and pairs each optional weapon gate with an earlier shield', () => {
   const track = createTrack(),
-    devices = createHalcyonDevices(track);
-  assert.equal(track.id, HALCYON_TRACK_ID);
+    devices = createDevices(track);
   assert.deepEqual(
     devices
       .filter(({ type }) => type === 'vector')
@@ -64,9 +60,9 @@ test('Halcyon keeps four boost strips and pairs each optional weapon gate with a
       ]),
     [
       [70, 0, 14, 54],
-      [1240, -2, 10, 54],
-      [2855, 0, 20, 54],
-      [4500, -2, 10, 54],
+      [1680, 0, 20, 54],
+      [3090, 0, 14, 54],
+      [3840, 0, 14, 54],
     ],
   );
   const weapons = devices.filter(
@@ -76,20 +72,19 @@ test('Halcyon keeps four boost strips and pairs each optional weapon gate with a
   assert.deepEqual(
     weapons.map(({ type, distance }) => [type, distance]),
     [
-      ['arc', 900],
-      ['repulsor', 1700],
-      ['arc', 2500],
-      ['ion', 3389],
-      ['repulsor', 4250],
+      ['repulsor', 300],
+      ['ion', 925],
+      ['arc', 2250],
+      ['arc', 3910],
     ],
   );
   assert.equal(shields.length, weapons.length);
   assert.deepEqual(
     weapons.map(({ distance }, index) => distance - shields[index].distance),
-    [20, 150, 150, 10, 20],
+    [55, 90, 50, 25],
   );
   const ion = weapons.find(({ type }) => type === 'ion');
-  assert.equal(Math.round(track.signature.plungeStart - ion.distance), 11);
+  assert.equal(track.jumps[0].takeoff - ion.distance, 820);
   for (const [index, weapon] of weapons.entries()) {
     const shield = shields[index];
     assert.ok(Math.abs(weapon.lateral) > weapon.width / 2);
@@ -99,10 +94,8 @@ test('Halcyon keeps four boost strips and pairs each optional weapon gate with a
   for (const entry of devices) {
     assert.ok(Math.abs(entry.lateral) + entry.width / 2 < track.width / 2 - 1);
   }
-  assert.deepEqual(createHalcyonDevices({ ...track, id: 'orbital' }), []);
-  assert.deepEqual(createHalcyonDevices(), []);
   devices[0].length = 1;
-  assert.equal(createHalcyonDevices(track)[0].length, 54);
+  assert.equal(createDevices(track)[0].length, 54);
 });
 
 test('leading hull contact activates before the strip centre and exit removes force immediately', () => {

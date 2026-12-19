@@ -226,7 +226,7 @@ test('shape mismatches and malformed optional metadata are rejected by reusable 
       () => validateMetadata({ ...metadata, ui }),
       /Invalid circuit/,
     );
-  const defaultMetadata = { ...metadata, id: 'halcyon' };
+  const defaultMetadata = { ...metadata, id: 'orbital' };
   assert.throws(
     () => createCatalog({ './bad/path/metadata.js': defaultMetadata }, {}),
     /Invalid circuit metadata/,

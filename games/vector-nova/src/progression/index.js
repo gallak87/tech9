@@ -2,10 +2,6 @@ import { CONTROLLER_DEFAULTS, controllerSettings } from '../input/bindings.js';
 import { DRIVING_CAMERAS } from '../camera/modes.js';
 import { mobileGraphics } from '../renderer/device.js';
 
-export const halcyonGraphicsDefaults = {
-  halcyonRoadSheen: 0.8,
-  halcyonRoadReflections: true,
-};
 export const defaults = {
   ...CONTROLLER_DEFAULTS,
   masterVolume: 1,
@@ -15,7 +11,6 @@ export const defaults = {
   cameraMode: 'chase',
   reducedMotion: false,
   difficulty: 'easy',
-  ...halcyonGraphicsDefaults,
 };
 const volumeLane = (value, fallback) =>
   Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback;
@@ -31,13 +26,6 @@ const listeners = new Set();
 function normalize(saved = {}) {
   return {
     ...controllerSettings(saved),
-    halcyonRoadSheen: Number.isFinite(saved.halcyonRoadSheen)
-      ? Math.max(0, Math.min(1, saved.halcyonRoadSheen))
-      : halcyonGraphicsDefaults.halcyonRoadSheen,
-    halcyonRoadReflections:
-      typeof saved.halcyonRoadReflections === 'boolean'
-        ? saved.halcyonRoadReflections
-        : halcyonGraphicsDefaults.halcyonRoadReflections,
     masterVolume: volumeLane(saved.masterVolume, defaults.masterVolume),
     volume: volumeLane(saved.volume, defaults.volume),
     musicVolume: volumeLane(saved.musicVolume, defaults.musicVolume),

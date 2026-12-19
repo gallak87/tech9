@@ -243,7 +243,7 @@ test('the original twenty-eight rewards remain twenty-eight items while the nine
     s.profileStore.recordRace({ id: `race-${i}`, won: true });
   for (const id of ['founders', 'frontier', 'horizon', 'apex'])
     s.profileStore.recordCup(id);
-  for (const id of ['halcyon', 'orbital']) s.profileStore.recordTrial(id, true);
+  for (const id of ['nacre', 'orbital']) s.profileStore.recordTrial(id, true);
   const profile = s.profileStore.snapshot().state;
   assert.equal(profile.claims.length, 28);
   assert.deepEqual(profile.finishedCourses, []);

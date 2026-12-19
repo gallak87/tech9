@@ -3,7 +3,6 @@
 const LEVEL_ALIASES = Object.freeze({
   launchworks: 'zephyr-skywell',
   'interceptor-orbital': 'interceptor-helion',
-  'interceptor-halcyon': 'interceptor-nightweir',
 });
 
 export function canonicalLevelId(id) {

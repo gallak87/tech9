@@ -227,7 +227,7 @@ async function applyFamily(id, previous, canonicalRoad) {
   if (id === 'nightweir') await checkSceneryDock();
   const camera = (await state()).preview.camera;
   const selector = await revealEditorField(page, 'biome');
-  if (id === 'halcyon' && (await selector.inputValue()) === 'nightweir') {
+  if (id === 'orbital' && (await selector.inputValue()) === 'nightweir') {
     await selector.focus();
     await pad(15);
     assert.equal(
@@ -269,7 +269,7 @@ async function applyFamily(id, previous, canonicalRoad) {
   if (id === 'nightweir') {
     await regenerate.focus();
     await page.keyboard.press('Enter');
-  } else if (id === 'halcyon') {
+  } else if (id === 'orbital') {
     await regenerate.focus();
     await pad(0);
   } else await regenerate.click();

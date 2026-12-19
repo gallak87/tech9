@@ -49,7 +49,7 @@ export function createDeveloperSession(parameters, sourceStorage = null) {
     state.finishes = 24;
     state.points = 120;
     state.cups = CUPS.map((cup) => cup.id);
-    state.trialTracks = ['halcyon', 'orbital'];
+    state.trialTracks = ['orbital', 'nacre'];
     state.claims = REWARDS.map((reward) => reward.id);
     state.finishedCourses = [...COURSE_IDS];
     state.exoticShip =

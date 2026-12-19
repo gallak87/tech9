@@ -1,17 +1,17 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
+import { replaceShader } from '../renderer/shader-patch.js';
 import * as THREE from 'three';
-import { SharedKTX2Loader } from '../../../assets/ktx2-loader.js';
-import { assetURL } from '../../../assets/url.js';
+import { SharedKTX2Loader } from '../assets/ktx2-loader.js';
+import { assetURL } from '../assets/url.js';
 
 // Poly Haven Asphalt 03, CC0. Source files, authors and the deterministic KTX2
-// build live in assets/levels/halcyon/asphalt. One repeat is 2.05 metres square.
+// build live in assets/track/asphalt. One repeat is 2.05 metres square.
 const REPEAT_METRES = 2.05;
 export function createAsphalt(
   renderer,
   width,
   {
     uvLength = 16,
-    label = 'Halcyon',
+    label = 'Road',
     moisture: initialMoisture = 0.8,
     dryRoughness = 0.5,
   } = {},
@@ -76,7 +76,7 @@ export function createAsphalt(
   const ready = Promise.allSettled(
     ['color', 'normal', 'arm'].map(async (name) => {
       const texture = await loader.loadAsync(
-        assetURL(`assets/levels/halcyon/asphalt/${name}.ktx2`),
+        assetURL(`assets/track/asphalt/${name}.ktx2`),
       );
       if (disposed) {
         texture.dispose();

@@ -87,7 +87,7 @@ export function unlockedCareerSave({ complete = false } = {}) {
     for (const id of COURSE_IDS) profileStore.recordCourseFinish(id);
     for (let i = 0; i < 24; i++)
       profileStore.recordRace({ id: `release-check-${i}`, won: true });
-    profileStore.recordTrial('halcyon', true);
+    profileStore.recordTrial('nacre', true);
     profileStore.recordTrial('orbital', true);
   }
   return createSaveTransfer({

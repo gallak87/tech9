@@ -34,21 +34,21 @@ const PLAN = [
   {
     id: 'wall-ride-aegis',
     type: 'aegis',
-    distance: 1150,
+    distance: 835,
     lateral: -6,
     width: 7,
     length: 8,
     label: 'Wall ride aegis',
   },
-  // After the wall ride, the wake runs through the broad low arc into transfer.
+  // The steady bank on the wall ride leaves a full wake before the gantry leap.
   {
-    id: 'periapsis-ion',
+    id: 'wall-ride-ion',
     type: 'ion',
-    distance: 1240,
+    distance: 925,
     lateral: 6,
     width: 5,
     length: 10,
-    label: 'Periapsis ion',
+    label: 'Wall ride ion',
   },
   {
     id: 'transfer-vector',
@@ -62,7 +62,7 @@ const PLAN = [
   {
     id: 'apogee-aegis',
     type: 'aegis',
-    distance: 2060,
+    distance: 2200,
     lateral: 6,
     width: 7,
     length: 8,
@@ -72,7 +72,7 @@ const PLAN = [
   {
     id: 'transfer-arc',
     type: 'arc',
-    distance: 2110,
+    distance: 2250,
     lateral: -6,
     width: 5,
     length: 10,

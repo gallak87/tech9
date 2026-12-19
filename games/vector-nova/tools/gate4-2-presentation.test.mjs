@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { createTrack } from '../src/levels/halcyon/track/model.js';
+import { createVesperTrack } from '../src/levels/vesper-forest/track/model.js';
+import { createLevel2Track } from '../src/levels/orbital/track/model.js';
 import { sweepGeometry } from '../src/track/geometry.js';
 import {
   createRoadProjector,
@@ -13,7 +14,29 @@ import { createPickupAudio } from '../src/pickups/audio.js';
 import { createCameraRig } from '../src/camera/index.js';
 
 test('pickup panels conform to real road triangle planes through banking, inversion, plunge and seam', () => {
-  const track = createTrack();
+  const orbital = createLevel2Track();
+  const vesper = createVesperTrack();
+  const [{ start, end }] = vesper.inversions;
+  checkPanels(orbital, [
+    0,
+    70,
+    360,
+    885,
+    1100,
+    2210,
+    2450,
+    2855,
+    orbital.scenarios['dive-showcase'].distance,
+    orbital.length,
+  ]);
+  checkPanels(vesper, [
+    0,
+    ...Array.from({ length: 11 }, (_, i) => start + ((end - start) * i) / 10),
+    vesper.length,
+  ]);
+});
+
+function checkPanels(track, distances) {
   const surface = sweepGeometry(track, [
     [-14, 0],
     [14, 0],
@@ -29,9 +52,7 @@ test('pickup panels conform to real road triangle planes through banking, invers
   const up = new THREE.Vector3();
   const vertex = new THREE.Vector3();
   let checked = 0;
-  for (const s of [
-    0, 70, 360, 1100, 1760, 2210, 2450, 2855, 3770, 4500, 5000,
-  ]) {
+  for (const s of distances) {
     const shapes = [
       [
         [-7, s - 9],
@@ -47,6 +68,7 @@ test('pickup panels conform to real road triangle planes through banking, invers
     ];
     const panel = projector.geometry(shapes, 0.08);
     const position = panel.attributes.position;
+    assert.ok(position.count > 0, `Empty panel at ${s}m`);
     for (let i = 0; i < position.count; i += 3) {
       centre.set(0, 0, 0);
       for (let corner = 0; corner < 3; corner++) {
@@ -70,10 +92,11 @@ test('pickup panels conform to real road triangle planes through banking, invers
   assert.ok(checked > 150);
   surface.dispose();
   road.material.dispose();
-});
+  projector.dispose();
+}
 
 test('device geometry is finite, bounded and entirely owned for disposal', () => {
-  const track = createTrack();
+  const track = createVesperTrack();
   const projector = createRoadProjector(track);
   const group = new THREE.Group();
   for (const type of ['vector', 'aegis']) {
@@ -82,7 +105,7 @@ test('device geometry is finite, bounded and entirely owned for disposal', () =>
       {
         id: type,
         type,
-        distance: 2210,
+        distance: 2810,
         lateral: 2,
         width: 8,
         length: type === 'vector' ? 18 : 8,
@@ -437,7 +460,7 @@ test('later unprotected contact replaces protection feedback immediately; pause 
   globalThis.window = { addEventListener() {}, removeEventListener() {} };
   const airframe = new THREE.Group();
   const scene = new THREE.Scene();
-  const track = createTrack();
+  const track = createVesperTrack();
   const road = new THREE.Mesh(
     sweepGeometry(track, [
       [-14, 0],
@@ -570,14 +593,15 @@ test('later unprotected contact replaces protection feedback immediately; pause 
 });
 
 test('Aegis arches clear the whole chase corridor on flat, banked and inverted approaches', () => {
-  const track = createTrack();
+  const track = createVesperTrack();
   const projector = createRoadProjector(track);
+  const [{ start, end }] = track.inversions;
   const aegis = [
     [125, 6, 5],
     [360, 3, 8],
-    [1710, -3, 8],
-    [2210, 6, 5],
-    [2820, 6, 5],
+    [start, -3, 8],
+    [(start + end) / 2, 6, 5],
+    [end, 6, 5],
   ].map(([distance, lateral, width]) => ({
     id: `shield-${distance}`,
     type: 'aegis',

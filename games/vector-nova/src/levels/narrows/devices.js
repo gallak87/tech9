@@ -7,7 +7,7 @@ export function createDevices(track) {
     ['galleria', m.arcade + 130, -1, 'ion'],
     ['riser', m.spiral + 235, -1, 'repulsor'],
     ['sky', m.spiral + 960, 1, 'arc'],
-    ['roof', m.roofs + 324, -1, 'ion'],
+    ['roof', m.roofs + 95, -1, 'ion'],
     ['harbour', m.harbour + 85, 1, 'repulsor'],
     ['lantern', m.hook + 282, -1, 'arc'],
     ['temple', m.home + 172, 1, 'ion'],

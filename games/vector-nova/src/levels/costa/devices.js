@@ -3,10 +3,10 @@ export function createDevices(track) {
   const m = track.landmarks;
   const gates = [];
   for (const [i, s] of [
-    m.lemon + 75,
+    m.porto - 820,
     m.piazza + 196,
     m.orchid + 57,
-    m.orchid + 652,
+    m.regina - 820,
     m.capo + 186,
     m.pines + 15,
     m.limone + 140,

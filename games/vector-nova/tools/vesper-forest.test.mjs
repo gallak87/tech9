@@ -50,8 +50,8 @@ test('Vesper Forest occupies its canonical circuit slot without constructing a w
   const forest = catalog.list.find((entry) => entry.id === 'vesper-forest');
   assert.equal(forest.name, 'Vesper Forest');
   assert.deepEqual(
-    catalog.list.slice(2, 5).map((entry) => entry.id),
-    ['nacre', 'vesper-forest', 'glasswake'],
+    catalog.list.slice(0, 4).map((entry) => entry.id),
+    ['orbital', 'nacre', 'vesper-forest', 'glasswake'],
   );
   assert.equal(
     catalog.list.filter((entry) => entry.id === forest.id).length,

@@ -17,7 +17,7 @@ export const DEMO_KIT_ICONS = Object.freeze([
   ...Object.entries(DEMO_ENHANCEMENTS).map(([id, rank]) => `${id}-${rank}`),
   ...DEMO_EQUIPMENT.map((id) => `equipment-${id}`),
 ]);
-export const DEFAULT_LEVEL = IS_DEMO ? DEMO_DEFAULT_LEVEL : 'halcyon';
+export const DEFAULT_LEVEL = IS_DEMO ? DEMO_DEFAULT_LEVEL : 'orbital';
 export const QUAD_CORE_CUPS = Object.freeze([
   'founders',
   'frontier',

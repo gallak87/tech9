@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
-import { createTrack } from '../src/levels/halcyon/track/index.js';
+import { createGlasswakeTrack as createTrack } from '../src/levels/glasswake/track/model.js';
 
 const track = createTrack();
 test('the circuit closes without a position or orientation jump', () => {
@@ -41,7 +41,7 @@ test('shared road frames remain orthonormal and match ship-local axes', () => {
   }
 });
 
-test('compact first level retains elevation, banking and a complete route', () => {
+test('compact tunnel circuit retains elevation, banking and a complete route', () => {
   const frames = Array.from({ length: 360 }, (_, i) =>
     track.sample((i * track.length) / 360),
   );

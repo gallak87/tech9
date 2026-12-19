@@ -13,7 +13,7 @@ root = Path(__file__).resolve().parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--toktx', default='toktx')
 args = parser.parse_args()
-output = root.parents[3] / 'public/assets/levels/halcyon/asphalt'
+output = root.parents[2] / 'public/assets/track/asphalt'
 output.mkdir(parents=True, exist_ok=True)
 records = []
 for name in ['color', 'normal', 'arm']:

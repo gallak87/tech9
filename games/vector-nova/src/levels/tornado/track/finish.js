@@ -1,4 +1,4 @@
-import { createAsphalt } from '../../halcyon/track/asphalt.js';
+import { createAsphalt } from '../../../track/asphalt.js';
 import {
   appendShaderPatch,
   replaceShader,

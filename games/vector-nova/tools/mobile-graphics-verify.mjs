@@ -64,7 +64,7 @@ try {
       const page = await context.newPage();
       const errors = [];
       collectPageErrors(page, errors);
-      await page.goto(new URL('?intro=0&level=halcyon&music=0', base).href);
+      await page.goto(new URL('?intro=0&level=orbital&music=0', base).href);
       await page.locator('[data-action="launch"]').tap();
       await page.waitForFunction(
         () =>

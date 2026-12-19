@@ -10,7 +10,7 @@ import { careerKey, seedVerificationCareer } from './verification-career.mjs';
 // Browser-only instrumentation accelerates real physics. Production has no
 // finish shortcuts; both the runtime and rendered ghost are exercised here.
 const base = process.env.VN_URL;
-const level = process.env.VN_TRIAL_LEVEL ?? 'halcyon';
+const level = process.env.VN_TRIAL_LEVEL ?? 'orbital';
 const sprint = level === 'shatterline';
 if (!base) throw Error('Set VN_URL to the current dev server');
 const browser = await launchVerificationBrowser();
@@ -23,6 +23,8 @@ const context = await browser.newContext({
   hasTouch: touch,
 });
 try {
+  // HMR must not reload an in-progress trial or its saved record checks.
+  await context.routeWebSocket('**/*', () => {});
   await seedVerificationCareer(context);
   await context.addInitScript(() =>
     localStorage.setItem(

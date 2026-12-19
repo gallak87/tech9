@@ -200,7 +200,7 @@ try {
     );
   if (controlsOnly) {
     await page.goto(
-      new URL('?intro=0&level=halcyon&music=0', process.env.VN_URL).href,
+      new URL('?intro=0&level=orbital&music=0', process.env.VN_URL).href,
     );
     await page.locator('[data-action="settings"]').waitFor();
     await page.keyboard.press('s');
@@ -564,7 +564,7 @@ try {
     for (const viewport of viewports) {
       await page.setViewportSize(viewport);
       await page.goto(
-        new URL('?intro=0&level=halcyon', process.env.VN_URL).href,
+        new URL('?intro=0&level=orbital', process.env.VN_URL).href,
       );
       await page.locator('[data-action="settings"]').waitFor();
       await navigate('[data-action="settings"]');
@@ -907,7 +907,7 @@ try {
         'next D-pad input reaches the underlying menu',
       );
     };
-    await page.goto(new URL('?intro=0&level=halcyon', process.env.VN_URL).href);
+    await page.goto(new URL('?intro=0&level=orbital', process.env.VN_URL).href);
     await page.locator('[data-action="tunes"]').waitFor();
     // A real browser gesture unlocks HTML audio; the pad remains synthetic.
     await page.keyboard.press('Tab');
@@ -1163,7 +1163,7 @@ try {
     );
   } else {
     await page.goto(
-      new URL('?intro=0&level=halcyon&music=0', process.env.VN_URL).href,
+      new URL('?intro=0&level=orbital&music=0', process.env.VN_URL).href,
     );
     await page.locator('[data-action="settings"]').waitFor();
     await navigate('[data-action="settings"]');

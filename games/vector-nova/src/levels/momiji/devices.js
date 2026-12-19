@@ -5,21 +5,22 @@ export function createDevices(track) {
   const gates = [];
   // Paired lanes leave a clear line down the middle. Keep the three
   // capture zones, launch lips and both landing aprons free of gates.
-  for (const [i, distance] of [
-    m.torii - 96,
-    m.san - 168,
-    m.cedars + 248,
-    m.cascade - 38,
-    m.cascade + 710,
-    m.shore + 350,
-    m.onsen + 305,
-    m.onsen + 834,
-    m.bamboo + 102,
-    m.ridge + 558,
+  for (const [i, [distance, attack]] of [
+    [m.torii - 96, 'arc'],
+    [m.san - 168, 'ion'],
+    [m.cedars + 330, 'repulsor'],
+    // Start the wake before the roll so it clears the Arc and lake takeoff.
+    [m.cascade - 70, 'ion'],
+    [m.cascade + 710, 'arc'],
+    [m.shore + 350, 'repulsor'],
+    [m.onsen + 305, 'arc'],
+    [m.onsen + 740, 'ion'],
+    [m.bamboo + 102, 'repulsor'],
+    [m.ridge + 558, 'arc'],
   ].entries()) {
     const side = i % 2 ? 1 : -1;
     for (const shield of [true, false]) {
-      const type = shield ? 'aegis' : ['arc', 'ion', 'repulsor'][i % 3];
+      const type = shield ? 'aegis' : attack;
       gates.push({
         id: type + '-' + i,
         type,

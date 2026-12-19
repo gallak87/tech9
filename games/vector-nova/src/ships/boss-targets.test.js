@@ -8,12 +8,12 @@ import { getCollisionHull } from './contact-hulls.js';
 import { getCollisionHull as getFleetHull } from './collision-hulls.js';
 import { GOLIATH_HULL } from './interceptor-target-hull.js';
 import { SHIPS } from './catalog.js';
-import { createTrack as createHalcyonTrack } from '../levels/halcyon/track/model.js';
-import { createLevel2Track as createOrbitalTrack } from '../levels/orbital/track/model.js';
+import { createNightweirLockdownTrack } from '../levels/interceptor-nightweir/track/model.js';
+import { createHelionBreachTrack } from '../levels/interceptor-helion/track/model.js';
 
 const cases = [
-  ['wraith', WRAITH_HULL, [8, 3, 18], 2, createOrbitalTrack],
-  ['bulwark', BULWARK_HULL, [12, 4, 20], 3, createHalcyonTrack],
+  ['wraith', WRAITH_HULL, [8, 3, 18], 2, createHelionBreachTrack],
+  ['bulwark', BULWARK_HULL, [12, 4, 20], 3, createNightweirLockdownTrack],
 ];
 
 for (const [id, hull, dimensions, outletCount, createTrack] of cases) {

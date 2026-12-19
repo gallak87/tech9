@@ -18,7 +18,7 @@ const fakeTexture = () => {
   texture.addEventListener('dispose', () => disposals++);
   return { texture, count: () => disposals };
 };
-test('all17 backdrops use existing registered assets, follow arbitrary cameras and dispose owned resources once', async () => {
+test('all editor backdrops use existing registered assets, follow arbitrary cameras and dispose owned resources once', async () => {
   const verified = new Set();
   const packageSkies = {
     glasswake: auroraSkyURL,

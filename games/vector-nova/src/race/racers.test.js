@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, Scene, Vector3 } from 'three';
 import { createDeviceRuntime } from '../pickups/runtime.js';
-import { createTrack } from '../levels/halcyon/track/model.js';
+import { createLevel2Track } from '../levels/orbital/track/model.js';
+import { createVesperTrack } from '../levels/vesper-forest/track/model.js';
+import { createVesperRuntime } from '../levels/vesper-forest/runtime.js';
 import { createVehicleState, STEERING_ASSIST } from '../physics/index.js';
-import { createHalcyonSimulationRuntime } from '../levels/halcyon/device-runtime.js';
-import { createHalcyonDevices } from '../levels/halcyon/devices.js';
+import { createCircuitTransfer } from '../levels/circuit-transfer.js';
+import { createDevices } from '../levels/orbital/devices.js';
 import { createRace } from './index.js';
 import { recordTestLaps } from './lap-fixture.js';
 import { SHIPS } from '../ships/catalog.js';
@@ -26,12 +28,19 @@ import {
 } from './racers.js';
 
 const dt = 1 / 120;
-const track = createTrack();
-const createHalcyonRacers = ({ track }) =>
+const track = createLevel2Track();
+const devices = createDevices(track);
+const createRuntime = () =>
+  createDeviceRuntime({
+    track,
+    devices,
+    motion: createCircuitTransfer({ track }),
+  });
+const createOrbitalRacers = () =>
   createRacers({
     track,
-    devices: createHalcyonDevices(track),
-    createRuntime: () => createHalcyonSimulationRuntime({ track }),
+    devices,
+    createRuntime,
   });
 const createAegisRacers = () => {
   const devices = [
@@ -58,7 +67,7 @@ const step = (racers, seconds, context) => {
 };
 
 test('ten-pilot grid has five separated rows and independent simulation owners', () => {
-  const racers = createHalcyonRacers({ track });
+  const racers = createOrbitalRacers();
   try {
     assert.equal(RACE_FIELD_SIZE, 10);
     assert.equal(racers.opponents.length, 9);
@@ -142,7 +151,7 @@ test('a stopped spun rival releases thrust and takes the shortest steering turn'
 });
 
 test('staggered grid, pause and solo never award the rear grid a partial lap', () => {
-  const racers = createHalcyonRacers({ track });
+  const racers = createOrbitalRacers();
   racers.reset({ enabled: true });
   assert.equal(STEERING_ASSIST, 0.3);
   racers.opponents.forEach(({ specification, state }) => {
@@ -170,7 +179,7 @@ test('staggered grid, pause and solo never award the rear grid a partial lap', (
 });
 
 test('ordered grids place the full field, seed timing, and preserve grid rank at rest', () => {
-  const racers = createHalcyonRacers({ track });
+  const racers = createOrbitalRacers();
   try {
     for (let slot = 0; slot < RACE_FIELD_SIZE; slot++) {
       const gridOrder = RACE_ORDER.filter((id) => id !== 'player');
@@ -395,7 +404,7 @@ test('rival Aegis acquisition is visible in both tiers and follows expiry, pause
 });
 
 test('open practice never becomes a finished race after two laps', () => {
-  const racers = createHalcyonRacers({ track });
+  const racers = createOrbitalRacers();
   const context = playerWithTwoLaps();
   racers.reset({ enabled: false, ...context });
   const snapshot = racers.snapshot(context);
@@ -406,10 +415,10 @@ test('open practice never becomes a finished race after two laps', () => {
 });
 
 test('live relative timing covers the full field and keeps its order and gaps through rollback', () => {
-  const racers = createHalcyonRacers({ track });
+  const racers = createOrbitalRacers();
   const playerState = { ...createVehicleState(), ...RACE_GRID.player };
   const playerRace = createRace(track);
-  const runtime = createHalcyonSimulationRuntime({ track });
+  const runtime = createRuntime();
   runtime.reset({ state: playerState });
   racers.reset({ enabled: true });
   const context = { playerState, playerRace };
@@ -456,7 +465,7 @@ test('live relative timing covers the full field and keeps its order and gaps th
 });
 
 test('racer rollback reproduces all controls, clocks, checkpoint and device state exactly', () => {
-  const racers = createHalcyonRacers({ track });
+  const racers = createOrbitalRacers();
   racers.reset({ enabled: true });
   step(racers, 14);
   const saved = racers.serialize();
@@ -477,7 +486,7 @@ test('racer rollback reproduces all controls, clocks, checkpoint and device stat
 });
 
 test('field restore rejects old rosters and changed handling, grid or driver configuration atomically', () => {
-  const racers = createHalcyonRacers({ track });
+  const racers = createOrbitalRacers();
   try {
     racers.reset({ enabled: true });
     step(racers, 1);
@@ -520,7 +529,7 @@ test('field restore rejects old rosters and changed handling, grid or driver con
 });
 
 test('player completion keeps unfinished rivals honest and returns defensive results', () => {
-  const racers = createHalcyonRacers({ track });
+  const racers = createOrbitalRacers();
   racers.reset({ enabled: true });
   const context = playerWithTwoLaps();
   const events = racers.advance(dt, context);
@@ -558,7 +567,7 @@ test('player completion keeps unfinished rivals honest and returns defensive res
 });
 
 test('completed races keep their time and placement even with a flagged lap', () => {
-  const racers = createHalcyonRacers({ track });
+  const racers = createOrbitalRacers();
   racers.reset({ enabled: true });
   const context = playerWithTwoLaps({ valid: false });
   racers.advance(dt, context);
@@ -574,10 +583,10 @@ test('completed races keep their time and placement even with a flagged lap', ()
 });
 
 test('actual-physics opponents complete two valid laps and keep driving after times latch', () => {
-  const racers = createHalcyonRacers({ track });
+  const racers = createOrbitalRacers();
   const playerState = { ...createVehicleState(), ...RACE_GRID.player };
   const playerRace = createRace(track);
-  const runtime = createHalcyonSimulationRuntime({ track });
+  const runtime = createRuntime();
   runtime.reset({ state: playerState });
   racers.reset({ enabled: true });
   let playerImpacts = 0;
@@ -611,7 +620,11 @@ test('actual-physics opponents complete two valid laps and keep driving after ti
     assert.equal(entry.finished, true);
     assert.equal(entry.valid, true);
     assert.equal(entry.lapTimes.length, 2);
-    assert.ok(entry.totalTime > 75 && entry.totalTime < 110);
+    assert.deepEqual(entry.lapValidity, [true, true]);
+    assert.ok(
+      entry.totalTime > 55 && entry.totalTime < 80,
+      entry.id + ' finished in ' + entry.totalTime,
+    );
   });
   assert.equal(
     completes.filter((event) => event.type === 'racer-complete').length,
@@ -637,7 +650,11 @@ test('actual-physics opponents complete two valid laps and keep driving after ti
 });
 
 test('rival presentation follows banked/inverted world frames and owns cleanup', async () => {
-  const racers = createHalcyonRacers({ track });
+  const track = createVesperTrack();
+  const racers = createRacers({
+    track,
+    createRuntime: () => createVesperRuntime({ track }),
+  });
   const scene = new Scene();
   const groups = [];
   let disposals = 0;
@@ -658,7 +675,9 @@ test('rival presentation follows banked/inverted world frames and owns cleanup',
     },
   });
   racers.reset({ enabled: true });
-  const invertedDistance = track.scenarios['signature-inverted'].distance;
+  const [{ start, end }] = track.inversions;
+  const invertedDistance = (start + end) / 2;
+  assert.ok(track.sample(invertedDistance).up.y < -0.98);
   const opponent = racers.opponents[0];
   opponent.state.distance = invertedDistance;
   opponent.prev = { ...opponent.state };
@@ -686,7 +705,7 @@ test('rival presentation follows banked/inverted world frames and owns cleanup',
 });
 
 test('a rejected rival asset releases already loaded racing meshes', async () => {
-  const racers = createHalcyonRacers({ track });
+  const racers = createOrbitalRacers();
   const scene = new Scene();
   const loaded = [];
   const disposed = [];
@@ -717,7 +736,7 @@ test('a rejected rival asset releases already loaded racing meshes', async () =>
 });
 
 function timedDifficulty(difficulty) {
-  const racers = createHalcyonRacers({ track });
+  const racers = createOrbitalRacers();
   racers.reset({ enabled: true, difficulty });
   for (let tick = 0; tick < 120 * 140; tick++) {
     racers.advance(dt);
@@ -729,10 +748,11 @@ function timedDifficulty(difficulty) {
 }
 
 // Physical clean-driving reference: the same Kestrel, reserve and strip rules,
-// steering on the centre line, full throttle/boost, and no braking or recovery.
+// driving solo with boost held. Keep the Orbital pilot's braking for the
+// gantry approach and final docking turn, with no traffic or recovery.
 function cleanKestrelTime() {
   const state = { ...createVehicleState(), ...RACE_GRID.player };
-  const runtime = createHalcyonSimulationRuntime({ track });
+  const runtime = createRuntime();
   const race = createRace(track);
   runtime.reset({ state });
   let impacts = 0;
@@ -740,10 +760,9 @@ function cleanKestrelTime() {
     const input = {
       ...getRacerControl(state, track, {
         difficulty: 'hard',
-        devices: createHalcyonDevices(track),
+        devices,
+        runtime,
       }),
-      throttle: 1,
-      brake: 0,
       boost: true,
     };
     const previous = state.distance;
@@ -772,12 +791,12 @@ test('all nine difficulty ladders improve and hard Rook stays close to a clean b
       assert.ok(opponent.state.energy >= 0 && opponent.state.energy <= 100);
     }
     assert.ok(
-      gentle.finish.totalTime < 92,
-      'easy now carries the former medium pace',
+      gentle.finish.totalTime < 80,
+      'easy completes two Orbital laps in under 80 seconds',
     );
     assert.ok(
       quick.finish.totalTime < gentle.finish.totalTime * 0.985,
-      `${quick.id}: medium must carry the former hard pace`,
+      `${quick.id}: medium must improve on easy`,
     );
     assert.ok(
       fastest.finish.totalTime < quick.finish.totalTime,
@@ -920,7 +939,7 @@ test('hard downhill pace improves without missed transfers, impacts or player-re
 });
 
 test('hard spends its own reserve regardless of player boost input and rolls back exactly', () => {
-  const racers = createHalcyonRacers({ track });
+  const racers = createOrbitalRacers();
   racers.reset({ enabled: true, difficulty: 'hard' });
   step(racers, 24, { playerInput: { boost: false } });
   const independent = racers.serialize();
@@ -1020,10 +1039,10 @@ test('owned field checkpoints restore silently in place without validation runti
     resets = 0;
   const racers = createRacers({
     track,
-    devices: createHalcyonDevices(track),
+    devices,
     createRuntime: () => {
       allocations++;
-      const runtime = createHalcyonSimulationRuntime({ track });
+      const runtime = createRuntime();
       runtime.observePresentation({
         events() {},
         reset() {
@@ -1115,7 +1134,7 @@ test('owned field checkpoints restore silently in place without validation runti
 });
 
 test('career flights and heats finish after one lap without shortening a subsequent Quick Race', () => {
-  const racers = createHalcyonRacers({ track });
+  const racers = createOrbitalRacers();
   const context = playerWithTwoLaps();
   context.playerRace.history.pop();
   for (const enabled of [false, true]) {

@@ -1077,8 +1077,7 @@ export async function createFrontend(
           TRACK_CHALLENGES.indexOf(trackChallenge(a.id)) -
             TRACK_CHALLENGES.indexOf(trackChallenge(b.id)) || a.order - b.order,
       )) {
-      const challenge = trackChallenge(track.id);
-      const group = challenge === 'Warm-up' ? 'Easy' : challenge;
+      const group = trackChallenge(track.id);
       if (!groups.has(group)) groups.set(group, []);
       groups.get(group).push(track);
     }
@@ -1097,7 +1096,7 @@ export async function createFrontend(
     ]
       .map(
         ([challenge, tracks]) =>
-          `<div class="track-group" data-challenge="${challenge.toLowerCase()}" role="group" aria-label="${challenge === 'Easy' ? 'Warm-up and Easy' : challenge} tracks"><span class="track-group-label" aria-hidden="true">${challenge}</span>${tracks.map(trackCard).join('')}</div>`,
+          `<div class="track-group" data-challenge="${challenge.toLowerCase()}" role="group" aria-label="${challenge} tracks"><span class="track-group-label" aria-hidden="true">${challenge}</span>${tracks.map(trackCard).join('')}</div>`,
       )
       .join(
         '',

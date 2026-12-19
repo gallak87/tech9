@@ -10,7 +10,7 @@ import { createVehicleState } from '../physics/index.js';
 import { createMagneticRuntime } from '../core/session-runtime.js';
 import { createRapierWorld } from '../physics/rapier-world.js';
 import { withMagneticBoundaries } from '../physics/magnetic-boundaries.js';
-import { createTrack } from '../levels/halcyon/track/model.js';
+import { createLevel2Track as createTrack } from '../levels/orbital/track/model.js';
 
 const dt = 1 / 120;
 

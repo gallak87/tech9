@@ -25,7 +25,7 @@ for (let i = 0; i < 24; i++)
   profile.recordRace({ id: `fixture-${i}`, position: 1 });
 for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
   profile.recordCup(cup);
-profile.recordTrial('halcyon', true);
+profile.recordTrial('orbital', true);
 profile.recordTrial('nacre', true);
 assert.equal(profile.snapshot().state.cups.includes('founders'), true);
 assert.equal(

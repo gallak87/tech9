@@ -66,7 +66,7 @@ function finitePose(state) {
   assert.deepEqual(state.errors, []);
   assert.equal(state.handling.steeringAssist, 0.3);
 }
-let assetForFailure;
+let shipAsset, nacreSky;
 try {
   for (const shape of metadata.shape ? [false, true] : [false]) {
     const expected = await (await createLevel({ shape })).createTrack();
@@ -172,6 +172,24 @@ try {
           metrics.frames > 0,
           'renderer did not record displayed frames',
         );
+        assert.equal(
+          metrics.pipeline.bloom,
+          quality === 'high' && !shape,
+          'only High production rendering should enable bloom',
+        );
+        if (slug === 'nacre') {
+          const sky = requests.find((url) =>
+            new URL(url).pathname.endsWith(
+              '/assets/levels/nacre/nacre-storm-sky-v1.png',
+            ),
+          );
+          assert.equal(
+            Boolean(sky),
+            !shape,
+            'only production Nacre loads the storm panorama',
+          );
+          nacreSky ||= sky;
+        }
         const replayed = await page.evaluate(() => {
           const replay = window.__VN.getReplay();
           return window.__VN.playReplay(replay);
@@ -213,7 +231,7 @@ try {
         assert.equal((await snapshot(page)).tick, beforeDispose);
         assert.deepEqual(faults, []);
         // The seeded career may launch a different chassis on this circuit.
-        assetForFailure ||= requests.find((url) => {
+        shipAsset ||= requests.find((url) => {
           const path = new URL(url).pathname;
           return SHIPS.some(({ asset }) => path.endsWith(`/${asset}`));
         });
@@ -235,12 +253,14 @@ try {
       }
     }
   }
-  // Unknown selection must fail visibly before a renderer survives boot.
-  for (const failure of ['unknown-level', 'asset-load']) {
-    if (failure === 'asset-load' && !assetForFailure)
-      throw new Error(
-        'No owned ship asset observed for the failure-cleanup check',
-      );
+  // A missing backdrop fails after the renderer has attached its canvas.
+  assert.ok(
+    shipAsset,
+    'No owned ship asset observed for the failure-cleanup check',
+  );
+  const failures = [['unknown-level'], ['asset-load', shipAsset]];
+  if (nacreSky) failures.push(['nacre-backdrop', nacreSky]);
+  for (const [failure, asset] of failures) {
     const context = await browser.newContext({
       viewport: { width: 1280, height: 720 },
     });
@@ -248,35 +268,56 @@ try {
       await seedVerificationCareer(context);
       await context.routeWebSocket('**/*', (socket) => socket.close());
       const page = await context.newPage();
-      if (failure === 'asset-load')
-        await page.route(assetForFailure, (route) => route.abort('failed'));
+      let blocked = false;
+      if (asset)
+        await page.route(asset, (route) => {
+          blocked = true;
+          return route.abort('failed');
+        });
       await page.goto(
         urlFor({
           id: failure === 'unknown-level' ? 'contract-missing-level' : slug,
         }),
         { waitUntil: 'domcontentloaded' },
       );
-      if (failure === 'asset-load')
-        await page.locator('[data-action="launch"]').click();
-      await page
-        .locator('.transfer-status.failed')
-        .waitFor({ state: 'visible', timeout: 120000 });
+      if (asset) await page.locator('[data-action="launch"]').click();
       await page.waitForFunction(
-        () => !!window.__VN_FRONTEND?.getState().error,
+        () => {
+          const state = window.__VN_FRONTEND?.getState();
+          return state?.screen === 'loading' && !state.loading;
+        },
         null,
         { timeout: 120000 },
       );
-      assert.ok(await page.locator('.transfer-status.failed').textContent());
-      assert.equal(
-        await page.locator('.loading-copy .front-actions button').count(),
-        2,
+      if (asset) assert.ok(blocked, `Expected to block ${asset}`);
+      const error = await page.evaluate(
+        () => window.__VN_FRONTEND.getState().error,
       );
+      assert.ok(error, `${failure} left a stalled loading screen`);
+      const status = page.locator('.transfer-status.failed');
+      assert.ok(await status.isVisible(), `${failure} hid the failure status`);
+      assert.ok((await status.textContent()).includes(error));
+      assert.ok(await page.locator('[data-action="cancel"]').isVisible());
+      const retry = page.locator('[data-action="retry"]');
+      assert.equal(await retry.isVisible(), Boolean(asset));
       assert.equal(
         await page.locator('canvas#world').count(),
         0,
         'failed boot retained a renderer canvas',
       );
       assert.equal(await page.evaluate(() => !!window.__VN?.ready), false);
+      if (failure === 'nacre-backdrop') {
+        await page.unroute(asset);
+        await retry.click();
+        await page.waitForFunction(
+          () =>
+            window.__VN?.ready &&
+            window.__VN_FRONTEND.getState().screen === 'race',
+          null,
+          { timeout: 120000 },
+        );
+        assert.equal(await page.locator('canvas#world').count(), 1);
+      }
       report.failures.push({ case: failure, status: 'pass' });
     } finally {
       await context.close();

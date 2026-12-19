@@ -1,16 +1,24 @@
 // External verifier: never copied into either release. It runs the unchanged
 // staged main/preload/renderer with native DevTools still disabled, and drives
 // the public DOM/input through Electron's main-process test API.
-const { app, BrowserWindow, session, Menu } = require('electron');
+const { app, BrowserWindow, session, Menu, dialog } = require('electron');
 const assert = require('node:assert/strict');
 const { join } = require('node:path');
-const { writeFileSync, mkdirSync } = require('node:fs');
+const { writeFileSync, mkdirSync, readFileSync } = require('node:fs');
 const stage = process.env.VN_PROBE_STAGE;
 const manifest = require(join(stage, 'release-manifest.json'));
 assert.equal(manifest.edition, process.env.VN_PROBE_EDITION);
+const demo = manifest.edition === 'demo';
 app.setPath('appData', process.env.VN_PROBE_PROFILE);
 // Keep autonomous verification hidden. This override lives only in this file.
 BrowserWindow.prototype.show = function () {};
+// Redirect native exports into this probe's disposable profile.
+const exportFile = (backup) =>
+  join(process.env.VN_PROBE_PROFILE, backup ? 'backup.json' : 'career.json');
+dialog.showSaveDialog = async (_window, { defaultPath }) => ({
+  canceled: false,
+  filePath: exportFile(defaultPath.startsWith('vector-nova-backup-')),
+});
 const failures = [];
 app.on('web-contents-created', (_event, contents) => {
   contents.setAudioMuted(true);
@@ -80,12 +88,11 @@ const menu = `!!document.querySelector('.race-menu') && !document.querySelector(
 const racing = `document.querySelector('#hud') && !document.querySelector('#hud').classList.contains('hidden') && document.querySelector('#front-shell').hidden`;
 const paused = `document.querySelector('#pause-panel') && !document.querySelector('#pause-panel').classList.contains('hidden')`;
 async function careerKey(key) {
-  const { activeCareerKey, CAREER_SLOTS_KEY } =
-    await import('./probe-helpers.mjs');
+  const { activeCareerKey, registryKey } = await import('./probe-helpers.mjs');
   const registry = await evaluate(
-    `JSON.parse(localStorage.getItem(${JSON.stringify(CAREER_SLOTS_KEY)}))`,
+    `JSON.parse(localStorage.getItem(${JSON.stringify(registryKey(manifest.edition))}))`,
   );
-  return activeCareerKey(registry, key);
+  return activeCareerKey(registry, key, manifest.edition);
 }
 async function readCareer(key) {
   return evaluate(
@@ -120,6 +127,42 @@ async function checkTitle() {
     ),
   );
 }
+async function checkExport(backup) {
+  await click(backup ? '[data-backup]' : '[data-export]');
+  await wait(
+    `document.querySelector('.progression-notice')?.textContent.includes('Save exported.')`,
+  );
+  const save = JSON.parse(readFileSync(exportFile(backup), 'utf8'));
+  assert.equal(save.game, 'vector-nova');
+  // After the second import the original starter save is the previous backup.
+  assert.deepEqual(save.profile.saga, ['delivery']);
+  assert.deepEqual(save.profile.claims, []);
+}
+async function checkDemoExhibition() {
+  assert(
+    await evaluate(
+      `document.querySelector('.saga-hero')?.textContent.includes('Asterion Orbital')`,
+    ),
+    'demo opens on the exhibition',
+  );
+  const profile = JSON.parse(await readCareer('vector-nova.career.v1'));
+  assert.equal(profile.pilotStyle, 'flux');
+  assert.deepEqual(profile.loadouts, { kestrel: ['jump', 'slipstream'] });
+  assert.deepEqual(profile.claims, []);
+  assert.equal(profile.points, 0);
+  await click('[data-action="saga-play"]');
+  await wait(racing, 180000);
+  await delay(3500);
+  await press('Escape');
+  await wait(paused);
+  await click('#home');
+  await wait(`!!document.querySelector('[data-action="saga-play"]')`);
+  assert.deepEqual(
+    JSON.parse(await readCareer('vector-nova.career.v1')).saga,
+    [],
+  );
+  console.log('PASS demo: helmet, sponsored Kestrel and Asterion exhibition');
+}
 async function enterCareer({ first = false, finale = false } = {}) {
   await checkTitle();
   assert(await evaluate(`document.activeElement.matches('.entry-continue')`));
@@ -129,10 +172,23 @@ async function enterCareer({ first = false, finale = false } = {}) {
     10000,
   );
   await click('[data-career-slot="1"]');
-  if (manifest.edition === 'full') {
-    if (first) {
-      await click('[data-action="pilots-finish"]');
-      await wait(`document.activeElement.matches('[data-action="saga-play"]')`);
+  // The cinematic owns focus until the credit roll is acknowledged.
+  if (finale) return;
+  if (first) {
+    if (demo) {
+      await wait(
+        `!!document.querySelector('.ship-preview[data-pilot][data-state="ready"]')`,
+      );
+      assert.equal(
+        await evaluate(`document.querySelectorAll('[data-finish]').length`),
+        4,
+      );
+      await click('[data-finish="flux"]');
+    }
+    await click('[data-action="pilots-finish"]');
+    await wait(`document.activeElement.matches('[data-action="saga-play"]')`);
+    if (demo) await checkDemoExhibition();
+    else {
       assert.equal(
         await evaluate(
           `document.querySelectorAll('[data-action="race-tab"], [data-action="track-editor"]').length`,
@@ -142,11 +198,31 @@ async function enterCareer({ first = false, finale = false } = {}) {
       const { importCareer, starterCareerSave } =
         await import('./probe-helpers.mjs');
       await importCareer(starterCareerSave(), { click, wait, evaluate });
+      await checkExport(false);
     }
-    // The cinematic owns focus until the credit roll is acknowledged.
-    if (finale) return;
-    await click('[data-action="race-tab"]');
   }
+  if (demo) {
+    assert.equal(
+      await evaluate(
+        `!!document.querySelector('[data-save-file], [data-import], [data-export], [data-backup], [data-action="saga-collection"], [data-action="track-editor"]')`,
+      ),
+      false,
+    );
+    assert.equal(
+      JSON.parse(await readCareer('vector-nova.career.v1')).pilotStyle,
+      'flux',
+    );
+  }
+  const { registryKey } = await import('./probe-helpers.mjs');
+  const other = registryKey(demo ? 'full' : 'demo');
+  assert.equal(
+    await evaluate(
+      `Object.keys(localStorage).some(key => key.startsWith(${JSON.stringify(other)}))`,
+    ),
+    false,
+    'career writes stay in the active edition',
+  );
+  await click('[data-action="race-tab"]');
   await wait(menu);
   await wait(`document.querySelector('.transfer-status')?.hidden === true`);
   // The slot namespace must survive setup, import and restart.
@@ -160,11 +236,18 @@ async function unlockFullFleet() {
     wait,
     evaluate,
   });
+  await checkExport(true);
   const profile = JSON.parse(await readCareer('vector-nova.career.v1'));
   for (const ship of ['bastion', 'needle', 'kestrel'])
     assert(profile.claims.includes(`ship-${ship}`));
   await click('[data-action="race-tab"]');
   await wait(menu);
+  // Reloading during GLTF decoding revokes the previous page's texture URLs.
+  // Wait for the three newly unlocked hulls as well as the starter.
+  const total = manifest.ships.length;
+  await wait(
+    `document.querySelector('.transfer-status progress')?.getAttribute('aria-valuetext') === '${total} of ${total} ships ready'`,
+  );
 }
 async function checkFinaleOffline() {
   const profile = JSON.parse(await readCareer('vector-nova.career.v1'));
@@ -244,20 +327,18 @@ async function checkClassificationWorkerOffline() {
   );
 }
 async function checkCollection() {
+  if (demo) {
+    assert.equal(
+      await evaluate(`!!document.querySelector('.career-progress-bar')`),
+      false,
+    );
+    return;
+  }
   const profile = JSON.parse(await readCareer('vector-nova.career.v1'));
-  const demoRewards = [
-    'speed-1',
-    'equipment-jump',
-    'equipment-deflector',
-    'boost-1',
-  ];
-  const demo = manifest.edition === 'demo';
-  const total = demo ? demoRewards.length : 37;
-  const saved = demo
-    ? demoRewards.filter((id) => profile?.claims?.includes(id)).length
-    : (
-        await import('../../src/progression/completion.js')
-      ).careerUnlockProgress(profile).collected;
+  const total = 37;
+  const saved = (
+    await import('../../src/progression/completion.js')
+  ).careerUnlockProgress(profile).collected;
   const progress = await evaluate(`(() => {
     const bar = document.querySelector('.career-progress-bar');
     return {
@@ -337,7 +418,7 @@ async function run() {
     await click('[data-action="cup-hub"]');
     assert.equal(
       JSON.parse(await readCareer('vector-nova.cup.v1')).cupId,
-      manifest.edition === 'demo' ? 'demo' : 'founders',
+      demo ? 'demo' : 'founders',
     );
     await click('[data-action="cup-resume"]');
     await wait(racing);
@@ -378,26 +459,27 @@ async function run() {
       'onFullscreenChange',
       'quit',
       'toggleFullscreen',
-      'tracks',
-    ],
+      ...(demo ? [] : ['exportCareer', 'tracks']),
+    ].sort(),
   );
-  assert.deepEqual(
-    await evaluate('Object.keys(window.vectorNovaDesktop.tracks).sort()'),
-    ['export', 'import', 'list', 'read', 'remove', 'save'],
-  );
+  if (!demo)
+    assert.deepEqual(
+      await evaluate('Object.keys(window.vectorNovaDesktop.tracks).sort()'),
+      ['export', 'import', 'list', 'read', 'remove', 'save'],
+    );
   const { BONUS_LEVEL_IDS, COURSE_IDS } =
     await import('../../src/levels/access.js');
-  const { DEMO_DEFAULT_LEVEL } =
+  const { DEMO_DEFAULT_LEVEL, DEMO_CUP_TRACKS } =
     await import('../../src/progression/edition.js');
-  const defaultLevel =
-    manifest.edition === 'demo' ? DEMO_DEFAULT_LEVEL : 'halcyon';
+  const defaultLevel = demo ? DEMO_DEFAULT_LEVEL : 'halcyon';
   const selectedLevel = () =>
     evaluate(
       `document.querySelector('button[data-level][aria-pressed="true"]')?.dataset.level`,
     );
-  const expected = manifest.levels
-    .filter((id) => !COURSE_IDS.includes(id))
-    .sort();
+  // Orbital is packaged for the exhibition only.
+  const expected = demo
+    ? [...DEMO_CUP_TRACKS].sort()
+    : manifest.levels.filter((id) => !COURSE_IDS.includes(id)).sort();
   const initialLevels = expected.filter((id) => !BONUS_LEVEL_IDS.includes(id));
   assert.deepEqual(
     await evaluate(
@@ -405,14 +487,9 @@ async function run() {
     ),
     initialLevels,
   );
-  if (manifest.edition === 'demo') {
+  if (demo)
     assert.equal(await selectedLevel(), defaultLevel, 'fresh demo selection');
-    await writeCareer({ 'vector-nova.circuit': 'halcyon' });
-    await window.loadURL('vn-game://app/index.html');
-    await enterCareer();
-    assert.equal(await selectedLevel(), defaultLevel, 'retired demo selection');
-  }
-  if (manifest.edition === 'full') {
+  if (!demo) {
     await click('[data-action="cup-hub"]');
     assert.equal(
       await evaluate(`document.querySelectorAll('[data-cup]').length`),
@@ -425,7 +502,7 @@ async function run() {
   // Attempt conventional URL/save unlocks; the executable catalog cannot grow.
   await writeCareer({
     'vector-nova.ship': 'needle',
-    'vector-nova.circuit': 'umbra',
+    'vector-nova.circuit': demo ? 'orbital' : 'umbra',
   });
   await evaluate(
     `localStorage.setItem('vector-nova.demo','false'); localStorage.setItem('vector-nova.settings',JSON.stringify({ quality:'low', volume:0.2 }));`,
@@ -434,6 +511,12 @@ async function run() {
     'vn-game://app/index.html?dev=1&artPass=1&test=jump&review=shape&capture=1&demo=0&edition=full&level=umbra',
   );
   await enterCareer();
+  if (demo)
+    assert.equal(
+      await selectedLevel(),
+      defaultLevel,
+      'exhibition excluded from Quick Race',
+    );
   assert.deepEqual(
     await evaluate(
       `[...document.querySelectorAll('button[data-level]')].map(b=>b.dataset.level).sort()`,
@@ -454,6 +537,20 @@ async function run() {
     ),
     [...manifest.ships].sort(),
   );
+  if (demo) {
+    assert.deepEqual(
+      await evaluate(
+        `[...document.querySelectorAll('[data-fleet-upgrade]')].map(el => el.dataset.fleetUpgrade).sort()`,
+      ),
+      ['acceleration-1', 'boost-1', 'handling-1', 'speed-1'],
+    );
+    assert.deepEqual(
+      await evaluate(
+        `[...document.querySelectorAll('[data-equip]')].map(el => el.dataset.equip).sort()`,
+      ),
+      ['deflector', 'jump', 'slipstream'],
+    );
+  }
   await click('button[data-ship="kestrel"]');
   await click('[data-action="race-tab"]');
   assert.equal(await readCareer('vector-nova.ship'), 'kestrel');
@@ -610,7 +707,7 @@ async function run() {
   await click('button[data-ship="kestrel"]');
   await click('[data-action="race-tab"]');
   await click('[data-action="cup-hub"]');
-  if (manifest.edition === 'full') {
+  if (!demo) {
     assert.equal(
       await evaluate(`document.querySelectorAll('.cup-bonus-badge').length`),
       1,
@@ -624,14 +721,14 @@ async function run() {
   }
   assert(
     await evaluate(
-      `document.body.innerText.includes(${JSON.stringify(manifest.edition === 'demo' ? 'Demo Cup' : 'Founders Cup')})`,
+      `document.body.innerText.includes(${JSON.stringify(demo ? 'Demo Cup' : 'Founders Cup')})`,
     ),
   );
   assert.equal(
     await evaluate(`document.querySelectorAll('[data-cup]').length`),
-    manifest.edition === 'demo' ? 1 : 6,
+    demo ? 1 : 6,
   );
-  if (manifest.edition === 'demo')
+  if (demo)
     assert.deepEqual(
       await evaluate(
         `[...document.querySelectorAll('.cup-route > li > strong')].map(name => name.textContent)`,

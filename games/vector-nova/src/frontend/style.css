@@ -1352,6 +1352,9 @@ body[data-screen='results'] :where(#app) #interface {
   top: 16px;
   right: calc(2.5vw + 320px);
 }
+:where(#app):has(.music-player.is-compact) .desktop-window-controls {
+  right: calc(4vw + 74px);
+}
 :where(#app) .desktop-window-controls button {
   display: grid;
   place-items: center;

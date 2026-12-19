@@ -10,6 +10,7 @@ import {
   editionPolicy,
   includePublic,
   verifyWorldkitBiomeAssets,
+  verifyEditionContent,
   forbiddenModules,
   forbiddenRendererText,
 } from './policy.mjs';
@@ -158,18 +159,16 @@ export async function buildDesktop(edition) {
     await mkdir(dirname(target), { recursive: true });
     await cp(file, target);
   }
-  for (const file of [
-    'main.cjs',
-    'preload.cjs',
-    'platform.cjs',
-    'security.cjs',
-    'tracks.cjs',
-  ])
+  for (const file of ['main.cjs', 'preload.cjs', 'security.cjs'])
     await cp(resolve(root, 'desktop', file), resolve(stage, file));
-  const trackFileDir = resolve(stage, 'track-file');
-  await mkdir(trackFileDir);
-  for (const file of ['track-file.js', 'biomes.js', 'world-presets.js'])
-    await cp(resolve(root, 'src/editor', file), resolve(trackFileDir, file));
+  if (edition === 'full') {
+    for (const file of ['files.cjs', 'platform.cjs', 'tracks.cjs'])
+      await cp(resolve(root, 'desktop', file), resolve(stage, file));
+    const trackFileDir = resolve(stage, 'track-file');
+    await mkdir(trackFileDir);
+    for (const file of ['track-file.js', 'biomes.js', 'world-presets.js'])
+      await cp(resolve(root, 'src/editor', file), resolve(trackFileDir, file));
+  }
   const sourcePackage = JSON.parse(
     await readFile(resolve(root, 'package.json')),
   );
@@ -183,9 +182,10 @@ export async function buildDesktop(edition) {
         description: 'An offline single-player anti-gravity racer',
         author: 'VECTOR//NOVA contributors',
         type: 'module',
-        imports: {
-          '#vector-nova-track-file': './track-file/track-file.js',
-        },
+        imports:
+          edition === 'full'
+            ? { '#vector-nova-track-file': './track-file/track-file.js' }
+            : undefined,
         main: 'main.cjs',
         edition,
       },
@@ -248,6 +248,7 @@ export async function buildDesktop(edition) {
     modules: [...moduleIds].sort(),
     files: inventory.sort((a, b) => a.path.localeCompare(b.path)),
   };
+  verifyEditionContent(manifest);
   await writeFile(
     resolve(stage, 'release-manifest.json'),
     JSON.stringify(manifest, null, 2) + '\n',

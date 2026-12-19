@@ -1,29 +1,26 @@
-import { ALL_REWARDS, REWARDS } from './catalog.js';
+import { REWARDS } from './catalog.js';
 import { IS_DEMO } from './edition.js';
 import { COURSE_IDS, MODE_UNLOCKS, courseEarned } from '../levels/access.js';
 
-function collectedItems(profile, { full = false } = {}) {
+function collectedItems(profile) {
+  if (IS_DEMO) return [];
   const claims = new Set(profile?.claims ?? []);
-  const rewards = full ? ALL_REWARDS : REWARDS;
-  const items = rewards.map(({ id }) => ({
-    id,
-    kind: 'reward',
-    collected: claims.has(id),
-  }));
-  if (full || !IS_DEMO) {
-    const access = {
-      cupWins: profile?.cups ?? [],
-      finishedCourses: profile?.finishedCourses ?? [],
-    };
-    items.push(
-      ...COURSE_IDS.map((id) => ({
-        id,
-        kind: 'course',
-        collected: courseEarned(id, access),
-      })),
-    );
-  }
-  return items;
+  const access = {
+    cupWins: profile?.cups ?? [],
+    finishedCourses: profile?.finishedCourses ?? [],
+  };
+  return [
+    ...REWARDS.map(({ id }) => ({
+      id,
+      kind: 'reward',
+      collected: claims.has(id),
+    })),
+    ...COURSE_IDS.map((id) => ({
+      id,
+      kind: 'course',
+      collected: courseEarned(id, access),
+    })),
+  ];
 }
 
 // One earned collection. Course unlocks are derived, never stored as claims or
@@ -43,17 +40,12 @@ export function careerUnlockProgress(profile) {
   };
 }
 
-// Full careers can be imported into the demo without losing acknowledged
-// credits, even though the demo exposes only its four-item collection.
-export function hasFullCareerUnlocks(profile) {
-  return (
-    Array.isArray(profile?.claims) &&
-    collectedItems(profile, { full: true }).every((item) => item.collected)
-  );
-}
-
 export function isCareerComplete(profile) {
-  return !IS_DEMO && hasFullCareerUnlocks(profile);
+  return (
+    !IS_DEMO &&
+    Array.isArray(profile?.claims) &&
+    collectedItems(profile).every((item) => item.collected)
+  );
 }
 
 export function remainingModeUnlocks(profile) {

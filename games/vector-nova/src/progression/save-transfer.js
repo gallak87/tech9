@@ -30,7 +30,7 @@ export function createSaveTransfer({
     version: 1,
     savedAt: new Date().toISOString(),
     profile: profileStore.snapshot().state,
-    cup: cupStore.exportState?.() ?? cupStore.snapshot().state,
+    cup: cupStore.snapshot().state,
     trophies: { version: 1, cups: cupCollection.snapshot().cups },
     trials: exportTrialSaves(readableStorage()),
   });
@@ -56,8 +56,7 @@ export function createSaveTransfer({
       throw new Error(
         'This save is incomplete. Export a complete career save.',
       );
-    const cup =
-      data.cup === null ? null : validateCup(data.cup, { crossEdition: true });
+    const cup = data.cup === null ? null : validateCup(data.cup);
     if (data.cup !== null && !cup)
       throw new Error('This cup save is damaged or incompatible.');
     const trials = validateTrialSaves(data.trials);
@@ -70,13 +69,7 @@ export function createSaveTransfer({
     } catch {
       throw new Error('This trophy collection is damaged or incompatible.');
     }
-    return {
-      profile,
-      cup,
-      trials,
-      trophies,
-      cupUnavailable: !!cup && !validateCup(cup),
-    };
+    return { profile, cup, trials, trophies };
   }
   return {
     ...profileStore,

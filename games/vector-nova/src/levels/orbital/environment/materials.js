@@ -1,4 +1,4 @@
-import { bindOrbitalHull } from '@worldkit/environment/industrial';
+import { bindOrbitalHull } from '@worldkit/environment/industrial/orbital';
 import * as THREE from 'three';
 
 export function createOrbitalMaterials() {

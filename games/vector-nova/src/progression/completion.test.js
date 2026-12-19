@@ -224,7 +224,7 @@ test('completion retains the last racer, resumes interrupted playback and acknow
 test('completion acknowledgement is structural presentation metadata and incomplete careers cannot queue playback', () => {
   const old = freshProfile();
   delete old.completion;
-  assert.equal(validateProfile(old).completion, null);
+  assert.equal(validateProfile(old), null);
   const acknowledged = validateProfile({
     ...old,
     claims: ALL_REWARDS.map(({ id }) => id),

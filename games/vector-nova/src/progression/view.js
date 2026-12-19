@@ -1,4 +1,4 @@
-import { IS_DEMO } from './edition.js';
+import { DEMO_KIT_ICONS, IS_DEMO } from './edition.js';
 import { availableCups } from '../race/cup.js';
 import { assetURL } from '../assets/url.js';
 import { SHIPS } from '../ships/catalog.js';
@@ -38,7 +38,11 @@ const paths = {
   exotic: 'm12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3z',
 };
 export function rewardIcon(id, className = '') {
-  if (REWARDS.some((reward) => reward.id === id))
+  if (
+    IS_DEMO
+      ? DEMO_KIT_ICONS.includes(id)
+      : REWARDS.some((reward) => reward.id === id)
+  )
     return `<img class="reward-icon reward-art ${className}" src="${assetURL(`assets/rewards/icons-v2/${id}.png`)}" width="128" height="128" alt="" aria-hidden="true" decoding="async">`;
   return `<svg class="reward-icon ${className}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[id] ?? paths.exotic}"/></svg>`;
 }
@@ -126,6 +130,7 @@ export function cupProgressText(profile) {
 }
 
 export function careerProgressView(profile) {
+  if (IS_DEMO) return '';
   const progress = careerUnlockProgress(profile);
   return `<section class="career-progress" aria-label="Career unlock collection"><div class="career-progress-heading"><span>Unlocks</span><span>${progress.collected}<span class="career-progress-total"> / ${progress.total}</span></span></div><div class="career-progress-bar" role="progressbar" aria-label="Career unlocks" aria-valuemin="0" aria-valuemax="${progress.total}" aria-valuenow="${progress.collected}" aria-valuetext="${progress.collected} of ${progress.total} unlocks collected" style="--reward-count:${progress.total}">${Array.from(
     { length: progress.total },
@@ -162,32 +167,30 @@ export function careerView(profile, { catalog = [] } = {}) {
         .join('')}</div></section>`;
     })
     .join('');
-  const collection = IS_DEMO ? null : courseCollection(profile);
+  const collection = courseCollection(profile);
   const access = {
     cupWins: profile.cups,
     finishedCourses: profile.finishedCourses ?? [],
   };
-  const courses = IS_DEMO
-    ? ''
-    : `<section class="career-collection career-courses" aria-label="Course unlocks"><header class="career-collection-heading"><h2>Courses <small>${collection.unlocked} / ${collection.total} unlocked</small></h2><span>${collection.completed} completed</span></header><p class="career-collection-intro">Cup wins open each mode. Finish Freestyle courses or win Eliminator and Interceptor encounters to open the next course.</p>${MODE_UNLOCKS.map(
-        (mode) =>
-          `<section class="career-course-group" aria-label="${mode.label} courses"><h3>${mode.label}</h3><div class="career-course-grid">${collection.courses
-            .filter((course) => course.mode === mode.mode)
-            .map((course) => {
-              const name =
-                catalog.find((entry) => entry.id === course.id)?.name ??
-                `${mode.label} ${course.index + 1}`;
-              const status = {
-                locked: 'Locked',
-                available: 'Available',
-                completed: 'Completed',
-              }[course.status];
-              const message = courseRequirementText(course.id, access, catalog);
-              return `<article class="career-course-card is-${course.status}" data-course="${course.id}" aria-label="${escapeHTML(name)} · ${status}"><div><span class="career-course-tier">${trackChallenge(course.id)}</span><span class="career-course-status">${status}</span></div><strong>${escapeHTML(name)}</strong><p>${escapeHTML(message || (course.completed ? 'Course complete.' : 'Ready to play.'))}</p></article>`;
-            })
-            .join('')}</div></section>`,
-      ).join('')}</section>`;
-  return `<div class="career-summary menu-card"><strong>${progress.collected}<small> / ${progress.total} unlocks</small></strong>${IS_DEMO ? '' : `<span>${profile.points} race progress</span>`}<span>${profile.finishes} finishes · ${profile.wins} wins</span><span>${cupProgressText(profile)} cup wins</span><span>${Math.min(profile.trialTracks.length, IS_DEMO ? 1 : 2)} / ${IS_DEMO ? 1 : 2} Time Trial tracks</span><span class="career-summary-meter" style="--career-complete:${(progress.collected / progress.total) * 100}%" aria-hidden="true"></span></div><section class="career-unlocks" aria-label="Career unlock collection"><section class="career-collection career-gear" aria-label="Reward unlocks"><header class="career-collection-heading"><h2>Rewards <small>${progress.rewardCount} / ${REWARDS.length} collected</small></h2></header><details class="career-rules"><summary tabindex="0">How to earn rewards</summary><p class="career-intro">${IS_DEMO ? 'Four rewards to earn: finish races, win the Demo Cup and set a clean Time Trial record. Fleet upgrades apply automatically to every ship. Equip two items. Export your save here, then import it in the full game to keep your rewards, trophy and records. Full-game upgrades stay saved while you play the demo.' : 'Fleet upgrades apply automatically to every ship. Races and valid mode results earn reward progress. Race placements award 1st +5, 2nd +4, 3rd +3, 4th–5th +2, 6th–10th +1; Freestyle medals and Interceptor results also contribute. Win championships and set clean Time Trial records on two different tracks to complete your gear collection, then unlock every mode course to complete your career.'}</p></details><div class="career-rewards">${roadmap}</div></section>${courses}</section>`;
+  const courses = `<section class="career-collection career-courses" aria-label="Course unlocks"><header class="career-collection-heading"><h2>Courses <small>${collection.unlocked} / ${collection.total} unlocked</small></h2><span>${collection.completed} completed</span></header><p class="career-collection-intro">Cup wins open each mode. Finish Freestyle courses or win Eliminator and Interceptor encounters to open the next course.</p>${MODE_UNLOCKS.map(
+    (mode) =>
+      `<section class="career-course-group" aria-label="${mode.label} courses"><h3>${mode.label}</h3><div class="career-course-grid">${collection.courses
+        .filter((course) => course.mode === mode.mode)
+        .map((course) => {
+          const name =
+            catalog.find((entry) => entry.id === course.id)?.name ??
+            `${mode.label} ${course.index + 1}`;
+          const status = {
+            locked: 'Locked',
+            available: 'Available',
+            completed: 'Completed',
+          }[course.status];
+          const message = courseRequirementText(course.id, access, catalog);
+          return `<article class="career-course-card is-${course.status}" data-course="${course.id}" aria-label="${escapeHTML(name)} · ${status}"><div><span class="career-course-tier">${trackChallenge(course.id)}</span><span class="career-course-status">${status}</span></div><strong>${escapeHTML(name)}</strong><p>${escapeHTML(message || (course.completed ? 'Course complete.' : 'Ready to play.'))}</p></article>`;
+        })
+        .join('')}</div></section>`,
+  ).join('')}</section>`;
+  return `<div class="career-summary menu-card"><strong>${progress.collected}<small> / ${progress.total} unlocks</small></strong><span>${profile.points} race progress</span><span>${profile.finishes} finishes · ${profile.wins} wins</span><span>${cupProgressText(profile)} cup wins</span><span>${Math.min(profile.trialTracks.length, 2)} / 2 Time Trial tracks</span><span class="career-summary-meter" style="--career-complete:${(progress.collected / progress.total) * 100}%" aria-hidden="true"></span></div><section class="career-unlocks" aria-label="Career unlock collection"><section class="career-collection career-gear" aria-label="Reward unlocks"><header class="career-collection-heading"><h2>Rewards <small>${progress.rewardCount} / ${REWARDS.length} collected</small></h2></header><details class="career-rules"><summary tabindex="0">How to earn rewards</summary><p class="career-intro">Fleet upgrades apply automatically to every ship. Races and valid mode results earn reward progress. Race placements award 1st +5, 2nd +4, 3rd +3, 4th–5th +2, 6th–10th +1; Freestyle medals and Interceptor results also contribute. Win championships and set clean Time Trial records on two different tracks to complete your gear collection, then unlock every mode course to complete your career.</p></details><div class="career-rewards">${roadmap}</div></section>${courses}</section>`;
 }
 export function shipLockText(profile, id) {
   if (!hasFleet(profile)) return 'Finish the factory exhibition.';

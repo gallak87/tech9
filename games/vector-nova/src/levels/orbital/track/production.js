@@ -1,4 +1,4 @@
-import { beveledBoxGeometry } from '@worldkit/environment/industrial';
+import { beveledBoxGeometry } from '@worldkit/environment/industrial/orbital';
 import * as THREE from 'three';
 import { framePoint } from '../../../track/frames.js';
 import { boxProfile, beamTransform } from '../../../track/geometry.js';

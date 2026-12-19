@@ -1,4 +1,8 @@
-import { DEMO_CUP_TRACKS, IS_DEMO } from '../progression/edition.js';
+import {
+  DEMO_CUP_TRACKS,
+  DEMO_LEVELS,
+  IS_DEMO,
+} from '../progression/edition.js';
 import { canonicalLevelId } from './aliases.js';
 
 // Technical catalogs include locked courses for previews and validation.
@@ -58,7 +62,6 @@ export function modeAvailable(mode, { cupWins = [], developer = false } = {}) {
   );
 }
 
-// Earned status survives edition changes; demo availability still stays closed.
 export function courseEarned(id, { cupWins = [], finishedCourses = [] } = {}) {
   id = canonicalLevelId(id);
   const requirement = levelUnlockRequirement(id);
@@ -158,13 +161,14 @@ export function levelAvailable(
   id,
   {
     complete = false,
+    exhibition = false,
     cupWins = [],
     finishedCourses = [],
     developer = false,
   } = {},
 ) {
   id = canonicalLevelId(id);
-  if (IS_DEMO) return DEMO_CUP_TRACKS.includes(id);
+  if (IS_DEMO) return (exhibition ? DEMO_LEVELS : DEMO_CUP_TRACKS).includes(id);
   const requirement = levelUnlockRequirement(id);
   if (requirement)
     return courseAvailable(id, { cupWins, finishedCourses, developer });

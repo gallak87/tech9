@@ -21,16 +21,20 @@ const inputs = Array.from({ length: 600 }, (_, i) => ({
   boost: i > 180 && i < 400,
   airbrake: i > 430,
 }));
-test('default adapter preserves magnetic state and event output exactly', () => {
-  const direct = createVehicleState(),
-    baseline = createVehicleState();
-  const a = createMagneticRuntime({ track });
-  for (const input of inputs) {
-    const expected = stepVehicle(direct, input, track, dt);
-    assert.deepEqual(a.advance(baseline, input, dt), expected);
-  }
-  assert.deepEqual(baseline, direct);
-});
+for (const course of [track, { ...track, pace: undefined }]) {
+  test(`magnetic adapter preserves state and events at ${course.pace ? 'Halcyon' : 'stock'} pace`, () => {
+    const direct = createVehicleState();
+    const adapted = createVehicleState();
+    const runtime = createMagneticRuntime({ track: course });
+    for (const input of inputs) {
+      const expected = stepVehicle(direct, input, course, dt, {
+        pace: course.pace,
+      });
+      assert.deepEqual(runtime.advance(adapted, input, dt), expected);
+    }
+    assert.deepEqual(adapted, direct);
+  });
+}
 test('live and replay share tick event/race order and rules partition', () => {
   function run() {
     const runtime = createMagneticRuntime({ track }),

@@ -6,6 +6,7 @@ import {
   createMemoryStorage,
 } from '../progression/careers.js';
 import { PROFILE_KEY, validateProfile } from '../progression/profile.js';
+import { IS_DEMO } from '../progression/edition.js';
 import { careerNameIcons } from '../progression/career-name.js';
 import {
   careerProgressView,
@@ -175,7 +176,7 @@ export async function startEntry(host) {
     const content =
       stage === 'intro'
         ? `<section class="entry-intro"><div class="entry-identity"><h1>${wordmark}</h1><button class="entry-continue" data-entry-action="profiles">Start <span aria-hidden="true">→</span></button></div><div class="entry-ship" aria-hidden="true"></div></section>`
-        : `<section class="entry-page ${stage === 'profiles' ? 'entry-careers' : 'entry-utility'}"><header class="entry-page-heading"><h1>${heading}</h1>${stage === 'profiles' ? '' : '<button class="entry-back" data-entry-action="profiles">← Careers</button>'}</header>${stage === 'profiles' ? `<div class="entry-profile-grid">${careers.list().map(slotView).join('')}</div><p id="entry-career-notice" class="entry-notice" role="status">${escapeHTML(message || careers.snapshotNotice())}</p>` : `<div class="entry-utility-content">${stage === 'settings' ? settingsView(loadSettings()) : ''}</div>`}</section>`;
+        : `<section class="entry-page ${stage === 'profiles' ? 'entry-careers' : 'entry-utility'}"><header class="entry-page-heading"><h1>${heading}</h1>${stage === 'profiles' ? '' : '<button class="entry-back" data-entry-action="profiles">← Careers</button>'}</header>${stage === 'profiles' ? `<div class="entry-profile-grid">${careers.list().map(slotView).join('')}</div><p id="entry-career-notice" class="entry-notice" role="status">${escapeHTML(message || careers.snapshotNotice() || (IS_DEMO ? 'Demo careers are saved on this device and stay separate from the full game.' : ''))}</p>` : `<div class="entry-utility-content">${stage === 'settings' ? settingsView(loadSettings()) : ''}</div>`}</section>`;
     shell.innerHTML = navigation() + content;
     backdrop.mount(shell);
     backdrop.configure({ active: true, reducedMotion: reducedMotion() });
@@ -244,7 +245,7 @@ export async function startEntry(host) {
     dialog.setAttribute('aria-labelledby', 'entry-delete-title');
     dialog.setAttribute('aria-describedby', 'entry-delete-description');
     dialog.innerHTML = `<h2 id="entry-delete-title">Delete career?</h2>
-      <p id="entry-delete-description">All progress, records and backups for <strong>${escapeHTML(slot.name)}</strong> in slot 0${id} will be permanently deleted. This cannot be undone.</p>
+      <p id="entry-delete-description">All ${IS_DEMO ? 'progress and records' : 'progress, records and backups'} for <strong>${escapeHTML(slot.name)}</strong> in slot 0${id} will be permanently deleted. This cannot be undone.</p>
       <div class="front-actions">
         <button type="button" data-delete-cancel autofocus>Cancel</button>
         <button type="button" class="primary" data-delete-confirm>Delete career</button>

@@ -214,12 +214,14 @@ try {
     !javascript.includes('../modules/landscape/assets/'),
     'No unresolved source asset URL',
   );
-  // A selective consumer must not ship floor, path, rock or pine textures merely
-  // because forest helpers and canonical bark URLs share a public entry point.
+  // Forest kit and procedural orbital hulls ship just the bark and kit assets.
+  // Neither forest scenery nor industrial basin panoramas belong in this build.
   await writeFile(
     path.join(consumer, 'main.js'),
     `
     import { BARK_MATERIAL_ASSETS, loadForestKit, prepareForestParts, disposeForestKit } from '@worldkit/environment/forest/kit';
+    import { bindOrbitalHull, beveledBoxGeometry } from '@worldkit/environment/industrial/orbital';
+    window.worldkitOrbitalConsumer = { bindOrbitalHull, beveledBoxGeometry };
     window.worldkitForestConsumer = { BARK_MATERIAL_ASSETS, loadForestKit, prepareForestParts, disposeForestKit };
   `,
   );

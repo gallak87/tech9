@@ -24,14 +24,12 @@ import {
   PILOT_FINISHES,
   pilotPortrait,
 } from '../../src/ships/pilot-finishes.js';
-import {
-  DEMO_CUP_TRACKS,
-  DEMO_REQUIREMENTS,
-} from '../../src/progression/edition.js';
+import { DEMO_LEVELS, DEMO_KIT_ICONS } from '../../src/progression/edition.js';
 import { COURSE_IDS } from '../../src/levels/access.js';
 import { EDITOR_BIOMES } from '../../src/editor/biomes.js';
 import { environmentThumbnailPath } from '../../src/editor/environment-thumbnails.js';
 
+const fullShips = ['kestrel', 'shrike', 'bastion', 'needle'];
 export const fullLevels = [
   'halcyon',
   'orbital',
@@ -66,11 +64,8 @@ export function editionPolicy(edition) {
     name: edition === 'demo' ? 'Vector Nova Demo' : 'Vector Nova',
     executable: edition === 'demo' ? 'VectorNovaDemo' : 'VectorNova',
     id: `com.vectornova.${edition}`,
-    levels: edition === 'demo' ? DEMO_CUP_TRACKS : fullLevels,
-    ships:
-      edition === 'demo'
-        ? ['kestrel']
-        : ['kestrel', 'shrike', 'bastion', 'needle'],
+    levels: edition === 'demo' ? DEMO_LEVELS : fullLevels,
+    ships: edition === 'demo' ? ['kestrel'] : fullShips,
   });
 }
 // Vite emits imported Worldkit assets under hashed names outside the public
@@ -106,6 +101,12 @@ export async function verifyWorldkitBiomeAssets(files, edition) {
 }
 // Tunes are shared by both editions, even though their files live under Halcyon.
 const musicFiles = new Set(musicTracks.map(({ path }) => path));
+// The closing showcase gets stills only. Ship models, cockpit portraits
+// and world modules remain restricted to the playable edition catalog.
+const showcaseStills = new Set([
+  ...['momiji', 'alpine', 'narrows'].map((id) => `assets/menu/${id}.webp`),
+  ...fullShips.map((id) => `assets/menu/ships/${id}.jpg`),
+]);
 const workshopAssets = new Set([
   ...EDITOR_BIOMES.flatMap(({ id, presets }) =>
     presets.map((preset) => environmentThumbnailPath(id, preset.id)),
@@ -141,7 +142,7 @@ export function includePublic(path, edition) {
   )
     return (
       edition === 'full' ||
-      Object.hasOwn(DEMO_REQUIREMENTS, path.split('/').at(-1).slice(0, -4))
+      DEMO_KIT_ICONS.includes(path.split('/').at(-1).slice(0, -4))
     );
   if (
     policy.levels.some((id) =>
@@ -153,15 +154,11 @@ export function includePublic(path, edition) {
     return true;
   if (policy.levels.some((id) => path === `assets/menu/${id}.webp`))
     return true;
-  if (policy.ships.some((id) => path === `assets/menu/ships/${id}.jpg`))
-    return true;
-  if (path === 'assets/ships/pilot-garage.png') return edition === 'full';
+  if (showcaseStills.has(path)) return true;
+  if (path === 'assets/ships/pilot-garage.png') return true;
   if (path.startsWith('assets/menu/pilots/'))
-    return (
-      edition === 'full' &&
-      policy.ships.some((ship) =>
-        PILOT_FINISHES.some(({ id }) => path === pilotPortrait(id, ship)),
-      )
+    return policy.ships.some((ship) =>
+      PILOT_FINISHES.some(({ id }) => path === pilotPortrait(id, ship)),
     );
   if (path === 'assets/menu/cups/encore-trophy.webp') return edition === 'full';
   if (
@@ -178,6 +175,35 @@ export function includePublic(path, edition) {
   )
     return true;
   return musicFiles.has(path);
+}
+// Check both the staged release and the packaged manifest. Public file
+// filtering alone cannot detect a missing preview or a leaked JS module.
+export function verifyEditionContent({ edition, modules, files }) {
+  const full = edition === 'full';
+  const paths = new Set(files.map(({ path }) => path));
+  if (modules.includes('src/progression/save-transfer.js') !== full)
+    throw new Error('Save transfer must ship in the full game only.');
+  for (const file of [
+    'files.cjs',
+    'platform.cjs',
+    'tracks.cjs',
+    'track-file/track-file.js',
+  ])
+    if (paths.has(file) !== full)
+      throw new Error(`${file} must ship in the full game only.`);
+  if (!full) {
+    for (const path of [
+      ...showcaseStills,
+      ...DEMO_LEVELS.map((id) => `assets/menu/${id}.webp`),
+      ...DEMO_KIT_ICONS.map((id) => `assets/rewards/icons-v2/${id}.png`),
+      ...PILOT_FINISHES.map(({ id }) => pilotPortrait(id, 'kestrel')),
+      'assets/ships/pilot-garage.png',
+      'assets/menu/cups/founders-background.webp',
+      'assets/menu/cups/founders-trophy.webp',
+    ])
+      if (!paths.has(`dist/${path}`))
+        throw new Error(`Demo is missing ${path}`);
+  }
 }
 export const forbiddenModules =
   /\/(?:src\/(?:core\/(?:fly-camera|review-camera)\.js|ui\/dev-tools\.js|audio\/sound-panel\.js|ships\/(?:pickup|fleet-upgrade)-inspector\.js|progression\/developer(?:-runtime)?\.js)|tools\/(?:completion-capture|capture-completion-runs)\.mjs)/;

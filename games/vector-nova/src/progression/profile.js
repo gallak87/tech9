@@ -1,6 +1,6 @@
-import { SAGA, nextEvent, eventReward } from './saga.js';
-import { IS_DEMO, CAREER_SHIPS, quadCoreWins } from './edition.js';
-import { ALL_CUP_IDS } from '../race/cup.js';
+import { SAGA, eventAvailable, eventReward } from './saga.js';
+import { IS_DEMO, DEMO_LOADOUT, quadCoreWins } from './edition.js';
+import { CUP_IDS } from '../race/cup.js';
 import { SHIPS } from '../ships/catalog.js';
 import { PILOT_FINISHES } from '../ships/pilot-finishes.js';
 import { isCareerComplete } from './completion.js';
@@ -8,15 +8,15 @@ import { COURSE_IDS, courseAvailable } from '../levels/access.js';
 import { canonicalLevelId } from '../levels/aliases.js';
 import {
   REWARDS,
-  ALL_REWARDS,
   AVAILABLE_EQUIPMENT,
-  EQUIPMENT,
+  ENHANCEMENTS,
   enhancementRanks,
   STANDARD_EQUIPMENT_SLOTS,
   MAX_EQUIPMENT_SLOTS,
 } from './catalog.js';
 export const PROFILE_KEY = 'vector-nova.career.v1';
-export const CAREER_VERSION = 3;
+export const CAREER_VERSION = IS_DEMO ? 1 : 3;
+const CAREER_SHIPS = SHIPS.map(({ id }) => id);
 export const raceProgressPoints = (position) =>
   Number.isInteger(position) && position >= 1 && position <= 10
     ? position <= 3
@@ -32,13 +32,12 @@ export const equipmentCapacity = (profile, shipId) =>
 const copy = (value) => structuredClone(value);
 const knownPilotStyle = (id) =>
   PILOT_FINISHES.some((finish) => finish.id === id);
-export const starterShip = () =>
-  SHIPS.some((ship) => ship.id === 'shrike') ? 'shrike' : SHIPS[0].id;
+export const starterShip = () => (IS_DEMO ? 'kestrel' : 'shrike');
 export function freshProfile() {
   return {
     version: CAREER_VERSION,
     // Only Finish commits the first helmet. Closing setup leaves it pending.
-    pilotStyle: IS_DEMO ? PILOT_FINISHES[0].id : null,
+    pilotStyle: null,
     saga: [],
     eventBests: {},
     heatPoints: 0,
@@ -53,9 +52,11 @@ export function freshProfile() {
     claims: [],
     exoticShip: null,
     completion: null,
-    loadouts: Object.fromEntries(
-      CAREER_SHIPS.map((id) => [id, Array(MAX_EQUIPMENT_SLOTS).fill(null)]),
-    ),
+    loadouts: IS_DEMO
+      ? { kestrel: [...DEMO_LOADOUT] }
+      : Object.fromEntries(
+          CAREER_SHIPS.map((id) => [id, Array(MAX_EQUIPMENT_SLOTS).fill(null)]),
+        ),
   };
 }
 const strings = (value, max, valid = () => true) =>
@@ -66,11 +67,6 @@ const strings = (value, max, valid = () => true) =>
     (entry) => typeof entry === 'string' && entry.length <= 160 && valid(entry),
   );
 export function validateProfile(value) {
-  const finishedCourses = Array.isArray(value?.finishedCourses)
-    ? value.finishedCourses.map((id) =>
-        typeof id === 'string' ? canonicalLevelId(id) : id,
-      )
-    : value?.finishedCourses;
   if (
     !value ||
     value.version !== CAREER_VERSION ||
@@ -79,16 +75,13 @@ export function validateProfile(value) {
     value.wins < 0 ||
     value.wins > 1000000 ||
     !strings(value.raceClaims, 20000) ||
-    !strings(value.cups, ALL_CUP_IDS.length, (id) =>
-      ALL_CUP_IDS.includes(id),
+    !strings(value.cups, CUP_IDS.length, (id) => CUP_IDS.includes(id)) ||
+    !strings(value.trialTracks, IS_DEMO ? 0 : 100) ||
+    !strings(value.finishedCourses, IS_DEMO ? 0 : COURSE_IDS.length, (id) =>
+      COURSE_IDS.includes(id),
     ) ||
-    !strings(value.trialTracks, 100) ||
-    (value.finishedCourses !== undefined &&
-      !strings(finishedCourses, COURSE_IDS.length, (id) =>
-        COURSE_IDS.includes(id),
-      )) ||
-    !strings(value.claims, ALL_REWARDS.length, (id) =>
-      ALL_REWARDS.some((reward) => reward.id === id),
+    !strings(value.claims, REWARDS.length, (id) =>
+      REWARDS.some((reward) => reward.id === id),
     ) ||
     !(value.exoticShip === null || CAREER_SHIPS.includes(value.exoticShip)) ||
     !value.loadouts ||
@@ -98,55 +91,33 @@ export function validateProfile(value) {
   )
     return null;
   const next = freshProfile();
-  const stages = value.saga === undefined ? [] : value.saga;
-  const previous = [
-    'delivery',
-    'debut',
-    'canopy',
-    'coast',
-    'flight',
-    'license',
-    'bastion',
-  ];
-  if (!Array.isArray(stages) || stages.length > SAGA.length) return null;
-  if (stages.every((id, i) => id === SAGA[i].id)) next.saga = [...stages];
-  else if (
-    value.eventBests === undefined &&
-    stages.length <= previous.length &&
-    stages.every((id, i) => id === previous[i])
-  ) {
-    // Keep the player's chapter, existing claims and any in-progress cup.
-    next.saga = SAGA.slice(0, stages.length + (stages.length >= 5 ? 1 : 0)).map(
-      (e) => e.id,
-    );
-  } else return null;
-  if (value.eventBests !== undefined) {
+  if (
+    !strings(value.saga, SAGA.length) ||
+    !value.eventBests ||
+    typeof value.eventBests !== 'object' ||
+    Array.isArray(value.eventBests) ||
+    (IS_DEMO && Object.keys(value.eventBests).length !== value.saga.length) ||
+    !Number.isSafeInteger(value.heatPoints) ||
+    value.heatPoints < 0 ||
+    value.heatPoints > value.points
+  )
+    return null;
+  for (const id of value.saga) {
+    const event = SAGA.find((entry) => entry.id === id);
+    if (!event || !eventAvailable(event, next)) return null;
+    next.saga.push(id);
+  }
+  for (const [id, position] of Object.entries(value.eventBests)) {
     if (
-      !value.eventBests ||
-      typeof value.eventBests !== 'object' ||
-      Array.isArray(value.eventBests)
+      !next.saga.includes(id) ||
+      !Number.isInteger(position) ||
+      position < 1 ||
+      position > 10
     )
       return null;
-    for (const [id, position] of Object.entries(value.eventBests)) {
-      if (
-        !next.saga.includes(id) ||
-        !Number.isInteger(position) ||
-        position < 1 ||
-        position > 10
-      )
-        return null;
-      next.eventBests[id] = position;
-    }
+    next.eventBests[id] = position;
   }
-  if (value.heatPoints !== undefined) {
-    if (
-      !Number.isSafeInteger(value.heatPoints) ||
-      value.heatPoints < 0 ||
-      value.heatPoints > value.points
-    )
-      return null;
-    next.heatPoints = value.heatPoints;
-  }
+  next.heatPoints = value.heatPoints;
   const bonuses =
     Object.values(next.eventBests).filter((place) => place <= 3).length * 2;
   for (const key of [
@@ -155,27 +126,20 @@ export function validateProfile(value) {
     'raceClaims',
     'cups',
     'trialTracks',
+    'finishedCourses',
     'claims',
     'exoticShip',
   ])
     next[key] = copy(value[key]);
-  if (value.eventBests === undefined && stages.length) {
-    for (const event of SAGA)
-      if (
-        next.saga.includes(event.id) &&
-        event.reward &&
-        !next.claims.includes(event.reward)
-      )
-        next.claims.push(event.reward);
-  }
-  next.finishedCourses = copy(finishedCourses ?? []);
   if (
     !Number.isSafeInteger(value.finishes) ||
     value.finishes < next.wins ||
     value.finishes > 1000000 ||
     !Number.isSafeInteger(value.points) ||
-    value.points < value.finishes ||
-    value.points > value.finishes * 5 + bonuses ||
+    (IS_DEMO
+      ? value.points !== 0
+      : value.points < value.finishes ||
+        value.points > value.finishes * 5 + bonuses) ||
     !value.raceScores ||
     typeof value.raceScores !== 'object' ||
     Array.isArray(value.raceScores) ||
@@ -192,9 +156,10 @@ export function validateProfile(value) {
   next.finishes = value.finishes;
   next.points = value.points;
   next.raceScores = copy(value.raceScores);
-  if (value.completion !== undefined && value.completion !== null) {
+  if (value.completion !== null) {
     const completion = value.completion;
     if (
+      IS_DEMO ||
       typeof completion !== 'object' ||
       Array.isArray(completion) ||
       !CAREER_SHIPS.includes(completion.shipId) ||
@@ -210,21 +175,17 @@ export function validateProfile(value) {
     };
   }
   if (next.exoticShip && !next.claims.includes('exotic-slot')) return null;
+  const equipment = availableEquipment(next);
   for (const shipId of CAREER_SHIPS) {
     const slots = value.loadouts[shipId];
-    const limit =
-      next.exoticShip === shipId
-        ? MAX_EQUIPMENT_SLOTS
-        : STANDARD_EQUIPMENT_SLOTS;
+    const limit = equipmentCapacity(next, shipId);
     if (
       !Array.isArray(slots) ||
-      slots.length !== MAX_EQUIPMENT_SLOTS ||
+      slots.length !== next.loadouts[shipId].length ||
       slots.some(
         (id, i) =>
           id !== null &&
-          (i >= limit ||
-            !EQUIPMENT.some((item) => item.id === id) ||
-            !next.claims.includes(`equipment-${id}`)),
+          (i >= limit || !equipment.some((item) => item.id === id)),
       ) ||
       new Set(slots.filter(Boolean)).size !== slots.filter(Boolean).length
     )
@@ -241,6 +202,13 @@ export function shipUnlocked(profile, id, developer = false) {
     SHIPS.some((ship) => ship.id === id) &&
     (id === starterShip() || profile.claims.includes(`ship-${id}`))
   );
+}
+export function availableEquipment(profile) {
+  return IS_DEMO
+    ? AVAILABLE_EQUIPMENT
+    : AVAILABLE_EQUIPMENT.filter((item) =>
+        profile.claims.includes(`equipment-${item.id}`),
+      );
 }
 export function equippedItems(profile, shipId) {
   return (profile.loadouts[shipId] ?? [])
@@ -259,9 +227,7 @@ export function sessionBuild(profile, shipId, { stock = false } = {}) {
 // Race-only eligibility stays separate from equipped gear and trial identity.
 export function sessionRivalSetup(profile, shipId) {
   return {
-    equipmentPool: AVAILABLE_EQUIPMENT.filter((item) =>
-      profile.claims.includes(`equipment-${item.id}`),
-    ).map((item) => item.id),
+    equipmentPool: availableEquipment(profile).map((item) => item.id),
     slots: equipmentCapacity(profile, shipId),
   };
 }
@@ -274,13 +240,9 @@ export function buildIdentity(build) {
     return null;
   return {
     version: 1,
-    enhancements: enhancementRanks({
-      claims: REWARDS.filter(
-        (r) =>
-          r.kind === 'enhancement' &&
-          r.rank <= (build.enhancements?.[r.stat] ?? 0),
-      ).map((r) => r.id),
-    }),
+    enhancements: Object.fromEntries(
+      ENHANCEMENTS.map(({ id }) => [id, build.enhancements?.[id] ?? 0]),
+    ),
     equipment: [...(build.equipment ?? [])],
   };
 }
@@ -331,13 +293,15 @@ export function createProfileStore(
       const valid = validateProfile(JSON.parse(raw));
       if (valid) state = valid;
       else
-        notice =
-          'Career save could not be read. Import a backup to restore it.';
+        notice = IS_DEMO
+          ? 'Demo career save could not be read.'
+          : 'Career save could not be read. Import a backup to restore it.';
     }
   } catch {
     saved = false;
-    notice =
-      'Career storage is unavailable. Export your progress before closing.';
+    notice = IS_DEMO
+      ? 'Demo career storage is unavailable.'
+      : 'Career storage is unavailable. Export your progress before closing.';
   }
   function persist(next) {
     state = next;
@@ -347,8 +311,9 @@ export function createProfileStore(
       notice = '';
     } catch {
       saved = false;
-      notice =
-        'Progress is kept for this session. Export a save before closing.';
+      notice = IS_DEMO
+        ? 'Demo progress is kept for this session.'
+        : 'Progress is kept for this session. Export a save before closing.';
     }
     for (const listener of listeners) listener(copy(state));
     return copy(state);
@@ -413,9 +378,8 @@ export function createProfileStore(
     completeEvent(id, position) {
       const event = SAGA.find((e) => e.id === id);
       if (
-        IS_DEMO ||
         !event ||
-        (!state.saga.includes(id) && event !== nextEvent(state)) ||
+        !eventAvailable(event, state) ||
         !Number.isInteger(position) ||
         position < 1 ||
         position > (event.top ?? 10)
@@ -426,6 +390,10 @@ export function createProfileStore(
       const next = copy(state);
       if (!next.saga.includes(id)) next.saga.push(id);
       next.eventBests[id] = position;
+      if (IS_DEMO) {
+        persist(next);
+        return [];
+      }
       if (!event.tutorial && best > 3 && position <= 3) {
         next.points += 2;
         next.heatPoints += 2;
@@ -438,7 +406,6 @@ export function createProfileStore(
       finished = true,
       won = false,
       campaignHeat = false,
-      cup = null,
     }) {
       const score = finished
         ? raceProgressPoints(position ?? (won ? 1 : null))
@@ -449,8 +416,10 @@ export function createProfileStore(
         : 0;
       if (score <= previous) return [];
       const next = copy(state);
-      next.points += score - previous;
-      if (campaignHeat) next.heatPoints += score - previous;
+      if (!IS_DEMO) {
+        next.points += score - previous;
+        if (campaignHeat) next.heatPoints += score - previous;
+      }
       if (score === 5) next.wins++;
       if (!previous) {
         next.finishes++;
@@ -464,18 +433,17 @@ export function createProfileStore(
         configurable: true,
         writable: true,
       });
-      if (score === 5 && ALL_CUP_IDS.includes(cup) && !next.cups.includes(cup))
-        next.cups.push(cup);
       return award(next);
     },
     recordCup(id) {
-      if (!ALL_CUP_IDS.includes(id) || state.cups.includes(id)) return [];
+      if (!CUP_IDS.includes(id) || state.cups.includes(id)) return [];
       const next = copy(state);
       next.cups.push(id);
       return award(next);
     },
     recordTrial(track, valid) {
       if (
+        IS_DEMO ||
         !valid ||
         typeof track !== 'string' ||
         !track ||
@@ -511,8 +479,7 @@ export function createProfileStore(
         slot < 0 ||
         slot >= equipmentCapacity(state, ship) ||
         (id !== null &&
-          (!AVAILABLE_EQUIPMENT.some((item) => item.id === id) ||
-            !state.claims.includes(`equipment-${id}`)))
+          !availableEquipment(state).some((item) => item.id === id))
       )
         return false;
       const next = copy(state);

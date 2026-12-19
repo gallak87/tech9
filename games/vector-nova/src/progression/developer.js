@@ -8,7 +8,7 @@ import {
   equipmentCapacity,
   starterShip,
 } from './profile.js';
-import { DEFAULT_LEVEL, IS_DEMO } from './edition.js';
+import { IS_DEMO } from './edition.js';
 import { REWARDS, AVAILABLE_EQUIPMENT } from './catalog.js';
 import { CUPS, CUP_STORAGE_KEY, createCupStore } from '../race/cup.js';
 import { RACE_OPPONENTS } from '../race/roster.js';
@@ -25,7 +25,8 @@ export function createDeveloperSession(parameters, sourceStorage = null) {
     !IS_DEMO &&
     ['1', '2'].includes(parameters.get('dev')) &&
     parameters.get('showcase') === '1';
-  const fullCollection = parameters.get('dev') === '2' || completionShowcase;
+  const fullCollection =
+    !IS_DEMO && (parameters.get('dev') === '2' || completionShowcase);
   if (!fullCollection && sourceStorage)
     for (let i = 0; i < sourceStorage.length; i++) {
       const key = sourceStorage.key(i);
@@ -48,16 +49,15 @@ export function createDeveloperSession(parameters, sourceStorage = null) {
     state.finishes = 24;
     state.points = 120;
     state.cups = CUPS.map((cup) => cup.id);
-    state.trialTracks = IS_DEMO ? [DEFAULT_LEVEL] : ['halcyon', 'orbital'];
+    state.trialTracks = ['halcyon', 'orbital'];
     state.claims = REWARDS.map((reward) => reward.id);
-    state.finishedCourses = IS_DEMO ? [] : [...COURSE_IDS];
-    state.exoticShip = IS_DEMO
-      ? null
-      : (SHIPS.find((s) => s.id === parameters.get('exotic'))?.id ?? shipId);
+    state.finishedCourses = [...COURSE_IDS];
+    state.exoticShip =
+      SHIPS.find((s) => s.id === parameters.get('exotic'))?.id ?? shipId;
     for (const ship of SHIPS)
       state.loadouts[ship.id] = [
         'jump',
-        IS_DEMO ? 'deflector' : 'injector',
+        'injector',
         ...(state.exoticShip === ship.id
           ? ['deflector', 'lance']
           : [null, null]),
@@ -65,6 +65,7 @@ export function createDeveloperSession(parameters, sourceStorage = null) {
   }
   const rank = Number(parameters.get('upgrades'));
   if (
+    !IS_DEMO &&
     parameters.has('upgrades') &&
     Number.isInteger(rank) &&
     rank >= 0 &&
@@ -91,10 +92,12 @@ export function createDeveloperSession(parameters, sourceStorage = null) {
   if (loadout?.length) {
     if (shipId !== starterShip() && !state.claims.includes(`ship-${shipId}`))
       state.claims.push(`ship-${shipId}`);
-    for (const id of loadout)
-      if (!state.claims.includes(`equipment-${id}`))
-        state.claims.push(`equipment-${id}`);
-    state.loadouts[shipId] = Array.from({ length: 4 }, (_, i) =>
+    if (!IS_DEMO) {
+      for (const id of loadout)
+        if (!state.claims.includes(`equipment-${id}`))
+          state.claims.push(`equipment-${id}`);
+    }
+    state.loadouts[shipId] = state.loadouts[shipId].map((_, i) =>
       i < equipmentCapacity(state, shipId) ? (loadout[i] ?? null) : null,
     );
   }

@@ -42,13 +42,19 @@ contextBridge.exposeInMainWorld(
           }),
         }
       : {}),
-    tracks: Object.freeze({
-      list: () => ipcRenderer.invoke('tracks:list'),
-      read: (id) => ipcRenderer.invoke('tracks:read', id),
-      save: (document) => ipcRenderer.invoke('tracks:save', document),
-      remove: (id) => ipcRenderer.invoke('tracks:remove', id),
-      import: () => ipcRenderer.invoke('tracks:import'),
-      export: (document) => ipcRenderer.invoke('tracks:export', document),
-    }),
+    ...(process.argv.includes('--vn-full')
+      ? {
+          exportCareer: (text, backup) =>
+            ipcRenderer.invoke('career:export', text, backup),
+          tracks: Object.freeze({
+            list: () => ipcRenderer.invoke('tracks:list'),
+            read: (id) => ipcRenderer.invoke('tracks:read', id),
+            save: (document) => ipcRenderer.invoke('tracks:save', document),
+            remove: (id) => ipcRenderer.invoke('tracks:remove', id),
+            import: () => ipcRenderer.invoke('tracks:import'),
+            export: (document) => ipcRenderer.invoke('tracks:export', document),
+          }),
+        }
+      : {}),
   }),
 );

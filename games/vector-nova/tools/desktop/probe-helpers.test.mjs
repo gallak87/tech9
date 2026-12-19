@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   activeCareerKey,
-  CAREER_SLOTS_KEY,
+  registryKey,
   starterCareerSave,
   unlockedCareerSave,
 } from './probe-helpers.mjs';
@@ -26,9 +26,16 @@ test('desktop probe keys follow the active real career and reject missing select
   const careers = createCareerSlots({ storage: () => storage });
   for (const id of [1, 2, 3]) {
     careers.create(id);
-    const registry = JSON.parse(storage.getItem(CAREER_SLOTS_KEY));
-    const key = activeCareerKey(registry, 'vector-nova.ship');
+    const registry = JSON.parse(storage.getItem(registryKey('full')));
+    const key = activeCareerKey(registry, 'vector-nova.ship', 'full');
+    const demo = activeCareerKey(registry, 'vector-nova.ship', 'demo');
+    assert.equal(
+      demo,
+      `vector-nova.demo.careers.v1.slot.${id}.vector-nova.ship`,
+    );
+    storage.setItem(demo, 'kestrel');
     storage.setItem(key, `ship-${id}`);
+    assert.equal(storage.getItem(demo), 'kestrel');
     assert.equal(
       careers.storageFor(id).getItem('vector-nova.ship'),
       `ship-${id}`,
@@ -40,7 +47,7 @@ test('desktop probe keys follow the active real career and reject missing select
     { version: 1, active: 1, slots: [] },
   ])
     assert.throws(
-      () => activeCareerKey(registry, 'vector-nova.ship'),
+      () => activeCareerKey(registry, 'vector-nova.ship', 'full'),
       /selected career/,
     );
   assert.equal(storage.getItem('vector-nova.ship'), null);

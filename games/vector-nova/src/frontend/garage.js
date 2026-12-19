@@ -3,13 +3,13 @@ import { PILOT_FINISHES, pilotPortrait } from '../ships/pilot-finishes.js';
 import { assetURL } from '../assets/url.js';
 import { IS_DEMO } from '../progression/edition.js';
 import {
-  AVAILABLE_EQUIPMENT,
   ENHANCEMENTS,
   enhancementRanks,
-  REWARDS,
+  ALL_REWARDS,
   requirementText,
 } from '../progression/catalog.js';
 import {
+  availableEquipment,
   equipmentCapacity,
   shipUnlocked,
   equippedItems,
@@ -28,9 +28,7 @@ const fleet = ['shrike', 'bastion', 'needle', 'kestrel']
   .map((id) => SHIPS.find((ship) => ship.id === id))
   .filter(Boolean);
 
-const pilotsButton = IS_DEMO
-  ? ''
-  : `<button class="garage-pilots" data-action="pilots">
+const pilotsButton = `<button class="garage-pilots" data-action="pilots">
     <svg viewBox="0 0 48 40" aria-hidden="true">
       <path d="M5 27C2 14 10 4 22 4c11 0 17 6 19 13l3 16-17 3-8-6-12-1Z"/>
       <path d="m40 14-20 2 3 6 19 1M9 25l10 1 9 6 10-2"/>
@@ -55,6 +53,8 @@ export function pilotsView(
   { selected, preview, directPilot, firstPilot, loan },
 ) {
   const accent = '#' + craft.liveryAccent.toString(16).padStart(6, '0');
+  // Relative URLs in CSS variables resolve against the bundled stylesheet.
+  const previewURL = (path) => new URL(assetURL(path), document.baseURI).href;
   return `<div class="pilot-layout">
     <header class="pilot-heading">
       <h1>${firstPilot ? 'Choose pilot' : 'Pilots'}</h1>
@@ -64,7 +64,7 @@ export function pilotsView(
           : `<button data-action="pilots-back">← ${directPilot ? 'Campaign' : 'Back to ships'}</button>`
       }
     </header>
-    <div class="ship-preview-slot" style="--pilot-bay:url('${assetURL('assets/ships/pilot-garage.png')}');--pilot-still:url('${assetURL(pilotPortrait(preview, craft.id))}')"><p role="status">Loading pilot preview…</p></div>
+    <div class="ship-preview-slot" style="--pilot-bay:url('${previewURL('assets/ships/pilot-garage.png')}');--pilot-still:url('${previewURL(pilotPortrait(preview, craft.id))}')"><p role="status">Loading pilot preview…</p></div>
     <section class="pilot-finishes" aria-label="Choose helmet">
       ${PILOT_FINISHES.map(
         ({
@@ -87,7 +87,8 @@ function fleetUpgradesView(profile, stock) {
   const ranks = enhancementRanks(profile);
   const upgrades = ENHANCEMENTS.flatMap((stat) => {
     const rank = ranks[stat.id];
-    const reward = REWARDS.find(
+    if (IS_DEMO && !rank) return [];
+    const reward = ALL_REWARDS.find(
       (entry) => entry.stat === stat.id && entry.rank === (rank || 1),
     );
     if (!reward) return [];
@@ -97,7 +98,9 @@ function fleetUpgradesView(profile, stock) {
       ? `Locked · ${requirement}`
       : stock
         ? 'Unlocked · Inactive in stock Time Trial'
-        : 'Unlocked · Applies automatically to every ship';
+        : IS_DEMO
+          ? 'Factory fitted'
+          : 'Unlocked · Applies automatically to every ship';
     return `<div class="reward-chip-wrap rarity-${reward.rarity}"><button type="button" class="reward-chip garage-upgrade" data-fleet-upgrade="${reward.id}" data-fleet-state="${rank ? 'unlocked' : 'locked'}" aria-label="${escapeHTML(`${reward.name} · ${benefit} · ${status}`)}" aria-expanded="false" aria-describedby="garage-upgrade-${stat.id}">${rewardIcon(reward.id)}<span class="garage-upgrade-tier">${rank ? ['I', 'II', 'III'][rank - 1] : ''}</span></button><div class="reward-tooltip" id="garage-upgrade-${stat.id}" role="tooltip" hidden><strong>${reward.name} · ${benefit}</strong>${rank ? '' : `<small class="garage-upgrade-requirement">${escapeHTML(requirement)}</small>`}</div></div>`;
   });
   return `<section class="garage-upgrades${stock ? ' is-inactive' : ''}" data-reward-fit aria-label="Fleet upgrades"><div class="garage-upgrades-heading"><h2>Fleet upgrades</h2><span>${stock ? 'Inactive · Stock rules' : 'All ships'}</span></div><div class="garage-upgrade-list">${upgrades.join('')}</div></section>`;
@@ -135,9 +138,7 @@ export function garageView({
   const unlockedFleet = fleet.filter((ship) =>
     shipUnlocked(profile, ship.id, developer),
   );
-  const equipment = AVAILABLE_EQUIPMENT.filter((item) =>
-    profile.claims.includes(`equipment-${item.id}`),
-  );
+  const equipment = availableEquipment(profile);
   const hint = stock
     ? 'Stock Time Trial · Equipment and fleet upgrades are inactive.'
     : cupLocked

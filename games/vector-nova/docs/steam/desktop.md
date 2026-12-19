@@ -4,10 +4,10 @@ Run from `games/vector-nova` with Node 22.13+ and `npm ci`. Build outputs live i
 
 | Edition | Windows executable   | Save folder        | Content                                                                    |
 | ------- | -------------------- | ------------------ | -------------------------------------------------------------------------- |
-| Demo    | `VectorNovaDemo.exe` | `vector-nova-demo` | Kestrel, Jackpot Boulevard, Nacre Tempest, Demo Cup                        |
-| Full    | `VectorNova.exe`     | `vector-nova-full` | Four ships, 20 racing courses, nine mode courses, six cups, Track Workshop |
+| Demo    | `VectorNovaDemo.exe` | `vector-nova-demo` | Kestrel, Asterion exhibition, Nacre Tempest, Jackpot Boulevard, Demo Cup   |
+| Full    | `VectorNova.exe`     | `vector-nova-full` | Four ships, 23 racing courses, nine mode courses, six cups, Track Workshop |
 
-The [demo policy](../../tools/desktop/policy.mjs) includes all eight songs, unlimited Quick Race, Practice and Time Trial with ghosts. New careers open on Jackpot. The Demo Cup runs Nacre → Jackpot. Each edition has [three local careers](../intro-and-profiles.md#storage-contract). Desktop career export needs a native save dialog. [Workshop files](../TRACK_EDITOR.md) already have separate native import/export.
+The [demo campaign](../campaign.md#demo-campaign) starts at helmet selection and offers a replayable exhibition and the Nacre → Jackpot cup. The [demo policy](../../tools/desktop/policy.mjs) includes all eight songs, unlimited Quick Race, Practice and Time Trial with ghosts. Each edition has [three independent local careers](../intro-and-profiles.md#storage-contract). Only full builds support career import, native save and backup export, and [Workshop files](../TRACK_EDITOR.md).
 
 ## Build and test
 

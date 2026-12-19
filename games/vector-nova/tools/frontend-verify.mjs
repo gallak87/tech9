@@ -3390,9 +3390,11 @@ try {
     await check(
       'held countdown controls survive green and release normally',
       async (page) => {
-        // The same fresh-career Shrike has a higher dial range on Nacre.
+        // Halcyon's 1.04× and Nacre's 1.10× boost scales both put a stock
+        // Shrike over 700 km/h with dial headroom. Orbital's 1.296× scale needs 900.
         for (const [level, boostKey, dialLimit] of [
-          ['halcyon', 'ShiftLeft', 700],
+          ['orbital', 'ShiftLeft', 900],
+          ['halcyon', 'ShiftLeft', 800],
           ['nacre', 'ShiftRight', 800],
         ]) {
           await page.goto(url(`level=${level}&music=0`));
@@ -3738,14 +3740,40 @@ try {
         await page.goto(url('level=halcyon&music=0'));
         await page.locator('[data-action="launch"]').click();
         await booted(page);
+        const lights = page.locator('#start-lights');
+        for (const beat of [3, 2, 1]) {
+          await page.locator(`#start-lights[data-step="${beat}"]`).waitFor();
+          assert.equal(await lights.locator('i.lit').count(), 4 - beat);
+          assert.equal((await snapshot(page)).competition.elapsed, 0);
+          if (beat === 2) {
+            await page.keyboard.press('Escape');
+            const paused = await snapshot(page);
+            assert.equal(paused.mode, 'paused');
+            assert.equal(paused.countdown.step, 2);
+            await page.waitForTimeout(1100); // More than one full red light.
+            const frozen = await snapshot(page);
+            assert.deepEqual(frozen.countdown, paused.countdown);
+            assert.equal(frozen.competition.elapsed, 0);
+            await page.locator('#resume').click();
+          }
+        }
+        // Pull ahead, then brake so the timing board must reorder and show both signs.
+        await page.keyboard.down('w');
+        await page.keyboard.down('ShiftLeft');
+        await page.locator('#start-lights.go').waitFor();
+        assert.equal(await lights.locator('b').textContent(), 'GO');
         await page.waitForFunction(
-          () => window.__VN.getSnapshot().mode === 'racing',
+          () => window.__VN.getSnapshot().competition.elapsed >= 3,
         );
+        await page.keyboard.up('ShiftLeft');
+        await page.keyboard.up('w');
         const readLayout = () =>
           page.evaluate(() => {
             const rect = (selector) =>
               document.querySelector(selector).getBoundingClientRect().toJSON();
             return {
+              field: window.__VN.getSnapshot().competition.relative.field,
+              position: document.querySelector('#position').textContent,
               roster: rect('#race-roster'),
               map: rect('#minimap'),
               telemetry: rect('.top-telemetry'),
@@ -3756,6 +3784,8 @@ try {
               rows: [...document.querySelectorAll('#race-roster li')].map(
                 (row) => ({
                   id: row.dataset.racer,
+                  place: row.querySelector('b').textContent,
+                  gap: row.querySelector('small').textContent,
                   color:
                     getComputedStyle(row).getPropertyValue('--racer-color'),
                   background: getComputedStyle(row).backgroundColor,
@@ -3763,6 +3793,47 @@ try {
               ),
             };
           });
+        function checkTiming({ rows, field, position }, direction) {
+          assert.deepEqual(
+            rows.map((row) => row.id),
+            field.map((entry) => entry.id),
+          );
+          assert.equal(
+            position,
+            `${field.find((entry) => entry.id === 'player').position} / ${RACE_FIELD_SIZE}`,
+          );
+          assert.ok(
+            field.some(
+              (entry) => entry.direction === direction && entry.seconds > 0.05,
+            ),
+            direction,
+          );
+          field.forEach((entry, i) => {
+            assert.equal(
+              rows[i].place,
+              String(entry.position).padStart(2, '0'),
+            );
+            assert.ok(Number.isFinite(entry.seconds), entry.id);
+            const seconds = entry.seconds.toFixed(1);
+            const sign =
+              seconds === '0.0' ? '' : entry.direction === 'ahead' ? '−' : '+';
+            assert.equal(rows[i].gap, sign + seconds + 's');
+          });
+        }
+        // Markers can overlap. Sample the visible solid colours on the actual map.
+        const markers = (rows) =>
+          page.locator('#minimap').evaluate((map, rows) => {
+            const { data } = map
+              .getContext('2d')
+              .getImageData(0, 0, map.width, map.height);
+            const colors = new Set();
+            for (let i = 0; i < data.length; i += 4)
+              if (data[i + 3] === 255)
+                colors.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2]);
+            return rows
+              .filter(({ color }) => colors.has(parseInt(color.slice(1), 16)))
+              .map(({ id }) => id);
+          }, rows);
         const layout = await readLayout();
         assert.equal(layout.rows.length, RACE_FIELD_SIZE);
         assert.equal(
@@ -3792,9 +3863,40 @@ try {
           );
         }
         assertAlignedHud(layout, 1280);
+        checkTiming(layout, 'behind');
+        assert.ok(await page.locator('#position').isVisible());
+        assert.equal(
+          await page.locator('.timing > span').textContent(),
+          'LAP TIME',
+        );
+        assert.equal(await page.locator('#last').textContent(), 'LAST —');
+        assert.equal(
+          await page.locator('.roster-heading b').textContent(),
+          'GAP TO YOU',
+        );
+        const visible = await markers(layout.rows);
+        assert.ok(visible.includes('player') && visible.length > 1);
+        await page.keyboard.down('s');
+        await page.waitForFunction(
+          () =>
+            window.__VN.getSnapshot().competition.relative.ahead?.seconds > 0.1,
+        );
+        await page.keyboard.up('s');
+        checkTiming(await readLayout(), 'ahead');
         await page.setViewportSize({ width: 1440, height: 900 });
         assertAlignedHud(await readLayout(), 1440);
         await page.setViewportSize({ width: 1280, height: 720 });
+        await page.keyboard.press('Escape');
+        await page.locator('#home').click();
+        await page.locator('[data-action="practice"]').click();
+        await page.locator('[data-action="launch"]').click();
+        await booted(page);
+        await page.waitForFunction(
+          () => window.__VN.getSnapshot().vehicle.time > 0,
+        );
+        assert.equal(await page.locator('#race-roster').isVisible(), false);
+        assert.equal(await page.locator('#hud .position').isVisible(), false);
+        assert.deepEqual(await markers(layout.rows), ['player']);
         await page.keyboard.press('Escape');
         await page.locator('#home').click();
         await page.goto(url('inspect=1&ship=kestrel&level=halcyon&dev=1'));
@@ -5301,10 +5403,8 @@ try {
         await activate('race-tab');
         await activate('career');
         assert.equal((await front(page)).screen, 'career');
-        if (await page.locator('[data-action="saga-play"]').count()) {
-          assert.equal(await page.locator('[data-beat]').count(), 8);
-          await page.locator('[data-action="saga-collection"]').click();
-        }
+        assert.equal(await page.locator('[data-beat]').count(), 8);
+        await page.locator('[data-action="saga-collection"]').click();
         assert.equal(
           await page
             .locator('.utility-content [data-progression-career]')
@@ -5326,28 +5426,24 @@ try {
           'Export previous backup',
         );
         assert.equal((await front(page)).careerSlot.id, 1);
-        const demo = await page.evaluate(
-          async () => (await import('/src/progression/edition.js')).IS_DEMO,
-        );
         const groups = page.locator('.career-reward-group');
-        assert.deepEqual(
-          await groups.locator('header h2').allTextContents(),
-          demo
-            ? ['Fleet upgrades', 'Equipment']
-            : ['Fleet upgrades', 'Ships', 'Equipment'],
-        );
+        assert.deepEqual(await groups.locator('header h2').allTextContents(), [
+          'Fleet upgrades',
+          'Ships',
+          'Equipment',
+        ]);
         assert.deepEqual(
           await groups.evaluateAll((sections) =>
             sections.map(
               (section) => section.querySelectorAll('.reward-milestone').length,
             ),
           ),
-          demo ? [2, 2] : [18, 3, 7],
+          [18, 3, 7],
         );
         const rewardNames = await page
           .locator('.career-page .reward-milestone strong')
           .allTextContents();
-        assert.equal(rewardNames.length, demo ? 4 : 28);
+        assert.equal(rewardNames.length, 28);
         assert.equal(new Set(rewardNames).size, rewardNames.length);
         assert.ok(
           await page
@@ -5408,8 +5504,7 @@ try {
           'Back from the reward explanation restores the Career tab',
         );
         await activate('career');
-        if (!demo)
-          await page.locator('[data-action="saga-collection"]').click();
+        await page.locator('[data-action="saga-collection"]').click();
         assert.equal(await rules.getAttribute('open'), null);
         assert.equal(
           await page.evaluate(() => {

@@ -59,6 +59,8 @@ The public industrial entry also supports a fleet crossing a graded salt plain. 
 
 ## Orbital fabrication
 
+Import `beveledBoxGeometry` and `bindOrbitalHull` from `@worldkit/environment/industrial/orbital` for geometry and cladding without the machinery textures or salt basin panorama.
+
 `bindOrbitalHull(material, { photovoltaic })` finishes standard or physical materials with sealed cladding, reflective lips and recessed locks. Set `photovoltaic` for finer cells and conductive bus strips. Supply planar UVs with one repeat per eight metres. The binding owns no textures. Apply it before other compile hooks.
 
 ## Meridian observatory

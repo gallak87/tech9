@@ -98,18 +98,18 @@ test('corrupt data is bounded and unavailable storage keeps a visible in-memory 
   assert.match(unavailable.snapshot().notice, /Could not save/);
 });
 
-test('awards merge other tabs and preserve trophies from the other edition', () => {
+test('awards merge trophies earned by another tab', () => {
   const storage = memory();
   const collection = createCupCollection(() => storage);
   const other = { earnedAt: 123, difficulty: 'hard', points: 50 };
   storage.setItem(
     CUP_COLLECTION_KEY,
-    JSON.stringify({ version: 1, cups: { demo: other, apex: other } }),
+    JSON.stringify({ version: 1, cups: { apex: other } }),
   );
   collection.award(run([1, 1]).snapshot().state);
   assert.deepEqual(
     Object.keys(createCupCollection(() => storage).snapshot().cups).sort(),
-    ['apex', 'demo', 'founders'],
+    ['apex', 'founders'],
   );
 });
 

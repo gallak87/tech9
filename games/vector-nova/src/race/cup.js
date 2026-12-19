@@ -1,8 +1,4 @@
-import {
-  IS_DEMO,
-  CAREER_SHIPS,
-  DEMO_CUP_TRACKS,
-} from '../progression/edition.js';
+import { IS_DEMO, DEMO_CUP_TRACKS } from '../progression/edition.js';
 import { RACE_OPPONENTS } from './roster.js';
 import { SHIPS } from '../ships/catalog.js';
 
@@ -42,22 +38,16 @@ export const ALL_CUPS = Object.freeze(
     },
   ].map(Object.freeze),
 );
-export const ALL_CUP_IDS = Object.freeze(ALL_CUPS.map(({ id }) => id));
 export const CUPS = Object.freeze(
   ALL_CUPS.filter((cup) => (IS_DEMO ? cup.id === 'demo' : cup.id !== 'demo')),
 );
+export const CUP_IDS = Object.freeze(CUPS.map(({ id }) => id));
 export const availableCups = ({ complete = false, developer = false } = {}) =>
   CUPS.filter((cup) => !cup.bonus || complete || developer);
 export const CUP_POINTS = Object.freeze([25, 18, 15, 12, 10, 8, 6, 4, 2, 1]);
 export const CUP_FINISH_GRACE = 30;
 export const CUP_STORAGE_KEY = 'vector-nova.cup.v1';
-// Both schedules dropped their original Halcyon opener in version 2.
-// Only the Demo Cup also gained a new finale, Jackpot Boulevard.
-const V1_HALCYON_CUP_LENGTHS = new Map([
-  ['founders', 3],
-  ['demo', 2],
-]);
-const cupVersion = (id) => (V1_HALCYON_CUP_LENGTHS.has(id) ? 2 : 1);
+const cupVersion = (id) => (id === 'demo' || id === 'founders' ? 2 : 1);
 const field = ['player', ...RACE_OPPONENTS.map(({ id }) => id)];
 const names = Object.fromEntries([
   ['player', 'YOU'],
@@ -69,8 +59,8 @@ export const cupDefinition = (id) => CUPS.find((cup) => cup.id === id);
 export const cupComplete = (state) =>
   !!state && state.results.length === cupDefinition(state.cupId).tracks.length;
 export function cupRewardRaceId({ runId, cupId, eventIndex }) {
-  // Reserve index 0 for Halcyon so retries keep their original career credit.
-  return `${runId}:${eventIndex + Number(V1_HALCYON_CUP_LENGTHS.has(cupId))}`;
+  // Version 2 schedules store one-based round numbers in the race ledger.
+  return `${runId}:${eventIndex + Number(cupVersion(cupId) === 2)}`;
 }
 
 // Grid promotion is earned across completed events, independently of championship
@@ -194,27 +184,21 @@ export function cupChampion(state) {
   const player = cupStandings(state).find((row) => row.id === 'player');
   return player.position === 1 && player.points > 0 ? player : null;
 }
-export function validateCup(value, { crossEdition = false } = {}) {
-  const cup = (crossEdition ? ALL_CUPS : CUPS).find(
-    (entry) => entry.id === value?.cupId,
-  );
+export function validateCup(value) {
+  const cup = cupDefinition(value?.cupId);
   const version = cupVersion(cup?.id);
-  const legacyCount =
-    value?.version === 1 && V1_HALCYON_CUP_LENGTHS.get(cup?.id);
   if (
     !cup ||
-    (value.version !== version && !legacyCount) ||
+    value.version !== version ||
     typeof value.runId !== 'string' ||
     value.runId.length === 0 ||
     value.runId.length > 100 ||
-    !(crossEdition
-      ? CAREER_SHIPS.includes(value.shipId)
-      : SHIPS.some((s) => s.id === value.shipId)) ||
+    !SHIPS.some((s) => s.id === value.shipId) ||
     !['easy', 'medium', 'hard'].includes(value.difficulty) ||
     !['racing', 'results'].includes(value.phase) ||
     !Number.isInteger(value.eventIndex) ||
     value.eventIndex < 0 ||
-    value.eventIndex >= (legacyCount || cup.tracks.length) ||
+    value.eventIndex >= cup.tracks.length ||
     !Array.isArray(value.results) ||
     value.results.length !==
       value.eventIndex + Number(value.phase === 'results')
@@ -240,37 +224,26 @@ export function validateCup(value, { crossEdition = false } = {}) {
         a.id.localeCompare(b.id),
     );
   }
-  // Drop only Halcyon's score. A finished v1 Demo Cup resumes at Nacre
-  // results, ready to advance to Jackpot. Earned trophies live separately.
   return {
     version,
     runId: value.runId,
     cupId: cup.id,
     shipId: value.shipId,
     difficulty: value.difficulty,
-    eventIndex: legacyCount
-      ? Math.max(0, value.eventIndex - 1)
-      : value.eventIndex,
-    phase: legacyCount && value.eventIndex === 0 ? 'racing' : value.phase,
-    results: copy(legacyCount ? value.results.slice(1) : value.results),
+    eventIndex: value.eventIndex,
+    phase: value.phase,
+    results: copy(value.results),
   };
 }
 
 export function createCupStore(storage = () => localStorage) {
   let state = null,
-    otherEdition = null,
     saved = true,
     notice = '';
   function restore(raw) {
-    const valid =
-      raw && raw !== 'null'
-        ? validateCup(JSON.parse(raw), { crossEdition: true })
-        : null;
-    state = valid && validateCup(valid);
-    otherEdition = state ? null : valid;
-    notice = otherEdition
-      ? 'Saved championship resumes in the other edition. Your career and trophies are kept.'
-      : raw && raw !== 'null' && !state
+    state = raw && raw !== 'null' ? validateCup(JSON.parse(raw)) : null;
+    notice =
+      raw && raw !== 'null' && !state
         ? 'Saved cup is incompatible or damaged. Start a new cup.'
         : '';
   }
@@ -283,7 +256,6 @@ export function createCupStore(storage = () => localStorage) {
   }
   function persist(next) {
     state = next;
-    otherEdition = null;
     try {
       storage().setItem(CUP_STORAGE_KEY, JSON.stringify(next));
       saved = true;
@@ -297,7 +269,6 @@ export function createCupStore(storage = () => localStorage) {
   }
   return {
     snapshot: () => ({ state: copy(state), saved, notice }),
-    exportState: () => copy(otherEdition ?? state),
     reload() {
       const raw = storage().getItem(CUP_STORAGE_KEY);
       restore(raw);

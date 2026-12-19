@@ -1,3 +1,4 @@
+import { IS_DEMO } from './edition.js';
 import { eventPassed, SAGA } from './saga.js';
 import {
   cupChampion,
@@ -138,14 +139,16 @@ export function settleRaceResult(
     sessionCup &&
     data.final &&
     cupChampion(cupStore.snapshot().state);
-  const completionEligible = !!(
-    validWin ||
-    trialWin ||
-    championshipWin ||
-    freestyleComplete ||
-    interceptorComplete ||
-    eliminatorComplete
-  );
+  const completionEligible =
+    !IS_DEMO &&
+    !!(
+      validWin ||
+      trialWin ||
+      championshipWin ||
+      freestyleComplete ||
+      interceptorComplete ||
+      eliminatorComplete
+    );
   const courseFinished =
     freestyleComplete ||
     (eliminatorComplete && data.won === true && player.position === 1) ||
@@ -167,6 +170,7 @@ export function settleTrialRecord(
   data,
   { trackId, getShipId } = {},
 ) {
+  if (IS_DEMO) return { rewards: [], completionEligible: false };
   const completionEligible = !!(data.playerValid && data.improved);
   const rewards = profileStore.recordTrial(
     trackId,

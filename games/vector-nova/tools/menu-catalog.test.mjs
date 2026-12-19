@@ -221,7 +221,15 @@ test('the development and full catalogues include the finished bonus courses whi
     levelIds: editionPolicy('demo').levels,
     warn() {},
   });
-  assert.deepEqual(demo.map((route) => route.id).sort(), ['jackpot', 'nacre']);
+  assert.deepEqual(demo.map((route) => route.id).sort(), [
+    'jackpot',
+    'nacre',
+    'orbital',
+  ]);
+  assert.deepEqual(ALL_CUPS.find((cup) => cup.id === 'demo').tracks, [
+    'nacre',
+    'jackpot',
+  ]);
   for (const route of demo)
     assert.equal(route.preview, `assets/menu/${route.id}.webp`);
 });

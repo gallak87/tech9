@@ -573,21 +573,19 @@ test('save transfer carries trophies and rolls trophy writes back', () => {
   assert.deepEqual(target.cupCollection.snapshot().cups, { founders: trophy });
 });
 
-test('a legacy reserve save retains the first three results and gains its earned heat kit', () => {
-  const old = freshProfile();
-  delete old.eventBests;
-  delete old.heatPoints;
-  old.saga = ['delivery', 'debut', 'canopy'];
-  old.claims = ['equipment-jump'];
-  const profile = validateProfile(old);
-  assert.deepEqual(profile.saga, old.saga);
-  assert.deepEqual(profile.eventBests, {});
-  assert.ok(profile.claims.includes('equipment-injector'));
-  assert.ok(profile.claims.includes('equipment-jump'));
-  assert.ok(!profile.claims.includes('equipment-slipstream'));
-  assert.deepEqual(validateProfile(profile), profile);
-  old.saga.push('coast', 'flight');
-  const migrated = validateProfile(old);
-  assert.equal(migrated.saga.at(-1), 'qualify');
-  assert.ok(migrated.claims.includes('equipment-deflector'));
+test('campaign saves require current results and stage order', () => {
+  const current = freshProfile();
+  current.saga = ['delivery', 'debut', 'canopy'];
+  current.eventBests = { delivery: 5, debut: 1, canopy: 4 };
+  assert.deepEqual(validateProfile(current), current);
+  for (const key of ['saga', 'eventBests', 'heatPoints']) {
+    const incomplete = structuredClone(current);
+    delete incomplete[key];
+    assert.equal(validateProfile(incomplete), null);
+  }
+  for (const id of ['delivery', 'unknown', 'flight'])
+    assert.equal(
+      validateProfile({ ...current, saga: [...current.saga, id] }),
+      null,
+    );
 });

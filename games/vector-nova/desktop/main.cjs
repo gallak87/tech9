@@ -16,8 +16,8 @@ const {
   trustedSender,
   forbiddenArguments,
 } = require('./security.cjs');
-const { registerTrackHandlers } = require('./tracks.cjs');
 const identity = require('./package.json');
+const full = identity.edition === 'full';
 if (forbiddenArguments(process.argv.slice(1))) app.exit(1);
 app.enableSandbox();
 app.setName(identity.productName);
@@ -83,7 +83,10 @@ function createWindow() {
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, 'preload.cjs'),
-      additionalArguments: platformEnabled ? ['--vn-platform'] : [],
+      additionalArguments: [
+        ...(full ? ['--vn-full'] : []),
+        ...(platformEnabled ? ['--vn-platform'] : []),
+      ],
       backgroundThrottling: identity.edition !== 'full',
       sandbox: true,
       contextIsolation: true,
@@ -196,22 +199,26 @@ app.whenReady().then(() => {
   ipcMain.on('window:quit', (event) => {
     if (trustedSender(event, window)) app.quit();
   });
-  registerTrackHandlers({
-    ipcMain,
-    dialog,
-    getWindow: () => window,
-    trustedSender,
-    root: join(app.getPath('userData'), 'tracks'),
-  });
-  platformEnabled =
-    identity.edition === 'full' &&
-    require('./platform.cjs').registerPlatform({
+  if (full) {
+    const handlers = {
+      ipcMain,
+      dialog,
+      getWindow: () => window,
+      trustedSender,
+    };
+    require('./files.cjs').registerCareerExport(handlers);
+    require('./tracks.cjs').registerTrackHandlers({
+      ...handlers,
+      root: join(app.getPath('userData'), 'tracks'),
+    });
+    platformEnabled = require('./platform.cjs').registerPlatform({
       app,
       ipcMain,
       getWindow: () => window,
       trustedSender,
       edition: identity.edition,
     });
+  }
   createWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();

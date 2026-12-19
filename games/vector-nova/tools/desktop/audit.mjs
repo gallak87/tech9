@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { barlowNoticeFile } from './notices.mjs';
 import {
   editionPolicy,
+  verifyEditionContent,
   includePublic,
   forbiddenRendererText,
 } from './policy.mjs';
@@ -28,6 +29,7 @@ export async function auditPackage(directory, edition, platform) {
   assert.deepEqual(manifest.levels, policy.levels);
   assert.deepEqual(manifest.ships, policy.ships);
   assert.equal(manifest.devTools, false);
+  verifyEditionContent(manifest);
   assert.deepEqual(
     await readFile(join(dirname(archive), barlowNoticeFile)),
     extractFile(archive, `notices/${barlowNoticeFile}`),
@@ -47,6 +49,8 @@ export async function auditPackage(directory, edition, platform) {
       `Development file shipped: ${path}`,
     );
     if (
+      path.startsWith('dist/assets/rewards/') ||
+      path.startsWith('dist/assets/completion/') ||
       path.startsWith('dist/assets/levels/') ||
       path.startsWith('dist/assets/editor/') ||
       path.startsWith('dist/assets/ships/') ||

@@ -63,50 +63,23 @@ test('current cup saves require their own run identity', () => {
   for (const runId of [undefined, '', 'x'.repeat(101)])
     assert.equal(validateCup({ ...valid, runId }), null);
 });
-test('legacy Founders resumes at the matching two-race boundary', () => {
+test('a different edition or schedule version cannot resume a cup', () => {
   const storage = memory();
   const current = createCupStore(() => storage).start(
     'founders',
-    'shrike',
+    'kestrel',
     'easy',
   );
-  const previousScores = [
-    classifyCupRace(result(ids, 100)),
-    classifyCupRace(result(ids, 110)),
-    classifyCupRace(result(ids, 120)),
-  ];
-  for (const eventIndex of [0, 1, 2])
-    for (const phase of ['racing', 'results']) {
-      const legacy = {
-        ...current,
-        version: 1,
-        eventIndex,
-        phase,
-        results: previousScores.slice(
-          0,
-          eventIndex + Number(phase === 'results'),
-        ),
-      };
-      const expected = {
-        ...current,
-        eventIndex: Math.max(0, eventIndex - 1),
-        phase: eventIndex ? phase : 'racing',
-        results: legacy.results.slice(1),
-      };
-      storage.setItem(CUP_STORAGE_KEY, JSON.stringify(legacy));
-      const resumed = createCupStore(() => storage);
-      assert.deepEqual(resumed.snapshot().state, expected);
-      assert.deepEqual(resumed.exportState(), expected);
-      assert.deepEqual(validateCup(legacy, { crossEdition: true }), expected);
-    }
-  assert.equal(
-    cupComplete(createCupStore(() => storage).snapshot().state),
-    true,
-  );
-  assert.equal(
-    createCupStore(() => storage).start('frontier', 'shrike', 'easy').version,
-    1,
-  );
+  for (const saved of [
+    { ...current, version: 1 },
+    { ...current, cupId: 'demo' },
+  ]) {
+    storage.setItem(CUP_STORAGE_KEY, JSON.stringify(saved));
+    assert.equal(validateCup(saved), null);
+    const snapshot = createCupStore(() => storage).snapshot();
+    assert.equal(snapshot.state, null);
+    assert.match(snapshot.notice, /incompatible/);
+  }
 });
 for (const cup of CUPS)
   test(`${cup.name}: events persist at every boundary; retry replaces only current scores`, () => {

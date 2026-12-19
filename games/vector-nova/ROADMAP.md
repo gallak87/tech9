@@ -31,7 +31,7 @@ Next, run the [two-machine test](docs/steam/desktop.md#two-machine-steam-test) a
 
 ### First race and demo proposals
 
-- [ ] Test a skippable **Learn to Fly** introduction in both editions. Keep direct entry to racing and exploration. Try Halcyon as a replayable solo lesson for airbraking, boost, magnetic grip and one jump. Fade prompts for the final descent and exclude training from records and rewards.
+- [ ] Watch first-time players try the [Asterion exhibition](docs/campaign.md#exhibition-cues) in both editions. Check whether demo players can find the cup and Quick Race without completing the exhibition.
 - [ ] Watch new players try Jackpot Boulevard as their first Quick Race and Nacre Tempest as the Demo Cup opener. Check whether they can clear the rooftop jumps and use the bumpers before recording store footage. Track the [Windows release gates](docs/steam/release.md#release-gates) separately.
 
 ### Controller ergonomics

@@ -79,6 +79,15 @@ Quick Race still contributes to the collection. Collecting all 28 rewards and ni
 - [Founders](../src/race/cup.js) still gates the Tour. Reassign its Handling I reward when removing that step.
 - [Cup wins](../src/progression/catalog.js) still grant ships. Quick Race and save slots still show the collection bar.
 
+## Demo campaign
+
+Pick a helmet, then choose either event in **Campaign → Factory series**.
+
+- **Factory exhibition** runs one tutorial lap of Asterion Orbital with a maxed factory Kestrel. Replay it anytime without changing the Garage setup.
+- **Demo Cup** runs Nacre Tempest → Jackpot Boulevard. Campaign and Quick Race share one saved run. Finish both races for the full-game preview. Win on points for the trophy.
+
+Quick Race starts on Jackpot. Both cup courses support racing, Practice and stock Time Trial with ghosts. The sponsored Kestrel starts with Top speed, Acceleration, Handling and Boost duration at rank I. Jump Drive and Slipstream Drive are fitted. Swap in Deflector in the Garage. There are no reward milestones. The three local demo slots stay separate from full-game saves.
+
 ## Exhibition cues
 
 In the Asterion exhibition, Pike takes the opening Repulsor gate while the player collects a shield. Only Pike can trigger that gate among the AI racers. Jump Drive appears for a real incoming pulse. Pike aims to stay about 43 metres ahead in the player’s lane until Slipstream activates, either ship recovers, or the opening stretch ends. The rest of the race and Quick Race use ordinary AI.

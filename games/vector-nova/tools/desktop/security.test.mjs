@@ -31,16 +31,28 @@ import {
 } from './policy.mjs';
 import { menuIntent } from '../../src/input/menu-gamepad.js';
 import { musicTracks } from '../../src/audio/tracks.js';
-import { DEMO_DEFAULT_LEVEL } from '../../src/progression/edition.js';
+import {
+  DEMO_CUP_TRACKS,
+  DEMO_DEFAULT_LEVEL,
+  DEMO_KIT_ICONS,
+} from '../../src/progression/edition.js';
 const { resourcePath, forbiddenArguments, trustedSender, CSP } = createRequire(
   import.meta.url,
 )('../../desktop/security.cjs');
 
-test('demo opens on Jackpot, ships Nacre and Jackpot, and keeps the shared soundtrack without Halcyon', () => {
+test('demo ships Asterion for the exhibition and opens Quick Race on Jackpot', () => {
   assert.equal(DEMO_DEFAULT_LEVEL, 'jackpot');
-  assert.deepEqual(editionPolicy('demo').levels, ['nacre', 'jackpot']);
+  assert.deepEqual(DEMO_CUP_TRACKS, ['nacre', 'jackpot']);
+  assert.deepEqual(editionPolicy('demo').levels, [
+    'orbital',
+    'nacre',
+    'jackpot',
+  ]);
   assert.deepEqual(editionPolicy('demo').ships, ['kestrel']);
   for (const path of [
+    'assets/menu/orbital.webp',
+    'assets/levels/orbital/asterion-surface.webp',
+    'assets/levels/orbital/deck/color.ktx2',
     'assets/menu/jackpot.webp',
     'assets/menu/nacre.webp',
     'assets/levels/nacre/nacre-storm-sky-v1.png',
@@ -54,13 +66,12 @@ test('demo opens on Jackpot, ships Nacre and Jackpot, and keeps the shared sound
     assert(includePublic(path, 'demo'), path);
   for (const path of [
     'assets/ships/needle/needle.glb',
-    'assets/menu/ships/needle.jpg',
+    'assets/menu/ships/needle.png',
     'assets/levels/halcyon/halcyon-clouds-v1.png',
     'assets/levels/halcyon/audio/unused.mp3',
     'assets/levels/halcyon/asphalt/normal.ktx2',
     'assets/levels/helion/thermal-observatory.glb.gz',
     'assets/levels/nightweir/nightweir-city.glb.gz',
-    'assets/menu/orbital.webp',
     'assets/menu/previews.json',
     'assets/levels/jackpot/source.blend',
   ])
@@ -82,7 +93,11 @@ test('full packages every original and bonus course without exposing bonus conte
   ]) {
     assert.equal(editionPolicy('full').levels.includes(id), true);
     assert.equal(includePublic(`assets/menu/${id}.webp`, 'full'), true);
-    assert.equal(includePublic(`assets/menu/${id}.webp`, 'demo'), false);
+    assert.equal(
+      includePublic(`assets/menu/${id}.webp`, 'demo'),
+      ['momiji', 'alpine', 'narrows'].includes(id),
+    );
+    assert.equal(editionPolicy('demo').levels.includes(id), false);
     assert.equal(includePublic(`assets/levels/${id}/world.glb`, 'full'), true);
     assert.equal(includePublic(`assets/levels/${id}/world.glb`, 'demo'), false);
   }
@@ -536,22 +551,28 @@ test('full desktop staging preserves registered Worldkit provenance byte-for-byt
   }
 });
 
-test('full edition includes all fleet rail stills without shipping their source notes', () => {
-  for (const id of editionPolicy('full').ships)
-    assert.equal(includePublic(`assets/menu/ships/${id}.jpg`, 'full'), true);
+test('demo finale includes fleet stills but only the Kestrel model', () => {
+  for (const id of editionPolicy('full').ships) {
+    for (const edition of ['full', 'demo'])
+      assert.equal(includePublic(`assets/menu/ships/${id}.jpg`, edition), true);
+    assert.equal(
+      includePublic(`assets/ships/${id}/${id}.glb`, 'demo'),
+      id === 'kestrel',
+    );
+  }
   assert.equal(includePublic('assets/menu/ships/README.md', 'full'), false);
 });
 
-test('only the full game ships the Garage panorama and all Campaign portraits', async () => {
+test('both editions ship the Garage panorama and each playable ship’s pilot portraits', async () => {
   const { PILOT_FINISHES, pilotPortrait } =
     await import('../../src/ships/pilot-finishes.js');
-  const images = ['assets/ships/pilot-garage.png'];
+  const images = new Map([['assets/ships/pilot-garage.png', true]]);
   for (const ship of editionPolicy('full').ships)
     for (const helmet of PILOT_FINISHES)
-      images.push(pilotPortrait(helmet.id, ship));
-  for (const path of images) {
+      images.set(pilotPortrait(helmet.id, ship), ship === 'kestrel');
+  for (const [path, demo] of images) {
     assert.equal(includePublic(path, 'full'), true, path);
-    assert.equal(includePublic(path, 'demo'), false, path);
+    assert.equal(includePublic(path, 'demo'), demo, path);
     const data = await readFile(
       new URL('../../public/' + path, import.meta.url),
     );
@@ -562,13 +583,20 @@ test('only the full game ships the Garage panorama and all Campaign portraits', 
 
 test('desktop editions include their reward icons but omit artwork sources and prompts', async () => {
   const { REWARDS } = await import('../../src/progression/catalog.js');
-  const { DEMO_REQUIREMENTS } =
-    await import('../../src/progression/edition.js');
+  assert.deepEqual([...DEMO_KIT_ICONS].sort(), [
+    'acceleration-1',
+    'boost-1',
+    'equipment-deflector',
+    'equipment-jump',
+    'equipment-slipstream',
+    'handling-1',
+    'speed-1',
+  ]);
   for (const edition of ['demo', 'full']) {
     for (const reward of REWARDS)
       assert.equal(
         includePublic(`assets/rewards/icons-v2/${reward.id}.png`, edition),
-        edition === 'full' || Object.hasOwn(DEMO_REQUIREMENTS, reward.id),
+        edition === 'full' || DEMO_KIT_ICONS.includes(reward.id),
       );
     for (const file of ['source/speed-1.png', 'provenance.json', 'unknown.png'])
       assert.equal(

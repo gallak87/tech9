@@ -2,6 +2,7 @@ import {
   CAREER_SLOTS_KEY,
   createMemoryStorage,
 } from '../../src/progression/careers.js';
+import { DEMO_CAREER_SLOTS_KEY } from '../../src/progression/edition.js';
 import { createVerificationProfile } from '../verification-career.mjs';
 import { COURSE_IDS } from '../../src/levels/access.js';
 import {
@@ -12,17 +13,19 @@ import {
 import { createCupCollection } from '../../src/progression/cup-collection.js';
 import { createSaveTransfer } from '../../src/progression/save-transfer.js';
 
-export { CAREER_SLOTS_KEY };
+// These helpers run under Node, outside the renderer's build-time edition.
+export const registryKey = (edition) =>
+  edition === 'demo' ? DEMO_CAREER_SLOTS_KEY : CAREER_SLOTS_KEY;
 
 // The external verifier observes public storage; release code has no test hooks.
-export function activeCareerKey(registry, key) {
+export function activeCareerKey(registry, key, edition) {
   if (
     registry?.version !== 1 ||
     ![1, 2, 3].includes(registry.active) ||
     !registry.slots?.[registry.active - 1]
   )
     throw new Error('Desktop verification requires a selected career.');
-  return `${CAREER_SLOTS_KEY}.slot.${registry.active}.${key}`;
+  return `${registryKey(edition)}.slot.${registry.active}.${key}`;
 }
 
 // Drive the packaged Campaign import UI without writing renderer storage.

@@ -10,7 +10,7 @@ The playable opening runs through Cindercoil and currently includes Founders Cup
 
 - 23 racing courses, including 20 available when Quick Race opens and three collection rewards. Freestyle, Eliminator and Interceptor each add three specialist courses. Choose from four ships as you earn them and race against nine AI rivals.
 - Quick Race, five regular championships and the unlockable Encore Cup, Time Trial and Practice. Time Trials use stock ships, manual boost and local standing/flying records with personal ghosts.
-- **Campaign → Collection & saves** tracks 28 rewards and nine specialist course unlocks. Export and import saves here, including transfers from the Kestrel-only demo.
+- **Campaign → Collection & saves** tracks 28 rewards and nine specialist course unlocks. Full-game careers support export, import and a local backup of the previous save.
 - [Track Workshop](docs/TRACK_EDITOR.md): click and drag roads in 3D, generate Circuit or Downhill courses through 20 km with starter jumps, choose seeded Nightweir world presets, add connected rotation/straight sections, fill pickups and test drive. Track files save separately from careers. Planned biome/prop/hazard expansion is in the [editor roadmap](track-editor-roadmap.md).
 
 Browsing courses and ships does not load a world. Escape pauses a race. Returning to setup retains it until you resume or start another run. Road devices add automatic boost, shields and combat during races and practice.
@@ -74,7 +74,7 @@ On touch screens, the left pad steers and pulling down airbrakes; the right cont
 
 For [online development](docs/steam/desktop.md#online-racing), use `?online=Host&intro=0` and `?online=Guest&intro=0` in two tabs on the same Vite origin, or follow the [Steam 480 setup](docs/steam/desktop.md#two-machine-steam-test) on two PCs. Standard offline packages omit the native Steam module.
 
-`npm run package:demo` and `npm run package:full` create separate offline applications. The demo opens on Jackpot Boulevard with Kestrel. The two-race Demo Cup starts at Nacre Tempest and finishes at Jackpot Boulevard. Release builds exclude developer tools. See [desktop build commands](docs/steam/desktop.md) and the [Steam release plan](docs/steam/release.md) for platform scope, packaging and launch decisions.
+`npm run package:demo` and `npm run package:full` create separate offline applications. Pick a helmet in the [demo campaign](docs/campaign.md#demo-campaign), try the optional Asterion exhibition or take your sponsored Kestrel straight into the Demo Cup. Quick Race opens on Jackpot Boulevard. Demo careers are local and separate from full-game saves. Release builds exclude developer tools. See [desktop build commands](docs/steam/desktop.md) and the [Steam release plan](docs/steam/release.md) for platform scope, packaging and launch decisions.
 
 - [Roadmap](ROADMAP.md): open work, integration and deferred ideas.
 - [Startup and careers](docs/intro-and-profiles.md): UI, names, isolated saves and global settings.

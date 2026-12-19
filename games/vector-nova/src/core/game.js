@@ -184,6 +184,7 @@ export async function createGame({
       parameters.get('level') ||
       (parameters.get('test') === 'jump' ? 'saffron' : undefined);
     const access = {
+      exhibition: pickupPreset === 'training',
       complete: contentAccess.complete === true,
       cupWins: Array.isArray(contentAccess.cupWins)
         ? [...contentAccess.cupWins]

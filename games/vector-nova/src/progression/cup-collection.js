@@ -1,7 +1,6 @@
-import { ALL_CUP_IDS, cupChampion } from '../race/cup.js';
+import { CUP_IDS, cupChampion } from '../race/cup.js';
 
 export const CUP_COLLECTION_KEY = 'vector-nova.cup-collection.v1';
-// Preserve awards from the other edition when both share the same profile.
 const copy = (value) => structuredClone(value);
 export function readCupCollection(raw) {
   if (!raw) return {};
@@ -13,27 +12,21 @@ export function readCupCollection(raw) {
     Array.isArray(data.cups)
   )
     throw Error('Invalid trophy collection');
-  return Object.fromEntries(
-    Object.entries(data.cups)
-      .filter(
-        ([id, value]) =>
-          ALL_CUP_IDS.includes(id) &&
-          value &&
-          Number.isSafeInteger(value.earnedAt) &&
-          value.earnedAt > 0 &&
-          ['easy', 'medium', 'hard'].includes(value.difficulty) &&
-          Number.isSafeInteger(value.points) &&
-          value.points > 0,
-      )
-      .map(([id, value]) => [
-        id,
-        {
-          earnedAt: value.earnedAt,
-          difficulty: value.difficulty,
-          points: value.points,
-        },
-      ]),
-  );
+  const cups = {};
+  for (const [id, value] of Object.entries(data.cups)) {
+    if (
+      !CUP_IDS.includes(id) ||
+      !Number.isSafeInteger(value?.earnedAt) ||
+      value.earnedAt <= 0 ||
+      !['easy', 'medium', 'hard'].includes(value.difficulty) ||
+      !Number.isSafeInteger(value.points) ||
+      value.points <= 0
+    )
+      throw Error('Invalid cup trophy');
+    const { earnedAt, difficulty, points } = value;
+    cups[id] = { earnedAt, difficulty, points };
+  }
+  return cups;
 }
 
 export function createCupCollection(

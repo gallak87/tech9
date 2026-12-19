@@ -35,7 +35,6 @@ import {
   rewardBadgesView,
   raceProgressView,
 } from '../progression/goals.js';
-import { createSaveTransfer } from '../progression/save-transfer.js';
 import { createProgressionMenu } from '../progression/menu.js';
 import {
   isCareerComplete,
@@ -95,6 +94,7 @@ import { discoverLevels } from '../levels/catalog.js';
 import { sagaView, sagaDebrief } from './saga.js';
 import {
   nextEvent,
+  eventAvailable,
   SAGA,
   eventObjective,
   eventBuild,
@@ -270,11 +270,11 @@ export async function createFrontend(
         throw error;
       }));
   };
-  const circuitAvailable = (id) =>
+  const circuitAvailable = (id, exhibition = false) =>
     customCourses.has(id)
       ? !customCourses.get(id).reason && customCourses.get(id).checked
       : catalog.some((level) => level.id === id) &&
-        levelAvailable(id, contentAccess());
+        levelAvailable(id, { ...contentAccess(), exhibition });
   const circuitSelectable = (id) =>
     customCourses.has(id) ||
     (catalog.some((level) => level.id === id) &&
@@ -556,6 +556,7 @@ export async function createFrontend(
         sounds.mount(inspectorHost.querySelector('#inspection-auditions'));
     });
   function cupFit(state) {
+    if (IS_DEMO) return [];
     const equipment = equippedItems(state, shipId);
     const changes = [];
     for (const id of ['slipstream', 'deflector']) {
@@ -568,38 +569,44 @@ export async function createFrontend(
     }
     return changes;
   }
-  const selectedEvent = () => SAGA[sagaPreview] ?? nextEvent(profile());
+  const selectedEvent = () =>
+    SAGA[sagaPreview] ?? nextEvent(profile(), cupStore.snapshot().state);
+  const transfers =
+    import.meta.env?.VN_EDITION === 'demo'
+      ? null
+      : await import('../progression/save-transfer.js');
   const progressionMenu = createProgressionMenu({
-    store: createSaveTransfer({
-      profileStore,
-      cupStore,
-      cupCollection,
-      storage: careerStorage,
-    }),
+    store: transfers
+      ? transfers.createSaveTransfer({
+          profileStore,
+          cupStore,
+          cupCollection,
+          storage: careerStorage,
+        })
+      : profileStore,
+    maxSaveBytes: transfers?.MAX_SAVE_BYTES,
     signal: life.signal,
     sandbox: !!developer,
     catalog,
-    careerName: career?.name ?? (IS_DEMO ? 'Career' : 'Campaign'),
-    renderCareer: IS_DEMO
-      ? null
-      : (state, collection) =>
-          sagaView({
-            profile: state,
-            tab: sagaTab,
-            preview: sagaPreview,
-            collection,
-            cups: cups(),
-            awards: cupCollection.snapshot().cups,
-            savedCup: cupStore.snapshot().state,
-            catalog,
-            shipId,
-            hasShip: fleetAvailable(state),
-            cupEquipment: cupFit(state),
-            canAdjust: !lockedCup(),
-            difficulty: settings.difficulty,
-            binding: (action) => actionLabel(settings, usingPad(), action),
-            resume: sessionNavigation.canResume() ? sessionEvent : null,
-          }),
+    careerName: career?.name ?? 'Campaign',
+    renderCareer: (state, collection) =>
+      sagaView({
+        profile: state,
+        tab: sagaTab,
+        preview: sagaPreview,
+        collection,
+        cups: cups(),
+        awards: cupCollection.snapshot().cups,
+        savedCup: cupStore.snapshot().state,
+        catalog,
+        shipId,
+        hasShip: fleetAvailable(state),
+        cupEquipment: cupFit(state),
+        canAdjust: !lockedCup(),
+        difficulty: settings.difficulty,
+        binding: (action) => actionLabel(settings, usingPad(), action),
+        resume: sessionNavigation.canResume() ? sessionEvent : null,
+      }),
     onRenameCareer:
       career && onRenameCareer
         ? (name) => {
@@ -647,7 +654,7 @@ export async function createFrontend(
         previewLevelId = selected;
       }
       inspector?.refreshProgression?.();
-      if (imported && !IS_DEMO && profile().pilotStyle === null)
+      if (imported && profile().pilotStyle === null)
         return startPilotSelection();
       render();
       void showCompletion();
@@ -852,7 +859,7 @@ export async function createFrontend(
       !fleetAvailable()
     )
       next = 'career';
-    if (next === 'career' && !IS_DEMO && profile().pilotStyle === null)
+    if (next === 'career' && profile().pilotStyle === null)
       return startPilotSelection();
     if (screen === 'loading' && next !== 'race' && next !== 'loading')
       restoreSetup();
@@ -914,11 +921,9 @@ export async function createFrontend(
               : next === 'settings'
                 ? '[data-action="settings-back"]'
                 : next === 'career'
-                  ? IS_DEMO
-                    ? '[data-export]'
-                    : sagaTab === 'story'
-                      ? '[data-action="saga-play"]'
-                      : '.saga-nav [aria-pressed="true"]'
+                  ? sagaTab === 'story'
+                    ? '[data-action="saga-play"]'
+                    : '.saga-nav [aria-pressed="true"]'
                   : next === 'loading'
                     ? '[data-action="cancel"]'
                     : cupCelebration
@@ -1441,14 +1446,13 @@ export async function createFrontend(
         ? screen
         : 'race-tab';
     const tabs = [
-      ...(!IS_DEMO ? [['career', 'Campaign']] : []),
-      ...(unlocked ? [['race-tab', IS_DEMO ? 'Race' : 'Quick Race']] : []),
+      ['career', 'Campaign'],
+      ...(unlocked ? [['race-tab', 'Quick Race']] : []),
       ['garage-tab', 'Garage'],
       ...(unlocked && import.meta.env?.VN_EDITION !== 'demo'
         ? [['track-editor', 'Editor']]
         : []),
       ['settings', 'Settings'],
-      ...(IS_DEMO ? [['career', 'Career']] : []),
       ...(music ? [['tunes', 'Tunes']] : []),
     ];
     const switchCareer =
@@ -1742,13 +1746,15 @@ export async function createFrontend(
       const finishButton = content.querySelector('[data-action="cup-hub"]');
       if (
         finishButton &&
+        cupComplete(cupStore.snapshot().state) &&
         rewardStart &&
-        nextEvent(rewardStart)?.cup === currentCup().id
+        (IS_DEMO || nextEvent(rewardStart)?.cup === currentCup().id)
       ) {
         finishButton.dataset.action = 'saga-back';
-        finishButton.textContent = profile().saga.includes('license')
-          ? 'Continue campaign →'
-          : 'Return to campaign →';
+        finishButton.textContent =
+          IS_DEMO || profile().saga.includes('license')
+            ? 'Continue campaign →'
+            : 'Return to campaign →';
       }
     } else if (screen === 'results' && sessionEvent) {
       const passed = eventPassed(sessionEvent, lastResults);
@@ -1831,6 +1837,7 @@ export async function createFrontend(
     }
     if (
       screen === 'results' &&
+      !IS_DEMO &&
       !loadedCustom &&
       (lastResults?.mode !== 'cup' || lastResults.final)
     ) {
@@ -2238,7 +2245,7 @@ export async function createFrontend(
   // before the next renderer can acquire GPU resources; music is never disposed here.
   async function prepare() {
     if (disposed) throw new DOMException('Disposed', 'AbortError');
-    if (!circuitAvailable(selected))
+    if (!circuitAvailable(selected, pendingEvent?.tutorial))
       throw new Error(lockedLevelMessage(selected, contentAccess()));
     const custom = customCourses.get(selected);
     const worldKey = custom
@@ -2598,12 +2605,20 @@ export async function createFrontend(
       updateStatus();
       return game;
     })()
-      .catch((e) => {
-        if (e.name !== 'AbortError' && token === generation) {
-          error = e.message;
+      .catch((cause) => {
+        if (cause?.name === 'AbortError') throw cause;
+        // Three's image loader can reject with a DOM event. The loading
+        // screen needs a message to expose Retry after the renderer closes.
+        const failure = cause?.message
+          ? cause
+          : new Error('A circuit asset could not be loaded. Try again.', {
+              cause,
+            });
+        if (token === generation) {
+          error = failure.message;
           updateStatus();
         }
-        throw e;
+        throw failure;
       })
       .finally(() => {
         if (pending?.token === token) pending = null;
@@ -2612,7 +2627,8 @@ export async function createFrontend(
     return promise;
   }
   async function loadView(target, enter) {
-    if (launching || !circuitAvailable(selected)) return;
+    if (launching || !circuitAvailable(selected, pendingEvent?.tutorial))
+      return;
     // A retry from Loading keeps the original menu view as its destination.
     if (
       choosingSession() ||
@@ -3129,11 +3145,11 @@ export async function createFrontend(
     );
   }
   function playEvent() {
-    if (screen !== 'career' || launching || IS_DEMO) return;
+    if (screen !== 'career' || launching) return;
     const event = selectedEvent();
-    if (event && SAGA.indexOf(event) > profile().saga.length) return;
+    if (event && !eventAvailable(event, profile())) return;
     clearCompletedCup();
-    if (!event) return openCup();
+    if (!event) return IS_DEMO ? chooseMode('race') : openCup();
     if (event.cup) {
       const state = cupStore.snapshot().state;
       if (state && state.cupId !== event.cup) return openCup();
@@ -3299,6 +3315,13 @@ export async function createFrontend(
       openGarage({ id: selectedEvent()?.ship ?? shipId });
     },
     'saga-play': playEvent,
+    'saga-replay'() {
+      sagaSection(
+        'story',
+        SAGA.findIndex((event) => event.cup === 'demo'),
+      );
+      focusMenu('[data-action="saga-play"]');
+    },
     'saga-back'() {
       clearCompletedCup();
       if (sessionEvent) game?.prepareSession();
@@ -3306,13 +3329,13 @@ export async function createFrontend(
       showSaga();
     },
     career() {
-      if (screen === 'career' && !IS_DEMO) return sagaSection('story');
+      if (screen === 'career') return sagaSection('story');
       if (!fleetAvailable()) return showSaga();
       sagaTab = 'story';
       sagaPreview = null;
       earnedRewards = [];
       openUtility('career');
-      if (!IS_DEMO) focusMenu('[data-action="saga-play"]');
+      focusMenu('[data-action="saga-play"]');
     },
     'switch-career'() {
       if (!disposed && career) {
@@ -4289,13 +4312,7 @@ export async function createFrontend(
   // Opening an unlocked Campaign can prepare the picker in the background.
   if (special || standaloneTool || fleetAvailable()) {
     const preparing = loadRoutes();
-    if (
-      IS_DEMO ||
-      special ||
-      tool ||
-      requested ||
-      parameters.get('tab') === 'race'
-    )
+    if (special || tool || requested || parameters.get('tab') === 'race')
       await preparing;
   }
   // Small read-only shell diagnostics used by the preview capture and smoke tools.
@@ -4329,7 +4346,11 @@ export async function createFrontend(
       }),
       routes,
     };
-  if (!special && !standaloneTool && !fleetAvailable()) {
+  if (
+    !special &&
+    !standaloneTool &&
+    (!fleetAvailable() || profile().pilotStyle === null)
+  ) {
     invalidLevel = false;
     showSaga();
   } else if (invalidLevel) {
@@ -4341,7 +4362,6 @@ export async function createFrontend(
     void launchSpecial();
   } else {
     if (
-      !IS_DEMO &&
       !requested &&
       !tool &&
       parameters.get('editor') !== '1' &&

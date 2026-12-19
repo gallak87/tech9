@@ -164,7 +164,7 @@ export function rewardBadgesView(
 }
 
 export function raceProgressView(before, after, context, result) {
-  if (!before || context.mode === 'practice') return '';
+  if (IS_DEMO || !before || context.mode === 'practice') return '';
   const points = after.points - before.points;
   const tracks = after.trialTracks.length - before.trialTracks.length;
   const goals = rewardGoals(before, context);
@@ -176,18 +176,14 @@ export function raceProgressView(before, after, context, result) {
       : ['time-trial', 'interceptor'].includes(context.mode)
         ? result?.playerValid
         : player?.finished && (context.mode !== 'eliminator' || player.valid);
-  const finishes = after.finishes - before.finishes;
-  const label =
-    IS_DEMO && finishes
-      ? '+1 race finish'
-      : points
-        ? `+${points} race progress`
-        : tracks
-          ? 'New Time Trial map recorded'
-          : valid
-            ? 'Progress saved'
-            : context.mode === 'freestyle'
-              ? 'Complete the full course without manual recovery to earn career progress.'
-              : 'No progress · A valid finish is required';
+  const label = points
+    ? `+${points} race progress`
+    : tracks
+      ? 'New Time Trial map recorded'
+      : valid
+        ? 'Progress saved'
+        : context.mode === 'freestyle'
+          ? 'Complete the full course without manual recovery to earn career progress.'
+          : 'No progress · A valid finish is required';
   return `<section class="race-reward-progress"><h3>${escapeHTML(label)}</h3>${rewardBadgesView(goals, after, { before, results: true })}</section>`;
 }

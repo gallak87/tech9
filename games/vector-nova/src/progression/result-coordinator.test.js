@@ -3,8 +3,6 @@ import assert from 'node:assert/strict';
 import { createMemoryStorage } from './careers.js';
 import { createProfileStore, shipUnlocked } from './profile.js';
 import {
-  CUP_STORAGE_KEY,
-  classifyCupRace,
   createCupStore,
   cupChampion,
   cupDefinition,
@@ -125,30 +123,20 @@ test('race finishes award progression once per attempt and best-score improvemen
   assert.equal(s.profileStore.snapshot().state.finishes, 2);
 });
 
-test('resuming a legacy Founders Cup keeps career credit separate for each course', () => {
+test('resuming Founders keeps career credit separate for each course', () => {
   const original = stores();
-  const { runId } = original.cupStore.start('founders', 'shrike', 'easy');
-  original.profileStore.recordRace({ id: `${runId}:0`, position: 1 });
-  original.storage.setItem(
-    CUP_STORAGE_KEY,
-    JSON.stringify({
-      ...original.cupStore.snapshot().state,
-      version: 1,
-      eventIndex: 1,
-      results: [classifyCupRace(result(1))],
-    }),
-  );
-  const resumed = stores(original.storage);
+  original.cupStore.start('founders', 'shrike', 'easy');
   const orbital = result(4, { mode: 'cup' });
-  settleRaceResult(resumed, orbital, cupContext);
-  assert.equal(resumed.profileStore.snapshot().state.points, 7);
+  settleRaceResult(original, orbital, cupContext);
+  const resumed = stores(original.storage);
+  assert.equal(resumed.profileStore.snapshot().state.points, 2);
   assert.equal(resumed.cupStore.retry(), true);
   settleRaceResult(resumed, orbital, cupContext);
-  assert.equal(resumed.profileStore.snapshot().state.points, 7);
+  assert.equal(resumed.profileStore.snapshot().state.points, 2);
   assert.equal(resumed.cupStore.next(), true);
   settleRaceResult(resumed, result(1, { mode: 'cup' }), cupContext);
-  assert.equal(resumed.profileStore.snapshot().state.points, 12);
-  assert.equal(resumed.profileStore.snapshot().state.finishes, 3);
+  assert.equal(resumed.profileStore.snapshot().state.points, 7);
+  assert.equal(resumed.profileStore.snapshot().state.finishes, 2);
 });
 
 for (const [medal, points] of [

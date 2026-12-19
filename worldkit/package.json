@@ -70,7 +70,8 @@
     "./basilica": "./src/basilica.js",
     "./habitat": "./src/habitat.js",
     "./prairie": "./src/prairie.js",
-    "./industrial": "./src/industrial.js"
+    "./industrial": "./src/industrial.js",
+    "./industrial/orbital": "./src/industrial-orbital.js"
   },
   "peerDependencies": {
     "three": "0.186.1"

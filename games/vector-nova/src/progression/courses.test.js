@@ -175,7 +175,7 @@ test('a mode result cannot award another discipline or an unavailable later cour
 test('course state is validated and save transfer carries it without changing the career version', () => {
   const old = freshProfile();
   delete old.finishedCourses;
-  assert.deepEqual(validateProfile(old).finishedCourses, []);
+  assert.equal(validateProfile(old), null);
   for (const finishedCourses of [
     null,
     {},
@@ -203,46 +203,21 @@ test('course state is validated and save transfer carries it without changing th
   assert.equal(target.profileStore.snapshot().state.version, 3);
 });
 
-test('the Skywell rename preserves legacy careers and imported course progress', () => {
-  const legacy = freshProfile();
-  legacy.cups = ['founders'];
-  legacy.finishedCourses = ['launchworks', 'freestyle-oriel'];
+test('saved and imported courses must use current course IDs', () => {
+  const invalid = freshProfile();
+  invalid.cups = ['founders'];
+  invalid.finishedCourses = ['launchworks', 'freestyle-oriel'];
   const storage = createMemoryStorage();
-  storage.setItem(PROFILE_KEY, JSON.stringify(legacy));
+  storage.setItem(PROFILE_KEY, JSON.stringify(invalid));
   const source = stores(storage);
-  const restored = source.profileStore.snapshot();
-  assert.equal(restored.notice, '');
-  assert.deepEqual(restored.state.finishedCourses, [
-    'zephyr-skywell',
-    'freestyle-oriel',
-  ]);
-  assert.equal(
-    levelAvailable('freestyle-ravel', {
-      cupWins: restored.state.cups,
-      finishedCourses: restored.state.finishedCourses,
-    }),
-    true,
-  );
-  assert.equal(source.profileStore.recordCourseFinish('launchworks'), false);
-  assert.equal(
-    validateProfile({
-      ...legacy,
-      finishedCourses: ['launchworks', 'zephyr-skywell'],
-    }),
-    null,
-    'a legacy alias cannot duplicate the canonical completion',
-  );
-  const makeTransfer = (s) =>
-    createSaveTransfer({ ...s, storage: () => s.storage });
-  const backup = JSON.parse(makeTransfer(source).export());
-  backup.profile.finishedCourses = legacy.finishedCourses;
-  const target = stores();
-  const transfer = makeTransfer(target);
-  transfer.replace(transfer.parse(JSON.stringify(backup)));
-  assert.deepEqual(
-    target.profileStore.snapshot().state.finishedCourses,
-    restored.state.finishedCourses,
-  );
+  assert.match(source.profileStore.snapshot().notice, /could not be read/);
+  const transfer = createSaveTransfer({
+    ...source,
+    storage: () => source.storage,
+  });
+  const backup = JSON.parse(transfer.export());
+  backup.profile = invalid;
+  assert.throws(() => transfer.parse(JSON.stringify(backup)), /career save/);
 });
 
 test('storage failure retains completed course state for the session and export', () => {

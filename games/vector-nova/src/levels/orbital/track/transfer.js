@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { beveledBoxGeometry } from '@worldkit/environment/industrial';
+import { beveledBoxGeometry } from '@worldkit/environment/industrial/orbital';
 import { framePoint } from '../../../track/frames.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createSurfaceProjector } from '../../../pickups/surface-projector.js';

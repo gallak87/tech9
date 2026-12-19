@@ -1,4 +1,9 @@
-import { IS_DEMO, DEMO_REQUIREMENTS, QUAD_CORE_CUPS } from './edition.js';
+import {
+  IS_DEMO,
+  DEMO_ENHANCEMENTS,
+  DEMO_EQUIPMENT,
+  QUAD_CORE_CUPS,
+} from './edition.js';
 
 // Earned ranks are explicit session data. Rival sessions may scale their bonuses.
 export const ENHANCEMENTS = Object.freeze([
@@ -168,19 +173,10 @@ export const ALL_REWARDS = Object.freeze([
     requirement: { cups: QUAD_CORE_CUPS.length },
   },
 ]);
-export const REWARDS = IS_DEMO
-  ? Object.freeze(
-      Object.entries(DEMO_REQUIREMENTS).map(([id, requirement]) => ({
-        ...ALL_REWARDS.find((reward) => reward.id === id),
-        requirement,
-      })),
-    )
-  : ALL_REWARDS;
-export const AVAILABLE_EQUIPMENT = Object.freeze(
-  EQUIPMENT.filter((item) =>
-    REWARDS.some((reward) => reward.equipment === item.id),
-  ),
-);
+export const REWARDS = IS_DEMO ? Object.freeze([]) : ALL_REWARDS;
+export const AVAILABLE_EQUIPMENT = IS_DEMO
+  ? Object.freeze(EQUIPMENT.filter((item) => DEMO_EQUIPMENT.includes(item.id)))
+  : EQUIPMENT;
 export function requirementText(requirement) {
   if (requirement.event)
     return `Campaign · ${requirement.event} or ${requirementText({ ...requirement, event: null })}`;
@@ -199,11 +195,8 @@ export function requirementText(requirement) {
   return 'Win Founders, Frontier, Horizon and Apex';
 }
 export function enhancementRanks(profile) {
-  const claims = new Set(
-    (profile?.claims ?? []).filter((id) =>
-      REWARDS.some((reward) => reward.id === id),
-    ),
-  );
+  if (IS_DEMO) return { ...DEMO_ENHANCEMENTS };
+  const claims = new Set(profile?.claims);
   return Object.fromEntries(
     ENHANCEMENTS.map(({ id }) => [
       id,

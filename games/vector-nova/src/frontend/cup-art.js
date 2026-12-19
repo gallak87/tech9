@@ -1,10 +1,4 @@
-import {
-  CUPS,
-  ALL_CUPS,
-  availableCups,
-  cupDefinition,
-  cupChampion,
-} from '../race/cup.js';
+import { availableCups, cupDefinition, cupChampion } from '../race/cup.js';
 import { assetURL } from '../assets/url.js';
 import { encoreBackground } from './encore-art.js';
 import { MODE_UNLOCKS } from '../levels/access.js';
@@ -45,14 +39,8 @@ export function cupCabinet(
   { cups = {}, notice = '' } = {},
   available = availableCups(),
 ) {
-  const displayed = [
-    ...available,
-    ...ALL_CUPS.filter(
-      (cup) => cup.id === 'demo' && cups.demo && !CUPS.includes(cup),
-    ),
-  ];
-  const count = displayed.filter((cup) => cups[cup.id]).length;
-  return `<section class="cup-cabinet" aria-label="Earned cups"><div class="cup-cabinet-heading"><span>Trophy cabinet</span><span>${count}<span class="cup-cabinet-total"> / ${displayed.length}</span></span></div><ul style="--cup-count:${displayed.length}">${displayed
+  const count = available.filter((cup) => cups[cup.id]).length;
+  return `<section class="cup-cabinet" aria-label="Earned cups"><div class="cup-cabinet-heading"><span>Trophy cabinet</span><span>${count}<span class="cup-cabinet-total"> / ${available.length}</span></span></div><ul style="--cup-count:${available.length}">${available
     .map((cup) => {
       const won = !!cups[cup.id],
         art = cupArt(cup.id);

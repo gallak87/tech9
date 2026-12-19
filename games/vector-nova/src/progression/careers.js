@@ -1,7 +1,10 @@
+import { IS_DEMO, DEMO_CAREER_SLOTS_KEY } from './edition.js';
 import { PROFILE_KEY, freshProfile } from './profile.js';
 import { clearTrialMemory } from '../race/time-trial.js';
 
-export const CAREER_SLOTS_KEY = 'vector-nova.careers.v1';
+export const CAREER_SLOTS_KEY = IS_DEMO
+  ? DEMO_CAREER_SLOTS_KEY
+  : 'vector-nova.careers.v1';
 const VERSION = 1;
 const ids = [1, 2, 3];
 const slotPrefix = (id) => `${CAREER_SLOTS_KEY}.slot.${id}.`;

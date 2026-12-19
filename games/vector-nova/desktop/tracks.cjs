@@ -1,7 +1,7 @@
 const fs = require('node:fs/promises');
 const { constants } = require('node:fs');
-const { join, dirname, basename } = require('node:path');
-const { randomUUID } = require('node:crypto');
+const { join, basename } = require('node:path');
+const { atomicWrite } = require('./files.cjs');
 const {
   checkTrackFileSize,
   MAX_TRACK_BYTES,
@@ -44,34 +44,6 @@ async function readTrackFile(path, noFollow = true) {
     return { document, updatedAt: info.mtimeMs };
   } finally {
     await handle.close();
-  }
-}
-
-async function atomicWrite(path, text) {
-  try {
-    const info = await fs.lstat(path);
-    if (!info.isFile() || info.isSymbolicLink())
-      throw new Error('The track destination must be a regular file.');
-  } catch (error) {
-    if (error.code !== 'ENOENT') throw error;
-  }
-  const temporary = join(
-    dirname(path),
-    `.${basename(path)}.${randomUUID()}.tmp`,
-  );
-  let handle;
-  try {
-    handle = await fs.open(temporary, 'wx', 0o600);
-    await handle.writeFile(text, 'utf8');
-    await handle.sync();
-    await handle.close();
-    handle = null;
-    await fs.rename(temporary, path);
-  } finally {
-    await handle?.close();
-    await fs.unlink(temporary).catch((error) => {
-      if (error.code !== 'ENOENT') throw error;
-    });
   }
 }
 

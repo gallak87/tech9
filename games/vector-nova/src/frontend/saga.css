@@ -635,3 +635,58 @@
     padding: 12px 18px;
   }
 }
+
+.saga-route.demo-route {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.demo-finale {
+  display: grid;
+  grid-template-columns: 43% 1fr;
+  align-items: center;
+}
+.demo-finale .saga-brief {
+  max-width: none;
+  padding: clamp(18px, 2.6vw, 38px);
+}
+.demo-showcase {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  padding: 18px 18px 18px 0;
+}
+.demo-showcase .saga-tag {
+  grid-column: 1 / -1;
+  padding-bottom: 5px;
+}
+.demo-showcase figure {
+  margin: 0;
+  position: relative;
+  background: #090c12;
+}
+.demo-showcase figure img {
+  width: 100%;
+  display: block;
+  aspect-ratio: 1.15;
+  object-fit: cover;
+}
+.demo-showcase figure .saga-ship {
+  aspect-ratio: 1.65;
+  height: auto;
+  object-fit: cover;
+}
+.demo-showcase figcaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 22px 8px 7px;
+  background: linear-gradient(transparent, #090c12f5);
+  font: italic 800 clamp(12px, 1.15vw, 16px)/1 var(--hud-font);
+  text-transform: uppercase;
+}
+@media (max-width: 700px) {
+  .demo-finale {
+    grid-template-columns: 1fr;
+  }
+  .demo-showcase {
+    padding: 0 14px 14px;
+  }
+}

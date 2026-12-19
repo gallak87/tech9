@@ -1,6 +1,7 @@
 import {
   SAGA,
   nextEvent,
+  eventAvailable,
   eventBuild,
   eventObjective,
   eventReward,
@@ -9,7 +10,8 @@ import {
   medal,
 } from '../progression/saga.js';
 import { sessionBuild } from '../progression/profile.js';
-import { REWARDS } from '../progression/catalog.js';
+import { IS_DEMO } from '../progression/edition.js';
+import { equipmentById } from '../progression/catalog.js';
 import { rewardIcon } from '../progression/view.js';
 import { cupDefinition, cupComplete } from '../race/cup.js';
 import { cupArt } from './cup-art.js';
@@ -71,9 +73,9 @@ function loadout(model, equipment, factory, binding) {
   const items = equipment
     .map((id, i) => {
       if (!id) return '';
-      const gear = REWARDS.find((r) => r.id === 'equipment-' + id);
+      const gear = equipmentById(id);
       const action = 'equipment' + (i + 1);
-      return `<span>${rewardIcon(gear.id)}<b data-hint="${action}">${esc(binding(action))}</b>${esc(gear.name)}</span>`;
+      return `<span>${rewardIcon('equipment-' + id)}<b data-hint="${action}">${esc(binding(action))}</b>${esc(gear.name)}</span>`;
     })
     .join('');
   return `<aside class="saga-loadout">
@@ -85,7 +87,7 @@ function loadout(model, equipment, factory, binding) {
 function objective(event, profile, done) {
   const prize = eventReward(event, profile);
   const best = profile.eventBests[event.id];
-  const bonus = !event.tutorial && !medal(best);
+  const bonus = !IS_DEMO && !event.tutorial && !medal(best);
   const label = done
     ? best
       ? 'Best finish · P' + best
@@ -97,21 +99,55 @@ function objective(event, profile, done) {
       : 'Improve your finish'
     : (prize?.name ?? event.prize ?? 'Advance the campaign');
   return `<div class="saga-goal">
-  ${prize ? rewardIcon(prize.id) : !done && event.tutorial ? shipArt('shrike') : ''}
+  ${prize ? rewardIcon(prize.id) : !IS_DEMO && !done && event.tutorial ? shipArt('shrike') : ''}
   <div>${tag(label)}<strong>${esc(title)}</strong>
   ${bonus ? '<small>Optional · First podium +2 XP</small>' : medalView(best)}</div></div>`;
 }
 
-function timeline(profile, event) {
+function timeline(profile, event, current) {
   const count = profile.saga.length;
-  return `<div class="saga-row">${tag('Season 01  /  Opening series')}${tag(count + ' of ' + SAGA.length + ' complete')}</div>
- <div class="saga-route">${SAGA.map((step, i) => {
-   const name = step.cup ? cupDefinition(step.cup).name : step.name;
-   const best = profile.eventBests[step.id];
-   const status = i < count ? 'Completed' : i === count ? 'Current' : 'Preview';
-   return `<button data-beat="${i}" class="${i < count ? 'complete' : i === count ? 'current' : ''}" aria-pressed="${step === event}" aria-label="${esc(name)} · ${status}${best ? ' · P' + best : ''}">
- <small>${i < count ? '✓' : i === count ? '▶' : '0' + (i + 1)} &nbsp;${medalView(best) || step.chapter}</small><strong>${esc(name)}</strong></button>`;
- }).join('')}</div>`;
+  return `<div class="saga-row">${tag(IS_DEMO ? 'Demo  /  Choose an event' : 'Season 01  /  Opening series')}${tag(count + ' of ' + SAGA.length + ' complete')}</div>
+ <div class="saga-route${IS_DEMO ? ' demo-route' : ''}">${SAGA.map(
+   (step, i) => {
+     const name = step.cup ? cupDefinition(step.cup).name : step.name;
+     const best = profile.eventBests[step.id];
+     const done = profile.saga.includes(step.id);
+     const active = step === current;
+     const status = done
+       ? 'Completed'
+       : active
+         ? 'Current'
+         : IS_DEMO
+           ? 'Available'
+           : 'Preview';
+     return `<button data-beat="${i}" class="${done ? 'complete' : active ? 'current' : ''}" aria-pressed="${step === event}" aria-label="${esc(name)} · ${status}${best ? ' · P' + best : ''}">
+ <small>${done ? '✓' : active ? '▶' : '0' + (i + 1)} &nbsp;${medalView(best) || step.chapter}</small><strong>${esc(name)}</strong></button>`;
+   },
+ ).join('')}</div>`;
+}
+
+function demoFinale(profile) {
+  const circuits = [
+    ['momiji', 'Momiji Pass'],
+    ['alpine', 'Alpine Rush'],
+    ['narrows', 'Neon Narrows'],
+  ];
+  const best = profile.eventBests['demo-cup'];
+  return (
+    `<article class="saga-hero demo-finale" data-demo-finale>
+    <div class="saga-brief">
+      ${tag('Demo Cup  /  Best finish · P' + best)}
+      <h2>${best === 1 ? 'Cup champion' : 'Demo complete'}</h2>
+      <p>Take another shot at the cup or chase your ghost in Time Trial. In the full game, earn your own fleet and race for a place on the World Tour.</p>
+      <div class="saga-cta"><button class="primary" data-action="saga-play">Quick Race →</button><button data-action="saga-replay">Replay cup</button></div>
+    </div>
+    <section class="demo-showcase" aria-label="In the full game">
+      ${tag('In the full game')}
+      ${circuits.map(([id, name]) => `<figure><img src="${assetURL('assets/menu/' + id + '.webp')}" alt=""><figcaption>${name}</figcaption></figure>`).join('')}
+      ${['Shrike', 'Bastion', 'Needle'].map((name) => `<figure>${shipArt(name.toLowerCase())}<figcaption>${name}</figcaption></figure>`).join('')}
+    </section>
+  </article>` + timeline(profile, null, null)
+  );
 }
 
 export function sagaView({
@@ -131,11 +167,11 @@ export function sagaView({
   resume,
   canAdjust,
 }) {
-  const current = nextEvent(profile);
+  const current = nextEvent(profile, savedCup);
   const nav = `<nav class="saga-nav" aria-label="Campaign pages">${[
-    ['story', 'The tenth seat'],
+    ['story', IS_DEMO ? 'Factory series' : 'The tenth seat'],
     ['trophies', 'Trophy room'],
-    ['collection', 'Collection & saves'],
+    ...(IS_DEMO ? [] : [['collection', 'Collection & saves']]),
   ]
     .map(
       ([id, name]) =>
@@ -143,9 +179,11 @@ export function sagaView({
     )
     .join('')}</nav>`;
   const header = garageCards(profile, shipId, hasShip) + nav;
-  if (tab === 'collection') return { header, content: collection() };
+  if (!IS_DEMO && tab === 'collection')
+    return { header, content: collection() };
   if (tab === 'trophies') return { header, content: trophyRoom(cups, awards) };
   const event = SAGA[preview] ?? current;
+  if (IS_DEMO && !event) return { header, content: demoFinale(profile) };
   const cup = event?.cup && cupDefinition(event.cup);
   const state =
     cup && savedCup?.cupId === cup.id && !cupComplete(savedCup)
@@ -156,7 +194,7 @@ export function sagaView({
   const track = cup ? cup.tracks[index] : (event?.track ?? 'cindercoil');
   const level = catalog.find((entry) => entry.id === track);
   const done = event && profile.saga.includes(event.id);
-  const locked = event && !done && event !== current;
+  const locked = event && !eventAvailable(event, profile);
   const model = event?.ship ?? state?.shipId ?? shipId;
   const factory = !!event?.kit;
   const fitting = cup && !state && cupEquipment.length > 0;
@@ -224,7 +262,7 @@ export function sagaView({
  </div>
  ${cup ? `<img class="saga-metal" src="${cupArt(cup.id).trophy}" alt="">` : ''}
  ${event && !blocked ? loadout(model, equipment, factory, binding) : ''}
- </article>` + timeline(profile, event),
+ </article>` + timeline(profile, event, current),
   };
 }
 
@@ -232,7 +270,7 @@ export function sagaDebrief(event, before, after, place) {
   const previous = before.eventBests[event.id];
   const replay = before.saga.includes(event.id);
   const promoted = licenseName(before) !== licenseName(after);
-  const bonus = !event.tutorial && !medal(previous) && medal(place);
+  const bonus = !IS_DEMO && !event.tutorial && !medal(previous) && medal(place);
   const best = after.eventBests[event.id];
   const reward = eventReward(event, before);
   const message = replay

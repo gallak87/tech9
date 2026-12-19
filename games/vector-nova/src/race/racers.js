@@ -109,11 +109,13 @@ export function createRacers({
   const initialOrder = field ? Object.keys(initialGrid) : RACE_ORDER;
   const fieldControl = field?.control;
   const sprint = track.closed === false;
-  const lapsRequired = continuous
+  const standardLaps = continuous
     ? Infinity
     : sprint
       ? 1
       : (field?.laps ?? RACE_LAPS);
+  let shortHeat = false,
+    lapsRequired = standardLaps;
   const course = courseIdentity(track);
   const relativeTiming = createRelativeTiming(ids);
   const opponents = specifications.map((specification) => ({
@@ -211,6 +213,7 @@ export function createRacers({
 
   function reset({
     enabled: nextEnabled = true,
+    singleLap = false,
     fieldBuild = selectedBuild,
     difficulty: nextDifficulty = fieldBuild?.difficulty ?? 'easy',
     gridOrder = initialOrder,
@@ -237,6 +240,10 @@ export function createRacers({
     const grid = field ? copy(initialGrid) : createRaceGrid(gridOrder);
     selectedBuild = nextBuild;
     identity = projectIdentity(selectedBuild, grid);
+    shortHeat = singleLap && !field && !sprint && !continuous;
+    lapsRequired = shortHeat ? 1 : standardLaps;
+    if (shortHeat) identity.singleLap = true;
+    else delete identity.singleLap;
     if (field) identity.field.order = [...gridOrder];
     identityJSON = JSON.stringify(identity);
     gridPositions = Object.fromEntries(
@@ -487,9 +494,7 @@ export function createRacers({
         ? displayDistance / track.length
         : clamp(
             displayDistance /
-              (sprint
-                ? track.finishDistance
-                : (field?.laps ?? RACE_LAPS) * track.length),
+              (sprint ? track.finishDistance : lapsRequired * track.length),
             0,
             1,
           ),
@@ -584,11 +589,11 @@ export function createRacers({
       laps: continuous ? null : lapsRequired,
       courseFormat: course.format,
       elapsed,
-      // First completed sprint, or the first two circuit laps, valid or invalid.
-      playerFinished: (enabled || sprint) && !!currentFinish,
+      // Solo career flights also end at the line, unlike open practice.
+      playerFinished: (enabled || sprint || shortHeat) && !!currentFinish,
       standings: enabled
         ? standings
-        : sprint
+        : sprint || shortHeat
           ? standings.filter((entry) => entry.id === 'player')
           : [],
       relative:
@@ -602,7 +607,7 @@ export function createRacers({
             }
           : null,
       results:
-        (enabled || sprint) && currentFinish
+        (enabled || sprint || shortHeat) && currentFinish
           ? {
               laps: lapsRequired,
               courseFormat: course.format,

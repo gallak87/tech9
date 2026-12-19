@@ -1,7 +1,7 @@
 // This module is absent from Electron. All seeded results use the isolated
 // browser playtest profile; crossing the finish still uses ordinary physics.
 export function setupDeveloperRace(
-  { track, state, race, runtime, racers, timeTrial },
+  { track, state, race, runtime, racers, timeTrial, singleLap },
   options = {},
 ) {
   const bounded = (value, min, max, fallback) =>
@@ -13,7 +13,8 @@ export function setupDeveloperRace(
   const terminal = track.closed === false ? track.finishDistance : track.length;
   Object.assign(state, {
     distance: finish
-      ? terminal * (track.closed !== false && !timeTrial ? 2 : 1) -
+      ? terminal *
+          (track.closed !== false && !timeTrial && !singleLap ? 2 : 1) -
         Math.max(15, speed)
       : bounded(options.distance ?? 0, 0, terminal - 1, 0),
     lateral: 0,
@@ -31,7 +32,7 @@ export function setupDeveloperRace(
     race.complete = false;
     race.elapsed = 59;
     race.history =
-      track.closed !== false && !timeTrial
+      track.closed !== false && !timeTrial && !singleLap
         ? [{ duration: 60, valid: true, rulesId: race.rulesId }]
         : [];
     race.lap = race.history.length + 1;
@@ -44,7 +45,7 @@ export function setupDeveloperRace(
     race.completedTime = 0;
     for (const [i, opponent] of (racers?.opponents ?? []).entries()) {
       const lapTimes = Array.from(
-        { length: track.closed === false ? 1 : 2 },
+        { length: track.closed === false || singleLap ? 1 : 2 },
         () => (i < place - 1 ? 50 : 65) + i,
       );
       opponent.finish = {

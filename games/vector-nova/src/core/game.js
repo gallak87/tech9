@@ -397,7 +397,8 @@ export async function createGame({
     view.setCabin(pilotCabin);
     pilotCabin.fitHull(ship);
     let playerBuild = { version: 1, enhancements: {}, equipment: [] };
-    let rivalSetup = null;
+    let rivalSetup = null,
+      singleLap = false;
     const playerState = (stock = false) => ({
       ...createVehicleState(ship.selected.id),
       ...(interceptor
@@ -1055,6 +1056,7 @@ export async function createGame({
         playerRace: race,
         enabled,
         difficulty: raceDifficulty,
+        singleLap,
         gridOrder: cupRace?.gridOrder,
         fieldBuild:
           enabled && !raceField
@@ -1522,6 +1524,7 @@ export async function createGame({
       cancelCountdown();
       flyCamera?.leave();
       sessionActive = false;
+      singleLap = false;
       ui.setFinish(null);
       ui.setResultsAvailable(false);
       sceneShip();
@@ -2307,7 +2310,7 @@ export async function createGame({
         !usesEventResults &&
         !playtest &&
         !resultsDismissed &&
-        (competition || track.closed === false) &&
+        (competition || singleLap || track.closed === false) &&
         standings?.playerFinished;
       ui.update(state, race, motionFeedback, {
         boostSpeed: frame.boostSpeed,
@@ -2399,7 +2402,7 @@ export async function createGame({
                 );
               cancelCountdown();
               developerSetup(
-                { track, state, race, runtime, racers, timeTrial },
+                { track, state, race, runtime, racers, timeTrial, singleLap },
                 options,
               );
               resetLandingFeedback();
@@ -2622,6 +2625,11 @@ export async function createGame({
         rivalSetup = structuredClone(rivals);
       },
       start,
+      startHeat({ solo }) {
+        singleLap = true;
+        restart(!solo, true, false);
+        audio.unlock().catch(() => {});
+      },
       startCup(options) {
         cupRace = structuredClone(options);
         restart(true, true, false);

@@ -1112,3 +1112,22 @@ test('owned field checkpoints restore silently in place without validation runti
     racers.dispose();
   }
 });
+
+test('career flights and heats finish after one lap without shortening a subsequent Quick Race', () => {
+  const racers = createHalcyonRacers({ track });
+  const context = playerWithTwoLaps();
+  context.playerRace.history.pop();
+  for (const enabled of [false, true]) {
+    racers.reset({ enabled, singleLap: true });
+    const result = racers.snapshot(context);
+    assert.equal(result.playerFinished, true);
+    assert.equal(result.results.standings.length, enabled ? 10 : 1);
+    assert.deepEqual(result.results.playerLapTimes, [60]);
+  }
+  for (const enabled of [false, true]) {
+    racers.reset({ enabled });
+    assert.equal(racers.snapshot(context).playerFinished, false);
+    assert.equal(racers.snapshot(context).laps, 2);
+  }
+  racers.dispose();
+});

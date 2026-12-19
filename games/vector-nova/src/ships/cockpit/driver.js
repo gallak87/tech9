@@ -19,7 +19,7 @@ const black = new T.Color(0x39363b);
 const hide = new T.Color(0x484045);
 const seam = new T.Color(0x100e14);
 const ivory = new T.Color(0xf5eee1);
-const jacket = new T.Color(0x464750);
+const originalJacket = new T.Color(0x464750);
 
 function tailor() {
   const positions = [],
@@ -266,7 +266,15 @@ function glove(cut, fit, grip, cloth) {
 
 // Jacket sections are cut perpendicular to the limb. Turn the section
 // gradually around the elbow, blending skin weights across both joints.
-function sleeve(cut, wrist, elbow, shoulder, cloth) {
+function sleeve(
+  cut,
+  wrist,
+  elbow,
+  shoulder,
+  cloth,
+  jacket = originalJacket,
+  upperOnly = false,
+) {
   const lower = elbow.clone().sub(wrist).normalize();
   const upper = shoulder.clone().sub(elbow).normalize();
   const sections = [];
@@ -378,6 +386,11 @@ function sleeve(cut, wrist, elbow, shoulder, cloth) {
       lowerLength + d,
     );
   }
+  if (upperOnly)
+    sections.splice(
+      0,
+      sections.findIndex((s) => s.bone === 2),
+    );
   cut.grid(sections.length - 1, 48, (i, j) => {
     const { p, axis, cross, r, h, shade, color, bone, mix, length } =
       sections[i];
@@ -413,6 +426,30 @@ function sleeve(cut, wrist, elbow, shoulder, cloth) {
     const light = 0.92 + fold * 0.055 + rib * 0.36 - inside * 0.29;
     return [point, fabric, shade * light, j / 6, length / 36, bone, mix];
   });
+}
+
+// Reuse the cockpit's upper-arm pattern, folds and seam stitching on a
+// stationary shoulder. The preview has no hands, elbow rig or skeleton.
+export function jacketShoulders(palette) {
+  const cut = tailor();
+  const jacket = new T.Color(palette.suit);
+  const trim = new T.Color(palette.trim);
+  for (let side = 0; side < 2; side++) {
+    cut.arm(side);
+    sleeve(
+      cut,
+      new V(226, -315, 280),
+      new V(228, -228, 12),
+      new V(188, 65, -12),
+      trim,
+      jacket,
+      true,
+    );
+  }
+  const geometry = cut.finish();
+  geometry.deleteAttribute('skinIndex');
+  geometry.deleteAttribute('skinWeight');
+  return geometry;
 }
 
 export function fitPilot(yoke, ship, lifetime) {

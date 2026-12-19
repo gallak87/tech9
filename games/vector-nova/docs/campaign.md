@@ -2,9 +2,17 @@
 
 You borrow a factory ship for one exhibition, earn the last open seat and build a fleet capable of winning the Tour. Your number, equipment, grid position and trophies tell the story. No recurring cast or rival scorecards are required.
 
+## Handoff · Careers and pilots
+
+- **Career** is a [save slot](intro-and-profiles.md). Keep the three renameable slots and one-click create or continue. **Campaign** is the guided sequence inside that save. **Quick Race** stays one tab away with its existing setup.
+- The eight stops through Cindercoil are playable. Glasswake earns the Independent license and number 10. There is no pilot picker or portrait reveal. Next, playtest Founders with only guaranteed upgrades and resolve the shared cup question below before extending the Tour.
+- **Pilot identity is undecided.** An optional Garage preference shared across saves is one possibility. Keep character creation out of the launch flow. The cockpit still uses ship colors.
+- [createPilotBust({ model })](../tools/pilot-bust/model.js) returns a Three.js group and a dispose function. `aero` has a diagonal zip and red shoulder trim. `rally` has quilting, a straight zip and no straps. Both are jacket studies only. The helmet was discarded.
+- The study reuses [cockpit sleeves](../src/ships/cockpit/driver.js) and [fabric](../src/ships/cockpit/fabric.js). It is still a static bust. If pilots return, use one model and rig across views. Avoid maintaining a separate menu torso.
+
 ## Playable opening
 
-Campaign opens after profile selection in the full game. Quick Race keeps the existing setup and Garage one tab away. Select a future event to preview it or a finished event to improve a medal. The [event list](../src/progression/saga.js) owns the sequence. A championship reads its tracks from the [cup schedule](../src/race/cup.js).
+Campaign opens after career selection in the full game. Quick Race keeps the existing setup and Garage one tab away. Select a future event to preview it or a finished event to improve a medal. The [event list](../src/progression/saga.js) owns the sequence. A championship reads its tracks from the [cup schedule](../src/race/cup.js).
 
 | Stop              | Challenge                                  | First clear                 |
 | ----------------- | ------------------------------------------ | --------------------------- |

@@ -1,0 +1,37 @@
+# Campaign · The Tenth Seat
+
+You borrow a factory ship for one exhibition, earn the last open seat and build a fleet capable of winning the Tour. Your number, equipment, grid position and trophies tell the story. No recurring cast or rival scorecards are required.
+
+## Playable opening
+
+Campaign opens after profile selection in the full game. Quick Race keeps the existing setup and Garage one tab away. Select a future event to preview it or a finished event to improve a medal. The [event list](../src/progression/saga.js) owns the sequence. A championship reads its tracks from the [cup schedule](../src/race/cup.js).
+
+| Stop              | Challenge                                  | First clear                 |
+| ----------------- | ------------------------------------------ | --------------------------- |
+| Asterion Orbital  | Bring a loaned Kestrel home from P10       | Reserve entry in a Shrike   |
+| Costa Aurea       | Finish from P6 with boost and shield gates | Top speed I                 |
+| Vesper Forest     | Finish from P8                             | Reserve Injector            |
+| Jackpot Boulevard | P10 to top seven                           | Slipstream Drive            |
+| Nacre             | Finish a combat heat                       | Deflector                   |
+| Glasswake         | Finish in the top five                     | Entry 10 and Acceleration I |
+| Founders Cup      | Score in every round                       | Tour entry and Handling I   |
+| Cindercoil        | Top five in a reinforced loaner            | Bastion                     |
+
+Asterion runs with nine opponents and two fitted items. The shared Alpine Rush and Neon Narrows indicators teach the shield gate and Slipstream. Each slows the simulation for up to 2.8 seconds. Slipstream waits for a valid draft and clears on use or loss of target. Missing either cue never blocks a finish.
+
+Heats fill spare slots for that run. **Fit gear & start cup** saves the displayed additions in empty slots. Factory loans leave the Garage unchanged. The first podium per event adds two progress points, except in the exhibition. Replays can improve medals and earn normal race progress. First-clear prizes never repeat. An owned prize becomes an unclaimed fleet upgrade while one remains.
+
+## Proposed continuation
+
+1. **World Tour** — Offer three invitations at once. Let the pilot pick two to qualify. Keep the third available for medals. Use tracks with distinct skills, such as an Alpine Rush glide and a Neon Narrows transfer.
+2. **Factory contracts** — Give each chassis a specialist event. Lend a tuned ship before asking the pilot to earn it. Let pilots keep a successful build as a Garage preset.
+3. **Apex** — Qualify through results across disciplines. Put the title on the line in one final series. Winning replaces entry 10 with 01.
+4. **Homecoming** — Return to Asterion in the player's own ship against their exhibition ghost. Record a compatible opening run first. Offer a target time for older saves. Keep the existing 37-unlock collection finale and Encore separate from winning the title.
+
+## Open decision · Championships
+
+**Keep shared cups** is the leading option for playtesting. Founders already shares its run and wins with Quick Race. A valid finish in each round after qualification advances the story from either menu. A win earns the trophy. A previous win keeps its trophy. The pilot still races the story event.
+
+Before expanding, decide whether a past finish should count retroactively. Store best finish and completion separately from wins, show both in Quick Race → Championships, and allow repeat entries without duplicate prizes. Keep the lineup editable until the track selection settles.
+
+**Retire cups** if the second schedule adds little. Move each ship, mode and equipment unlock to an equivalent campaign event and preserve existing wins, claims and saves. Playtest the first championship with only guaranteed upgrades before deciding.

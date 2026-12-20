@@ -5,6 +5,10 @@
 1. **Improve seeded scenery on the sparsest biomes.** Compare the same long course in each biome from the overview and the chase camera. Prioritize worlds where isolated props disappear at racing speed. Aim for roughly 80% of the visible map to feel composed, with more detail near the road. Use connected groups that suit the terrain, and leave open water, sightlines and jump landings clear. The player should get this result by choosing a preset and clicking **Apply environment**.
 2. **Give Shatterline’s 5 km starter a recognizable sequence.** Start on a service shelf, reveal a broken accelerator crown as the ship banks, then aim the jump at a receiving terrace. Place the crown against the actual turn and the terrace against the actual landing. Check in Practice that the crown comes into view through the corner and the driver can see the receiver before takeoff at cruise and boost speeds. [Shatterline art direction](docs/ART_BIBLE.md#shatterline)
 
+## Revamp Workshop presets
+
+Refresh the biome presets to reflect the rebuilt courses. Revisit retired presets where the new art fits player-made roads. Check scenery, road finishes and skies in the editor and Practice, and keep [saved tracks and recovery drafts](docs/TRACK_EDITOR.md#around-your-road) playable.
+
 ## Authoring gaps
 
 - When switching between Circuit and Downhill would clear authored roll sections, jumps or pickups, show which items the draft would lose before applying the change.

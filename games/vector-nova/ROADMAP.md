@@ -31,7 +31,7 @@ Next, run the [two-machine test](docs/steam/desktop.md#two-machine-steam-test) a
 
 ### Original track revamps
 
-- [ ] Pick one of the [15 December 19 course briefs](docs/dec19-old-track-revamp.md) for a fresh chat. Start with [Asterion Orbital](docs/dec19-old-track-revamp.md#01-asterion-orbital) unless the player selects another. Keep [Nacre’s breach and underwater return](docs/dec19-old-track-revamp.md#04-nacre-tempest) in its redesign.
+- [ ] Check [completed revamps](docs/dec19-old-track-revamp.md#completed-revamps) and take the next unfinished course in a fresh chat. Keep [Nacre’s breach and underwater return](docs/dec19-old-track-revamp.md#04-nacre-tempest) in its redesign.
 
 ### First race and demo proposals
 
@@ -63,7 +63,7 @@ Next, run the [two-machine test](docs/steam/desktop.md#two-machine-steam-test) a
 
 ## Later
 
-See the [track editor roadmap](track-editor-roadmap.md) for mixed biomes, cross-biome props/hazards, selectable skies and the deferred optional trick-scoring setting.
+See the track editor roadmap for the [Workshop preset revamp](track-editor-roadmap.md#revamp-workshop-presets), mixed biomes, cross-biome props/hazards, selectable skies and the deferred optional trick-scoring setting.
 
 ### Optional systems and content
 

@@ -2,20 +2,20 @@
 
 Tornado Alley was the turning point. The player's top six were Tornado Alley, Jackpot Boulevard, Alpine Rush, Momiji Pass, Costa Aurea and the rebuilt Glasswake Comet. At racing height you can see something extraordinary happening, understand where you're going and make a move that belongs in that world.
 
-There are 15 older race courses left. Pick **one course per chat**. The order below is a suggestion. Glasswake is already rebuilt. Leave the newer maps, including Neon Narrows, out of this queue.
+Rebuild these 15 courses in sequence, **one course per chat**. The order below is a suggestion. Glasswake is already rebuilt. Leave the newer maps, including Neon Narrows, out of this queue.
 
 ## Start a fresh chat
 
 Copy this prompt and change the number. Run it from the Vector Nova worktree you want the agent to use.
 
-> Take course 01 from `docs/dec19-old-track-revamp.md`. Read the shared instructions and that course only. Use the local `new-track` skill. Give me your strongest text proposal and a compact route breakdown. Stop before implementation.
+> Take course 02 from `docs/dec19-old-track-revamp.md`. Read the shared brief, including completed revamps, and the selected course. Use the local `new-track` skill. Give me your strongest text proposal and a compact route breakdown. Stop before implementation.
 
 For a build, replace the last two sentences with **“Build the selected course around the direction below. Complete both art passes in sequence, verify it and leave it ready for me to drive.”** Paste the decisions from the pitch beneath it. A full build can stay in one chat. If you split it, carry forward the slug, agreed changes, last completed step, relevant files or commit, open issue and next check. Keep that handoff short. Progress logs and screenshots stay out of this document.
 
-From the game directory, this prints the shared brief and the selected course. Change `pick=01` for a different course.
+From the game directory, this prints the shared brief and the selected course. Change `pick=02` for a different course.
 
 ```sh
-awk -v pick=01 '/^## Shared brief$/ {show=1} /^## [0-9][0-9] / {show=($2==pick)} show' docs/dec19-old-track-revamp.md
+awk -v pick=02 '/^## (Shared brief|After all 15 revamps)$/ {show=1} /^## [0-9][0-9] / {show=($2==pick)} show' docs/dec19-old-track-revamp.md
 ```
 
 | Pick | Race                                       | Cup             | Excitement | Sentiment |
@@ -40,20 +40,28 @@ Ranks are the player's December 19 impressions. A dash means no explicit rank. S
 
 ## Shared brief
 
-Work on one race course per chat. Each **Keep** line names the experience the player should recognize on the first drive. Check how it looks, sounds and affects the ship. Preserve existing physical effects. Treat the proposed scenes and **The choice** paragraphs as optional ideas. Replace them freely when the original feature or the shape of the road gives the driver a better decision.
+Work on one course per chat. Each **Keep** line defines its identity. Carry the signature mechanic forward, including how it looks, sounds and affects the ship. The proposed scenes and driving choices are starting points. Replace them freely.
 
 Read [game rules](../AGENTS.md), [new-track](../.agents/skills/new-track/SKILL.md), the relevant [art direction](ART_BIBLE.md) and the selected course's source. Use the live [campaign](campaign.md), [cups](../src/race/cup.js) and [edition rules](../src/progression/edition.js) for integration. Read other references when that phase needs them.
 
+### Completed revamps
+
+Before pitching, compare the driving rhythm, key decision, setting and reveal with the closest completed course. After each build, add or update one row with measured figures.
+
+| Course              | Length  | Width | Max bank | Jumps   | Driving character                                                   | Signature mechanic    | World and reveal                                   |
+| ------------------- | ------- | ----- | -------- | ------- | ------------------------------------------------------------------- | --------------------- | -------------------------------------------------- |
+| 01 Asterion Orbital | 8.88 km | 52 m  | 98°      | 2 short | Flowing turns, steep dive, broad catch. Time a pass before takeoff. | Warping magnetic deck | Orbital shipyard, departing hull reveals the ocean |
+
 ### Design for the selected course
 
-Use earlier builds to judge quality. Keep their distinctive mechanics local. A course can stand out through its layout, a moving landmark or an existing hazard. A decision about when to brake, where to pass or how to set up the next turn is enough. Add a new mechanic only when it serves this course's identity. Glasswake's current lanes belong to Glasswake. The standard yellow Vector strips remain part of the shared pickup system.
+**Make the course recognizable as an untextured greybox.** Give it a distinct corner rhythm, elevation profile and driving character. Keep other courses' signature mechanics local. Yellow Vector strips remain shared.
 
-- **Start from scratch.** Design a new route and world around what the name promises. Make the scale and motion clear from the driver's seat. Keep the public ID, name and role in the game. Reuse proven systems where useful.
-- **Make steering fun at speed.** Link decisive turns, changing radii, banks and crossings. Break up long straightaways. Count seconds between real steering decisions at cruise and boost, including launch approaches and runouts. Make space to aim and settle without long empty stretches.
+- **Rebuild the route and world from scratch.** Keep the public ID, name and role. Where biomes overlap, distinguish them at racing height through road construction, materials, light or density.
+- **Vary the reveal.** Let the setting suggest how to show scale. Save views of an earlier stretch of road for courses where that connection matters.
+- **Vary the decision.** Timing a pass, managing energy or setting up the next corner can be as interesting as a risky shortcut. Check time between inputs at cruise and boost.
 - **Keep early races compact.** Aim for **up to 9 km** for the opening circuits through Cindercoil. Give later circuits and downhill sprints the length their driving rhythm earns. Report racing length and post-finish runout separately.
 - **Raise both speeds locally.** Start with at least **1.4×** base cruise and boost in `track.pace` (`cruiseScale` and `boostScale`). Apply the scales to base speeds only once. Tune for the intended ship, corner spacing and visibility. Report measured speeds and explain any departure from these targets.
 - **Fit jumps to the drive.** Choose the number and duration of flights for this course's role and the time pilots need to aim, land and turn again. Measure airtime at unboosted course cruise from loss of support to first landing contact with the real flight solver. Show the landing early from chase and cockpit. Prove boost, slower entries and offsets.
-- **Use elevation deliberately.** A crest can reveal a landmark, a descent can build speed and a bank can open a passing line. Choose changes that suit the terrain and check clearance and alignment into the next turn.
 - **Keep sound warm and physical.** No chimes, bright pings, piercing tones or high-pitched feedback, including rewards and ambient layers. Give a warning or reward a distinct rhythm and weight.
 
 ### First deliverable
@@ -131,7 +139,7 @@ _[vesper-forest](../src/levels/vesper-forest/) · Early circuit · Reserve Injec
 
 **Keep the climb inside the tree.** Fly out over its crown and skim the river on the return. Polished amber resin carries speed. [Sticky sap](../src/levels/vesper-forest/surface.js) drags the ship when you stray off the clear line.
 
-**A forest inside a tree.** You follow a river between buttress roots. A tight right puts you inside a hollow where a second forest grows on the inner walls. Climb past waterfalls pouring through cracks, burst through a sunlit fork, then bank over the crown. A sharp descent brings you back to the same river high above your opening line. Let the scale sink in when you recognize the bend below.
+**A forest inside a tree.** You follow a river between buttress roots. A tight right puts you inside a hollow where a second forest grows on the inner walls. Climb past waterfalls pouring through cracks, burst through a sunlit fork, then bank over the crown. The river is a silver thread until you dive back down to skim it.
 
 **The choice.** Sunlight picks out clear amber channels between sticky sap flows. Slip through a narrow opening on the bank or use the wider turn to pass a rival. Make the sap visible through the canopy before the turn. Let fluttering leaves give way to the hollow's deep timber resonance.
 
@@ -203,9 +211,9 @@ _[saffron](../src/levels/saffron/) · Desert circuit · Horizon Cup_
 
 **Keep the living sandworm and the giant fossil you race through.** A traveling ridge disturbs the dunes, the armored [grazer](../src/levels/saffron/grazer.js) breaches low and drives forward, then its long body follows the head back under the sand. Preserve the contrast between slippery-looking gold glass and speed-sapping sand.
 
-**Follow the skeleton beneath the dunes.** What looks like an ivory mountain range resolves into ribs when the wind strips sand from the crest. Dive through an eye socket into a vast buried skull, bank along the jaw and launch out into lavender daylight. A later crossing between broken vertebrae reveals the tiny road threading the rib cage far below. As you bank out of the skull, a second ridge starts moving alongside you. The sandworm surfaces close enough to see sand spill from its armor.
+**Follow the skeleton beneath the dunes.** What looks like an ivory mountain range resolves into ribs when the wind strips sand from the crest. Dive through an eye socket into a vast buried skull, bank along the jaw and launch out into lavender daylight. A second ridge starts moving alongside you. The sandworm surfaces close enough to see sand spill from its armor.
 
-**The choice.** Wind exposes bands of smoked gold glass. Read the plumes at the feet of the ribs and trace a clean line across the shifting sand, or stay on the broad sheltered edge. Give the grains a low rushing scrape against the hull. The player should feel the contact exactly where the sand begins.
+**The choice.** Wind exposes bands of smoked gold glass. Read the plumes at the feet of the ribs and judge how far ahead to set up for the next clear band. Give the grains a low rushing scrape against the hull. The player should feel the contact exactly where the sand begins.
 
 **Prove it.** Re-time the [worm’s path](../src/levels/saffron/environment/grazer-path.js) so the approach, breach and dive remain visible at race speed. Study the [fossil concept](../assets/levels/saffron/scene-reference.png) and the praised bone finish. Check rib openings, buried supports, baffles, sandfall contact and both edges of the landing. The old deck was 40 m wide. [Saffron Ossuary](../src/levels/eliminator-saffron/) still uses the fossil kit and scarp meshes. Filter the mixed camera tests for desktop.
 
@@ -241,7 +249,7 @@ _[nomad](../src/levels/nomad/) · Downhill sprint · Encore finale_
 
 **Overtake a moving city.** You're running alongside a wheel taller than the buildings on its carrier. Bank up the loading ramp, race through a convoy market and launch out of the cargo doors as two carriers pass each other on different salt terraces. The next time you see that wheel it's rolling across a bridge above your head. End with a massive drop onto the lead ship as it turns into a white salt squall.
 
-**The choice.** Track the moving stripes on the receiving deck. Take the high approach to intercept the front of the carrier, or line up with the broad rear ramp from below. Let a slow wheel impact travel through the hull and shake loose a curtain of salt.
+**The choice.** Track the moving stripes on the receiving deck. Judge how far to lead the carrier before committing to the jump. Let a slow wheel impact travel through the hull and shake loose a curtain of salt.
 
 **Prove it.** Read the [motion model](levels/nomad.md). Verify relative velocity, real deck edges and recovery on moving ground. [Nomad Last Convoy](../src/levels/eliminator-nomad/track/model.js) uses the same road and motion. Check its first cut, later intervals and course-end result against the new duration. Keep the next landing visible through dust at every quality level.
 
@@ -292,3 +300,7 @@ _[colossus](../src/levels/colossus/) · Circuit · Apex Cup finale_
 **The choice.** Watch the flywheel and read the painted teeth before the moving belt. Use the sideways shove to sling into the next bend between strokes, or hold the fixed apron and pass under the return arm. Give each machine a different low rhythm, with a perceptible intake before impact.
 
 **Prove it.** Build on the [machinery reference](levels/colossus.md). Separate real strike zones from the background production cycle. Keep the belt direction, moving solids, recovery and [contact feedback](../src/effects/race-feedback.js) synchronized. Let the return machinery dominate its supports. Check [Crucible Dispatch](../src/levels/interceptor/) and Workshop before replacing the quarry, halls or sky.
+
+## After all 15 revamps
+
+Fold reusable lessons into [new-track](../.agents/skills/new-track/SKILL.md) in general terms. Sweep for leftover assets. If only Workshop still uses a retired biome, remove it there with a [fallback for saves and drafts](TRACK_EDITOR.md#around-your-road). Leave [preset redesign](../track-editor-roadmap.md#revamp-workshop-presets) for later. Delete unused assets, update the [manifest](ASSET_MANIFEST.json), then remove this brief and all references to it.

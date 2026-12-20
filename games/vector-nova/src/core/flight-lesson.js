@@ -46,8 +46,17 @@ export function flightGuide(devices, usedSlipstream) {
       const launching = state.distance < strip.distance - strip.length / 2;
       const lane =
         state.distance < pulse.distance ? pulse.lateral : player.lateral;
-      // The strip magnifies a small launch lead as each ship crosses it.
-      const lead = launching ? (player.boosting ? 38 : 16) : 43;
+      // Pike reaches the strip first. Hold that momentum while a boosting
+      // player catches the same strip, or the pilot can outrun the draft.
+      if (!launching && player.boosting && player.distance < strip.distance)
+        return { lane, speed: state.speed, boost: true };
+      // Give the pilot a quarter second of room at speed, keeping Pike
+      // close enough to teach the pulse and the draft.
+      const lead = launching
+        ? player.boosting
+          ? 38
+          : 16
+        : Math.max(43, Math.min(80, player.speed * 0.25));
       // A hesitant start should not send the guide across the strip alone.
       const minimum = launching ? Math.min(28, player.speed + 12) : 95;
       // Checkpoint distance stays pinned at takeoff during a Jump Drive hop.

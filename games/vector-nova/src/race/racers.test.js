@@ -508,6 +508,9 @@ test('field restore rejects old rosters and changed handling, grid or driver con
         data.field.drivers.hard.cornerLoad++;
       },
       (data) => {
+        delete data.field.aiScaleWithPace;
+      },
+      (data) => {
         data.opponents[0].driverPlan.mode = 'teleport';
       },
       (data) => {

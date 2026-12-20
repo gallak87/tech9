@@ -142,6 +142,7 @@ export function createRacers({
     ...(guide ? { guide: guide.racer } : {}),
     grid: initialGrid,
     drivers: DRIVER_PROFILES,
+    ...(track.aiScaleWithPace ? { aiScaleWithPace: 1 } : {}),
     ...(track.aiHardSpeedScale
       ? { aiHardSpeedScale: track.aiHardSpeedScale }
       : {}),

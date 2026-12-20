@@ -1,7 +1,7 @@
 import { getVehiclePace, STEERING_ASSIST } from '../physics/index.js';
 import { vehicleHandling } from '../ships/catalog.js';
 import { sweptVectorContacts } from '../pickups/simulation.js';
-import { brakingEnvelope, previewCourse } from './ai-course.js';
+import { previewCourse } from './ai-course.js';
 import { distanceAhead, sprintRunoutControl } from './course.js';
 import { onRoad, planRacecraft, signedGap } from './racecraft.js';
 
@@ -108,9 +108,12 @@ export function controlsFor(
   const handling = vehicleHandling(state);
   const coursePace = getVehiclePace(state.shipId, track.pace, handling);
   const speedProfile = coursePace ?? handling;
-  // Only scale the driver's corner and jump targets. Braking distance,
-  // traffic avoidance and propulsion still use the actual ship and speed.
-  const speedScale = difficulty === 'hard' ? (track.aiHardSpeedScale ?? 1) : 1;
+  // The older Hard-only override also adjusts launch targets. Pace-aware
+  // drivers use the resolved cruise multiplier for corners alone.
+  const speedScale =
+    difficulty === 'hard' && !track.aiScaleWithPace
+      ? (track.aiHardSpeedScale ?? 1)
+      : 1;
   const course = previewCourse(
     track,
     state,
@@ -119,15 +122,16 @@ export function controlsFor(
     profile,
     speedScale,
   );
-  const { frame, curvature, cornerSpeed, jump, jumpAhead } = course;
+  const { frame, curvature, cornerSpeed, jump, jumpAhead, launchSpeed } =
+    course;
   const laneSpeedLimit = Number.isFinite(track.aiLaneSpeedLimit)
     ? clamp(track.aiLaneSpeedLimit, 4, 30)
     : 9;
   const longitudinalPeriod = track.closed === false ? 0 : track.length;
-  // Plan boost from the road and the ship's own reserve. Hard must race at
-  // full intent even when the player never presses boost.
+  // Spend only this driver's reserve. Scale the boost decision with
+  // lateral acceleration so a fast bend doesn't waste boost on braking.
   let wantsBoost =
-    curvature < profile.boostCurvature &&
+    curvature * course.speedRatio ** 2 < profile.boostCurvature &&
     state.speed > 35 &&
     state.speed < cornerSpeed - 3 &&
     state.energy > (state.boosting ? profile.boostFloor : profile.boostReserve);
@@ -144,7 +148,7 @@ export function controlsFor(
   // and occupied space still decide whether the driver can move to it.
   const upcoming = devices.find((device) => {
     const ahead = distanceAhead(track, state.distance, device.distance);
-    if (ahead < 0 || ahead >= 150) return false;
+    if (ahead < 0 || ahead >= 150 * course.speedRatio) return false;
     if (device.type === 'aegis') return true;
     return nearby.some((other) => {
       if (other === state) return false;
@@ -179,19 +183,12 @@ export function controlsFor(
   }
   const combatLane = opponent.runtime?.avoidance?.();
   if (Number.isFinite(combatLane)) reference = combatLane;
-  let launchSpeed;
   if (jump) {
-    launchSpeed = Math.min(
-      speedProfile.boostSpeed,
-      (jump.targetSpeed ?? 112) * speedScale,
-    );
     // Arrive settled at the authored speed and centerline. Optional takeoffs
     // stay ordinary road choices and moving receivers can later aim the hull.
-    targetSpeed = profile.brakingPreview
-      ? brakingEnvelope(launchSpeed, handling, Math.max(0, jumpAhead - 30))
-      : launchSpeed;
-    brakeSpeed = targetSpeed;
-    wantsBoost = state.energy > 3 && state.speed < launchSpeed - 1;
+    targetSpeed = brakeSpeed = course.approachSpeed;
+    wantsBoost =
+      state.energy > 3 && state.speed < Math.min(launchSpeed, targetSpeed) - 1;
   }
   const hazardPlan = opponent.runtime?.aiHazardPlan?.(state, {
     laneSpeedLimit,

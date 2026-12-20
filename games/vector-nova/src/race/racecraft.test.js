@@ -23,6 +23,22 @@ const car = (distance, lateral, speed = driver.speed, lateralSpeed = 0) => ({
 });
 const leader = car(146, 0, 82);
 
+test('speed-aware traffic sees a fast closing pass beyond the usual scan distance', () => {
+  const fast = { ...driver, speed: 260 };
+  const plan = (speed, speedAwareTraffic) =>
+    planRacecraft(
+      fast,
+      [car(330, 0, speed)],
+      { ...course, speedAwareTraffic },
+      { ...options, desiredSpeed: 280 },
+      null,
+      0,
+    ).plan.mode;
+  assert.equal(plan(40, false), 'line');
+  assert.equal(plan(40, true), 'pass');
+  assert.equal(plan(250, true), 'line');
+});
+
 test('a closing rival starts a pass toward the clear side and gives room to a faster car behind', () => {
   const closingFromBehind = car(88, 6.8, 146);
   const decision = planRacecraft(

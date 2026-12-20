@@ -110,6 +110,7 @@ export function createLevel2Track() {
     width: WIDTH,
     groundY: -1500,
     sample,
+    aiScaleWithPace: true,
     pace: {
       cruiseScale: 1.8,
       boostScale: 1.8,

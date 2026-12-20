@@ -55,7 +55,9 @@ function trafficInReach(
   for (const other of nearby) {
     if (other === state) continue;
     const gap = signedGap(state.distance, other.distance, longitudinalPeriod);
-    if (Math.abs(gap) > 190) continue;
+    // On faster tracks let closing speed and the time horizon below
+    // determine which hulls can meet, even from beyond 190 metres.
+    if (!course.speedAwareTraffic && Math.abs(gap) > 190) continue;
     const relativeSpeed = other.speed - (gap > 0 ? closingSpeed : state.speed);
     const otherHull = hullFor(other);
     const length =

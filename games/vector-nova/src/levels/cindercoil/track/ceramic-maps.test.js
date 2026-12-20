@@ -149,7 +149,7 @@ test('shape and collision-only roads never fetch finish maps; road owns maps but
   });
   const track = createCindercoilTrack();
   const view = { renderer: { capabilities: { getMaxAnisotropy: () => 4 } } };
-  for (const options of [{ shape: true }, { collectSolid() {} }]) {
+  for (const options of [{ shape: true }, { collisionOnly: true }]) {
     const road = createCindercoilRoad({ track, view, ...options });
     await road.ready;
     road.dispose();

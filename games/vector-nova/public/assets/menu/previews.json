@@ -6,9 +6,9 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "20c534ce2e33718b836c88bbc5a580c6582aa757",
+      "sourceRevision": "c284781d21da9c0b325aeb01cfdd285d044f260f",
       "sourceDirty": true,
-      "routeSignature": "170fc0b6a95991a0"
+      "routeSignature": "d98c2338f016f6e7"
     },
     "glasswake": {
       "file": "glasswake.webp",

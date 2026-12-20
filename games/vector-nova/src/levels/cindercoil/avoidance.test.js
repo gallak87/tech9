@@ -31,9 +31,13 @@ test('surges are anticipated from arrival time and available lane-change time', 
   assert.equal(plan(stateAt({ distance: 5800 })).lane, plan(stateAt()).lane);
 });
 
-test('the spill keeps one downstream clear line and mandatory vent alignment wins', () => {
+test('rivals cut across the spill and mandatory vent alignment wins', () => {
   const plan = createCindercoilHazardPlanner(trackAt());
-  for (const distance of [1810, 2000, 2060, 2138])
+  assert.equal(
+    plan(stateAt({ distance: 1810 })).lane,
+    CINDERCOIL_AI_RULES.spillEntry,
+  );
+  for (const distance of [2000, 2060, 2138])
     assert.equal(
       plan(stateAt({ distance })).lane,
       -CINDERCOIL_AI_RULES.spillLane,

@@ -13,9 +13,9 @@ export default {
     eyebrow: 'CINDERCOIL · CERAMIC / BASALT / FIRE',
     heading: ['THROUGH', 'THE RUPTURE.'],
     intro:
-      'Descend the molten bowls, hold the protected line through warned surges, cross a continuous diagonal crater spill, then climb the furnace coil and leap across its open vent.',
+      'Follow the falling lava lake into the caldera, cross Curtain Reach, then roll around the chimney and launch over the open vent.',
     detail:
-      'Amber deck markings warn before lava arrives. Lava contact costs speed and boost reserve; the pale inside lane stays safe during surges. At Curtain Reach, cross the wide permanent flow instead of running along it. Align and build speed for the broken ramp. An eruption adds lift; a missed landing recovers after 1.5 seconds, with the delay counted in your lap.',
+      'Three vents breathe before lava covers the inside line. Take the high bank to protect speed and reserve. Cut across the permanent spill. Aim between the kiln beacons before takeoff. An eruption adds lift.',
     start: 'ENTER CINDERCOIL',
     tag: 'CINDERCOIL',
     tagDetail: '06 / CALDERA CIRCUIT',

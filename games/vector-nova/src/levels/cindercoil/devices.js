@@ -1,123 +1,37 @@
 import { createDeviceLayout } from '../../pickups/layout.js';
 
-// Circuit-owned metres; shared simulation, visuals and rules live in pickups.
-const PLAN = [
-  {
-    id: 'ashgate-vector',
-    type: 'vector',
-    distance: 70,
-    lateral: 0,
-    width: 14,
-    length: 54,
-    label: 'Ashgate vector',
-  },
-  {
-    id: 'teeth-vector',
-    type: 'vector',
-    distance: 1010,
-    lateral: 0,
-    width: 14,
-    length: 54,
-    label: 'Teeth vector',
-  },
-  {
-    id: 'curtain-vector',
-    type: 'vector',
-    distance: 1870,
-    lateral: 0,
-    width: 14,
-    length: 54,
-    label: 'Curtain vector',
-  },
-  {
-    id: 'crown-vector',
-    type: 'vector',
-    distance: 3610,
-    lateral: 0,
-    width: 14,
-    length: 54,
-    label: 'Crown vector',
-  },
-  {
-    id: 'ember-aegis',
-    type: 'aegis',
-    distance: 140,
-    lateral: 6,
-    width: 7,
-    length: 8,
-    label: 'Ember aegis',
-  },
-  // The first burst resolves on the broad descent before the Ember surge.
-  {
-    id: 'ember-arc',
-    type: 'arc',
-    distance: 180,
-    lateral: -6,
-    width: 5,
-    length: 10,
-    label: 'Ember Arc',
-  },
-  // Shield the long Curtain chase; neither gate sits in the permanent spill.
-  {
-    id: 'curtain-aegis',
-    type: 'aegis',
-    distance: 1170,
-    lateral: -6,
-    width: 7,
-    length: 8,
-    label: 'Curtain Aegis',
-  },
-  {
-    id: 'curtain-ion',
-    type: 'ion',
-    distance: 1280,
-    lateral: 6,
-    width: 5,
-    length: 10,
-    label: 'Curtain Ion',
-  },
-  // Keep the roll and jump approaches clear. Pair the next gates on the
-  // settled Crown climb and after the Return surge.
-  {
-    id: 'coil-aegis',
-    type: 'aegis',
-    distance: 3500,
-    lateral: 6,
-    width: 7,
-    length: 8,
-    label: 'Crown Aegis',
-  },
-  {
-    id: 'crown-arc',
-    type: 'arc',
-    distance: 3550,
-    lateral: -6,
-    width: 5,
-    length: 10,
-    label: 'Crown Arc',
-  },
-  {
-    id: 'return-aegis',
-    type: 'aegis',
-    distance: 4025,
-    lateral: -6,
-    width: 7,
-    length: 8,
-    label: 'Return Aegis',
-  },
-  {
-    id: 'return-repulsor',
-    type: 'repulsor',
-    distance: 4050,
-    lateral: 6,
-    width: 5,
-    length: 10,
-    label: 'Return Repulsor',
-  },
+// Pairs give the stock Bastion 0.75 s at cruise to change sides. Leave
+// both hazard decisions, the roll and the whole vent transfer gate-free.
+const placements = [
+  ['ashgate-vector', 'vector', 96, 0],
+  ['ember-aegis', 'aegis', 270, 9],
+  ['ember-arc', 'arc', 390, -9],
+  ['drawdown-aegis', 'aegis', 1830, -9],
+  ['drawdown-arc', 'arc', 1950, 9],
+  ['curtain-aegis', 'aegis', 2900, 9],
+  ['curtain-ion', 'ion', 3020, -9],
+  ['curtain-vector', 'vector', 3780, 5],
+  ['furnace-vector', 'vector', 5280, 0],
+  ['crown-aegis', 'aegis', 6880, -9],
+  ['crown-arc', 'arc', 7000, 9],
+  ['return-vector', 'vector', 7920, -6],
+  ['return-aegis', 'aegis', 8120, 9],
+  ['return-repulsor', 'repulsor', 8240, -9],
 ];
 
-export const createDevices = (track) =>
-  createDeviceLayout(
+export function createDevices(track) {
+  return createDeviceLayout(
     track,
-    [...PLAN].sort((a, b) => a.distance - b.distance),
+    placements.map(([id, type, distance, lateral]) => ({
+      id,
+      type,
+      distance,
+      lateral,
+      width: type === 'vector' ? 18 : 8,
+      length: type === 'vector' ? 68 : 10,
+      label: id
+        .replace('-', ' ')
+        .replace(/^./, (letter) => letter.toUpperCase()),
+    })),
   );
+}

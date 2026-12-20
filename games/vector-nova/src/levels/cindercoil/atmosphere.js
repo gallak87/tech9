@@ -10,7 +10,7 @@ import {
 const smooth = T.MathUtils.smoothstep;
 
 /** Route frame distinguishes exposed decks from the deck over an inverted craft. */
-export function sampleCindercoilAtmosphere(track, state) {
+export function sampleCindercoilAtmosphere(track, state, motion) {
   const distance = T.MathUtils.euclideanModulo(state.distance, track.length);
   const frame = track.sample(distance);
   const section = track.sections.find(
@@ -20,6 +20,11 @@ export function sampleCindercoilAtmosphere(track, state) {
   const exposure = 1 - overhead;
   const cool = ['teeth', 'crown', 'ashgate'].includes(section?.id);
   const surge = surgeAt(track, state);
+  const feedback = motion?.motion ?? motion;
+  const contact =
+    feedback && Object.hasOwn(feedback, 'contactId')
+      ? typeof feedback.contactId === 'string'
+      : (surge?.contact ?? false);
   const event = sampleCindercoilEvent(state.time);
   const jump = track.jumps[0];
   const ventProximity =
@@ -27,7 +32,7 @@ export function sampleCindercoilAtmosphere(track, state) {
     (1 - smooth(distance, jump.landingStart + 30, jump.landingEnd));
   const hot = Math.min(
     1,
-    (surge?.coverage ?? 0) * (surge?.contact ? 1 : 0.3) +
+    (surge?.coverage ?? 0) * (contact ? 1 : 0.3) +
       event.vent * ventProximity * 0.65 +
       (cool ? 0 : 0.12),
   );
@@ -35,7 +40,7 @@ export function sampleCindercoilAtmosphere(track, state) {
     exposure,
     ash: exposure * (cool ? 0.15 : 0.8),
     hot: exposure * hot,
-    contact: surge?.contact ?? false,
+    contact,
   };
 }
 
@@ -104,7 +109,8 @@ export function createCindercoilAtmosphere(track, ventPosition) {
   rupturePlume.material.onBeforeCompile = plumeMaterial.onBeforeCompile;
   const plumePose = new T.Object3D();
   const ruptureSource = new T.Vector3(...track.landmarks.rupture.position);
-  ruptureSource.y = track.landmarks.basin.lakeY + 260;
+  ruptureSource.y = -24;
+  const lateral = track.sample(track.jumps[0].takeoff).right;
   for (const [field, source] of [
     [ventPlume, ventPosition],
     [rupturePlume, ruptureSource],
@@ -119,11 +125,11 @@ export function createCindercoilAtmosphere(track, ventPosition) {
       const row = i % 8,
         side = i < 8 ? -1 : 1;
       // Keep the vent plume downwind of the gap and receiving shelf.
-      plumePose.position
-        .copy(source)
-        .add(
-          new T.Vector3(24 + row * 8 + side * 19, 35 + row * 31, 55 + row * 9),
-        );
+      plumePose.position.copy(source);
+      if (field === ventPlume)
+        plumePose.position.addScaledVector(lateral, 98 + row * 10 + side * 15);
+      else plumePose.position.x += 24 + row * 10 + side * 18;
+      plumePose.position.y += 35 + row * 31;
       const size = 17 + row * 4.5;
       plumePose.scale.set(size * 1.2, size, size * 0.86);
       plumePose.rotation.set(i * 0.4, i * 1.2, i * 0.7);
@@ -134,9 +140,9 @@ export function createCindercoilAtmosphere(track, ventPosition) {
   }
   return {
     group,
-    update({ state, time = 0, settings = {}, camera } = {}) {
+    update({ state, time = 0, settings = {}, camera, motion } = {}) {
       const exposure = state
-        ? sampleCindercoilAtmosphere(track, state)
+        ? sampleCindercoilAtmosphere(track, state, motion)
         : { ash: 0 };
       const event = sampleCindercoilEvent(time);
       ash.visible = !settings.reducedMotion;

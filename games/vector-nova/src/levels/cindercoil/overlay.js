@@ -1,4 +1,9 @@
-import { sampleCindercoilEvent, sampleSurge, surgeAt } from './mechanics.js';
+import {
+  sampleCindercoilEvent,
+  sampleSurge,
+  surgeAt,
+  warningStation,
+} from './mechanics.js';
 import { sampleCindercoilAtmosphere } from './atmosphere.js';
 
 export function createCindercoilOverlay({ host, track }) {
@@ -21,14 +26,15 @@ export function createCindercoilOverlay({ host, track }) {
   const ink = peripheral.getContext('2d');
   let presentation = {};
   return {
-    update({ state, time, mode, reviewing, settings = {} }) {
+    update({ state, time, mode, reviewing, settings = {}, motion }) {
       const width = host.clientWidth || globalThis.innerWidth;
       const height = host.clientHeight || globalThis.innerHeight;
       const distance =
         ((state.distance % track.length) + track.length) % track.length;
       const local = surgeAt(track, state);
       const upcoming = (track.surgeZones ?? []).find(
-        (zone) => zone.start > distance && zone.start - distance < 110,
+        (zone) =>
+          zone.start > distance && distance >= warningStation(zone) - 245,
       );
       const zone = local?.zone ?? upcoming;
       const cue = zone ? sampleSurge(time, zone) : null;
@@ -36,7 +42,7 @@ export function createCindercoilOverlay({ host, track }) {
       const reviewOpen =
         host.querySelector('#review-toggle')?.getAttribute('aria-expanded') ===
         'true';
-      const atmosphere = sampleCindercoilAtmosphere(track, state);
+      const atmosphere = sampleCindercoilAtmosphere(track, state, motion);
       const show =
         !reviewing && !reviewOpen && ['racing', 'paused'].includes(mode);
       if (peripheral.width !== width || peripheral.height !== height) {
@@ -71,7 +77,7 @@ export function createCindercoilOverlay({ host, track }) {
       presentation = {
         event,
         surge: cue,
-        contact: local?.contact ?? false,
+        contact: atmosphere.contact,
         atmosphere,
       };
     },

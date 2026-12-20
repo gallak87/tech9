@@ -1720,7 +1720,7 @@
       "id": "cindercoil-caldera",
       "source": "../../worldkit/modules/volcanic/art/ and src/levels/cindercoil/",
       "creator": "Worldkit and VECTOR//NOVA contributors and built-in imagegen",
-      "provenance": "Worldkit supplies the original Blender caldera, channel, crust, tower and launch kit, generated basalt tile and reference-guided ash panorama. Vector Nova places the geology and controls event timing and local atmosphere. Road mineral maps are separately registered as cindercoil-fired-ceramic.",
+      "provenance": "Worldkit supplies the original Blender caldera, channel, crust, tower and launch kit, generated basalt tile and reference-guided ash panorama. Vector Nova builds the local terrain, drawdown island, gauges, overflow, pressure stacks, braced viaduct and fountains procedurally. Its shaders use the registered basalt texture for fractured lava and heat bands. Simulation time controls drawdown, eruptions and contact cues. Road mineral maps are separately registered as cindercoil-fired-ceramic.",
       "rights": "Project-authored/generated; no third-party artwork or meshes",
       "runtimeDependencies": ["three", "@worldkit/environment"],
       "runtimeAssets": [

@@ -81,7 +81,7 @@ test('continuous cue retains geometry in every phase, freezes advection and disp
 test('permanent flow contact costs reserve while the dry shoulder keeps baseline response', () => {
   for (const time of [0, 4, 9]) {
     const results = [];
-    for (const lateral of [0, -12]) {
+    for (const lateral of [0, -zone.side * 12]) {
       const runtime = createCindercoilRuntime({ track });
       const state = {
         ...createVehicleState(),

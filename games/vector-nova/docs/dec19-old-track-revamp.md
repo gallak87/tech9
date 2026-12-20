@@ -46,12 +46,13 @@ Read [game rules](../AGENTS.md), [new-track](../.agents/skills/new-track/SKILL.m
 
 ### Completed revamps
 
-Before pitching, compare the driving rhythm, key decision, setting and reveal with the closest completed course. After each build, add or update one row with measured figures.
+Before pitching, compare the driving rhythm, key decision, setting and reveal with the closest completed course. After each build, add or update one row with measured figures. Jump times are at unboosted cruise. A range shows how lift changes the flight.
 
-| Course              | Length  | Width | Max bank | Jumps      | Driving character                                                   | Signature mechanic              | World and reveal                                        |
-| ------------------- | ------- | ----- | -------- | ---------- | ------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------- |
-| 01 Asterion Orbital | 8.88 km | 52 m  | 98°      | 2 short    | Flowing turns, steep dive, broad catch. Time a pass before takeoff. | Warping magnetic deck           | Orbital shipyard, departing hull reveals the ocean      |
-| 02 Vesper Forest    | 8.40 km | 44 m  | 180°     | 1 · 1.97 s | Inverted dip and return, crown leap, full corkscrew and 456 m dive. | Sticky sap splits the dry lines | Forest inside an oak, crown lake spills beside the ship |
+| Course              | Length  | Width | Max bank | Jumps           | Driving character                                                   | Signature mechanic              | World and reveal                                        |
+| ------------------- | ------- | ----- | -------- | --------------- | ------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------- |
+| 01 Asterion Orbital | 8.88 km | 52 m  | 98°      | 2 short         | Flowing turns, steep dive, broad catch. Time a pass before takeoff. | Warping magnetic deck           | Orbital shipyard, departing hull reveals the ocean      |
+| 02 Vesper Forest    | 8.40 km | 44 m  | 180°     | 1 · 1.97 s      | Inverted dip and return, crown leap, full corkscrew and 456 m dive. | Sticky sap splits the dry lines | Forest inside an oak, crown lake spills beside the ship |
+| 03 Cindercoil       | 8.50 km | 46 m  | 180°     | 1 · 2.50–2.97 s | Two-stage 270° dive, climbing roll, vent leap into a dipping S.     | Timed surges and a lava spill   | Lava drains to reveal a basalt island and depth gauges  |
 
 ### Design for the selected course
 
@@ -59,17 +60,17 @@ Before pitching, compare the driving rhythm, key decision, setting and reveal wi
 
 - **Rebuild the route and world from scratch.** Keep the public ID, name and role. Where biomes overlap, distinguish them at racing height through road construction, materials, light or density.
 - **Vary the reveal.** Let the setting suggest how to show scale. Save views of an earlier stretch of road for courses where that connection matters.
-- **Vary the decision.** Timing a pass, managing energy or setting up the next corner can be as interesting as a risky shortcut. Check time between inputs at cruise and boost.
+- **Vary the decision.** A corkscrew or long bank can drive like a straight. Check time between inputs at cruise and boost. A stretch of open road can give pilots room to time a pass, manage energy or set up a corner. Where several stretches ask only for throttle, try linking opposite turns through a crest or dip before raising speed.
 - **Keep early races compact.** Aim for **up to 9 km** for the opening circuits through Cindercoil. Give later circuits and downhill sprints the length their driving rhythm earns. Report racing length and post-finish runout separately.
 - **Raise both speeds locally.** Start with at least **1.4×** base cruise and boost in `track.pace` (`cruiseScale` and `boostScale`). Apply the scales to base speeds only once. Tune for the intended ship, corner spacing and visibility. Report measured speeds and explain any departure from these targets.
-- **Fit jumps to the drive.** Choose the number and duration of flights for this course's role and the time pilots need to aim, land and turn again. Measure airtime at unboosted course cruise from loss of support to first landing contact with the real flight solver. Show the landing early from chase and cockpit. Prove boost, slower entries and offsets.
+- **Fit jumps to the drive.** Choose the number and duration of flights for the course’s role. Asterion’s short jumps teach the controls. Cindercoil’s single vent jump gives the pilot time to fly through the eruption, line up the landing and prepare for the next bend. Measure airtime at unboosted course cruise from loss of support to first landing contact with the real flight solver. Show the landing early from chase and cockpit. Prove boost, slower entries and offsets.
 - **Keep sound warm and physical.** No chimes, bright pings, piercing tones or high-pitched feedback, including rewards and ambient layers. Give a warning or reward a distinct rhythm and weight.
 
 ### First deliverable
 
 Lead with one **text proposal**. Name what survives from the original, where the player experiences it and what changes around it. Describe the setting, weather, palette, road, signature sound and a moment in the second person. Explain what the driver sees and how it shapes their line. Make the ordinary corners fun after the surprise wears off.
 
-Give estimated length, elevation range, difficulty, speeds, lap or sprint time and longest uninterrupted straight in seconds. Trace the sectors in order with approximate stations, lefts and rights, grades, banks, twists, gap lengths, drops, airtimes and recovery room. If a visual is requested, use **one simple static 2D picture** with a plan view and aligned elevation and roll strips. Label launches, landings and travel direction. Skip interactive viewers and video unless requested.
+Give estimated length, elevation range, difficulty, speeds, lap or sprint time and longest uninterrupted straight in seconds. If a pilot can hold one steering input for longer through bends or a roll, estimate that time too and explain what keeps the pilot engaged. Trace the sectors in order with approximate stations, lefts and rights, grades, banks, twists, gap lengths, drops, airtimes and recovery room. If a visual is requested, use **one simple static 2D picture** with a plan view and aligned elevation and roll strips. Label launches, landings and travel direction. Skip interactive viewers and video unless requested.
 
 ### Asterion AI baseline
 

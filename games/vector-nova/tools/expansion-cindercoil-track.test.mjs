@@ -11,9 +11,9 @@ import { framePoint } from '../src/track/frames.js';
 const track = createCindercoilTrack();
 
 test('Cindercoil measured route closes with finite transported frames and a full coil', () => {
-  assert.equal(track.geometryVersion, 'cindercoil-route-v1');
-  assert.equal(track.width, 30);
-  assert.ok(track.length > 4450 && track.length < 4550);
+  assert.equal(track.geometryVersion, 'cindercoil-drawdown-v3');
+  assert.equal(track.width, 46);
+  assert.equal(track.length, 8500);
   let minY = Infinity,
     maxY = -Infinity,
     maxCurvature = 0,
@@ -34,8 +34,9 @@ test('Cindercoil measured route closes with finite transported frames and a full
       frame.up.angleTo(track.sample(s + 1).up),
     );
   }
-  assert.ok(Math.abs(maxY - minY - 260) < 0.01);
-  assert.ok(maxCurvature < 0.036, `Curvature ${maxCurvature}`);
+  assert.ok(Math.abs(maxY - 40) < 0.01);
+  assert.ok(Math.abs(minY + 360) < 0.01);
+  assert.ok(maxCurvature < 0.008, `Curvature ${maxCurvature}`);
   assert.ok(maxFrameStep < 0.03, `Frame turn ${maxFrameStep}`);
   assert.ok(
     track.sample(0).position.distanceTo(track.sample(track.length).position) <
@@ -50,20 +51,83 @@ test('Cindercoil measured route closes with finite transported frames and a full
   assert.ok(track.sample((start + end) / 2).up.y < -0.8);
 });
 
+test('Cindercoil asks for steering through the banks and preserves the vent runout', () => {
+  // Use the curvature felt in the road frame. A big heading change around
+  // the island or a full roll alone can still leave the wheel almost idle.
+  const bends = (start, end) => {
+    let left = 0,
+      right = 0,
+      climb = 0,
+      drop = 0;
+    for (let s = start; s < end; s++) {
+      const { curvature, position } = track.sample(s);
+      if (curvature > 1 / 400) left++;
+      if (curvature < -1 / 400) right++;
+      const dy = track.sample(s + 1).position.y - position.y;
+      if (dy > 0) climb += dy;
+      else drop -= dy;
+    }
+    return { left, right, climb, drop };
+  };
+  const { start, end } = track.landmarks.coil;
+  for (const [from, to] of [
+    [0, 1250],
+    [2850, start],
+    [start, end],
+    [7250, track.length],
+  ]) {
+    const { left, right, climb, drop } = bends(from, to);
+    assert.ok(left > 150 && right > 150, `linked turns at ${from} m`);
+    assert.ok(climb > 25 && drop > 25, `vertical reversal at ${from} m`);
+  }
+  const drawdown = bends(1250, 2850);
+  assert.ok(drawdown.climb > 25 && drawdown.drop > 350);
+  const { takeoff, landingEnd } = track.jumps[0];
+  for (let s = takeoff - 220; s <= landingEnd; s++) {
+    if (!track.isGap(s)) assert.ok(Math.abs(track.sample(s).curvature) < 1e-5);
+  }
+  const crown = bends(landingEnd, 7070);
+  assert.ok(crown.drop > 40 && crown.climb > 120 && crown.right > 300);
+});
+
+test('both kiln shoulders keep a continuous offset frame through the twist and lap seam', () => {
+  for (const offset of [-track.width / 2, track.width / 2]) {
+    for (let s = 0; s < track.length; s += 2) {
+      if (track.isGap(s)) continue;
+      const lane = track.sampleSurface(s, offset);
+      const frame = track.sample(s);
+      const point = (at) => {
+        const f = track.sample(at);
+        return f.position.addScaledVector(f.right, offset);
+      };
+      const travel = point(s + 0.5).sub(point(s - 0.5));
+      assert.ok(lane.position.distanceTo(point(s)) < 1e-5);
+      assert.ok(lane.longitudinalMetric > 0.8);
+      assert.ok(Math.abs(lane.longitudinalMetric - travel.length()) < 0.005);
+      assert.ok(travel.normalize().dot(lane.tangent) > 0.9999);
+      assert.ok(frame.up.dot(lane.up) > 0.96);
+    }
+  }
+});
+
 test('Cindercoil vent has an explicit physical gap and exactly one transfer checkpoint', () => {
   const jump = track.jumps[0];
   assert.equal(track.jumps.length, 1);
   assert.ok(
     jump.takeoff < jump.landingStart &&
       jump.landingStart < jump.landingEnd &&
-      jump.landingEnd < jump.recovery,
+      jump.landingStart < jump.recovery &&
+      jump.recovery < jump.landingEnd + 150,
   );
   const a = track.sample(jump.takeoff),
     b = track.sample(jump.landingStart);
-  assert.ok(Math.abs(b.position.x - a.position.x - 86) < 0.001);
-  assert.ok(Math.abs(a.position.y - b.position.y - 20) < 0.001);
-  assert.ok(Math.abs(a.tangent.y - Math.sin(Math.PI / 18)) < 0.002);
-  assert.ok(Math.abs(b.tangent.y) < 0.002);
+  const span = b.position.clone().sub(a.position);
+  span.y = 0;
+  assert.ok(Math.abs(span.length() - 260) < 0.5);
+  assert.ok(span.normalize().dot(a.tangent) > 0.9999);
+  assert.ok(Math.abs(a.position.y - b.position.y - 32) < 0.001);
+  assert.ok(Math.abs(a.tangent.y) < 0.003);
+  assert.ok(Math.abs(b.tangent.y) < 0.003);
   const credited = track.checkpoints.filter(
     ({ distance }) =>
       distance >= jump.landingStart && distance <= jump.recovery,
@@ -110,8 +174,9 @@ test('Cindercoil road keeps the vent open, supports outside the camera corridor,
     settings: { quality: 'high' },
   });
   const jump = track.jumps[0];
-  const launch = track.sample(jump.takeoff).position;
-  const landing = track.sample(jump.landingStart).position;
+  const launch = track.sample(jump.takeoff);
+  const landing = track.sample(jump.landingStart);
+  const gap = landing.position.clone().sub(launch.position).dot(launch.tangent);
   const ownedGeometry = new Set(),
     ownedMaterial = new Set(),
     ownedTexture = new Set();
@@ -147,23 +212,24 @@ test('Cindercoil road keeps the vent open, supports outside the camera corridor,
       surfaceArea += b.sub(a).cross(c.sub(a)).length() / 2;
     }
     for (let index = 0; index < position.count; index += 1) {
-      const x = position.getX(index),
-        y = position.getY(index),
-        z = position.getZ(index);
+      const offset = a
+        .fromBufferAttribute(position, index)
+        .sub(launch.position);
+      const along = offset.dot(launch.tangent);
       assert.ok(
         !(
-          x > launch.x + 0.25 &&
-          x < landing.x - 0.25 &&
-          y > 230 &&
-          y < 280 &&
-          Math.abs(z - launch.z) < 14.8
+          along > 0.25 &&
+          along < gap - 0.25 &&
+          offset.y > -45 &&
+          offset.y < 15 &&
+          Math.abs(offset.dot(launch.right)) < track.width / 2
         ),
         'Rendered road enters the flight gap',
       );
     }
   });
   assert.ok(meshes < 40);
-  // Beveled wall modules add physical edge catches while retaining 25 draws.
+  // Keep the full 8.5 km within the existing road budget.
   assert.ok(triangles < 250000);
   const referenceArea =
     (track.length - jump.landingStart + jump.takeoff) * track.width;

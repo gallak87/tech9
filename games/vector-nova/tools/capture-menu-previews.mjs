@@ -92,6 +92,15 @@ try {
         // Free camera already hides the player, rivals and driving effects.
         // Pull back from the grid and turn into the circuit, rather than taking
         // the title camera's close-up of the starting ship.
+        if (id === 'cindercoil') {
+          // The lake is low and the fault is fully open above Curtain Reach.
+          track.scenarios.__curtainPreview = {
+            distance: 5470,
+            speed: 0,
+            time: 21.6,
+          };
+          game.loadScenario('__curtainPreview');
+        }
         if (id === 'colossus') {
           // Hold the first stroke just after contact so the alternating
           // openings read through both press frames.
@@ -395,10 +404,10 @@ try {
           camera.fov = 65;
         }
         if (id === 'cindercoil') {
-          // Look along Curtain Reach to the coil, over the diagonal spill.
-          camera.position.set(-270, 154, -448);
-          target.set(-470, 80, -140);
-          camera.fov = 53;
+          // Look through the diagonal crossing to the erupting chimney.
+          camera.position.set(-71, -251, 840);
+          target.set(-178, -207, 336);
+          camera.fov = 65;
         }
         camera.lookAt(target);
         camera.updateProjectionMatrix();

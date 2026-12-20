@@ -11,6 +11,7 @@ export function disposeOwned(group, extraGroups = [], extraMaterials = []) {
   const textures = new Set();
   for (const root of [group, ...extraGroups])
     root?.traverse((node) => {
+      if (node.isInstancedMesh) node.dispose();
       if (node.geometry) geometries.add(node.geometry);
       for (const material of [node.material].flat().filter(Boolean))
         materials.add(material);
@@ -25,112 +26,128 @@ export function disposeOwned(group, extraGroups = [], extraMaterials = []) {
   group.clear();
 }
 
+// A single survey supplies the rendered slopes, support footings and launch
+// collision. Index nearby ribbon samples once rather than scanning the lap at
+// every terrain vertex. The lake bottom is below the lowest return shelf.
+const surveys = new WeakMap();
+export const LOW_WATER = -394;
+
 export function createCalderaHeight(track) {
+  if (surveys.has(track)) return surveys.get(track);
   const center = track.bounds.getCenter(new T.Vector3());
-  const route = Array.from(
-    { length: Math.ceil(track.length / 10) },
-    (_, i) => track.sample(i * 10).position,
-  );
-  const basin = track.landmarks.basin;
-  const rupture = track.landmarks.rupture;
-  return (x, z) => {
-    const radius = Math.hypot(x - center.x, z - center.z);
-    const a = Math.atan2(z - center.z, x - center.x);
-    const warp = terrainNoise(x * 0.0023, z * 0.0023) * 180;
-    const rim = 676 + 68 * Math.sin(a * 3) + warp;
-    // Cut deep saddles through the rim, so the distant peaks remain above
-    // the foothills on the approach to the launch and around the Crown.
-    const saddle = terrainNoise(
-      ((x - center.x) / Math.max(1, radius)) * 3.4 + 5,
-      ((z - center.z) / Math.max(1, radius)) * 3.4 - 9,
-    );
-    const exposure = T.MathUtils.smoothstep(saddle, 0.19, 0.75);
-    const radial = T.MathUtils.smoothstep(radius, rim - 230, rim + 390);
-    const broad = terrainNoise(x * 0.005, z * 0.005);
-    const mid = terrainNoise(x * 0.017 + broad * 2, z * 0.017 - broad);
-    const fine = terrainNoise(x * 0.045, z * 0.045);
-    let y =
-      -49 +
-      radial * (85 + exposure * 230 + broad * 120) +
-      (mid - 0.5) * (12 + radial * 82) +
-      (fine - 0.5) * (5 + radial * 22);
-    const mounds = [
-      [310, -180, 210, 230],
-      [-360, -470, 125, 180],
-      [100, 290, 154, 210],
-      [-320, 210, 145, 130],
-    ];
-    for (const [mx, mz, height, width] of mounds) {
-      const distance = Math.hypot(x - mx, z - mz) / width;
-      y += Math.exp(-distance * distance * 1.8) * height * (0.6 + broad * 0.65);
-    }
-    // Unequal erosion benches break the continuous rim into stacked shelves.
-    const layerHeight = 31 + terrainNoise(x * 0.0018 + 21, z * 0.0018) * 27;
-    const layer = (y + broad * 13) / layerHeight;
-    const fraction = layer - Math.floor(layer);
-    const terraced =
-      (Math.floor(layer) + T.MathUtils.smoothstep(fraction, 0.64, 0.96)) *
-        layerHeight -
-      broad * 13;
-    y = T.MathUtils.lerp(
-      y,
-      terraced,
-      0.12 + terrainNoise(x * 0.006 - 40, z * 0.006 + 11) * 0.29,
-    );
-    const fractureNoise = terrainNoise(x * 0.006 + 2, z * 0.006 - 7);
-    const fractured =
-      T.MathUtils.smoothstep(fractureNoise, 0.46, 0.5) *
-      (1 - T.MathUtils.smoothstep(fractureNoise, 0.51, 0.56));
-    y -= fractured * (10 + radial * 30);
-    const poolDistance = Math.hypot(
-      (x - basin.center[0]) / (basin.radius * 1.6),
-      (z - basin.center[2]) / (basin.radius * 1.23),
-    );
-    const faultX = x - rupture.position[0],
-      faultZ = z - rupture.position[2];
-    const localX =
-      faultX * rupture.direction[2] - faultZ * rupture.direction[0];
-    const localZ =
-      faultX * rupture.direction[0] + faultZ * rupture.direction[2];
-    const plungeDistance = Math.hypot(localX / 380, (localZ - 110) / 255);
-    const pool = Math.min(poolDistance, plungeDistance);
-    y = T.MathUtils.lerp(
-      -49 + (fine - 0.5) * 5,
-      y,
-      T.MathUtils.smoothstep(pool, 0.78, 1.23),
-    );
-    for (const point of route) {
-      const d = Math.hypot(x - point.x, z - point.z);
-      if (d < 240) {
-        const shoulder = T.MathUtils.smoothstep(d, 75, 240);
-        y = Math.min(
-          y,
-          point.y - 55 + Math.max(0, d - 35) * 0.38 + shoulder * 150,
-        );
+  const size = track.bounds.getSize(new T.Vector3());
+  const [bx, , bz] = track.landmarks.basin.center;
+  const { radius } = track.landmarks.basin;
+  const { position, direction } = track.landmarks.rupture;
+  const bins = new Map();
+  const key = (x, z) => x * 65536 + z;
+  for (let s = 0; s < track.length; s += 12) {
+    const p = track.sample(s).position;
+    for (let i = Math.floor((p.x - 300) / 100); i <= (p.x + 300) / 100; i++)
+      for (let j = Math.floor((p.z - 300) / 100); j <= (p.z + 300) / 100; j++) {
+        const id = key(i, j);
+        if (!bins.has(id)) bins.set(id, []);
+        bins.get(id).push(p);
       }
+  }
+  const vent = new T.Vector3()
+    .fromArray(track.landmarks.launch.takeoff)
+    .lerp(new T.Vector3().fromArray(track.landmarks.launch.landing), 0.52);
+  const heightAt = (x, z) => {
+    const broad = terrainNoise(x * 0.0027 + 6, z * 0.0027 - 9);
+    const flank = terrainNoise(x * 0.008 - broad, z * 0.008 + broad);
+    const seam = terrainNoise(x * 0.029, z * 0.029);
+    const rim = Math.hypot(
+      (x - center.x) / (size.x / 2 + 130),
+      (z - center.z) / (size.z / 2 + 130),
+    );
+    const outside = T.MathUtils.smoothstep(rim + 0.34 * broad, 1.04, 1.75);
+    // Slabs weather in beds. Use broad fields for the skyline and narrow
+    // steps for the broken strata alongside the descending road.
+    let y =
+      -215 +
+      broad * 285 +
+      (flank - 0.5) * 97 +
+      outside * (73 + 236 * broad + flank * 112);
+    const layer = (y + 8 * seam) / 39;
+    const bed = Math.floor(layer);
+    y =
+      y * 0.48 +
+      (bed + T.MathUtils.smoothstep(layer - bed, 0.58, 0.93)) * 39 * 0.52 +
+      (seam - 0.5) * (14 + 23 * outside);
+    const lip = Math.hypot(x - bx, z - bz) / radius;
+    const dx = x - position[0],
+      dz = z - position[2];
+    const foot = Math.hypot(
+      (dx * direction[2] - dz * direction[0]) / 320,
+      (dx * direction[0] + dz * direction[2] - 98) / 170,
+    );
+    const bowl = Math.hypot(x + 811, z - 111);
+    const pool = Math.min(lip * 0.69, foot * 0.86);
+    // Open the western flank towards the hollow furnace. Under the roll
+    // the pilot looks out across the lava floor and up through the supports.
+    // Keep the bed below the furnace pool, with occasional high ledges.
+    // The launch cut beyond the south rim has its own terrain survey.
+    y = T.MathUtils.lerp(
+      -386 + 24 * seam + flank * 15,
+      y,
+      Math.max(
+        1 - T.MathUtils.smoothstep(z, -285, -145),
+        T.MathUtils.smoothstep(bowl + broad * 110, 535, 850),
+      ),
+    );
+    y = T.MathUtils.lerp(
+      LOW_WATER - 12 + 12 * (seam - 0.5),
+      y,
+      T.MathUtils.smoothstep(pool + 0.12 * flank, 0.81, 1.32),
+    );
+    const samples = bins.get(key(Math.floor(x / 100), Math.floor(z / 100)));
+    if (samples) {
+      let roof = Infinity;
+      for (const p of samples) {
+        const d2 = (x - p.x) ** 2 + (z - p.z) ** 2;
+        if (d2 > 90000) continue;
+        const d = Math.max(0, Math.sqrt(d2) - 48);
+        roof = Math.min(roof, p.y - 68 + 0.34 * d + 0.012 * d * d);
+      }
+      y = Math.min(y, roof + 20 * (flank - 0.5) + 9 * (seam - 0.5));
     }
-    return y;
+    const r = Math.hypot(x - vent.x, z - vent.z);
+    return T.MathUtils.lerp(
+      vent.y - 152 + 5 * flank,
+      y,
+      T.MathUtils.smoothstep(r, 38, 107),
+    );
   };
+  surveys.set(track, heightAt);
+  return heightAt;
 }
 
-export function createCalderaTerrain(
+export function createCalderaTerrainGeometry(
   track,
-  material,
   heightAt = createCalderaHeight(track),
 ) {
   const center = track.bounds.getCenter(new T.Vector3());
-  const geometry = new T.PlaneGeometry(2900, 2900, 232, 232).rotateX(
-    -Math.PI / 2,
-  );
+  const size = track.bounds.getSize(new T.Vector3());
+  const geometry = new T.PlaneGeometry(
+    size.x + 1700,
+    size.z + 1700,
+    242,
+    242,
+  ).rotateX(-Math.PI / 2);
   const positions = geometry.getAttribute('position');
-  for (let i = 0; i < positions.count; i += 1) {
+  for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i) + center.x,
       z = positions.getZ(i) + center.z;
-    const y = heightAt(x, z);
-    positions.setXYZ(i, x, y, z);
+    positions.setXYZ(i, x, heightAt(x, z), z);
   }
-  colorCalderaTerrain(geometry);
   geometry.computeVertexNormals();
+  return geometry;
+}
+
+export function createCalderaTerrain(track, material, heightAt) {
+  const geometry = createCalderaTerrainGeometry(track, heightAt);
+  colorCalderaTerrain(geometry);
   const mesh = new T.Mesh(geometry, material);
   mesh.name = 'Cindercoil / weathered caldera, scoria slopes and ash shelves';
   mesh.receiveShadow = true;

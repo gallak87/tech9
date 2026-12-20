@@ -1,10 +1,26 @@
-import { addLandingBeacons } from './receiver.js';
+import { createCalderaHeight } from '../environment/geometry.js';
+import {
+  addLandingBeacons,
+  BEACON_HEIGHTS,
+  BEACON_REACH,
+  RECEIVER_INSET,
+  WALL_SPACING,
+} from './receiver.js';
 import * as THREE from 'three';
 import { beveledBoxGeometry } from '@worldkit/environment/industrial';
 import { createCindercoilCeramicMaps } from './ceramic-maps.js';
 import { createKilnMaterials } from '@worldkit/environment/volcanic';
-import { sampleSurge } from '../mechanics.js';
-import { setCeramicCoordinates, setHeatCoordinates } from './surface-finish.js';
+import {
+  CINDERCOIL_RULES,
+  sampleSurge,
+  ventStation,
+  warningStation,
+} from '../mechanics.js';
+import {
+  setCeramicCoordinates,
+  setHeatCoordinates,
+  fitEdgeMarkings,
+} from './surface-finish.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { framePoint } from '../../../track/frames.js';
 import {
@@ -36,7 +52,6 @@ const transform = (
 ) => {
   const frame = track.sample(s);
   return {
-    distance: s,
     position: framePoint(frame, x, y, z),
     quaternion: frame.quaternion,
     scale,
@@ -46,8 +61,7 @@ const transform = (
 export function createCindercoilRoad({
   track,
   shape = false,
-  settings = {},
-  collectSolid = null,
+  collisionOnly = false,
   view,
 }) {
   const group = new THREE.Group();
@@ -55,9 +69,20 @@ export function createCindercoilRoad({
     ? 'Cindercoil / neutral route'
     : 'Cindercoil / interlocking ceramic raceway';
   const geometries = new Set();
-  const textured = !shape && !collectSolid;
+  const textured = !shape && !collisionOnly;
   const zones = track.surgeZones ?? [];
   const heat = zones.map(() => new THREE.Vector2());
+  const slots = [];
+  for (const zone of zones) {
+    if (zone.kind === 'spill') continue;
+    slots.push({ station: warningStation(zone), clearance: 9 });
+    for (let i = 0; i < CINDERCOIL_RULES.breaths; i++)
+      slots.push({
+        station: ventStation(zone, i),
+        side: zone.side,
+        clearance: 15,
+      });
+  }
   const {
     materials,
     ivory,
@@ -71,10 +96,11 @@ export function createCindercoilRoad({
     edge,
     basalt,
     amber,
-    white,
     ceramics,
     panels,
   } = createKilnMaterials({ shape, textured, heat });
+  const half = track.width / 2;
+  if (textured) fitEdgeMarkings(panels, half, track.jumps[0].takeoff);
   const update = ({ time = 0 }) => {
     if (!textured) return;
     zones.forEach((zone, i) => {
@@ -91,7 +117,7 @@ export function createCindercoilRoad({
     if (textured && ceramics.includes(surface))
       setCeramicCoordinates(geometry, panels.includes(surface));
     if (textured && drivingSurface && heat.length)
-      setHeatCoordinates(geometry, zones);
+      setHeatCoordinates(geometry, zones, half);
     geometries.add(geometry);
     const mesh = new THREE.Mesh(geometry, surface);
     mesh.name = name;
@@ -99,7 +125,6 @@ export function createCindercoilRoad({
     mesh.castShadow = !drivingSurface;
     mesh.userData.drivingSurface = drivingSurface;
     mesh.userData.roadSurface = drivingSurface;
-    collectSolid?.({ name, geometry, drivingSurface });
     group.add(mesh);
     return mesh;
   };
@@ -125,19 +150,9 @@ export function createCindercoilRoad({
     const mesh = new THREE.InstancedMesh(geometry, surface, placements.length);
     const matrix = new THREE.Matrix4();
     placements.forEach(
-      (
-        { position, quaternion, scale = new THREE.Vector3(1, 1, 1), distance },
-        index,
-      ) => {
+      ({ position, quaternion, scale = new THREE.Vector3(1, 1, 1) }, index) => {
         matrix.compose(position, quaternion, scale);
         mesh.setMatrixAt(index, matrix);
-        collectSolid?.({
-          name,
-          geometry,
-          matrix: matrix.clone(),
-          index,
-          distance,
-        });
       },
     );
     mesh.name = name;
@@ -148,16 +163,17 @@ export function createCindercoilRoad({
     return mesh;
   };
   const keelProfile = [
-    [15, 0],
-    [16.3, -1.1],
-    [15.2, -3.8],
-    [10.8, -7.8],
-    [-10.8, -7.8],
-    [-15.2, -3.8],
-    [-16.3, -1.1],
-    [-15, 0],
+    [half, 0],
+    [half + 2.1, -1.1],
+    [half + 1.4, -3.8],
+    [half - 5.4, -7.8],
+    [-half + 5.4, -7.8],
+    [-half - 1.4, -3.8],
+    [-half - 2.1, -1.1],
+    [-half, 0],
   ];
   const intervals = roadIntervals(track);
+  const capWidth = 3.65;
   const deckParts = [],
     sideParts = [],
     railParts = [],
@@ -166,19 +182,33 @@ export function createCindercoilRoad({
     darkPlates = [],
     redPlates = [],
     glassPlates = [];
+  const lampRecesses = [],
+    lamps = [];
   const wallBlocks = [],
     wallCaps = [],
-    wallBrackets = [],
-    coolingSlats = [];
+    wallBrackets = [];
   const oxideCaps = [],
-    edgeBolts = [],
     shoulders = [],
     warningTabs = [];
   const isCoil = (s) =>
     s >= track.landmarks.coil.start && s <= track.landmarks.coil.end;
-  const inCrown = (s) => {
-    const section = track.sections.find(({ id }) => id === 'crown');
-    return s >= section.start && s <= section.end;
+  const vent = track.sections.find(({ id }) => id === 'vent');
+  const crown = track.sections.find(({ id }) => id === 'crown');
+  const inCrown = (s) => s >= crown.start && s <= crown.end;
+  // The two flat runs at the vent need no extra bends between brackets.
+  // Keep the denser cut planes everywhere the surface turns or rolls.
+  const flat = (from, to) => from >= vent.start && to <= vent.end;
+  const wallCuts = ({ start, end }) => {
+    const cuts = [
+      start,
+      ...[vent.start, vent.end].filter((s) => s > start && s < end),
+      end,
+    ];
+    return cuts.slice(1).map((to, i) => ({
+      start: cuts[i],
+      end: to,
+      step: flat(cuts[i], to) ? WALL_SPACING : 4,
+    }));
   };
   for (const { start, end } of intervals) {
     if (shape)
@@ -186,45 +216,68 @@ export function createCindercoilRoad({
         sweepGeometry(
           track,
           [
-            [-15, 0],
-            [15, 0],
+            [-half, 0],
+            [half, 0],
           ],
-          { start, end, step: 2.5 },
+          { start, end, step: 4 },
         ),
       );
+    // Sample at the pier stations (65 + 90n) through the twisting descent.
+    // A chord between two seats can lift the keel off a bearing at a crest.
     sideParts.push(
-      sweepGeometry(track, keelProfile, { start, end, step: 2.5 }),
+      sweepGeometry(track, keelProfile, {
+        start,
+        end,
+        step: start === 0 ? 5 : 6,
+      }),
     );
     for (const side of [-1, 1]) {
-      for (const segment of spillRoadIntervals(track, side, start, end)) {
+      const runs = spillRoadIntervals(track, side, start, end);
+      for (const segment of runs.flatMap(wallCuts)) {
+        // Sink the curb into the beveled keel and overlap its cap. Omit
+        // the buried faces, including under the long straight receiver.
+        const skin = (profile) => {
+          const points = profile.map(([x, y]) => [side * (half + x), y]);
+          return sweepGeometry(
+            track,
+            side < 0 ? points.reverse() : points,
+            segment,
+          );
+        };
         railParts.push(
-          sweepGeometry(track, boxProfile(side * 15.65, 0.55, 1.25, 1.1), {
-            start: segment.start,
-            end: segment.end,
-            step: 2.5,
-          }),
+          skin([
+            [0.025, -0.36],
+            [0.025, 1.1],
+            [1.25, 1.1],
+            [1.25, -1.1],
+          ]),
         );
         edgeParts.push(
-          sweepGeometry(track, boxProfile(side * 15.5, 1.11, 1.0, 0.12), {
-            start: segment.start,
-            end: segment.end,
-            step: 2.5,
-          }),
+          skin([
+            [0, 1.03],
+            [0, 1.17],
+            [1.32, 1.17],
+            [1.32, 1.03],
+          ]),
         );
         shoulders.push(
-          sweepGeometry(track, boxProfile(side * 16.8, -2.3, 2.4, 1.2), {
-            start: segment.start,
-            end: segment.end,
-            step: 3,
-          }),
+          sweepGeometry(
+            track,
+            boxProfile(side * (half + 1.8), -2.3, 2.4, 1.2),
+            {
+              start: segment.start,
+              end: segment.end,
+              step: Math.max(8, segment.step),
+            },
+          ),
         );
       }
     }
-    // One tessellated running surface: adjacent cassettes meet on identical
-    // 2 m stations. Filtered joint relief replaces coplanar overlays, preventing the
-    // near-field cracks and z-fighting previously visible through the roll.
+    // Seven six-metre columns and two narrow oxide shoulders. Every
+    // cassette shares the same three-metre cut planes through the roll.
+    // Filter joint relief in the material to avoid coplanar overlays.
     if (!shape) {
-      const edges = [-15, -9, -3, 3, 9, 15];
+      const edges = [-half, -21, -15, -9, -3, 3, 9, 15, 21, half];
       for (let column = 0; column < edges.length - 1; column += 1) {
         const stagger = column % 2 ? 6 : 0;
         for (let rowStart = start - stagger; rowStart < end; rowStart += 12) {
@@ -233,38 +286,25 @@ export function createCindercoilRoad({
           if (to <= from) continue;
           const row = Math.floor((rowStart - start + stagger) / 12);
           const middle = (from + to) / 2;
+          const edgeColumn = Math.min(column, edges.length - 2 - column);
           let parts = palePlates;
-          if (
-            column === 2 ||
-            (column === 0 && row % 13 < 3) ||
-            (column === 4 && row % 11 < 2)
-          )
-            parts = darkPlates;
-          if (
-            isCoil(middle) &&
-            (column === 2 || (column === 4 && row % 5 === 2))
-          )
-            parts = redPlates;
-          if (inCrown(middle) && column > 0 && column < 4) parts = glassPlates;
+          if (edgeColumn === 0) parts = redPlates;
+          else if (inCrown(middle))
+            parts = edgeColumn === 1 ? palePlates : glassPlates;
+          else if (edgeColumn === 1) {
+            // Small groups of repaired tiles on the outboard cheeks. Keep
+            // the centre field pale for traffic and the three lava events.
+            const cycle = (row + column * 7) % 17;
+            if (isCoil(middle)) parts = cycle < 4 ? darkPlates : redPlates;
+            else if (cycle < 3) parts = darkPlates;
+          } else if (isCoil(middle) && column === 4) parts = darkPlates;
           const geometry = sweepGeometry(
             track,
             [
               [edges[column], 0],
               [edges[column + 1], 0],
             ],
-            { start: from, end: to, step: 2 },
-          );
-          const route = [];
-          const stations = geometry.attributes.position.count / 2 - 1;
-          for (
-            let index = 0;
-            index < geometry.attributes.position.count;
-            index++
-          )
-            route.push(from + ((to - from) * Math.floor(index / 2)) / stations);
-          geometry.setAttribute(
-            'routeDistance',
-            new THREE.Float32BufferAttribute(route, 1),
+            { start: from, end: to, step: flat(from, to) ? 12 : 3 },
           );
           const uv = geometry.attributes.uv;
           const segments = uv.count / 2 - 1;
@@ -278,30 +318,40 @@ export function createCindercoilRoad({
         }
       }
     }
-    const spacing = shape ? 24 : 18;
-    for (let s = start + 8; s < end - 7; s += spacing) {
+    const inset = start === 0 ? (end - 22) % WALL_SPACING : RECEIVER_INSET;
+    for (let s = start + inset; s < end - 7; s += WALL_SPACING) {
+      const reach =
+        start === track.jumps[0].landingStart &&
+        s < start + inset + WALL_SPACING * BEACON_HEIGHTS.length
+          ? BEACON_REACH
+          : 0;
       for (const side of [-1, 1]) {
         if (
+          slots.some(
+            (slot) =>
+              (!slot.side || slot.side === side) &&
+              Math.abs(s - slot.station) < slot.clearance,
+          ) ||
           spillOpenings(track, side).some(
             (gap) => s > gap.start - 7 && s < gap.end + 7,
           )
         )
           continue;
-        wallBlocks.push(transform(track, s, side * 17.2, 1.9));
-        wallCaps.push(transform(track, s, side * 17.3, 3.12));
-        wallBrackets.push(transform(track, s, side * 17.6, 0.7));
-        if (Math.floor(s / spacing) % 4 === 0)
-          oxideCaps.push(transform(track, s, side * 17.34, 3.17));
-        if (!shape && settings.quality !== 'low') {
-          for (const y of [-4.7, -5.35, -6])
-            coolingSlats.push(transform(track, s, side * 11.75, y));
-          edgeBolts.push(transform(track, s - 4.5, side * 15.67, 1.2));
-          edgeBolts.push(transform(track, s + 4.5, side * 15.67, 1.2));
+        wallBlocks.push(transform(track, s, side * (half + 2.2), 1.9));
+        if (textured) {
+          lampRecesses.push(transform(track, s, side * (half + 1.85), 2.03));
+          lamps.push(transform(track, s, side * (half + 0.72), 2.52));
         }
+        const cap = transform(track, s, side * (half + 2.3 + reach / 2), 3.12);
+        cap.scale.x += reach / capWidth;
+        wallCaps.push(cap);
+        wallBrackets.push(transform(track, s, side * (half + 2.6), 0.7));
+        if (Math.floor(s / WALL_SPACING) % 4 === 0)
+          oxideCaps.push(transform(track, s, side * (half + 2.34), 3.31));
       }
     }
   }
-  merged('Continuous 30 m ceramic deck / gap omitted', deckParts, ivory, true);
+  merged('Continuous ceramic deck / gap omitted', deckParts, ivory, true);
   if (!shape) {
     merged('Broad pale interlocking heat plates', palePlates, palePlate, true);
     merged('Charcoal glazed cassette fields', darkPlates, darkPlate, true);
@@ -358,40 +408,43 @@ export function createCindercoilRoad({
   );
   instanced(
     'Overhanging kiln-shelf wall caps',
-    beveledBoxGeometry(3.65, 0.48, 13.2, 0.095),
+    beveledBoxGeometry(capWidth, 0.48, 13.2, 0.095),
     edge,
     wallCaps,
   );
   instanced(
     'Offset wall cantilever brackets',
-    beveledBoxGeometry(1.6, 5.0, 1.15, 0.09),
+    new THREE.BoxGeometry(1.6, 5.0, 1.15),
     oxide,
     wallBrackets,
   );
   instanced(
     'Oxide red wall replacement ends',
-    beveledBoxGeometry(3.68, 0.2, 2.3, 0.045),
+    new THREE.BoxGeometry(3.68, 0.2, 2.3),
     oxide,
     oxideCaps,
   );
-  instanced(
-    'Underside cooling slot shadow bands',
-    new THREE.BoxGeometry(0.22, 0.23, 10.4),
-    charcoal,
-    coolingSlats,
-    false,
-  );
-  instanced(
-    'Ceramic wall cap captive anchors',
-    new THREE.BoxGeometry(0.25, 0.12, 0.28),
-    charcoal,
-    edgeBolts,
-    false,
-  );
-
+  if (textured) {
+    // Seat the floating lip light in the actual reveal between casts.
+    instanced(
+      'Recessed lamp backing and ceramic sill',
+      new THREE.BoxGeometry(2.48, 2.28, 10.65),
+      charcoal,
+      lampRecesses,
+      false,
+    );
+    instanced(
+      'Warm kiln guide slots',
+      new THREE.BoxGeometry(0.38, 0.24, 8.96),
+      amber,
+      lamps,
+      false,
+    );
+  }
   // Upright outside piers and broad under-deck brackets visibly meet basalt.
   // The shared clearance query rejects any pier that approaches another road,
   // including the raised coil and the lower return beneath its approach.
+  const heightAt = createCalderaHeight(track);
   const clearance = createRouteClearance(track, {
     spacing: 5,
     sidePadding: 6,
@@ -402,6 +455,8 @@ export function createCindercoilRoad({
   const piers = [],
     footings = [],
     rockBases = [],
+    shoes = [],
+    braces = [],
     arms = [],
     collars = [],
     towerArms = [];
@@ -418,7 +473,7 @@ export function createCindercoilRoad({
         const delta = point.clone().sub(frame.position);
         if (
           Math.abs(delta.dot(frame.tangent)) < 8.5 &&
-          Math.abs(delta.dot(frame.right)) < 24 &&
+          Math.abs(delta.dot(frame.right)) < half + 4 &&
           delta.dot(frame.up) > -8.5 &&
           delta.dot(frame.up) < 26
         )
@@ -429,7 +484,6 @@ export function createCindercoilRoad({
   };
   const sockets = [];
   const seatArm = (s, frame, offset) => {
-    if (collectSolid) return;
     // The centreline tangent misses the pitch of an offset seat on a roll.
     // Follow the local keel chord and bed the socket 20 cm into its underside.
     const seat = (sample) => framePoint(sample, offset, -7.6);
@@ -475,11 +529,17 @@ export function createCindercoilRoad({
       }
       continue;
     }
-    if (frame.up.y < 0.45) continue;
-    const side = Math.floor(s / 90) % 2 ? -1 : 1;
-    const outer = framePoint(frame, side * 29, -17);
+    if (frame.up.y <= 0) continue;
+    // On steep banks keep piers downhill, away from the tilted road.
+    const side =
+      Math.abs(frame.right.y) > 0.18
+        ? -Math.sign(frame.right.y)
+        : Math.floor(s / 90) % 2
+          ? -1
+          : 1;
+    const outer = framePoint(frame, side * (half + 12), -17);
     const top = outer.y;
-    const bottom = track.groundY + 3;
+    const bottom = heightAt(outer.x, outer.z) + 3;
     if (
       top < bottom + 12 ||
       !clearance.clears(outer.x, outer.z, 7.5, 9.5, top, 0, bottom)
@@ -496,9 +556,26 @@ export function createCindercoilRoad({
       quaternion: new THREE.Quaternion(),
     });
     rockBases.push({
-      position: new THREE.Vector3(outer.x, track.groundY - 16, outer.z),
+      position: new THREE.Vector3(outer.x, bottom - 19, outer.z),
       quaternion: new THREE.Quaternion(),
     });
+    // Broader, splayed shoes tie the tall exposed spans into bedrock.
+    // Leave the vent's swept launch and recovery corridor unobstructed.
+    if (
+      (s < 5100 || s > crown.start + 570) &&
+      top - bottom > 51 &&
+      clearance.clears(outer.x, outer.z, 34, 34, bottom + 40, 0, bottom - 19)
+    ) {
+      const foot = new THREE.Vector3(outer.x, bottom + 4, outer.z);
+      shoes.push({ position: foot, quaternion: new THREE.Quaternion() });
+      for (const dx of [-1, 1]) {
+        for (const dz of [-1, 1]) {
+          const a = foot.clone().add(new THREE.Vector3(dx * 9, 3, dz * 9));
+          const b = foot.clone().add(new THREE.Vector3(dx * 2, 32, dz * 3));
+          braces.push(beamTransform(a, b, 3.7, 4.3));
+        }
+      }
+    }
     const inner = framePoint(frame, side * 6, -10.5);
     arms.push(beamTransform(outer, inner, 3.5, 5.8));
     seatArm(s, frame, side * 6);
@@ -514,7 +591,7 @@ export function createCindercoilRoad({
     supportBounds.push({
       x: outer.x,
       z: outer.z,
-      minY: track.groundY - 39,
+      minY: bottom - 42,
       maxY: top,
       halfX: 9,
       halfZ: 11,
@@ -558,17 +635,28 @@ export function createCindercoilRoad({
     rockBases,
   );
   instanced(
+    'Splayed pier braces',
+    new THREE.BoxGeometry(1, 1, 1),
+    oxide,
+    braces,
+  );
+  instanced(
+    'Flared kiln pier shoes',
+    new THREE.CylinderGeometry(14, 17, 12, 8),
+    keel,
+    shoes,
+  );
+  instanced(
     'Ceramic pier bearing capitals',
     beveledBoxGeometry(10.5, 3.2, 12.5, 0.28),
     oxide,
     collars,
   );
 
-  // Braking shelves and the vent are marked by broad bars and paired arrows.
+  // The paired chevrons are exclusive to the open lip.
   const markerParts = [],
-    markerBacks = [],
-    brakeBands = [];
-  const markerAt = (s, side, colorDirection = 1) => {
+    markerBacks = [];
+  const markerAt = (s, side) => {
     const frame = track.sample(s);
     const local = [
       [-1.6, 1.35],
@@ -581,12 +669,7 @@ export function createCindercoilRoad({
     const positions = [];
     for (const index of [0, 1, 5, 1, 4, 5, 1, 2, 4, 2, 3, 4]) {
       const [x, y] = local[index];
-      const p = framePoint(
-        frame,
-        side * 17.3 + x * colorDirection,
-        y + 2.7,
-        -0.35,
-      );
+      const p = framePoint(frame, side * (half + 2.3) + x, y + 2.7, -0.35);
       positions.push(p.x, p.y, p.z);
     }
     const geometry = new THREE.BufferGeometry();
@@ -596,39 +679,15 @@ export function createCindercoilRoad({
     );
     geometry.computeVertexNormals();
     markerParts.push(geometry);
-    markerBacks.push(transform(track, s, side * 17.3, 4.25));
+    markerBacks.push(transform(track, s, side * (half + 2.3), 4.25));
   };
-  for (const section of track.sections) {
-    for (let index = 0; index < 3; index += 1) {
-      const s = Math.max(12, section.start - 18 - index * 18);
-      if (
-        track.jumps.some(
-          ({ takeoff, landingStart }) => s > takeoff && s < landingStart,
-        )
-      )
-        continue;
-      markerAt(s, -1);
-      if (section.id === 'teeth' || section.id === 'return')
-        brakeBands.push(
-          sweepGeometry(
-            track,
-            [
-              [-13.8, 0.115],
-              [13.8, 0.115],
-            ],
-            { start: s, end: s + 0.8, step: 1 },
-          ),
-        );
-    }
-  }
   for (const jump of track.jumps) {
     for (let index = 0; index < 3; index += 1) {
-      const s = jump.takeoff - 18 - index * 20;
+      const s = jump.takeoff - 22 - index * 24;
       markerAt(s, 1);
       markerAt(s, -1);
       warningTabs.push(transform(track, s, 0, -5.1));
     }
-    for (const side of [-1, 1]) markerAt(jump.landingStart + 8, side);
   }
   merged('Large amber direction and launch chevrons', markerParts, amber);
   instanced(
@@ -637,11 +696,10 @@ export function createCindercoilRoad({
     charcoal,
     markerBacks,
   );
-  if (textured) addLandingBeacons({ track, instanced, materials });
-  merged('Broad pale braking shelf bars', brakeBands, white);
+  if (!shape) addLandingBeacons({ track, instanced, materials });
   instanced(
     'Vent approach underside ceramic reinforcement ribs',
-    new THREE.BoxGeometry(29, 1.8, 3),
+    new THREE.BoxGeometry(track.width - 1, 1.8, 3),
     oxide,
     warningTabs,
   );
@@ -660,6 +718,7 @@ export function createCindercoilRoad({
   const dispose = () => {
     if (disposed) return;
     disposed = true;
+    for (const mesh of group.children) if (mesh.isInstancedMesh) mesh.dispose();
     for (const geometry of geometries) geometry.dispose();
     for (const surface of materials) surface.dispose();
     ceramicMaps.dispose();

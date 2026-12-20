@@ -55,3 +55,21 @@ test('low bounds particle counts and reduced motion removes ash, embers and shim
     node.material.dispose();
   }
 });
+
+test('a powered hop retains the warning but clears the solved contact tint', () => {
+  const zone = track.surgeZones[0];
+  const state = {
+    time: 4 - zone.phaseOffset,
+    distance: zone.start + 10,
+    lateral: zone.side * 9,
+  };
+  assert.equal(sampleCindercoilAtmosphere(track, state).contact, true);
+  const airborne = sampleCindercoilAtmosphere(track, state, {
+    motion: { contactId: null },
+  });
+  assert.equal(airborne.contact, false);
+  assert.ok(
+    airborne.hot > 0 &&
+      airborne.hot < sampleCindercoilAtmosphere(track, state).hot,
+  );
+});

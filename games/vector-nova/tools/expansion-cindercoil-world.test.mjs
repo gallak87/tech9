@@ -60,6 +60,15 @@ test('Cindercoil hero kit loads, updates deterministically and disposes owned re
     world.group.getObjectByName('Cindercoil / active vent molten tongues').scale
       .y > 0.99,
   );
+  // The downhill shoulder at the exit of Curtain Reach used to dip into
+  // the scenic furnace. Leave space for the full eight-metre keel.
+  const furnace = world.group.getObjectByName('Cindercoil / furnace pool');
+  const high = new T.Box3().setFromObject(furnace).max.y;
+  for (let s = 3600; s <= track.landmarks.coil.start; s += 2) {
+    const { position, right } = track.sample(s);
+    const edge = position.y - (Math.abs(right.y) * track.width) / 2;
+    assert.ok(edge - high > 10, `furnace touches the road at ${s} m`);
+  }
   const resources = new Set();
   world.group.traverse((node) => {
     if (node.geometry) resources.add(node.geometry);
@@ -328,4 +337,69 @@ test('peak vent spray reaches both sides of the jump and stays outside the landi
   world.update({ time: 9 });
   assert.equal(spray.count, 0);
   assert.equal(spray.visible, false);
+});
+
+test('drawdown reveals fixed gauges once, clears the banked descent and resets on retry', async (t) => {
+  const world = createCindercoilEnvironment({ track, loadAsset });
+  t.after(() => world.dispose());
+  await world.ready;
+  const lake = world.group.getObjectByName('Cindercoil / falling lava lake');
+  const scarp = lake.getObjectByName('Cindercoil / draining scarp');
+  const gauge = world.group.getObjectByName(
+    'Cindercoil / ceramic depth gauges',
+  );
+  const face = scarp.geometry.attributes.position;
+  const surface = lake.geometry.attributes.position;
+  const v = new T.Vector3();
+  let radius = 0;
+  for (let i = 0; i < face.count; i += 2) {
+    v.fromBufferAttribute(face, i);
+    assert.deepEqual(
+      v,
+      new T.Vector3().fromBufferAttribute(
+        surface,
+        surface.count - face.count / 2 + i / 2,
+      ),
+    );
+    radius = Math.max(radius, Math.hypot(v.x, v.z));
+  }
+  assert.ok(radius > 200);
+  for (let s = 0; s < track.length; s += 3) {
+    const f = track.sample(s);
+    for (const x of [-track.width / 2, 0, track.width / 2]) {
+      v.copy(f.position).addScaledVector(f.right, x);
+      assert.ok(
+        Math.hypot(v.x - lake.position.x, v.z - lake.position.z) > radius,
+        `lake meets road at ${s} m`,
+      );
+    }
+  }
+  gauge.updateWorldMatrix(true, false);
+  const fixed = gauge.matrixWorld.clone();
+  const { lakeY } = track.landmarks.basin;
+  for (const quality of ['low', 'high']) {
+    for (const reducedMotion of [false, true]) {
+      const settings = { quality, reducedMotion };
+      const heights = [0, 4.4, 6, 8, 8, 11, 12.7, 52].map((time) => {
+        world.update({ time, settings });
+        gauge.updateWorldMatrix(true, false);
+        assert.deepEqual(gauge.matrixWorld, fixed);
+        assert.equal(scarp.visible, lake.position.y > lakeY + 1);
+        return lake.position.y;
+      });
+      const [start, hold, first, middle, paused, last, bottom, lapTwo] =
+        heights;
+      assert.equal(start, 55);
+      assert.equal(hold, start);
+      assert.ok(
+        start > first && first > middle && middle > last && last > bottom,
+      );
+      assert.equal(paused, middle);
+      assert.equal(bottom, lakeY);
+      assert.equal(lapTwo, lakeY);
+      world.reset();
+      assert.equal(lake.position.y, start);
+      assert.equal(scarp.visible, true);
+    }
+  }
 });

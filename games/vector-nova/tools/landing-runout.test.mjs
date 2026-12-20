@@ -188,11 +188,9 @@ test('Cindercoil boosted production flights land past the apron without the reco
   });
   const vent = course.jumps[0];
   for (const [speed, time] of [
-    [130, 3],
-    [150, 3],
-    [130, 7],
-    [150, 7],
-    [170, 7],
+    [303, 3],
+    [311, 3],
+    [335, 3],
   ]) {
     const runtime = level.createRuntime({
       track: course,

@@ -7,38 +7,43 @@ import { createCindercoilBackdrop } from './backdrop/index.js';
 import { createCindercoilRuntime } from './runtime.js';
 import { createCindercoilCues } from './cues.js';
 import { createCindercoilOverlay } from './overlay.js';
-import {
-  withCindercoilShipHeatEffects,
-  readCindercoilHeatFeedback,
-} from './ship-heat.js';
-import { createHazardContactAudio } from '../../audio/hazard-contact.js';
+import { withCindercoilShipHeatEffects } from './ship-heat.js';
+import { cindercoilAudio } from './audio.js';
+
+function rimView(track, state) {
+  const s = T.MathUtils.euclideanModulo(state.distance, track.length);
+  return (
+    T.MathUtils.smoothstep(s, 235, 610) *
+    (1 - T.MathUtils.smoothstep(s, 1280, 1680))
+  );
+}
 
 export default function createLevel({ shape = false }) {
+  let track;
   return {
-    version: '0.5.1-cindercoil-racing',
-    audio: {
-      environment: (context, bus) =>
-        createHazardContactAudio(context, bus, {
-          readFeedback: readCindercoilHeatFeedback,
-        }),
-    },
+    version: '0.8.2-cindercoil-drawdown',
+    audio: shape ? undefined : cindercoilAudio(() => track),
     racing: { createDevices, createMotion: createCindercoilRuntime },
     renderer: {
       world: shape ? 'cindercoil-shape' : 'cindercoil-caldera',
       background: '#303c49',
-      fog: { color: '#746878', density: 0.00112 },
-      bloomStrength: 0.35,
+      fog: { color: '#867c8d', density: 0.00083 },
+      bloomStrength: 0.22,
       bloomThreshold: 1.25,
       reflectionFar: 4200,
     },
     camera: {
       preserveFlightView: true,
+      chaseHeight: (track, state) => 6.3 + rimView(track, state) * 20,
+      chaseDistance: (track, state) => 14 + rimView(track, state) * 18,
+      lookAhead: (track, state) => 42 + rimView(track, state) * 43,
+      jumpPreview: { distance: 360, height: 22, back: 32, repeatEachLap: true },
       portraitAspect: 0.64,
       maxPortraitScale: 1.5,
     },
     practiceSectionsUntimed: true,
     railContactSparks: true,
-    createTrack: createCindercoilTrack,
+    createTrack: () => (track = createCindercoilTrack()),
     createCollisionWorld: shape ? undefined : createCindercoilCollisionWorld,
     createDynamics: shape
       ? undefined

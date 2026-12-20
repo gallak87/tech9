@@ -159,8 +159,10 @@ export function addScree(group, poses, heightAt, material, clearance, coil) {
       z = cz + Math.sin(a) * r,
       w = 3 + random() * 4;
     const top =
-      j % 4 === 0 ? coil.topY - 11 - random() * 47 : 44 + random() * 186;
-    const root = -78;
+      j % 4 === 0
+        ? coil.topY - 11 - random() * 47
+        : coil.topY - 30 - random() * 210;
+    const root = coil.baseY;
     column(x, root, z, w, top - root, w, 1.8 * Math.sin(a), 0.042 * random());
   }
   group.add(fieldMesh(field, 'Cindercoil / eroded basalt toes', material));

@@ -4,10 +4,18 @@ import {
 } from '@worldkit/environment/volcanic';
 import * as T from 'three';
 import { sweepGeometry } from '../../track/geometry.js';
-import { sampleSurge, sampleSpill } from './mechanics.js';
+import { CINDERCOIL_RULES, sampleSurge, sampleSpill } from './mechanics.js';
+import { createPressureVents } from './pressure-vents.js';
 import { createSpillGeometry } from './spill.js';
 import { createSpillEffects } from './spill-effects.js';
 import { createCalderaHeight } from './environment/geometry.js';
+
+// Cross-section from the pressure doors to the yellow line. The folds
+// rise inside the contact rectangle and taper to the deck at both ends.
+const folds = [
+  0, 0, 0.045, 0.12, 0.27, 0.46, 0.67, 0.79, 0.88, 0.925, 0.958, 0.988, 1, 1,
+];
+const stride = folds.length;
 
 export function createCindercoilCues(track, shape = false) {
   const group = new T.Group();
@@ -91,13 +99,15 @@ export function createCindercoilCues(track, shape = false) {
       warningMaterial.emissiveIntensity = 0.4;
       continue;
     }
-    const boundary = -3 * zone.side;
+    const vents = createPressureVents(track, zone, flowTime, lavaMaterial);
+    group.add(vents.group);
+    const boundary = CINDERCOIL_RULES.exposedBoundary * zone.side;
     const warning = new T.Mesh(
       sweepGeometry(
         track,
         [
-          [boundary - 0.15, 0.09],
-          [boundary + 0.15, 0.09],
+          [boundary - 0.28, 0.09],
+          [boundary + 0.28, 0.09],
         ],
         { start: zone.start - 35, end: zone.end, step: 3 },
       ),
@@ -109,32 +119,28 @@ export function createCindercoilCues(track, shape = false) {
     const indices = [];
     const frames = [];
     const uv = [];
-    const count = Math.ceil((zone.end - zone.start) / 3);
+    const edges = [];
+    const span = zone.end - zone.start;
+    const count = Math.ceil(span / 0.94);
     for (let i = 0; i <= count; i++) {
-      const frame = track.sample(
-        T.MathUtils.lerp(zone.start, zone.end, i / count),
-      );
-      frames.push({
-        position: frame.position.clone(),
-        right: frame.right.clone(),
-        up: frame.up.clone(),
-      });
-      for (let j = 0; j < 4; j++) {
+      const along = (span * i) / count;
+      const { position, right, up } = track.sample(zone.start + along);
+      const end = Math.min(along, span - along);
+      frames.push({ position, right, up, end });
+      for (const [j, u] of folds.entries()) {
         positions.push(0, 0, 0);
-        uv.push(((zone.end - zone.start) * i) / count, 0);
-      }
-      if (i) {
-        const a = (i - 1) * 4,
-          b = i * 4;
-        for (let side = 0; side < 3; side++)
-          indices.push(
-            a + side,
-            b + side,
-            a + side + 1,
-            a + side + 1,
-            b + side,
-            b + side + 1,
-          );
+        uv.push(along, 0);
+        // Cool the short ends as well as the outer bank. Leave narrow
+        // veins of live magma between larger rafts of crust.
+        const rim = Math.max(
+          0,
+          1 - end / 5 + 0.11 * Math.sin(26 * u + i * 0.72),
+        );
+        edges.push(rim > Math.abs(2 * u - 1) ? Math.min(1, rim) : 2 * u - 1);
+        if (!i || j === 0) continue;
+        const b = i * stride + j - 1,
+          a = b - stride;
+        indices.push(a, b, a + 1, a + 1, b, b + 1);
       }
     }
     const geometry = new T.BufferGeometry();
@@ -147,20 +153,12 @@ export function createCindercoilCues(track, shape = false) {
     // Keep the vertex layout complete while the surge is hidden. Adding normals
     // on first activation would require a new shader after loading's warmup.
     geometry.computeVertexNormals();
-    geometry.setAttribute(
-      'cinderEdge',
-      new T.Float32BufferAttribute(
-        Array.from({ length: (count + 1) * 4 }, (_, index) =>
-          index % 4 >= 2 ? 1 : -1,
-        ),
-        1,
-      ),
-    );
+    geometry.setAttribute('cinderEdge', new T.Float32BufferAttribute(edges, 1));
     const lava = new T.Mesh(geometry, lavaMaterial);
     lava.frustumCulled = false;
     group.add(lava);
     ownedGeometries.push(geometry);
-    patches.push({ zone, frames, lava, warningMaterial });
+    patches.push({ zone, frames, lava, warningMaterial, vents });
   }
   const point = new T.Vector3();
   const update = ({ time = 0, settings = {} }) => {
@@ -170,9 +168,10 @@ export function createCindercoilCues(track, shape = false) {
       ? 1
       : 1 + 0.14 * Math.sin(time * 1.8);
     spillEffects.forEach((effects) => effects.update({ time, settings }));
-    for (const { zone, frames, lava, warningMaterial } of patches) {
+    for (const { zone, frames, lava, warningMaterial, vents } of patches) {
       const cue = sampleSurge(time, zone);
-      lava.visible = cue.coverage > 0.002;
+      vents.update(cue, settings);
+      lava.visible = cue.coverage > 0;
       warningMaterial.emissiveIntensity = cue.warning
         ? settings.reducedMotion
           ? 0.95
@@ -182,23 +181,37 @@ export function createCindercoilCues(track, shape = false) {
           : 0.12;
       if (!lava.visible) continue;
       const { position, uv } = lava.geometry.attributes;
-      // Grow the current in metres from the outer wall so the crust retains
+      // Grow the current in metres from the pressure doors so the crust retains
       // its size as the warning boundary advances across the deck.
-      const width = 15 - cue.boundary;
+      const width = CINDERCOIL_RULES.halfDeck - cue.boundary;
       for (const [i, frame] of frames.entries()) {
-        const profile = [
-          [15 * zone.side, 0.07],
-          [15 * zone.side, 0.26],
-          [cue.boundary * zone.side, 0.26],
-          [cue.boundary * zone.side, 0.07],
-        ];
-        for (let j = 0; j < 4; j++) {
+        const t = flowTime.value;
+        const fold =
+          0.51 +
+          0.27 * Math.sin(i * 0.62 - t * 1.1) +
+          0.21 * Math.sin(i * 2.37 + t * 0.6);
+        const lift = T.MathUtils.smoothstep(frame.end, 0, 1.9) * cue.coverage;
+        for (let j = 0; j < stride; j++) {
+          const u = folds[j];
+          const edge = j === 0 || j === stride - 1;
+          // Keep the outermost lip exact while breaking up the raised
+          // inner ridge and the incandescent channels immediately below it.
+          const across = width * (u - u * (1 - u) * 0.29 * (fold - 0.5));
+          const ripple = Math.sin(u * 31 + i * 0.87 - t * 2);
+          const ridge =
+            j === 10 ? 0.14 + 0.42 * fold : j === 9 ? 0.16 * fold : 0;
+          const height = edge
+            ? 0.035
+            : 0.094 + lift * (0.16 + 0.105 * ripple + ridge);
           point
             .copy(frame.position)
-            .addScaledVector(frame.right, profile[j][0])
-            .addScaledVector(frame.up, profile[j][1]);
-          position.setXYZ(i * 4 + j, point.x, point.y, point.z);
-          uv.setY(i * 4 + j, j < 2 ? 0 : width);
+            .addScaledVector(
+              frame.right,
+              (CINDERCOIL_RULES.halfDeck - across) * zone.side,
+            )
+            .addScaledVector(frame.up, height);
+          position.setXYZ(i * stride + j, point.x, point.y, point.z);
+          uv.setY(i * stride + j, across);
         }
       }
       position.needsUpdate = true;
@@ -213,6 +226,7 @@ export function createCindercoilCues(track, shape = false) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      patches.forEach(({ vents }) => vents.dispose());
       spillEffects.forEach((effects) => effects.dispose());
       ownedGeometries.forEach((geometry) => geometry.dispose());
       ownedMaterials.forEach((material) => material.dispose());

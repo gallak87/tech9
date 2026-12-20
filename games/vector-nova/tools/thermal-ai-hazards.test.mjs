@@ -77,8 +77,14 @@ function approach(
     collisionWorld,
     presentation: false,
   });
+  // Mirror the unassisted approach with the exposed side of each bend.
   const lane =
-    options.lane ?? (zone.kind === 'spill' || zone.kind === 'flare' ? 4 : -7);
+    options.lane ??
+    (zone.kind === 'spill' || zone.kind === 'flare'
+      ? 4
+      : world === worlds.cindercoil
+        ? zone.side * 7
+        : -7);
   const state = {
     ...createVehicleState(shipId),
     chassisId,

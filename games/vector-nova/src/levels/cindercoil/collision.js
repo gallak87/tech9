@@ -1,123 +1,67 @@
 import * as T from 'three';
-import {
-  createCollisionWorld,
-  indexedTriangles,
-} from '../../physics/collision-world.js';
-import { createCindercoilRoad, roadIntervals } from './track/production.js';
+import { collectProductionSolids } from '../../physics/production-solids.js';
+import { createCalderaTerrainGeometry } from './environment/geometry.js';
+import { createCindercoilRoad } from './track/production.js';
 
-const worlds = new WeakMap();
-// A deliberately local first pass. Collect the exact production vertices and
-// instance transforms before presentation; decals and small fixtures stay out.
+// The vent has a straight receiver followed by a rising hook. Include the
+// first bend and the ground below the whole crossing for boosted misses.
+function flightCorridor(track) {
+  const { takeoff } = track.jumps[0];
+  const bounds = new T.Box3();
+  for (let s = takeoff - 80; s <= takeoff + 950; s += 5)
+    bounds.expandByPoint(track.sample(s).position);
+  bounds.min.add(new T.Vector3(-75, -250, -75));
+  bounds.max.add(new T.Vector3(75, 80, 75));
+  return bounds;
+}
+
+// Retain the exact triangles under the flight path without sending the
+// entire mountain range through the rigid-body mesh builder.
+function terrainFaces(track, corridor) {
+  const geometry = createCalderaTerrainGeometry(track);
+  const { position } = geometry.attributes;
+  const index = geometry.index.array;
+  const box = new T.Box3(),
+    v = new T.Vector3();
+  const faces = [];
+  for (let i = 0; i < index.length; i += 3) {
+    box.makeEmpty();
+    for (let j = i; j < i + 3; j++)
+      box.expandByPoint(v.fromBufferAttribute(position, index[j]));
+    if (!box.intersectsBox(corridor)) continue;
+    faces.push({
+      id: 'vent-basalt',
+      kind: 'terrain',
+      points: [0, 1, 2].map((n) =>
+        v.fromBufferAttribute(position, index[i + n]).toArray(),
+      ),
+    });
+  }
+  geometry.dispose();
+  return faces;
+}
+
 export function createCindercoilCollisionWorld({ track }) {
-  if (worlds.has(track)) return worlds.get(track);
-  const jump = track.jumps[0];
-  const corridor = new T.Box3();
-  for (let s = jump.takeoff - 80; s <= jump.recovery + 80; s += 5)
-    corridor.expandByPoint(track.sample(s).position);
-  corridor.min.add(new T.Vector3(-65, -250, -65));
-  corridor.max.add(new T.Vector3(65, 70, 65));
-  const triangles = [],
-    targets = [];
-  const intervals = roadIntervals(track);
-  const large =
-    /box keel|ramp end faces|inner ceramic curb|continuous edge cap|shoulder ledges|upper wall masses|wall caps|wall cantilever brackets|offset ceramic piers|under-deck bracket arms|foundation blocks|support plinths|bearing capitals|landing marker backboards|reinforcement ribs/;
-  const road = createCindercoilRoad({
+  const corridor = flightCorridor(track);
+  return collectProductionSolids({
     track,
-    collectSolid({ name, geometry, drivingSurface, matrix, index, distance }) {
-      if (!drivingSurface && !large.test(name)) return;
-      geometry.computeBoundingBox();
-      const bounds = geometry.boundingBox.clone();
-      if (matrix) bounds.applyMatrix4(matrix);
-      if (!bounds.intersectsBox(corridor)) return;
-      const kind = drivingSurface
-        ? 'deck'
-        : /curb|edge cap/.test(name)
-          ? 'rail'
-          : 'structure';
-      const id =
-        name
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/-$/, '') + (index === undefined ? '' : `-${index}`);
-      const positions = geometry.attributes.position.array;
-      const indices =
-        geometry.index?.array ??
-        Array.from({ length: positions.length / 3 }, (_, i) => i);
-      const route = geometry.attributes.routeDistance;
-      const uv = geometry.attributes.uv;
-      const roadBoundary =
-        /curb|edge cap|upper wall masses|wall caps|wall cantilever brackets/.test(
-          name,
-        );
-      const source = indexedTriangles(
-        positions,
-        indices,
-        {
-          id,
-          kind,
-          ...(roadBoundary
-            ? {
-                roadBoundary: true,
-                ...(Number.isFinite(distance) ? { distance } : {}),
-              }
-            : {}),
-        },
-        matrix,
-      );
-      const kept = [];
-      for (const [i, triangle] of source.entries()) {
-        const box = new T.Box3().setFromPoints(
-          triangle.points.map((p) => new T.Vector3(...p)),
-        );
-        if (!box.intersectsBox(corridor)) continue;
-        if (kind === 'deck' || kind === 'rail') {
-          const distances = [0, 1, 2].map((n) =>
-            route
-              ? route.getX(indices[i * 3 + n])
-              : uv.getY(indices[i * 3 + n]) * 16,
-          );
-          const station = distances.reduce((sum, value) => sum + value, 0) / 3;
-          const interval = intervals.find(
-            ({ start, end }) =>
-              station >= start - 0.001 && station <= end + 0.001,
-          );
-          if (!interval) continue;
-          triangle.start = interval.start;
-          triangle.end = interval.end;
-        }
-        kept.push(triangle);
-      }
-      if (!kept.length) return;
-      triangles.push(...kept);
-      const actualBounds = new T.Box3().setFromPoints(
-        kept.flatMap((triangle) =>
-          triangle.points.map((p) => new T.Vector3(...p)),
-        ),
-      );
-      targets.push({
-        id,
-        name,
-        kind,
-        min: actualBounds.min.toArray(),
-        max: actualBounds.max.toArray(),
-      });
-    },
-  });
-  road.dispose();
-  const world = createCollisionWorld({
     id: 'cindercoil-vent-solids',
-    version: 1,
-    geometryId: `${track.geometryVersion}:production-vent-solids-v2`,
-    triangles,
-  });
-  const owner = Object.freeze({
-    ...world,
-    targets: Object.freeze(targets),
-    dispose() {
-      if (worlds.get(track) === owner) worlds.delete(track);
-      world.dispose();
+    geometryId: 'kiln-viaduct-v3',
+    fullDeck: true,
+    corridors: [corridor],
+    additionalTriangles: terrainFaces(track, corridor),
+    road: createCindercoilRoad({ track, collisionOnly: true }),
+    select(mesh) {
+      if (mesh.userData.drivingSurface) return { kind: 'deck' };
+      if (/curb|continuous edge cap/.test(mesh.name))
+        return { kind: 'rail', roadBoundary: true };
+      if (
+        /upper wall masses|wall caps|wall replacement ends|wall cantilever brackets/.test(
+          mesh.name,
+        )
+      )
+        return { kind: 'structure', roadBoundary: true };
+      return { kind: 'structure' };
     },
   });
-  worlds.set(track, owner);
-  return owner;
 }

@@ -8,7 +8,7 @@ export function spillAnchors(track, zone) {
   const source = entry.position
     .clone()
     .addScaledVector(entry.right, zone.side * 65);
-  source.y += 34;
+  source.y = entry.position.y + 34;
   const facing = entry.right.clone().multiplyScalar(-zone.side);
   facing.y = 0;
   facing.normalize();
@@ -18,10 +18,21 @@ export function spillAnchors(track, zone) {
 export function spillOpenings(track, side) {
   return (track.surgeZones ?? [])
     .filter((z) => z.kind === 'spill')
-    .map((z) => ({
-      start: (side === z.side ? z.end : z.start) - ((z.halfWidth ?? 8.8) + 7),
-      end: (side === z.side ? z.end : z.start) + ((z.halfWidth ?? 8.8) + 7),
-    }));
+    .map((zone) => {
+      // The diagonal meets each rail for longer than the width of the fall.
+      const upstream = side === zone.side;
+      const step = upstream ? -1 : 1;
+      const lip = upstream ? zone.end : zone.start;
+      let s = lip;
+      while (s >= zone.start && s <= zone.end) {
+        const { center, halfWidth } = sampleSpill(zone, s);
+        if (side * center + halfWidth < track.width / 2) break;
+        s += step;
+      }
+      return upstream
+        ? { start: s - 3, end: lip + 16 }
+        : { start: lip - 16, end: s + 3 };
+    });
 }
 
 export function spillRoadIntervals(track, side, start, end) {
@@ -111,9 +122,9 @@ export function createSpillGeometry(track, zone, heightAt) {
   for (const [lateral, height, width, along = 0] of [
     [65, 29, 3.8],
     [58, 29, 4.6],
-    [52, 26, 5.8, 1.8],
-    [41, 17, 7.1, 6.8],
-    [35, 11.2, 6.1, 9.2],
+    [54, 27, 5.8, 1.8],
+    [48, 21, 6.5, 6.8],
+    [42, 14, 5.4, 9.2],
   ]) {
     const point = entry.position
       .clone()
@@ -185,10 +196,10 @@ export function createSpillGeometry(track, zone, heightAt) {
   shoulder(exit, -1, -0.55);
   const tailStart = samples.length;
   for (const [along, lateral, drop, width] of [
-    [-3, 19, 2, halfWidth],
-    [-8, 23, 9, halfWidth * 0.95],
-    [-16, 27, 26, halfWidth * 0.9],
-    [-23, 30, 48, halfWidth + 1],
+    [-3, 29, 2, halfWidth],
+    [-8, 34, 9, halfWidth * 0.95],
+    [-16, 38, 26, halfWidth * 0.9],
+    [-23, 41, 48, halfWidth + 1],
   ]) {
     const point = exit.position
       .clone()

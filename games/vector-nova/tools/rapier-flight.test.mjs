@@ -860,7 +860,7 @@ test('Cindercoil production wall rebound uses shared deck traction and stays sup
     jump: jump.id,
     position: frame.position
       .clone()
-      .addScaledVector(frame.right, 12.4)
+      .addScaledVector(frame.right, track.width / 2 - 2.6)
       .addScaledVector(frame.up, 2)
       .toArray(),
     velocity: frame.right
@@ -899,7 +899,7 @@ test('Cindercoil production wall rebound uses shared deck traction and stays sup
   const transfer = events.find(({ type }) => type === 'jump-transfer');
   assert.equal(transfer?.payload.outcome, 'landed');
   assert.equal(transfer.payload.edgeCaught, true);
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 120; i++) {
     step();
     assert.equal(
       runtime.snapshot().motion.flight.mode,
@@ -936,13 +936,13 @@ test('Cindercoil forgiving contacts recover steered barriers and inverted deck l
     {
       id: 'left barrier / mild outward steering',
       scenario: 'vent-edge-left',
-      steer: 0.35,
+      steer: -0.35,
       wall: true,
     },
     {
       id: 'right barrier / mild outward steering',
       scenario: 'vent-edge-right',
-      steer: -0.35,
+      steer: 0.35,
       wall: true,
     },
     { id: 'ordinary clean crossing', scenario: 'vent-clean' },
@@ -1017,7 +1017,7 @@ test('Cindercoil forgiving contacts recover steered barriers and inverted deck l
           events.some(
             ({ type, payload }) =>
               type === 'impact' &&
-              payload.collider === 'deep-beveled-ceramic-box-keel',
+              /^deep-beveled-ceramic-box-keel-/.test(payload.collider),
           ),
         );
         assert.ok(!events.some(({ type }) => type === 'jump-transfer'));
@@ -1044,8 +1044,8 @@ test('Cindercoil forgiving contacts recover steered barriers and inverted deck l
       const landedDistance = state.distance;
       const collisionHull = getCollisionHull(state.chassisId ?? state.shipId);
       const settledClearance = VEHICLE_HULL.hover + collisionHull.bounds.min[1];
-      for (let i = 0; i < 100; i++) {
-        step(DRIVE);
+      for (let i = 0; i < 120; i++) {
+        step({ ...DRIVE, steer: 0.03 });
         assert.equal(runtime.snapshot().motion.flight.mode, 'magnetic');
         const pose = runtime.pose();
         if (pose) {

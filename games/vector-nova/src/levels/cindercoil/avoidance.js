@@ -2,9 +2,10 @@ import { CINDERCOIL_RULES } from './mechanics.js';
 
 // Driver intent only. Lava still applies its ordinary contact forces/reserve loss.
 export const CINDERCOIL_AI_RULES = Object.freeze({
-  policy: 'forecast-surge:downstream-spill-line:preserve-vent',
+  policy: 'forecast-surge:cross-spill-neck:preserve-vent',
   protectedLane: 7,
-  spillLane: 10.5,
+  spillEntry: 6,
+  spillLane: 12,
   settleSeconds: 0.8,
   minimumSpeed: 30,
   tailClearance: 4.5,
@@ -63,10 +64,7 @@ export function createCindercoilHazardPlanner(track) {
     const speed = Math.max(rules.minimumSpeed, state.speed);
     for (const zone of zones) {
       if (distance > zone.end + rules.tailClearance) continue;
-      // The spill joins opposite road edges, so every grounded line crosses it.
-      // Settle on its downstream clear side before entry: this shortens the
-      // unavoidable contact and avoids chasing the diagonal flow across lanes.
-      const lane =
+      let lane =
         -zone.side *
         (zone.kind === 'spill' ? rules.spillLane : rules.protectedLane);
       const lead =
@@ -81,6 +79,13 @@ export function createCindercoilHazardPlanner(track) {
         state.time +
         Math.max(0, zone.end + rules.tailClearance - distance) / speed;
       if (zone.kind !== 'spill' && !surgeDuring(zone, from, to)) continue;
+      if (zone.kind === 'spill') {
+        // Set up on the high side, then cross through the narrow throat
+        // against the diagonal. Allow time for steering to take effect.
+        const centre = (zone.start + zone.end) / 2;
+        const cut = (rules.spillEntry / laneSpeedLimit + 0.35) * speed;
+        if (centre - distance > cut) lane = zone.side * rules.spillEntry;
+      }
       // Removing lava drag must not turn a safe outside line into a rail hit.
       // The yaw feedforward consumes curvature * speed / (1.5 * turn); leave
       // steering authority for the lateral move, using one cached route bound.

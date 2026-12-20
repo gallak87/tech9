@@ -1,3 +1,4 @@
+import { createCindercoilAudio } from '../levels/cindercoil/audio.js';
 import { createVesperAudio } from '../levels/vesper-forest/audio.js';
 import { createOrbitalAudio } from '../levels/orbital/audio.js';
 import { createGlasswakeAudio } from '../levels/glasswake/audio.js';
@@ -53,6 +54,14 @@ export const circuitSounds = [
     ['falls', 'Rootfall · falling water', 2.97],
     ['impact', 'Rootfall · river impact', 2.6],
     ['sequence', 'Rootfall · full spill', 5.95],
+  ]),
+  ...group('cindercoil', 'Cindercoil', createCindercoilAudio, {}, [
+    ['breath', 'Pressure vent · single breath', 0.85],
+    ['spill', 'Pressure vent · lava surge', 1.6],
+    ['bank', 'Pressure vent · three breaths and surge', 4.6],
+    ['intake', 'Launch · intake', 2.2],
+    ['crack', 'Launch · rolling crack', 2.5],
+    ['vent', 'Launch · full eruption', 4.7],
   ]),
   ...group('glasswake', 'Glasswake Comet', createGlasswakeAudio, {}, [
     ['surf', 'Current · hull pressure', 1.8],

@@ -1,447 +1,141 @@
-import * as THREE from 'three';
-import { createReferenceFrames } from '../../../track/frames.js';
+import { Box3 } from 'three';
+import { CINDERCOIL_RULES } from '../mechanics.js';
+import { calderaRoute, LAP, LIP, RECEIVER } from './route.js';
 
-const WIDTH = 30;
-const HORIZONTAL_LENGTH = 4470;
-const wrap = (s, length) => ((s % length) + length) % length;
-const smooth = (v) => {
-  const t = THREE.MathUtils.clamp(v, 0, 1);
-  return t * t * t * (t * (t * 6 - 15) + 10);
-};
-const envelope = (s, start, crest, release, end, degrees) =>
-  THREE.MathUtils.degToRad(degrees) *
-  smooth((s - start) / (crest - start)) *
-  (1 - smooth((s - release) / (end - release)));
+const WIDTH = CINDERCOIL_RULES.halfDeck * 2;
+const sectors = [
+  ['ashgate', 'Ashgate', 0, 190],
+  ['ember', 'First Breath', 635, 770],
+  ['teeth', 'The Drawdown', 1250, 1840],
+  ['curtain', 'Curtain Reach', 2850, 3240],
+  ['coil', 'Furnace Coil', 3950, 4470],
+  ['vent', 'Rupture', 5300, 5420],
+  ['crown', 'Blackglass Crown', 6310, 6940],
+  ['return', 'Last Breath', 7250, 7480],
+];
 
-// The footprint has two unequal descending bowls, separate braking shelves,
-// a full helical climb and a straight ballistic receiving deck. Heights are
-// authored in horizontal metres, then remapped to true travelled distance.
 export function createCindercoilTrack() {
-  const source = [
-    [160, -550],
-    [160, -360],
-    [70, -160],
-    [-120, -80],
-    [-330, -170],
-    [-440, -370],
-    [-325, -555],
-    [-165, -635],
-    [-200, -785],
-    [-360, -850],
-    [-590, -780],
-    [-720, -540],
-    [-720, -260],
-    [-650, -20],
-    [-510, 260],
-    [-360, 260],
-  ];
-  const coilFirst = source.length - 1;
-  for (let index = 1; index <= 16; index += 1) {
-    const angle = -Math.PI / 2 + (index * Math.PI) / 8;
-    source.push([-360 + 140 * Math.cos(angle), 400 + 140 * Math.sin(angle)]);
-  }
-  const coilLast = source.length - 1;
-  source.push(
-    [-260, 260],
-    [0, 260],
-    [220, 260],
-    [460, 260],
-    [620, 260],
-    [670, 50],
-    [560, -200],
-    [360, -290],
-    [400, -540],
-    [400, -680],
-    [365, -765],
-    [280, -800],
-    [195, -765],
-    [160, -680],
-  );
-  let curve = new THREE.CatmullRomCurve3(
-    source.map(([x, z]) => new THREE.Vector3(x, 0, z)),
-    true,
-    'centripetal',
-  );
-  curve.arcLengthDivisions = 48000;
-  curve.updateArcLengths();
-  const scale = HORIZONTAL_LENGTH / curve.getLength();
-  curve = new THREE.CatmullRomCurve3(
-    source.map(([x, z]) => new THREE.Vector3(x * scale, 0, z * scale)),
-    true,
-    'centripetal',
-  );
-  curve.arcLengthDivisions = 48000;
-  curve.updateArcLengths();
-  const horizontalLength = curve.getLength();
-  const arcs = curve.getLengths(48000);
-  const sourceDistance = (index) => {
-    const value = (index / source.length) * 48000;
-    const lower = Math.floor(value);
-    return THREE.MathUtils.lerp(
-      arcs[lower],
-      arcs[Math.min(lower + 1, 48000)],
-      value - lower,
-    );
-  };
-  const coilStart = sourceDistance(coilFirst);
-  const coilEnd = sourceDistance(coilLast);
-  const takeoff = sourceDistance(coilLast + 2);
-  const landingStart = takeoff + 86;
-  const landingEnd = takeoff + 322;
-  const recovery = takeoff + 344;
-  const pitch = Math.tan(THREE.MathUtils.degToRad(10));
-  const heightKeys = [
-    [0, 224, 0],
-    [sourceDistance(1), 230, 0],
-    [sourceDistance(2), 190, -0.4],
-    [sourceDistance(3), 130, -0.36],
-    [sourceDistance(4), 70, -0.3],
-    [sourceDistance(5), 38, 0],
-    [sourceDistance(6), 42, 0],
-    [sourceDistance(7), 47, 0],
-    [sourceDistance(8), 52, 0],
-    [sourceDistance(9), 35, 0],
-    [sourceDistance(10), 35, 0],
-    [sourceDistance(11), 45, 0.1],
-    [sourceDistance(12), 59, 0.12],
-    [sourceDistance(13), 75, 0.14],
-    [sourceDistance(14), 85, 0.08],
-    [coilStart, 92, 0.12],
-    [coilStart + (coilEnd - coilStart) * 0.25, 126, 0.26],
-    [coilStart + (coilEnd - coilStart) * 0.75, 201, 0.26],
-    [coilEnd, 240, 0.12],
-    [takeoff - 70, 251, 0.12],
-    [takeoff, 263, pitch],
-    [landingStart, 243, 0],
-    [recovery, 243, 0],
-    [sourceDistance(coilLast + 6), 295, 0],
-    [sourceDistance(coilLast + 7), 266, -0.2],
-    [sourceDistance(coilLast + 8), 233, 0],
-    [sourceDistance(coilLast + 9), 218, 0],
-    [sourceDistance(coilLast + 10), 220, 0],
-    [horizontalLength, 224, 0],
-  ].sort((a, b) => a[0] - b[0]);
-  const heightAt = (h) => {
-    const distance = wrap(h, horizontalLength);
-    let index = 0;
-    while (index < heightKeys.length - 2 && heightKeys[index + 1][0] < distance)
-      index += 1;
-    const [a, ya, ma] = heightKeys[index];
-    const [b, yb, mb] = heightKeys[index + 1];
-    const t = (distance - a) / (b - a);
-    return (
-      (2 * t ** 3 - 3 * t ** 2 + 1) * ya +
-      (t ** 3 - 2 * t ** 2 + t) * (b - a) * ma +
-      (-2 * t ** 3 + 3 * t ** 2) * yb +
-      (t ** 3 - t ** 2) * (b - a) * mb
-    );
-  };
-  const horizontalPoint = (h) => {
-    const result = new THREE.Vector3();
-    // A short, symmetric filter rounds isolated spline knots into real braking
-    // arcs instead of letting a control-point join collapse the inner deck edge.
-    for (let offset = -4; offset <= 4; offset += 1) {
-      const weight = 5 - Math.abs(offset);
-      result.addScaledVector(
-        curve.getPointAt(
-          wrap(h + offset * 10, horizontalLength) / horizontalLength,
-        ),
-        weight / 25,
-      );
-    }
-    return result;
-  };
-  const launchAnchor = horizontalPoint(takeoff);
-  const rawPoint = (h) => {
-    const distance = wrap(h, horizontalLength);
-    const point = horizontalPoint(distance);
-    const offset = distance - takeoff;
-    // A flat heading through takeoff and the full catch removes spline bulges
-    // that otherwise make aligned ballistic trajectories miss the receiving road.
-    if (offset > -105 && offset < 484) {
-      const weight =
-        smooth((offset + 105) / 35) * (1 - smooth((offset - 344) / 140));
-      point.lerp(
-        new THREE.Vector3(launchAnchor.x + offset, 0, launchAnchor.z),
-        weight,
-      );
-    }
-    point.y = heightAt(distance);
-    return point;
-  };
-  const count = Math.ceil(horizontalLength * 2);
-  const step = horizontalLength / count;
-  const lengths = [0];
-  let previous = rawPoint(0);
-  for (let index = 1; index <= count; index += 1) {
-    const next = rawPoint(index * step);
-    lengths.push(lengths.at(-1) + next.distanceTo(previous));
-    previous = next;
-  }
-  const length = lengths.at(-1);
-  const routeDistance = (h) => {
-    if (h >= horizontalLength) return length;
-    const value = h / step;
-    const index = Math.floor(value);
-    return THREE.MathUtils.lerp(
-      lengths[index],
-      lengths[index + 1],
-      value - index,
-    );
-  };
-  const horizontalDistance = (s) => {
-    const distance = wrap(s, length);
-    let lo = 0;
-    let hi = count;
-    while (lo + 1 < hi) {
-      const mid = (lo + hi) >> 1;
-      if (lengths[mid] <= distance) lo = mid;
-      else hi = mid;
-    }
-    return (
-      (lo + (distance - lengths[lo]) / (lengths[lo + 1] - lengths[lo])) * step
-    );
-  };
-  const positionAt = (s) => rawPoint(horizontalDistance(s));
-  const tangentAt = (s) =>
-    positionAt(s + 0.15)
-      .sub(positionAt(s - 0.15))
-      .normalize();
-  const bankAt = (h) =>
-    envelope(
-      h,
-      sourceDistance(1) - 60,
-      sourceDistance(2),
-      sourceDistance(4),
-      sourceDistance(5) + 20,
-      -32,
-    ) +
-    envelope(
-      h,
-      sourceDistance(5) + 40,
-      sourceDistance(6),
-      sourceDistance(6) + 40,
-      sourceDistance(7),
-      -18,
-    ) +
-    envelope(
-      h,
-      sourceDistance(7),
-      sourceDistance(7) + 55,
-      sourceDistance(8),
-      sourceDistance(8) + 45,
-      26,
-    ) +
-    envelope(
-      h,
-      sourceDistance(8) + 70,
-      sourceDistance(9),
-      sourceDistance(10),
-      sourceDistance(11),
-      -27,
-    ) +
-    envelope(
-      h,
-      sourceDistance(12),
-      sourceDistance(13),
-      sourceDistance(13) + 50,
-      coilStart - 20,
-      -18,
-    ) +
-    Math.PI * 2 * smooth((h - coilStart) / (coilEnd - coilStart)) +
-    envelope(
-      h,
-      recovery + 30,
-      sourceDistance(coilLast + 6),
-      sourceDistance(coilLast + 7),
-      sourceDistance(coilLast + 8),
-      32,
-    ) +
-    envelope(
-      h,
-      sourceDistance(coilLast + 8),
-      sourceDistance(coilLast + 8) + 30,
-      sourceDistance(coilLast + 9),
-      horizontalLength - 30,
-      -24,
-    );
-  const frameCount = Math.ceil(length);
-  const frameStep = length / frameCount;
-  const referenceFrames = createReferenceFrames(
-    Array.from({ length: frameCount + 1 }, (_, index) =>
-      tangentAt(index * frameStep),
-    ),
-    frameStep,
-  );
-  const rotations = referenceFrames.map((frame, index) =>
-    frame
-      .clone()
-      .multiply(
-        new THREE.Quaternion().setFromAxisAngle(
-          new THREE.Vector3(0, 0, 1),
-          bankAt(horizontalDistance(index * frameStep)),
-        ),
-      ),
-  );
-  function sample(s) {
-    const distance = wrap(s, length);
-    const tangent = tangentAt(distance);
-    const value = distance / frameStep;
-    const lower = Math.floor(value);
-    const rotation = rotations[lower]
-      .clone()
-      .slerp(rotations[lower + 1], value - lower);
-    const right = new THREE.Vector3(1, 0, 0).applyQuaternion(rotation);
-    right.addScaledVector(tangent, -right.dot(tangent)).normalize();
-    const up = new THREE.Vector3().crossVectors(tangent, right).normalize();
-    const quaternion = new THREE.Quaternion().setFromRotationMatrix(
-      new THREE.Matrix4().makeBasis(right, up, tangent),
-    );
-    const roll = bankAt(horizontalDistance(s));
-    return {
-      position: positionAt(s),
-      tangent,
-      right,
-      up,
-      quaternion,
-      bank: Math.atan2(Math.sin(roll), Math.cos(roll)),
-      roll,
-      curvature: tangentAt(s + 1)
-        .sub(tangentAt(s - 1))
-        .multiplyScalar(0.5)
-        .dot(right),
-    };
-  }
-  const definitions = [
-    ['ashgate', 'Ashgate Shelf', 0, sourceDistance(1) + 40, 45],
-    [
-      'ember',
-      'Ember Bowl',
-      sourceDistance(1) + 40,
-      sourceDistance(5) + 45,
-      sourceDistance(3),
-    ],
-    [
-      'teeth',
-      'Basalt Teeth',
-      sourceDistance(5) + 45,
-      sourceDistance(9) + 45,
-      sourceDistance(7),
-    ],
-    [
-      'curtain',
-      'Curtain Reach',
-      sourceDistance(9) + 45,
-      coilStart,
-      sourceDistance(12),
-    ],
-    [
-      'coil',
-      'Furnace Coil',
-      coilStart,
-      takeoff - 80,
-      coilStart + (coilEnd - coilStart) * 0.4,
-    ],
-    ['vent', 'Vent Launch', takeoff - 80, recovery + 15, takeoff - 55],
-    [
-      'crown',
-      'Blackglass Crown',
-      recovery + 15,
-      sourceDistance(coilLast + 8),
-      sourceDistance(coilLast + 6),
-    ],
-    [
-      'return',
-      'Cinder Return',
-      sourceDistance(coilLast + 8),
-      horizontalLength,
-      sourceDistance(coilLast + 9),
-    ],
-  ];
-  const sections = definitions.map(([id, name, start, end, showcase]) => ({
+  const { sample, sampleSurface, wrap } = calderaRoute(WIDTH);
+  const sections = sectors.map(([id, name, start, showcase], i) => ({
     id,
     name,
-    start: routeDistance(start),
-    end: routeDistance(end),
-    showcase: routeDistance(showcase),
+    start,
+    end: sectors[i + 1]?.[2] ?? LAP,
+    showcase,
+    representative: true,
   }));
-  const parked = (distance) => ({ distance, lateral: 0, speed: 0, heading: 0 });
   const jump = {
     id: 'vent-launch',
-    takeoff: routeDistance(takeoff),
-    landingStart: routeDistance(landingStart),
-    landingEnd: routeDistance(landingEnd),
-    recovery: routeDistance(recovery),
+    name: 'Rupture',
+    takeoff: LIP,
+    landingStart: RECEIVER,
+    landingEnd: 6180,
+    recovery: 6210,
     halfWidth: WIDTH / 2,
+    targetSpeed: 197,
+    launchAlignment: 220,
     recoveryDelay: 1.5,
   };
+  const isGap = (distance) => {
+    const s = wrap(distance);
+    return s > LIP && s < RECEIVER;
+  };
+  const at = (distance, speed = 0, lateral = 0, heading = 0) => ({
+    distance,
+    lateral,
+    speed,
+    heading,
+  });
   const scenarios = {
-    staging: parked(0),
-    inspection: parked(28),
-    'bank-rest': parked(routeDistance(sourceDistance(3))),
-    'slope-rest': parked(routeDistance(coilStart + 80)),
-    'fast-corner': { ...parked(routeDistance(sourceDistance(7))), speed: 75 },
-    impact: { ...parked(80), lateral: 11, speed: 86, heading: 0.12 },
-    'vent-approach': { ...parked(jump.takeoff - 95), speed: 90 },
-    'vent-landing': parked(jump.landingStart + 60),
-    'coil-inverted': parked(routeDistance((coilStart + coilEnd) / 2)),
+    staging: at(0),
+    inspection: at(28),
+    'bank-rest': at(2160),
+    'slope-rest': at(4580),
+    'fast-corner': at(1530, 159),
+    impact: at(95, 155, 18, 0.12),
+    'vent-approach': at(5310, 159),
+    'vent-landing': at(6030, 159),
+    'coil-inverted': at(4625),
+    'jump1-approach': at(5330, 159),
+    'jump1-success': at(LIP - 0.5, 159),
+    'jump1-boost': at(LIP - 0.5, 226.5),
+    'jump1-short': at(LIP - 0.5, 72),
+    'jump1-lateral': at(LIP - 0.5, 159, 0, 0.21),
+    'jump1-long': at(LIP - 0.5, 335),
+    'jump1-landing': at(5960, 159),
+    'finish-approach': at(8280, 159),
   };
   for (const section of sections)
-    scenarios[`${section.id}-showcase`] = parked(section.showcase);
-  const checkpointDistances = [
+    scenarios[`${section.id}-showcase`] = at(section.showcase);
+  const checkpoints = [
     0,
-    ...sections.slice(1).map(({ start }) => start),
-  ].filter((s) => s < jump.takeoff || s > jump.recovery);
-  checkpointDistances.push(jump.landingStart);
-  checkpointDistances.sort((a, b) => a - b);
-  const checkpoints = checkpointDistances.map((distance, index) => ({
-    index,
-    distance,
-    s: distance,
-    position: sample(distance).position,
-    quaternion: sample(distance).quaternion,
-  }));
-  const bounds = new THREE.Box3();
-  for (let s = 0; s < length; s += 4) bounds.expandByPoint(sample(s).position);
-  bounds.expandByScalar(18);
+    635,
+    1250,
+    2100,
+    2850,
+    3650,
+    3950,
+    4625,
+    5300,
+    RECEIVER,
+    6310,
+    7250,
+    7920,
+  ].map((distance, index) => {
+    const { position, quaternion } = sample(distance);
+    return { index, s: distance, distance, position, quaternion };
+  });
+  const bounds = new Box3();
+  for (let s = 0; s < LAP; s += 4) bounds.expandByPoint(sample(s).position);
+  bounds.expandByScalar(WIDTH / 2 + 4);
+  // Positive lateral is driver's left. Both surges cover the short line.
   const surgeZones = [
-    {
-      id: 'ember-surge',
-      start: routeDistance(sourceDistance(3) - 80),
-      end: routeDistance(sourceDistance(3) + 90),
-      side: -1,
-      phaseOffset: 0,
-    },
+    { id: 'ember-surge', start: 885, end: 1025, side: -1, phaseOffset: 8 },
     {
       id: 'curtain-spill',
       kind: 'spill',
       halfWidth: 8.8,
-      start: routeDistance(sourceDistance(11) - 30),
-      end: routeDistance(sourceDistance(11) + 105),
-      side: 1,
-      phaseOffset: 4.8,
-    },
-    {
-      id: 'return-surge',
-      start: routeDistance(sourceDistance(coilLast + 8) + 20),
-      end: routeDistance(sourceDistance(coilLast + 8) + 88),
+      start: 3375,
+      end: 3525,
       side: -1,
-      phaseOffset: 8.1,
+      phaseOffset: 0,
     },
+    // The third cycle warns at 36.4 s, as a fast Bastion crests the rim.
+    { id: 'return-surge', start: 7670, end: 7810, side: 1, phaseOffset: 2.6 },
   ];
   return {
-    id: 'cindercoil-ceramic-1',
-    geometryVersion: 'cindercoil-route-v1',
+    id: 'cindercoil-drawdown-3',
+    geometryVersion: 'cindercoil-drawdown-v3',
     name: 'Cindercoil',
-    length,
+    length: LAP,
     width: WIDTH,
-    groundY: -24,
+    closed: true,
+    groundY: -430,
     sample,
+    sampleSurface,
+    deviceProjection: 'rendered-surface',
+    deviceLiftAxis: (s) => sample(s).up,
+    aiScaleWithPace: true,
+    // Cross the fast diagonal at the neck rather than tracking its edge.
+    aiLaneSpeedLimit: 14,
+    aiCornerLoad: { easy: 58, medium: 80 },
+    pace: {
+      cruiseScale: 1.5,
+      boostScale: 1.5,
+      aerodynamicDragScale: 0.7,
+      overspeedDeceleration: 0.6,
+    },
     sections,
     scenarios,
     checkpoints,
     bounds,
     jumps: [jump],
+    isGap,
+    supportedRuns: [
+      [0, LIP],
+      [RECEIVER, LAP],
+    ],
+    surfaceCoverage: (s) => (isGap(s) ? 0 : 1),
     surgeZones,
     showcases: sections.map(({ id, name, showcase }) => ({
       id,
@@ -455,44 +149,31 @@ export function createCindercoilTrack() {
       peak: showcase,
       type: id,
     })),
-    structuralZones: [
-      {
-        id: 'coil',
-        start: routeDistance(coilStart),
-        end: routeDistance(coilEnd),
-      },
-    ],
+    structuralZones: [{ id: 'coil', start: 3950, end: 5300 }],
+    inversions: [{ id: 'coil', start: 3950, end: 5300 }],
     supportFootprints: [],
     landmarks: {
-      basin: {
-        center: [-200 * scale, -19, -235 * scale],
-        radius: 225 * scale,
-        lakeY: -19,
-      },
+      basin: { center: [-125, -390, 1396], radius: 292, lakeY: -390 },
       coil: {
-        center: [-360 * scale, 145, 400 * scale],
-        radius: 140 * scale,
-        towerRadius: 38,
-        baseY: -24,
-        topY: 310,
-        start: routeDistance(coilStart),
-        end: routeDistance(coilEnd),
+        center: [-811, -180, 111],
+        radius: 461,
+        towerRadius: 125,
+        baseY: -430,
+        topY: 92,
+        start: 3950,
+        end: 5300,
       },
-      rupture: {
-        position: [-560, 195, 400],
-        direction: [0.3, 0, -0.954],
-      },
+      rupture: { position: [-260, -390, 135], direction: [0, 0, 1] },
       launch: {
-        takeoff: sample(jump.takeoff).position.toArray(),
-        landing: sample(jump.landingStart).position.toArray(),
+        takeoff: sample(LIP).position.toArray(),
+        landing: sample(RECEIVER).position.toArray(),
       },
     },
     review: {
       kind: 'bare-track',
       phase: 'production',
-      summary:
-        '4.5 km · descending bowls · 360° furnace corkscrew · vent flight',
-      featureEntry: routeDistance(coilStart),
+      summary: '8.50 km · Caldera drawdown · 360° Furnace Coil · Vent flight',
+      featureEntry: 1250,
     },
   };
 }

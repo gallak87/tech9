@@ -19,7 +19,7 @@ test('Cindercoil warns before rising boundary; protected craft envelope stays cl
     assert.equal(surgeAt(track, { distance: 50, lateral: 8, time }), null);
     if (!cue.active) assert.equal(cue.coverage, 0);
     if (cue.warning) assert.equal(cue.active, false);
-    assert.ok(cue.boundary >= -3 && cue.boundary <= 15);
+    assert.ok(cue.boundary >= -1 && cue.boundary <= 23);
   }
   assert.equal(sampleSurge(2).warning, true);
   assert.equal(
@@ -37,7 +37,9 @@ test('simulation-clock spectacle is periodic, finite and unchanged at paused tim
     const a = sampleCindercoilEvent(time);
     assert.deepEqual(a, sampleCindercoilEvent(time));
     assert.ok(a.rupture >= 0 && a.rupture <= 1 && a.vent >= 0 && a.vent <= 1);
-    assert.ok(Math.abs(a.vent - sampleCindercoilEvent(time + 11).vent) < 1e-10);
+    assert.ok(
+      Math.abs(a.vent - sampleCindercoilEvent(time + 9.2).vent) < 1e-10,
+    );
     assert.ok(
       Math.abs(a.rupture - sampleCindercoilEvent(time + 29).rupture) < 1e-10,
     );
@@ -53,8 +55,8 @@ test('the second hazard is a permanent diagonal spill with contact matching its 
   assert.equal(track.surgeZones.filter((z) => z.kind === 'spill').length, 1);
   const start = sampleSpill(zone, zone.start),
     end = sampleSpill(zone, zone.end);
-  assert.equal(start.center, -17);
-  assert.equal(end.center, 17);
+  assert.equal(start.center, track.width / 2 + 1);
+  assert.equal(end.center, -track.width / 2 - 1);
   for (const t of [0, 0.25, 0.5, 0.75, 1])
     for (const time of [0, 2, 4, 8, 13, 29]) {
       const distance = zone.start + (zone.end - zone.start) * t,

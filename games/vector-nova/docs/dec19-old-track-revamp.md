@@ -62,10 +62,52 @@ Lead with one **text proposal**. Name what survives from the original, where the
 
 Give estimated length, elevation range, difficulty, speeds, lap or sprint time and longest uninterrupted straight in seconds. Trace the sectors in order with approximate stations, lefts and rights, grades, banks, twists, gap lengths, drops, airtimes and recovery room. If a visual is requested, use **one simple static 2D picture** with a plan view and aligned elevation and roll strips. Label launches, landings and travel direction. Skip interactive viewers and video unless requested.
 
+### Asterion AI baseline
+
+When building each revamp, use [Asterion's rival settings](../src/levels/orbital/track/model.js) on the selected course. Set `track.aiScaleWithPace = true` and `track.aiCornerLoad = { easy: 34, medium: 52 }`. Hard inherits 110. Leave the shared defaults and other courses alone.
+
+| Rival setting                                          |               Easy |             Medium |               Hard |
+| ------------------------------------------------------ | -----------------: | -----------------: | -----------------: |
+| Base corner load                                       |                 34 |                 52 |                110 |
+| Pace added to each pilot's base factor                 |              +0.12 |              +0.16 |              +0.21 |
+| Inside line bias                                       |                0 m |              0.6 m |              1.2 m |
+| Base bend preview before speed adjustment              |             0.65 s |             0.65 s |              1.2 s |
+| Braking for bends                                      |              Early |              Early |     Distance-based |
+| Boost curvature threshold                              |             0.0046 |              0.008 |              0.012 |
+| Boost energy thresholds to start / continue            |          40% / 16% |           14% / 0% |           12% / 0% |
+| Traffic preview / pass commitment / following time (s) | 0.55 / 0.65 / 0.74 | 0.90 / 0.85 / 0.71 | 1.25 / 1.05 / 0.68 |
+| Predicted acceleration when passing                    |                  0 |                  0 |            12 m/s² |
+| Deliberate Vector strip targeting                      |                Off |                Off |        1.1 s ahead |
+| Extra warning time for supported hazards               |                0 s |                0 s |              0.9 s |
+| Airborne boost on eligible flights                     |                Off |                Off |            Allowed |
+| Share of earned upgrade bonuses                        |                50% |                75% |               100% |
+
+- **Scale with the course.** Use the selected course's `track.pace` and omit the legacy `aiHardSpeedScale`. The [course preview](../src/race/ai-course.js) applies the resolved cruise multiplier once to corner speeds on all difficulties. Asterion uses 1.8× cruise and boost.
+- **Keep speed-aware planning.** Above 112 m/s the shared driver extends bend preview with speed squared, scales pickup and jump detection from 150 m and 260 m respectively, and considers lateral acceleration before boosting. [Traffic planning](../src/race/racecraft.js) uses closing speed and time to predict passes. Hard uses the ship's braking ability to decide when to slow for a bend.
+- **Inherit the shared rules.** Use the [driver profiles](../src/race/ai-driver.js), [roster](../src/race/roster.js), [equipment decisions](../src/race/rival-equipment.js) and [upgrade scaling](../src/race/rival-build.js) directly. Keep track-specific hazard avoidance, moving surfaces and launch guidance.
+- **Tune each jump.** Set each mandatory jump's `targetSpeed` and `launchAlignment` for its own receiver. Asterion’s 202 m/s and 175 m apply to its two jumps only. Check approaches and landings with the full field at the final pace.
+
+#### Relative difficulty benchmark
+
+At final pace, adapt `timedDifficulty` and `cleanKestrelTime` from the [Asterion test](../src/race/racers.test.js) to the selected course's runtime, devices and finish rules. Use bounded 120 Hz CPU runs with the standard grid, stock ships and no tutorial guide. Time two laps for a circuit or one sprint to the finish line, excluding runout.
+
+1. Drive a solo stock Kestrel from the player grid slot with Hard steering and braking, boost held, normal energy use and strip effects. Require a valid finish without impacts or recovery.
+2. Run the nine stock rivals together on Easy, Medium and Hard. Compare Rook's Kestrel with that solo reference over the same distance. Compute **gap (%) = 100 × (Rook time / clean Kestrel time − 1)**. A positive gap means Rook took longer.
+
+| Difficulty | Target gap | Acceptable range |
+| ---------- | ---------: | ---------------: |
+| Easy       |       +16% |     +13% to +19% |
+| Medium     |        +6% |       +4% to +8% |
+| Hard       |      +1.5% |        0% to +3% |
+
+Report the clean time, Rook's time and gap, and the fastest rival's name and time at each difficulty. Check that all nine finish validly and improve from Easy to Medium to Hard in the controlled runs. Check real traffic, jump landings, resets and any campaign lesson separately. Pike or Gannet can set a tougher winning pace than Rook.
+
+If a gap falls outside its range, inspect the racing line, hazards and transfers first. Adjust the affected course's Easy or Medium corner load if needed. Preserve Hard's shared profile. Rerun after changes to route, pace, devices, mechanics or tuning. Report any remaining exceptions and why.
+
 ### When assigned to build
 
 1. **Map dependencies first.** Search for imports, asset URLs and borrowed geometry in Workshop, other races, specialist modes, menu previews and the desktop build. All 15 worlds still have Workshop consumers. Preserve saves, progression, rewards and edition access. Plan any necessary shared fixes with the selected course. Leave independent redesigns for their own assignments.
-2. **Prove the drive.** Replace the course in place. Follow the [level API](LEVEL_API.md) and build the entire playable route before dressing it. Tune pace locally, keep global handling and 0.3 steering assistance, and version geometry and replay rules. Check the physical surface, both shoulders, crossings, landings at varied speeds and offsets, deliberate misses, recovery, rivals, race results and replay. Give the signature feature short repeatable practice starts.
+2. **Prove the drive.** Replace the course in place. Follow the [level API](LEVEL_API.md) and build the entire playable route before dressing it. Tune pace locally, apply the [Asterion AI baseline](#asterion-ai-baseline) and run the [relative difficulty benchmark](#relative-difficulty-benchmark). Keep global handling and 0.3 steering assistance, and version geometry and replay rules. Check the physical surface, both shoulders, crossings, landings at varied speeds and offsets, deliberate misses, recovery, rivals, race results and replay. Give the signature feature short repeatable practice starts.
 3. **Build the world around the ship.** Prove an ordinary stretch and the signature approach in chase and cockpit. Give distant landmarks real scale through nearby objects, parallax and contact. Use bespoke level art and [Worldkit](../../../worldkit/README.md) public modules where they fit. Extract proven shared pieces once. Retire superseded sources and assets only after checking consumers. Keep provenance and the [material reference](levels/road-materials.md) current.
 4. **Design sound with the action.** Time contacts, motion and warnings from the same events as gameplay. Check the [Sounds catalog](../src/audio/circuit-sounds.js), mute, retry and pause. Leave listening approval to the player.
 5. **Run two sequential [art passes](../.agents/skills/art-pass/SKILL.md).** First review the entire environment, silhouettes, scale, lighting, landmark reveals and weakest connectors. Then use the improved course for a second review of road edges, joints, material response, close scenery and effects visible at speed. Use the skill's independent critic and matched High/Low views for each. Preserve the first pass's sightlines. Record the final whole-course assessment.

@@ -1,6 +1,6 @@
 ---
 name: new-track
-description: Design or build an original built-in VECTOR//NOVA racing circuit or sprint, from biome pitches and route previews through playable mechanics, scenery, sound, verification and art review. Use art-pass for a visual overhaul of an existing course.
+description: Design, build or revamp a built-in VECTOR//NOVA racing circuit or sprint, from biome pitches and route previews through playable mechanics, rival tuning, scenery, sound, verification and art review. Use art-pass for a visual-only overhaul.
 ---
 
 # New Vector Nova track
@@ -25,6 +25,12 @@ Use the [level API](../../../docs/LEVEL_API.md) and [route conventions](../../..
 3. Tune `track.pace` locally and pass it through the runtime's `groundOptions`. Check measured speeds, time per sector, turn effort, camera sightlines and landing margins. Keep global handling, 0.3 steering assistance and absolute-speed effects intact. Recheck every jump after pace changes. Run the native flight solver at realistic approach speeds, including under-speed, boost and offset approaches. Check the next bend after touchdown.
 4. Give the signature feature one authoritative definition. Drive placement, warning, physical response, VFX and sound from the same stations, poses or accepted events. Tornado uses signed wind forces and visible windsocks. Jackpot uses swept bumper contact, cooldown and reserve payout. Include geometry, pace, jumps and mechanic rules in replay identity. Preserve mechanic state across snapshots, retry and recovery. Provide short scenarios around key events and transfers.
 5. Wire shared racing, devices, player and rival motion, real collision and practice tools. Place pickups and boosts around actual choices, leaving a readable safe line. Check deliberate interactions and misses against visible scenery. Only the right road surface grants magnetic grip. Use bounded CPU simulation to check the full field, checkpoint order, valid finishes, transfer outcomes, unintended recoveries and replay. Compare with [Jackpot's runtime tests](../../../src/levels/jackpot/runtime.test.js). Keep browser driving to short live approaches unless requested.
+
+### Calibrate rivals on every track revamp
+
+Start the selected course with the [Asterion AI baseline](../../../docs/dec19-old-track-revamp.md#asterion-ai-baseline). Set `track.aiScaleWithPace = true` and `track.aiCornerLoad = { easy: 34, medium: 52 }`. Hard inherits 110. Use the course's own cruise multiplier for cornering on all three difficulties. Keep speed-aware braking, boost decisions and detection, shared traffic and equipment rules, and individually tuned jump speeds and alignment.
+
+At final pace, adapt the [Asterion CPU benchmark](../../../src/race/racers.test.js) to this course. Compare stock Rook's field time with a clean solo stock Kestrel using Hard controls with boost held over the same two laps or one sprint. Aim for **Easy +16% (13–19%), Medium +6% (4–8%), Hard +1.5% (0–3%)**. Check all nine rivals and report the fastest rival alongside Rook at each difficulty. Investigate outliers, adjust only the affected course and rerun after driving changes. Follow the linked brief for the calculation and checks.
 
 ## Build the world from the racing line
 

@@ -22,7 +22,7 @@ test('Nacre keeps the ceiling, light shafts and sea contacts aligned on both gri
   try {
     assert.ok(shafts.renderOrder > ocean.renderOrder);
     for (const quality of ['low', 'high']) {
-      env.userData.updateScene(scene, track.sample(2750).position, 12, {
+      env.userData.updateScene(scene, track.sample(4320).position, 12, {
         quality,
       });
       assert.equal(shafts.visible, true);
@@ -65,7 +65,7 @@ test('Nacre keeps the ceiling, light shafts and sea contacts aligned on both gri
           Math.sqrt(longest) +
             Math.hypot(NACRE_WAVE_HEIGHT_BOUND, NACRE_WAVE_HORIZONTAL_BOUND),
       );
-      env.userData.updateScene(scene, track.sample(2750).position, 14, {
+      env.userData.updateScene(scene, track.sample(4320).position, 14, {
         quality,
         reducedMotion: true,
       });
@@ -134,7 +134,11 @@ test('Nacre loose stone intersects the rendered floor in the shelter of the reef
     const blocks = env.getObjectByName(
       'Nacre / archipelago, reefs and tide observatory / talus / Nacre / stratified basalt',
     );
-    assert.equal(blocks.count, 154);
+    const colonies = env.userData.clearanceReport.placements.filter(
+      (p) => p.kind === 'reef-colony',
+    );
+    // Two rocks per shelf plus the fractured beds around the tidal piers.
+    assert.ok(blocks.count >= colonies.length * 2 + 400);
     env.updateMatrixWorld(true);
     const ray = new T.Raycaster(undefined, new T.Vector3(0, -1, 0));
     const matrix = new T.Matrix4();

@@ -1,6 +1,7 @@
 import { createCindercoilAudio } from '../levels/cindercoil/audio.js';
 import { createVesperAudio } from '../levels/vesper-forest/audio.js';
 import { createOrbitalAudio } from '../levels/orbital/audio.js';
+import { createNacreAudio } from '../levels/nacre/sound.js';
 import { createGlasswakeAudio } from '../levels/glasswake/audio.js';
 import { createAlpineAudio } from '../levels/alpine/audio.js';
 import { createMomijiAudio } from '../levels/momiji/audio.js';
@@ -62,6 +63,15 @@ export const circuitSounds = [
     ['intake', 'Launch · intake', 2.2],
     ['crack', 'Launch · rolling crack', 2.5],
     ['vent', 'Launch · full eruption', 4.7],
+  ]),
+  ...group('nacre', 'Nacre Tempest', createNacreAudio, {}, [
+    ['pulse', 'Leviathan · double pressure pulse', 1.15],
+    ['wall', 'Leviathan · displaced water', 3.8],
+    ['breach', 'Leviathan · full breach', 4.65],
+    ['plunge', 'Divided Sea · banked plunge', 1.7],
+    ['swim', 'Trench · submerged wake', 2.8],
+    ['return', 'Trench · full pass', 3.35],
+    ['ascent', 'Whitewater · breaking the surface', 4.7],
   ]),
   ...group('glasswake', 'Glasswake Comet', createGlasswakeAudio, {}, [
     ['surf', 'Current · hull pressure', 1.8],

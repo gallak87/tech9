@@ -68,7 +68,7 @@ const organicNoise = `
 export function createNacreMaterials(
   timeUniform,
   waterY,
-  { mineralSurface = null } = {},
+  { mineralSurface = null, caldera = false } = {},
 ) {
   function surface(name, options) {
     const fan = name === 'thin living sea fans';
@@ -208,6 +208,23 @@ export function createNacreMaterials(
         diffuseColor.rgb*=mix(1.,stain,mineralFade);
         diffuseColor.rgb+=vec3(.041,.038,.027)*crust*(1.-.74*splashWet)*mineralFade;
         float rockRelief=((mineral-.5)*.14-.043*bedding+.13*runnel)*(1.-smoothstep(.26,1.3,footprint));
+        ${
+          caldera
+            ? `
+        // Long wet fissures follow the strike of the columns. Pale salt
+        // clings to the broken western lips just above the wash.
+        float cleavage = dot(nacreWorld.xz,vec2(.058,.028)) - nacreWorld.y*.012
+                       + broad*.49 + runnel*.12 + .09*mineral;
+        float split = abs(fract(cleavage+.5)-.5);
+        float crack = 1.-smoothstep(.006,.055+min(.13,fwidth(cleavage)),split);
+        float exposed = (1.-deepWater) * mineralFade;
+        diffuseColor.rgb *= 1. - exposed * (crack*.60 + bedding*.24 + splashWet*.14);
+        diffuseColor.rgb += vec3(.09,.098,.089)*exposed*(.51*crust + .72*saltDeposit)
+                          * smoothstep(.04,.34,split);
+        rockRelief -= .11*crack*exposed;
+        `
+            : ''
+        }
         ${mineral ? mineralColor : ''}
       `,
         );
@@ -307,10 +324,22 @@ export function createNacreMaterials(
         // Silt is scoured into short bars around the foot of the cliff.
         float shoal = nacreNoise(nacreWorld*vec3(.085,.02,.16));
         float grains = nacreNoise(nacreWorld*.84);
+        ${
+          caldera
+            ? `
+        float bar = nacreNoise(nacreWorld*vec3(.014,.01,.03));
+        float ripples = sin(dot(nacreWorld.xz,vec2(.64,.93))+9.*shoal+grains+19.*bar);
+        float bed = smoothstep(.28,.82,shoal*.67 + grains*.33);
+        float exposed = smoothstep(.03,1.,vSeabedLight+bed*.32);
+        outgoingLight *= (.055+.66*exposed)*(.34+.51*bed+.39*bar+.043*ripples);
+        `
+            : `
         float ripples = sin(dot(nacreWorld.xz,vec2(.84,1.68))+12.*shoal+grains);
         float bed = smoothstep(.28,.82,shoal*.67 + grains*.33);
         float exposed = smoothstep(.03,1.,vSeabedLight+bed*.32);
         outgoingLight *= (.18+.72*exposed)*(.61+.47*bed+.094*ripples);
+        `
+        }
         `
             : ''
         }
@@ -340,7 +369,9 @@ export function createNacreMaterials(
       );
     };
     material.customProgramCacheKey = () =>
-      'nacre-organic-wet-v7-' +
+      'nacre-organic-wet-v8-' +
+      caldera +
+      '-' +
       name +
       '-' +
       Boolean(rock && mineralSurface?.color && mineralSurface?.normal);
@@ -400,7 +431,8 @@ export function createNacreMaterials(
       roughness: 0.34,
     }),
     glass: surface('deep glazed pressure lens', {
-      color: '#15444d',
+      color: caldera ? '#23677b' : '#15444d',
+      emissive: caldera ? '#07202e' : '#000000',
       metalness: 0.48,
       roughness: 0.16,
     }),
@@ -413,7 +445,7 @@ export function createNacreMaterials(
     amber: surface('tidal instrument light', {
       color: '#e6c59b',
       emissive: '#bd7335',
-      emissiveIntensity: 0.55,
+      emissiveIntensity: caldera ? 1.5 : 0.55,
       roughness: 0.4,
     }),
   };

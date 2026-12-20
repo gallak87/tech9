@@ -65,7 +65,7 @@ function gillProfile(contours) {
 // The rails face inward in matched pairs. Blue indexes installed heights,
 // including empty jump slots. Green and alpha are independent film slopes.
 export function createRailMap(contours, fins, beacons) {
-  const width = 256,
+  const width = 512,
     height = 64;
   const pixels = new Uint8Array(width * height * 4);
   const film = filmField(width / 4, height / 4);
@@ -142,7 +142,7 @@ export const wetCoat = `
   float rise = dot(ray,up) / max(.001,abs(side));
   float travel = nacreRailX - x;
   float hit = mod(nacreMetric.y + run*travel,nacreLength) - ${firstGill}.;
-  float bay = clamp(floor(hit/${gillPitch}. + .5),0.,255.);
+  float bay = clamp(floor(hit/${gillPitch}. + .5),0.,511.);
   float scaleY = texelFetch(nacreRail,ivec2(int(bay),0),0).b;
   float z = hit - bay*${gillPitch}.;
   float h = (rise*travel - 1.04) / max(.4,scaleY);
@@ -170,8 +170,8 @@ export const wetCoat = `
              * (1.-smoothstep(.05,.23,abs(shoeY-.75)))*reach;
   mirror = mix(mirror,vec3(.016,.043,.061),shoe) + vec3(.46,1.24,1.45)*led;
   float station = mod(nacreMetric.y + run*(travel+.48),nacreLength);
-  int address = clamp(int(station*3.+.5),0,16127);
-  float mark = floor(.5 + 255.*texelFetch(nacreRail,ivec2(address%256,1+address/256),0).b);
+  int address = clamp(int(station*3.+.5),0,32255);
+  float mark = floor(.5 + 255.*texelFetch(nacreRail,ivec2(address%512,1+address/512),0).b);
   if (mark > 0. && abs(run*travel)<54.) {
     float lensY = (rise*(travel+.48)-.36) / (.5*floor(mark/16.));
     float lensZ = (mod(mark,16.)-7.)/3. + station - float(address)/3.;
@@ -182,6 +182,6 @@ export const wetCoat = `
   }
   // Compress bright cloud openings before the panel seams lose contrast.
   mirror /= 1. + .65*max(0.,max(mirror.r,mirror.b)-.32);
-  float sheen = (.26+.52*fresnel+runoff.y*.054+grain.x*.041)*(1.-.39*panelRim);
+  float sheen = (.19+.47*fresnel+runoff.y*.097+grain.x*.069)*(1.-.39*panelRim);
   outgoingLight = mix(outgoingLight, mirror, sheen);
 `;

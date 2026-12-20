@@ -1,3 +1,4 @@
+import { nacreAudio } from './sound.js';
 import { createNacreCollisionWorld } from './collision.js';
 import { assetURL } from '../../assets/url.js';
 import * as T from 'three';
@@ -16,8 +17,10 @@ import { createDevices } from './devices.js';
 import { legacyPart } from '../legacy.js';
 
 export default function createLevel({ shape }) {
+  let track;
+  let focusPoints;
   return {
-    version: '0.4.2-nacre-racing',
+    version: '0.5.0-nacre-divided-sea',
     playtests: {
       jump: {
         scenario: 'jump1-success',
@@ -30,11 +33,20 @@ export default function createLevel({ shape }) {
     racing: { createDevices, createMotion: createNacreRuntime },
     renderer: {
       world: shape ? 'nacre-shape' : 'nacre-tempest',
+      racingSubjects: shape
+        ? undefined
+        : {
+            positions: () => focusPoints?.(),
+            radius: 67,
+            fadeStart: 900,
+            fadeEnd: 1200,
+          },
       background: '#77899d',
       fog: { color: '#8195af', density: 0.00025 },
     },
     audio: {
       nacre: !shape,
+      ...(!shape && nacreAudio(() => track)),
       immersion: shape
         ? undefined
         : ({ camera, track }) =>
@@ -47,12 +59,12 @@ export default function createLevel({ shape }) {
     },
     practiceSectionsUntimed: true,
     createTrack() {
-      const track = createLevel3Track();
+      track = createLevel3Track();
       if (!shape)
         track.review = {
           ...track.review,
           kind: 'nacre-production',
-          phase: 'gate-4.1',
+          phase: 'divided-sea',
         };
       return track;
     },
@@ -72,6 +84,7 @@ export default function createLevel({ shape }) {
         blockout: shape,
         skyTexture: view.assets.skyTexture,
       });
+      focusPoints = group.userData.focusPoints;
       const oceanClock = createAmbientClock();
       return legacyPart(group, (frame) => {
         group.userData.setOverview?.(frame.reviewing);

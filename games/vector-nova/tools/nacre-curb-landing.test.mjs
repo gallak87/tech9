@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import createLevel from '../src/levels/nacre/index.js';
 import { createVehicleState } from '../src/physics/index.js';
 
-test('Nacre Abyss curb landings keep moving and regain traction before the flight timeout', (t) => {
+test('Nacre Caldera curb landings keep moving and regain traction before the flight timeout', (t) => {
   const level = createLevel({ shape: false });
   const track = level.createTrack();
   const world = level.createCollisionWorld({ track });
   t.after(() => world.dispose());
-  for (const lateral of [-12.3, 12.3]) {
+  const edge = track.width / 2 - 2.7;
+  for (const lateral of [-edge, edge]) {
     let curbContacts = 0;
     const collisionWorld = {
       ...world,

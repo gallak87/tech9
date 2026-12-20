@@ -1,11 +1,12 @@
 import * as T from 'three';
+import { NACRE_ENCOUNTERS as cues } from '../../encounters.js';
 
 export const NACRE_LEVIATHAN = Object.freeze({
   anchor: 'first-jump-midpoint-minus-5m',
   launchOffset: 5,
   length: 280,
   envelopeRadius: 24,
-  speed: 120,
+  speed: 136.2,
   swimY: -40,
   crownY: 180,
   archWidth: 165,
@@ -13,7 +14,7 @@ export const NACRE_LEVIATHAN = Object.freeze({
   endCross: 780,
   waterCross: Math.sqrt(2 * Math.log(5.5)) * 165,
   firstTriggerDistance: 0,
-  heroLeadMetres: 300,
+  heroLeadMetres: 2200 - cues.breach,
   referenceSpeed: 112,
 });
 
@@ -143,11 +144,12 @@ export function createLeviathanPath(track) {
 
 /** The same animal crosses the trench ahead of the driver, left to right. */
 export function createLeviathanReturnPath(track) {
-  const anchorDistance = 2360;
+  const anchorDistance = cues.window;
   const speed = 180;
   const frame = track.sample(anchorDistance);
   // Give the submerged return more room beneath the storm swells.
-  const center = frame.position.clone().setY((track.waterY ?? 0) - 35);
+  const center = frame.position.clone();
+  center.y += 46;
   // Track +right is screen-left. Keep a fixed world-space crossing direction;
   // following successive road frames made the animal turn along the bend.
   const forward = frame.tangent.clone().setY(0).normalize();
@@ -171,9 +173,9 @@ export function createLeviathanReturnPath(track) {
     cross,
     forward,
     anchorDistance,
-    firstTriggerDistance: 1650,
-    triggerEndDistance: 2300,
-    heroDistance: 2140,
+    firstTriggerDistance: cues.return - 550,
+    triggerEndDistance: cues.window,
+    heroDistance: cues.return,
     heroAge: (arcAtCross(0) - startArc + NACRE_LEVIATHAN.length * 0.5) / speed,
     atCross,
     sample,
@@ -246,24 +248,24 @@ export function createLeviathanClock(track, path) {
       }
       previous = next;
       if (dt <= 1e-8) return;
+      const lap = Math.floor(distance / track.length);
+      const local = distance - lap * track.length;
+      const start =
+        path.heroDistance - path.heroAge * NACRE_LEVIATHAN.referenceSpeed;
       if (active) {
         // Match the reveal's tempo to forward speed, so acceleration and boost
         // retain the same full-body window before the lip. Bounded slow motion
         // lets a stopped spectator still see the animal complete its dive.
-        age += dt * clamp(speed / NACRE_LEVIATHAN.referenceSpeed, 0.45, 1.45);
+        // Integrate actual progress under steering, accelerating and braking.
+        // Flight holds road distance at the lip, so carry the launch tempo there.
+        const advance = local >= path.takeoffDistance ? dt * speed : travelled;
+        age += Math.max(dt * 0.45, advance / NACRE_LEVIATHAN.referenceSpeed);
         if (age >= path.duration) {
           active = false;
           age = path.duration;
         }
       }
-      const lap = Math.floor(distance / track.length);
-      const local = distance - lap * track.length;
-      const rate = clamp(speed / NACRE_LEVIATHAN.referenceSpeed, 0.45, 1.45);
-      const lead = (Math.max(0, speed) * path.heroAge) / rate;
-      const threshold = Math.max(
-        path.firstTriggerDistance ?? NACRE_LEVIATHAN.firstTriggerDistance,
-        path.heroDistance - lead,
-      );
+      const threshold = Math.max(path.firstTriggerDistance ?? 0, start);
       if (
         !active &&
         consumedLap !== lap &&
@@ -272,7 +274,7 @@ export function createLeviathanClock(track, path) {
         travelled >= 0
       ) {
         active = true;
-        age = 0;
+        age = Math.max(0, (local - start) / NACRE_LEVIATHAN.referenceSpeed);
         consumedLap = lap;
         eventCount++;
         triggerDistance = distance;

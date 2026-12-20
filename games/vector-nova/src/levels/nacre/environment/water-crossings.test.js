@@ -15,8 +15,14 @@ const release = (effects) => {
   });
   for (const resource of owned) resource.dispose();
 };
-test('actual submerged jump emits bounded takeoff, flight and landing bubbles; dry flight stays dry', () => {
-  for (const jump of [1, 2]) {
+test('both ocean flights stay dry and only submerged transfers emit a landing collar', () => {
+  // Exercise the retained underwater flight effect (Jump Drive in the reef)
+  // with the same real ballistic transfer translated below the waterline.
+  for (const [jump, submerged] of [
+    [1, false],
+    [2, false],
+    [2, true],
+  ]) {
     const effects = createNacreWaterCrossingEffects(track);
     const runtime = createNacreRuntime({ track });
     const state = {
@@ -34,7 +40,7 @@ test('actual submerged jump emits bounded takeoff, flight and landing bubbles; d
           .addScaledVector(f.up, 0.72)
           .addScaledVector(f.right, state.lateral);
       effects.updateVehicle({
-        position,
+        position: position.clone().add(new Vector3(0, submerged ? -152 : 0, 0)),
         quaternion: pose?.quaternion ?? f.quaternion,
         speed: state.speed,
         distance: state.distance,
@@ -59,7 +65,7 @@ test('actual submerged jump emits bounded takeoff, flight and landing bubbles; d
       }
       assert.ok(landed);
       const result = effects.getPresentation();
-      if (jump === 2) {
+      if (submerged) {
         assert.equal(result.bubbleEvents.takeoff, 1);
         assert.ok(result.bubbleEvents.flight > 0);
         assert.equal(result.bubbleEvents.landing, 1);
@@ -89,6 +95,7 @@ test('actual submerged jump emits bounded takeoff, flight and landing bubbles; d
         const landedFrame = track.sample(state.distance);
         const shipPosition = landedFrame.position
           .clone()
+          .add(new Vector3(0, -152, 0))
           .addScaledVector(landedFrame.up, 0.72)
           .addScaledVector(landedFrame.right, state.lateral);
         assert.ok(

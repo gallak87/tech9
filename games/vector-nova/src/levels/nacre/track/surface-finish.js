@@ -9,7 +9,7 @@ export function applyNacreSurfaceFinish(
   material,
   kind,
   time,
-  { skyTexture, railMap, railX, length },
+  { skyTexture, railMap, railX, length, aprons },
 ) {
   const ceramic = kind === 'ceramic';
   const compile = material.onBeforeCompile;
@@ -18,6 +18,7 @@ export function applyNacreSurfaceFinish(
     compile.call(material, shader, renderer);
     shader.uniforms ??= {};
     shader.uniforms.nacreTime = time;
+    shader.uniforms.nacreAprons = { value: aprons };
     shader.uniforms.nacreRail = { value: railMap };
     shader.uniforms.nacreLength = { value: length };
     shader.uniforms.nacreRailX = { value: railX };
@@ -47,6 +48,7 @@ export function applyNacreSurfaceFinish(
       varying vec2 nacreMetric;
       uniform sampler2D nacreRail;
       uniform float nacreLength;
+      uniform vec4 nacreAprons;
       uniform float nacreRailX;
       ${skyTexture ? '#define NACRE_SKY_MAP\nuniform sampler2D nacreSky;' : ''}
       uniform float nacreTime;
@@ -139,12 +141,13 @@ export function applyNacreSurfaceFinish(
       // Let shafts catch the top of the laminate without whitening the deep
       // pressure ribs. Subtle attenuation leaves the chrome pins readable.
       float dappling = .36+.62*sun.x+1.48*sun.y;
-      outgoingLight += depthBlend * pool * vec3(.087,.253,.31)*dappling;
+      outgoingLight *= mix(vec3(1.), vec3(.51,.63,.71),depthBlend);
+      outgoingLight += depthBlend * pool * vec3(.10,.29,.34)*dappling;
       ${
         kind === 'membrane'
           ? `
       // The return through thick glass intensifies at the beveled sides.
-      float wall = max(0.,11.-abs(nacreMetric.x));
+      float wall = max(0.,(nacreRailX-1.36)*11./14.5-abs(nacreMetric.x));
       float gasket = 1.-smoothstep(.12,.59+edgePixel,wall);
       float edgeScatter = exp(-.73*wall);
       float refracted = 1.-smoothstep(.038,.13+edgePixel,abs(wall-.69));
@@ -154,6 +157,48 @@ export function applyNacreSurfaceFinish(
       `
           : ''
       }
+      // Recesses follow the joints in the pressure shell. The folded tips
+      // echo the fins, with different transmitted colour on the inner lip.
+      float railDist = nacreRailX - abs(nacreMetric.x);
+      float pixel = clamp(widthXY.x,.025,.75);
+      float door = railDist - 5.35;
+      float scoop = panelEdges.y - .72 - max(door,0.)*.83;
+      float joint = min(scoop, 2.92-abs(door));
+      float aa = clamp(pixel+widthXY.y*.25,.025,.9);
+      float porthole = smoothstep(-aa,aa,joint);
+      float brass = 1.-smoothstep(.035,.075+aa,abs(joint+.08));
+      float glass = smoothstep(1.1,2.7,door);
+      float rim = smoothstep(.6,1.8,-door);
+      float baffle = 1.-smoothstep(.14,.35+aa,abs(door+1.48));
+      float slats = 1.-smoothstep(.12,.18+aa,abs(fract((panelPoint.y+.65*door)*.7)-.5));
+      vec3 recess = outgoingLight*vec3(.13,.34,.41)
+                  + vec3(.013,.082,.094)*(.42+.58*glass);
+      recess *= 1.-.61*rim*slats*(1.-smoothstep(.15,.74,aa));
+      recess += vec3(.064,.41,.52)*glass*(.17+.72*depthBlend+.24*sun.x)
+              + vec3(.11,.56,.61)*baffle*(.56+.36*pool);
+      outgoingLight = mix(outgoingLight, recess, porthole);
+      outgoingLight += vec3(.69,.52,.31)*brass*(1.-smoothstep(.055,.34,aa))*.42;
+      // Glancing reflections die out on the satin ceramic perimeter.
+      float sill = 1.-smoothstep(1.97,2.24+pixel,railDist);
+      outgoingLight = mix(outgoingLight, outgoingLight*.46+vec3(.25,.27,.24)*(.86-.64*depthBlend),sill);
+      float seal = 1.-smoothstep(.065,.12+pixel,abs(railDist-8.79));
+      outgoingLight += vec3(.28,.62,.64)*seal*(.62+.5*depthBlend);
+      // The two sides of a flight have different shoulder inlays. A warm
+      // broken launch edge faces blue ceramic on the far side of open water.
+      vec2 apron = nacreMetric.y < nacreLength*.5 ? nacreAprons.xy : nacreAprons.zw;
+      float lipDist = apron.x - nacreMetric.y;
+      float catchDist = nacreMetric.y - apron.y;
+      float approach = step(0.,lipDist)*(1.-smoothstep(95.,170.,lipDist));
+      float apronBlue = step(0.,catchDist)*(1.-smoothstep(180.,355.,catchDist));
+      float shoulder = 1.-smoothstep(4.8-pixel,4.8+pixel,railDist);
+      float inset = 1.-smoothstep(.13,.22+pixel,abs(railDist-5.25));
+      float running = 1.-smoothstep(.4,.55+pixel,abs(railDist-3.08));
+      float blade = abs(fract((nacreMetric.y-.53*railDist)/9.)-.5)*9.;
+      float pattern = 1.-smoothstep(1.65,2.+.2*widthXY.y,blade);
+      vec3 lamp = vec3(1.22,.47,.10)*approach + vec3(.14,1.13,1.46)*apronBlue;
+      outgoingLight = mix(outgoingLight, outgoingLight*vec3(.10,.38,.51)+vec3(.012,.044,.058), apronBlue*.80);
+      outgoingLight *= 1.-(approach+apronBlue)*.68*shoulder;
+      outgoingLight += lamp*(.38*inset+running*(.38+.52*pattern)+.35*(1.-smoothstep(1.2,5.,min(abs(lipDist),abs(catchDist)))));
       outgoingLight *= 1. - .61*panelRim;
       outgoingLight += vec3(.16,.245,.28)*trim*(1.-smoothstep(.05,.24,edgePixel));
       outgoingLight = mix(outgoingLight,vec3(.72,.55,.3),pin);
@@ -168,7 +213,7 @@ export function applyNacreSurfaceFinish(
       );
   };
   material.customProgramCacheKey = () =>
-    `${key}-nacre-fitted-${kind}-v6-${Boolean(skyTexture)}`;
+    `${key}-nacre-fitted-${kind}-v7-${Boolean(skyTexture)}`;
 }
 
 // The receiver face and splayed pier shoes sit in the deck's own shadow.

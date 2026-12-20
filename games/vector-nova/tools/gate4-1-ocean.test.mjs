@@ -282,7 +282,7 @@ test('Nacre first seeded lightning pulse projects into the normal 1440x900 expos
   );
   rig.update(
     track,
-    { ...track.scenarios['storm-showcase'], lateral: 0, speed: 0 },
+    { ...track.scenarios['breaker-showcase'], lateral: 0, speed: 0 },
     1 / 60,
   );
   camera.updateMatrixWorld();

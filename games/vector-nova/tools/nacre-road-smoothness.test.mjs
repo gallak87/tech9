@@ -47,7 +47,8 @@ test('Nacre panel seams carry native chassis smoothly at cruise and boost', asyn
     for (const lateral of [-4, 0, 4])
       for (const boost of [false, true]) {
         const speed =
-          getShip(shipId).handling[boost ? 'boostSpeed' : 'cruiseSpeed'];
+          getShip(shipId).handling[boost ? 'boostSpeed' : 'cruiseSpeed'] *
+          track.pace[boost ? 'boostScale' : 'cruiseScale'];
         const label = `${shipId} lane ${lateral}, ${speed}m/s`;
         const state = {
           ...createVehicleState(shipId),
@@ -118,9 +119,12 @@ test('Nacre panel seams carry native chassis smoothly at cruise and boost', asyn
 
 test('Nacre banks retain continuous native support beyond the jump corridors', async (t) => {
   const { track, native, runtime, readBody } = await nativeRoad(t);
-  // Include the former 1620 m skin/fallback boundary and every strong bank.
+  // Cover the bank transitions and both directions through the waterline.
   // These are short native windows, not full races or camera simulations.
-  const starts = [348, 473, 1608, 1948, 2163, 2298, 2973, 3988, 4508, 4768];
+  const starts = [
+    295, 580, 1180, 1608, 1948, 2973, 3050, 3210, 3430, 3988, 4300, 4508, 4768,
+    5470, 5560, 5830, 5960, 6240, 6420, 7750, 8000, 8340,
+  ];
   const peak = { body: 0, visual: 0 };
   let coverageSamples = 0;
   for (let distance = 0; distance < track.length; distance += 7.3) {
@@ -131,8 +135,8 @@ test('Nacre banks retain continuous native support beyond the jump corridors', a
     )
       continue;
     const reference = track.sample(distance);
-    // Sweep both ordinary centres and the old lateral joint coordinates.
-    for (const lateral of [-11, -9, -8, -5, -4.84, 0, 4.84, 5, 8, 9, 11]) {
+    // Sweep the panel centres, seams and both outer lanes.
+    for (const lateral of [-21, -17, -11, -9, -8, -5, 0, 5, 8, 9, 11, 17, 21]) {
       assert.ok(
         native.sampleRoadSurface(distance, lateral, reference),
         `missing rendered support at ${distance.toFixed(2)}m, lane ${lateral}`,
@@ -147,11 +151,12 @@ test('Nacre banks retain continuous native support beyond the jump corridors', a
       ),
     ),
   );
-  // Exact original boundary reproduction, safely before its rail encounter.
+  // Include an offset lane several metres outside the usual sample lines.
   cases.push({ start: 1608, shipId: 'kestrel', boost: false, lateral: -9 });
   for (const { start, shipId, boost, lateral } of cases) {
     const speed =
-      getShip(shipId).handling[boost ? 'boostSpeed' : 'cruiseSpeed'];
+      getShip(shipId).handling[boost ? 'boostSpeed' : 'cruiseSpeed'] *
+      track.pace[boost ? 'boostScale' : 'cruiseScale'];
     const state = {
       ...createVehicleState(shipId),
       distance: start,

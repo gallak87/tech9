@@ -224,3 +224,88 @@ export function addObservatory(batch, m, center, waterY, seabedY) {
     );
   }
 }
+
+// Nacre's working tide station. The narrow Workshop pier retains its own
+// surveyed footprint. The four outer legs here stand on separate caissons.
+export function addTideStation(batch, m, center, waterY, floorHeight) {
+  const point = (y) => [center.x, waterY + y, center.z];
+  for (let i = 0; i < 4; i++) {
+    const yaw = 0.18 + (i * Math.PI) / 2;
+    const reach = i % 2 ? 139 : 155;
+    const base = i % 2 ? 22 : 13;
+    const x = center.x + Math.cos(yaw) * reach * 0.89;
+    const z = center.z + Math.sin(yaw) * reach * 0.89;
+    const floor = floorHeight(x, z) - 11;
+    const top = waterY + base;
+    batch.add(
+      'tube',
+      m.alloy,
+      [x, (floor + top) / 2, z],
+      [19, top - floor, 19],
+    );
+    batch.add(
+      'tube',
+      m.pearl,
+      [x, top - 9, z],
+      [24, 16, 24],
+      undefined,
+      '#90afb4',
+    );
+    batch.add('tube', m.amber, [x, top - 4, z], [24.3, 2, 24.3]);
+    batch.add(
+      'observatoryPier',
+      m.pearl,
+      point(base - 4),
+      [reach, 122 - base, 22],
+      [0, -yaw, 0],
+      '#c1d1d2',
+    );
+  }
+  // An occupied instrument gallery beneath the main roof. Cluster lights
+  // by room, leaving the load-bearing frame visible between them.
+  batch.add('tube', m.alloy, point(94), [72, 5, 72]);
+  batch.add('tube', m.glass, point(102), [67, 11, 67]);
+  batch.add('tube', m.pearl, point(109), [74, 4, 74]);
+  for (let bay = 0; bay < 10; bay++) {
+    const a = ((bay + 0.5) * Math.PI) / 5;
+    const radial = (r, y, offset = 0) => [
+      center.x + Math.sin(a) * r + Math.cos(a) * offset,
+      waterY + y,
+      center.z + Math.cos(a) * r - Math.sin(a) * offset,
+    ];
+    for (const side of [-1, 1]) {
+      batch.add(
+        'box',
+        m.pearl,
+        radial(65, 101, side * 18),
+        [2.6, 12, 6],
+        [0, a, 0],
+      );
+      batch.add(
+        'box',
+        (bay + side) % 3 ? m.amber : m.glow,
+        radial(64, 102, side * 8),
+        [14.4, 4.3, 2.2],
+        [0, a, 0],
+      );
+    }
+    if (bay % 3 !== 1) continue;
+    batch.add('tube', m.pearl, radial(66, 144), [10, 21, 10]);
+    batch.add('orb', m.glow, radial(66, 154), [10.5, 9, 10.5]);
+    batch.add('tube', m.alloy, radial(85, 157), [1.3, 66, 1.3]);
+    batch.add('orb', m.amber, radial(85, 191), [2.2, 2.2, 2.2]);
+  }
+  // A pair of enamelled meridians suspend the pressure lens. A dark
+  // separation between their races keeps the open sky visible at speed.
+  for (const side of [-1, 1]) {
+    batch.add(
+      'observatoryRim',
+      m.pearl,
+      [center.x + side * 3, waterY + 177, center.z],
+      [72, 72, 128],
+      [0, -0.62, 0],
+    );
+  }
+  batch.add('ring', m.glow, point(173), [48, 48, 33], [Math.PI / 2, 0, 0]);
+  batch.add('tube', m.amber, point(117), [84.5, 2.3, 84.5]);
+}

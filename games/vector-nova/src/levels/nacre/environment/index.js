@@ -73,9 +73,16 @@ export function createNacreEnvironment(
   });
   const materials = createNacreMaterials(timeUniform, waterY, {
     mineralSurface,
+    caldera: true,
   });
   const clearance = createNacreClearance(track);
   const world = createNacreWorld(track, materials, clearance, random, seabedY);
+  // Hide strictly submerged growth when the opaque storm front separates
+  // the camera from the reef. Leave the actual coast and surface roots live.
+  const benthic = world.group.children.filter((mesh) => {
+    mesh.computeBoundingBox();
+    return mesh.boundingBox.max.y < waterY - 6;
+  });
   const contacts = nacreSupportSprayAnchors(track).map(({ position }) => ({
     x: position.x,
     z: position.z,
@@ -97,9 +104,11 @@ export function createNacreEnvironment(
     if (!['basalt-spire', 'volcanic-headland'].includes(site.kind)) continue;
     // The reservation includes the outermost fins. The main talus meets
     // the water at roughly four fifths of that radius.
-    contacts.push({ x: site.x, z: site.z, radius: site.radius * 0.83 });
+    contacts.push({ x: site.x, z: site.z, radius: site.radius * 0.72 });
   }
+  const leviathan = createNacreLeviathan(track);
   const water = createNacreWater(oceanSize, waterY, {
+    breach: leviathan.breach,
     skyTexture,
     track,
     contacts,
@@ -110,7 +119,6 @@ export function createNacreEnvironment(
   const weather = createNacreMarineWeather(track, world.placements);
   const particles = createNacreParticles(track, random);
   const waterCrossings = createNacreWaterCrossingEffects(track);
-  const leviathan = createNacreLeviathan(track);
   const reefLights = Array.from({ length: 3 }, () => {
     const light = new T.PointLight('#51cbb8', 0, 165, 2);
     light.name = 'Nacre / local living-reef radiance';
@@ -126,9 +134,11 @@ export function createNacreEnvironment(
   ).rotateX(-Math.PI / 2);
   const vertices = groundGeometry.attributes.position;
   const light = new Float32Array(vertices.count).fill(1);
-  const colonies = world.placements.filter(
-    (site) => site.kind === 'reef-colony',
-  );
+  const colonies = world.placements
+    .filter(
+      (site) => site.kind === 'reef-colony' || site.kind === 'reef-terrace',
+    )
+    .concat(world.footings);
   for (let i = 0; i < vertices.count; i += 1) {
     const x = vertices.getX(i),
       z = vertices.getZ(i);
@@ -216,6 +226,7 @@ export function createNacreEnvironment(
       leviathan.updateVehicle(vehicle);
     }
   };
+  group.userData.focusPoints = leviathan.focusPoints;
   group.userData.getLeviathanPresentation = () => leviathan.getPresentation();
   group.userData.getWaterPresentation = () => waterCrossings.getPresentation();
   group.userData.getOceanPresentation = () => water.userData.getPresentation();
@@ -226,6 +237,9 @@ export function createNacreEnvironment(
     leviathan.update(time, { reducedMotion, quality, overview });
     weather.update(cameraPosition, time, { reducedMotion, quality, overview });
     const state = sampleNacreWater(cameraPosition.y, waterY);
+    const showReef = !overview && cameraPosition.y < waterY + 32;
+    seabed.visible = showReef;
+    for (const mesh of benthic) mesh.visible = showReef;
     const motionTime = reducedMotion ? 0 : time;
     timeUniform.value = motionTime;
     shafts.material.uniforms.immersion.value = state.submerged;

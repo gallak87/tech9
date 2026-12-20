@@ -48,11 +48,12 @@ Read [game rules](../AGENTS.md), [new-track](../.agents/skills/new-track/SKILL.m
 
 Before pitching, compare the driving rhythm, key decision, setting and reveal with the closest completed course. After each build, add or update one row with measured figures. Jump times are at unboosted cruise. A range shows how lift changes the flight.
 
-| Course              | Length  | Width | Max bank | Jumps           | Driving character                                                   | Signature mechanic              | World and reveal                                        |
-| ------------------- | ------- | ----- | -------- | --------------- | ------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------- |
-| 01 Asterion Orbital | 8.88 km | 52 m  | 98°      | 2 short         | Flowing turns, steep dive, broad catch. Time a pass before takeoff. | Warping magnetic deck           | Orbital shipyard, departing hull reveals the ocean      |
-| 02 Vesper Forest    | 8.40 km | 44 m  | 180°     | 1 · 1.97 s      | Inverted dip and return, crown leap, full corkscrew and 456 m dive. | Sticky sap splits the dry lines | Forest inside an oak, crown lake spills beside the ship |
-| 03 Cindercoil       | 8.50 km | 46 m  | 180°     | 1 · 2.50–2.97 s | Two-stage 270° dive, climbing roll, vent leap into a dipping S.     | Timed surges and a lava spill   | Lava drains to reveal a basalt island and depth gauges  |
+| Course              | Length  | Width | Max bank | Jumps            | Driving character                                                    | Signature mechanic                | World and reveal                                              |
+| ------------------- | ------- | ----- | -------- | ---------------- | -------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------- |
+| 01 Asterion Orbital | 8.88 km | 52 m  | 98°      | 2 short          | Flowing turns, steep dive, broad catch. Time a pass before takeoff.  | Warping magnetic deck             | Orbital shipyard, departing hull reveals the ocean            |
+| 02 Vesper Forest    | 8.40 km | 44 m  | 180°     | 1 · 1.97 s       | Inverted dip and return, crown leap, full corkscrew and 456 m dive.  | Sticky sap splits the dry lines   | Forest inside an oak, crown lake spills beside the ship       |
+| 03 Cindercoil       | 8.50 km | 46 m  | 180°     | 1 · 2.50–2.97 s  | Two-stage 270° dive, climbing roll, vent leap into a dipping S.      | Timed surges and a lava spill     | Lava drains to reveal a basalt island and depth gauges        |
+| 04 Nacre Tempest    | 8.60 km | 48 m  | 76°      | 2 · 1.80, 2.31 s | Bank into the sea, link tight reef bends, climb into Caldera Flight. | Exposed Vector or sheltered Aegis | A 280 m breach above Storm Leap and a return through the reef |
 
 ### Design for the selected course
 

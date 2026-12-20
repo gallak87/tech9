@@ -2985,3 +2985,85 @@ test('Vesper follows solved sap and spill cues without replaying impact after se
   await audio.dispose();
   assert.ok(context.nodes.every((n) => n.disconnected));
 });
+
+test('Nacre breach and return follow the racing line and the hull crosses the sea in its own lane', async () => {
+  const { default: createLevel } = await import('../levels/nacre/index.js');
+  const { NACRE_ENCOUNTERS: sea } =
+    await import('../levels/nacre/encounters.js');
+  const level = createLevel({ shape: false });
+  const track = level.createTrack();
+  const context = sampleContext();
+  context.sampleRate = 48000;
+  const audio = createAudio({
+    ...level.audio,
+    createContext: () => context,
+    fetchAudio,
+    engine: false,
+  });
+  assert.ok(await audio.unlock());
+  const read = () => audio.getStatus().circuit;
+  const latest = () =>
+    context.nodes.filter((n) => n.kind === 'buffer' && !n.loop).at(-1);
+  function move(distance, lateral = 0, speed = 175) {
+    context.currentTime += 0.1;
+    const { position, right } = track.sample(distance);
+    position.addScaledVector(right, lateral);
+    audio.setEnvironment({
+      mode: 'racing',
+      state: { time: context.currentTime, distance, speed, lateral },
+      ship: { group: { position } },
+      motion: { mode: 'magnetic' },
+    });
+  }
+
+  audio.update(state, 0.5, true);
+  move(sea.bulge - 5);
+  move(sea.bulge + 5);
+  assert.equal(read().lastCue, 'pulse');
+  const pulse = latest().buffer.getChannelData(0);
+  const peak = (start, end) =>
+    Math.max(...pulse.slice(start * 24000, end * 24000).map(Math.abs));
+  assert.ok(peak(0, 0.11) > 0.4 && peak(0.34, 0.45) > 0.5);
+  assert.ok(peak(0.27, 0.33) < 0.29);
+  for (let d = sea.bulge + 20; d <= sea.head + 10; d += 10) move(d);
+  assert.equal(read().lastCue, 'wall');
+  const splash = latest().destination.destination.pan;
+  assert.ok(splash.value > 0);
+  for (let d = sea.head + 20; d <= sea.breach + 100; d += 20) move(d, 0, 245);
+  assert.ok(splash.value < 0);
+  assert.equal(read().triggerCount, 2);
+
+  const [entry, exit] = track.surfaceCrossings;
+  for (const lateral of [-18, 18]) {
+    audio.resetEnvironment();
+    for (let d = entry - 120; d <= entry; d += 10) move(d, lateral);
+    assert.equal(read().lastCue, lateral < 0 ? 'plunge' : null);
+    for (let d = entry + 10; d <= entry + 120; d += 10) move(d, lateral);
+    assert.equal(read().lastCue, 'plunge');
+  }
+  audio.update(state, 0.5, false);
+  assert.equal(read().activeVoices, 0);
+  audio.update(state, 0.5, true);
+  for (let d = sea.return - 320; d <= sea.return - 180; d += 20) move(d);
+  assert.equal(read().lastCue, 'swim');
+  const swim = latest().destination.destination.pan;
+  assert.ok(swim.value < 0);
+  for (let d = sea.return - 160; d <= sea.return + 120; d += 20) move(d);
+  assert.ok(swim.value > 0);
+
+  audio.resetEnvironment();
+  for (let d = exit - 250; d < exit; d += 20) move(d);
+  assert.equal(read().lastCue, 'pulse');
+  move(exit + 10);
+  assert.equal(read().lastCue, 'wall');
+  audio.update(state, 0, true);
+  assert.equal(read().activeVoices, 0);
+  audio.update(state, 0.5, true);
+  move(sea.bulge - 1);
+  audio.resetEnvironment();
+  move(sea.bulge + 1);
+  move(sea.head + 1);
+  assert.equal(read().lastCue, null, 'no backlog after reset or seek');
+  await audio.dispose();
+  assert.ok(context.nodes.every((node) => node.disconnected));
+});

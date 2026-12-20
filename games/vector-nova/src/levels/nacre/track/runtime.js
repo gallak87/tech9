@@ -1,6 +1,7 @@
 import { createFlightModel } from '../../../physics/flight.js';
 
 export const NACRE_FLIGHT_RULES = Object.freeze({
+  curvedContact: false,
   gravity: 26,
   hover: 0.72,
   halfWidth: 2.25,
@@ -25,10 +26,7 @@ const R = NACRE_FLIGHT_RULES;
 
 // Preserve Nacre's approved contact solver. New expansion rules opt into
 // refined curved contact through the shared model defaults.
-const model = createFlightModel({
-  ...NACRE_FLIGHT_RULES,
-  curvedContact: false,
-});
+const model = createFlightModel(NACRE_FLIGHT_RULES);
 export const sweptNacreRail = model.sweptRail;
 export const sweptNacreLanding = model.sweptLanding;
 
@@ -45,12 +43,12 @@ export function createNacreRuntime({
   for (let i = 1; i <= track.jumps.length; i += 1) {
     scenarioLabels[`jump${i}-approach`] =
       `Jump ${i} · short approach · W + Shift`;
-    scenarioLabels[`jump${i}-success`] = `Jump ${i} · aligned at 403 km/h`;
-    scenarioLabels[`jump${i}-short`] = `Jump ${i} · slow launch at 187 km/h`;
-    scenarioLabels[`jump${i}-lateral`] = `Jump ${i} · 15° sideways at 396 km/h`;
-    scenarioLabels[`jump${i}-long`] = `Jump ${i} · full boost at 565 km/h`;
-    scenarioLabels[`jump${i}-cruise70`] = `Jump ${i} · 70% cruise at 282 km/h`;
-    scenarioLabels[`jump${i}-boost70`] = `Jump ${i} · 70% boost at 396 km/h`;
+    scenarioLabels[`jump${i}-success`] = `Jump ${i} · aligned at 645 km/h`;
+    scenarioLabels[`jump${i}-short`] = `Jump ${i} · slow launch at 270 km/h`;
+    scenarioLabels[`jump${i}-lateral`] = `Jump ${i} · 15° sideways at 645 km/h`;
+    scenarioLabels[`jump${i}-long`] = `Jump ${i} · full boost at 904 km/h`;
+    scenarioLabels[`jump${i}-cruise70`] = `Jump ${i} · 70% cruise at 452 km/h`;
+    scenarioLabels[`jump${i}-boost70`] = `Jump ${i} · 70% boost at 633 km/h`;
   }
   const scenarios = Object.fromEntries(
     Object.entries(track.scenarios).map(([name, state]) => [
@@ -68,11 +66,18 @@ export function createNacreRuntime({
         label: `Jump ${index + 1} · ${side < 0 ? 'right' : 'left'} rail catch`,
         state: {
           ...track.scenarios[`jump${index + 1}-long`],
-          lateral: side * 10.9,
-          heading: side * 0.007,
+          lateral: side * (track.width / 2 - 4.1),
+          // Aim for about 2.6 m of outward travel on either flight.
+          heading: side * (index === 0 ? 0.006 : 0.0044),
         },
       };
     }
+  // Native launches inherit world velocity. A turned nose alone would
+  // still travel straight when placing a ship one tick before release.
+  if (dynamics)
+    for (const [name, { state }] of Object.entries(scenarios))
+      if (name.startsWith('jump') && state.heading)
+        state.lateralSpeed = state.speed * Math.sin(state.heading);
   return model.createRuntime(
     { track, settings, collisionWorld, dynamics, playtest },
     {
@@ -80,8 +85,14 @@ export function createNacreRuntime({
       forgivingContacts: Boolean(collisionWorld),
       supportHeight: 0.105,
       id: 'nacre-flight',
-      version: 5,
-      rulesId: `nacre-jumps-v5:${JSON.stringify({ track: track.id, geometry: track.geometryVersion, pace: track.pace, rules: R, jumps: track.jumps })}`,
+      version: 6,
+      rulesId: `nacre-jumps-v6:${JSON.stringify({
+        track: track.id,
+        geometry: track.geometryVersion,
+        pace: track.pace,
+        rules: R,
+        jumps: track.jumps,
+      })}`,
       groundOptions: () => ({ pace: track.pace }),
       edgeSource: 'nacre-edge-catch',
       scenarios,

@@ -51,7 +51,8 @@ function runJump(name, { input = empty, lap = 0, initial = {}, dt = DT } = {}) {
 }
 
 test('Nacre has a compact continuous 3D route, real water crossings, clear nonadjacent road and closed frame seam', () => {
-  assert.ok(track.length >= 4600 && track.length <= 5200);
+  assert.equal(track.length, 8600);
+  assert.equal(track.width, 48);
   let maxBank = 0;
   let submerged = 0;
   const frames = [];
@@ -83,10 +84,10 @@ test('Nacre has a compact continuous 3D route, real water crossings, clear nonad
     if (s % 5 === 0) frames.push({ s, ...a });
   }
   assert.ok(
-    submerged > 1900,
+    submerged > 2500,
     'submersion is a genuine sustained world-space descent',
   );
-  assert.ok(maxBank > 0.85);
+  assert.ok(Math.abs(THREE.MathUtils.radToDeg(maxBank) - 76) < 0.01);
   assert.equal(track.surfaceCrossings.length, 2);
   for (const s of [0, 35, track.length / 2, -100]) {
     assert.ok(
@@ -134,7 +135,7 @@ test('exactly two disconnected running surfaces have no road, shell or rail tria
       'lower receiving deck covers the requested speed range',
     );
   }
-  assert.equal(track.checkpoints.length, 8);
+  assert.equal(track.checkpoints.length, 13);
   for (const jump of track.jumps) {
     assert.ok(
       track.checkpoints.some(
@@ -324,34 +325,25 @@ test('swept hull lands only above-to-surface inside the current oriented patch; 
   );
 });
 
-test('both ramps remain visibly upturned at the lip and create a real rising flight arc', () => {
+test('each descent levels off before takeoff above a lower flat receiver', () => {
   for (const [index, jump] of track.jumps.entries()) {
-    for (const offset of [0, -10, -20])
-      assert.ok(
-        Math.asin(track.sample(jump.takeoff + offset).tangent.y) >
-          THREE.MathUtils.degToRad(6),
-        'last ramp section does not flatten',
-      );
-    assert.ok(
-      Math.asin(track.sample(jump.takeoff).tangent.y) >
-        THREE.MathUtils.degToRad(9.5),
-    );
-    const state = scenario(`jump${index + 1}-success`);
-    const adapter = runtime();
-    let maximumHeight = -Infinity;
-    let transfer;
-    for (let tick = 0; tick < 1400 && !transfer; tick += 1) {
-      const events = adapter.advance(state, { ...empty, throttle: 1 }, DT);
-      const pose = adapter.pose(1);
-      if (adapter.snapshot().mode === 'flight' && pose)
-        maximumHeight = Math.max(maximumHeight, pose.position.y);
-      transfer = events.find(({ type }) => type === 'jump-transfer');
+    assert.ok(track.sample(jump.takeoff - 120).tangent.y < -0.1);
+    const drop = jump.takeoffY - jump.landingY;
+    assert.equal(drop, index === 0 ? 44 : 72);
+    assert.equal(jump.landingStart - jump.takeoff, index === 0 ? 190 : 240);
+    for (const offset of [0, -10, -20, -30]) {
+      const lip = track.sample(jump.takeoff + offset);
+      assert.ok(Math.abs(lip.tangent.y) < 0.002);
+      assert.equal(lip.bank, 0);
     }
-    assert.ok(
-      maximumHeight - track.sample(jump.takeoff).position.y > 7,
-      'normal cruise has a visible elevated apex',
-    );
-    assert.equal(transfer?.payload.outcome, 'landed');
+    const result = runJump(`jump${index + 1}-success`);
+    const launch = result.events.find(({ type }) => type === 'jump-launch');
+    assert.equal(result.transfer?.payload.outcome, 'landed');
+    const airtime = result.transfer.time - launch.time;
+    const ballistic = Math.sqrt((2 * drop) / NACRE_FLIGHT_RULES.gravity);
+    assert.ok(Math.abs(airtime - ballistic) < 0.05);
+    assert.ok(result.state.distance < jump.landingEnd - 350);
+    result.adapter.dispose();
   }
 });
 
@@ -430,10 +422,13 @@ test('normal and full-boost launches land while genuinely slow and sideways laun
 });
 
 test('both jumps accept the entire 70% cruise through full-boost launch envelope while coasting in flight', () => {
-  // Normal flat-road cruise is 112 m/s; full boost is 157 m/s. Include extra
-  // downhill margin to 165, and test a dense range, not just a tuned sweet spot.
+  // Cover 70% of stock Bastion cruise through stock Needle boost, with
+  // overspeed margin beyond the sponsored demo Kestrel's 263.76 m/s.
   for (let i = 1; i <= 2; i += 1)
-    for (const speed of [78.4, ...Array.from({ length: 87 }, (_, n) => 79 + n)])
+    for (const speed of [
+      118.72,
+      ...Array.from({ length: 162 }, (_, n) => 119 + n),
+    ])
       for (const [heading, lateral] of [
         [0, 0],
         [-0.01, -3],
@@ -502,8 +497,12 @@ test('receiving road after the old short strip and across every internal seam ca
 
 test('landing sweep follows changing road grade and bank instead of an infinite lip plane', () => {
   // Reuse a real curved/banked descent as an authored receiving road fixture.
-  const start = track.jumps[0].recovery + 100;
-  const jump = { landingStart: start, landingEnd: start + 180, halfWidth: 15 };
+  const start = track.jumps[0].landingEnd + 100;
+  const jump = {
+    landingStart: start,
+    landingEnd: start + 180,
+    halfWidth: track.width / 2,
+  };
   const receiving = { ...track, jumps: [jump] };
   for (
     let distance = start + 12;
@@ -690,9 +689,11 @@ test('production track preserves the two authored holes and its ceramic/fin iden
   const group = buildNacreTrack(track);
   const budgets = group.userData.sourceBudgets;
   assert.ok(budgets.calls <= 35);
-  assert.ok(budgets.triangles < 300000);
+  // Limit mesh density over the full 8.6 km causeway.
+  assert.ok(budgets.triangles / track.length < 67);
   assert.ok(budgets.textures <= 2);
-  assert.ok(budgets.textureBytes < 200000);
+  // 512 × 64 rail slots and 128² gill normals, including mipmaps.
+  assert.ok(budgets.textureBytes <= 256 * 1024);
   assert.equal(group.userData.openSpans.length, 2);
   assert.ok(
     group.children.some((child) => child.name.includes('scalloped ceramic')),
@@ -786,10 +787,13 @@ function driveInput(state, deliberatelyShort) {
       curvatureAhead,
       Math.abs(track.sample(state.distance + d).curvature),
     );
-  let target = Math.min(110, Math.sqrt(80 / Math.max(0.00001, curvatureAhead)));
+  let target = Math.min(
+    179.2,
+    Math.sqrt(130 / Math.max(0.00001, curvatureAhead)),
+  );
   if (
     deliberatelyShort &&
-    state.distance > track.jumps[0].takeoff - 130 &&
+    state.distance > track.jumps[0].takeoff - 250 &&
     state.distance < track.jumps[0].landingStart
   )
     target = 55;
@@ -842,7 +846,7 @@ test('a numerical lap from rest uses actual corner exit speeds and preserves a v
       events
         .filter((event) => event.type === 'checkpoint')
         .map((event) => event.payload.index),
-      [1, 2, 3, 4, 5, 6, 7, 0],
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0],
     );
     const transfers = events.filter((event) => event.type === 'jump-transfer');
     assert.equal(transfers.length, 2);
@@ -883,7 +887,9 @@ test('parked straight approaches land with ordinary throttle and with boost', ()
         `jump ${index + 1} parked runup, boost ${boost}`,
       );
       // These approach scenarios start at rest and use Nacre's course pace.
-      const expectedSpeed = boost ? 106.27 : 85.88;
+      const expectedSpeed = boost
+        ? [148.44, 138.88][index]
+        : [119.69, 112.82][index];
       assert.ok(Math.abs(launch.speed - expectedSpeed) < 0.25);
     }
 });
@@ -903,7 +909,9 @@ test('all banked/submerged/graded road holds at rest and hardest-turn diagnostic
   }
   const start = track.scenarios['hardest-turn'].distance;
   const frame = track.sample(start);
-  assert.ok(Math.abs(track.sample(start + 80).curvature) > 0.015);
+  const peak = Math.abs(track.sample(start + 80).curvature);
+  for (let s = 0; s < track.length; s++)
+    assert.ok(Math.abs(track.sample(s).curvature) <= peak + 1e-8);
   for (const distance of [30, 60, 100]) {
     const offset = track
       .sample(start + distance)
@@ -1107,7 +1115,7 @@ test('takeoff interpolation starts at the displayed magnetic pose, including lan
     const state = {
       ...createVehicleState(),
       distance: jump.takeoff - 0.6,
-      speed: 112,
+      speed: 179.2,
       heading: 0.01,
       lateral: 4,
       lateralSpeed: 1,
@@ -1121,7 +1129,10 @@ test('takeoff interpolation starts at the displayed magnetic pose, including lan
     assert.equal(start.grounded, false);
     assert.ok(start.position.distanceTo(before.position) < 1e-9);
     assert.ok(start.quaternion.angleTo(before.quaternion) < 1e-7);
-    assert.ok(start.position.distanceTo(adapter.pose(1).position) < 1.1);
+    assert.ok(
+      start.position.distanceTo(adapter.pose(1).position) <=
+        state.speed * DT + 0.05,
+    );
     adapter.dispose();
   }
 });
@@ -1132,7 +1143,7 @@ test('camera handoffs preserve the same craft anchor without injecting lane offs
       const state = {
         ...createVehicleState(),
         distance: track.jumps[0].takeoff,
-        speed: 112,
+        speed: 179.2,
         lateral,
         heading,
       };
@@ -1162,7 +1173,7 @@ test('camera handoffs preserve the same craft anchor without injecting lane offs
 
 test('successful landing keeps the swept contact pose and settles vertically without changing magnetic motion', () => {
   for (let index = 0; index < track.jumps.length; index += 1)
-    for (const speed of [78.4, 112, 165]) {
+    for (const speed of [125.44, 179.2, 251.2]) {
       const state = {
         ...scenario(`jump${index + 1}-success`),
         speed,
@@ -1199,7 +1210,7 @@ test('successful landing keeps the swept contact pose and settles vertically wit
       let settled = false;
       for (let tick = 0; tick < 60; tick += 1) {
         const previous = pose;
-        stepVehicle(magnetic, empty, track, DT);
+        stepVehicle(magnetic, empty, track, DT, { pace: track.pace });
         adapter.advance(state, empty, DT);
         assert.deepEqual(
           state,
@@ -1272,7 +1283,7 @@ test('landing settle serializes and resets deterministically without presentatio
 
 test('off-centre cruise and boost-speed launches retain composition at handoffs and settle smoothly after touchdown', () => {
   for (const jump of track.jumps)
-    for (const speed of [78.4, 165])
+    for (const speed of [125.44, 251.2])
       for (const lateral of [-6, 6])
         for (const heading of [-0.01, 0, 0.01]) {
           const state = {

@@ -26,10 +26,18 @@ for (const [id, createLevel] of [
   test(`${id} powered landings carry the camera relative to the craft across render phases`, async (t) => {
     const level = createLevel({ shape: false });
     const track = level.createTrack();
+    // A banked surface needs its production deck for a powered landing.
+    // The fallback centreline plane only exists on ordinary tracks.
+    const collisionWorld = track.sampleSurface
+      ? level.createCollisionWorld({ track })
+      : null;
     const native = await createRapierWorld({
-      collisionWorld: withMagneticBoundaries(track),
+      collisionWorld: withMagneticBoundaries(track, collisionWorld),
     });
-    t.after(() => native.dispose());
+    t.after(() => {
+      native.dispose();
+      collisionWorld?.dispose();
+    });
     const peaks = [];
     const cases = [];
     for (const alpha of [0, 0.5, 0.9])
@@ -42,6 +50,7 @@ for (const [id, createLevel] of [
       native.reset();
       const runtime = createMagneticRuntime({
         track,
+        collisionWorld,
         dynamics: native,
         equipment: true,
         settings: { steeringAssist: 0.3 },

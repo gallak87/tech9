@@ -238,6 +238,10 @@ export function createAudio({
         missingSamples: resources?.samples.missing() ?? Object.keys(samples),
         immersion: resources?.immersion?.getStatus() ?? null,
         landing: resources?.landing.getPresentation() ?? null,
+        // The legacy storm snapshot keeps its own thunder voice counters.
+        ...(resources?.thunder && resources.environment
+          ? { circuit: resources.environment.getPresentation?.() }
+          : {}),
       };
     },
     getPresentation() {

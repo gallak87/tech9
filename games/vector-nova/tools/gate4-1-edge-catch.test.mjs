@@ -97,8 +97,8 @@ test('swept finite rail volumes catch top and sideways wing hits before penetrat
         const lateral = sweptNacreRail(
           track,
           jump,
-          poseAt(frame, side * 12, 2),
-          poseAt(frame, side * 16, 2),
+          poseAt(frame, side * (jump.halfWidth - 3), 2),
+          poseAt(frame, side * (jump.halfWidth + 1), 2),
         );
         assert.ok(lateral);
         assert.ok(lateral.fraction > 0 && lateral.fraction < 1);
@@ -114,27 +114,28 @@ test('rail forgiveness respects boosted receiving runout and rejects unsupported
     const frame = track.sample(jump.landingStart + 50);
     const from = poseAt(frame, jump.halfWidth, R.railHeight[jump.id] + 5),
       to = poseAt(frame, jump.halfWidth, 1);
+    const edge = jump.halfWidth;
     const rejected = [
       [
         poseAt(frame, jump.halfWidth + 0.01, 12),
         poseAt(frame, jump.halfWidth + 0.01, 1),
       ],
-      [poseAt(frame, 12, 20), poseAt(frame, 16, 20)],
-      [poseAt(frame, 13, -2), poseAt(frame, 14, 2)],
+      [poseAt(frame, edge - 3, 20), poseAt(frame, edge + 1, 20)],
+      [poseAt(frame, edge - 2, -2), poseAt(frame, edge - 1, 2)],
       [
-        poseAt(track.sample(jump.landingStart - 10), 15, 12),
-        poseAt(track.sample(jump.landingStart - 10), 15, 1),
+        poseAt(track.sample(jump.landingStart - 10), edge, 12),
+        poseAt(track.sample(jump.landingStart - 10), edge, 1),
       ],
       [
-        poseAt(track.sample(landingZoneEnd(track, jump) + 10), 15, 12),
-        poseAt(track.sample(landingZoneEnd(track, jump) + 10), 15, 1),
+        poseAt(track.sample(landingZoneEnd(track, jump) + 10), edge, 12),
+        poseAt(track.sample(landingZoneEnd(track, jump) + 10), edge, 1),
       ],
     ];
     for (const axis of [new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1)]) {
       const q = frame.quaternion
         .clone()
         .multiply(new T.Quaternion().setFromAxisAngle(axis, Math.PI));
-      rejected.push([poseAt(frame, 15, 12, q), poseAt(frame, 15, 1, q)]);
+      rejected.push([poseAt(frame, edge, 12, q), poseAt(frame, edge, 1, q)]);
     }
     for (const [before, after] of rejected)
       assert.equal(sweptNacreRail(track, jump, before, after), null);

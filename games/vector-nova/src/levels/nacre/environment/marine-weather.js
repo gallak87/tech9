@@ -101,8 +101,8 @@ function createLayer(name, anchors, kind, uniforms) {
               ? `
           float drift=sin(weatherTime*.09+weatherSeed.x*6.2831);
           p.xz+=wind*(drift*14.+weatherSeed.y*12.);
-          p.y+=8.+weatherSeed.z*5.;
-          size=vec2(65.+weatherSeed.y*70.,12.+weatherSeed.w*10.);
+          p.y+=13.+weatherSeed.z*12.;
+          size=vec2(104.+weatherSeed.y*97.,22.+weatherSeed.w*21.);
           envelope=(.75+.25*sin(weatherTime*.16+weatherSeed.z*6.2831))
             *smoothstep(60.,160.,distance(p,eye))
             *(1.-smoothstep(950.,1900.,distance(p,eye)));
@@ -154,7 +154,7 @@ function createLayer(name, anchors, kind, uniforms) {
           vec2 drift=vec2(weatherTime*.035+vSeed*21.,vSeed*13.);
           float cloud=weatherNoise(vUv*5.+drift)*.7+weatherNoise(vUv*11.-drift)*.3;
           shape*=smoothstep(.22,.73,cloud);
-          gl_FragColor=vec4(vec3(.40,.51,.53),shape*vFade*${mist ? '.13' : '.30'});
+          gl_FragColor=vec4(vec3(.40,.51,.53),shape*vFade*${mist ? '.21' : '.34'});
         `
         }
         if(gl_FragColor.a<.002) discard;
@@ -186,9 +186,12 @@ export function createNacreMarineWeather(track, placements) {
   };
   const sites = placements.filter(
     (site) =>
-      ['basalt-spire', 'tide-observatory', 'distant-volcanic-island'].includes(
-        site.kind,
-      ) && site.maxY > waterY + 25,
+      [
+        'basalt-spire',
+        'volcanic-headland',
+        'tide-observatory',
+        'distant-volcanic-island',
+      ].includes(site.kind) && site.maxY > waterY + 25,
   );
   const mistAnchors = [];
   // Interleave sites so low quality retains every landmark, with fewer patches.

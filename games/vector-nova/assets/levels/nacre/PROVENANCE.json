@@ -1,6 +1,6 @@
 {
   "level": "Nacre Tempest",
-  "version": "nacre-stormfront-v7",
+  "version": "nacre-divided-sea-v1",
   "source": "Original source-native geometry and shader code authored for VECTOR//NOVA; one original generated storm radiance image supplied as an optional production sky texture",
   "designStudy": {
     "projectAsset": "assets/levels/nacre/trench-study.png",
@@ -43,16 +43,16 @@
   "assets": [
     {
       "id": "ocean",
-      "source": "src/levels/nacre/environment/water.js, ocean-waves.js, ocean-profile.json, ocean-normals.js, ocean-reflection.js",
-      "method": "Twelve wind-biased grouped Gerstner waves spanning 60–251 metres with horizontal displacement and exact sheltered normals. The full field remains active around both sides of the circuit; distance band limits preserve resolvable long swells at the horizon. Narrow protection follows actual banked deck clearance and local leviathan contacts. A shared profile drives the live Three.js shader and editable Blender study. Compression and crest activation select wind-torn crest ribbons; directional chop and mipmapped procedural wind ripples separate small highlights from geometric swells. Ocean-only pre-race phase carries into simulation-time animation at green, preserving creature/event timing; manual pause and reduced motion freeze the waves. Underwater optics use inward geometric-swell normals, finite Fresnel/transmission and total-internal-reflection handling, with filtered sky radiance and a bounded depth reflection approximation. The normal map holds a foam lattice and density field in BA. A normalized byte per campaign grid vertex localizes wash at pier and spire contacts. Filtered transmission, path absorption and matched far fog join the submerged surface to the horizon.",
+      "source": "src/levels/nacre/environment/water.js, ocean-waves.js, swell-grid.js, ocean-profile.json, ocean-normals.js, ocean-reflection.js",
+      "method": "Twelve wind-biased grouped Gerstner waves spanning 60–251 metres with horizontal displacement and exact sheltered normals. The full field remains active around both sides of the circuit; distance band limits preserve resolvable long swells at the horizon. Narrow protection follows actual banked deck clearance and local leviathan contacts. A stitched grid preserves the near-field samples and a timed pressure dome displaces the sea before the first breach. A shared profile drives the live Three.js shader and editable Blender study. Compression and crest activation select wind-torn crest ribbons; directional chop and mipmapped procedural wind ripples separate small highlights from geometric swells. Ocean-only pre-race phase carries into simulation-time animation at green, preserving creature/event timing; manual pause and reduced motion freeze the waves. Underwater optics use inward geometric-swell normals, finite Fresnel/transmission and total-internal-reflection handling, with filtered sky radiance and a bounded depth reflection approximation. The normal map holds a foam lattice and density field in BA. A normalized byte per campaign grid vertex localizes wash at pier and spire contacts. Filtered transmission, path absorption and matched far fog join the submerged surface to the horizon.",
       "passes": 1,
       "borrowedMaps": 1,
       "newMapAllocations": 1,
       "sharedYawSource": "src/levels/nacre/environment/atmosphere.js:NACRE_SKY_YAW",
       "blenderSource": "assets/levels/nacre/blender/ocean/storm-swells-v1.blend",
       "blenderGenerator": "assets/levels/nacre/blender/ocean/build_ocean.py",
-      "sourceTrianglesHigh": 425536,
-      "sourceTrianglesLow": 279240,
+      "sourceTrianglesHigh": 306780,
+      "sourceTrianglesLow": 202120,
       "draws": 1,
       "newTextures": 1,
       "newRenderPasses": 1,
@@ -73,10 +73,11 @@
     },
     {
       "id": "archipelago-and-reef",
-      "source": "src/levels/nacre/environment/world.js, organic.js, geometry.js, observatory.js, trench.js, basalt.js",
+      "source": "src/levels/nacre/environment/world.js, caldera.js, organic.js, geometry.js, observatory.js, trench.js, basalt.js",
       "basalt": "assets/levels/nacre/blender/basalt/PROVENANCE.json",
-      "colonySites": 77,
-      "method": "Original Blender basalt stacks and ridges have oblique fractures and baked visibility. Two tiers of trench ledges carry folded sea fans, plates and violet ribbons. Holdfasts sample the uppermost transformed stone triangles. The observatory and sonar beacon have articulated shells, hinge collars and immersed foundations. Site placement preserves the flight corridors and return swim."
+      "colonySites": 83,
+      "inshoreTerraces": 25,
+      "method": "Original Blender basalt stacks and ridges have oblique fractures and baked visibility. Two tiers of trench ledges carry folded sea fans, plates and violet ribbons. Holdfasts sample the uppermost transformed stone triangles. The observatory, instrument gallery, four caissons and sonar beacons have articulated shells, hinge collars and immersed foundations. Site placement preserves the flight corridors and return swim."
     },
     {
       "id": "material-caustics",
@@ -96,7 +97,7 @@
     {
       "id": "benthic-ridges",
       "source": "src/levels/nacre/environment/seabed.js, index.js, trench.js and materials.js",
-      "method": "The 128 by 128 sediment grid shares triangle-interpolated heights with the foundations, reef and 154 fallen blocks. Vertex exposure at colony sites attenuates light over the scoured silt."
+      "method": "The 128 by 128 sediment grid shares triangle-interpolated heights with the foundations, reef and 670 fallen blocks. Vertex exposure at colony sites attenuates light over the scoured silt."
     },
     {
       "id": "reef-radiance",
@@ -149,11 +150,11 @@
     {
       "id": "pressure-causeway-finish",
       "source": "src/levels/nacre/track/production.js, structure.js, surface-finish.js and wet-coat.js",
-      "method": "The ceramic and glass reflect the aligned storm panorama and nearby rail profiles in the banked road frame. A 256 by 64 RGBA8 mipmapped data texture packs signed distance to the gill contours, installed fin heights, beacon positions and two smooth, periodic film slopes. The separate 128 by 128 gill normal texture and licensed Terrazzo019S maps remain in use. The panel coordinates, contact skin and flight intervals are unchanged.",
+      "method": "The ceramic and glass reflect the aligned storm panorama and nearby rail profiles in the banked road frame. A 512 by 64 RGBA8 mipmapped data texture packs signed distance to the gill contours, installed fin heights, beacon positions and two smooth, periodic film slopes. The separate 128 by 128 gill normal texture and licensed Terrazzo019S maps remain in use. The 48 m running surface includes fitted pressure glazing, continuous inner rail faces and two open, above-water spans.",
       "newTextures": 5,
       "newRenderPasses": 0,
       "sourceDraws": 32,
-      "sourceTriangles": 291372,
+      "sourceTriangles": 570860,
       "ownership": "Road owns three ceramic maps and two generated textures. The district probe and sky panorama are borrowed.",
       "textureProvenance": "assets/levels/nacre/ceramic/provenance.json"
     },
@@ -197,9 +198,9 @@
     "reflectionTargetsLowActive": 0
   },
   "sourceMetrics": {
-    "environmentMeshes": 57,
-    "environmentTriangles": 663859,
-    "environmentPrimitives": 1307,
+    "environmentMeshes": 59,
+    "environmentTriangles": 659754,
+    "environmentPrimitives": 2355,
     "skyMeshes": 1,
     "skyTriangles": 960,
     "marineSnowHigh": 1600,
@@ -207,7 +208,7 @@
     "localLights": 3,
     "newShadowPasses": 0,
     "newRenderPasses": 1,
-    "livingReefCanopies": 14,
+    "livingReefCanopies": 12,
     "crossingTriangles": 974,
     "crossingWaterlineDraws": 1,
     "splashPoolSlots": 3,
@@ -218,8 +219,8 @@
     "leviathanSprayHigh": 960,
     "leviathanSprayLow": 480,
     "weatherDraws": 3,
-    "weatherTrianglesHigh": 2562,
-    "weatherTrianglesLow": 1140
+    "weatherTrianglesHigh": 2928,
+    "weatherTrianglesLow": 1312
   },
   "runtimeMapScope": "Environment and backdrop maps. The three road ceramic maps and two generated road maps are counted separately."
 }

@@ -1,3 +1,4 @@
+import { tessellateSwell } from './swell-grid.js';
 import * as T from 'three';
 import profile from './ocean-profile.json' with { type: 'json' };
 import { createLeviathanPath } from './leviathan/path.js';
@@ -177,7 +178,12 @@ export function createNacreWaveShelter(track) {
   if (!track) return () => 1;
   const protection = profile.roadShelter;
   const inner = track.width / 2 + protection.meshGuard;
-  const outer = inner + protection.recoveryWidth;
+  // Leave a full swell at 62 m even where the 48 m road rolls into
+  // the sea. The editor retains the original profile for custom widths.
+  const outer =
+    track.id === 'nacre-tempest-1-shape'
+      ? inner + 14
+      : inner + protection.recoveryWidth;
   const buckets = new Map();
   const cell = outer;
   const waterY = track.waterY ?? 0;
@@ -351,14 +357,25 @@ export function createNacreOceanGeometry(
         xDominant ? 0 : derivative(zs, zSpacing, j),
       );
     }
-  for (let j = 0; j < zs.length - 1; j++)
-    for (let i = 0; i < xs.length - 1; i++) {
-      const a = j * xs.length + i,
-        b = a + 1,
-        c = a + xs.length,
-        d = c + 1;
-      indices.push(a, c, b, b, c, d);
-    }
+  if (track?.id === 'nacre-tempest-1-shape' && horizon === size)
+    tessellateSwell(
+      track,
+      center,
+      xs,
+      zs,
+      resolution,
+      indices,
+      quality === 'low',
+    );
+  else
+    for (let j = 0; j < zs.length - 1; j++)
+      for (let i = 0; i < xs.length - 1; i++) {
+        const a = j * xs.length + i,
+          b = a + 1,
+          c = a + xs.length,
+          d = c + 1;
+        indices.push(a, c, b, b, c, d);
+      }
   const geometry = new T.BufferGeometry();
   if (contacts.length)
     geometry.setAttribute('seaContact', contactField(xs, zs, center, contacts));

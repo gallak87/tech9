@@ -109,12 +109,12 @@ function ceramicPanels(track, runs) {
         ? 23
         : section.id === 'breaker'
           ? 14
-          : section.id === 'storm'
+          : ['storm', 'abyss'].includes(section.id)
             ? 26
             : 20;
       const b = Math.min(end, section.end, a + rowLength);
       const dryGlass = !submerged && !nearJump;
-      const bounds = membrane
+      const layout = membrane
         ? [-14.5, -11, 11, 14.5]
         : dryGlass && section.id === 'grid'
           ? [-14.5, -11, -5, 5, 11, 14.5]
@@ -122,9 +122,10 @@ function ceramicPanels(track, runs) {
             ? [-14.5, -8, 8, 14.5]
             : dryGlass && section.id === 'ascent'
               ? [-14.5, -9, 9, 14.5]
-              : section.id === 'storm'
+              : ['storm', 'abyss'].includes(section.id)
                 ? [-14.5, 0, 14.5]
                 : [-14.5, -4.84, 4.84, 14.5];
+      const bounds = layout.map((x) => (x * (track.width / 2 - 0.5)) / 14.5);
       for (let column = 0; column < bounds.length - 1; column += 1) {
         // Internal joins stay physically flush. A 150 mm opening made hull
         // corners switch to the analytic road frame on banked panels; gasket
@@ -462,6 +463,38 @@ export function buildNacreTrack(track, renderer, skyTexture) {
     metalness: 0.32,
     roughness: 0.33,
   });
+  // Pearl sockets visually continue each fin down to the swept rail.
+  // A continuous rubbing face keeps a wing from catching on a socket.
+  const rail = material({
+    color: 0x6a939b,
+    metalness: 0.36,
+    roughness: 0.34,
+    emissive: 0x17444e,
+    emissiveIntensity: 0.32,
+  });
+  rail.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      'varying vec2 socket;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n socket=uv;',
+      );
+    shader.fragmentShader =
+      'varying vec2 socket;\n' +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `float along = socket.y * 16. - ${firstGill}.;
+       float bay = abs(mod(along + ${gillPitch / 2}, ${gillPitch}.) - ${gillPitch / 2});
+       float band = abs(socket.x - .5);
+       float end = 1.-smoothstep(2.9,3.2, bay + band*1.7);
+       float recess = (1.-smoothstep(1.8,2.1,bay+band))*(1.-smoothstep(.21,.27,band));
+       float lamp = 1.-smoothstep(.038,.084, band);
+       outgoingLight = outgoingLight*(.56+end*.5)
+                     + vec3(.24,.26,.22)*end*(1.-recess*.96)
+                     + vec3(.11,.41,.52)*lamp*(1.-end+recess);
+       #include <opaque_fragment>`,
+      );
+  };
   const trim = material({
     color: 0xb5ced5,
     roughness: 0.27,
@@ -589,11 +622,11 @@ export function buildNacreTrack(track, renderer, skyTexture) {
   group.userData.pressureBedDepth = 0.95;
   group.userData.surfaceTreatments = [
     'Champagne / violet nacre lamellae and flush fitted lap joints',
-    'Twin six-metre smoked pressure bays across the grid',
+    'Twin smoked pressure bays across the grid',
     'Alternating dark-glazed breaker induction bays',
-    'Broad eighteen-metre ascent pressure glazing',
+    'Broad ascent pressure glazing',
     'Open gill-rib exposed spans',
-    '22m submerged translucent pressure membranes',
+    'Broad submerged translucent pressure membranes',
     'Solid amber-marked jump aprons',
   ];
   sweep(
@@ -629,36 +662,41 @@ export function buildNacreTrack(track, renderer, skyTexture) {
     keel,
   );
   for (const side of [-1, 1]) {
-    // Both inboard faces need an upward normal even through the 55° bank.
+    // Opposite winding keeps both edges facing the driver on the wall.
     const mirror = (profile) => (side === 1 ? profile : profile.reverse());
+    // Run a continuous rub rail inboard of the machined shoes. A wing
+    // grazing the bank or receiver glides past each exposed fin root.
     sweep(
       'Sculpted fin footing',
       mirror([
-        [side * 14.7, 0.04],
-        [side * 15.8, 0.9],
-        [side * 16.8, 0.5],
-        [side * 16.7, -1.3],
+        [side * (half - 0.25), 0.04],
+        [side * (half - 0.25), 1.82],
+        [side * (half + 0.2), 1.8],
+        [side * (half + 0.26), 0.65],
+        [side * (half + 1.8), 0.5],
+        [side * (half + 1.7), -1.3],
       ]),
-      deepTeal,
+      rail,
+      { step: 5.9 },
     );
     sweep(
       'Undercut pressure rail lip',
       mirror([
-        [side * 14.94, 0.29],
-        [side * 14.99, 0.425],
-        [side * 15.27, 0.53],
+        [side * (half - 0.27), 1.79],
+        [side * (half - 0.14), 1.93],
+        [side * (half + 0.23), 1.79],
       ]),
       trim,
     );
     sweep(
       'Continuous readable pearl curb',
-      boxProfile(side * 14.65, 0.12, 0.45, 0.25),
+      boxProfile(side * (half - 0.35), 0.12, 0.45, 0.25),
       edge,
       { step: 2.8 },
     );
     sweep(
       'Recessed submerged guidance conduit',
-      boxProfile(side * 14.05, -1.65, 0.36, 0.4),
+      boxProfile(side * (half - 0.95), -1.65, 0.36, 0.4),
       cyan,
     );
     sweep(
@@ -737,7 +775,7 @@ export function buildNacreTrack(track, renderer, skyTexture) {
       const root = { distance, x: side * railX, y: 1.04 };
       fins.push({ ...root, scale: [1, height, 1] });
       shoes.push(root);
-      lamps.push({ distance, x: side * (half - 0.06), y: 0.75, z: -0.75 });
+      lamps.push({ distance, x: side * (half - 0.28), y: 0.75, z: -0.75 });
       pressurePorts.push({
         distance,
         x: side * 11,
@@ -748,7 +786,11 @@ export function buildNacreTrack(track, renderer, skyTexture) {
   }
   for (const [start, end] of runs)
     for (let distance = start + 8; distance < end - 8; distance += 18) {
-      membraneRibs.push({ distance, y: -0.58, scale: [26, 0.13, 0.32] });
+      membraneRibs.push({
+        distance,
+        y: -0.58,
+        scale: [track.width - 4, 0.13, 0.32],
+      });
     }
   instance(
     'Swept pearl gill containment fins',
@@ -812,17 +854,21 @@ export function buildNacreTrack(track, renderer, skyTexture) {
       [jump.takeoff - 1.5, -1],
       [jump.landingStart + 1.5, 1],
     ]) {
-      ends.push({ distance, rotation: inward < 0 ? Math.PI : 0 });
+      ends.push({
+        distance,
+        scale: [track.width / 30, 1, 1],
+        rotation: inward < 0 ? Math.PI : 0,
+      });
       for (const side of [-1, 1]) {
         beacons.push({
           distance: distance + inward * 3,
-          x: side * 16.3,
+          x: side * (half + 1.3),
           y: 0.36,
           scale: [1.35, 7.2, 1.35],
         });
         beacons.push({
           distance: distance + inward * 8,
-          x: side * 16.3,
+          x: side * (half + 1.3),
           y: 0.36,
           scale: [1, 4.2, 1],
         });
@@ -833,7 +879,7 @@ export function buildNacreTrack(track, renderer, skyTexture) {
       for (const side of [-1, 1])
         warnings.push({
           distance,
-          x: side * 12.5,
+          x: side * (half - 2.5),
           y: 0.045,
           scale: [2.2, 0.025, 1.6 + i * 0.2],
           rotation: side * 0.32,
@@ -855,7 +901,12 @@ export function buildNacreTrack(track, renderer, skyTexture) {
     }
     for (const distance of [jump.landingEnd - 8, jump.recovery])
       for (const side of [-1, 1])
-        beacons.push({ distance, x: side * 16.5, y: 0.36, scale: [1, 3.4, 1] });
+        beacons.push({
+          distance,
+          x: side * (half + 1.5),
+          y: 0.36,
+          scale: [1, 3.4, 1],
+        });
   }
   instance(
     'Authored takeoff and landing end diaphragms',
@@ -902,7 +953,10 @@ export function buildNacreTrack(track, renderer, skyTexture) {
   const railMap = createRailMap(gillContours, fins, beacons);
   textures.add(railMap);
   group.userData.getOwnedTextures = () => textures;
-  const coat = { skyTexture, railMap, railX, length: track.length };
+  const aprons = new THREE.Vector4(
+    ...track.jumps.flatMap((jump) => [jump.takeoff, jump.landingStart]),
+  );
+  const coat = { skyTexture, railMap, railX, length: track.length, aprons };
   applyNacreSurfaceFinish(ceramic, 'ceramic', finishTime, coat);
   applyNacreSurfaceFinish(pressureGlass, 'glaze', finishTime, coat);
   applyNacreSurfaceFinish(membraneMaterial, 'membrane', finishTime, coat);

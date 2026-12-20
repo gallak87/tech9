@@ -17,7 +17,13 @@ import {
 export function createNacreWater(
   size,
   waterY,
-  { skyTexture = null, track = null, horizon = size, contacts = [] } = {},
+  {
+    skyTexture = null,
+    track = null,
+    horizon = size,
+    contacts = [],
+    breach = null,
+  } = {},
 ) {
   // The fixed grid uses world metres. A vertex farther outside one clip
   // plane than a cell diagonal plus a full swell cannot belong to any
@@ -31,6 +37,7 @@ export function createNacreWater(
     defines: {
       ...(track &&
         horizon === size && { NACRE_WAVE_GUARD: Math.ceil(guard).toFixed(1) }),
+      ...(breach && { NACRE_UPWELLING: 1 }),
       ...(skyTexture && { NACRE_SKY_REFLECTION: 1 }),
       ...(contacts.length && { NACRE_SEA_CONTACT: 1 }),
     },
@@ -42,6 +49,7 @@ export function createNacreWater(
       rippleTexture: { value: rippleTexture },
       time: { value: 0 },
       wetness: { value: 0 },
+      upwelling: { value: breach },
       nearSurface: { value: 1 },
       stormSky: { value: skyTexture },
       skyYaw: { value: NACRE_SKY_YAW },
@@ -52,6 +60,9 @@ export function createNacreWater(
     vertexShader: `
       uniform float time;
       uniform mat4 reflectionMatrix;
+      #ifdef NACRE_UPWELLING
+        uniform vec4 upwelling;
+      #endif
       attribute vec3 waveShelter;
       attribute vec3 waveResolution;
       #ifdef NACRE_SEA_CONTACT
@@ -62,6 +73,10 @@ export function createNacreWater(
       varying vec2 oceanCoordinate;
       varying vec3 oceanNormal;
       varying vec3 waveData;
+      #ifdef NACRE_UPWELLING
+        varying float openWater;
+        varying float breaker;
+      #endif
       varying vec4 reflectionCoordinate;
       ${NACRE_WAVE_GLSL}
       void main() {
@@ -81,6 +96,27 @@ export function createNacreWater(
         #endif
         oceanCoordinate=world.xz;
         NacreOcean wave=nacreOcean(world.xz,time,waveShelter,waveResolution);
+        #ifdef NACRE_UPWELLING
+          // A pressure dome rises in the sheltered patch just ahead of
+          // the crown. Its slope bends the actual storm reflections.
+          openWater = smoothstep(10.,42.,waveResolution.x);
+          vec2 delta=world.xz-upwelling.xy;
+          float dome=upwelling.z*exp(-dot(delta,delta)/5380.);
+          float r=length(delta);
+          float ring=(r-42.-upwelling.w*21.)/24.;
+          float pulse=smoothstep(0.,.85,upwelling.w)*(1.-smoothstep(1.3,3.6,upwelling.w));
+          float washOut=pulse*exp(-ring*ring);
+          breaker=washOut + dome*.019;
+          // Replace the broken surface under the dome. Keep the towed
+          // waves within the same vertical bound as a full storm front.
+          float lift=dome/62.;
+          wave.displacement.y=mix(wave.displacement.y,62.,lift);
+          wave.displacement.y=mix(wave.displacement.y,43.,.40*washOut);
+          wave.normal=mix(wave.normal,vec3(0.,1.,0.),lift*.65);
+          wave.normal=normalize(wave.normal+vec3(delta.x,0.,delta.y)*dome/2690.);
+          wave.crest+=dome*.034;
+          wave.compression+=dome*.012;
+        #endif
         reflectionCoordinate=reflectionMatrix*world;
         world.xyz+=wave.displacement;
         oceanNormal=wave.normal;
@@ -97,6 +133,10 @@ export function createNacreWater(
       varying vec2 oceanCoordinate;
       varying vec3 oceanNormal;
       varying vec3 waveData;
+      #ifdef NACRE_UPWELLING
+        varying float openWater;
+        varying float breaker;
+      #endif
       varying vec4 reflectionCoordinate;
       uniform sampler2D rippleTexture;
       uniform sampler2D sceneReflection;
@@ -158,6 +198,13 @@ export function createNacreWater(
           +windChop(p,vec2(.99,-.141),27.,.61,6.3,2.3,footprint)
           +windChop(p,vec2(.766,.643),19.,.37,5.1,4.7,footprint)
           +windChop(p,vec2(.866,.5),14.,.19,4.4,1.1,footprint);
+        #ifdef NACRE_UPWELLING
+          // Wind continues to corrugate distant fronts below the geometry
+          // spacing. Resolve the shorter crossed swells in the normal only.
+          vec2 offshore=windChop(p,vec2(.62,.785),140.,6.1,15.,1.6,footprint)
+            +windChop(p,vec2(.927,-.375),96.,3.8,13.,2.7,footprint);
+          chop+=openWater*offshore;
+        #endif
         vec3 baseNormal=normalize(oceanNormal);
         vec3 normal=normalize(baseNormal+vec3(wind.x*ripples.x+across.x*ripples.y-chop.x,0.,wind.y*ripples.x+across.y*ripples.y-chop.y));
         float broad=cloudShadow(p*.006-wind*time*.009);
@@ -190,10 +237,21 @@ export function createNacreWater(
           // recede between rollers, using the same wind and film as caps.
           float spill=smoothstep(.24,.86,wash+.46*(density-.5));
           float impact=spill*(.38+.72*film+.42*density)*(.72+.28*elevation);
+          #ifdef NACRE_UPWELLING
+            // Interference behind each rock tears the white collar into
+            // streamers. Troughs expose pockets of deep, clear water.
+            float eddies = density*.38 + gust*.26 + film*.18 + rippleA.a*.18;
+            float churned = smoothstep(.32,.73,eddies+.11*breaking+.08*wash);
+            impact=spill*(.13+churned*.61+.39*film)*(.42+.48*elevation);
+          #endif
           foam=max(foam,min(.91,impact*foamFade));
           cap=max(cap,spill*.81);
         #endif
         // These branches are uniform across the draw. Only crossings need both sides.
+        #ifdef NACRE_UPWELLING
+          float aeration=smoothstep(.12,.78,breaker)*(.51+.64*film+.33*density);
+          foam=max(foam, min(.98, aeration));
+        #endif
         vec3 surface=vec3(0.);
         if(wetness<1.) {
           float facing=clamp(dot(normal,view),0.,1.);
@@ -228,6 +286,9 @@ export function createNacreWater(
           float glint=pow(clamp(dot(skyRay,sun),0.,1.),90.);
           surface+=vec3(.74,.69,.58)*glint*detailVisibility*skyAccess;
           vec3 froth=mix(vec3(.25,.43,.49),vec3(.81,.91,.98),cap)*light;
+          #ifdef NACRE_UPWELLING
+            froth+=vec3(.24,.59,.63)*aeration;
+          #endif
           surface=mix(surface,froth,foam);
         }
         vec3 ceiling=vec3(0.);
@@ -277,6 +338,9 @@ export function createNacreWater(
         }
         vec3 color=mix(surface,ceiling,wetness);
         float distanceFade=1.-exp(-pow(surfaceDistance*.00020,1.35));
+        #ifdef NACRE_UPWELLING
+          distanceFade=max(distanceFade,openWater*smoothstep(580.,3300.,surfaceDistance)*.88);
+        #endif
         color=mix(color,mix(seaHaze,vec3(.018,.077,.102),wetness),distanceFade*.8);
         // A local transparency window protects craft/road while the camera crosses.
         // Deep underwater and high above the sea keep the complete far surface.

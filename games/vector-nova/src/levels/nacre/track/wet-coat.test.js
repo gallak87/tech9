@@ -47,7 +47,7 @@ test('Nacre coat follows installed fin heights and open flight intervals and bor
     assert.ok(road.userData.getOwnedTextures().has(map));
     map.addEventListener('dispose', () => released++);
     const { width, height, data } = map.image;
-    assert.equal(data.length, 65536);
+    assert.equal(data.length, 131072);
     assert.equal(map.generateMipmaps, true);
     assert.ok(track.length * 3 + width < width * height);
     const matrix = new T.Matrix4();

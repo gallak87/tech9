@@ -1,3 +1,4 @@
+import { groundFrame } from '../src/environment/placement.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
@@ -111,14 +112,13 @@ test('both sides of the entire surface route retain substantial storm relief', (
         fullStrength = 0,
         totalRelief = 0;
       for (let distance = 0; distance < track.length; distance += 24) {
-        const frame = track.sample(distance);
+        // Measure perpendicular to the route in the water plane. The banked
+        // right vector also points along the grade through the plunge.
+        const frame = groundFrame(track, distance);
         if (frame.position.y < track.waterY) continue;
         const point = frame.position
           .clone()
-          .addScaledVector(
-            frame.right.clone().setY(0).normalize(),
-            side * offset,
-          );
+          .addScaledVector(frame.right, side * offset);
         const strength = shelter(point.x, point.z);
         if (strength > 0.95) fullStrength++;
         samples++;

@@ -1,9 +1,15 @@
 import * as T from 'three';
+import { tidalPierLayout } from '../track/structure.js';
 import { groundFrame } from '../../../environment/placement.js';
+import { buildCaldera } from './caldera.js';
 import { plantTrench } from './trench.js';
 import { createBatches, seededRandom } from './geometry.js';
 import { createReefSponge } from './organic.js';
-import { addObservatory } from './observatory.js';
+import { addObservatory, addTideStation } from './observatory.js';
+import {
+  createLeviathanPath,
+  createLeviathanReturnPath,
+} from './leviathan/path.js';
 import { nacreSeabedHeight } from './seabed.js';
 
 export function createNacreWorld(track, materials, clearance, random, seabedY) {
@@ -11,6 +17,24 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
   const placements = [];
   const lightAnchors = [];
   const waterY = track.waterY ?? 0;
+  // Both the above-water and returning arcs need open water throughout
+  // the full sweep, including the tail on the first submerged approach.
+  const passage = [
+    createLeviathanPath(track),
+    createLeviathanReturnPath(track),
+  ].flatMap((path) => {
+    const points = [];
+    for (let arc = path.startArc - 286; arc < path.endArc + 8; arc += 8)
+      points.push(path.sample(arc).position);
+    return points;
+  });
+  const occupied = (x, z, radius, minY, maxY) =>
+    passage.some(
+      (q) =>
+        q.y + 30 >= minY &&
+        q.y - 30 <= maxY &&
+        (q.x - x) ** 2 + (q.z - z) ** 2 < (radius + 30) ** 2,
+    );
   function place(distance, side, offset, radius, minY, maxY, kind) {
     const frame = groundFrame(track, distance);
     const reservedRadius = radius + 12;
@@ -19,16 +43,45 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
         .clone()
         .addScaledVector(frame.right, side * (offset + attempt * 42));
       if (!clearance.clears(p.x, p.z, reservedRadius, minY, maxY)) continue;
+      if (occupied(p.x, p.z, reservedRadius, minY, maxY)) continue;
       placements.push({ kind, distance, x: p.x, z: p.z, radius, minY, maxY });
       return p;
     }
     return null;
   }
+  // The two forks of a tidal pier sit on the same ridge. Scour exposes
+  // the leading rocks and leaves a wake of smaller blocks down-current.
+  const footings = [];
+  for (const { distance, side, root, frame } of tidalPierLayout(track)) {
+    if (distance < 3060 || distance > 6120) continue;
+    footings.push(root);
+    if (side < 0 && distance % 5 > 1) continue;
+    const count = distance < 3740 || distance > 5780 ? 16 : 10;
+    const flow = Math.atan2(frame.tangent.x, frame.tangent.z) + side * 0.89;
+    for (let i = 0; i < count; i++) {
+      const phase = distance * 0.1 + i * 4.13;
+      const a = flow + Math.sin(phase) * 1.8;
+      const reach = 3 + i * 2.4;
+      const x = root.x + Math.sin(a) * reach;
+      const z = root.z + Math.cos(a) * reach;
+      const floor = nacreSeabedHeight(track, x, z);
+      const r = (1 - i / count) * (8 + 5 * Math.cos(phase * 0.7)) + 2;
+      const h = r * (0.8 + 0.4 * Math.sin(phase));
+      batches.add(
+        'talus',
+        materials.basalt,
+        [x, floor, z],
+        [r * 1.16, h, r],
+        [0.09, a, 0.18],
+        i % 2 ? '#606f72' : '#92a8a4',
+      );
+    }
+  }
   // Living terrace clearings replace nearby solitary stacks rather than
   // burying the new habitat behind the previous upright composition.
   const reefClearings = [
-    [2500, -1],
-    [3850, 1],
+    [4100, -1],
+    [5600, 1],
   ].map(([s, side]) => {
     const frame = groundFrame(track, s);
     return frame.position.clone().addScaledVector(frame.right, side * 230);
@@ -58,9 +111,9 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
   // Weathered asymmetric pinnacles rise out of broad, irregular talus feet.
   for (let i = 0; i < 32; i += 1) {
     const distance = (track.length * (i + 0.3)) / 32;
+    if (i % 3 === 0 || distance < 3400 || distance > 5920) continue;
     const radius = 38 + random() * 37;
-    const top =
-      i % 3 ? waterY - 18 - random() * 54 : waterY + 40 + random() * 115;
+    const top = waterY - 18 - random() * 54;
     const p = place(
       distance,
       i % 2 ? 1 : -1,
@@ -81,19 +134,6 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
     const spireYaw = random() * 6;
     if (reefClearings.some((c) => Math.hypot(c.x - p.x, c.z - p.z) < 115)) {
       placements.pop();
-      continue;
-    }
-    if (top > waterY) {
-      coast(
-        i % 4 === 0 ? 'basaltB' : 'basaltA',
-        p,
-        rootY,
-        top,
-        radius + 13,
-        radius + 5,
-        spireYaw,
-        color.multiplyScalar(1.35),
-      );
       continue;
     }
     batches.add(
@@ -135,54 +175,32 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
       );
     }
   }
-  // A few composed headlands remain above the swells; submerged terraces
-  // continue their horizontal geological language through the living reef.
+  // Shelves below the surface carry the stepped basalt into the trench.
   const geologySites = [
-    [750, -1, true, 170, 360],
-    [1450, -1, true, 205, 430],
-    [track.length - 310, -1, true],
-    [2020, -1, false],
-    [2500, -1, false, 154, 230, true],
-    [2650, 1, false],
-    [2860, -1, false],
-    [3850, 1, false, 154, 230, true],
+    [3660, -1],
+    [4100, -1, true],
+    [4370, 1],
+    [4670, -1],
+    [5600, 1, true],
   ];
-  for (const [
-    index,
-    [distance, side, exposed, authoredRadius, authoredOffset, living],
-  ] of geologySites.entries()) {
+  for (const [index, [distance, side, living]] of geologySites.entries()) {
     const frame = track.sample(distance);
-    const top = exposed
-      ? waterY + 48 + (index % 2) * 17
-      : frame.position.y - 22;
-    const radius = authoredRadius ?? (exposed ? 205 : 174);
+    const top = frame.position.y - 22;
+    const radius = living ? 154 : 174;
     const p = place(
       distance,
       side,
-      authoredOffset ?? (exposed ? 430 : 305),
+      living ? 230 : 305,
       radius,
       seabedY - 45,
       top + (living ? 58 : 4),
-      exposed ? 'volcanic-headland' : 'reef-bearing-terrace',
+      'reef-bearing-terrace',
     );
     if (!p) continue;
     const rootY = nacreSeabedHeight(track, p.x, p.z) - 16;
     const height = top - rootY;
     const yaw =
       Math.atan2(frame.tangent.x, frame.tangent.z) + 0.3 * Math.sin(index * 2);
-    if (exposed) {
-      coast(
-        'basaltB',
-        p,
-        rootY,
-        top,
-        radius,
-        radius * 0.93,
-        yaw + Math.PI / 2,
-        '#a1adaa',
-      );
-      continue;
-    }
     batches.add(
       'reefShelf',
       materials.basalt,
@@ -262,7 +280,7 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
       placements.at(-1).growthTop = growthTop;
     }
   }
-  plantTrench({
+  const seedShelves = plantTrench({
     track,
     batches,
     materials,
@@ -283,7 +301,7 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
     if (Math.abs(vertex.y + 0.08) < 0.00001) encrustingRoots.push(vertex);
   }
   rootGeometry.dispose();
-  for (const [index, distance] of [2420, 3680].entries()) {
+  for (const [index, distance] of [4030, 5670].entries()) {
     const frame = groundFrame(track, distance),
       radius = 30;
     const cap = frame.position.y + 14;
@@ -432,14 +450,19 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
   }
   // Large living canopies frame the submerged course above its barrier line.
   const gardens = [];
-  for (let distance = 1580; distance < track.length - 600; distance += 188) {
-    if (track.sample(distance).position.y < waterY - 42)
+  for (
+    let distance = track.surfaceCrossings[0] + 140;
+    distance < track.surfaceCrossings[1];
+    distance += 126
+  ) {
+    if (
+      (distance < 4790 || distance > 5650) &&
+      track.sample(distance).position.y < waterY - 42
+    )
       gardens.push({ distance, side: gardens.length % 2 ? 1 : -1 });
   }
-  const abyss = track.jumps[1];
-  if (abyss)
-    for (const side of [-1, 1])
-      gardens.push({ distance: abyss.landingStart + 48, side });
+
+  const shelves = [];
   for (const [index, garden] of gardens.entries()) {
     const frame = groundFrame(track, garden.distance);
     const floor = frame.position.y - 26;
@@ -476,6 +499,13 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
         baseColor,
       );
     }
+    const site = placements.at(-1);
+    site.roadHeight = frame.position.y;
+    site.growthTop = top;
+    shelves.push({ frame, p, floor, top, index });
+  }
+  // Root against the finished shelves, including overlaps with later sites.
+  for (const { frame, p, floor, top, index } of shelves) {
     const towardRoad = frame.position.clone().sub(p);
     towardRoad.addScaledVector(frame.tangent, -75);
     const facing = Math.atan2(towardRoad.x, towardRoad.z);
@@ -532,42 +562,9 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
       color:
         index % 3 === 0 ? '#d4a66b' : index % 3 === 1 ? '#729deb' : '#51cbb8',
     });
-    placements.at(-1).roadHeight = frame.position.y;
-    placements.at(-1).growthTop = top;
   }
-  // Keep the skyline independent of how many branches are in the trench.
-  const skyline = seededRandom(1080341652);
-  // Distant volcanic islands give the ocean a horizon at more than one scale.
-  const center = track.bounds.getCenter(new T.Vector3());
-  for (let i = 0; i < 9; i += 1) {
-    // Keep a break in the skyline directly beyond the eastern jump.
-    const angle = (i * Math.PI * 2) / 9 + (i === 0 ? 0.56 : 0.3);
-    const distance = 2050 + skyline() * 350;
-    const x = center.x + Math.cos(angle) * distance,
-      z = center.z + Math.sin(angle) * distance;
-    // Long island chains run across the horizon. Alternate the exposed
-    // spur, shoulder and saddle to avoid a row of identical tower silhouettes.
-    const radius = 365 + skyline() * 295,
-      top = (190 + skyline() * 250) * (0.8 + 0.2 * Math.sin(i * 2.1));
-    if (!clearance.clears(x, z, radius, seabedY - 40, top)) continue;
-    const islandBaseY = nacreSeabedHeight(track, x, z) - 8;
-    placements.push({
-      kind: 'distant-volcanic-island',
-      x,
-      z,
-      radius,
-      minY: seabedY - 40,
-      maxY: top,
-    });
-    batches.add(
-      i % 3 === 1 ? 'basaltA' : 'basaltB',
-      materials.basalt,
-      [x, (top + islandBaseY) / 2, z],
-      [radius, top - islandBaseY, radius * 0.72],
-      [0, ((i % 2 ? 1 : -1) * Math.PI) / 2 - angle + Math.sin(i * 4) * 0.46, 0],
-      '#819292',
-    );
-  }
+  seedShelves();
+  buildCaldera({ track, batches, materials, place, coast, seabedY, waterY });
   // Distinct off-road sonar lenses sit beyond each landing, leaving the target clear.
   for (const [index, jump] of (track.jumps ?? []).entries()) {
     const distance = jump.landingEnd + 64;
@@ -685,15 +682,15 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
     );
   }
   const observatory = place(
-    70,
-    1,
-    310,
-    132,
+    2710,
+    -1,
+    532,
+    167,
     seabedY - 40,
     waterY + 304,
     'tide-observatory',
   );
-  if (observatory)
+  if (observatory) {
     addObservatory(
       batches,
       materials,
@@ -701,9 +698,14 @@ export function createNacreWorld(track, materials, clearance, random, seabedY) {
       waterY,
       nacreSeabedHeight(track, observatory.x, observatory.z) - 12,
     );
+    addTideStation(batches, materials, observatory, waterY, (x, z) =>
+      nacreSeabedHeight(track, x, z),
+    );
+  }
   return {
     group: batches.finish('Nacre / archipelago, reefs and tide observatory'),
     placements,
+    footings,
     lightAnchors,
   };
 }

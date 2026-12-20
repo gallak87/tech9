@@ -28,7 +28,7 @@ test('Nacre spray contacts are inside the actual splayed support shafts', () => 
 });
 
 test('Nacre receiver clears the running lane and stays behind its lip', () => {
-  const geometry = createReceiver();
+  const geometry = createReceiver().scale(track.width / 30, 1, 1);
   const { position } = geometry.attributes;
   for (let i = 0; i < position.count; i++) {
     assert.ok(position.getZ(i) > -1.5);

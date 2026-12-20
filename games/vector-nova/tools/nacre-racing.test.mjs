@@ -27,9 +27,9 @@ test('Nacre keeps four Vector strips and pairs each weapon with a shield on the 
     ]),
     [
       [70, 0, 14, 54],
-      [780, 0, 14, 54],
-      [2070, 0, 14, 54],
-      [3020, 0, 14, 54],
+      [580, 10, 11, 54],
+      [1720, 0, 14, 54],
+      [6490, 0, 14, 54],
     ],
   );
   const shields = devices.filter(({ type }) => type === 'aegis');
@@ -39,17 +39,17 @@ test('Nacre keeps four Vector strips and pairs each weapon with a shield on the 
   assert.deepEqual(
     weapons.map(({ type, distance }) => [type, distance]),
     [
-      ['arc', 620],
-      ['arc', 1750],
-      ['repulsor', 2330],
-      ['arc', 2840],
-      ['ion', 4100],
+      ['arc', 860],
+      ['repulsor', 4130],
+      ['ion', 8010],
     ],
   );
   assert.equal(shields.length, weapons.length);
+  assert.equal(strips[1].distance, shields[0].distance);
+  assert.ok(strips[1].lateral > 0 && shields[0].lateral < 0);
   assert.deepEqual(
     weapons.map(({ distance }, index) => distance - shields[index].distance),
-    [190, 25, 100, 140, 100],
+    [280, 210, 220],
   );
   weapons.forEach((weapon, index) => {
     const shield = shields[index];

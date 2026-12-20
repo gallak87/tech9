@@ -386,9 +386,15 @@ try {
         }
         if (id === 'nacre') {
           // Look across the first jump, leaving the full arch against the sky.
-          camera.position.set(515, 88, 349);
-          target.set(755, 99, 472);
-          camera.fov = 51;
+          const lip = track.jumps[0].takeoff;
+          const approach = track.sample(lip - 171);
+          camera.position
+            .copy(approach.position)
+            .addScaledVector(approach.right, -83);
+          camera.position.y = 92;
+          target.copy(track.sample(lip + 88).position);
+          target.y = 101;
+          camera.fov = 52;
         }
         if (id === 'glasswake') {
           // Look down Breakaway toward the planet and crossing tails.

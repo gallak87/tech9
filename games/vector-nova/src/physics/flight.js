@@ -1053,7 +1053,18 @@ export function createFlightModel(overrides = {}) {
       let distance =
         hit.shape.distance ?? (hit.shape.start + hit.shape.end) / 2;
       const receivingEnd = landingZoneEnd(track, jump);
-      distance = clamp(distance, jump.landingStart, receivingEnd);
+      // An equipment flight can span the start line. Its receiving window
+      // continues beyond the lap, but collision shapes use local stations.
+      // Put the shape and its limits on the same lap before projection.
+      const shapeOffset =
+        flight.equipmentJump &&
+        track.closed !== false &&
+        receivingEnd > track.length &&
+        distance < jump.landingStart &&
+        distance + track.length <= receivingEnd + R.halfLength
+          ? track.length
+          : 0;
+      distance = clamp(distance + shapeOffset, jump.landingStart, receivingEnd);
       for (let i = 0; i < 8; i++) {
         const frame = track.sample(distance);
         distance = clamp(
@@ -1065,7 +1076,7 @@ export function createFlightModel(overrides = {}) {
       }
       const frame = track.sample(distance);
       const offset = hit.position.clone().sub(frame.position);
-      return { distance, frame, offset };
+      return { distance, frame, offset, shapeOffset };
     }
 
     // Arcade assistance follows the local receiving road only after a real
@@ -1122,7 +1133,9 @@ export function createFlightModel(overrides = {}) {
         !['deck', 'rail'].includes(hit.shape.kind)
       )
         return null;
-      let { distance, frame, offset } = receivingFrame(jump, hit);
+      const receiving = receivingFrame(jump, hit);
+      const { shapeOffset } = receiving;
+      let { distance, frame, offset } = receiving;
       let lateral = offset.dot(frame.right);
       if (
         magneticBody &&
@@ -1151,11 +1164,12 @@ export function createFlightModel(overrides = {}) {
       }
       if (
         (Number.isFinite(hit.shape.start) &&
-          (distance < hit.shape.start - 1e-5 ||
-            distance > hit.shape.end + 1e-5)) ||
+          (distance < hit.shape.start + shapeOffset - 1e-5 ||
+            distance > hit.shape.end + shapeOffset + 1e-5)) ||
         (Number.isFinite(hit.shape.distance) &&
-          (hit.shape.distance < jump.landingStart - R.halfLength ||
-            hit.shape.distance > receivingEnd + R.halfLength))
+          (hit.shape.distance + shapeOffset <
+            jump.landingStart - R.halfLength ||
+            hit.shape.distance + shapeOffset > receivingEnd + R.halfLength))
       )
         return null;
       const strictHeading = landingHeading(hit.quaternion, frame);

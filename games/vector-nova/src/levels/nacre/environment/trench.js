@@ -189,15 +189,19 @@ export function plantTrench({
   const seaLevel = track.waterY ?? 0;
   for (const side of [-1, 1]) {
     let i = 0;
-    for (let s = 1800 + (side + 1) * 14; s < 4220; s += 51 + random() * 21) {
+    for (
+      let s = track.surfaceCrossings[0] + 65 + (side + 1) * 14;
+      s < track.surfaceCrossings[1];
+      s += 51 + random() * 21
+    ) {
       const frame = groundFrame(track, s);
       const deck = frame.position.y;
       if (deck > seaLevel - 29) continue;
       // Leave two sightlines across the trough and a low shelf beneath
       // the return swim. Clearance also reserves both flight corridors.
-      const crossing = s > 2070 && s < 2620;
+      const crossing = s > 4830 && s < 5630;
       const top = Math.min(
-        seaLevel - (crossing ? 63 : 13),
+        crossing ? deck - 5 : seaLevel - 13,
         deck + 33 + side * 26 * Math.cos(s / 154) + random() * 25,
       );
       const far = Math.sin(s / 126 + side) > 0.76;
@@ -347,18 +351,89 @@ export function plantTrench({
       }
     }
   }
+  // Tide-facing steps. Stagger the two sides so the eye follows the
+  // outside of each bend. The last stand sits below the return sightline.
+  const terraces = [
+    [3420, 1, -22],
+    [3510, 1, -8],
+    [3580, -1, -16],
+    [3670, 1, 5],
+    [3750, -1, 1],
+    [3820, -1, -15],
+    [3955, 1, 11],
+    [4010, 1, -5],
+    [4180, -1, 3],
+    [4270, -1, -13],
+    [4370, -1, 6],
+    [4435, 1, 9],
+    [4520, 1, -3],
+    [4600, 1, -23],
+    [4710, -1, -9],
+    [4850, -1, -25],
+    [4960, 1, -26],
+    [5165, 1, -22],
+    [5230, -1, -26],
+    [5420, -1, -22],
+    [5500, 1, -14],
+    [5590, 1, 8],
+    [5640, -1, 3],
+    [5700, 1, 4],
+    [5790, -1, -10],
+  ];
+  for (const [index, [s, side, rise]] of terraces.entries()) {
+    const { position, tangent, right } = groundFrame(track, s);
+    const crown = Math.min(seaLevel - 46, position.y + rise);
+    const p = place(s, side, 76, 26, seabedY - 40, crown + 44, 'reef-terrace');
+    if (!p) continue;
+    const yaw = Math.atan2(tangent.x, tangent.z);
+    const base = nacreSeabedHeight(track, p.x, p.z) - 15;
+    for (let tier = 0; tier < 2; tier++) {
+      const lip = p.clone().addScaledVector(tangent, tier ? -11 : 4);
+      const peak = crown - tier * 17;
+      batches.add(
+        'trenchWall',
+        materials.basalt,
+        [lip.x, (peak + base) / 2, lip.z],
+        [tier ? 11 : 18, peak - base, tier ? 11 : 19],
+        [0, yaw + Math.sin(index) * 0.4, 0],
+        tier ? '#89c1c3' : '#a6c8cb',
+      );
+      for (let i = 0; i < 3; i++) {
+        const root = lip
+          .clone()
+          .addScaledVector(right, (i - 1) * 5)
+          .addScaledVector(tangent, i * 3 - 4);
+        const height =
+          (i === 1 ? 32 : 16) * (tier ? 0.53 : 1) + Math.sin(index * 9 + i) * 4;
+        const tint = ['#ff9a43', '#ff5125', '#ffe19d', '#fa7947'][
+          (index + i + tier) % 4
+        ];
+        colony(
+          'fan',
+          root,
+          [height * 0.82, height, height * 0.62],
+          [0.1, yaw + side * 0.45 + i * 0.3, (1 - i) * 0.54 + side * 0.19],
+          tint,
+        );
+        if (tier)
+          colony('plateCoral', root, [5, 3.8, 6], [0, yaw + i, 0], '#ffc469');
+      }
+    }
+  }
   // Neighbouring ledges can cover an earlier wall. Wait until the last
   // wall is in place to seat each colony on the uppermost actual triangle.
-  for (const { shape, root, size, rotation, tint, depth } of colonies) {
-    const y = batches.reefSurface(root.x, root.z);
-    if (y === null) throw new Error('The trench colony missed its shelf');
-    batches.add(
-      shape,
-      materials.fan,
-      [root.x, y - depth, root.z],
-      size,
-      rotation,
-      tint,
-    );
-  }
+  return () => {
+    for (const { shape, root, size, rotation, tint, depth } of colonies) {
+      const y = batches.reefSurface(root.x, root.z);
+      if (y === null) throw new Error('The trench colony missed its shelf');
+      batches.add(
+        shape,
+        materials.fan,
+        [root.x, y - depth, root.z],
+        size.map((v) => Math.min(v, seaLevel - y - 3)),
+        rotation,
+        tint,
+      );
+    }
+  };
 }

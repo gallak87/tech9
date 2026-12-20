@@ -8,13 +8,18 @@ import { seededRandom } from './geometry.js';
 function shafts(track) {
   const random = seededRandom(31570);
   const fields = [];
-  const stations = [2755];
-  for (let s = 1790; s < 4240; s += 78 + random() * 100) stations.push(s);
+  const stations = [4320];
+  for (
+    let s = track.surfaceCrossings[0] + 35;
+    s < track.surfaceCrossings[1];
+    s += 78 + random() * 100
+  )
+    stations.push(s);
   for (const s of stations) {
     const frame = groundFrame(track, s);
     const origin = frame.position
       .clone()
-      .addScaledVector(frame.right, s === 2755 ? -65 : (random() - 0.5) * 138);
+      .addScaledVector(frame.right, s === 4320 ? -65 : (random() - 0.5) * 138);
     for (let i = 0; i < 5; i++) {
       const phase = random() * 21;
       const width = i ? 4 + random() * 12 : 58;

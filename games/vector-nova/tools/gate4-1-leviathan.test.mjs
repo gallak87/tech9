@@ -25,6 +25,9 @@ import {
 const track = createLevel3Track();
 const path = createLeviathanPath(track);
 const returnPath = createLeviathanReturnPath(track);
+const approach =
+  path.heroDistance - path.heroAge * NACRE_LEVIATHAN.referenceSpeed;
+const speedsKestrel = [125.44, 179.2, 251.2, 263.76];
 async function loadModel() {
   const bytes = await readModelFile(
     new URL(
@@ -38,7 +41,7 @@ async function loadModel() {
   );
   return new GLTFLoader().parseAsync(buffer, '');
 }
-function tick(clock, from, duration, distance = 330, speed = 100) {
+function tick(clock, from, duration, distance = approach, speed = 100) {
   const count = Math.ceil(duration * 120);
   for (let i = 1; i <= count; i++) {
     const dt = Math.min(duration, i / 120);
@@ -170,25 +173,40 @@ test('arc-length transport stays smooth, orthonormal and length preserving throu
 });
 
 test('speed-aware event occurs once per unwrapped lap, with repeatable pause/reset behavior', () => {
-  for (const speed of [78.4, 112, 157]) {
+  for (const speed of speedsKestrel) {
     const clock = createLeviathanClock(track, path);
     clock.updateVehicle({ time: 0, distance: 0, speed, mode: 'racing' });
-    const duration = (track.length + 1300) / speed;
+    const duration = (track.length + path.heroDistance) / speed;
     tick(clock, 0, duration, 0, speed);
     assert.equal(clock.getState().eventCount, 2);
     assert.equal(clock.getState().consumedLap, 1);
   }
   const clock = createLeviathanClock(track, path);
-  clock.updateVehicle({ time: 0, distance: 330, speed: 100 });
+  clock.updateVehicle({ time: 0, distance: approach, speed: 100 });
   tick(clock, 0, 1);
   const age = clock.getState().age;
-  clock.updateVehicle({ time: 1, distance: 430, speed: 100, mode: 'paused' });
-  clock.updateVehicle({ time: 31, distance: 430, speed: 100, mode: 'paused' });
+  clock.updateVehicle({
+    time: 1,
+    distance: approach + 100,
+    speed: 100,
+    mode: 'paused',
+  });
+  clock.updateVehicle({
+    time: 31,
+    distance: approach + 100,
+    speed: 100,
+    mode: 'paused',
+  });
   assert.equal(clock.getState().age, age);
-  clock.updateVehicle({ time: 31, distance: 430, speed: 100, mode: 'racing' });
+  clock.updateVehicle({
+    time: 31,
+    distance: approach + 100,
+    speed: 100,
+    mode: 'racing',
+  });
   clock.updateVehicle({
     time: 31.1,
-    distance: 440,
+    distance: approach + 110,
     speed: 100,
     mode: 'racing',
   });
@@ -197,12 +215,16 @@ test('speed-aware event occurs once per unwrapped lap, with repeatable pause/res
       clock.getState().age - age - (0.1 * 100) / NACRE_LEVIATHAN.referenceSpeed,
     ) < 1e-8,
   );
-  clock.updateVehicle({ time: 0, distance: 330, speed: 100, reset: true });
+  clock.updateVehicle({ time: 0, distance: approach, speed: 100, reset: true });
   assert.equal(clock.getState().eventCount, 0);
   assert.equal(clock.getState().active, false);
   tick(clock, 0, 0.1);
   assert.equal(clock.getState().eventCount, 1);
-  clock.updateVehicle({ time: 0.2, distance: 340, mode: 'inspection' });
+  clock.updateVehicle({
+    time: 0.2,
+    distance: approach + 10,
+    mode: 'inspection',
+  });
   assert.equal(clock.getState().active, false);
   assert.equal(clock.getState().eventCount, 0);
 });
@@ -226,10 +248,9 @@ test('entire animal is framed 300m before the first jump at 70%, full, boost and
       );
   });
   const speeds = [
-    () => 78.4,
-    () => 112,
-    () => 157,
-    (distance) => 78.4 + 78.6 * Math.min(1, distance / path.heroDistance),
+    ...speedsKestrel.map((speed) => () => speed),
+    (distance) =>
+      125.44 + 138.32 * T.MathUtils.clamp((distance - approach) / 400, 0, 1),
   ];
   for (const speedAt of speeds) {
     const clock = createLeviathanClock(track, path);
@@ -284,14 +305,14 @@ test('entire animal is framed 300m before the first jump at 70%, full, boost and
 
 test('clock clears on navigation and time discontinuity, without replaying on duplicate updates', () => {
   const clock = createLeviathanClock(track, path);
-  clock.updateVehicle({ time: 0, distance: 330, speed: 100 });
+  clock.updateVehicle({ time: 0, distance: approach, speed: 100 });
   tick(clock, 0, 0.25);
   const before = clock.getState();
-  clock.updateVehicle({ time: 0.25, distance: 355, speed: 100 });
+  clock.updateVehicle({ time: 0.25, distance: approach + 25, speed: 100 });
   assert.deepEqual(clock.getState(), before);
-  clock.updateVehicle({ time: 0.3, distance: 1400, speed: 100 });
+  clock.updateVehicle({ time: 0.3, distance: 3000, speed: 100 });
   assert.equal(clock.getState().active, false);
-  clock.updateVehicle({ time: 8, distance: 330, speed: 100 });
+  clock.updateVehicle({ time: 8, distance: approach, speed: 100 });
   assert.equal(clock.getState().eventCount, 0);
 });
 
@@ -334,14 +355,14 @@ test('Node construction does not fetch; loader failure is contained and disposal
 test('loaded GLB deforms once per simulation age; reduced motion, overview and cleanup are safe', async () => {
   const animal = createNacreLeviathan(track, { loadAsset: loadModel });
   assert.equal(await animal.ready, true);
-  animal.updateVehicle({ time: 0, distance: 330, speed: 100 });
+  animal.updateVehicle({ time: 0, distance: approach, speed: 100 });
   const crownTicks =
     Math.round(((path.crownAge * NACRE_LEVIATHAN.referenceSpeed) / 100) * 120) +
     1;
   for (let i = 1; i <= crownTicks; i++)
     animal.updateVehicle({
       time: i / 120,
-      distance: 330 + (i / 120) * 100,
+      distance: approach + (i / 120) * 100,
       speed: 100,
     });
   animal.update(crownTicks / 120, { quality: 'high' });
@@ -412,8 +433,9 @@ test('return swim crosses left-to-right without turning along the road, entirely
   assert.equal(returnPath.contacts.length, 0);
   assert.ok(returnPath.atCross(0).distanceTo(returnPath.center) < 1e-9);
   assert.ok(
-    returnPath.heroDistance < 2300,
-    'crossing is staged before the player enters the second bend',
+    returnPath.heroDistance <
+      track.sections.find((s) => s.id === 'ascent').start,
+    'crossing is staged before the player enters the climb',
   );
 });
 
@@ -432,12 +454,12 @@ test('most of the actual GLB spans the road ahead through an early viewing windo
       );
   });
   const profiles = [
-    { at: () => 78.4, minimumVisible: 0.85 },
-    { at: () => 112, minimumVisible: 0.9 },
-    { at: () => 157, minimumVisible: 0.98 },
+    { at: () => 125.44, minimumVisible: 0.85 },
+    { at: () => 179.2, minimumVisible: 0.9 },
+    { at: () => 263.76, minimumVisible: 0.98 },
     {
       at: (distance) =>
-        78.4 + 78.6 * T.MathUtils.clamp((distance - 1770) / 300, 0, 1),
+        125.44 + 138.32 * T.MathUtils.clamp((distance - 4770) / 300, 0, 1),
       minimumVisible: 0.97,
     },
   ];
@@ -446,10 +468,10 @@ test('most of the actual GLB spans the road ahead through an early viewing windo
     const camera = new T.PerspectiveCamera(65, 1.6, 0.1, 7000);
     const rig = createCameraRig(camera);
     const state = createVehicleState();
-    state.distance = 1650;
+    state.distance = returnPath.firstTriggerDistance;
     state.speed = profile.at(state.distance);
     clock.updateVehicle({ ...state, mode: 'racing' });
-    for (const target of [2100, returnPath.heroDistance, 2180]) {
+    for (const target of [5060, returnPath.heroDistance, 5140]) {
       while (state.distance < target) {
         state.time += 1 / 120;
         state.speed = profile.at(state.distance);
@@ -525,7 +547,7 @@ test('two separated appearances per lap share one loaded animal and suppress bre
   await animal.ready;
   const [body, effects] = animal.group.children;
   const meshes = [...body.children];
-  const speed = 112;
+  const speed = 179.2;
   animal.updateVehicle({ time: 0, distance: 0, speed });
   let time = 0,
     distance = 0;

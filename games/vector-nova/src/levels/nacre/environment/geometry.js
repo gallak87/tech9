@@ -28,12 +28,34 @@ export function seededRandom(seed = 41391) {
 export function createNacreClearance(track) {
   const route = createRouteClearance(track);
   const flights = (track.jumps ?? []).map((jump) => {
+    // The new spans run diagonally across the bay. Test each candidate
+    // in runway coordinates to avoid fencing off the whole headland.
+    const { position, tangent, right } = track.sample(jump.takeoff);
     const bounds = new T.Box3();
-    for (let s = jump.takeoff - 35; s <= jump.recovery + 35; s += 5)
+    for (let s = jump.takeoff - 35; s <= jump.landingEnd + 56; s += 5)
       bounds.expandByPoint(track.sample(s).position);
     bounds.min.add(new T.Vector3(-48, -65, -48));
-    bounds.max.add(new T.Vector3(48, 48, 48));
-    return bounds;
+    bounds.max.add(new T.Vector3(48, 32, 48));
+    const far = track
+      .sample(jump.landingEnd)
+      .position.clone()
+      .sub(position)
+      .dot(tangent);
+    const intersectsBox = (box) => {
+      if (box.min.y > bounds.max.y || box.max.y < bounds.min.y) return false;
+      const x = (box.min.x + box.max.x) * 0.5 - position.x;
+      const z = (box.min.z + box.max.z) * 0.5 - position.z;
+      const dx = (box.max.x - box.min.x) * 0.5;
+      const dz = (box.max.z - box.min.z) * 0.5;
+      const axis = (v) => x * v.x + z * v.z;
+      const extent = (v) => dx * Math.abs(v.x) + dz * Math.abs(v.z);
+      return (
+        Math.abs(axis(right)) <= 48 + extent(right) &&
+        axis(tangent) + extent(tangent) >= -56 &&
+        axis(tangent) - extent(tangent) <= far + 56
+      );
+    };
+    return { min: bounds.min, max: bounds.max, intersectsBox };
   });
   const candidate = new T.Box3();
   return {

@@ -87,3 +87,31 @@ test('only the configured racing lens protects nearby visible subjects', (t) => 
   project(camera);
   assert.equal(uniforms.subjectCount.value, 0);
 });
+
+test('distant moving subjects can opt into a larger focus range without changing other views', (t) => {
+  const camera = new PerspectiveCamera(68, 16 / 9, 0.2, 4000);
+  const subject = new Vector3(0, 0, -800);
+  const options = { positions: () => [subject], radius: 67 };
+  const near = new ShaderPass(racingLens);
+  const far = new ShaderPass(racingLens);
+  t.after(() => {
+    near.dispose();
+    far.dispose();
+  });
+  trackRacingSubjects(near, options)(camera);
+  const project = trackRacingSubjects(far, {
+    ...options,
+    fadeStart: 900,
+    fadeEnd: 1200,
+  });
+  project(camera);
+  assert.equal(near.uniforms.subjectCount.value, 0);
+  assert.equal(far.uniforms.subjectCount.value, 1);
+  assert.equal(far.uniforms.subjects.value[3], 1);
+  subject.z = -1050;
+  project(camera);
+  assert.equal(far.uniforms.subjects.value[3], 0.5);
+  subject.z = -1250;
+  project(camera);
+  assert.equal(far.uniforms.subjectCount.value, 0);
+});

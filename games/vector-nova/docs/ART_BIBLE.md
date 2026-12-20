@@ -153,6 +153,10 @@ White marks frame each decision. Three warm slots and three breaths count down o
 
 ## Nacre Tempest
 
+The bank at Breaker Sound presents the first combat choice. Set the green Aegis inside the sheltered right edge opposite the exposed yellow Vector. In The Gathering, let the right shoulder drop far enough to see the white dome before the crown appears. At 1,900 m, leave sky between the trailing fins, the distant ridge and the instrument gallery. Let falling water pick up the light in thin streams. Both flights leave an amber lip for a cyan receiving deck above water.
+
+The 76° plunge puts the waterline across the canopy on a diagonal. Break up the silt around the pier bases and keep light on the outside of the reef bends. The long window in the trench should frame the returning animal from left to right. Caldera Flight opens onto a flooded basin between broken outcrops. Keep the second skyline lower and darker than the first.
+
 Use the [trench study](../assets/levels/nacre/trench-study.png) for the apertures of the swept pearl fins, patches of amber and ivory growth on stepped shelves, and bands of light under the storm. Let the cool glass edge and the occasional pool of light carry a steep bank. Preserve dark gaps between clusters, a clear sightline across the animal’s return and amber guidance against the blue receiver. Above water, breaking white fronts and contact foam should reveal the weight of a swell against the fractured coastline and forked piers.
 
 Let the storm reflect across the running surface in broken patches. The pearl fins should have dimmer reflections under water. Keep the amber reflections short enough that the launch arrows stay distinct. Light from the shafts pools across the pressure windows and catches the receiver face. Seat the sea fans, plates and ribbons in the highest shelf at each root and leave dark silt and loose stone below.

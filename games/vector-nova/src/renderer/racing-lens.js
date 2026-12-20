@@ -109,7 +109,10 @@ export const racingLens = {
 
 // Opt in only on courses with moving subjects. A short list of projected
 // centres keeps the existing blur pass, with no extra texture or draw.
-export function trackRacingSubjects(pass, { positions, radius }) {
+export function trackRacingSubjects(
+  pass,
+  { positions, radius, fadeStart = 86, fadeEnd = 135 },
+) {
   const capacity = 8;
   const centres = new Float32Array(capacity * 4);
   const point = new Vector3();
@@ -125,7 +128,7 @@ export function trackRacingSubjects(pass, { positions, radius }) {
     for (const centre of positions() ?? []) {
       point.copy(centre).applyMatrix4(camera.matrixWorldInverse);
       const depth = -point.z;
-      if (depth < 6 || depth >= 135) continue;
+      if (depth < 6 || depth >= fadeEnd) continue;
       point.applyMatrix4(camera.projectionMatrix);
       const size = Math.min(
         0.32,
@@ -140,7 +143,7 @@ export function trackRacingSubjects(pass, { positions, radius }) {
       centres[i] = point.x * 0.5 + 0.5;
       centres[i + 1] = point.y * 0.5 + 0.5;
       centres[i + 2] = size;
-      centres[i + 3] = 1 - MathUtils.smoothstep(depth, 86, 135);
+      centres[i + 3] = 1 - MathUtils.smoothstep(depth, fadeStart, fadeEnd);
       if (count === capacity) break;
     }
     uniforms.subjectCount.value = count;

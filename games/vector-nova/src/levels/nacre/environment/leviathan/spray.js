@@ -49,18 +49,18 @@ export function createLeviathanSpray(path) {
       // A low rolling skirt follows the impact. Faster droplets burst
       // through it, trailing the eruption and leading the dive.
       const jet = i % 5 === 0;
-      const push = jet ? 4 + random() * 10 : 10 + random() * 14;
+      const push = jet ? 8 + random() * 19 : 19 + random() * 22;
       const wake = contact.side * (4 + random() * 12);
       velocity.set(
         [
           Math.cos(angle) * push + path.cross.x * wake,
-          jet ? 35 + random() * 29 : 12 + random() * 26,
+          jet ? 48 + random() * 28 : 21 + random() * 30,
           Math.sin(angle) * push + path.cross.z * wake,
         ],
         i * 3,
       );
       births[i] = contact.age + random() ** (jet ? 1.6 : 1) * contactTime;
-      sizes[i] = (jet ? 2.4 : 5.2) + random() * 3.8;
+      sizes[i] = (jet ? 3.9 : 8.2) + random() * 5.1;
       strengths[i] = jet ? 0.88 : 0.62;
       lives[i] = Math.min(3.4, path.duration - births[i]);
     } else {

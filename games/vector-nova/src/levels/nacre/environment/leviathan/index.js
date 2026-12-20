@@ -203,7 +203,14 @@ function waterEffects(path) {
         float grain=sprayNoise(q*mix(vec2(3.1),vec2(12.,2.7),trail)+spraySeed*19.7-vec2(0.,particleAge*.18));
         float grainFade=1.-smoothstep(.13,.35,length(fwidth(q)));
         grain=mix(.5,grain,grainFade);
-        float cloud=exp(-r*r*3.1)*(1.-smoothstep(.70,1.,r))*(.13+.87*grain);
+        // Narrow wind-sheared spray opens along the ballistic velocity.
+        // Coarser droplets retain an irregular bright core at distance.
+        float eddy=(grain-.52)*.63;
+        float plume=abs(q.x+eddy*.51+q.y*(spraySeed-.5)*.44);
+        float fan=smoothstep(-.82,.74,q.y);
+        float tuft=1.-smoothstep(.04,.12+.51*fan,plume);
+        float cloud=tuft*(1.-smoothstep(.32,1.,r))*smoothstep(.18,.71,grain);
+        cloud+=.14*exp(-r*r*3.5)*grain;
         float breakup=smoothstep(.22,1.7,particleAge);
         float taper=mix(.048,.018,breakup)*(.45+.55*grain);
         float wander=sin(q.y*3.+spraySeed*6.283)*(.017+.019*breakup);
@@ -268,6 +275,12 @@ export function createNacreLeviathan(track, { loadAsset } = {}) {
     return encounter;
   }
   const effects = waterEffects(path);
+  const entry = path.contacts[0];
+  // Seven points follow the posed spine. One more holds the burst of
+  // water in focus until the tail clears it. Reuse these in the lens pass.
+  const spine = Array.from({ length: 7 }, () => new T.Vector3());
+  const breaking = [...spine, entry.position.clone().setY(30)];
+  const breach = new T.Vector4(entry.position.x, entry.position.z, 0, 0);
   group.add(body, effects.group);
   const meshes = [];
   const stations = new Float32Array(BODY_STATIONS * 12);
@@ -378,6 +391,7 @@ export function createNacreLeviathan(track, { loadAsset } = {}) {
     const headArc = path.headArc(age);
     for (let i = 0; i < BODY_STATIONS; i++) {
       const f = path.sample(headArc - i, sample);
+      if (i % 46 === 0) spine[i / 46].copy(f.position);
       const offset = i * 12;
       stations.set(f.position.toArray(), offset);
       stations.set(f.back.toArray(), offset + 3);
@@ -427,6 +441,11 @@ export function createNacreLeviathan(track, { loadAsset } = {}) {
     group,
     ready,
     metrics,
+    breach,
+    focusPoints() {
+      if (!group.visible || !body.visible || reducedMotion) return;
+      return breach.w > 0 && breach.w < entry.age + 2.1 ? breaking : spine;
+    },
     updateVehicle(vehicle) {
       if (!disposed)
         encounters.forEach((item) => item.clock.updateVehicle(vehicle));
@@ -447,6 +466,16 @@ export function createNacreLeviathan(track, { loadAsset } = {}) {
       body.visible = loaded;
       // Reduced motion uses the same animal at a calm submerged rest pose.
       const age = reducedMotion ? 0 : state.age;
+      const relative = age - entry.age;
+      const rising = shown && activePath === path && !reducedMotion;
+      // Lift the sea first. The white collar widens as the crown comes
+      // through and settles as the trailing fins clear the surface.
+      breach.z = rising
+        ? 62 *
+          T.MathUtils.smoothstep(relative, -entry.age, -0.22) *
+          (1 - T.MathUtils.smoothstep(relative, -0.18, 0.46))
+        : 0;
+      breach.w = rising ? age : 0;
       effects.update(age, shown && activePath === path, reducedMotion, quality);
       if (shown && loaded && (lastPose !== age || lastPath !== activePath)) {
         pose(age, activePath);

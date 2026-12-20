@@ -18,6 +18,15 @@ The [art-pass workflow](../.agents/skills/art-pass/SKILL.md) includes a [race ca
 
 `npm run trace:jump -- saffron --case approach --ships kestrel,needle --throttle 1 --settle-ticks 120` traces a solo jump for each chassis through production physics. It prints contacts, transfers and final poses as JSON. Use `--list` for a circuit's authored cases, `--speed` or `--lateral` to vary the approach, and `--boost` to hold boost. The trace stops at the first transfer plus any requested settling time, or at the tick cap.
 
+## AI race benchmark
+
+Run `npm run benchmark:ai -- orbital` on Node 22, replacing `orbital` with a built-in race slug. Both modes run at 120 Hz without a browser or server. Each heat gets 300 simulated seconds by default. Use `--max-seconds 450` for a longer course. Circuits run two laps. Sprints stop scoring at the finish before runout.
+
+- `--mode calibration` runs a solo stock Kestrel from the player grid slot with Hard controls and boost held, then nine stock rivals together on each difficulty. The ships plan around traffic without physical contact or combat. A solo impact disqualifies the reference. Rook's percentage gap must fall in the reported band and every rival must improve with difficulty.
+- `--mode validation` runs a fresh ten-ship race per difficulty with production collision geometry, shared dynamics and combat. The stock player Kestrel uses that difficulty's normal controls. Contact can change the finishing order. Only calibration measures pace against the solo reference.
+
+Both modes fail on timeouts, invalid laps, crashes, missed jumps or recoveries. Ordinary contacts are counted per pilot. Use `npm run --silent benchmark:ai -- orbital --json` for lap times, the first three impacts per pilot and all serious incidents. A failed check returns a nonzero exit code. Test tutorial guidance, visual cues and human difficulty separately.
+
 ## Verification commands
 
 Open `?dev=2&showcase=1&ship=bastion&music=0` to replay the 37/37 finale in an isolated completed developer career (`dev=1` also works). Developer modes only show the finale with this explicit flag. Any player hull ID may replace `bastion`; reload to replay. Closing reveals the unearned Encore Cup. Real careers stay unchanged, and this preview is absent from desktop builds.

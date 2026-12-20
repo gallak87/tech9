@@ -32,7 +32,9 @@ Use the [level API](../../../docs/LEVEL_API.md) and [route conventions](../../..
 
 Start the selected course with the [Asterion AI baseline](../../../docs/dec19-old-track-revamp.md#asterion-ai-baseline). Set `track.aiScaleWithPace = true` and `track.aiCornerLoad = { easy: 34, medium: 52 }`. Hard inherits 110. Use the course's own cruise multiplier for cornering on all three difficulties. Keep speed-aware braking, boost decisions and detection, shared traffic and equipment rules, and individually tuned jump speeds and alignment.
 
-At final pace, adapt the [Asterion CPU benchmark](../../../src/race/racers.test.js) to this course. Compare stock Rook's field time with a clean solo stock Kestrel using Hard controls with boost held over the same two laps or one sprint. Aim for **Easy +16% (13–19%), Medium +6% (4–8%), Hard +1.5% (0–3%)**. Check all nine rivals and report the fastest rival alongside Rook at each difficulty. Investigate outliers, adjust only the affected course and rerun after driving changes. Follow the linked brief for the calculation and checks.
+Run `npm run benchmark:ai -- <slug> --mode calibration` while tuning. Compare stock Rook with the clean solo Kestrel over two laps or one sprint. Aim for **Easy +16% (13–19%), Medium +6% (4–8%), Hard +1.5% (0–3%)**. Adjust only the selected course.
+
+At final pace run [both CPU checks](../../../tools/README.md#ai-race-benchmark) with `npm run benchmark:ai -- <slug>`. Report the solo time, Rook's gap and fastest rival per difficulty, then the ten-ship validation results. Investigate failures with `--json` and rerun after driving changes. Check campaign lessons separately.
 
 ## Build the world from the racing line
 

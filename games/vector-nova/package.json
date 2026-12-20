@@ -31,6 +31,7 @@
     "prepare": "cd ../.. && husky games/vector-nova/.husky",
     "verify:orbital": "node tools/verify-level.mjs orbital",
     "check:level": "node tools/check-level.mjs",
+    "benchmark:ai": "node tools/ai-benchmark.mjs",
     "check:route-variant": "node tools/compare-routes.mjs",
     "trace:jump": "node tools/trace-jump.mjs",
     "verify:level": "node tools/verify-level.mjs",

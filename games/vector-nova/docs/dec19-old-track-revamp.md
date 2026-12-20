@@ -97,10 +97,10 @@ When building each revamp, use [Asterion's rival settings](../src/levels/orbital
 
 #### Relative difficulty benchmark
 
-At final pace, adapt `timedDifficulty` and `cleanKestrelTime` from the [Asterion test](../src/race/racers.test.js) to the selected course's runtime, devices and finish rules. Use bounded 120 Hz CPU runs with the standard grid, stock ships and no tutorial guide. Time two laps for a circuit or one sprint to the finish line, excluding runout.
+Run `npm run benchmark:ai -- <slug>` at final pace. The [CPU benchmark](../tools/README.md#ai-race-benchmark) runs both modes at 120 Hz with stock ships, the standard grid and no tutorial guide. It times two laps or one sprint to the finish line, excluding runout.
 
-1. Drive a solo stock Kestrel from the player grid slot with Hard steering and braking, boost held, normal energy use and strip effects. Require a valid finish without impacts or recovery.
-2. Run the nine stock rivals together on Easy, Medium and Hard. Compare Rook's Kestrel with that solo reference over the same distance. Compute **gap (%) = 100 × (Rook time / clean Kestrel time − 1)**. A positive gap means Rook took longer.
+- **Calibration** (`--mode calibration`) compares Rook in a nine-rival field with a clean solo Kestrel using Hard controls and boost held. Normal energy and strip rules apply. **Gap (%) = 100 × (Rook time / clean Kestrel time − 1)**. A positive gap means Rook took longer. Apply the targets below to calibration only.
+- **Validation** (`--mode validation`) adds an AI-driven Kestrel in the player slot and runs all ten ships with shared collisions, scenery and combat. Check all finishes, crashes, misses and recoveries at each difficulty.
 
 | Difficulty | Target gap | Acceptable range |
 | ---------- | ---------: | ---------------: |
@@ -108,7 +108,7 @@ At final pace, adapt `timedDifficulty` and `cleanKestrelTime` from the [Asterion
 | Medium     |        +6% |       +4% to +8% |
 | Hard       |      +1.5% |        0% to +3% |
 
-Report the clean time, Rook's time and gap, and the fastest rival's name and time at each difficulty. Check that all nine finish validly and improve from Easy to Medium to Hard in the controlled runs. Check real traffic, jump landings, resets and any campaign lesson separately. Pike or Gannet can set a tougher winning pace than Rook.
+Report the clean time, Rook's time and gap, the fastest rival at each difficulty and any validation failures. All nine rivals should improve from Easy to Medium to Hard in calibration. Use `--json` for individual laps and incidents. Check resets and any campaign lesson separately.
 
 If a gap falls outside its range, inspect the racing line, hazards and transfers first. Adjust the affected course's Easy or Medium corner load if needed. Preserve Hard's shared profile. Rerun after changes to route, pace, devices, mechanics or tuning. Report any remaining exceptions and why.
 

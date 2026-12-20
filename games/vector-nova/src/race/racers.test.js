@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, Scene, Vector3 } from 'three';
+import { benchmark } from '../../tools/ai-benchmark.mjs';
+import createOrbitalLevel from '../levels/orbital/index.js';
 import { createDeviceRuntime } from '../pickups/runtime.js';
 import { createLevel2Track } from '../levels/orbital/track/model.js';
 import { createVesperTrack } from '../levels/vesper-forest/track/model.js';
@@ -742,94 +744,34 @@ test('a rejected rival asset releases already loaded racing meshes', async () =>
   racers.dispose();
 });
 
-function timedDifficulty(difficulty) {
-  const racers = createOrbitalRacers();
-  racers.reset({ enabled: true, difficulty });
-  for (let tick = 0; tick < 120 * 140; tick++) {
-    racers.advance(dt);
-    if (racers.opponents.every((opponent) => opponent.finish)) break;
+test('all nine rivals improve with difficulty and Rook meets the Asterion pace targets', async () => {
+  const report = await benchmark(createOrbitalLevel({ shape: false }), {
+    mode: 'calibration',
+    maxSeconds: 140,
+  });
+  assert.deepEqual(report.failures, []);
+  assert.equal(report.reference.landings, 4);
+  const [easy, medium, hard] = report.calibration;
+  for (const heat of [easy, medium, hard]) {
+    assert.equal(heat.pilots.length, RACE_OPPONENTS.length);
+    assert.equal(heat.laps, 2);
+    assert.ok(heat.pilots.every((pilot) => pilot.landings === 4));
   }
-  const saved = racers.serialize();
-  racers.dispose();
-  return saved;
-}
-
-// Physical clean-driving reference: the same Kestrel, reserve and strip rules,
-// driving solo with boost held. Keep the Orbital pilot's braking for the
-// gantry approach and final docking turn, with no traffic or recovery.
-function cleanKestrelTime() {
-  const state = { ...createVehicleState(), ...RACE_GRID.player };
-  const runtime = createRuntime();
-  const race = createRace(track);
-  runtime.reset({ state });
-  let impacts = 0;
-  for (let tick = 0; tick < 120 * 140 && race.history.length < 2; tick++) {
-    const input = {
-      ...getRacerControl(state, track, {
-        difficulty: 'hard',
-        devices,
-        runtime,
-      }),
-      boost: true,
-    };
-    const previous = state.distance;
-    const events = runtime.advance(state, input, dt);
-    impacts += events.filter((event) => event.type === 'impact').length;
-    runtime.update({});
-    race.step(previous, state.distance, dt, events);
-  }
-  runtime.dispose();
-  assert.equal(impacts, 0, 'the calibration reference must be clean');
-  assert.equal(race.history.length, 2);
-  assert.ok(race.history.every((lap) => lap.valid));
-  return race.history.reduce((sum, lap) => sum + lap.duration, 0);
-}
-
-test('all nine rivals improve with difficulty and Rook meets the Asterion pace targets', () => {
-  const easy = timedDifficulty('easy');
-  const medium = timedDifficulty('medium');
-  const hard = timedDifficulty('hard');
-  for (let index = 0; index < RACE_OPPONENTS.length; index++) {
-    const gentle = easy.opponents[index];
-    const quick = medium.opponents[index];
-    const fastest = hard.opponents[index];
-    for (const opponent of [gentle, quick, fastest]) {
-      assert.equal(opponent.finish?.valid, true);
-      assert.ok(opponent.state.energy >= 0 && opponent.state.energy <= 100);
-    }
+  for (const gentle of easy.pilots) {
+    const quick = medium.pilots.find((pilot) => pilot.id === gentle.id);
     assert.ok(
-      gentle.finish.totalTime < 120,
+      gentle.seconds < 120,
       'easy completes two Orbital laps in under two minutes',
     );
     assert.ok(
-      quick.finish.totalTime < gentle.finish.totalTime * 0.985,
-      `${quick.id}: medium must improve on easy`,
-    );
-    assert.ok(
-      fastest.finish.totalTime < quick.finish.totalTime,
-      `${quick.id}: hard must be faster again`,
+      quick.seconds < gentle.seconds * 0.985,
+      `${gentle.id}: medium must improve on easy`,
     );
   }
-  const clean = cleanKestrelTime();
-  // Compare the same hull over two laps, with half a percentage point
-  // of tolerance for changes to the racing line and traffic.
-  for (const [field, target] of [
-    [easy, 0.16],
-    [medium, 0.06],
-  ]) {
-    const time = field.opponents.find(({ id }) => id === 'rook').finish
-      .totalTime;
-    const gap = time / clean - 1;
-    assert.ok(
-      Math.abs(gap - target) < 0.005,
-      `${field.difficulty} Rook ran ${(100 * gap).toFixed(2)}% behind clean, expected ${target * 100}%`,
-    );
-  }
-  const rook = hard.opponents.find(({ id }) => id === 'rook').finish.totalTime;
-  assert.ok(
-    Math.abs(rook - clean) < clean * 0.03,
-    `hard ${rook}s stays within 3% of clean boosted driving ${clean}s`,
-  );
+  // Keep Asterion's original tighter tolerances inside the general revamp bands.
+  assert.ok(Math.abs(easy.gapPercent - 16) < 0.5);
+  assert.ok(Math.abs(medium.gapPercent - 6) < 0.5);
+  assert.ok(Math.abs(hard.gapPercent) < 3);
 });
 
 test('hard carries earned downhill speed but brakes for real corner and launch limits', () => {

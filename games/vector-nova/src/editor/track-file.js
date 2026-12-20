@@ -92,6 +92,26 @@ export function checkTrackFileSize(bytes) {
   if (bytes > MAX_TRACK_BYTES) throw new Error('Choose a track under 1 MB.');
 }
 
+// Only on read. Keep the authored course available after retiring its scenery.
+export function restoreTrackBiome(document) {
+  if (document?.biome !== 'glasswake') return document;
+  const settings = document.settings;
+  if (
+    !settings ||
+    typeof settings !== 'object' ||
+    Array.isArray(settings) ||
+    !['glacier-v1', 'frozen-shelf-v1'].includes(
+      settings.sceneryPreset ?? 'glacier-v1',
+    )
+  )
+    return document;
+  return {
+    ...document,
+    biome: 'orbital',
+    settings: { ...settings, sceneryPreset: 'observatory-v1' },
+  };
+}
+
 export function parseTrackFile(text) {
   checkTrackFileSize(trackByteLength(text));
   let document;
@@ -100,8 +120,9 @@ export function parseTrackFile(text) {
   } catch {
     throw new Error('The track file could not be read.');
   }
-  checkTrackFileData(document);
-  return document;
+  const restored = restoreTrackBiome(document);
+  checkTrackFileData(restored);
+  return restored;
 }
 
 export function serializeTrack(document) {

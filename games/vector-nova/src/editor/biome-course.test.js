@@ -34,9 +34,9 @@ test('every whole-course biome drives on its rendered road and full regional col
       mockBundledEditorAssets(subtest);
       const doc = structuredClone(bases[index % 2 ? 'downhill' : 'circuit']);
       doc.biome = biome.id;
-      // Cover the deepest bed, transparent deck and two suspended road kits
+      // Cover the deepest bed and two suspended road kits
       // through a complete authored road rotation as well as ordinary routes.
-      if (['colossus', 'glasswake', 'ravel', 'zephyr'].includes(biome.id))
+      if (['colossus', 'ravel', 'zephyr'].includes(biome.id))
         doc.points.forEach((point, i) => {
           point.roll = (i / doc.points.length) * Math.PI * 2;
         });

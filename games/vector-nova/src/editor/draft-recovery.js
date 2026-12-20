@@ -1,4 +1,5 @@
 import { validateDocument } from './document.js';
+import { restoreTrackBiome } from './track-file.js';
 
 export const EDITOR_DRAFT_KEY = 'vector-nova.editor-draft.v1';
 const MAX_BYTES = 1024 * 1024;
@@ -26,7 +27,7 @@ export function createDraftRecovery({ storage, now = Date.now } = {}) {
         );
       return {
         updatedAt: entry.updatedAt,
-        document: validateDocument(entry.document),
+        document: validateDocument(restoreTrackBiome(entry.document)),
       };
     },
     write(value) {

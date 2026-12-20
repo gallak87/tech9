@@ -1,5 +1,4 @@
-import * as T from 'three';
-import { appendShaderPatch, replaceShader } from '../renderer/shader-patch.js';
+import { replaceShader } from '../renderer/shader-patch.js';
 import { editorBiome } from './biomes.js';
 
 const empty = () => ({ ready: Promise.resolve(), dispose() {} });
@@ -76,55 +75,6 @@ async function createFinish(
       ready: owner.ready.then(() => {
         if (alive()) repeatMaps(material, width, uvLength, [1.2, 1.2]);
       }),
-    };
-  }
-  if (kind === 'crystal') {
-    const { finishIceMaterial, glacierSurfaceURL } =
-      await import('@worldkit/environment/ice');
-    if (!alive()) return null;
-    const texture = await new T.TextureLoader().loadAsync(glacierSurfaceURL);
-    if (!alive()) {
-      texture.dispose();
-      return null;
-    }
-    texture.colorSpace = T.SRGBColorSpace;
-    texture.wrapS = texture.wrapT = T.RepeatWrapping;
-    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
-    material.name = 'Glasswake / Fresh fracture editor deck';
-    finishIceMaterial(material, texture);
-    // Frosted travel bands give the chase view a continuous deck reference.
-    // Leave the centre and margins transparent so supports read through them.
-    appendShaderPatch(material, ':editor-glasswake-travel-bands', (shader) => {
-      const anchor = '#include <begin_vertex>';
-      shader.vertexShader =
-        'varying float glasswakeDeckAcross;\n' +
-        replaceShader(
-          shader.vertexShader,
-          anchor,
-          anchor + '\nglasswakeDeckAcross = uv.x;',
-        );
-      const roughness = '#include <metalnessmap_fragment>';
-      shader.fragmentShader =
-        'varying float glasswakeDeckAcross;\n' +
-        replaceShader(
-          shader.fragmentShader,
-          roughness,
-          `${roughness}
-          float across = abs(glasswakeDeckAcross - .5);
-          float frostBand = smoothstep(.105,.13,across)
-            * (1. - smoothstep(.285,.31,across));
-          vec3 windpack = vec3(.48,.57,.63) * (.77 + iceLuma*.34 + grain*.08);
-          diffuseColor.rgb = mix(diffuseColor.rgb, windpack, frostBand*.82);
-          diffuseColor.a = mix(diffuseColor.a, .99, frostBand);
-          roughnessFactor = mix(roughnessFactor, .88, frostBand);
-          `,
-        );
-    });
-    return {
-      ready: Promise.resolve(),
-      dispose() {
-        texture.dispose();
-      },
     };
   }
   if (id === 'saffron') {

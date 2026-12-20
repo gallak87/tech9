@@ -325,18 +325,6 @@ try {
         await page.mouse.move(x - 215, y - 24, { steps: 12 });
         await page.mouse.up({ button: 'right' });
       }
-      if (biome.id === 'glasswake') {
-        // See the shelf faces and the distant ice banks behind the road.
-        await cameraAction('fit');
-        await cameraAction('zoom-out');
-        const box = await canvas.boundingBox();
-        const x = box.x + box.width * 0.65,
-          y = box.y + box.height * 0.55;
-        await page.mouse.move(x, y);
-        await page.mouse.down({ button: 'right' });
-        await page.mouse.move(x + 45, y - 116, { steps: 12 });
-        await page.mouse.up({ button: 'right' });
-      }
       await action('context-environment');
       await ready();
       // Scenery closes the point ruler; measure the canvas in the final context.
@@ -397,13 +385,11 @@ try {
               ? 'road approach and monolith, framed with native orbit and pan'
               : biome.id === 'umbra'
                 ? 'first-point vista, native orbit framing the road against the black hole'
-                : biome.id === 'glasswake'
-                  ? 'road overview tilted to show the glacial shelf faces and distant ice banks'
-                  : biome.id === 'oriel'
-                    ? 'first-point vista tilted to show the inhabited cylinder'
-                    : biome.id === 'ravel'
-                      ? 'orbit overview showing the collector sails and the road'
-                      : 'selected first road point, then two zoom-out steps',
+                : biome.id === 'oriel'
+                  ? 'first-point vista tilted to show the inhabited cylinder'
+                  : biome.id === 'ravel'
+                    ? 'orbit overview showing the collector sails and the road'
+                    : 'selected first road point, then two zoom-out steps',
         },
         documentFingerprint: digest(JSON.stringify(applied)),
         documentIdentity: documentIdentity(applied),

@@ -18,7 +18,6 @@ import {
   livingForestBarkURL,
   livingForestLeafURL,
 } from '../src/living-forest.js';
-import { iceKitURL, glacierSurfaceURL, auroraSkyURL } from '../src/ice.js';
 import {
   calderaKitURL,
   basaltURL,
@@ -68,9 +67,6 @@ try {
     ancientOakBarkURL,
     ancientOakHeightURL,
     forestSkyURL,
-    iceKitURL,
-    glacierSurfaceURL,
-    auroraSkyURL,
     calderaKitURL,
     basaltURL,
     saltSkyURL,
@@ -99,8 +95,6 @@ try {
     'modules/industrial/assets/sky/provenance.json',
     'modules/industrial/assets/sky/prompt-v1.txt',
     'modules/comet/README.md',
-    'modules/ice/art/PROVENANCE.md',
-    'modules/ice/art/asset-manifest-v5.json',
     'modules/volcanic/art/PROVENANCE.md',
     'modules/volcanic/art/SKY_PROVENANCE.md',
     'modules/volcanic/art/reference/prompt.txt',
@@ -167,10 +161,9 @@ try {
     import * as ocean from '@worldkit/environment/ocean';
     import * as water from '@worldkit/environment/water';
     import * as weather from '@worldkit/environment/weather';
-    import * as ice from '@worldkit/environment/ice';
     import * as volcanic from '@worldkit/environment/volcanic';
     import * as ancientTree from '@worldkit/environment/living-forest/ancient-tree';
-    window.worldkitConsumer = { comet, basilica, habitat, industrial, ancientTree, worldkit, forest, landscape, ocean, water, weather, ice, volcanic };
+    window.worldkitConsumer = { comet, basilica, habitat, industrial, ancientTree, worldkit, forest, landscape, ocean, water, weather, volcanic };
   `,
   );
   const result = await build({

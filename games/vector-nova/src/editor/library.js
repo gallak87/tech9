@@ -4,6 +4,7 @@ import {
   MAX_TRACK_BYTES,
   MAX_TRACKS,
   parseTrackFile,
+  restoreTrackBiome,
   serializeTrack,
   TRACK_ID_PATTERN,
   trackByteLength,
@@ -102,7 +103,7 @@ export function createTrackLibrary({ storage } = {}) {
     const envelope = JSON.parse(raw);
     if (!Number.isFinite(envelope.updatedAt) || envelope.updatedAt < 0)
       throw new Error('The saved track could not be read.');
-    const document = canonical(envelope.document);
+    const document = canonical(restoreTrackBiome(envelope.document));
     if (document.id !== id)
       throw new Error('The track ID does not match its save.');
     return { document, updatedAt: envelope.updatedAt };

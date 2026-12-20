@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { createFarGroundGeometry } from './far-ground.js';
-import { glasswakeHorizon } from './glasswake-terrain.js';
 
 function plan({ nx = 4, nz = 3, dx = 125, dz = 90 } = {}) {
   const heights = new Float32Array((nx + 1) * (nz + 1));
@@ -225,10 +224,14 @@ test('a minimal one-cell survey still closes all four sides', () => {
   geometry.dispose();
 });
 
-test('glacier relief rises beyond the exact surveyed seam', () => {
-  const p = { ...plan(), seed: 42 };
+test('raised exterior relief retains the exact surveyed seam', () => {
+  const p = plan();
   const flat = createFarGroundGeometry(p);
-  const ridge = createFarGroundGeometry(p, { relief: glasswakeHorizon });
+  const relief = {
+    offsets: [500, 1500, 3000],
+    heightAt: (x, z, offset) => (offset === 1500 ? 350 : 0),
+  };
+  const ridge = createFarGroundGeometry(p, { relief });
   const seamLength = (p.terrain.nx + p.terrain.nz) * 2 * 3;
   for (const key of ['position', 'normal'])
     assert.deepEqual(

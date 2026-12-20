@@ -1,7 +1,5 @@
-import { glacierSurfaceURL } from '@worldkit/environment/ice';
 import { assetURL } from '../assets/url.js';
 import zephyrAssets from './kits/zephyr-assets.json' with { type: 'json' };
-import glasswakeAssets from './kits/glasswake-assets.json' with { type: 'json' };
 import saffronAssets from './kits/saffron-assets.json' with { type: 'json' };
 import helionAssets from './kits/helion-assets.json' with { type: 'json' };
 import umbraAssets from './kits/umbra-assets.json' with { type: 'json' };
@@ -15,11 +13,6 @@ import { finishUmbraMaterial } from '../levels/umbra/environment/materials.js';
 import { finishWorldspireMineral } from '../levels/worldspire/environment/mineral-materials.js';
 import { finishSaltPlain } from '@worldkit/environment/industrial';
 import { buildRavelSails } from './ravel-sails.js';
-import { finishGlasswakeProp } from './glasswake-finish.js';
-import {
-  finishGlasswakeTerrain,
-  glasswakeHorizon,
-} from './glasswake-terrain.js';
 import {
   finishWorldspireUndercast,
   settleWorldspireInClouds,
@@ -36,7 +29,6 @@ import {
 } from './static-biome-finishes.js';
 import {
   planZephyr,
-  planGlasswake,
   planSaffron,
   planHelion,
   planUmbra,
@@ -87,18 +79,6 @@ const descriptors = Object.freeze({
     },
     finishMaterial: (material, asset, textures) =>
       finishZephyrMaterial(material, { stoneTexture: textures.stone }),
-  }),
-  glasswake: descriptor('glasswake', glasswakeAssets, planGlasswake, {
-    name: 'Glasswake / fractured glacier',
-    grounded: true,
-    waterEnabled: false,
-    limit: 120,
-    // A generated circuit around the origin can share batches across both banks.
-    tileOffset: 2048,
-    textures: { ice: glacierSurfaceURL },
-    finishMaterial: finishGlasswakeProp,
-    exteriorRelief: glasswakeHorizon,
-    finishTerrain: finishGlasswakeTerrain,
   }),
   saffron: descriptor('saffron', saffronAssets, planSaffron, {
     name: 'Saffron / fossil desert',

@@ -1,11 +1,6 @@
 import { prairieURL } from '@worldkit/environment/prairie';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import {
-  auroraSkyURL,
-  glacierSurfaceURL,
-  iceKitURL,
-} from '@worldkit/environment/ice';
 import { saltSkyURL } from '@worldkit/environment/industrial';
 import {
   ancientOakURL,
@@ -78,9 +73,6 @@ export async function verifyWorldkitBiomeAssets(files, edition) {
     forestSkyURL,
     prairieURL,
     saltSkyURL,
-    iceKitURL,
-    glacierSurfaceURL,
-    auroraSkyURL,
     calderaKitURL,
     basaltURL,
     ashSkyURL,
@@ -109,7 +101,6 @@ const workshopAssets = new Set([
   ...EDITOR_BIOMES.flatMap(({ id, presets }) =>
     presets.map((preset) => environmentThumbnailPath(id, preset.id)),
   ),
-  'assets/editor/glasswake/glacier-kit.glb',
   'assets/editor/nightweir/nightweir-editor-kit.glb',
   ...[
     'forest-granite-diff.jpg',

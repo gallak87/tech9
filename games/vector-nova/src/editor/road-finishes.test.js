@@ -116,7 +116,7 @@ test('live load failure releases resources and reflection is borrowed without ow
   reflection.dispose();
   detail.dispose();
   const failure = attachRoadFinish(new T.MeshStandardMaterial(), {
-    id: 'glasswake',
+    id: 'nacre',
     renderer: {},
     loadFinish: async () => ({
       ready: Promise.reject(new Error('map failed')),
@@ -125,7 +125,7 @@ test('live load failure releases resources and reflection is borrowed without ow
       },
     }),
   });
-  await assert.rejects(failure.ready, /Glasswake Comet/);
+  await assert.rejects(failure.ready, /Nacre Tempest/);
   failure.dispose();
   assert.equal(disposed, 2);
 });

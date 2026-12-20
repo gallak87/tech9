@@ -517,7 +517,7 @@ async function responsiveFlow(common, canonicalRoad) {
   };
   for (const [width, height, families] of [
     [390, 844, subset ?? ['vesper-forest']],
-    [844, 390, subset ?? ['nacre', 'glasswake']],
+    [844, 390, subset ?? ['nacre', 'orbital']],
   ]) {
     await page.setViewportSize({ width, height });
     await ready(previous.biome);

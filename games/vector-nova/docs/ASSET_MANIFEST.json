@@ -1713,20 +1713,6 @@
       "runtimeAssets": []
     },
     {
-      "id": "glasswake-glacial-kit",
-      "source": "../../worldkit/modules/ice/art/ and src/editor/",
-      "creator": "Worldkit and VECTOR//NOVA contributors and built-in imagegen",
-      "provenance": "Original Blender-authored ice kit, aurora panorama and glacier tile with editable sources and imagegen prompts in Worldkit. Seeded ice formations, crystal deck, blade fixtures, crack materials, procedural snow and splinters are package assets. Track Workshop uses the aurora and ice surface. Its glacier model build reads materials from the original environment kit.",
-      "rights": "Project-authored/generated; no third-party reference artwork or meshes",
-      "runtimeDependencies": ["three", "@worldkit/environment"],
-      "runtimeAssets": [
-        "../../worldkit/modules/ice/assets/glasswake-environment-v5.glb.gz",
-        "../../worldkit/modules/ice/assets/aurora-sky-v1.png",
-        "../../worldkit/modules/ice/assets/ice-surface-v1.png"
-      ],
-      "provenanceRecord": "../../worldkit/modules/ice/art/PROVENANCE.md"
-    },
-    {
       "id": "player-fleet-additions",
       "source": "assets/ships/ and src/ships/",
       "creator": "VECTOR//NOVA project contributors and built-in imagegen",
@@ -2070,22 +2056,6 @@
       ]
     },
     {
-      "id": "editor-glasswake-glacier-kit",
-      "source": "assets/editor/glasswake/build_glacier_kit.py and assets/editor/glasswake/glacier-kit.blend",
-      "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Five editor-only closed ice forms authored in Blender from the Glasswake concept and the registered Glasswake material palette. Long escarpments, stepped terraces, seracs, buttresses and talus are seeded beside the surveyed editor route. The kit manifest records dimensions, closedness, triangle counts and source/export hashes.",
-      "rights": "Project-authored models and tool with the existing project-owned Glasswake material and image provenance.",
-      "sourceAssets": [
-        "assets/editor/glasswake/build_glacier_kit.py",
-        "assets/editor/glasswake/glacier-kit.blend",
-        "assets/editor/kits/glasswake.json",
-        "src/editor/kits/glasswake-assets.json"
-      ],
-      "runtimeAssets": ["public/assets/editor/glasswake/glacier-kit.glb"],
-      "borrowedAssets": ["glasswake-glacial-kit"],
-      "provenanceRecord": "assets/editor/glasswake/manifest.json"
-    },
-    {
       "id": "editor-oriel-meadow-grass",
       "source": "../../worldkit/modules/landscape/assets/runtime/forest-kit.glb",
       "creator": "Rob Tuytel (photography), Rico Cilliers (modeling), Worldkit project contributors (runtime preparation)",
@@ -2126,7 +2096,7 @@
       "id": "editor-production-biome-adapters",
       "source": "src/editor/production-biomes.js, src/editor/production-environment.js and src/editor/procedural-assemblies.js",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Layout-4 seeded adaptation of the separately registered Nightweir, Orbital, Nacre, Vesper, Glasswake, Cindercoil, Saffron, Zephyr, Helion, Umbra, Worldspire, Colossus, Ravel, Nomad and Oriel art. Static families select complete existing GLBs or exact original named nodes with retained source transforms; source-native families compile canonical local geometry/material builders. Trusted metadata records source hashes, visual bounds and compact exact indexed contact geometry without filling architectural openings. Small structural subsets keep exact contact, forest trunks use the canonical wood recipe at bounded resolution, and remaining scenery is explicitly decorative; complete visible bounds still reserve road, flight and camera space. Nacre adds an editor-only ocean seabed survey with the existing basalt, reef, observatory, mineral and animated-water finishes. Roads, campaign placement and active campaign hazards are not imported or changed. Earlier editor layouts retain their builders; Shatterline keeps its separately registered layout-3 adapter.",
+      "provenance": "Layout-4 seeded adaptation of the separately registered Nightweir, Orbital, Nacre, Vesper, Cindercoil, Saffron, Zephyr, Helion, Umbra, Worldspire, Colossus, Ravel, Nomad and Oriel art. Static families select complete existing GLBs or exact original named nodes with retained source transforms; source-native families compile canonical local geometry/material builders. Trusted metadata records source hashes, visual bounds and compact exact indexed contact geometry without filling architectural openings. Small structural subsets keep exact contact, forest trunks use the canonical wood recipe at bounded resolution, and remaining scenery is explicitly decorative; complete visible bounds still reserve road, flight and camera space. Nacre adds an editor-only ocean seabed survey with the existing basalt, reef, observatory, mineral and animated-water finishes. Roads, campaign placement and active campaign hazards are not imported or changed. Earlier editor layouts retain their builders; Shatterline keeps its separately registered layout-3 adapter.",
       "rights": "Project-authored adapters, seeded composition and derived metadata; all borrowed models, images and material recipes retain their separately registered provenance.",
       "runtimeDependencies": ["three", "@worldkit/environment"],
       "sourceAssets": [
@@ -2137,8 +2107,6 @@
         "src/editor/static-biomes.js",
         "src/editor/static-biome-plans.js",
         "src/editor/static-biome-finishes.js",
-        "src/editor/glasswake-finish.js",
-        "src/editor/glasswake-terrain.js",
         "src/editor/procedural-biomes.js",
         "src/editor/nightweir-biome.js",
         "src/editor/vesper-biome.js",
@@ -2150,8 +2118,6 @@
         "asterion-shipyard",
         "nacre-tempest",
         "vesper-forest",
-        "glasswake-glacial-kit",
-        "editor-glasswake-glacier-kit",
         "cindercoil-caldera",
         "saffron-leviathan",
         "zephyr-basilica",

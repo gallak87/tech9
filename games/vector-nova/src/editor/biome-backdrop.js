@@ -1,4 +1,3 @@
-import { auroraSkyURL } from '@worldkit/environment/ice';
 import { saltSkyURL } from '@worldkit/environment/industrial';
 import { ashSkyURL } from '@worldkit/environment/volcanic';
 import * as T from 'three';
@@ -8,7 +7,6 @@ import { editorBiome } from './biomes.js';
 // Fixed registered sources only. No saved document supplies an asset URL.
 const SKIES = Object.freeze({
   nacre: ['nacre/nacre-storm-sky-v1.png', 0.15],
-  glasswake: [auroraSkyURL, 0.15],
   cindercoil: [ashSkyURL, 0.34],
   saffron: ['saffron/saffron-sky-v2.png', 0.34],
   zephyr: ['zephyr/zephyr-sky-v2.png', 0.34],
@@ -28,16 +26,6 @@ const LIGHTS = {
     '#425c64',
     0.66,
     0.22,
-    0.5,
-  ],
-  glasswake: [
-    [-0.58, 0.38, 0.72],
-    '#e7f2ff',
-    2.8,
-    '#b4cedf',
-    '#345168',
-    0.8,
-    0.48,
     0.5,
   ],
   cindercoil: [
@@ -161,9 +149,8 @@ function abort(signal) {
 }
 async function panorama(id, loadTexture, signal) {
   const [source, yaw] = SKIES[id];
-  const glacierHorizon = id === 'glasswake';
   const texture = await loadTexture(
-    glacierHorizon || id === 'cindercoil' || id === 'nomad'
+    id === 'cindercoil' || id === 'nomad'
       ? source
       : assetURL(`assets/levels/${source}`),
   );
@@ -183,14 +170,10 @@ async function panorama(id, loadTexture, signal) {
     uniforms: {
       panorama: { value: texture },
       yaw: { value: yaw },
-      ...(glacierHorizon
-        ? { haze: { value: new T.Color(editorBiome(id).renderer.fog.color) } }
-        : {}),
     },
     vertexShader:
       'varying vec3 ray;void main(){ray=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
     fragmentShader: `varying vec3 ray;uniform sampler2D panorama;uniform float yaw;
-      ${glacierHorizon ? 'uniform vec3 haze;' : ''}
       void main(){vec3 d=normalize(ray);float u=fract(atan(d.z,d.x)/6.2831853+yaw);float v=asin(clamp(d.y,-1.,1.))/3.14159265+.5;
       vec3 dx=dFdx(d),dy=dFdy(d);float a=.96/(6.2831853*max(dot(d.xz,d.xz),.000001));float b=1./(3.14159265*sqrt(max(1.-d.y*d.y,.000001)));
       vec2 ux=vec2((d.x*dx.z-d.z*dx.x)*a,dx.y*b),uy=vec2((d.x*dy.z-d.z*dy.x)*a,dy.y*b);
@@ -198,7 +181,6 @@ async function panorama(id, loadTexture, signal) {
       if(pu<.04)color=mix(textureGrad(panorama,vec2(pu+.96,v),ux,uy).rgb,color,smoothstep(0.,.04,pu));
       float pv=d.y>0.?.99:.01;vec3 pole=(textureLod(panorama,vec2(.125,pv),3.).rgb+textureLod(panorama,vec2(.375,pv),3.).rgb+textureLod(panorama,vec2(.625,pv),3.).rgb+textureLod(panorama,vec2(.875,pv),3.).rgb)*.25;
       color=mix(color,pole,smoothstep(.96,.998,abs(d.y)));
-      ${glacierHorizon ? 'color=mix(haze,color*.65,smoothstep(-.025,.15,d.y));' : ''}
       gl_FragColor=vec4(color,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>

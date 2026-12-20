@@ -131,9 +131,6 @@ export function createEditorRoad(
       color: style.deck,
       roughness: style.roughness,
       metalness: style.metalness,
-      ...(style.kind === 'crystal'
-        ? { transparent: true, opacity: 0.72, depthWrite: false }
-        : {}),
     });
   const finish = !asphaltKind
     ? attachRoadFinish(deck, {
@@ -359,7 +356,7 @@ export function createEditorRoad(
             [-half - 4, -2],
             [-half, 0],
           ]
-        : style.kind === 'resin' || style.kind === 'crystal'
+        : style.kind === 'resin'
           ? [
               [half, 0],
               [half + 3, -3],
@@ -650,11 +647,7 @@ export function createEditorRoad(
     if (preview) mount = { distance: s, grounded: false };
     if (!asphaltKind) {
       const keelDepth =
-        style.kind === 'steel'
-          ? 20
-          : style.kind === 'resin' || style.kind === 'crystal'
-            ? 14
-            : 7;
+        style.kind === 'steel' ? 20 : style.kind === 'resin' ? 14 : 7;
       for (const side of [-1, 1]) {
         const a = framePoint(frame, side * (half + 4), -4);
         const b = framePoint(frame, side * (half - 5), -keelDepth);

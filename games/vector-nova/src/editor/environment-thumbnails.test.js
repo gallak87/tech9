@@ -44,7 +44,7 @@ test('every visual style links its own reproducible generated-editor image', asy
           Number.isInteger(record.environmentSeed),
       );
     }
-  assert.equal(images.size, 33);
+  assert.equal(images.size, 31);
   assert.equal(Object.keys(manifest.images).length, images.size);
   assert.throws(() => environmentThumbnail('../arbitrary', 'x'), /supported/);
   assert.throws(

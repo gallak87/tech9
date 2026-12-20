@@ -672,7 +672,6 @@ test('saved layout3 records retain exact pre-rollout identities until explicit e
   for (const [biome, identity] of [
     ['nightweir', 'custom-nightweir-v7-dc3c0ff7'],
     ['shatterline', 'custom-shatterline-v7-123ccb88'],
-    ['glasswake', 'custom-glasswake-v7-43f4568e'],
   ]) {
     const saved = generateDocument({
       biome,

@@ -19,7 +19,6 @@ import { buildRavelSails } from './ravel-sails.js';
 
 const families = [
   'zephyr',
-  'glasswake',
   'saffron',
   'helion',
   'umbra',
@@ -100,7 +99,7 @@ test('Zephyr fullness fills the Harbor braid with clear islands at seed 6104', (
   }
 });
 
-test('all nine static production families are deterministic, route-cleared and source-budgeted through 20km', () => {
+test('all static production families are deterministic, route-cleared and source-budgeted through 20km', () => {
   assert.equal(staticBiomeDescriptor('nightweir'), null);
   for (const biome of families)
     for (const [length, courseType] of [
@@ -173,64 +172,6 @@ test('all nine static production families are deterministic, route-cleared and s
           'one whole monolith retains its authored sector composition',
         );
     }
-});
-
-test('Glasswake seeds produce varied canyon walls whose coverage grows with scenery fullness', () => {
-  const { options } = PLAYABLE_STARTERS.find(({ id }) => id === 'canyon');
-  const canyon = (environmentSeed, density, sceneryPreset = 'glacier-v1') => {
-    const { placement, track } = resolved(
-      generateDocument({
-        ...options,
-        biome: 'glasswake',
-        sceneryPreset,
-        environmentSeed,
-        density,
-      }),
-    );
-    for (const { bounds } of placement.placements)
-      assert(
-        placement.clears(bounds),
-        'preserves the route and jump corridors',
-      );
-    const walls = placement.placements.filter(({ id }) =>
-      id.startsWith('glacier-wall-'),
-    );
-    const nearRoad = [];
-    for (let s = 0; s < track.length; s += 50) {
-      const { position } = track.sample(s);
-      for (const { bounds } of walls)
-        if (bounds.distanceToPoint(position) < 250)
-          nearRoad.push(bounds.max.y - position.y);
-    }
-    assert(nearRoad.length > 0);
-    return {
-      walls,
-      canyonHeight: Math.max(...nearRoad),
-    };
-  };
-  const low = canyon(42, 0.25);
-  const medium = canyon(42, 0.7);
-  const full = canyon(42, 1);
-  const another = canyon(4294967295, 1);
-  assert(low.walls.length < medium.walls.length);
-  assert(medium.walls.length < full.walls.length);
-  for (const layout of [full, another]) {
-    assert(new Set(layout.walls.map(({ asset }) => asset)).size >= 4);
-    assert(layout.canyonHeight > 350);
-    assert(
-      layout.walls.filter((wall) =>
-        layout.walls.some(
-          (other) => wall !== other && wall.bounds.intersectsBox(other.bounds),
-        ),
-      ).length >=
-        layout.walls.length / 2,
-      'adjoining wall segments create longer ice faces',
-    );
-  }
-  const profiles = ({ walls }) => walls.map(({ id, asset }) => [id, asset]);
-  assert.notDeepEqual(profiles(full), profiles(another));
-  const shelf = canyon(11142, 0.7, 'frozen-shelf-v1');
-  assert(shelf.canyonHeight < medium.canyonHeight);
 });
 
 test('selected real GLB prototypes load inside trusted bounds with independent owned materials', async () => {

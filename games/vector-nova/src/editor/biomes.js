@@ -188,41 +188,6 @@ export const EDITOR_BIOMES = freeze([
     ['#577373', 0.00028],
   ),
   biome(
-    'glasswake',
-    'Glasswake Comet',
-    [
-      preset(
-        'glacier-v1',
-        'Glacier fields',
-        'Layered blue glaciers, snow terraces and crystal outcrops.',
-        0.84,
-        -36,
-      ),
-      preset(
-        'frozen-shelf-v1',
-        'Frozen shelves',
-        'Broad ice shelves, narrow melt channels and sparse ice towers.',
-        0.7,
-        -28,
-      ),
-    ],
-    road(
-      'crystal',
-      ['#a5c8dc', '#829399', '#436a87', '#e0f5ed', '#9dc2d8', '#acdfff'],
-      0.24,
-      0.12,
-    ),
-    environment(
-      'glasswake',
-      ['#b8ced5', '#7fa9bd', '#3b718c', '#c2dce1', '#7eb5d8', '#d5e6e5'],
-      true,
-      0,
-      0.9,
-    ),
-    '#050b1c',
-    ['#102347', 0.00014],
-  ),
-  biome(
     'cindercoil',
     'Cindercoil',
     [

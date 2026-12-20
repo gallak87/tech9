@@ -217,58 +217,6 @@
       "sourceRevision": "c5e62a675bf308212c96f78125265a65549acca5",
       "sourceDirty": true
     },
-    "glasswake/glacier-v1": {
-      "file": "assets/editor/environments/glasswake-glacier-v1.webp",
-      "metadataFile": "assets/editor/environments/glasswake-glacier-v1.json",
-      "biome": "glasswake",
-      "preset": "glacier-v1",
-      "environmentSeed": 88103,
-      "layoutVersion": 4,
-      "documentFingerprint": "8c7335d8c9adc41023537b04db1381bcea1f2f4b451acd25a1388a4dbb4fbb04",
-      "camera": {
-        "mode": "orbit",
-        "position": [
-          -1728.1541863345685, 692.5120752163455, 1003.8151518700442
-        ],
-        "quaternion": [
-          -0.1297604435720184, -0.46983859407712664, -0.07004830636664407,
-          0.8703488711860243
-        ],
-        "fov": 48,
-        "near": 1.0199550202230023,
-        "far": 200000
-      },
-      "sha256": "3f460b5b10c19de14af7cfb71675f8e400df6375ec2058694b43ae94c747f0e1",
-      "provenance": "Captured from the actual applied Vector Nova editor environment; no campaign image or generated illustration.",
-      "sourceRevision": "649051116a0f1bb3dff8a416b6fbd773a02b248a",
-      "sourceDirty": true
-    },
-    "glasswake/frozen-shelf-v1": {
-      "file": "assets/editor/environments/glasswake-frozen-shelf-v1.webp",
-      "metadataFile": "assets/editor/environments/glasswake-frozen-shelf-v1.json",
-      "biome": "glasswake",
-      "preset": "frozen-shelf-v1",
-      "environmentSeed": 88103,
-      "layoutVersion": 4,
-      "documentFingerprint": "ce3e7d7be52678da07d29609927fce367962dfd829bbd34f78a9a2acde643386",
-      "camera": {
-        "mode": "orbit",
-        "position": [
-          -1728.1541863345685, 692.5120752163455, 1003.8151518700442
-        ],
-        "quaternion": [
-          -0.1297604435720184, -0.46983859407712664, -0.07004830636664407,
-          0.8703488711860243
-        ],
-        "fov": 48,
-        "near": 1.0199550202230023,
-        "far": 200000
-      },
-      "sha256": "e7b3f565ab402701ea7601281b7ea5a285c4fb7891938f6768055614b43b42f5",
-      "provenance": "Captured from the actual applied Vector Nova editor environment; no campaign image or generated illustration.",
-      "sourceRevision": "649051116a0f1bb3dff8a416b6fbd773a02b248a",
-      "sourceDirty": true
-    },
     "cindercoil/ash-caldera-v1": {
       "file": "assets/editor/environments/cindercoil-ash-caldera-v1.webp",
       "metadataFile": "assets/editor/environments/cindercoil-ash-caldera-v1.json",

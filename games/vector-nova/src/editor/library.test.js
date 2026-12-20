@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDocument } from './document.js';
+import { createDraftRecovery, EDITOR_DRAFT_KEY } from './draft-recovery.js';
+import { parseTrackFile, serializeTrack } from './track-file.js';
 import { createTrackLibrary, TRACK_LIBRARY_KEY } from './library.js';
 
 function memoryStorage() {
@@ -34,6 +36,31 @@ test('browser track library saves blank drafts independently of career saves', a
   assert.equal(await library.remove(draft.id), false);
   assert.equal(await library.read(draft.id), null);
   assert.equal(storage.getItem('vector-nova.careers.v1'), 'career');
+});
+
+test('retired Glasswake saves, drafts and imports keep the road without rewriting storage', async () => {
+  const storage = memoryStorage();
+  const library = createTrackLibrary({ storage });
+  const recovery = createDraftRecovery({ storage });
+  const expected = createDocument({ biome: 'orbital' });
+  expected.settings.sceneryPreset = 'observatory-v1';
+  const key = TRACK_LIBRARY_KEY + expected.id;
+  const saved = { ...expected, biome: 'glasswake' };
+  for (const sceneryPreset of ['glacier-v1', 'frozen-shelf-v1']) {
+    saved.settings = { ...expected.settings, sceneryPreset };
+    const raw = JSON.stringify({ version: 1, updatedAt: 10, document: saved });
+    storage.setItem(key, raw);
+    storage.setItem(EDITOR_DRAFT_KEY, raw);
+    assert.equal((await library.list())[0].biome, 'orbital');
+    assert.deepEqual(await library.read(saved.id), expected);
+    assert.deepEqual(recovery.read().document, expected);
+    assert.deepEqual(parseTrackFile(JSON.stringify(saved)), expected);
+    assert.equal(storage.getItem(key), raw);
+    assert.equal(storage.getItem(EDITOR_DRAFT_KEY), raw);
+    assert.throws(() => serializeTrack(saved), /supported/);
+  }
+  saved.settings.sceneryPreset = 'unknown';
+  assert.throws(() => parseTrackFile(JSON.stringify(saved)), /supported/);
 });
 
 test('a damaged browser item does not hide valid saved tracks; failed writes preserve prior content', async () => {

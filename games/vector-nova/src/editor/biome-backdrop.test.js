@@ -1,4 +1,3 @@
-import { auroraSkyURL } from '@worldkit/environment/ice';
 import { saltSkyURL } from '@worldkit/environment/industrial';
 import { forestSkyURL } from '@worldkit/environment/living-forest/ancient-tree';
 import { ashSkyURL } from '@worldkit/environment/volcanic';
@@ -21,7 +20,6 @@ const fakeTexture = () => {
 test('all editor backdrops use existing registered assets, follow arbitrary cameras and dispose owned resources once', async () => {
   const verified = new Set();
   const packageSkies = {
-    glasswake: auroraSkyURL,
     cindercoil: ashSkyURL,
     'vesper-forest': forestSkyURL,
     nomad: saltSkyURL,

@@ -5,11 +5,6 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { createRequire } from 'node:module';
-import {
-  auroraSkyURL,
-  glacierSurfaceURL,
-  iceKitURL,
-} from '@worldkit/environment/ice';
 import { saltSkyURL } from '@worldkit/environment/industrial';
 import {
   ancientOakURL,
@@ -109,7 +104,6 @@ test('Workshop assets ship in full only, with registered runtime files', () => {
   for (const path of [
     'assets/editor/environments/oriel-civic-gardens-v1.webp',
     'assets/editor/environments/worldspire-mineral-spires-v1.webp',
-    'assets/editor/glasswake/glacier-kit.glb',
     'assets/editor/nightweir/nightweir-editor-kit.glb',
     'assets/editor/surfaces/rock-boulder-normal-1k.jpg',
   ]) {
@@ -119,7 +113,7 @@ test('Workshop assets ship in full only, with registered runtime files', () => {
   for (const path of [
     'assets/editor/environments/oriel-civic-gardens-v1.json',
     'assets/editor/environments/worldspire-scratch.webp',
-    'assets/editor/glasswake/glacier-kit.blend',
+    'assets/editor/glasswake/glacier-kit.glb',
   ])
     assert.equal(includePublic(path, 'full'), false, path);
 });
@@ -162,7 +156,7 @@ test('the full policy includes all nine sequential mode courses and their runtim
     false,
   );
 });
-test('Worldkit ancient forest, industrial sky, ice and volcanic assets are emitted once in full and absent in demo regardless of filename', async () => {
+test('Worldkit forest, prairie, industrial sky and volcanic assets are emitted once in full and absent in demo regardless of filename', async () => {
   const files = await Promise.all(
     [
       ancientOakURL,
@@ -171,9 +165,6 @@ test('Worldkit ancient forest, industrial sky, ice and volcanic assets are emitt
       forestSkyURL,
       prairieURL,
       saltSkyURL,
-      iceKitURL,
-      glacierSurfaceURL,
-      auroraSkyURL,
       calderaKitURL,
       basaltURL,
       ashSkyURL,

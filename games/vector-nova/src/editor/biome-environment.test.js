@@ -69,7 +69,7 @@ test('every registered additional biome owns a distinct actual regional kit and 
       }
     });
     assert(part.group.userData.region.assemblies > 15, biome.id);
-    if (['nacre', 'vesper-forest', 'glasswake'].includes(biome.id))
+    if (['nacre', 'vesper-forest'].includes(biome.id))
       assert.equal(
         part.group.userData.region.quays,
         0,
@@ -141,13 +141,7 @@ test('terrain-free biomes use founded floating geometry and atomic actual-kit co
 test('long whole-course biome builds remain deterministic with collision collected from the same visible geometry', () => {
   const long = generateDocument({ seed: 7, length: 20000, crossovers: 1 });
   long.environment.layoutVersion = 2;
-  for (const id of [
-    'vesper-forest',
-    'glasswake',
-    'orbital',
-    'zephyr',
-    'colossus',
-  ]) {
+  for (const id of ['vesper-forest', 'orbital', 'zephyr', 'colossus']) {
     const biome = catalog.find((b) => b.id === id),
       d = documentFor(biome, long),
       track = createEditorTrack(d),

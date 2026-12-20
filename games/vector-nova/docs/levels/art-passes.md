@@ -25,7 +25,7 @@ The original two passes used up to ten broad review rounds and six detail rounds
 
 ## December 2026 Glasswake Comet revision
 
-Completed eight independent review rounds across both collapses, the crystal deck and the comet rim. The [shared ice kit](../../../../worldkit/modules/ice/README.md) retains the original study and editable sources. The [current score](../ART_SCORES.json) covers the full course on High. Player review remains open.
+Completed eight independent review rounds across both collapses, the crystal deck and the comet rim. The rebuilt race courses now share the [Worldkit comet module](../../../../worldkit/modules/comet/README.md). The [current score](../ART_SCORES.json) covers the full course on High. Player review remains open.
 
 ## December 2026 Cindercoil revision
 

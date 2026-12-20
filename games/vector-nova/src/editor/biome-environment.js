@@ -6,7 +6,6 @@ import { buildRegionEnvironment } from './region-environment.js';
 import { createFarGroundGeometry } from './far-ground.js';
 import { editorBiome } from './biomes.js';
 import { createRouteClearance } from '../environment/placement.js';
-import { finishIceMaterial } from '@worldkit/environment/ice';
 import { finishThermalMaterial } from '../levels/helion/environment/materials.js';
 import { finishZephyrMaterial } from '../levels/zephyr/environment/materials.js';
 import { finishShatterlineMaterial } from '../levels/shatterline/environment/materials.js';
@@ -29,7 +28,6 @@ const SUSPENDED = new Set(['orbital', 'zephyr', 'helion', 'umbra', 'ravel']);
 const NATURAL = new Set([
   'nacre',
   'vesper-forest',
-  'glasswake',
   'cindercoil',
   'saffron',
   'shatterline',
@@ -117,15 +115,13 @@ export function createBiomeEnvironment(
     ),
     family = doc.biome;
   const finish =
-    family === 'glasswake'
-      ? finishIceMaterial
-      : family === 'zephyr'
-        ? finishZephyrMaterial
-        : family === 'helion'
-          ? finishThermalMaterial
-          : family === 'shatterline'
-            ? finishShatterlineMaterial
-            : null;
+    family === 'zephyr'
+      ? finishZephyrMaterial
+      : family === 'helion'
+        ? finishThermalMaterial
+        : family === 'shatterline'
+          ? finishShatterlineMaterial
+          : null;
   const material = (name, color, roughness = 0.8, metalness = 0, extra = {}) =>
     owner.material(
       biome.label + ' / ' + name,
@@ -137,13 +133,7 @@ export function createBiomeEnvironment(
       profile.terrain,
       0.94,
     ),
-    rock = material(
-      family === 'glasswake'
-        ? 'Fresh fracture ice'
-        : 'fractured bearing geology',
-      profile.rock,
-      0.83,
-    ),
+    rock = material('fractured bearing geology', profile.rock, 0.83),
     structure = material('occupied structure', profile.structure, 0.67, 0.12),
     dark = material(
       'recessed construction',
@@ -487,25 +477,6 @@ export function createBiomeEnvironment(
           shape('rock', rock, 12, 4, 28, 30, 9, 20);
         }
         feature = 'forkedGroves';
-        break;
-      case 'glasswake':
-        for (let i = 0; i < 4; i++)
-          shape(
-            i % 2 ? 'cone' : 'rock',
-            i % 2 ? structure : rock,
-            (i - 1.5) * 21,
-            26 + i * 12,
-            (i % 2 ? 1 : -1) * 13,
-            25,
-            54 + i * 15,
-            26,
-            0.08,
-            i * 0.6,
-            (i - 1.5) * 0.14,
-          );
-        box(dark, 0, 10, 5, 104, 14, 56);
-        shape('rock', metal, 30, 35, 8, 12, 23, 13);
-        feature = 'fractures';
         break;
       case 'cindercoil':
         shape('hex', rock, 0, 8, 0, 58, 18, 48);

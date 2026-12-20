@@ -13,7 +13,6 @@ test('asset-free whole-course registry contains the active base families and str
     'orbital',
     'nacre',
     'vesper-forest',
-    'glasswake',
     'cindercoil',
     'saffron',
     'zephyr',
@@ -30,7 +29,7 @@ test('asset-free whole-course registry contains the active base families and str
     EDITOR_BIOMES.map((biome) => biome.id),
     expected,
   );
-  assert.equal(new Set(expected).size, 16);
+  assert.equal(new Set(expected).size, 15);
   assert(Object.isFrozen(EDITOR_BIOMES));
   for (const biome of EDITOR_BIOMES) {
     assert.equal(editorBiome(biome.id), biome);
@@ -61,6 +60,7 @@ test('asset-free whole-course registry contains the active base families and str
     ['waterfront', 'industrial', 'reclaimed'],
   );
   for (const id of [
+    'glasswake',
     'interceptor',
     'eliminator-nomad',
     'freestyle-ravel',

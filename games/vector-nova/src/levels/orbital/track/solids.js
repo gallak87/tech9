@@ -3,41 +3,44 @@ import { boxProfile, beamTransform } from '../../../track/geometry.js';
 import { framePoint } from '../../../track/frames.js';
 import { containmentGeometry } from './containment.js';
 import { createLatticeLayout, maskedSweepGeometry } from './lattice.js';
-import { orbitalSweep } from './sweep.js';
+import { deckStep, orbitalSweep } from './sweep.js';
 import { terminalHardware } from './transfer.js';
 import { portalBatches } from './portals.js';
 
-const shell = [
-  [17.4, -0.03],
-  [17.4, -1.6],
-  [12.1, -3.8],
-  [9, -7.1],
-  [-9, -7.1],
-  [-12.1, -3.8],
-  [-17.4, -1.6],
-  [-17.4, -0.03],
-];
-
 export function orbitalStructure(track, lattice) {
+  const half = track.width / 2;
+  const shell = [
+    [half + 3.4, -0.03],
+    [half + 3.4, -1.6],
+    [half - 1.9, -3.8],
+    [9, -7.1],
+    [-9, -7.1],
+    [-half + 1.9, -3.8],
+    [-half - 3.4, -1.6],
+    [-half - 3.4, -0.03],
+  ];
   const sides = [-1, 1].map((side) => ({
     side,
     shoulder: orbitalSweep(track, [
-      [side * 15.7 - 1.68, 0.013],
-      [side * 15.7 + 1.68, 0.013],
+      [side * (half + 1.7) - 1.68, 0.013],
+      [side * (half + 1.7) + 1.68, 0.013],
     ]),
-    curb: orbitalSweep(track, boxProfile(side * 14.35, 0.19, 0.45, 0.38)),
+    curb: orbitalSweep(
+      track,
+      boxProfile(side * (half + 0.35), 0.19, 0.45, 0.38),
+    ),
     longeron: orbitalSweep(track, boxProfile(side * 9.9, -7, 0.45, 0.55), {
-      step: 5,
+      step: 8,
     }),
   }));
   return {
     deck: orbitalSweep(
       track,
       [
-        [-14, 0],
-        [14, 0],
+        [-half, 0],
+        [half, 0],
       ],
-      { uvScale: 12 },
+      { uvScale: 12, transverseStep: deckStep },
     ),
     shell: maskedSweepGeometry(track, shell, lattice, false, { uvScale: 24 }),
     keel: maskedSweepGeometry(
@@ -88,7 +91,7 @@ export function addBlockoutStructure(track, add) {
         [-half, 0],
         [half, 0],
       ],
-      { step: 3 },
+      { step: 4, transverseStep: deckStep },
     ),
     'deck',
   );
@@ -130,7 +133,7 @@ export function addBlockoutStructure(track, add) {
 }
 
 // Physical support follows the full magnetic field across visual lattice
-// slots. Only the transfer interrupts support. No renderer needed for physics.
+// slots. Only the transfers interrupt support. No renderer needed for physics.
 export function buildOrbitalSolids(track, { shape = false } = {}) {
   const group = new THREE.Group();
   const add = (name, geometry, kind = 'structure') => {

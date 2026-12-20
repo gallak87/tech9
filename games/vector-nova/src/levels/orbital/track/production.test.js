@@ -5,6 +5,7 @@ import { createLevel2Track, buildOrbitalTrack } from './index.js';
 import { sweepGeometry } from '../../../track/geometry.js';
 
 const track = createLevel2Track();
+const half = track.width / 2;
 
 test('production orbital circuit has bounded geometry, no planet, and idempotent ownership cleanup', () => {
   const group = buildOrbitalTrack(track);
@@ -52,11 +53,11 @@ test('portal and underside beams remain outside the full swept driving and camer
   const corridorGeometry = sweepGeometry(
     track,
     [
-      [-14, 0],
-      [14, 0],
-      [14, 14],
-      [-14, 14],
-      [-14, 0],
+      [-half, 0],
+      [half, 0],
+      [half, 14],
+      [-half, 14],
+      [-half, 0],
     ],
     { step: 5 },
   );
@@ -138,23 +139,23 @@ test('practical light ownership changes only at zero intensity across the entire
 test('high-demand guidance precedes the docking apex and preserves the driving corridor', () => {
   const group = buildOrbitalTrack(track);
   const brake = group.userData.guidance.find(
-    ({ kind }) => kind === 'brake-left',
+    ({ kind }) => kind === 'brake-right',
   );
   assert.ok(
-    (brake.hazardDistance - brake.distance) / 120 > 1.5,
-    'Advance board is over1.5seconds before tightest corner even at120m/s',
+    (brake.hazardDistance - brake.distance) / 283 > 1.5,
+    'Advance board gives over 1.5 s notice before the first right at boost',
   );
   assert.ok(
-    track.sample(brake.hazardDistance).curvature > 0.01,
-    'Docking turn requires driver-left input',
+    track.sample(brake.hazardDistance).curvature < -0.002,
+    'Docking turn requires driver-right input',
   );
   for (const board of group.userData.guidance)
     assert.ok(
-      19.3 - board.width / 2 > 14.2,
+      Math.abs(board.lateral) - board.width / 2 > half + 0.2,
       'Sign plates stay beyond the driving corridor',
     );
   assert.equal(
-    group.userData.guidance.filter(({ kind }) => kind === 'left-chevron')
+    group.userData.guidance.filter(({ kind }) => kind === 'right-chevron')
       .length,
     6,
   );
@@ -222,8 +223,8 @@ test('containment frames leave the complete racing and camera envelope open thro
         const frame = track.sample(s);
         const lateral = point.sub(frame.position).dot(frame.right);
         assert.ok(
-          Math.abs(lateral) > 14.2,
-          `${name} enters the 28 m racing/camera envelope at ${s.toFixed(2)} m`,
+          Math.abs(lateral) > half + 0.2,
+          `${name} enters the ${track.width} m racing/camera envelope at ${s.toFixed(2)} m`,
         );
       }
     }

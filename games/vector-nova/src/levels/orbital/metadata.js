@@ -12,9 +12,9 @@ export default {
     eyebrow: 'HIGH ORBIT · COMMISSIONING RUN',
     heading: ['ASTERION', 'ORBITAL.'],
     intro:
-      'Ride the planetary limb, fly between the shipyard rings and dive toward the ocean.',
+      'Launch beneath a capital ship, dive toward the ocean and ride the shifting deck through the rings.',
     detail:
-      'Hold throttle through the launch ring. Aim for the blue lights and brake before the final docking turn.',
+      'Follow the blue arrows for a tow. Hold throttle through the amber rings and aim between the blue masts.',
     start: 'ENTER ORBITAL CIRCUIT',
     tag: 'ASTERION',
     tagDetail: '02 / ORBITAL SHIPYARD',

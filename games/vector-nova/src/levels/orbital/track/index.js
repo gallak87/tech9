@@ -56,7 +56,7 @@ export function buildLevel2Blockout(track) {
   const markerPositions = [];
   const markerNormals = [];
   for (let distance = 30; distance < track.length; distance += 90) {
-    if (track.isGap(distance)) continue;
+    if (track.isGap(distance - 1) || track.isGap(distance + 1.2)) continue;
     const frame = track.sample(distance);
     for (const [x, z] of [
       [-0.85, -1],

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createVehicleState, stepVehicle } from '../src/physics/index.js';
 import { createDevices } from '../src/levels/orbital/devices.js';
 import { createLevel2Track } from '../src/levels/orbital/track/model.js';
-import { createCircuitTransfer } from '../src/levels/circuit-transfer.js';
+import { createOrbitalRuntime } from '../src/levels/orbital/runtime.js';
 import { createDeviceRuntime } from '../src/pickups/runtime.js';
 import {
   AEGIS_DURATION,
@@ -277,7 +277,7 @@ test('shared pickup rules participate in custom and default runtime replay ident
   const customRuntime = createDeviceRuntime({
     track: orbital,
     devices: createDevices(orbital),
-    motion: createCircuitTransfer({ track: orbital }),
+    motion: createOrbitalRuntime({ track: orbital }),
   });
   t.after(() => {
     defaultRuntime.dispose();

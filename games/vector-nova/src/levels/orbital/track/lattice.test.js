@@ -4,13 +4,23 @@ import * as THREE from 'three';
 import { createLevel2Track, buildOrbitalTrack } from './index.js';
 import { sweepGeometry } from '../../../track/geometry.js';
 import { framePoint } from '../../../track/frames.js';
-import { createLatticeLayout } from './lattice.js';
+import { createLatticeLayout, movingLatticeGaps } from './lattice.js';
+import { deckStep } from './sweep.js';
 
 const track = createLevel2Track();
+const half = track.width / 2;
+const [, middle, [outerStart, outerEnd]] = movingLatticeGaps(track.width);
+const runner = (middle[1] + outerStart) / 2;
+const slot = (outerStart + outerEnd) / 2;
 
 test('opaque coverage follows runners, cross ribs and tapered apertures, including wrapped distances', () => {
   const layout = createLatticeLayout(track);
   assert.equal(layout.spans.length, 3);
+  assert.equal(layout.surfaceCoverage(0, half + 0.01), 0);
+  // Both tractor lanes need uninterrupted moving waves.
+  for (const { start, end } of track.tows)
+    for (let s = start; s <= end; s += 2)
+      assert.equal(layout.spanAt(s), undefined);
   for (const span of layout.spans) {
     assert.ok(
       Math.abs(
@@ -22,17 +32,17 @@ test('opaque coverage follows runners, cross ribs and tapered apertures, includi
         1e-8,
     );
     const open = span.start + 40;
-    for (const x of [0, -8.5, 8.5]) {
+    for (const x of [0, -slot, slot]) {
       assert.equal(layout.surfaceCoverage(open, x), 0);
       assert.equal(layout.surfaceCoverage(open + track.length, x), 0);
       assert.equal(layout.surfaceCoverage(open - track.length, x), 0);
     }
-    for (const x of [-13, -4.8, 4.8, 13])
+    for (const x of [1 - half, -runner, runner, half - 1])
       assert.equal(layout.surfaceCoverage(open, x), 1);
-    for (const x of [-12, -8.5, 0, 8.5, 12])
+    for (const x of [1 - half, -slot, 0, slot, half - 1])
       assert.equal(layout.surfaceCoverage(span.start + 16, x), 1, 'cross rib');
     assert.equal(
-      layout.surfaceCoverage(span.start + 8, 2.6),
+      layout.surfaceCoverage(span.start + 8, middle[1] * 0.7),
       1,
       'solid taper beside the opening',
     );
@@ -44,12 +54,14 @@ test('opaque coverage follows runners, cross ribs and tapered apertures, includi
     assert.equal(layout.surfaceCoverage(span.start, 0), 1);
     assert.equal(layout.surfaceCoverage(span.end, 0), 1);
     assert.ok(
-      layout.surfaceCoverage(open, 3.83) > 0 &&
-        layout.surfaceCoverage(open, 3.83) < 1,
+      layout.surfaceCoverage(open, middle[1] - 0.07) > 0 &&
+        layout.surfaceCoverage(open, middle[1] - 0.07) < 1,
       'contact alpha softens only at the physical edge',
     );
   }
-  for (const distance of [0, 300, 1470, 2120, 2640, 3690, 3890, 4290])
+  for (const distance of [
+    0, 300, 1040, 2120, 2640, 3360, 4200, 5280, 6230, 7850,
+  ])
     assert.equal(layout.surfaceCoverage(distance, 0), 1);
 });
 
@@ -60,10 +72,10 @@ test('lattice holes are geometric through-apertures and opaque runners retain th
   const referenceGeometry = sweepGeometry(
     track,
     [
-      [-14, 0],
-      [14, 0],
+      [-half, 0],
+      [half, 0],
     ],
-    { step: 4 },
+    { step: 4, transverseStep: deckStep },
   );
   const referenceMaterial = new THREE.MeshBasicMaterial({
     side: THREE.DoubleSide,
@@ -74,7 +86,7 @@ test('lattice holes are geometric through-apertures and opaque runners retain th
   for (const span of group.userData.openSpans) {
     const distance = span.start + 40;
     const frame = track.sample(distance);
-    for (const x of [0, -8.5, 8.5, -4.8, 4.8, -13, 13]) {
+    for (const x of [0, -slot, slot, -runner, runner, 1 - half, half - 1]) {
       ray.set(framePoint(frame, x, 1), frame.up.clone().negate());
       ray.far = 2;
       const hits = ray.intersectObject(surface);
@@ -88,6 +100,21 @@ test('lattice holes are geometric through-apertures and opaque runners retain th
         );
       }
     }
+    const walls = group.getObjectByName(
+      'Open lattice aperture reveals / tapered mouths',
+    );
+    for (const x of [0, -slot, slot])
+      for (const side of [-1, 1]) {
+        ray.set(
+          framePoint(frame, x, -1),
+          frame.right.clone().multiplyScalar(side),
+        );
+        ray.far = runner;
+        assert.ok(
+          ray.intersectObject(walls).length,
+          span.name + ' faces into the opening',
+        );
+      }
     ray.set(framePoint(frame, 0, 1), frame.up.clone().negate());
     ray.far = 13;
     assert.equal(

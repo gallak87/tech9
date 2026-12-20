@@ -1,6 +1,10 @@
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { sweepGeometry } from '../../../track/geometry.js';
 
+// Keep the magnetic and rendered triangles close to the swept surface on
+// rapid roll changes. The same transverse grid seats the moving rib faces.
+export const deckStep = 6.5;
+
 // Preserve the lap-wide station grid shared by the fixed apertures, moving
 // lattice and contact shadows. Only the rows touching a lip shrink to fit.
 export function orbitalRuns(track, spacing = 4) {

@@ -10,7 +10,6 @@ import {
 import { buildOrbitalSolids } from './solids.js';
 
 const track = createLevel2Track();
-const { takeoff, landingStart } = track.jumps[0];
 
 test('the transfer is open across all production layers, blockout and collision', (t) => {
   const visual = buildOrbitalTrack(track);
@@ -40,50 +39,54 @@ test('the transfer is open across all production layers, blockout and collision'
   for (const group of [visual, physics, blockout, barePhysics]) {
     t.after(() => group.userData.dispose());
     group.updateMatrixWorld(true);
-    ray.far = 33;
-    for (const s of [
-      takeoff + 1,
-      (takeoff + landingStart) / 2,
-      landingStart - 1,
-    ]) {
-      const frame = track.sample(s);
-      assert.equal(visual.userData.surfaceCoverage(s, 0), 0);
-      for (const x of [-17, -15.5, -14.75, -9.7, 0, 9.7, 14.75, 15.5, 17]) {
-        ray.set(framePoint(frame, x, 10), frame.up.clone().negate());
-        const [hit] = ray.intersectObject(group, true);
-        assert.ok(
-          !hit,
-          `${hit?.object.name} spans empty space at ${s}m / ${x}m`,
-        );
-      }
-    }
-    ray.far = 6;
-    for (const [s, sign] of [
-      [takeoff, 1],
-      [landingStart, -1],
-    ]) {
-      const frame = track.sample(s);
-      for (const x of [-7, 0, 7]) {
-        ray.set(framePoint(frame, x, 2, -sign), frame.up.clone().negate());
-        const deck = ray
-          .intersectObject(group, true)
-          .find(
-            ({ object }) =>
-              object.userData.roadSurface || object.userData.kind === 'deck',
+    for (const { takeoff, landingStart } of track.jumps) {
+      ray.far = 33;
+      for (const s of [
+        takeoff + 1,
+        (takeoff + landingStart) / 2,
+        landingStart - 1,
+      ]) {
+        const frame = track.sample(s);
+        assert.equal(visual.userData.surfaceCoverage(s, 0), 0);
+        for (const x of [
+          -29, -27.5, -26.75, -19, -9.7, 0, 9.7, 19, 26.75, 27.5, 29,
+        ]) {
+          ray.set(framePoint(frame, x, 10), frame.up.clone().negate());
+          const [hit] = ray.intersectObject(group, true);
+          assert.ok(
+            !hit,
+            `${hit?.object.name} spans empty space at ${s}m / ${x}m`,
           );
-        assert.ok(
-          deck && Math.abs(deck.distance - 2) < 0.005,
-          'complete magnetic deck to each lip',
-        );
-        ray.set(
-          framePoint(frame, x, -2.2, 4 * sign),
-          frame.tangent.clone().multiplyScalar(-sign),
-        );
-        const [face] = ray.intersectObject(group, true);
-        assert.ok(
-          face && face.distance >= 3.99 && face.distance < 4.56,
-          'closed transfer end',
-        );
+        }
+      }
+      ray.far = 6;
+      for (const [s, sign] of [
+        [takeoff, 1],
+        [landingStart, -1],
+      ]) {
+        const frame = track.sample(s);
+        for (const x of [-7, 0, 7]) {
+          ray.set(framePoint(frame, x, 2, -sign), frame.up.clone().negate());
+          const deck = ray
+            .intersectObject(group, true)
+            .find(
+              ({ object }) =>
+                object.userData.roadSurface || object.userData.kind === 'deck',
+            );
+          assert.ok(
+            deck && Math.abs(deck.distance - 2) < 0.005,
+            'complete magnetic deck to each lip',
+          );
+          ray.set(
+            framePoint(frame, x, -2.2, 4 * sign),
+            frame.tangent.clone().multiplyScalar(-sign),
+          );
+          const [face] = ray.intersectObject(group, true);
+          assert.ok(
+            face && face.distance >= 3.99 && face.distance < 4.56,
+            'closed transfer end',
+          );
+        }
       }
     }
   }
@@ -97,7 +100,12 @@ test('the moving lattice cannot cut through the runway lights or landing thresho
   const { roadCoord, latticeAvailable } = road.geometry.attributes;
   for (let i = 0; i < roadCoord.count; i++) {
     const s = roadCoord.getX(i);
-    if (s >= takeoff - 96 && s <= landingStart + 96)
+    if (
+      track.jumps.some(
+        ({ takeoff, landingStart }) =>
+          s >= takeoff - 96 && s <= landingStart + 96,
+      )
+    )
       assert.equal(latticeAvailable.getX(i), 0);
   }
   for (const { distance } of group.userData.practicalFixtures)

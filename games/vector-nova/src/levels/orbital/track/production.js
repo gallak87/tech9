@@ -1,4 +1,4 @@
-import { beveledBoxGeometry } from '@worldkit/environment/industrial/orbital';
+import { containmentBays, foot } from './containment.js';
 import * as THREE from 'three';
 import { framePoint } from '../../../track/frames.js';
 import { boxProfile, beamTransform } from '../../../track/geometry.js';
@@ -7,11 +7,13 @@ import {
   orbitalSignsTexture,
   orbitalGuidanceTexture,
   bindContainmentLens,
+  bindRunnerWall,
   roadNeonSections,
   applyRoadNeon,
   fullRoadNeonMaterial,
 } from './materials.js';
 import {
+  LATTICE_REFERENCE_WIDTH,
   createLatticeLayout,
   latticeRunningGeometry,
   maskedSweepGeometry,
@@ -20,9 +22,9 @@ import {
   createMovingLatticeSurfaces,
 } from './lattice.js';
 import { orbitalStructure, orbitalTrusses } from './solids.js';
-import { portalBatches, portalDistances, transferSign } from './portals.js';
-import { orbitalSweep, orbitalRuns } from './sweep.js';
-import { transferBed, runwayMarkings } from './transfer.js';
+import { orbitalGuidance, orbitalPortals, portalBatches } from './portals.js';
+import { deckStep, orbitalSweep, orbitalRuns } from './sweep.js';
+import { runwayMarkings } from './transfer.js';
 import { createDeckFinish } from './deck-finish.js';
 import { createInductionSweep } from './induction-sweep.js';
 import { createMovingLattice } from './moving-lattice.js';
@@ -35,9 +37,11 @@ export function buildOrbitalTrack(track, renderer = null) {
   const materials = new Set();
   const textures = new Set();
   const structuralSegments = [];
+  const half = track.width / 2;
+  const slotScale = track.width / LATTICE_REFERENCE_WIDTH;
   const lattice = createLatticeLayout(track);
   const neonSections = roadNeonSections(lattice);
-  const inductionSweep = createInductionSweep(track.length);
+  const inductionSweep = createInductionSweep(track.length, slotScale);
   const movingLattice = createMovingLattice(track, {
     protectedSpans: [
       ...lattice.spans,
@@ -311,6 +315,12 @@ export function buildOrbitalTrack(track, renderer = null) {
     portalHardware,
     cyan,
     vermilion,
+    launchAmber: material({
+      color: 0xc77526,
+      emissive: 0xff850d,
+      emissiveIntensity: 1.55,
+      roughness: 0.54,
+    }),
     optics,
     ceramic,
   };
@@ -326,7 +336,7 @@ export function buildOrbitalTrack(track, renderer = null) {
   ))
     add('Transfer / launch and catch / ' + finish, geometry, finishes[finish]);
   const runningSurface = addNeon(
-    'Blue graphite running panels and magnetic runners / approved 28 m surface',
+    'Blue graphite running panels and magnetic runners / launch deck',
     latticeRunningGeometry(track, baseSurface, lattice),
     graphite,
     12,
@@ -347,6 +357,7 @@ export function buildOrbitalTrack(track, renderer = null) {
     dark,
     'shell',
   );
+  const beamDepth = 1.21;
   const latticeLining = material({
     color: 0x426879,
     roughness: 0.53,
@@ -356,14 +367,19 @@ export function buildOrbitalTrack(track, renderer = null) {
   });
   const movingSurfaces = createMovingLatticeSurfaces(track, {
     permanentLayout: lattice,
-    runs: orbitalRuns(track),
+    depth: beamDepth,
+    runs: orbitalRuns(track).map((run) => ({
+      ...run,
+      transverseStep: deckStep,
+    })),
   });
-  addMovingSurface(
+  const wall = addMovingSurface(
     'Traveling lattice / recessed aperture walls',
     movingSurfaces.walls,
     latticeLining,
     'wall',
   );
+  bindRunnerWall(wall.material);
   addMovingSurface(
     'Traveling lattice / runner and crossbar undersides',
     movingSurfaces.bottom,
@@ -381,16 +397,16 @@ export function buildOrbitalTrack(track, renderer = null) {
     neonSweep(
       'Cyan magnetic race boundary',
       [
-        [side * 13.65 - 0.1, 0.026],
-        [side * 13.65 + 0.1, 0.026],
+        [side * (half - 0.35) - 0.1, 0.026],
+        [side * (half - 0.35) + 0.1, 0.026],
       ],
       cyan,
     );
     sweep(
       'Shoulder graphite expansion groove',
       [
-        [side * 16 - 0.07, 0.036],
-        [side * 16 + 0.07, 0.036],
+        [side * (half + 2.0) - 0.07, 0.036],
+        [side * (half + 2.0) + 0.07, 0.036],
       ],
       cavity,
     );
@@ -400,10 +416,10 @@ export function buildOrbitalTrack(track, renderer = null) {
       maskedSweepGeometry(
         track,
         [
-          [side * 14, -0.025],
-          [side * 14, -1.35],
-          [side * 17.4, -1.35],
-          [side * 17.4, -0.025],
+          [side * half, -0.025],
+          [side * half, -1.35],
+          [side * (half + 3.4), -1.35],
+          [side * (half + 3.4), -0.025],
         ],
         lattice,
         true,
@@ -412,7 +428,10 @@ export function buildOrbitalTrack(track, renderer = null) {
     );
     sweep(
       'External service conduit',
-      boxProfile(side * 17.32, -1.04, 0.19, 0.24),
+      [
+        [side * (half + 3.43), -1.04 - side * 0.12],
+        [side * (half + 3.43), -1.04 + side * 0.12],
+      ],
       dark,
     );
     add('Exposed underside longeron', longeron, underframe);
@@ -425,39 +444,60 @@ export function buildOrbitalTrack(track, renderer = null) {
   );
   baseSurface.dispose();
   joints.renderOrder = 1;
-  addNeon(
+  const reveal = addNeon(
     'Open lattice aperture reveals / tapered mouths',
-    latticeApertureWalls(track, lattice),
-    titanium,
+    latticeApertureWalls(track, lattice, beamDepth),
+    latticeLining,
     16,
     true,
   );
+  bindRunnerWall(reveal.material);
   const latticeRibs = [],
+    ribFlanges = [],
+    ribCouplings = [],
+    locks = [],
     inductionCases = [],
     inductionLenses = [],
     runnerSaddles = [],
     entranceCouplers = [];
   for (const distance of lattice.ribs) {
-    latticeRibs.push(local(distance, 0, -0.45));
+    latticeRibs.push(local(distance, 0, -(beamDepth + 0.06) / 2));
+    ribFlanges.push(local(distance, 0, -beamDepth));
+    for (const x of [-20, -12, -5, 5, 12, 20])
+      ribCouplings.push(local(distance, x, -0.59, -0.58));
     for (const side of [-1, 1]) {
-      runnerSaddles.push(local(distance, side * 4.8, -1.05));
-      inductionCases.push(local(distance, side * 16.15, 0.15));
-      inductionLenses.push(local(distance, side * 16.15, 0.29));
+      runnerSaddles.push(local(distance, side * 4.8 * slotScale, -1.04));
+      locks.push(local(distance, side * 4.8 * slotScale, -0.91, -1.05));
+      inductionCases.push(local(distance, side * (half + 2.15), 0.15));
+      inductionLenses.push(local(distance, side * (half + 2.15), 0.29));
     }
   }
   for (const span of lattice.spans)
     for (const distance of [span.start, span.end])
       for (const side of [-1, 1])
-        entranceCouplers.push(local(distance, side * 15.7, -1.2));
+        entranceCouplers.push(local(distance, side * (half + 1.7), -1.2));
   conformPanels(
     'Lattice transverse magnetic ribs',
-    [28, 0.7, 1.15],
+    [track.width, beamDepth - 0.06, 1.15],
     underframe,
     latticeRibs,
   );
   conformPanels(
+    'Recessed transverse rib couplers',
+    [1.16, 0.65, 0.15],
+    amber,
+    ribCouplings,
+  );
+  conformPanels(
+    'Rib lower flanges',
+    [track.width, 0.16, 1.46],
+    titanium,
+    ribFlanges,
+  );
+  conformPanels('Runner socket locks', [2.36, 0.27, 0.32], amber, locks);
+  conformPanels(
     'Lattice runner attachment saddles',
-    [2.6, 1.3, 1.8],
+    [4.15, 1.66, 2.06],
     titanium,
     runnerSaddles,
   );
@@ -485,7 +525,7 @@ export function buildOrbitalTrack(track, renderer = null) {
         'Cyan induction runner edge',
         maskedSweepGeometry(
           track,
-          boxProfile(side * x, -0.115, 0.09, 0.16),
+          boxProfile(side * x * slotScale, -0.115, 0.09, 0.16),
           lattice,
           true,
         ),
@@ -541,57 +581,63 @@ export function buildOrbitalTrack(track, renderer = null) {
     lampBodies = [],
     lampFaces = [],
     directionArrows = [];
-  for (let s = 0; s < Math.round(track.length); s += 12) {
-    if (transferBed(track, s)) continue;
+  const bays = containmentBays(track);
+  for (const [bay, s] of bays.entries()) {
     for (const side of [-1, 1]) {
       for (const end of [-1, 1])
-        containmentFeet.push(local(s + end * 4.2, side * 14.845, 0.17));
+        containmentFeet.push(
+          local(s + end * foot, side * (half + 0.845), 0.17),
+        );
       // Stagger insulated socket covers and index lights in groups of three.
-      sockets.push(local(s - 4.2, side * 14.935, 0.87));
-      if (s % 36 === 0) reflectors.push(local(s - 4.2, side * 14.935, 1.32));
-      if (s % 24 === 0) {
-        shoulderLids.push(local(s + 5, side * 16.3, 0.037));
-        lidInsets.push(local(s + 5, side * 16.3, 0.072));
-        lidHandles.push(local(s + 5, side * 16.3, 0.095, 0.8));
+      sockets.push(local(s - foot, side * (half + 0.935), 0.87));
+      if (bay % 3 === 0)
+        reflectors.push(local(s - foot, side * (half + 0.935), 1.32));
+      if (bay % 2 === 0) {
+        shoulderLids.push(local(s + 5, side * (half + 2.3), 0.037));
+        lidInsets.push(local(s + 5, side * (half + 2.3), 0.072));
+        lidHandles.push(local(s + 5, side * (half + 2.3), 0.095, 0.8));
       }
-      if (s % 48 === 0) {
-        ventRecesses.push(local(s + 9, side * 16.18, 0.048));
-        for (let blade = -4; blade <= 4; blade += 1)
-          ventSlats.push(local(s + 9, side * 16.18, 0.079, blade * 0.2));
-        flankRecesses.push(local(s + 4, side * 17.47, -0.74));
-        flankPlates.push(local(s + 4, side * 17.52, -0.74));
+      if (bay % 4 === 0) {
+        ventRecesses.push(local(s + 9, side * (half + 2.18), 0.048));
+        for (let blade = -2; blade <= 2; blade += 1)
+          ventSlats.push(
+            local(s + 9, side * (half + 2.18), 0.079, blade * 0.39),
+          );
+        flankRecesses.push(local(s + 4, side * (half + 3.47), -0.74));
+        flankPlates.push(local(s + 4, side * (half + 3.52), -0.74));
         for (const z of [-1.95, 1.95])
-          flankLocks.push(local(s + 4, side * 17.6, -0.74, z));
+          flankLocks.push(local(s + 4, side * (half + 3.6), -0.74, z));
       }
-      if (s % 36 === 0 && Math.abs(track.sample(s).curvature) > 0.003)
-        curbIntervals.push(local(s + 1.5, side * 14.34, 0.44));
+      if (bay % 3 === 0 && Math.abs(track.sample(s).curvature) > 0.003)
+        curbIntervals.push(local(s + 1.5, side * (half + 0.34), 0.44));
     }
   }
   for (let s = 0; s < Math.round(track.length); s += 30) {
-    if (track.isGap(s)) continue;
+    if (
+      lattice.spanAt(s) ||
+      track.isGap(s) ||
+      track.isGap(s - 0.6) ||
+      track.isGap(s + 0.6)
+    )
+      continue;
     keelCrossheads.push(local(s, 0, -7.4));
     undersideJoints.push(local(s, 0, -7.16));
   }
-  for (
-    let distance = 18, index = 0;
-    distance < track.length;
-    distance += 90, index += 1
-  ) {
+  for (const [index, fixtureDistance] of bays.entries()) {
+    if (index % 5 !== 0) continue;
     const side = index % 2 ? -1 : 1;
-    const fixtureDistance = Math.round(distance / 12) * 12;
-    if (transferBed(track, fixtureDistance)) continue;
     const frame = track.sample(fixtureDistance);
-    lampBodies.push(local(fixtureDistance, side * 15.48, 3.85));
-    lampFaces.push(local(fixtureDistance, side * 15.06, 3.8));
+    lampBodies.push(local(fixtureDistance, side * (half + 1.62), 4.8));
+    lampFaces.push(local(fixtureDistance, side * (half + 1.2), 4.75));
     practicalFixtures.push({
       distance: fixtureDistance,
-      position: framePoint(frame, side * 15.06, 3.8),
-      target: framePoint(frame, side * 6, 0.4),
+      position: framePoint(frame, side * (half + 1.2), 4.75),
+      target: framePoint(frame, side * (half - 8), 0.4),
       intensity: 180,
       color: 0xffd5a6,
     });
     if (index % 2 === 0)
-      directionArrows.push(local(distance + 15, side * 16.2, 0.125));
+      directionArrows.push(local(fixtureDistance, side * (half + 2.2), 0.125));
   }
   instances(
     'Containment frame mounting cassettes',
@@ -601,7 +647,7 @@ export function buildOrbitalTrack(track, renderer = null) {
   );
   instances(
     'Containment insulated cable glands',
-    beveledBoxGeometry(0.93, 1.12, 1.02, 0.135),
+    new THREE.BoxGeometry(0.93, 1.12, 1.02),
     underframe,
     sockets,
   );
@@ -632,7 +678,7 @@ export function buildOrbitalTrack(track, renderer = null) {
   );
   conformPanels(
     'Shielded ventilation blades',
-    [1.47, 0.025, 0.086],
+    [1.47, 0.025, 0.14],
     titanium,
     ventSlats,
   );
@@ -721,10 +767,9 @@ export function buildOrbitalTrack(track, renderer = null) {
     emissiveMap: atlas,
     emissiveIntensity: 0.56,
   });
-  for (const distance of portalDistances) {
+  const portals = orbitalPortals(track);
+  for (const { distance, preview } of portals) {
     const frame = track.sample(distance);
-    const preview =
-      distance === transferSign ? track.jumps[0].takeoff : distance + 35;
     const sectionIndex = Math.max(
       0,
       track.sections.findIndex(
@@ -733,10 +778,10 @@ export function buildOrbitalTrack(track, renderer = null) {
     );
     const vertexOffset = signPositions.length / 3;
     for (const [x, y, u, v] of [
-      [7.8, 18.34, 0, 0],
-      [-7.8, 18.34, 1, 0],
-      [7.8, 21.18, 0, 1],
-      [-7.8, 21.18, 1, 1],
+      [12, 18.1, 0, 0],
+      [-12, 18.1, 1, 0],
+      [12, 22.46, 0, 1],
+      [-12, 22.46, 1, 1],
     ]) {
       const point = framePoint(frame, x, y, -1.43);
       signPositions.push(point.x, point.y, point.z);
@@ -753,6 +798,7 @@ export function buildOrbitalTrack(track, renderer = null) {
   }
   const portalFinishes = {
     dark,
+    underframe,
     portalFinish,
     portalHardware,
     titanium,
@@ -779,48 +825,7 @@ export function buildOrbitalTrack(track, renderer = null) {
 
   // Advance advisories announce demands before turn-in. These are physical
   // shoulder boards and edge-only paint, never an ideal racing-line overlay.
-  const guidance = [
-    {
-      kind: 'brake-left',
-      distance: 3920,
-      side: -1,
-      up: 7.4,
-      width: 7.2,
-      height: 4.3,
-      row: 0,
-      hazardDistance: 4162,
-    },
-    {
-      kind: 'wallride',
-      distance: 500,
-      side: 1,
-      up: 7.4,
-      width: 7.2,
-      height: 4.3,
-      row: 1,
-      hazardDistance: 825,
-    },
-    {
-      kind: 'dive',
-      distance: 3190,
-      side: -1,
-      up: 7.4,
-      width: 7.2,
-      height: 4.3,
-      row: 2,
-      hazardDistance: 3463,
-    },
-    ...[4090, 4120, 4150, 4180, 4210, 4240].map((distance) => ({
-      kind: 'left-chevron',
-      distance,
-      side: -1,
-      up: 3.8,
-      width: 4.3,
-      height: 2.2,
-      row: 3,
-      hazardDistance: 4162,
-    })),
-  ];
+  const guidance = orbitalGuidance(track);
   const guidanceMap = texture(orbitalGuidanceTexture());
   const guidanceMaterial = material({
     color: 0xffffff,
@@ -834,13 +839,10 @@ export function buildOrbitalTrack(track, renderer = null) {
   const guidancePositions = [],
     guidanceUvs = [],
     guidanceIndices = [],
-    guidanceBacks = [],
-    guidanceMasts = [],
-    guidanceFeet = [],
     brakingMarks = [];
   for (const board of guidance) {
     const frame = track.sample(board.distance);
-    const lateral = board.side * 19.3;
+    const { lateral } = board;
     const offset = guidancePositions.length / 3;
     for (const [x, y, u, v] of [
       [board.width / 2, -board.height / 2, 0, 0],
@@ -860,66 +862,23 @@ export function buildOrbitalTrack(track, renderer = null) {
       offset + 3,
       offset + 2,
     );
-    guidanceBacks.push(
-      local(
-        board.distance,
-        lateral,
-        board.up,
-        0,
-        new THREE.Vector3(board.width + 0.2, board.height + 0.2, 0.28),
-      ),
-    );
-    guidanceMasts.push(
-      local(
-        board.distance,
-        board.side * 18.6,
-        board.up / 2,
-        0.08,
-        new THREE.Vector3(0.28, board.up + 0.8, 0.33),
-      ),
-    );
-    guidanceFeet.push(
-      local(
-        board.distance,
-        board.side * 18,
-        -0.43,
-        0,
-        new THREE.Vector3(2.8, 0.38, 1.05),
-      ),
-    );
   }
   for (const [distance, count] of [
-    [3910, 3],
-    [3980, 2],
-    [4050, 1],
+    [7500, 3],
+    [7580, 2],
+    [7660, 1],
   ]) {
     for (const side of [-1, 1])
       for (let index = 0; index < count; index += 1)
-        brakingMarks.push(local(distance + index * 3, side * 11.9, 0.064));
+        brakingMarks.push(
+          local(distance + index * 3, side * (half - 2.1), 0.064),
+        );
   }
   conformPanels(
     'Three two one / edge-only braking paint',
     [2.6, 0.017, 0.58],
     amber,
     brakingMarks,
-  );
-  instances(
-    'Advance guidance board edge cases',
-    new THREE.BoxGeometry(1, 1, 1),
-    dark,
-    guidanceBacks,
-  );
-  instances(
-    'Guidance board outside-shoulder masts',
-    new THREE.BoxGeometry(1, 1, 1),
-    underframe,
-    guidanceMasts,
-  );
-  instances(
-    'Guidance board docking feet',
-    new THREE.BoxGeometry(1, 1, 1),
-    underframe,
-    guidanceFeet,
   );
   const guidanceGeometry = new THREE.BufferGeometry();
   guidanceGeometry.setAttribute(
@@ -976,11 +935,11 @@ export function buildOrbitalTrack(track, renderer = null) {
   group.userData.update(0);
   group.userData.practicalFixtures = practicalFixtures;
   group.userData.structuralSegments = structuralSegments;
-  group.userData.portalDistances = portalDistances;
+  group.userData.portalDistances = portals.map(({ distance }) => distance);
   group.userData.engineeringEnvelope = {
-    lateral: 23,
+    lateral: half + 9,
     below: 11.5,
-    above: 21.3,
+    above: 22.6,
   };
   let disposed = false;
   group.userData.dispose = () => {

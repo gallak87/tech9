@@ -2,12 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRacers } from './racers.js';
 import { createDeviceRuntime } from '../pickups/runtime.js';
-import { createCircuitTransfer } from '../levels/circuit-transfer.js';
 import { createVehicleState } from '../physics/index.js';
 
 const circuits = [
   ['nacre', 'createLevel3Track', 'createNacreRuntime'],
-  ['orbital', 'createLevel2Track', createCircuitTransfer],
+  ['orbital', 'createLevel2Track', 'createOrbitalRuntime'],
   ['vesper-forest', 'createVesperTrack', 'createVesperRuntime'],
   ['glasswake', 'createGlasswakeTrack', 'createGlasswakeRuntime'],
   ['cindercoil', 'createCindercoilTrack', 'createCindercoilRuntime'],

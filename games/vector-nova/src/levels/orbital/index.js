@@ -1,7 +1,9 @@
 import { fadeSunShadowEdges } from '../../renderer/sun-shadow-edge.js';
+import { orbitalPlanet } from './track/model.js';
 import metadata from './metadata.js';
 import { createDevices } from './devices.js';
-import { createCircuitTransfer } from '../circuit-transfer.js';
+import { createOrbitalRuntime } from './runtime.js';
+import { orbitalAudio } from './audio.js';
 import { createOrbitalCollisionWorld } from './collision.js';
 import * as T from 'three';
 import {
@@ -15,19 +17,27 @@ import { legacyPart } from '../legacy.js';
 
 export default function createLevel({ shape }) {
   return {
-    version: shape ? '0.4.0-orbital-blockout' : '0.4.0-gantry-leap',
+    version: '1.0.0-launch-day',
+    audio: shape ? undefined : orbitalAudio,
     playtests: {
       jump: {
         scenario: 'jump1-approach',
-        label: 'Orbital transfer',
-        description: 'Cross the launch strip and aim through the blue ring.',
+        cases: ['jump1', 'jump2'].flatMap((key, i) =>
+          ['approach', 'success', 'boost', 'short', 'landing'].map((stage) => ({
+            id: key + '-' + stage,
+            scenario: key + '-' + stage,
+            label: (i ? 'Keel run' : 'Gantry leap') + ' · ' + stage,
+          })),
+        ),
+        label: 'Orbital transfers',
+        description: 'Cross the launch strip and aim between the blue masts.',
         automaticRecovery: false,
       },
     },
     createCollisionWorld: ({ track }) =>
       createOrbitalCollisionWorld({ track, shape }),
-    createRuntime: createCircuitTransfer,
-    racing: { createDevices, createMotion: createCircuitTransfer },
+    createRuntime: createOrbitalRuntime,
+    racing: { createDevices, createMotion: createOrbitalRuntime },
     camera: { preserveFlightView: true },
     renderer: {
       world: shape ? 'orbital-blockout' : 'asterion-orbital',
@@ -45,7 +55,7 @@ export default function createLevel({ shape }) {
         track.review = {
           ...track.review,
           kind: 'orbital-production',
-          phase: 'gate-3',
+          phase: 'launch-day',
         };
       }
       return track;
@@ -63,8 +73,8 @@ export default function createLevel({ shape }) {
     createEnvironment({ track }) {
       const group = shape ? new T.Group() : createOrbitalEnvironment(track);
       if (!shape) fadeSunShadowEdges(group, { boundSpotLights: true });
-      return legacyPart(group, ({ camera }) =>
-        group.userData.update?.(camera.position),
+      return legacyPart(group, (frame) =>
+        group.userData.update?.(frame.camera.position, frame),
       );
     },
     async createBackdrop() {
@@ -74,7 +84,7 @@ export default function createLevel({ shape }) {
           sunDirection: new T.Vector3(-0.62, 0.145, 0.77).normalize(),
           dispose() {},
         };
-      const backdrop = await createOrbitalBackdrop();
+      const backdrop = await createOrbitalBackdrop({ planet: orbitalPlanet });
       return {
         ...backdrop,
         sunColor: '#ffecd1',

@@ -46,7 +46,7 @@ const acquireShield = () => {
   return sim;
 };
 
-test('Orbital keeps four boost strips and pairs each optional weapon gate with an earlier shield', () => {
+test('Orbital gives both transfers a launch strip and pairs each weapon with an earlier shield', () => {
   const track = createTrack(),
     devices = createDevices(track);
   assert.deepEqual(
@@ -59,10 +59,11 @@ test('Orbital keeps four boost strips and pairs each optional weapon gate with a
         length,
       ]),
     [
-      [70, 0, 14, 54],
-      [1680, 0, 20, 54],
-      [3090, 0, 14, 54],
-      [3840, 0, 14, 54],
+      [122, 0, 14, 20],
+      [1950, 6, 20, 54],
+      [3310, 0, 20, 54],
+      [6210, 0, 20, 54],
+      [8370, 8, 20, 54],
     ],
   );
   const weapons = devices.filter(
@@ -72,30 +73,39 @@ test('Orbital keeps four boost strips and pairs each optional weapon gate with a
   assert.deepEqual(
     weapons.map(({ type, distance }) => [type, distance]),
     [
-      ['repulsor', 300],
-      ['ion', 925],
-      ['arc', 2250],
-      ['arc', 3910],
+      ['repulsor', 475],
+      ['ion', 1190],
+      ['arc', 2220],
+      ['ion', 4790],
+      ['arc', 7700],
     ],
   );
-  assert.equal(shields.length, weapons.length);
-  assert.deepEqual(
-    weapons.map(({ distance }, index) => distance - shields[index].distance),
-    [55, 90, 50, 25],
-  );
-  const ion = weapons.find(({ type }) => type === 'ion');
-  assert.equal(track.jumps[0].takeoff - ion.distance, 820);
-  for (const [index, weapon] of weapons.entries()) {
-    const shield = shields[index];
+  for (const { takeoff } of track.jumps)
+    assert.ok(
+      devices.some((d) => d.type === 'vector' && d.distance === takeoff - 90),
+    );
+  for (const weapon of weapons) {
+    const shield = shields.findLast((d) => d.distance < weapon.distance);
+    assert.ok(
+      weapon.distance - shield.distance >= 55 &&
+        weapon.distance - shield.distance <= 160,
+    );
     assert.ok(Math.abs(weapon.lateral) > weapon.width / 2);
     assert.ok(Math.abs(shield.lateral) > shield.width / 2);
     assert.equal(shield.lateral, -weapon.lateral);
   }
   for (const entry of devices) {
     assert.ok(Math.abs(entry.lateral) + entry.width / 2 < track.width / 2 - 1);
+    assert.ok(
+      track.supportedRuns.some(
+        ([start, end]) =>
+          entry.distance - entry.length / 2 >= start &&
+          entry.distance + entry.length / 2 <= end,
+      ),
+    );
   }
   devices[0].length = 1;
-  assert.equal(createDevices(track)[0].length, 54);
+  assert.equal(createDevices(track)[0].length, 20);
 });
 
 test('leading hull contact activates before the strip centre and exit removes force immediately', () => {

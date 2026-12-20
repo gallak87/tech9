@@ -6,17 +6,23 @@ import { createLevel2Track } from '../track/model.js';
 import { createRouteClearance } from '../../../environment/placement.js';
 import { createOrbitalEnvironment } from './index.js';
 import { createParts } from './geometry.js';
+import { inductionRings } from './rings.js';
 import { createGantryParts } from './gantries.js';
 
-test('both transfer collars clear the flight path, racing line and lower crossing', () => {
+test('both transfer collars and induction rings clear the flight path, racing line and lower crossing', () => {
   const track = createLevel2Track();
   const parts = createGantryParts(track);
-  const bounds = parts.entries.map(({ geometry, matrix }) =>
-    new OBB().fromBox3(geometry.boundingBox).applyMatrix4(matrix),
+  const rings = inductionRings(track);
+  const bounds = [...parts.entries, ...rings.entries].map(
+    ({ geometry, matrix }) =>
+      new OBB().fromBox3(geometry.boundingBox).applyMatrix4(matrix),
   );
-  const lane = new OBB(new THREE.Vector3(), new THREE.Vector3(14, 9, 2));
+  const lane = new OBB(
+    new THREE.Vector3(),
+    new THREE.Vector3(track.width / 2, 9, 2),
+  );
   const matrix = new THREE.Matrix4();
-  const { takeoff, landingStart } = track.jumps[0];
+
   for (let s = 0; s < track.length; s += 3) {
     const f = track.sample(s);
     lane.center.copy(f.position).addScaledVector(f.up, 9);
@@ -28,24 +34,28 @@ test('both transfer collars clear the flight path, racing line and lower crossin
       'collar over lane at ' + s,
     );
   }
-  for (const [s, id] of [
-    [takeoff - 18, 'launch'],
-    [landingStart + 15, 'catch'],
-  ]) {
-    const f = track.sample(s);
-    for (const side of [-1, 1]) {
-      const mount = f.position
-        .clone()
-        .addScaledVector(f.right, side * 17)
-        .addScaledVector(f.up, -0.8);
-      assert.ok(
-        bounds.some(
-          (b, i) => parts.entries[i].collar === id && b.containsPoint(mount),
-        ),
-      );
+  for (const { id: jumpId, takeoff, landingStart } of track.jumps)
+    for (const [s, id] of [
+      [takeoff - 18, 'launch'],
+      [landingStart + 15, 'catch'],
+    ]) {
+      const f = track.sample(s);
+      for (const side of [-1, 1]) {
+        const mount = f.position
+          .clone()
+          .addScaledVector(f.right, side * (track.width / 2 + 3))
+          .addScaledVector(f.up, -0.8);
+        assert.ok(
+          bounds.some(
+            (b, i) =>
+              parts.entries[i]?.collar === jumpId + '-' + id &&
+              b.containsPoint(mount),
+          ),
+        );
+      }
     }
-  }
   parts.dispose();
+  rings.dispose();
 });
 
 test('beveled unit shells match the authored unit dimensions so facade detail stays outside', () => {
@@ -65,7 +75,7 @@ test('every complete orbital assembly clears the rolled road, ship, and camera f
   const report = environment.userData.clearanceReport;
   const clearance = createRouteClearance(track);
   assert.ok(report.sampleCount >= 560);
-  assert.equal(report.placements.length, 14);
+  assert.equal(report.placements.length, 13);
   let checked = 0;
   for (const site of report.placements) {
     for (const [min, max] of site.bounds) {
@@ -98,7 +108,7 @@ test('orbital scenery stays within source budget and detail visibility preserves
   const track = createLevel2Track();
   const environment = createOrbitalEnvironment(track);
   const { meshCount, triangleCount } = environment.userData.metrics;
-  assert.ok(meshCount <= 180, `${meshCount} draw batches`);
+  assert.ok(meshCount <= 200, `${meshCount} draw batches`);
   assert.ok(triangleCount < 550000, `${triangleCount} source triangles`);
   environment.userData.update(new THREE.Vector3(5000, 5000, 5000), 0);
   let structures = 0,

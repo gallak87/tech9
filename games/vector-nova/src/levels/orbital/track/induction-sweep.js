@@ -5,7 +5,7 @@ import {
   replaceShader,
 } from '../../../renderer/shader-patch.js';
 
-export function createInductionSweep(trackLength) {
+export function createInductionSweep(trackLength, slotScale = 1) {
   const clock = createAmbientClock();
   // Whole numbers of crests and transverse bars meet across the lap seam.
   const sweep = {
@@ -21,7 +21,7 @@ export function createInductionSweep(trackLength) {
     bind(material, { deck, uvScale }) {
       appendShaderPatch(
         material,
-        `-orbital-induction-sweep-v1-${uvScale}`,
+        `-orbital-induction-sweep-v2-${uvScale}-${slotScale}`,
         (shader) => {
           shader.uniforms.orbitalSweep = sweep;
           shader.vertexShader = replaceShader(
@@ -47,7 +47,7 @@ export function createInductionSweep(trackLength) {
           // A lattice pattern on the solid plates gives way to the actual cut
           // runners and crossbars. Both use the same travelling light phase.
           float across = abs(vInductionCoord.y);
-          float fromRunner = min(abs(across - 4.8), abs(across - 12.9));
+          float fromRunner = min(abs(across - ${(4.8 * slotScale).toFixed(4)}), abs(across - ${(12.9 * slotScale).toFixed(4)}));
           float runnerAA = max(0.035, fwidth(across) * 0.55);
           float runners = 1.0 - smoothstep(0.2 - runnerAA, 0.2 + runnerAA, fromRunner);
           float barMetres = abs(fract(station * orbitalSweep.z + 0.5) - 0.5) / orbitalSweep.z;

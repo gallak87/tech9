@@ -1,3 +1,4 @@
+import { createOrbitalAudio } from '../levels/orbital/audio.js';
 import { createGlasswakeAudio } from '../levels/glasswake/audio.js';
 import { createAlpineAudio } from '../levels/alpine/audio.js';
 import { createMomijiAudio } from '../levels/momiji/audio.js';
@@ -38,6 +39,12 @@ function group(prefix, group, createOwner, samples, cues) {
 }
 
 export const circuitSounds = [
+  ...group('orbital', 'Asterion Orbital', createOrbitalAudio, {}, [
+    ['release', 'Departure · full clamp release', 1.95],
+    ['latch', 'Departure · docking shoe', 0.82],
+    ['vent', 'Departure · pressure relief', 1.72],
+    ['tow', 'Tractor lane · magnetic pull', 1.24],
+  ]),
   ...group('glasswake', 'Glasswake Comet', createGlasswakeAudio, {}, [
     ['surf', 'Current · hull pressure', 1.8],
     ['vent', 'Jet · gas release', 2.2],

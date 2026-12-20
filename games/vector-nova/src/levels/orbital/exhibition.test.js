@@ -78,69 +78,76 @@ async function exhibition(t) {
   };
 }
 
-test('an early boost on Easy still gives a real pulse and a draft in the factory exhibition', async (t) => {
-  const { session, settings, difficulty, track, combat, lesson } =
-    await exhibition(t);
-  const { state, runtime, racers } = session;
-  // Drive the opening at 60 Hz, reacting half a second into each banner.
-  const cues = [],
-    actions = [];
-  let cue,
-    frames = 0,
-    accumulator = 0,
-    expired = Infinity;
-  function emit(event) {
-    lesson.event(event);
-    if (event.type === 'equipment-activate') actions.push(event.payload.kind);
-    if (
-      event.type === 'equipment-expire' &&
-      event.payload.kind === 'slipstream'
-    )
-      expired = state.time;
-  }
-  for (let frame = 0; frame < 1200 && cue !== 'Boost'; frame++) {
-    const input = {
-      steer: getRacerControl(state, track, { lane: 2, difficulty, runtime })
-        .steer,
-      throttle: 1,
-      brake: 0,
-      airbrake: false,
-      boost: state.distance < 480,
-      equipment1: cue === 'Repulsor incoming' && frames >= 30,
-      equipment2: cue === 'Slipstream' && frames >= 30,
-    };
-    accumulator += lesson.rate / 60;
-    while (accumulator >= 1 / 120) {
-      advanceSession({ ...session, input, emit });
-      accumulator -= 1 / 120;
-    }
-    lesson.update(1 / 60, {
-      state,
-      input,
-      equipment: runtime.equipment(state),
-      grounded: runtime.pose(1).grounded,
-      opponents: racers.opponents,
-      emitters: combat.view().emitters,
-    });
-    const next = lesson.hint({ state, settings, gamepad: false })?.detail;
-    if (next !== cue) {
-      cue = next;
-      frames = 0;
-      if (cue) cues.push(cue);
-      if (cue === 'Slipstream') assert.ok(combat.draftTarget('player', false));
-    }
-    frames++;
-  }
-  assert.deepEqual(cues, [
-    'Boost strip',
-    'Fly through green gate',
-    'Repulsor incoming',
-    'Slipstream',
-    'Boost',
-  ]);
-  assert.deepEqual(actions, ['jump', 'slipstream']);
-  assert.ok(state.time - expired >= 0.74);
-});
+for (const earlyBoost of [false, true])
+  test(
+    'the factory exhibition gives a real pulse and draft ' +
+      (earlyBoost ? 'with an early boost' : 'on throttle alone'),
+    async (t) => {
+      const { session, settings, difficulty, track, combat, lesson } =
+        await exhibition(t);
+      const { state, runtime, racers } = session;
+      // Drive the opening at 60 Hz, reacting half a second into each banner.
+      const cues = [],
+        actions = [];
+      let cue,
+        frames = 0,
+        accumulator = 0,
+        expired = Infinity;
+      function emit(event) {
+        lesson.event(event);
+        if (event.type === 'equipment-activate')
+          actions.push(event.payload.kind);
+        if (
+          event.type === 'equipment-expire' &&
+          event.payload.kind === 'slipstream'
+        )
+          expired = state.time;
+      }
+      for (let frame = 0; frame < 1200 && cue !== 'Boost'; frame++) {
+        const input = {
+          steer: getRacerControl(state, track, { lane: 2, difficulty, runtime })
+            .steer,
+          throttle: 1,
+          brake: 0,
+          airbrake: false,
+          boost: earlyBoost && state.distance < 480,
+          equipment1: cue === 'Repulsor incoming' && frames >= 30,
+          equipment2: cue === 'Slipstream' && frames >= 30,
+        };
+        accumulator += lesson.rate / 60;
+        while (accumulator >= 1 / 120) {
+          advanceSession({ ...session, input, emit });
+          accumulator -= 1 / 120;
+        }
+        lesson.update(1 / 60, {
+          state,
+          input,
+          equipment: runtime.equipment(state),
+          grounded: runtime.pose(1).grounded,
+          opponents: racers.opponents,
+          emitters: combat.view().emitters,
+        });
+        const next = lesson.hint({ state, settings, gamepad: false })?.detail;
+        if (next !== cue) {
+          cue = next;
+          frames = 0;
+          if (cue) cues.push(cue);
+          if (cue === 'Slipstream')
+            assert.ok(combat.draftTarget('player', false));
+        }
+        frames++;
+      }
+      assert.deepEqual(cues, [
+        'Boost strip',
+        'Fly through green gate',
+        'Repulsor incoming',
+        'Slipstream',
+        'Boost',
+      ]);
+      assert.deepEqual(actions, ['jump', 'slipstream']);
+      assert.ok(state.time - expired >= 0.74);
+    },
+  );
 
 test('steering hard across the strip and back through the jump stays fenced only until touchdown', async (t) => {
   const { session, track, combat } = await exhibition(t);
@@ -163,7 +170,7 @@ test('steering hard across the strip and back through the jump stays fenced only
       steer: state.distance < 200 ? 1 : -1,
       equipment1:
         combat.view().emitters.pike?.kind === 'repulsor' &&
-        state.distance > 245,
+        state.distance > 345,
     };
     advanceSession({ ...session, input, emit });
     const pose = runtime.pose(1);
@@ -200,9 +207,9 @@ test('skipping Jump Drive releases the fence past the first Repulsor', async (t)
     boost: false,
     airbrake: false,
   };
-  for (let tick = 0; tick < 800 && state.distance < 425; tick++)
+  for (let tick = 0; tick < 800 && state.distance < 600; tick++)
     advanceSession({ ...session, input, emit: () => {} });
-  assert.ok(state.distance >= 425);
+  assert.ok(state.distance >= 600);
   assert.ok(dynamics.snapshot().actors.every((actor) => !actor.movementLimit));
   assert.equal(state.steer, 1);
 });

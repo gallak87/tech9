@@ -1,3 +1,5 @@
+import { inductionRings } from './rings.js';
+import { createLaunchYard } from './launch.js';
 import * as THREE from 'three';
 import {
   createRouteClearance,
@@ -38,116 +40,117 @@ function boxClears(clearance, box) {
 // clearance never erases ribs or cuts holes into an authored vessel.
 const SITES = [
   {
-    name: '07 / Asterion survey tender',
-    distance: 170,
-    offset: 196,
-    height: -63,
-    yaw: -0.08,
-    build: () => drydock(),
-  },
-  {
-    name: 'Limb / thermal sail garden',
-    world: [-405, 145, -540],
-    yaw: -0.45,
-    roll: 0.85,
+    name: 'Periapsis / thermal sails',
+    distance: 570,
+    offset: 222,
+    height: 12,
+    yaw: -0.46,
+    roll: 0.7,
     build: () => solarGarden({ wings: 3, radiator: true }),
   },
   {
-    name: 'Periapsis / cargo exchange',
-    distance: 1370,
-    offset: 119,
-    height: -30,
-    yaw: 0,
-    build: freightPort,
+    name: 'Horizon / paired observatory',
+    world: [584, 138, 692],
+    yaw: 0.683,
+    build: () => horizonArray(observatory()),
   },
   {
-    name: '12 / unfinished long-range tender',
-    world: [-20, 390, 660],
-    yaw: 1.3,
-    build: () => drydock({ unfinished: true, scale: 1 }),
-  },
-  {
-    name: 'Apogee / observation habitat',
-    distance: 2600,
-    offset: -116,
-    height: -17,
-    yaw: -0.3,
-    build: () => loadingArm(habitat(), 18, 42, -18, 1),
-  },
-  {
-    name: 'Apogee / power sails',
-    distance: 2980,
-    offset: -182,
-    height: -84,
-    yaw: 0.2,
-    build: () => solarGarden({ wings: 4 }),
-  },
-  {
-    name: 'Horizon / navigation relay',
-    distance: 3340,
-    offset: -147,
-    height: -50,
-    yaw: 0,
-    build: relay,
-  },
-  {
-    name: 'Low catch / logistics quay',
-    distance: 3830,
-    offset: -126,
-    height: -30,
+    name: 'Ocean / logistics quay',
+    distance: 1980,
+    offset: -132,
+    height: -22,
     yaw: 0.13,
     build: () => logisticsQuay(freightPort()),
   },
   {
-    name: 'Return / docking control',
-    world: [-140, 80, -45],
-    yaw: 0.12,
-    build: habitat,
-  },
-  {
-    name: 'Periapsis / cryogenic tanker berth',
-    world: [15, 88, -460],
-    yaw: -0.2,
+    name: 'Tug dock / cryogenic tanker',
+    distance: 2290,
+    offset: 190,
+    height: -40,
+    yaw: -0.25,
     build: transferBerth,
   },
   {
-    name: 'Horizon / paired observatory',
-    world: [655, 305, 230],
-    yaw: -0.8,
-    build: () => horizonArray(observatory()),
+    name: 'Orbital / freight tug',
+    distance: 4610,
+    offset: -220,
+    height: -82,
+    yaw: -0.18,
+    build: freightPort,
+  },
+  {
+    name: 'Polar arc / construction',
+    distance: 4930,
+    offset: -282,
+    height: -70,
+    yaw: -0.25,
+    build: () => drydock({ unfinished: true, scale: 1 }),
+  },
+  {
+    name: 'Limb / solar array',
+    distance: 5360,
+    offset: 255,
+    height: -115,
+    yaw: 0.62,
+    roll: 0.47,
+    build: () => solarGarden({ wings: 4 }),
+  },
+  {
+    name: 'Apex / navigation relay',
+    distance: 5840,
+    offset: 126,
+    height: 40,
+    yaw: 0.1,
+    build: relay,
+  },
+  {
+    name: 'Approach / pressurised berth',
+    distance: 7630,
+    offset: 246,
+    height: 63,
+    yaw: 0.14,
+    build: () => drydock(),
+  },
+  {
+    name: 'Keel / docking control',
+    distance: 8220,
+    offset: 128,
+    height: 24,
+    yaw: 0.12,
+    build: () => loadingArm(habitat(), 18, 42, -18, 1),
   },
   {
     name: 'Far anchorage / station 02',
-    world: [-860, 200, 370],
-    yaw: 0.4,
-    scale: 1.8,
+    world: [-1380, 177, -635],
+    yaw: -0.52,
+    roll: 0.32,
+    scale: 4.65,
     build: () => dockingWheel(wheelStation()),
   },
   {
     name: 'Far anchorage / station 04',
-    world: [1080, 420, 1490],
-    yaw: -0.7,
-    scale: 1.45,
+    world: [1950, 120, -770],
+    yaw: -0.5,
+    scale: 2.5,
     build: observatory,
   },
   {
     name: 'Far anchorage / station 06',
-    world: [1360, -260, -680],
+    world: [1530, 540, 2330],
     yaw: 0.9,
-    scale: 1.1,
+    scale: 2.35,
     build: fuelDepot,
   },
 ];
-
 export function createOrbitalEnvironment(track) {
   const group = new THREE.Group();
   group.name = 'Asterion / orbital assembly yards';
   const materials = createOrbitalMaterials();
+  const yard = createLaunchYard(materials);
+  group.add(yard.group);
   const clearance = createRouteClearance(track);
   const placements = [];
   const lodSites = [];
-  let triangleCount = 0;
-  let meshCount = 0;
   let primitiveCount = 0;
 
   for (const definition of SITES) {
@@ -204,7 +207,7 @@ export function createOrbitalEnvironment(track) {
     const sphere = siteBounds.getBoundingSphere(new THREE.Sphere());
     lodSites.push({
       details: compiled.details,
-      center: sphere.center,
+      centers: [sphere.center],
       radius: sphere.radius,
     });
     placements.push({
@@ -215,31 +218,43 @@ export function createOrbitalEnvironment(track) {
       primitiveCount: parts.entries.length,
       bounds: bounds.map((box) => [box.min.toArray(), box.max.toArray()]),
     });
-    triangleCount += compiled.triangles;
-    meshCount += compiled.meshes;
     primitiveCount += parts.entries.length;
     parts.dispose();
   }
 
   // These structures deliberately attach to the road. They are checked in
   // the local driving frame, separately from the free-floating shipyards.
-  const collars = createGantryParts(track);
-  const gantries = compileSite(
-    collars,
-    materials,
-    new THREE.Matrix4(),
-    'Asterion / transfer collars',
-  );
-  group.add(gantries.group);
-  triangleCount += gantries.triangles;
-  meshCount += gantries.meshes;
-  const attachedParts = collars.entries.length;
+  let attachedParts = 0;
+  for (const [parts, name] of [
+    [createGantryParts(track), 'transfer collars'],
+    [inductionRings(track), 'induction rings'],
+  ]) {
+    const assembly = compileSite(
+      parts,
+      { ...materials, induction: materials.receiver },
+      new THREE.Matrix4(),
+      'Asterion / ' + name,
+    );
+    group.add(assembly.group);
+    attachedParts += parts.entries.length;
+    parts.dispose();
+    if (assembly.details.length)
+      lodSites.push({
+        details: assembly.details,
+        centers: track.jumps
+          .flatMap((j) => [j.takeoff, j.landingStart])
+          .map((s) => track.sample(s).position),
+        radius: 70,
+      });
+  }
   primitiveCount += attachedParts;
-  collars.dispose();
-  lodSites.push({
-    details: gantries.details,
-    center: track.sample(track.jumps[0].takeoff).position,
-    radius: 180,
+  let triangleCount = 0,
+    meshCount = 0;
+  group.traverse((node) => {
+    if (!node.isMesh) return;
+    meshCount++;
+    const g = node.geometry;
+    triangleCount += (g.index?.count ?? g.attributes.position.count) / 3;
   });
 
   group.userData.metrics = {
@@ -260,10 +275,12 @@ export function createOrbitalEnvironment(track) {
     collisions: 0,
     placements,
   };
-  group.userData.update = (cameraPosition) => {
+  group.userData.update = (cameraPosition, frame) => {
+    if (frame?.state) yard.update(frame);
     for (const site of lodSites) {
-      const visible =
-        cameraPosition.distanceTo(site.center) - site.radius < 760;
+      const visible = site.centers.some(
+        (center) => cameraPosition.distanceTo(center) - site.radius < 760,
+      );
       for (const detail of site.details) detail.visible = visible;
     }
   };

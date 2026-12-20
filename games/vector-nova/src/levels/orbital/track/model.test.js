@@ -32,8 +32,8 @@ test('orbital blockout is a closed metre-parameterized route with continuous com
     assert.ok(Math.abs(frame.right.dot(frame.tangent)) < 1e-9);
     assert.ok(Math.abs(frame.up.dot(frame.tangent)) < 1e-9);
   }
-  assert.ok(Math.abs(track.length - 4500) < 0.001);
-  assert.ok(Math.abs(actualLength - 4500) < 0.035);
+  assert.ok(Math.abs(track.length - 8880) < 0.001);
+  assert.ok(Math.abs(actualLength - 8880) < 0.035);
   const before = track.sample(-0.001);
   const after = track.sample(0.001);
   assert.ok(before.position.distanceTo(after.position) < 0.00201);
@@ -79,86 +79,78 @@ test('nonadjacent sections and overpasses leave a vehicle-and-camera envelope cl
       );
     }
   }
-  assert.ok(
-    crossings > 0,
-    'The rising transfer must actually pass over the return',
-  );
+  assert.ok(crossings > 0, 'The outbound transfer must cross the Horizon dive');
   assert.ok(
     minimumSeparation > 80,
     `Nonadjacent centreline separation ${minimumSeparation}`,
   );
 });
 
-test('the straight gantry leap rises over the return with a reachable receiving deck', () => {
-  const [jump] = track.jumps;
-  const { takeoff, landingStart, landingEnd } = jump;
-  const lip = track.sample(takeoff);
-  const offset = track.sample(landingStart).position.sub(lip.position);
-  assert.equal(landingStart - takeoff, 110);
-  assert.ok(offset.y > 13 && offset.dot(lip.up) < -15);
-  assert.ok(Math.abs(offset.dot(lip.right)) < 0.001);
-  for (let s = takeoff - jump.launchAlignment; s <= landingStart + 90; s += 5) {
-    const frame = track.sample(s);
-    assert.equal(frame.bank, 0);
-    assert.ok(frame.right.angleTo(lip.right) < 0.001);
-    assert.equal(
-      track.surfaceCoverage(s),
-      s > takeoff && s < landingStart ? 0 : 1,
+test('both launch axes align with the full receiving straight and credit one gate', () => {
+  assert.equal(track.jumps.length, 2);
+  for (const {
+    takeoff,
+    landingStart,
+    landingEnd,
+    launchAlignment,
+  } of track.jumps) {
+    const lip = track.sample(takeoff);
+    const offset = track.sample(landingStart).position.sub(lip.position);
+    assert.ok(offset.y < -300 && offset.dot(lip.tangent) > 580);
+    assert.ok(Math.abs(offset.dot(lip.right)) < 0.001);
+    for (let s = takeoff - launchAlignment; s <= landingEnd; s += 5) {
+      const frame = track.sample(s);
+      assert.equal(frame.bank, 0);
+      assert.ok(frame.right.angleTo(lip.right) < 0.001);
+      assert.equal(
+        track.surfaceCoverage(s),
+        s > takeoff && s < landingStart ? 0 : 1,
+      );
+      assert.equal(
+        track.supportedRuns.some(([a, b]) => s >= a && s <= b),
+        !track.isGap(s),
+      );
+    }
+    assert.deepEqual(
+      track.checkpoints
+        .map((c) => c.distance)
+        .filter((s) => s >= takeoff && s <= landingEnd),
+      [landingStart],
     );
   }
-  const mid = track.sample((takeoff + landingStart) / 2).position;
-  const below = track.sample(4290).position;
-  assert.ok(Math.hypot(mid.x - below.x, mid.z - below.z) < 5);
-  assert.ok(mid.y - below.y > 85);
-  assert.deepEqual(track.supportedRuns, [
-    [0, takeoff],
-    [landingStart, track.length],
-  ]);
-  const gates = track.checkpoints.map(({ distance }) => distance);
-  assert.deepEqual(
-    gates.filter((s) => s >= takeoff && s <= landingEnd),
-    [landingStart],
-  );
 });
 
-test('terrain starts early and each region has a distinct reviewable road event', () => {
-  assert.ok(track.sample(150).position.y > 20);
-  assert.ok(track.sample(150).bank > 0.25);
-  for (let distance = 825; distance <= 955; distance += 5) {
-    const frame = track.sample(distance);
-    assert.ok(Math.abs(frame.bank - THREE.MathUtils.degToRad(98)) < 1e-8);
-    assert.ok(
-      Math.abs(frame.right.y) > 0.96,
-      'Wall ride must be visibly near vertical',
-    );
-    assert.ok(frame.up.y < -0.1, 'The wall ride briefly passes vertical');
+test('Horizon pitches steeply into an upright catch and two banked climbs', () => {
+  assert.ok(track.sample(600).bank < -0.4);
+  assert.ok(track.sample(1110).bank > 0.3);
+  for (let s = 1480; s <= 1640; s += 5) {
+    assert.ok(track.sample(s).tangent.y < -0.96);
+    assert.equal(track.sample(s).bank, 0);
   }
-  assert.ok(track.sample(2000).tangent.y > 0.25);
-  assert.ok(
-    track.sample(2640).bank < -0.65,
-    'Apogee reverses the earlier bank',
-  );
-  assert.ok(track.sample(3060).bank < -0.48);
-  assert.ok(
-    track.sample(3463).tangent.y < -0.96,
-    'The dive remains over 73 degrees',
-  );
-  assert.ok(
-    Math.abs(track.sample(3730).tangent.y) < 0.14,
-    'Dive has a readable low catch',
-  );
-  assert.ok(
-    track.sample(4290).bank < -0.5,
-    'The return has a final corner, not a long straight',
-  );
-  for (let start = 0; start < track.length - 300; start += 100) {
-    let active = false;
-    for (let distance = start; distance < start + 300; distance += 10) {
-      const frame = track.sample(distance);
-      active ||=
-        Math.abs(frame.bank) > 0.25 || Math.abs(frame.tangent.y) > 0.15;
-    }
-    assert.ok(active, `Flat unbanked filler at ${start}`);
+  assert.ok(Math.abs(track.sample(1820).tangent.y) < 0.001);
+  assert.ok(track.sample(2800).tangent.y > 0.64);
+  for (let s = 5230; s <= 5370; s += 5) {
+    assert.ok(
+      Math.abs(track.sample(s).bank - THREE.MathUtils.degToRad(98)) < 1e-8,
+    );
+    assert.ok(track.sample(s).up.y < -0.1);
+  }
+  assert.ok(track.sample(8420).bank > 0.5);
+  for (let start = 0; start < track.length - 400; start += 50) {
+    // Only the launch runways can be straight and level for 400 metres.
+    if (
+      track.jumps.some(
+        (j) =>
+          start + 400 >= j.takeoff - j.launchAlignment && start < j.landingEnd,
+      )
+    )
+      continue;
+    assert.ok(
+      Array.from({ length: 40 }, (_, i) => track.sample(start + i * 10)).some(
+        (f) => Math.abs(f.curvature) > 0.0004 || Math.abs(f.tangent.y) > 0.15,
+      ),
+      'flat filler at ' + start,
+    );
   }
 });
 
@@ -166,7 +158,7 @@ test('review sections cover the circuit and every human jump starts parked', () 
   assert.equal(track.sections[0].start, 0);
   assert.equal(track.sections.at(-1).end, track.length);
   assert.equal(track.review.kind, 'bare-track');
-  assert.equal(track.checkpoints.length, 8);
+  assert.equal(track.checkpoints.length, 9);
   for (let i = 0; i < track.sections.length; i += 1) {
     const section = track.sections[i];
     if (i) assert.equal(track.sections[i - 1].end, section.start);
@@ -188,15 +180,15 @@ test('bare mesh shares road frames, has finite surface geometry and stays above 
   const surface = group.children.find((child) => child.userData.drivingSurface);
   const position = surface.geometry.getAttribute('position');
   const stations = surface.geometry.getAttribute('roadCoord');
-  const count = position.count / 2 - 1;
+  const count = position.count / 9 - 1;
   for (let index = 0; index <= count; index += 1) {
-    const station = stations.getX(index * 2);
+    const station = stations.getX(index * 9);
     assert.ok(!track.isGap(station));
     const frame = track.sample(station);
     for (const side of [0, 1]) {
       const point = new THREE.Vector3().fromBufferAttribute(
         position,
-        index * 2 + side,
+        index * 9 + side * 8,
       );
       const expected = frame.position
         .clone()
@@ -230,9 +222,9 @@ test('bare mesh shares road frames, has finite surface geometry and stays above 
         object.geometry.getAttribute('position').count) / 3;
   });
   assert.ok(
-    triangleCount < 60000,
+    triangleCount < 110000,
     'Bare review geometry stays intentionally lightweight',
   );
-  assert.ok(group.children.length < 12);
+  assert.ok(group.children.length <= 12);
   group.userData.dispose();
 });

@@ -102,6 +102,10 @@ try {
           };
           game.loadScenario('__forgePreview');
         }
+        if (id === 'orbital') {
+          track.scenarios.__departure = { distance: 8500, speed: 0, time: 38 };
+          game.loadScenario('__departure');
+        }
         if (id === 'glasswake') game.loadScenario('breakaway-showcase');
         if (id === 'costa') {
           // Let the yacht clear the raised leaf before framing the harbour.
@@ -136,18 +140,16 @@ try {
         camera.fov = 58;
         camera.clearViewOffset();
         if (id === 'orbital') {
-          // Frame the moon in the receiving collar, with the return road below.
-          const lip = track.sample(track.jumps[0].takeoff);
+          // Follow the bank into the vacated cradle under the departing keel.
+          const turn = track.sample(8500);
+          const berth = track.sample(8850);
           camera.position
-            .copy(lip.position)
-            .addScaledVector(lip.up, 5.4)
-            .addScaledVector(lip.tangent, -6);
-          target
-            .copy(lip.position)
-            .addScaledVector(lip.tangent, 102)
-            .addScaledVector(lip.up, -11);
-          camera.up.copy(lip.up);
-          camera.fov = 54;
+            .copy(turn.position)
+            .addScaledVector(turn.up, 43)
+            .addScaledVector(turn.right, 26);
+          target.copy(berth.position).addScaledVector(berth.up, 90);
+          camera.up.copy(turn.up);
+          camera.fov = 67;
         }
         if (id === 'umbra') {
           // Frame the Lensward bend below the intact instrument and disk.

@@ -103,6 +103,7 @@ function material(name, uniforms, fragmentShader, options = {}) {
 export async function createOrbitalBackdrop({
   loadTexture = (url) => new T.TextureLoader().loadAsync(url),
   cameraRelative = false,
+  planet,
 } = {}) {
   const maps = await Promise.allSettled(
     [
@@ -139,7 +140,8 @@ export async function createOrbitalBackdrop({
     map.anisotropy = 4;
   }
   const group = new T.Group();
-  const worldCenter = PLANET_CENTER.clone();
+  const center = planet ? new T.Vector3(...planet.center) : PLANET_CENTER;
+  const worldCenter = center.clone();
   const orbitOrigin = new T.Vector3();
   group.name = 'Asterion / terrestrial world and orbital radiance';
   group.userData.spaceBackdrop = true;
@@ -211,11 +213,22 @@ export async function createOrbitalBackdrop({
     surfaceMaterial,
   );
   globe.name = 'Asterion ocean and continental crust';
-  globe.position.copy(PLANET_CENTER);
+  globe.position.copy(center);
   // Place the broken-cloud equatorial archipelago beneath the circuit so
   // down-looking sections reveal shoreline and ocean instead of a polar cap.
-  const coastNormal = new T.Vector3(0.342, 0.104, 0.934).normalize();
+  const coastNormal = (
+    planet
+      ? new T.Vector3(0.358, 0.077, 0.931)
+      : new T.Vector3(0.342, 0.104, 0.934)
+  ).normalize();
   globe.quaternion.setFromUnitVectors(coastNormal, new T.Vector3(0, 1, 0));
+  // Rotate around the foot of the dive to keep the archipelago in view
+  // while opening up a stretch of ocean beneath the vacated berth.
+  if (planet)
+    globe.rotateOnWorldAxis(
+      new T.Vector3(0.082, 0.982, -0.173).normalize(),
+      -2,
+    );
   surfaceMaterial.uniforms.planetToLocal.value
     .setFromMatrix4(
       new T.Matrix4().makeRotationFromQuaternion(globe.quaternion),
@@ -274,7 +287,7 @@ export async function createOrbitalBackdrop({
     cloudMaterial,
   );
   cloudDeck.name = 'Asterion separated cyclonic cloud deck';
-  cloudDeck.position.copy(PLANET_CENTER);
+  cloudDeck.position.copy(center);
   cloudDeck.rotation.copy(globe.rotation);
   cloudDeck.renderOrder = -940;
   group.add(cloudDeck);
@@ -319,7 +332,7 @@ export async function createOrbitalBackdrop({
     atmosphereMaterial,
   );
   atmosphere.name = 'Asterion luminous atmospheric limb';
-  atmosphere.position.copy(PLANET_CENTER);
+  atmosphere.position.copy(center);
   atmosphere.renderOrder = -930;
   group.add(atmosphere);
   const {
@@ -344,7 +357,7 @@ export async function createOrbitalBackdrop({
     far: 42000,
     ownedTextures,
     planetRadius: PLANET_RADIUS,
-    planetCenter: PLANET_CENTER.clone(),
+    planetCenter: center.clone(),
     update(cameraPosition) {
       if (cameraRelative) {
         // All Workshop roads lie above the world datum. Translating the planet
@@ -355,7 +368,7 @@ export async function createOrbitalBackdrop({
           Math.min(0, cameraPosition.y),
           cameraPosition.z,
         );
-        worldCenter.copy(PLANET_CENTER).add(orbitOrigin);
+        worldCenter.copy(center).add(orbitOrigin);
         globe.position.copy(worldCenter).sub(cameraPosition);
         cloudDeck.position.copy(globe.position);
         atmosphere.position.copy(globe.position);

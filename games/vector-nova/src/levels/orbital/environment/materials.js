@@ -99,6 +99,10 @@ export function createOrbitalMaterials() {
       emissiveIntensity: 1.75,
     }),
     vermilion: standard('#995541', 0.48, 0.42),
+    receiver: standard(0x0466b3, 0.36, 0, {
+      emissive: 0x0583ff,
+      emissiveIntensity: 2.7,
+    }),
     induction: standard('#bddffd', 0.27, 0.18, {
       emissive: '#46cbff',
       emissiveIntensity: 3.6,

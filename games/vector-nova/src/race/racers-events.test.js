@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Quaternion, Vector3 } from 'three';
 import { createLevel2Track as createTrack } from '../levels/orbital/track/model.js';
-import { createCircuitTransfer } from '../levels/circuit-transfer.js';
+import { createOrbitalRuntime } from '../levels/orbital/runtime.js';
 import { createMagneticRuntime } from '../core/session-runtime.js';
 import { createRapierWorld } from '../physics/rapier-world.js';
 import { createDeviceRuntime } from '../pickups/runtime.js';
@@ -15,7 +15,7 @@ const DT = 1 / 120;
 
 test('continuous event fields keep racing past ordinary two-lap finishes and isolate their identity', () => {
   const track = createTrack();
-  const createRuntime = () => createCircuitTransfer({ track });
+  const createRuntime = () => createOrbitalRuntime({ track });
   const racers = createRacers({ track, createRuntime, continuous: true });
   const standard = createRacers({ track, createRuntime });
   try {

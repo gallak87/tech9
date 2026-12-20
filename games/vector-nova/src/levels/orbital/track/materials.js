@@ -6,9 +6,9 @@ import * as THREE from 'three';
 
 export function roadNeonSections(lattice) {
   const treatments = [
-    { name: 'Ion cyan / limb lattice', color: '#087b91' },
-    { name: 'Violet magenta / orbital overlook', color: '#981591' },
+    { name: 'Ion cyan / cradle', color: '#087b91' },
     { name: 'Electric blue / horizon descent', color: '#135ad0' },
+    { name: 'Violet magenta / return', color: '#981591' },
   ];
   return lattice.spans.map((span, index) => ({
     start: span.start - 24,
@@ -76,6 +76,33 @@ export function fullRoadNeonMaterial(base) {
   return material;
 }
 
+// Both types of aperture expose the same stack of insulated conductor,
+// recessed sockets and retaining shoes. UV.x runs down the beam face.
+export function bindRunnerWall(material) {
+  appendShaderPatch(material, '-orbital-runner-wall', (shader) => {
+    shader.vertexShader = replaceShader(
+      `varying vec2 vRunner;\n${shader.vertexShader}`,
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n vRunner = vec2(uv.x, uv.y * 2.);',
+    );
+    shader.fragmentShader = replaceShader(
+      `varying vec2 vRunner;\n${shader.fragmentShader}`,
+      '#include <lights_physical_fragment>',
+      `vec2 footprint = max(fwidth(vRunner) * .55, vec2(.005));
+       float slot = abs(vRunner.x - .465);
+       float shoe = abs(fract(vRunner.y) - .5);
+       float recess = 1.-smoothstep(.295-footprint.x,.295+footprint.x,slot);
+       float metal = smoothstep(.456-footprint.y,.456+footprint.y,shoe);
+       float wire = 1.-smoothstep(.055-footprint.x,.055+footprint.x,slot);
+       diffuseColor.rgb *= 1.-.89*recess*(1.-metal);
+       totalEmissiveRadiance = totalEmissiveRadiance * .25
+          + mix(vec3(.015,.08,.13),vec3(.07,.82,1.27),wire)*recess*(1.-metal)
+          + vec3(.28,.112,.025)*metal*recess;
+       #include <lights_physical_fragment>`,
+    );
+  });
+}
+
 export function bindContainmentLens(material) {
   appendShaderPatch(material, '-containment-lens', (shader) => {
     shader.vertexShader = replaceShader(
@@ -124,31 +151,32 @@ export function orbitalSignsTexture(sections) {
     context.fillStyle = '#172a35';
     context.fillRect(0, 0, width, height);
     const rowHeight = height / sections.length;
+    context.scale(1, rowHeight / 224);
     sections.forEach((section, index) => {
-      const y = index * rowHeight;
+      const y = index * 224;
       context.fillStyle = '#e9e6d7';
       context.font = '600 78px sans-serif';
       context.fillText(section.name.toUpperCase(), 152, y + 109, 1710);
       context.fillStyle = '#b5c2c5';
       context.font = '500 34px monospace';
       context.fillText(
-        `ASTERION  /  ${String(index + 1).padStart(2, '0')}   ·   ${section.id === 'dive' ? 'MAGNETIC DESCENT' : section.id === 'wallride' ? '98° BANK / MAINTAIN LINE' : section.id === 'return' ? 'TIGHT TURN / BRAKE' : 'ORBITAL TRANSIT RING'}`,
+        `ASTERION  /  ${String(index + 1).padStart(2, '0')}   ·   ${section.id === 'dive' ? 'MAGNETIC DESCENT' : section.id === 'wallride' ? '98° BANK / MAINTAIN LINE' : section.id === 'return' ? 'DOUBLE RIGHT' : 'ORBITAL TRANSIT RING'}`,
         158,
         y + 168,
       );
       context.fillStyle = '#d3a263';
-      context.fillRect(45, y + 44, 38, rowHeight - 88);
-      context.fillRect(1960, y + 56, 14, rowHeight - 112);
+      context.fillRect(45, y + 44, 38, 136);
+      context.fillRect(1960, y + 56, 14, 112);
     });
   });
 }
 
 export function orbitalGuidanceTexture() {
   const entries = [
-    ['BRAKE', 'TIGHT LEFT · DOCKING TURN', 'left'],
+    ['DOCKING', 'DOUBLE RIGHT · EASE OFF', 'right'],
     ['98° BANK', 'WALL RIDE AHEAD', 'right'],
-    ['75° DIVE', 'DESCENT AHEAD', 'down'],
-    ['', '', 'left'],
+    ['HORIZON', 'MAGNETIC DIVE', 'down'],
+    ['', '', 'right'],
   ];
   return canvasTexture(1024, 1536, (context, width, height) => {
     const rowHeight = height / entries.length;

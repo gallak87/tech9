@@ -42,9 +42,9 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "60c27e68bf7c1e3c55de5344223a9a26222b1e16",
+      "sourceRevision": "29f9195f59752d5720453345e843f22339e46f74",
       "sourceDirty": true,
-      "routeSignature": "4e7429c32ab48623"
+      "routeSignature": "ab86a74177edfd5d"
     },
     "saffron": {
       "file": "saffron.webp",

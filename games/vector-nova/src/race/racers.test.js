@@ -6,7 +6,7 @@ import { createLevel2Track } from '../levels/orbital/track/model.js';
 import { createVesperTrack } from '../levels/vesper-forest/track/model.js';
 import { createVesperRuntime } from '../levels/vesper-forest/runtime.js';
 import { createVehicleState, STEERING_ASSIST } from '../physics/index.js';
-import { createCircuitTransfer } from '../levels/circuit-transfer.js';
+import { createOrbitalRuntime } from '../levels/orbital/runtime.js';
 import { createDevices } from '../levels/orbital/devices.js';
 import { createRace } from './index.js';
 import { recordTestLaps } from './lap-fixture.js';
@@ -34,7 +34,7 @@ const createRuntime = () =>
   createDeviceRuntime({
     track,
     devices,
-    motion: createCircuitTransfer({ track }),
+    motion: createOrbitalRuntime({ track }),
   });
 const createOrbitalRacers = () =>
   createRacers({
@@ -622,7 +622,7 @@ test('actual-physics opponents complete two valid laps and keep driving after ti
     assert.equal(entry.lapTimes.length, 2);
     assert.deepEqual(entry.lapValidity, [true, true]);
     assert.ok(
-      entry.totalTime > 55 && entry.totalTime < 80,
+      entry.totalTime > 85 && entry.totalTime < 120,
       entry.id + ' finished in ' + entry.totalTime,
     );
   });
@@ -791,8 +791,8 @@ test('all nine difficulty ladders improve and hard Rook stays close to a clean b
       assert.ok(opponent.state.energy >= 0 && opponent.state.energy <= 100);
     }
     assert.ok(
-      gentle.finish.totalTime < 80,
-      'easy completes two Orbital laps in under 80 seconds',
+      gentle.finish.totalTime < 120,
+      'easy completes two Orbital laps in under two minutes',
     );
     assert.ok(
       quick.finish.totalTime < gentle.finish.totalTime * 0.985,

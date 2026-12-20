@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createVehicleState, getVehiclePace } from '../../physics/index.js';
 import { previewCourse } from '../../race/ai-course.js';
-import { DRIVER_PROFILES, getRacerControl } from '../../race/ai-driver.js';
+import {
+  DRIVER_PROFILES,
+  driverProfile,
+  getRacerControl,
+} from '../../race/ai-driver.js';
 import { vehicleHandling } from '../../ships/catalog.js';
 import { createLevel2Track } from './track/model.js';
 
@@ -20,7 +24,19 @@ const preview = (road, driver, distance, speed) =>
     driver,
   );
 
-for (const [difficulty, driver] of Object.entries(DRIVER_PROFILES)) {
+test('Asterion lowers cornering loads only on Easy and Medium', () => {
+  for (const difficulty of ['easy', 'medium']) {
+    const standard = driverProfile({}, difficulty);
+    assert.ok(
+      driverProfile(track, difficulty).cornerLoad < standard.cornerLoad,
+    );
+    assert.deepEqual(standard, DRIVER_PROFILES[difficulty]);
+  }
+  assert.deepEqual(driverProfile(track, 'hard'), DRIVER_PROFILES.hard);
+});
+
+for (const difficulty of Object.keys(DRIVER_PROFILES)) {
+  const driver = driverProfile(track, difficulty);
   test(`Asterion ${difficulty} scales bends by cruise and keeps both launch targets`, () => {
     const bend = {
       ...track,

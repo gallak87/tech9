@@ -49,6 +49,12 @@ export const DRIVER_PROFILES = Object.freeze({
 });
 export const REORIENT = Object.freeze({ belowSpeed: 14, heading: Math.PI / 3 });
 
+export function driverProfile(track, difficulty) {
+  const profile = DRIVER_PROFILES[difficulty];
+  const cornerLoad = track.aiCornerLoad?.[difficulty];
+  return cornerLoad === undefined ? profile : { ...profile, cornerLoad };
+}
+
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 function equipmentControl(opponent, control, nearby) {
@@ -68,9 +74,9 @@ export function controlsFor(
   difficulty,
   time,
   guide = null,
+  profile = driverProfile(track, difficulty),
 ) {
   const state = opponent.state;
-  const profile = DRIVER_PROFILES[difficulty];
   const persistent = time !== undefined;
   if (track.closed === false && opponent.finish) {
     if (persistent) opponent.driverPlan = null;

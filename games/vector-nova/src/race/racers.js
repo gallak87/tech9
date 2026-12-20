@@ -13,7 +13,7 @@ import {
 } from './checkpoint.js';
 import { courseIdentity, presentationDistance } from './course.js';
 import { createRelativeTiming } from './relative-timing.js';
-import { controlsFor, DRIVER_PROFILES, REORIENT } from './ai-driver.js';
+import { controlsFor, driverProfile, REORIENT } from './ai-driver.js';
 import { RACECRAFT_RULES, validRacecraftPlan } from './racecraft.js';
 import {
   RACE_GRID,
@@ -134,6 +134,9 @@ export function createRacers({
     boostSeconds: 0,
     ...(continuous ? { eliminated: false } : {}),
   }));
+  const drivers = Object.fromEntries(
+    RACE_DIFFICULTIES.map((level) => [level, driverProfile(track, level)]),
+  );
   // Record the actual field configuration instead of a second version stamp.
   // Visual names/colors are deliberately absent from deterministic identity.
   let identity = {
@@ -141,7 +144,7 @@ export function createRacers({
     ...(field ? { field: { id: field.id, order: initialOrder } } : {}),
     ...(guide ? { guide: guide.racer } : {}),
     grid: initialGrid,
-    drivers: DRIVER_PROFILES,
+    drivers,
     ...(track.aiScaleWithPace ? { aiScaleWithPace: 1 } : {}),
     ...(track.aiHardSpeedScale
       ? { aiHardSpeedScale: track.aiHardSpeedScale }
@@ -349,6 +352,7 @@ export function createRacers({
               playerPose,
             )
           : null,
+        drivers[difficulty],
       );
       if (!fieldControl) return defaultControl;
       const control = fieldControl({

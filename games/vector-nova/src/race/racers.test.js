@@ -8,6 +8,7 @@ import { createVesperRuntime } from '../levels/vesper-forest/runtime.js';
 import { createVehicleState, STEERING_ASSIST } from '../physics/index.js';
 import { createOrbitalRuntime } from '../levels/orbital/runtime.js';
 import { createDevices } from '../levels/orbital/devices.js';
+import { DRIVER_PROFILES } from './ai-driver.js';
 import { createRace } from './index.js';
 import { recordTestLaps } from './lap-fixture.js';
 import { SHIPS } from '../ships/catalog.js';
@@ -508,6 +509,9 @@ test('field restore rejects old rosters and changed handling, grid or driver con
         data.field.drivers.hard.cornerLoad++;
       },
       (data) => {
+        data.field.drivers.easy.cornerLoad = DRIVER_PROFILES.easy.cornerLoad;
+      },
+      (data) => {
         delete data.field.aiScaleWithPace;
       },
       (data) => {
@@ -781,7 +785,7 @@ function cleanKestrelTime() {
   return race.history.reduce((sum, lap) => sum + lap.duration, 0);
 }
 
-test('all nine difficulty ladders improve and hard Rook stays close to a clean boosted Kestrel', () => {
+test('all nine rivals improve with difficulty and Rook meets the Asterion pace targets', () => {
   const easy = timedDifficulty('easy');
   const medium = timedDifficulty('medium');
   const hard = timedDifficulty('hard');
@@ -807,6 +811,20 @@ test('all nine difficulty ladders improve and hard Rook stays close to a clean b
     );
   }
   const clean = cleanKestrelTime();
+  // Compare the same hull over two laps, with half a percentage point
+  // of tolerance for changes to the racing line and traffic.
+  for (const [field, target] of [
+    [easy, 0.16],
+    [medium, 0.06],
+  ]) {
+    const time = field.opponents.find(({ id }) => id === 'rook').finish
+      .totalTime;
+    const gap = time / clean - 1;
+    assert.ok(
+      Math.abs(gap - target) < 0.005,
+      `${field.difficulty} Rook ran ${(100 * gap).toFixed(2)}% behind clean, expected ${target * 100}%`,
+    );
+  }
   const rook = hard.opponents.find(({ id }) => id === 'rook').finish.totalTime;
   assert.ok(
     Math.abs(rook - clean) < clean * 0.03,

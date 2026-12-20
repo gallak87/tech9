@@ -111,6 +111,8 @@ export function createLevel2Track() {
     groundY: -1500,
     sample,
     aiScaleWithPace: true,
+    // Give new pilots room in the bends while keeping full launch speeds.
+    aiCornerLoad: { easy: 34, medium: 52 },
     pace: {
       cruiseScale: 1.8,
       boostScale: 1.8,

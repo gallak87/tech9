@@ -81,6 +81,8 @@ For branching course prototypes, optional `track.aiLaneSpeedLimit` bounds the CP
 
 With `track.aiScaleWithPace: true`, all difficulties multiply corner speed limits by the resolved cruise scale. Drivers look farther ahead for bends, launches and pickups as speed rises, and use relative velocity to forecast traffic. Each mandatory jump keeps its own `targetSpeed` up to the ship's boost speed. This option takes precedence over `aiHardSpeedScale` and participates in competitive replay identity. Asterion Orbital opts in.
 
+Optional `track.aiCornerLoad` overrides the base cornering load by difficulty before cruise scaling. Asterion sets `{ easy: 34, medium: 52 }` and keeps the default Hard profile. Replays record the resolved driver profiles.
+
 ## Session adapters and replay
 
 The shared field factory enables equipment-capable motion for rivals independently of player/custom capture contexts. Rival device wrappers lazily own ordinary equipment only when the canonical race build assigns a loadout. Their optional `rivalEquipmentInput(state, input, nearby)` hook supplies item buttons to the shared driver; `aiEquipmentRulesId` joins field identity only for equipped actors. An optional motion `aiEquipmentJumpSafe(state, { reach })` callback can veto a manual Jump opportunity near local machinery; omission permits ordinary shared-path checks, and the callback must use the actor’s simulation clock rather than presentation state. Keep course samplers and local hazards independent of difficulty/progression; shared field builds own rival upgrade scaling, unlocked loadouts and replay seeds.

@@ -2918,3 +2918,70 @@ test('Asterion clamp release uses the race bus and stops on mute, pause and retr
   await audio.dispose();
   assert.ok(context.nodes.every((n) => n.disconnected));
 });
+
+test('Vesper follows solved sap and spill cues without replaying impact after seek, pause, mute or retry', async () => {
+  const { vesperAudio } = await import('../levels/vesper-forest/audio.js');
+  const { spill } = await import('../levels/vesper-forest/spill-phase.js');
+  const { createVesperTrack } =
+    await import('../levels/vesper-forest/track/model.js');
+  const context = sampleContext();
+  context.sampleRate = 48000;
+  const track = createVesperTrack();
+  const audio = createAudio({
+    ...vesperAudio(() => track),
+    createContext: () => context,
+    fetchAudio,
+    engine: false,
+  });
+  await audio.unlock();
+  const read = () => audio.getPresentation();
+  const move = (distance, id = 'resin') => {
+    context.currentTime += 0.1;
+    const { position, right } = track.sample(distance);
+    audio.setEnvironment({
+      mode: 'racing',
+      state: { speed: 170, lateral: 0, distance, time: context.currentTime },
+      camera: { matrixWorld: { elements: right.toArray() } },
+      ship: { group: { position } },
+      motion: { mode: 'magnetic', surface: { id } },
+    });
+  };
+  audio.update(state, 0.5, true);
+  move(3170);
+  assert.equal(read().lastCue, 'falls');
+  move(3171, 'sap');
+  const starts = read().triggerCount;
+  assert.equal(read().lastCue, 'sap');
+  for (let i = 0; i < 4; i++) move(3180 + i, 'sap');
+  assert.equal(read().triggerCount, starts);
+  const drip = context.nodes.filter((n) => n.kind === 'buffer').at(-1);
+  for (let i = 0; i < 4; i++) move(3250 + i);
+  assert.ok(drip.disconnected);
+  move(spill.bow - 4);
+  move(spill.bow + 1);
+  assert.equal(read().lastCue, 'bow');
+  move(spill.impact - 3);
+  move(spill.impact + 2);
+  assert.equal(read().lastCue, 'impact');
+  const impact = context.nodes.filter((n) => n.kind === 'buffer').at(-1);
+  const data = impact.buffer.getChannelData(0);
+  const peak = Math.max(...data.map(Math.abs));
+  assert.ok(peak > 0.25 && peak < 1);
+  audio.update(state, 0.5, false);
+  assert.equal(read().activeVoices, 0);
+  audio.update(state, 0.5, true);
+  move(spill.impact + 3);
+  assert.notEqual(read().lastCue, 'impact');
+  move(spill.bow - 2);
+  move(spill.impact + 2);
+  assert.notEqual(read().lastCue, 'impact');
+  audio.update(state, 0, true);
+  assert.equal(read().activeVoices, 0);
+  audio.update(state, 0.5, true);
+  move(spill.bow - 1);
+  audio.resetEnvironment();
+  move(spill.bow + 1);
+  assert.notEqual(read().lastCue, 'bow');
+  await audio.dispose();
+  assert.ok(context.nodes.every((n) => n.disconnected));
+});

@@ -16,7 +16,6 @@ import { createCameraRig } from '../src/camera/index.js';
 test('pickup panels conform to real road triangle planes through banking, inversion, plunge and seam', () => {
   const orbital = createLevel2Track();
   const vesper = createVesperTrack();
-  const [{ start, end }] = vesper.inversions;
   checkPanels(orbital, [
     0,
     70,
@@ -31,7 +30,9 @@ test('pickup panels conform to real road triangle planes through banking, invers
   ]);
   checkPanels(vesper, [
     0,
-    ...Array.from({ length: 11 }, (_, i) => start + ((end - start) * i) / 10),
+    ...vesper.inversions.flatMap(({ start, end }) =>
+      Array.from({ length: 11 }, (_, i) => start + ((end - start) * i) / 10),
+    ),
     vesper.length,
   ]);
 });

@@ -38,7 +38,9 @@ Use a separate, read-only AAA art critic. Give it the brief, references and matc
 
 ## Finish the circuit
 
-Where jumps expose scenery, [test deliberate misses](../../../tools/level-checks/launch-gauntlet.md) on both sides and beyond the landing at boost speed. Compare visible ground and structures with the registered solids. They should stop or deflect the hull without granting road grip. Recheck a clean landing and normal race recovery.
+During a [new-track build](../new-track/SKILL.md#integrate-review-and-deliver), share one final verification with the build. Keep each pass's whole-course review, but defer preview refresh, build and smoke testing until the last pass.
+
+Where jumps expose scenery, [test deliberate misses](../../../tools/level-checks/launch-gauntlet.md) on both sides and beyond the landing at boost speed. Reuse prior checks if the approach, flight, visible geometry and collision are unchanged. Ground and structures should stop or deflect the hull without granting road grip. Check a clean landing and normal race recovery.
 
 Check actual transformed geometry, attachments, jump and vehicle clearance, moving encounters, hazard feedback where affected, reduced motion, quality switching and disposal. Preserve the desktop campaign scope. Run focused tests. Check the map’s provenance for derived collision, metadata or other assets that need rebuilding. Compare matched warm frame and GPU times, calls, triangles and estimated memory on both presets. Identify hardware and viewport. Distinguish headless samples from a foreground playtest. Spend the existing render budget before proposing another graphics tier.
 

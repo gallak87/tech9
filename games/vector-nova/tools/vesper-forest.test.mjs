@@ -72,35 +72,41 @@ test('the authored Forest route, surfaces and device layout retain their physica
   const track = createVesperTrack();
   assert.equal(track.id, 'vesper-forest-1');
   assert.equal(track.name, 'Vesper Forest');
-  assert.equal(track.width, 28);
-  assert.equal(track.length, 5301.169944527549);
-  assert.equal(track.jumps.length, 2);
-  assert.equal(track.inversions.length, 1);
-  assert.equal(track.revision, 'vesper-route-9-river-run');
+  assert.equal(track.width, 44);
+  assert.equal(track.length, 8400);
+  assert.equal(track.jumps.length, 1);
+  assert.equal(track.revision, 'vesper-crown-lake-2');
   assert.equal(track.geometryVersion, track.revision);
-  const roll = track.inversions[0];
-  assert.ok(
-    track.sapZones.every(
-      (zone) => zone.end < roll.start || zone.start > roll.end,
-    ),
-    'sap never secretly slows the roll',
+  assert.deepEqual(
+    track.inversions.map(({ id }) => id),
+    ['hanging-forest', 'crown-screw'],
   );
+  for (const { start, end } of track.inversions) {
+    assert.ok(
+      track.sapZones.every((zone) => zone.end < start || zone.start > end),
+    );
+    for (let s = start; s <= end; s += 5) assert.equal(track.isGap(s), false);
+  }
+  for (let s = 1920; s <= 2210; s += 5) assert.ok(track.sample(s).up.y < -0.98);
+  assert.ok(track.sample(1800).position.y - track.sample(2130).position.y > 23);
+  assert.ok(track.sample(2710).roll < 0.22 && track.sample(2710).up.y > 0.9);
+  const screw = track.inversions[1];
+  assert.equal(screw.start, track.jumps[0].landingEnd);
+  for (let s = screw.start; s < screw.end; s++)
+    assert.ok(track.sample(s + 1).roll < track.sample(s).roll);
+  assert.ok(track.sample(5475).up.y < -0.99);
+  assert.ok(Math.abs(track.sample(screw.end).roll + 2 * Math.PI) < 1e-6);
   for (const jump of track.jumps) {
+    assert.ok(Math.abs(track.sample(jump.takeoff).tangent.y) < 0.002);
+    assert.ok(Math.abs(track.sample(jump.landingStart).tangent.y) < 0.002);
     assert.ok(
-      track.sample(jump.takeoff).tangent.y > 0.07,
-      'visible pitched takeoff',
+      Math.abs(
+        track.sample(jump.takeoff).position.y -
+          track.sample(jump.landingStart).position.y -
+          52,
+      ) < 0.01,
     );
-    assert.ok(
-      track.sample(jump.landingStart).tangent.y < 0,
-      'falling catch runway',
-    );
-    assert.ok(
-      track.sample(jump.takeoff).position.y -
-        track.sample(jump.landingStart).position.y >=
-        7.5,
-      'receiver sits clearly below the release',
-    );
-    assert.ok(jump.landingEnd - jump.landingStart > 350, 'wide speed envelope');
+    assert.ok(jump.landingEnd - jump.landingStart >= 570);
   }
   const geometry = Object.fromEntries(
     Object.entries(track).filter(
@@ -112,7 +118,7 @@ test('the authored Forest route, surfaces and device layout retain their physica
   );
   assert.equal(
     fingerprint(geometry),
-    'b7883426c8f8f99ccc3c588a00a6a50e2082f5c9c530fb3bd773525237a2d54f',
+    '62fefcab902af68446c166546e6b23685f040ee0815b46ffde9aa264663045d5',
   );
   const frames = [];
   for (let distance = -2; distance <= track.length + 2; distance++) {
@@ -135,55 +141,58 @@ test('the authored Forest route, surfaces and device layout retain their physica
   }
   assert.equal(
     fingerprint(frames),
-    '7d4011c21b193c6059ec58df2ee033372f146cd782f5e071fb69f42cc0b3f6fc',
+    'af397a84f9f17be6c6eca1b1210eddf6e1576c53d637b898543ffc7b5a4c9d78',
   );
   assert.equal(
     fingerprint(createDevices(track)),
-    // Paired Aegis layout from 2753af320. Art changes preserve these positions.
-    'adc428317bb89c5e1ab65e06256141e155adb1c1620b6286b6ff891af814413a',
+    'ad45386d2fa86d54965a5f2c79dd2ab6df84315ff4a74f14d0128128aa7a9fb5',
   );
 });
 
-test('Bloomspan lane frames follow the real ribbon while ordinary shelves retain their reference handling', () => {
+test('Lane frames follow the real ribbon throughout both inversions', () => {
   const track = createVesperTrack();
-  const roll = track.inversions[0];
-  assert.equal(track.sampleSurface(460, -8), undefined);
-  assert.equal(track.sampleSurface(track.landmarks.hollow.entry, 8), undefined);
-  assert.equal(track.sampleSurface(track.jumps[0].takeoff, 0), undefined);
-  for (const fraction of [0.2, 0.5, 0.8])
-    for (const lateral of [-8, 0, 8]) {
-      const distance = roll.start + (roll.end - roll.start) * fraction;
-      const lane = track.sampleSurface(distance, lateral);
-      const point = (s) => {
-        const frame = track.sample(s);
-        return frame.position.addScaledVector(frame.right, lateral);
-      };
-      assert.ok(lane.position.distanceTo(point(distance)) < 1e-8);
-      // Independently compare the reported metric against a shorter physical
-      // chord, so native motion and AI guidance use actual lane metres.
-      const chord = point(distance + 0.05).sub(point(distance - 0.05));
-      assert.ok(
-        Math.abs(chord.dot(lane.tangent) / 0.1 - lane.longitudinalMetric) <
-          0.002,
-      );
-      assert.ok(Math.abs(lane.tangent.dot(lane.right)) < 1e-10);
-      assert.ok(Math.abs(lane.up.length() - 1) < 1e-10);
-      assert.ok(Number.isFinite(lane.curvature));
-      const nextLap = track.sampleSurface(distance + track.length, lateral);
-      assert.ok(nextLap.position.distanceTo(lane.position) < 1e-8);
-      assert.ok(nextLap.up.distanceTo(lane.up) < 1e-8);
-    }
+  for (const station of [
+    460,
+    track.landmarks.hollow.entry,
+    track.jumps[0].takeoff,
+  ]) {
+    assert.equal(track.sampleSurface(station, 8).bounds.max, track.width / 2);
+  }
+  for (const roll of track.inversions)
+    for (const fraction of [0.2, 0.5, 0.8])
+      for (const lateral of [-8, 0, 8]) {
+        const distance = roll.start + (roll.end - roll.start) * fraction;
+        const lane = track.sampleSurface(distance, lateral);
+        const point = (s) => {
+          const frame = track.sample(s);
+          return frame.position.addScaledVector(frame.right, lateral);
+        };
+        assert.ok(lane.position.distanceTo(point(distance)) < 1e-8);
+        // Independently compare the reported metric against a shorter physical
+        // chord, so native motion and AI guidance use actual lane metres.
+        const chord = point(distance + 0.05).sub(point(distance - 0.05));
+        assert.ok(
+          Math.abs(chord.dot(lane.tangent) / 0.1 - lane.longitudinalMetric) <
+            0.002,
+        );
+        assert.ok(Math.abs(lane.tangent.dot(lane.right)) < 1e-10);
+        assert.ok(Math.abs(lane.up.length() - 1) < 1e-10);
+        assert.ok(Number.isFinite(lane.curvature));
+        const nextLap = track.sampleSurface(distance + track.length, lateral);
+        assert.ok(nextLap.position.distanceTo(lane.position) < 1e-8);
+        assert.ok(nextLap.up.distanceTo(lane.up) < 1e-8);
+      }
 });
 
-test('Bloomspan lane guidance restores independently of surface memo history', () => {
+test('Crown lane guidance restores independently of surface memo history', () => {
   const track = createVesperTrack();
-  const roll = track.inversions[0];
+  const roll = track.sections.find((section) => section.id === 'spill');
   const runtime = createVesperRuntime({ track, presentation: false });
   const state = {
     ...createVehicleState(),
     distance: (roll.start + roll.end) / 2,
     lateral: 8,
-    speed: 112,
+    speed: 179.2,
   };
   const input = { throttle: 1, steer: 0.05, boost: false };
   runtime.reset({ state, seed: 7 });
@@ -222,15 +231,15 @@ test('Forest coast, hollow and crown-flight simulations retain their determinist
   for (const [initial, expected] of [
     [
       { distance: 460, speed: 80 },
-      '8a37f7578108d06db4cc7be692da2389184ecd0a67c24d2799320679e71e51a1',
+      'd6e05a88ef6dc9e828ebecdea139444400a3510b3af8787d79f7310f4accbcd4',
     ],
     [
       { distance: track.landmarks.hollow.entry, speed: 60 },
-      '4fde84a444c57b74fd89165d3fc7b3b76f601ae0b52b3866b59e2210803107a0',
+      'b4f177f0f241092fd0d3197143c40df1f41ea187120cfeb8bb43a6e31a0254e1',
     ],
     [
-      { distance: track.jumps[0].takeoff - 0.1, speed: 112 },
-      '05185495167e00da9dc61f80213657267e872c5e17ba949d7b62551d057e3ddb',
+      { distance: track.jumps[0].takeoff - 0.1, speed: 179.2 },
+      'f445012dd291cf98ad3209fa01429ac716c8c9f3531999838229636fcdc09389',
     ],
   ]) {
     const runtime = createVesperRuntime({ track, presentation: false });
@@ -258,7 +267,7 @@ test('Forest coast, hollow and crown-flight simulations retain their determinist
         expected,
         `simulation at ${initial.distance}m`,
       );
-      if (initial.speed === 112)
+      if (initial.speed === 179.2)
         assert.ok(
           trace.some((step) =>
             step.events.some(
@@ -313,7 +322,7 @@ test('Forest road geometry, materials and guidance retain the authored mesh cont
         },
       });
     });
-    assert.equal(meshes.length, 45);
+    assert.equal(meshes.length, 18);
     assert.ok(meshes.some((mesh) => mesh.userData.drivingSurface));
     assert.ok(
       meshes.some(
@@ -322,8 +331,7 @@ test('Forest road geometry, materials and guidance retain the authored mesh cont
     );
     assert.equal(
       fingerprint(meshes),
-      // Flush amber inlays, bronze rail fittings and the original sap boundaries.
-      '730d51b0222dccde33e35f1cfa5817956816aeb3800a95111df24287bf0989d0',
+      '040191b3a711f65d571819f1f9842d6f12dcc835ccbe4f836c2a0bc7353ceca3',
     );
   } finally {
     road.dispose();
@@ -336,14 +344,14 @@ test('Forest collision keeps every authored deck, rail and structural triangle',
     // Exact running faces cover the whole supported route; scenery stays
     // limited to both launch/receiving neighbourhoods; raised decorative
     // reinforcement decals never create physical speed bumps.
-    assert.equal(collision.targets.length, 24);
-    assert.equal(collision.triangleCount, 185722);
+    assert.equal(collision.targets.length, 53);
+    assert.equal(collision.triangleCount, 84929);
     assert.equal(
       fingerprint({
         targets: collision.targets,
         triangles: collision.triangles,
       }),
-      'cc5b35082ea567f5c61f9cd68f5ce9782b198b40dc6e2d534715ab977b0ac6dc',
+      'c61004236523966688d3788ddf1a695c93b5c72a1c3a020ef59b0cc6e76dd021',
     );
   } finally {
     collision.dispose();

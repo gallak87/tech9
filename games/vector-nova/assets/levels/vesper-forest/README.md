@@ -1,40 +1,13 @@
-# Vesper Forest passage clearance
+# Vesper Forest sources
 
-The game exports a swept route cutter and checks the finished passage against
-the road and camera corridor. Worldkit owns the [tree model, editable source,
-bark and build recipe](../../../../../worldkit/modules/living-forest/art/ancient-oak/README.md).
-The [night sky provenance](../../../../../worldkit/modules/living-forest/assets/sky-provenance.json)
-also lives with the reusable forest art.
+The circuit builds the oak in Three.js at level load. The editable source is in [environment](../../../src/levels/vesper-forest/environment/). No Blender export is required for the hollow.
 
-## Rebuild
+- [oak-shell.js](../../../src/levels/vesper-forest/environment/oak-shell.js) cuts the entrance and exit from samples of the route, then closes both skins around each opening.
+- [oak-growth.js](../../../src/levels/vesper-forest/environment/oak-growth.js) and [heartwood.js](../../../src/levels/vesper-forest/environment/heartwood.js) attach roots, forks and wall trees. Check actual transformed geometry against the driving and camera corridor when changing the road or plantings.
+- [lake.js](../../../src/levels/vesper-forest/environment/lake.js) supplies the shoreline, tree sites and water mesh. Collision uses that mesh. [rain-lake.js](../../../src/levels/vesper-forest/environment/rain-lake.js) applies Worldkit Water and ocean normals. The river uses the shared river layer. Keep the spill lip attached to the moving limb and the landing visible from both driving cameras.
 
-From `games/vector-nova`, using Node 22:
+The [Living Forest module](../../../../../worldkit/modules/living-forest/README.md) owns the Sapling meshes, foliage, bark, height map and sky. The level relights the panorama and places the vegetation. The ledges and terrain use the CC0 granite scan from [Worldkit landscape](../../../../../worldkit/modules/landscape/assets/runtime/ASSETS.md). See the [asset manifest](../../../docs/ASSET_MANIFEST.json) for sources and rights.
 
-```sh
-node assets/levels/vesper-forest/export-tree-clearance.mjs
-forest=../../worldkit/modules/living-forest
-oak=$forest/art/ancient-oak
-blender --background --factory-startup \
-  --python "$oak/build_ancient_oak.py" -- \
-  --passage .experiments/giant-rebuild/clearance.json \
-  --output "$oak/ancient-oak-v1"
-BLENDER_USER_RESOURCES=/path/to/isolated-sapling-profile \
-  blender --background --factory-startup \
-  --python "$oak/build_canopy.py" -- \
-  --blend "$oak/ancient-oak-v1.blend"
-blender --background --factory-startup \
-  --python "$oak/build_old_growth.py" -- "$oak/ancient-oak-v1.blend"
-mv "$oak/ancient-oak-v1.glb" "$forest/assets/ancient-oak-v1.glb"
-```
+The [understory extractor](extract-understory.mjs) keeps Grass Medium 01 Tall B and Fern 02 A and D from Worldkit’s `forest-kit.glb`. It simplifies the meshes while protecting the root and outline, then packs the original masked color and normal maps once per species. From the game directory on Node 22, run `node assets/levels/vesper-forest/extract-understory.mjs` to regenerate [the runtime asset](../../../public/assets/levels/vesper-forest/understory.glb.gz). Add `--check` to compare the uncompressed GLB against the export.
 
-The canopy step needs Sapling Tree Gen 1.0.0. Installation and attribution are in
-the [Worldkit Sapling guide](../../../../../worldkit/modules/living-forest/art/sapling/README.md).
-The [old growth finish](../../../../../worldkit/modules/living-forest/art/ancient-oak/README.md#old-growth-finish)
-can run directly on the finished scene for crown changes.
-The clearance JSON is deterministic build input regenerated from the current
-route and terrain, and stays ignored. No local absolute source path is required
-to rebuild the asset.
-
-Review the wood with leaves hidden before judging the full canopy. Check the
-actual retained bark, heartwood, twigs and moving foliage against the entire
-road/camera corridor after rebuilding, then refresh the circuit's menu preview.
+Run `node --test src/levels/vesper-forest/environment/*.test.js` for clearance, terrain contact, the spill sequence and disposal. Refresh the circuit still after a visual change using the [preview workflow](../../../ARCHITECTURE.md#circuit-preview-refresh).

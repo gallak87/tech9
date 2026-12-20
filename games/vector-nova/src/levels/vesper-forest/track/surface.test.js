@@ -87,7 +87,7 @@ test('Vesper lane curvature matches a known offset circle and the finite lane-ta
       Math.abs(surface(1536, lateral).curvature - 1 / (200 - lateral)) < 1e-11,
     );
   const track = createVesperTrack();
-  const roll = track.inversions[0];
+  const roll = track.sections.find((section) => section.id === 'spill');
   for (let distance = roll.start + 2; distance < roll.end - 2; distance += 7.3)
     for (const lateral of [-8, 0, 8]) {
       const frame = track.sampleSurface(distance, lateral);

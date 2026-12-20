@@ -1,3 +1,4 @@
+import { createVesperAudio } from '../levels/vesper-forest/audio.js';
 import { createOrbitalAudio } from '../levels/orbital/audio.js';
 import { createGlasswakeAudio } from '../levels/glasswake/audio.js';
 import { createAlpineAudio } from '../levels/alpine/audio.js';
@@ -43,6 +44,15 @@ export const circuitSounds = [
     ['release', 'Departure · full clamp release', 1.95],
     ['latch', 'Departure · docking shoe', 0.82],
     ['vent', 'Departure · pressure relief', 1.72],
+  ]),
+  ...group('vesper', 'Vesper Forest', createVesperAudio, {}, [
+    ['leaves', 'River · canopy rustle', 2.81],
+    ['hollow', 'Heartwood · timber resonance', 3.23],
+    ['sap', 'Resin · sticky sap contact', 1.61],
+    ['bow', 'Rootfall · bough strain', 2.24],
+    ['falls', 'Rootfall · falling water', 2.97],
+    ['impact', 'Rootfall · river impact', 2.6],
+    ['sequence', 'Rootfall · full spill', 5.95],
   ]),
   ...group('glasswake', 'Glasswake Comet', createGlasswakeAudio, {}, [
     ['surf', 'Current · hull pressure', 1.8],

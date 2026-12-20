@@ -10,9 +10,9 @@ export default {
     eyebrow: 'NOCTURNAL TRANSPORT GUILD · 004',
     heading: ['BENEATH THE', 'LIVING CROWN.'],
     intro:
-      'Climb inside a colossal tree, leap across its lantern crown and roll through Bloomspan. Flow into Rootfall and skip the river on the way home.',
+      'Climb through a forest inside a giant oak. Leap across its crown lake and race the falling water back to the river.',
     detail:
-      '5.3 km of rolling forest ribbon · two forgiving jumps · reversing corkscrew · visible sap and clear resin lines. Manual boost is available.',
+      '8.4 km · inverted dip · crown leap · full corkscrew. Take the clear amber lanes around sticky sap.',
     start: 'ENTER THE CANOPY',
     tag: 'VESPER FOREST',
     tagDetail: '04 / ANCIENT FOREST',
@@ -23,7 +23,7 @@ export default {
     shape: {
       edition: 'ROUTE STUDY',
       intro:
-        'The complete Vesper route in neutral materials. Crown and river gaps use the same live flight rules.',
+        'Follow the inverted dip, crown leap, corkscrew and river dive in neutral materials with live flight physics.',
       start: 'DRIVE ROUTE STUDY',
     },
   },

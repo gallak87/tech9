@@ -1,3 +1,4 @@
+import createVesperLevel from '../src/levels/vesper-forest/index.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -51,15 +52,16 @@ test('chase keeps driving-side clearance through banks, tunnels, inversion and p
   const orbital = createTrack();
   const vesper = createVesperTrack();
   const glasswake = createGlasswakeTrack();
-  const [corkscrew] = vesper.inversions;
+  const [dip, crown] = vesper.inversions;
   const camera = new THREE.PerspectiveCamera(64, 16 / 9, 0.2, 14000);
   const rig = createCameraRig(camera);
   for (const [track, distance] of [
     [orbital, orbital.scenarios.bank.distance],
     [glasswake, glasswake.scenarios['grid-showcase'].distance],
     [glasswake, glasswake.scenarios['crown-showcase'].distance],
-    [vesper, corkscrew.start],
-    [vesper, (corkscrew.start + corkscrew.end) / 2],
+    [vesper, (dip.start + dip.end) / 2],
+    [vesper, crown.start],
+    [vesper, (crown.start + crown.end) / 2],
     [orbital, orbital.scenarios['dive-showcase'].distance],
     [orbital, orbital.scenarios['catch-showcase'].distance],
   ]) {
@@ -160,5 +162,26 @@ test('level camera height and preview remain local through a banked crest', () =
     );
     assert.ok(raised.up.dot(back.up) > 0.8);
     state.distance += state.speed / 60;
+  }
+});
+
+test('Vesper retains the crown preview and Rootfall sightline on the second lap', () => {
+  const level = createVesperLevel();
+  const track = level.createTrack();
+  const observe = (distance) => {
+    const camera = new THREE.PerspectiveCamera(64, 16 / 9, 0.2, 14000);
+    const bounds = new THREE.Box3(
+      new THREE.Vector3(-2, -0.7, -3),
+      new THREE.Vector3(2, 1, 3),
+    );
+    const rig = createCameraRig(camera, level.camera, bounds);
+    rig.update(track, { distance, lateral: 0, speed: 174 }, 1 / 60);
+    return camera;
+  };
+  for (const station of [1700, 2065, 4010, 4100, 5475, 6250, 6600]) {
+    const a = observe(station),
+      b = observe(station + track.length);
+    assert.ok(a.position.distanceTo(b.position) < 1e-6);
+    assert.ok(a.quaternion.angleTo(b.quaternion) < 1e-6);
   }
 });

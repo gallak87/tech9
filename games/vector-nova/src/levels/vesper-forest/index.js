@@ -1,3 +1,4 @@
+import { vesperAudio } from './audio.js';
 import { createVesperCollisionWorld } from './collision.js';
 import { createDevices } from './devices.js';
 import * as T from 'three';
@@ -8,9 +9,20 @@ import { createVesperBackdrop } from './backdrop/index.js';
 import { createVesperRuntime } from './runtime.js';
 import { withVesperSapEffects } from './sap-effects.js';
 
+// Widen the view over the convex brink, then settle near the water.
+function rootfall(track, state) {
+  const distance = T.MathUtils.euclideanModulo(state.distance, track.length);
+  return (
+    T.MathUtils.smoothstep(distance, 5470, 5960) *
+    (1 - T.MathUtils.smoothstep(distance, 6400, 7000))
+  );
+}
+
 export default function createLevel({ shape = false } = {}) {
+  let track;
   return {
-    version: '0.7.0',
+    version: '0.8.0',
+    audio: shape ? undefined : vesperAudio(() => track),
     playtests: {
       jump: {
         scenario: 'crown-fast',
@@ -24,7 +36,7 @@ export default function createLevel({ shape = false } = {}) {
     renderer: {
       world: shape ? 'vesper-forest-shape' : 'vesper-forest',
       background: shape ? '#19242e' : '#081722',
-      fog: shape ? null : { color: '#395f71', density: 0.00132 },
+      fog: shape ? null : { color: '#95a9b8', density: 0.00088 },
       bloomStrength: 0.12,
       bloomThreshold: 1.1,
       fillHeight: 70,
@@ -37,6 +49,10 @@ export default function createLevel({ shape = false } = {}) {
     },
     camera: {
       preserveFlightView: true,
+      chaseHeight: (track, state) => 5 + 9 * rootfall(track, state),
+      chaseDistance: (track, state) => 12.5 + 8 * rootfall(track, state),
+      lookAhead: (track, state) => 35 + 37 * rootfall(track, state),
+      jumpPreview: { distance: 440, height: 25, back: 33, repeatEachLap: true },
       safeFrame: { left: -0.9, right: 0.9, bottom: -0.85, top: 0.9 },
       portraitAspect: 0.64,
       maxPortraitScale: 1.45,
@@ -44,7 +60,7 @@ export default function createLevel({ shape = false } = {}) {
     effects: { refinedSparks: true },
     railContactSparks: true,
     practiceSectionsUntimed: true,
-    createTrack: createVesperTrack,
+    createTrack: () => (track = createVesperTrack()),
     createRoad: (context) => createVesperRoad({ ...context, shape }),
     createEnvironment: async (context) =>
       shape
@@ -60,7 +76,7 @@ export default function createLevel({ shape = false } = {}) {
             ambientIntensity: 1.3,
             dispose() {},
           }
-        : createVesperBackdrop(context),
+        : createVesperBackdrop({ ...context, afternoon: true }),
     createRuntime: createVesperRuntime,
   };
 }

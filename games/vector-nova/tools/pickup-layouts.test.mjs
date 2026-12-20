@@ -122,26 +122,7 @@ for (const folder of await readdir(directory, { withFileTypes: true })) {
             `${device.id}: attack too close to ${jump.id} takeoff`,
           );
         }
-        const authoredRecovery =
-          folder.name === 'vesper-forest'
-            ? {
-                'crown-arc:crown-leap': { offset: 80, clearance: 75 },
-                'vault-repulsor:river-skip': { offset: 50, clearance: 45 },
-              }[`${device.id}:${jump.id}`]
-            : null;
-        if (authoredRecovery) {
-          // The approved catch corridors place these two gates beyond their
-          // local recovery stations; retain their exact authored offsets.
-          assert.equal(
-            device.distance,
-            jump.recovery + authoredRecovery.offset,
-            `${device.id}: preserve its authored recovery offset`,
-          );
-          assert.ok(
-            Math.abs(start - jump.recovery - authoredRecovery.clearance) < 1e-9,
-            `${device.id}: preserve its leading-edge landing clearance`,
-          );
-        } else if (start > jump.recovery)
+        if (start > jump.recovery)
           assert.ok(
             start - jump.recovery >= (convoy ? 8 : pursuit ? 30 : 150),
             `${device.id}: allow landing recovery after ${jump.id}`,

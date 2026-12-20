@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { createVesperTrack } from './model.js';
 import { createVesperRoad } from './road.js';
+import { spill } from '../spill-phase.js';
 import { createVesperCollisionWorld } from '../collision.js';
 import { createRapierWorld } from '../../../physics/rapier-world.js';
 import { withMagneticBoundaries } from '../../../physics/magnetic-boundaries.js';
 
-test('Vesper keeps the entire 28 m ribbon through every runup, launch and receiver', async () => {
+test('Vesper keeps the entire 44 m ribbon through every runup, launch and receiver', async () => {
   const track = createVesperTrack();
   const road = createVesperRoad({ track });
   const collisionWorld = createVesperCollisionWorld({ track });
@@ -15,7 +16,7 @@ test('Vesper keeps the entire 28 m ribbon through every runup, launch and receiv
     collisionWorld: withMagneticBoundaries(track, collisionWorld),
   });
   try {
-    assert.equal(track.width, 28);
+    assert.equal(track.width, 44);
     const half = track.width / 2;
     const surfaces = road.group.children.filter(
       (mesh) => mesh.userData.drivingSurface,
@@ -51,7 +52,11 @@ test('Vesper keeps the entire 28 m ribbon through every runup, launch and receiv
         rows++;
       }
     }
-    assert.ok(rows > 5000, 'check every generated running cross section');
+    const supported = track.supportedRuns.reduce(
+      (sum, [start, end]) => sum + end - start,
+      0,
+    );
+    assert.ok(rows >= supported / 2, 'cross sections at most 2 m apart');
     const stations = [];
     for (let distance = 0.1; distance < track.length; distance += 27.3)
       if (!track.isGap(distance)) stations.push(distance);
@@ -103,4 +108,43 @@ test('Vesper keeps the entire 28 m ribbon through every runup, launch and receiv
     collisionWorld.dispose();
     road.dispose();
   }
+});
+
+test('Crown leap has a solid end face, two raised rails and water below the open gap', (t) => {
+  const track = createVesperTrack();
+  const world = createVesperCollisionWorld({ track });
+  t.after(() => world.dispose());
+  const { landingStart } = track.jumps[0];
+  const frame = track.sample(landingStart);
+  const pose = (x, y, z) => ({
+    position: frame.position
+      .clone()
+      .addScaledVector(frame.right, x)
+      .addScaledVector(frame.up, y)
+      .addScaledVector(frame.tangent, z),
+    quaternion: frame.quaternion,
+  });
+  const short = world.sweepHull(pose(0, -2, -11), pose(0, -2, 8));
+  assert.equal(short.shape.kind, 'structure');
+  assert.ok(short.surfaceNormal.dot(frame.tangent) < -0.99);
+  for (const side of [-1, 1]) {
+    const rail = world.sweepHull(pose(0, 1.2, 100), pose(side * 24, 1.2, 100));
+    assert.equal(rail.shape.kind, 'rail');
+    assert.equal(rail.shape.roadBoundary, true);
+  }
+  for (const side of [-1, 1]) {
+    // Above the takeoff lip, the upper blade visible from the cockpit
+    // must be included in the same physical corridor as the receiver.
+    const lamp = world.sweepHull(
+      pose(side * 36, 82, -12),
+      pose(side * 36, 82, 19),
+    );
+    assert.equal(lamp.shape.kind, 'structure');
+    assert.match(lamp.shape.id, /^crown-lantern-/);
+  }
+  const water = world.sweepHull(pose(0, 10, -100), pose(0, -90, -100));
+  assert.equal(water.shape.kind, 'terrain');
+  assert.equal(water.shape.id, 'crown-lake');
+  assert.ok(Math.abs(water.point.y - spill.source[1]) < 1e-4);
+  assert.ok(water.surfaceNormal.y > 0.99);
 });

@@ -66,6 +66,7 @@
     "./forest/kit": "./src/forest-kit.js",
     "./living-forest": "./src/living-forest.js",
     "./living-forest/sapling": "./src/living-forest-sapling.js",
+    "./living-forest/palette": "./src/living-forest-palette.js",
     "./living-forest/ancient-tree": "./src/living-forest-ancient-tree.js",
     "./basilica": "./src/basilica.js",
     "./habitat": "./src/habitat.js",

@@ -6,6 +6,12 @@ import {
   validateFoliageWindGeometry,
 } from '../../weather/src/foliage-geometry.js';
 
+// Keep the model URL with its loader so bark-only consumers can omit the GLB.
+export const ancientOakURL = new URL(
+  '../assets/ancient-oak-v1.glb',
+  import.meta.url,
+).href;
+
 const PARTS = [
   { name: 'AncientOak_Bark', material: 'bark', required: true },
   { name: 'AncientOak_Heartwood', material: 'inner', required: true },

@@ -61,7 +61,7 @@ for (const [id, createLevel] of [
             start: track.landmarks.rollIn,
             end: track.landmarks.upright,
           }
-        : track.inversions[0];
+        : track.inversions.find((move) => move.id === 'crown-screw');
     let peak = 0,
       maxStep = 0,
       windows = 0,
@@ -74,7 +74,8 @@ for (const [id, createLevel] of [
       for (const boost of [false, true])
         for (const lateral of [-8, 0, 8]) {
           const speed =
-            getShip(shipId).handling[boost ? 'boostSpeed' : 'cruiseSpeed'];
+            getShip(shipId).handling[boost ? 'boostSpeed' : 'cruiseSpeed'] *
+            (vesper ? track.pace[boost ? 'boostScale' : 'cruiseScale'] : 1);
           let covered = roll.start;
           for (let start = roll.start - 24; start < roll.end; start += 12) {
             const label = `${id}, ${shipId}, lane ${lateral}, ${boost ? 'boost' : 'cruise'}, ${start.toFixed(2)}m`;
@@ -88,7 +89,7 @@ for (const [id, createLevel] of [
             runtime.reset({ reason: 'initialize', state, seed: 7 });
             const heights = [];
             for (let tick = 0; tick < 30; tick++) {
-              // A straight input through Bloomspan's reversing bank can
+              // A straight input through the crown bank can
               // drive the hull into the rail. Steer for the sampled lane
               // without letting the driver slow down to hide support faults.
               const steer = vesper

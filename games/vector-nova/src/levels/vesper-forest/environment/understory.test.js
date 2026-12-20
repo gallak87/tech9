@@ -27,8 +27,8 @@ test('Vesper roots, slate beds and moving fronds stay planted outside the swept 
     margin: world.group.userData.metrics.motion.maxOffset,
   });
   for (const name of [
-    'Vesper / folded bark around the cut',
-    'Vesper / heartwood colonies',
+    'Vesper / fluted shoulders and forks',
+    'Vesper / foxfire shelves',
   ]) {
     const object = world.group.getObjectByName(name);
     assert.ok(object?.geometry.index.count > 900, name);
@@ -82,8 +82,37 @@ test('Vesper roots, slate beds and moving fronds stay planted outside the swept 
       assert.ok(top > 0, 'buried outcrop');
     }
   }
-  for (const quality of ['low', 'high']) {
-    world.update({ dt: 0, settings: { quality } });
-    assert.ok([roots, fronds, ...rocks].every((mesh) => mesh.visible));
+  const camera = new T.PerspectiveCamera(64, 16 / 9, 0.2, 14000);
+  const cover = ['grass_tall', 'fern_a', 'fern_b'].map((name) =>
+    world.group.getObjectByName('Vesper / ' + name),
+  );
+  for (const { geometry, material } of cover) {
+    assert.ok(material.map && material.normalMap);
+    assert.equal(material.map.colorSpace, T.SRGBColorSpace);
+    assert.equal(material.alphaToCoverage, false);
+    assert.ok(material.alphaTest > 0);
+    const { windWeight } = geometry.attributes;
+    assert.ok(windWeight.array.includes(0) && windWeight.array.includes(1));
   }
+  function inspect(distance, quality) {
+    const { position, tangent, up } = track.sample(distance);
+    camera.position.copy(position).addScaledVector(up, 5);
+    camera.up.copy(up);
+    camera.lookAt(position.addScaledVector(tangent, 35));
+    world.update({ camera, dt: 0, settings: { quality } });
+    return cover.reduce((sum, mesh) => sum + mesh.count, 0);
+  }
+  for (const distance of [755, 1870, 6600, 7680]) {
+    const low = inspect(distance, 'low');
+    assert.ok(low > 0 && inspect(distance, 'high') >= low);
+    assert.ok([roots, fronds, ...rocks].every((mesh) => mesh.visible));
+    for (const mesh of cover) {
+      assert.ok(mesh.count <= mesh.instanceMatrix.count);
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, matrix);
+        assert.equal(wind.intersectsGeometry(mesh.geometry, matrix), null);
+      }
+    }
+  }
+  assert.equal(inspect(4200, 'high'), 0, 'river plants culled over the crown');
 });

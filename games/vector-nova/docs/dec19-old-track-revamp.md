@@ -10,7 +10,7 @@ Copy this prompt and change the number. Run it from the Vector Nova worktree you
 
 > Take course 02 from `docs/dec19-old-track-revamp.md`. Read the shared brief, including completed revamps, and the selected course. Use the local `new-track` skill. Give me your strongest text proposal and a compact route breakdown. Stop before implementation.
 
-For a build, replace the last two sentences with **“Build the selected course around the direction below. Complete both art passes in sequence, verify it and leave it ready for me to drive.”** Paste the decisions from the pitch beneath it. A full build can stay in one chat. If you split it, carry forward the slug, agreed changes, last completed step, relevant files or commit, open issue and next check. Keep that handoff short. Progress logs and screenshots stay out of this document.
+For a build, replace the last two sentences with **“Build the selected course around the direction below. Run a second art pass only if the first pass ends with a whole-course High score below 8/10. Verify the course and leave it ready for me to drive.”** Paste the decisions from the pitch beneath it. A full build can stay in one chat. If you split it, carry forward the slug, agreed changes, last completed step, relevant files or commit, open issue and next check. Keep that handoff short. Progress logs and screenshots stay out of this document.
 
 From the game directory, this prints the shared brief and the selected course. Change `pick=02` for a different course.
 
@@ -48,9 +48,10 @@ Read [game rules](../AGENTS.md), [new-track](../.agents/skills/new-track/SKILL.m
 
 Before pitching, compare the driving rhythm, key decision, setting and reveal with the closest completed course. After each build, add or update one row with measured figures.
 
-| Course              | Length  | Width | Max bank | Jumps   | Driving character                                                   | Signature mechanic    | World and reveal                                   |
-| ------------------- | ------- | ----- | -------- | ------- | ------------------------------------------------------------------- | --------------------- | -------------------------------------------------- |
-| 01 Asterion Orbital | 8.88 km | 52 m  | 98°      | 2 short | Flowing turns, steep dive, broad catch. Time a pass before takeoff. | Warping magnetic deck | Orbital shipyard, departing hull reveals the ocean |
+| Course              | Length  | Width | Max bank | Jumps      | Driving character                                                   | Signature mechanic              | World and reveal                                        |
+| ------------------- | ------- | ----- | -------- | ---------- | ------------------------------------------------------------------- | ------------------------------- | ------------------------------------------------------- |
+| 01 Asterion Orbital | 8.88 km | 52 m  | 98°      | 2 short    | Flowing turns, steep dive, broad catch. Time a pass before takeoff. | Warping magnetic deck           | Orbital shipyard, departing hull reveals the ocean      |
+| 02 Vesper Forest    | 8.40 km | 44 m  | 180°     | 1 · 1.97 s | Inverted dip and return, crown leap, full corkscrew and 456 m dive. | Sticky sap splits the dry lines | Forest inside an oak, crown lake spills beside the ship |
 
 ### Design for the selected course
 
@@ -118,7 +119,7 @@ If a gap falls outside its range, inspect the racing line, hazards and transfers
 2. **Prove the drive.** Replace the course in place. Follow the [level API](LEVEL_API.md) and build the entire playable route before dressing it. Tune pace locally, apply the [Asterion AI baseline](#asterion-ai-baseline) and run the [relative difficulty benchmark](#relative-difficulty-benchmark). Keep global handling and 0.3 steering assistance, and version geometry and replay rules. Check the physical surface, both shoulders, crossings, landings at varied speeds and offsets, deliberate misses, recovery, rivals, race results and replay. Give the signature feature short repeatable practice starts.
 3. **Build the world around the ship.** Prove an ordinary stretch and the signature approach in chase and cockpit. Give distant landmarks real scale through nearby objects, parallax and contact. Use bespoke level art and [Worldkit](../../../worldkit/README.md) public modules where they fit. Extract proven shared pieces once. Retire superseded sources and assets only after checking consumers. Keep provenance and the [material reference](levels/road-materials.md) current.
 4. **Design sound with the action.** Time contacts, motion and warnings from the same events as gameplay. Check the [Sounds catalog](../src/audio/circuit-sounds.js), mute, retry and pause. Leave listening approval to the player.
-5. **Run two sequential [art passes](../.agents/skills/art-pass/SKILL.md).** First review the entire environment, silhouettes, scale, lighting, landmark reveals and weakest connectors. Then use the improved course for a second review of road edges, joints, material response, close scenery and effects visible at speed. Use the skill's independent critic and matched High/Low views for each. Preserve the first pass's sightlines. Record the final whole-course assessment.
+5. **Run one full [art pass](../.agents/skills/art-pass/SKILL.md).** Review the whole course with the independent critic and matched High/Low views, including landmark reveals, ordinary stretches and road detail at speed. If the critic’s final whole-course **High score is below 8/10**, run one more pass on the largest remaining weaknesses. At 8/10 or above, proceed directly to verification. Record the last pass’s whole-course High score.
 6. **Finish only this course.** Use Node 22, [desktop-only level checks](../tools/level-checks/README.md) and the bounded [launch checks](../tools/level-checks/launch-gauntlet.md). Filter combined tests, including CPU camera cases. Keep checks muted and headless. Respect the player's driving sessions and servers. Refresh [menu previews](../ARCHITECTURE.md#circuit-preview-refresh) and affected consumers, verify assets, build and smoke-test the built level per the skill. Report the playable link, measured route and pace, where to drive the preserved moment, checks, outstanding concerns and commit status. Commit only on request.
 
 ## 01 Asterion Orbital
@@ -302,5 +303,7 @@ _[colossus](../src/levels/colossus/) · Circuit · Apex Cup finale_
 **Prove it.** Build on the [machinery reference](levels/colossus.md). Separate real strike zones from the background production cycle. Keep the belt direction, moving solids, recovery and [contact feedback](../src/effects/race-feedback.js) synchronized. Let the return machinery dominate its supports. Check [Crucible Dispatch](../src/levels/interceptor/) and Workshop before replacing the quarry, halls or sky.
 
 ## After all 15 revamps
+
+Align all game documentation with the finished courses and remove stale instructions, outdated examples and broken links.
 
 Fold reusable lessons into [new-track](../.agents/skills/new-track/SKILL.md) in general terms. Sweep for leftover assets. If only Workshop still uses a retired biome, remove it there with a [fallback for saves and drafts](TRACK_EDITOR.md#around-your-road). Leave [preset redesign](../track-editor-roadmap.md#revamp-workshop-presets) for later. Delete unused assets, update the [manifest](ASSET_MANIFEST.json), then remove this brief and all references to it.

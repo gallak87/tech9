@@ -15,10 +15,11 @@ const idle = {
 const tick = 1 / 120;
 const actualTrack = createLevel2Track();
 const vesper = createVesperTrack();
-const [corkscrew] = vesper.inversions;
+const [dip, corkscrew] = vesper.inversions;
 const invertedDistance = (corkscrew.start + corkscrew.end) / 2;
 const dropDistance = actualTrack.scenarios['dive-showcase'].distance;
 const signatureScenarios = [
+  [vesper, (dip.start + dip.end) / 2],
   [vesper, corkscrew.start],
   [vesper, invertedDistance],
   [actualTrack, dropDistance],

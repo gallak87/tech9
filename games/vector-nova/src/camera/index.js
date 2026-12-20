@@ -204,15 +204,19 @@ export function createCameraRig(
           );
         }
       } else {
+        // A repeating circuit's authored transfers use lap-local metres.
+        const station = jumpPreview?.repeatEachLap
+          ? T.MathUtils.euclideanModulo(state.distance, track.length)
+          : state.distance;
         const nextJump =
           jumpPreview &&
           track.jumps?.find((jump) => {
-            const remaining = jump.takeoff - state.distance;
+            const remaining = jump.takeoff - station;
             return remaining >= 0 && remaining < jumpPreview.distance;
           });
         const preview = nextJump
           ? T.MathUtils.smoothstep(
-              jumpPreview.distance - (nextJump.takeoff - state.distance),
+              jumpPreview.distance - (nextJump.takeoff - station),
               0,
               jumpPreview.distance * 0.5,
             )

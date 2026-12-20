@@ -9,7 +9,10 @@ import { withMagneticBoundaries } from '../src/physics/magnetic-boundaries.js';
 import { sweepGeometry, boxProfile } from '../src/track/geometry.js';
 import { createVesperTrack } from '../src/levels/vesper-forest/track/model.js';
 import { createVesperRoad } from '../src/levels/vesper-forest/track/road.js';
-import { createVesperCollisionWorld } from '../src/levels/vesper-forest/collision.js';
+import {
+  createVesperCollisionWorld,
+  crownLakeTriangles,
+} from '../src/levels/vesper-forest/collision.js';
 import { createVesperRuntime } from '../src/levels/vesper-forest/runtime.js';
 import {
   compatibleRuntime,
@@ -310,13 +313,18 @@ function legacyVesper(road, track) {
     track,
     id: 'vesper-forest-jump-solids',
     geometryId: 'cast-ribbon-v3-deck-owned-decals',
+    additionalTriangles: crownLakeTriangles(),
     fullDeck: true,
     road,
     select(object) {
       if (object.userData.drivingSurface) return { kind: 'deck' };
       if (/resin curb|protective divider/.test(object.name))
         return { kind: 'rail', roadBoundary: true };
-      if (/resin sides and underside/.test(object.name))
+      if (
+        /resin sides and underside|Bent heartwood ribs|Crown lantern/.test(
+          object.name,
+        )
+      )
         return { kind: 'structure' };
       return null;
     },
@@ -359,6 +367,7 @@ test('Vesper pilot keeps exact legacy collision/replay identity after migration 
       track,
       id: 'vesper-forest-jump-solids',
       geometryId: 'cast-ribbon-v3-deck-owned-decals',
+      additionalTriangles: crownLakeTriangles(),
       fullDeck: true,
       road: renamed,
     }),

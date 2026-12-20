@@ -68,7 +68,7 @@ export const OPENING = IS_DEMO
         grid: 8,
         reward: 'equipment-injector',
         story:
-          'Carry speed over the canopy jumps. The yard is offering a reserve upgrade for the long straights ahead.',
+          'Follow the clear resin up the trunk and carry speed across the crown lake. The yard is offering a reserve upgrade for the long straights ahead.',
         result:
           'The Reserve Injector is ready. Spend some boost first, then refill on the move.',
       },

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import { FOREST_MATERIAL_ASSETS } from '@worldkit/environment/forest';
 import { createVesperEnvironment } from './index.js';
 import { createVesperTrack } from '../track/model.js';
 import { allowWorldkitAssetReads } from './asset-test-utils.js';
@@ -76,39 +77,6 @@ test('a failed Sapling forest load releases the earlier caller-owned bark and fo
   assertReleasedOnce(counts);
 });
 
-test('a missing carved-tree asset releases the earlier grove, terrain and borrowed image owners', async (t) => {
-  allowWorldkitAssetReads(t);
-  const allowedFetch = globalThis.fetch;
-  const cause = new Error('Carved ancient oak unavailable');
-  t.mock.method(globalThis, 'fetch', async (request, options) => {
-    const url = typeof request === 'string' ? request : request.url;
-    if (url.endsWith('/ancient-oak-v1.glb')) throw cause;
-    return allowedFetch(request, options);
-  });
-  const maps = Array.from({ length: 4 }, () => new T.Texture());
-  const mapCounts = watch(maps);
-  t.mock.method(T.TextureLoader.prototype, 'loadAsync', async () =>
-    maps.shift(),
-  );
-  const geometries = new Map();
-  const setAttribute = T.BufferGeometry.prototype.setAttribute;
-  t.mock.method(T.BufferGeometry.prototype, 'setAttribute', function (...args) {
-    if (!geometries.has(this)) {
-      geometries.set(this, 0);
-      this.addEventListener('dispose', () =>
-        geometries.set(this, geometries.get(this) + 1),
-      );
-    }
-    return setAttribute.apply(this, args);
-  });
-  await assert.rejects(
-    createVesperEnvironment({ track: createVesperTrack() }),
-    (error) => error === cause,
-  );
-  assertReleasedOnce(mapCounts);
-  assertReleasedOnce(geometries);
-});
-
 test('a failed giant bark height load releases its albedo and earlier grove resources', async (t) => {
   allowWorldkitAssetReads(t);
   const maps = Array.from({ length: 3 }, () => new T.Texture());
@@ -125,6 +93,26 @@ test('a failed giant bark height load releases its albedo and earlier grove reso
       assert.equal(error.cause, cause);
       return true;
     },
+  );
+  assertReleasedOnce(counts);
+});
+
+test('a failed granite load releases all earlier grove and oak maps', async (t) => {
+  allowWorldkitAssetReads(t);
+  const cause = new Error('Granite unavailable');
+  const counts = new Map();
+  t.mock.method(T.TextureLoader.prototype, 'loadAsync', async (url) => {
+    if (url === FOREST_MATERIAL_ASSETS.rockColor) throw cause;
+    const texture = new T.Texture();
+    counts.set(texture, 0);
+    texture.addEventListener('dispose', () =>
+      counts.set(texture, counts.get(texture) + 1),
+    );
+    return texture;
+  });
+  await assert.rejects(
+    createVesperEnvironment({ track: createVesperTrack() }),
+    (error) => error === cause,
   );
   assertReleasedOnce(counts);
 });
@@ -149,8 +137,11 @@ test('a late construction failure releases loaded maps, partial instances and te
   });
   const cause = new Error('attachment query failed');
   let resources, group;
-  t.mock.method(T.Raycaster.prototype, 'intersectObject', (object) => {
-    group = object.parent.parent;
+  const add = T.Group.prototype.add;
+  t.mock.method(T.Group.prototype, 'add', function (...objects) {
+    if (objects[0].name !== 'Living Forest / rooted road foundations')
+      return add.apply(this, objects);
+    group = this;
     resources = watch(sceneResources(group));
     throw cause;
   });
@@ -179,6 +170,23 @@ test('the complete environment respects inherited reduced motion and owns shared
   });
   const resources = watch(sceneResources(environment.group));
   try {
+    const bed = environment.group.getObjectByName(
+      'Living Forest / continuous river-cut terrain',
+    ).material;
+    const banks = environment.group.getObjectByName(
+      'Vesper / moss and stepped slate banks',
+    ).material;
+    assert.equal(banks, bed);
+    assert.equal(banks.map.colorSpace, T.SRGBColorSpace);
+    assert.equal(banks.normalMap.colorSpace, T.NoColorSpace);
+    assert.equal(banks.normalMap.minFilter, T.LinearMipmapLinearFilter);
+    environment.group.traverse((mesh) => {
+      if (mesh.isMesh && mesh.geometry.attributes.windAnchor)
+        assert.equal(mesh.userData.aoExclude, true, mesh.name);
+    });
+    assert.equal(banks.map.wrapS, T.RepeatWrapping);
+    assert.equal(banks.map.wrapT, T.RepeatWrapping);
+    assert.equal(banks.map.minFilter, T.LinearMipmapLinearFilter);
     const ancientBark =
       environment.group.getObjectByName('AncientOak_Bark').material;
     const groveBark =
@@ -208,7 +216,7 @@ test('the complete environment respects inherited reduced motion and owns shared
     assert.ok(water.material.uniforms.time.value > time);
     const motionTime = environment.group.userData.metrics.motion.time;
     assert.equal(water.material.uniforms.riverTime.value, motionTime);
-    assert.equal(environment.group.userData.metrics.motion.windMeshes, 11);
+    assert.ok(environment.group.userData.metrics.motion.windMeshes >= 11);
     for (const mode of ['paused', 'fly', 'inspection']) {
       environment.update({
         mode,

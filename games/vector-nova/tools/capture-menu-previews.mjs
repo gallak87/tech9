@@ -213,14 +213,21 @@ try {
           camera.up.copy(frame.up);
           camera.fov = 64;
         }
-        // Frame the crown and exposed road, rather than aiming through the
-        // monolith toward the route's interior-weighted average.
+        // Look up the climb between the wall springs and the inner forest.
         if (id === 'vesper-forest') {
-          // Follow the amber road under the fluted arch into the heartwood.
-          camera.position.set(-126, 95, 136);
-          target.set(-53, 74, 202);
-          camera.fov = 53;
+          const station = 1375;
+          const frame = track.sample(station);
+          camera.position
+            .copy(frame.position)
+            .addScaledVector(frame.up, 16)
+            .addScaledVector(frame.tangent, -24);
+          target
+            .copy(track.sample(station + 156).position)
+            .addScaledVector(frame.up, 21);
+          camera.up.copy(frame.up);
+          camera.fov = 67;
         }
+
         if (id === 'shatterline') {
           // Look down the receiving deck into the paired accelerator frames.
           camera.position.set(-38, 5712, 3050);

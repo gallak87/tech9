@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createForestUnderstory } from '@worldkit/environment/living-forest';
+import { growBanks } from './ground-cover.js';
 import { randomSource } from './terrain.js';
 
 // The 16 m terrain grid carries broad ambient contact under each stand.
@@ -70,7 +71,8 @@ function seatOutcrop(rock, geometry, ground) {
   matrix.setPosition(position);
 }
 
-export function addUnderstory({
+export async function addUnderstory({
+  ledges,
   stands,
   rocks,
   group,
@@ -101,8 +103,11 @@ export function addUnderstory({
   const fronds = lifetime.own(floor.createFronds());
   const growth = [];
   const hues = [];
+  // Share the 60k triangle allowance between actual accepted buttresses
+  // and bank foliage. Taller stands can need more geometry at the roots.
+  let maxFronds = 1020;
   function patch(x, z, size) {
-    if (growth.length >= 1020) return;
+    if (growth.length >= maxFronds) return;
     const ground = terrain.surfaceHeight(x, z);
     if (ground < terrain.river.level + 1) return;
     const matrix = new T.Matrix4().makeRotationY(random() * Math.PI * 2);
@@ -141,6 +146,10 @@ export function addUnderstory({
     }
     if (roots.length) {
       const wood = lifetime.own(mergeGeometries(roots));
+      maxFronds = Math.min(
+        maxFronds,
+        Math.floor((60000 * 3 - wood.index.count) / fronds.index.count),
+      );
       const mesh = new T.Mesh(wood, kit.materials.wood);
       mesh.name = 'Living Forest / scalloped grove buttresses';
       mesh.receiveShadow = true;
@@ -150,7 +159,7 @@ export function addUnderstory({
     roots.forEach((root) => root.dispose());
   }
   // Deliberately irregular islands on each bank, including the long view down
-  // from the inverted ribbon. Use the retained triangle plane for every fan.
+  // from Rootfall. Use the retained triangle plane for every fan.
   for (let i = 2; i < terrain.route.length; i += 3) {
     const center = terrain.route[i],
       before = terrain.route[i - 1];
@@ -205,4 +214,5 @@ export function addUnderstory({
   });
   foliage.computeBoundingSphere();
   group.add(foliage);
+  return growBanks({ group, terrain, ledges, foliageClearance, lifetime });
 }

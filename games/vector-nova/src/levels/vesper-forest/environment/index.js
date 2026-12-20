@@ -1,5 +1,10 @@
+import { graftShoulder } from './abutments.js';
+import { addSunlight } from './sunlight.js';
+import { addRiverBanks } from './banks.js';
+import { addSpill } from './spill.js';
 import { addUnderstory } from './understory.js';
-import { addOakGrowth } from './oak-growth.js';
+import { addHeartwood } from './heartwood.js';
+import { finishVesperTrees, seatVesperCanopy } from './canopy.js';
 import * as T from 'three';
 import {
   createLivingForestKit,
@@ -11,11 +16,7 @@ import {
   livingForestLeafURL,
 } from '@worldkit/environment/living-forest';
 import { loadSaplingForestKit } from '@worldkit/environment/living-forest/sapling';
-import {
-  loadAncientTree,
-  createAncientOakBark,
-  ancientOakURL,
-} from '@worldkit/environment/living-forest/ancient-tree';
+import { createAncientOakBark } from '@worldkit/environment/living-forest/palette';
 import { createRiverWaterLayer } from '@worldkit/environment/water';
 import {
   createWeather,
@@ -28,7 +29,7 @@ import { createLifetime } from '../../../core/lifecycle.js';
 import { createVesperPresentationClock } from './presentation-clock.js';
 
 const UP = new T.Vector3(0, 1, 0);
-const DETAIL_DISTANCE = { high: 330, low: 130 };
+const DETAIL_DISTANCE = { high: 236, low: 120 };
 const DRAW_DISTANCE = 1390;
 const DETAIL_REFRESH_DISTANCE = 30;
 const FOLIAGE_MOTION_MARGIN = 2.4;
@@ -70,6 +71,7 @@ export async function createVesperEnvironment(context = {}) {
       await loadSaplingForestKit({ textures, includeCrown: false }),
     );
     forestKit.materials.wood.bumpScale = 0.75;
+    forestKit.prototypes.forEach(seatVesperCanopy);
     return await buildEnvironment(
       { ...context, forestKit },
       textures,
@@ -158,34 +160,36 @@ async function buildEnvironment(
     applyForestPatina(material, { trunk: material === ancientBark });
   for (const material of [forestKit.materials.leaf, kit.materials.leaf])
     applyForestPatina(material, { foliage: true });
-  const hollow = lifetime.own(
-    await loadAncientTree({
-      url: ancientOakURL,
-      materials: {
-        bark: forestKit.materials.wood,
-        inner,
-        leaf: forestKit.materials.leaf,
-      },
-    }),
-  );
-  // The fine Sapling twigs keep the grove-scale bark. Only the giant's
-  // joined bole, primary forks and buttresses use its dedicated broad plates.
-  hollow.group.getObjectByName('AncientOak_Bark').material = ancientBark;
-  hollow.group.position.fromArray(hollowData.center);
-  group.add(hollow.group);
+  finishVesperTrees(forestKit, kit, ancientBark);
+  const shared = {
+    group,
+    track,
+    routeClearance,
+    foliageClearance,
+    forestKit,
+    kit,
+    ancientBark,
+    inner,
+    lifetime,
+    terrain,
+    batches,
+  };
+  const hollow = addHeartwood(shared);
+  const spill = addSpill(shared);
+  const sunlight = addSunlight(shared);
   kit.materials.wood.bumpScale = 0.75;
   const random = randomSource(37219),
     center = new T.Vector3(...hollowData.center);
   const stands = forestKit.prototypes.map(() => []);
-  // A broad open floodplain between the landing and the far grove creates depth.
-  const inVista = (x, z) => x > 610 && x < 1180 && z > 65 && z < 315;
+  // Keep the moving front of the fall visible all the way to the river.
+  const inVista = (x, z) => x > 840 && x < 1390 && z > -235 && z < 340;
   const accepted = [];
   function addTree(x, z, targetHeight, variant) {
-    const ground = terrain.surfaceHeight(x, z) - 2;
+    const ground = terrain.surfaceHeight(x, z) - 4;
     if (
       inVista(x, z) ||
       ground < terrain.river.level + 8 ||
-      Math.hypot(x - center.x, z - center.z) < 245
+      Math.hypot(x - center.x, z - center.z) < 565
     )
       return false;
     const proto = forestKit.prototypes[variant],
@@ -205,6 +209,16 @@ async function buildEnvironment(
       const vertical = (h - targetHeight * 0.76) / (targetHeight * 0.29 + 24);
       if ((d / (crownRadius + 24)) ** 2 + vertical ** 2 < 1) return false;
     }
+    // Sink the low side of each leaning trunk into the terrace.
+    const radius = targetHeight * 0.081;
+    for (let a = 0; a < 6.28; a += 0.79)
+      p.y = Math.min(
+        p.y,
+        terrain.surfaceHeight(
+          x + radius * Math.sin(a),
+          z + radius * Math.cos(a),
+        ) - 2,
+      );
     const item = placement(p, scale, random() * Math.PI * 2);
     // Conservative cylinders do not describe leaning limbs or broad buttresses.
     // Both rendered qualities must leave the complete driver/camera corridor clear.
@@ -226,17 +240,16 @@ async function buildEnvironment(
     return true;
   }
   // Compose roadside groves at the elevation of each district before filling distance.
-  for (let s = 40; s < track.length; s += 100) {
-    if (s > hollowData.entry - 80 && s < hollowData.exit + 80) continue;
+  for (let s = 40; s < track.length; s += 84) {
+    if (s > 760 && s < 6480) continue;
     const f = track.sample(s);
     for (const side of [-1, 1])
-      for (const offset of [105, 155, 205]) {
+      for (const offset of [101, 142, 198]) {
         const p = f.position
           .clone()
           .addScaledVector(f.right, side * offset)
           .addScaledVector(f.tangent, random() * 45 - 22);
-        const ground = terrain.height(p.x, p.z);
-        const height = Math.max(185, (f.position.y + 100 - ground) / 0.8);
+        const height = 138 + random() * 110;
         if (
           addTree(
             p.x,
@@ -248,14 +261,15 @@ async function buildEnvironment(
           break;
       }
   }
-  for (let x = -1000; x <= 1700; x += 160)
-    for (let z = -1100; z <= 1000; z += 160) {
+  for (let x = -1200; x <= 2750; x += 178)
+    for (let z = -1100; z <= 2260; z += 178) {
       const px = x + (random() - 0.5) * 90,
         pz = z + (random() - 0.5) * 90;
       addTree(
         px,
         pz,
-        190 + random() * 155,
+        (pz > 380 && px > 410 && px < 1650 && pz < 1500 ? 120 : 170) +
+          random() * 118,
         Math.floor(random() * forestKit.prototypes.length),
       );
     }
@@ -281,13 +295,13 @@ async function buildEnvironment(
   // Layer angular slate and young growth into actual banks, never empty air.
   const rocks = [[], [], []],
     shrubs = [];
-  for (let i = 0; i < 620; i++) {
-    const x = -650 + random() * 2200,
-      z = -800 + random() * 1600,
+  for (let i = 0; i < 950; i++) {
+    const x = -560 + random() * 2570,
+      z = -780 + random() * 2280,
       y = terrain.surfaceHeight(x, z);
     if (
       y < terrain.river.level + 5 ||
-      Math.hypot(x - center.x, z - center.z) < 170
+      Math.hypot(x - center.x, z - center.z) < 510
     )
       continue;
     const nearest = terrain.route.reduce(
@@ -307,7 +321,9 @@ async function buildEnvironment(
       );
     else shrubs.push(placement(new T.Vector3(x, y, z), scale, random() * 6.28));
   }
-  addUnderstory({
+  const ledges = await addRiverBanks({ ...shared, stands });
+  const understory = await addUnderstory({
+    ledges,
     stands,
     group,
     kit,
@@ -331,29 +347,21 @@ async function buildEnvironment(
     'Living Forest / rooted understory',
     group,
   );
-  // New-kit roots meet the real deck underside and soil or inner hollow wall.
+  // Cull concentrated shrub beds outside the current reach, including
+  // their shadows. They occupy a few metres vertically, even at full scale.
+  for (const m of shrubMeshes) m.castShadow = false;
+  // Root the exterior spans in soil. The hollow and crown carry their own frames.
   const rootPieces = [],
     connections = [];
   // The pieces are temporary owners until their merged geometry is acquired.
   const releaseRootPieces = () =>
     rootPieces.splice(0).forEach((g) => g.dispose());
   lifetime.defer(releaseRootPieces);
-  hollow.group.updateMatrixWorld(true);
-  const innerShell = hollow.group.getObjectByName('AncientOak_Heartwood');
-  addOakGrowth({
-    track,
-    innerShell,
-    routeClearance,
-    group,
-    wood: kit.materials.wood,
-    lifetime,
-  });
-  const raycaster = new T.Raycaster();
   let rejectedRoots = 0;
   for (let s = 24; s < track.length; s += 130) {
-    if (track.isGap(s)) continue;
-    const f = track.sample(s),
-      inHollow = s > hollowData.entry && s < hollowData.exit;
+    if (s > hollowData.entry && s < hollowData.exit) continue;
+    if (s >= 3970 && s < 5010) continue;
+    const f = track.sample(s);
     for (const side of [-1, 1]) {
       const top = f.position
         .clone()
@@ -369,31 +377,8 @@ async function buildEnvironment(
         .clone()
         .addScaledVector(f.right, side * 32)
         .addScaledVector(f.up, -18);
-      let foot, geometry, fork;
-      if (inHollow) {
-        // The new solid tree has a real tunnel floor beneath each turn.
-        // Seat short roots there instead of reaching across an empty chamber.
-        raycaster.set(
-          top.clone().addScaledVector(f.up, -2),
-          f.up.clone().negate(),
-        );
-        raycaster.far = 100;
-        const hit = raycaster.intersectObject(innerShell, false)[0];
-        if (!hit) continue;
-        foot = hit.point.clone().addScaledVector(f.up, -3);
-        geometry = createWoodGeometry(
-          [
-            foot,
-            foot
-              .clone()
-              .lerp(top, 0.5)
-              .addScaledVector(f.right, side * 1.5),
-            top,
-          ],
-          [3.2, 2.6, 2.2],
-          { segments: 12, sides: 10, fluting: 0.08, seed: s },
-        );
-      } else {
+      let foot, geometry, fork, joint;
+      {
         const outward = f.up
           .clone()
           .multiplyScalar(-1)
@@ -409,9 +394,22 @@ async function buildEnvironment(
         outward.normalize();
         foot = f.position
           .clone()
-          .addScaledVector(outward, 78)
-          .addScaledVector(f.tangent, -24);
+          .addScaledVector(outward, 78 + Math.cos(s * 0.134) * 24)
+          .addScaledVector(f.tangent, -24 + 44 * Math.sin(s));
+        // The full fluted base has to enter the hillside, including its
+        // downhill edge. A contact at the centre can expose the bottom cap.
+        const radius = s > 5010 && s < 7000 ? 36 : 27;
         foot.y = terrain.surfaceHeight(foot.x, foot.z) - 8;
+        for (let i = 0; i < 16; i++) {
+          const a = (i * Math.PI) / 8;
+          foot.y = Math.min(
+            foot.y,
+            terrain.surfaceHeight(
+              foot.x + radius * Math.cos(a),
+              foot.z + radius * Math.sin(a),
+            ) - 6,
+          );
+        }
         // Long bowed grain flows around the rolled section. A second shoot
         // parts from the base and grafts back into the neck below the deck.
         const bow = foot
@@ -425,17 +423,20 @@ async function buildEnvironment(
           .addScaledVector(outward, 4);
         const crown = elbow.clone().lerp(neck, 0.5).lerp(shoulder, 0.57);
         const flare = foot.clone().lerp(bow, 0.17);
+        if (s > 5010 && s < 7000) joint = { elbow, crown, bow };
         geometry = createWoodGeometry(
           [foot, flare, bow, elbow, crown, neck, top],
-          [20, 10.2, 7.8, 6.3, 5, 3.65, 2.55],
-          { segments: 42, sides: 15, lobes: 5, fluting: 0.27, seed: s },
+          joint
+            ? [27, 16, 10, 11, 9, 6, 2.9]
+            : [20, 10.2, 7.8, 6.3, 5, 3.65, 2.55],
+          { segments: 26, sides: 11, lobes: 5, fluting: 0.27, seed: s },
         );
         fork = [
           foot,
           bow
             .clone()
-            .addScaledVector(outward, -14)
-            .addScaledVector(f.tangent, 15),
+            .addScaledVector(outward, -22)
+            .addScaledVector(f.tangent, 25),
           shoulder
             .clone()
             .addScaledVector(f.tangent, side * 7)
@@ -451,17 +452,27 @@ async function buildEnvironment(
         continue;
       }
       rootPieces.push(geometry);
+      if (joint)
+        graftShoulder({
+          track,
+          s,
+          side,
+          ...joint,
+          neck,
+          routeClearance,
+          rootPieces,
+        });
       if (fork) {
         const shoot = createWoodGeometry(fork, [8.2, 4.3, 2.3, 1.65], {
-          segments: 24,
-          sides: 10,
+          segments: 17,
+          sides: 8,
           lobes: 4,
           seed: s,
         });
         if (routeClearance.intersectsGeometry(shoot)) shoot.dispose();
         else rootPieces.push(shoot);
       }
-      connections.push({ distance: s, anchor: inHollow ? 'hollow' : 'soil' });
+      connections.push({ distance: s, anchor: 'soil' });
     }
   }
   const rootsGeometry = rootPieces.length ? mergeGeometries(rootPieces) : null;
@@ -482,7 +493,7 @@ async function buildEnvironment(
       id: 'Living Forest / reflective floodplain',
       ...terrain.river,
       quality: 'balanced',
-      waterColor: '#174f52',
+      waterColor: '#107577',
       depthAt: (x, z) => terrain.river.level - terrain.surfaceHeight(x, z),
       distortionScale: 0.6,
       flowSpeed: 7,
@@ -494,7 +505,7 @@ async function buildEnvironment(
     scene: group,
     definition: {
       environment: {
-        sun: { position: [-0.62, 0.55, -0.48], color: '#ffe1ae' },
+        sun: { position: [0.76, 0.52, 0.42], color: '#ffe1ae' },
       },
     },
   });
@@ -512,7 +523,7 @@ async function buildEnvironment(
         impacts: false,
         audio: false,
       },
-      surfaceBounds: { minX: -1400, maxX: 2000, minZ: -1400, maxZ: 1400 },
+      surfaceBounds: { minX: -1400, maxX: 2000, minZ: -1400, maxZ: 2550 },
       fieldResolution: 8,
     }),
   );
@@ -524,8 +535,12 @@ async function buildEnvironment(
     createFoliageWind({ maxOffset: FOLIAGE_MOTION_MARGIN }),
   );
   group.traverse((mesh) => {
-    if (mesh.isMesh && mesh.geometry.attributes.windAnchor)
+    if (mesh.isMesh && mesh.geometry.attributes.windAnchor) {
+      // The AO override treats transparent corners of leaf cards as solid.
+      // Trees and ledges already carry canopy and contact shade.
+      mesh.userData.aoExclude = true;
       foliageWind.bind(mesh);
+    }
   });
   // Select the same static phase even when motion starts disabled, so enabling
   // it later continues from this pose instead of snapping from unbent cards.
@@ -534,12 +549,13 @@ async function buildEnvironment(
   // The mirror belongs to the real scene when rendered; the layer may own a group.
   // Current normals use metre-scaled ripples; the body tint stays visible at grazing angles.
   const metrics = {
-    recipe: 'living-forest-carved-ancient-oak-v1',
+    recipe: track.revision,
     trees: accepted.length,
     treeForms: forestKit.prototypes.length,
     shrubs: shrubs.length,
     rocks: rocks.flat().length,
     hollow: hollow.metrics,
+    spill: spill.metrics,
     connections: connections.length,
     rejectedRoots,
     oldAssetDependencies: 0,
@@ -554,16 +570,33 @@ async function buildEnvironment(
   let disposed = false,
     lastCamera = new T.Vector3(Infinity, Infinity, Infinity),
     lastQuality;
+  const direction = new T.Vector3(),
+    relative = new T.Vector3();
+  const lastDirection = new T.Vector3();
   function configure(camera, quality) {
     if (!camera) return;
     quality = quality === 'low' ? 'low' : 'high';
+    hollow.configure(camera, quality);
     const qualityChanged = lastQuality !== quality;
+    camera.getWorldDirection(direction);
+    // The upper lake conceals the entire river in the crown corridor.
+    if (waterMesh)
+      waterMesh.visible = !(
+        camera.position.y > 453 &&
+        camera.position.z > 750 &&
+        camera.position.x > 410
+      );
+    spill.configure(camera, quality, !waterMesh?.visible);
     const changed =
+      direction.dot(lastDirection) < 0.996 ||
       lastCamera.distanceToSquared(camera.position) >
-        DETAIL_REFRESH_DISTANCE ** 2 || qualityChanged;
+        DETAIL_REFRESH_DISTANCE ** 2 ||
+      qualityChanged;
     if (!changed) return;
+    understory.configure(camera, quality);
     lastCamera.copy(camera.position);
     lastQuality = quality;
+    lastDirection.copy(direction);
     for (const lod of treeLods) {
       let n = 0,
         f = 0;
@@ -572,6 +605,15 @@ async function buildEnvironment(
           item.detailCenter,
         );
         if (distanceSquared > DRAW_DISTANCE ** 2) continue;
+        // Reject only whole crowns well behind the camera. Allow a generous
+        // margin for canopy overhang, rearward light and river reflections.
+        if (
+          relative
+            .subVectors(item.detailCenter, camera.position)
+            .dot(direction) <
+          -item.height * 0.75 - 110
+        )
+          continue;
         const meshes =
           distanceSquared < DETAIL_DISTANCE[quality] ** 2 ? lod.near : lod.far;
         const index = meshes === lod.near ? n++ : f++;
@@ -588,7 +630,22 @@ async function buildEnvironment(
         m.computeBoundingSphere();
       });
     }
-    shrubMeshes.forEach((m) => (m.visible = quality !== 'low'));
+    let visibleShrubs = 0;
+    if (quality !== 'low') {
+      for (const shrub of shrubs) {
+        if (camera.position.distanceToSquared(shrub.position) > 490 ** 2)
+          continue;
+        for (const mesh of shrubMeshes)
+          mesh.setMatrixAt(visibleShrubs, shrub.matrix);
+        visibleShrubs++;
+      }
+    }
+    for (const mesh of shrubMeshes) {
+      mesh.visible = visibleShrubs > 0;
+      mesh.count = visibleShrubs;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+    }
     if (waterMesh && qualityChanged) {
       waterMesh.reflectionStride = quality === 'low' ? 8 : 3;
       waterMesh.renderTarget.setSize(
@@ -609,6 +666,8 @@ async function buildEnvironment(
         ...frame,
         settings: currentSettings,
       });
+      spill.update(frame, presentation);
+      sunlight(presentation, currentSettings);
       weather.configure({ paused: presentation.paused });
       weather.update(presentation.dt);
       foliageWind.update(weather.condition, {

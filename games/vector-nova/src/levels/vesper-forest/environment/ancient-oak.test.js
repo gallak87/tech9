@@ -1,123 +1,64 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { createHash } from 'node:crypto';
 import * as T from 'three';
-import {
-  ancientOakURL,
-  loadAncientTree,
-} from '@worldkit/environment/living-forest/ancient-tree';
+import { createVesperTrack } from '../track/model.js';
+import { createVesperEnvironment } from './index.js';
+import { createForestRouteClearance } from './clearance.js';
 import { allowWorldkitAssetReads } from './asset-test-utils.js';
 
-test('the retained ancient oak export matches its build inputs and preserves attached foliage fields', async (t) => {
+test('the hanging forest and crown keep their wind envelope outside the whole racing line', async (t) => {
   allowWorldkitAssetReads(t);
-  const url = new URL(ancientOakURL);
-  const recipe = new URL(
-    '../../../../../../worldkit/modules/living-forest/art/ancient-oak/',
-    import.meta.url,
+  t.mock.method(
+    T.TextureLoader.prototype,
+    'loadAsync',
+    async () => new T.Texture(),
   );
-  const bytes = await readFile(url);
-  const manifest = JSON.parse(
-    await readFile(new URL('./ancient-oak-v1.json', recipe), 'utf8'),
-  );
-  assert.equal(bytes.length, manifest.glbBytes);
-  assert.equal(
-    createHash('sha256').update(bytes).digest('hex'),
-    manifest.glbSHA256,
-  );
-  for (const [file, key] of [
-    ['shape.json', 'shapeSHA256'],
-    ['canopy.json', 'canopyRecipeSHA256'],
-    ['build_old_growth.py', 'oldGrowthSHA256'],
-  ]) {
-    const input = await readFile(new URL(file, recipe));
-    assert.equal(
-      createHash('sha256').update(input).digest('hex'),
-      manifest[key],
-    );
-  }
-  const document = JSON.parse(
-    bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString(),
-  );
-  assert.equal(
-    document.images?.length ?? 0,
-    0,
-    'the export borrows registered Worldkit images',
-  );
-  assert.equal(
-    document.materials?.length ?? 0,
-    0,
-    'consumer palette stays authoritative',
-  );
-  const materials = {
-    bark: new T.MeshStandardMaterial(),
-    inner: new T.MeshStandardMaterial(),
-    leaf: new T.MeshStandardMaterial(),
-  };
-  const tree = await loadAncientTree({ url, materials });
-  try {
-    assert.ok(
-      tree.metrics.triangles <= 240000,
-      'the complete landmark stays inside its geometry budget',
-    );
-    assert.equal(tree.metrics.triangles, manifest.triangles.final);
-    const crown =
-      tree.group.getObjectByName('AncientOak_Leaves').geometry.boundingBox;
-    assert.ok(crown.max.y > 800, 'leaders rise well above the hollow');
-    assert.ok(
-      crown.max.x - crown.min.x > 950,
-      'the outer crown spans the lateral branches',
-    );
-    assert.ok(crown.min.y < 140, 'lower growth stays on the entrance bark');
-    const leaves =
-      tree.group.getObjectByName('AncientOak_Leaves').geometry.attributes;
-    const groups = new Map();
-    const point = new T.Vector3(),
-      anchor = new T.Vector3(),
-      gradient = new T.Vector3();
-    for (let i = 0; i < leaves.position.count; i++) {
-      point.fromBufferAttribute(leaves.position, i);
-      anchor.fromBufferAttribute(leaves.windAnchor, i);
-      gradient.fromBufferAttribute(leaves.windGradient, i);
-      const weight = leaves.windWeight.getX(i),
-        phase = leaves.windPhase.getX(i);
-      assert.ok(
-        [
-          ...point.toArray(),
-          ...anchor.toArray(),
-          ...gradient.toArray(),
-          weight,
-          phase,
-        ].every(Number.isFinite),
-      );
-      assert.ok(weight >= 0 && weight <= 1);
-      assert.ok(
-        Math.abs(point.sub(anchor).dot(gradient) - weight) < 0.0001,
-        'exported weights follow their Y-up spray gradients',
-      );
-      const key = [...anchor.toArray(), phase].join(',');
-      if (!groups.has(key))
-        groups.set(key, {
-          base: new T.Vector3(),
-          count: 0,
-          anchor: anchor.clone(),
-        });
-      if (weight === 0) {
-        const group = groups.get(key);
-        group.base.add(new T.Vector3().fromBufferAttribute(leaves.position, i));
-        group.count++;
-      }
+  const track = createVesperTrack();
+  const environment = await createVesperEnvironment({ track });
+  t.after(() => environment.dispose());
+  environment.group.updateMatrixWorld(true);
+  const oak = environment.group.getObjectByName('Vesper / ancient oak');
+  const { hangingTrees, colonies } = oak.userData.metrics;
+  assert.ok(hangingTrees >= 24, 'a second forest grows on the walls');
+  assert.ok(colonies >= 12, 'foxfire grows along the climb');
+  const wall = oak.getObjectByName('AncientOak_Heartwood');
+  const { foxfire, position } = wall.geometry.attributes;
+  assert.equal(foxfire.count, position.count);
+  assert.ok(foxfire.array.some((value) => value > 0.2));
+  const crown = new T.Box3();
+  const wood = createForestRouteClearance(track, { step: 1.5 });
+  const leaves = createForestRouteClearance(track, { step: 1.5, margin: 2.4 });
+  const matrix = new T.Matrix4();
+  let sprays = 0;
+  for (const mesh of oak.children) {
+    if (!mesh.isInstancedMesh) continue;
+    const moving = mesh.name === 'AncientOak_Leaves';
+    if (moving) {
+      assert.ok(mesh.geometry.attributes.windAnchor);
+      crown.union(mesh.boundingBox);
+      sprays += mesh.count;
     }
-    assert.equal(groups.size, manifest.foliageSprays);
-    for (const group of groups.values()) {
-      assert.ok(group.count > 0);
-      assert.ok(
-        group.base.divideScalar(group.count).distanceTo(group.anchor) < 0.0001,
-        'spray bases remain pinned to their branches',
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, matrix);
+      matrix.premultiply(mesh.matrixWorld);
+      const hit = (moving ? leaves : wood).intersectsGeometry(
+        mesh.geometry,
+        matrix,
+      );
+      assert.equal(
+        hit,
+        null,
+        `${mesh.name} crosses the road at ${hit?.distance}`,
       );
     }
-  } finally {
-    tree.dispose();
-    Object.values(materials).forEach((material) => material.dispose());
   }
+  assert.ok(
+    sprays >= hangingTrees + 20,
+    'crown and interior both carry growth',
+  );
+  assert.ok(crown.max.y > 900, 'leaders rise well above the climbing spiral');
+  assert.ok(
+    crown.max.x - crown.min.x > 1400,
+    'canopy spreads beyond the flared roots',
+  );
 });

@@ -104,8 +104,19 @@ export function createSurfaceProjector(
     const positions = [],
       normals = [],
       coordinates = [];
+    // A wide strip on a twisting surface can open hairline gaps if each
+    // face moves along its own normal. Lift shared points along one axis.
+    const axes = new Map();
+    const liftAxis = (v, normal) => {
+      if (!track.deviceLiftAxis) return normal;
+      const s = v.at[1];
+      if (!axes.has(s)) axes.set(s, track.deviceLiftAxis(s));
+      return axes.get(s);
+    };
     const vertex = (v, normal, lift) => {
-      positions.push(...v.p.clone().addScaledVector(normal, lift).toArray());
+      positions.push(
+        ...v.p.clone().addScaledVector(liftAxis(v, normal), lift).toArray(),
+      );
       normals.push(...normal.toArray());
       coordinates.push(...v.at);
     };
@@ -196,7 +207,10 @@ export function createSurfaceProjector(
                 [b, skirt],
               ]) {
                 positions.push(
-                  ...v.p.clone().addScaledVector(n, lift).toArray(),
+                  ...v.p
+                    .clone()
+                    .addScaledVector(liftAxis(v, n), lift)
+                    .toArray(),
                 );
                 normals.push(...side.toArray());
                 coordinates.push(...v.at);

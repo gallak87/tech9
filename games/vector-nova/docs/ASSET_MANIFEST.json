@@ -1626,22 +1626,17 @@
     },
     {
       "id": "vesper-ancient-oak",
-      "source": "../../worldkit/modules/living-forest/art/ancient-oak/",
-      "creator": "Worldkit and VECTOR//NOVA project contributors; Sapling Tree Gen contributors and Brad Chamberlain for the source Coast Live Oak preset",
-      "provenance": "Original authored solid growth graph with fused branch junctions, low buttresses and unequal ascending limbs. Worldkit's offline Blender builder carves Vesper's full-route clearance sweep from the solid wood and transfers metric bark UVs. Fresh native Sapling graphs form the fine branches and wind-attached leaf sprays. Worldkit’s build_old_growth.py finishes the upper crown and adds lower limbs and foliage. The Worldkit GLB contains separate bark, heartwood, twig and leaf meshes with no embedded images or materials. The primary exterior uses the separately registered Worldkit ancient-oak bark; fine branches, heartwood and foliage borrow registered Worldkit images. Editable Blender sources, deterministic consumer route export and hashed build metadata are retained. No former hollow-shell geometry or crown mesh is an input.",
-      "rights": "Project-authored geometry and integration; Sapling Tree Gen is a GPL-3.0-or-later build tool and the adapted Coast Live Oak parameter recipe credits its GPL-3.0-only preset. Existing Worldkit image notices apply.",
+      "source": "src/levels/vesper-forest/environment/",
+      "creator": "VECTOR//NOVA project contributors",
+      "provenance": "The route generates the hollow shell and both portals. The level builds the buttresses, crown, rooted springs and hanging forest from Three.js geometry and the Living Forest kit. The inner forest uses the registered Sapling trees. The exterior uses the separate Worldkit bark textures.",
+      "rights": "Project-authored geometry and placement. Existing Worldkit art and Sapling notices apply.",
       "runtimeDependencies": [
         "three",
-        "@worldkit/environment/living-forest/ancient-tree",
         "worldkit-forest-art",
+        "worldkit-sapling-forest",
         "vesper-ancient-oak-bark"
       ],
-      "runtimeAssets": [
-        "../../worldkit/modules/living-forest/assets/ancient-oak-v1.glb"
-      ],
       "provenanceRecords": [
-        "../../worldkit/modules/living-forest/art/ancient-oak/ancient-oak-v1.json",
-        "../../worldkit/modules/living-forest/art/ancient-oak/README.md",
         "../../worldkit/modules/living-forest/art/sapling/README.md"
       ]
     },
@@ -1649,11 +1644,11 @@
       "id": "vesper-ancient-oak-bark",
       "source": "../../worldkit/modules/living-forest/art/ancient-oak/bark-source/",
       "creator": "Built-in imagegen and VECTOR//NOVA project contributors",
-      "provenance": "Original generated ancient-oak albedo with broad elongated bark plates. The original PNG, exact generation prompt and SHA-256 source/output records are retained. A local encoder produces a 1024px JPEG and a 512px grayscale luminance-derived filtered bump map. The consumer applies both at 52-metre scale only to the giant's primary bark mesh; ordinary grove, fine-branch, heartwood and leaf art stay canonical Worldkit assets.",
+      "provenance": "Original generated bark albedo, 1024 px JPEG and 512 px height map derived from filtered luminance. The Vesper shell and its forks use the exterior bark. The inner wall borrows the relief map. Worldkit retains the original image, prompt and source hashes.",
       "rights": "Project-generated artwork and integration; no third-party source image",
       "runtimeDependencies": [
         "three",
-        "@worldkit/environment/living-forest/ancient-tree"
+        "@worldkit/environment/living-forest/palette"
       ],
       "runtimeAssets": [
         "../../worldkit/modules/living-forest/assets/ancient-oak-bark-v1.jpg",
@@ -1669,30 +1664,54 @@
       "id": "vesper-forest-sky",
       "source": "../../worldkit/modules/living-forest/assets/vesper-night-sky-v1.png",
       "creator": "Built-in imagegen and VECTOR//NOVA project contributors",
-      "provenance": "Original Vesper blue-hour cloud and distant forest panorama restored byte-for-byte from the first sky pass. Vesper Forest and its Track Workshop biome share the same sky and reflection radiance.",
+      "provenance": "Original blue-hour clouds and distant forest panorama. The Vesper circuit relights the texture for late afternoon after a storm. The Workshop forest retains its own lighting.",
       "rights": "Project-generated artwork and integration; no third-party source image",
       "runtimeDependencies": [
         "three",
-        "@worldkit/environment/living-forest/ancient-tree"
+        "@worldkit/environment/living-forest/palette"
       ],
       "provenanceRecord": "../../worldkit/modules/living-forest/assets/sky-provenance.json",
       "runtimeAsset": "../../worldkit/modules/living-forest/assets/vesper-night-sky-v1.png"
     },
     {
+      "id": "vesper-understory",
+      "source": "assets/levels/vesper-forest/extract-understory.mjs",
+      "creator": "Rob Tuytel and Rico Cilliers for Poly Haven, Worldkit and VECTOR//NOVA contributors",
+      "provenance": "Worldkit's forest-kit.glb supplies Grass Medium 01 Tall B and Fern 02 A and D. The level extracts and simplifies these three meshes with Meshoptimizer, retaining their original masked base colors and OpenGL normal maps. The level adds wind anchors and places the plants on its own terrain and ledge triangles.",
+      "rights": "CC0-1.0 for plant models and images. Project-authored extraction and placement.",
+      "runtimeDependencies": ["three", "@worldkit/environment/forest"],
+      "runtimeAssets": ["public/assets/levels/vesper-forest/understory.glb.gz"],
+      "provenanceRecords": [
+        "assets/levels/vesper-forest/README.md",
+        "../../worldkit/modules/landscape/assets/runtime/ASSETS.md",
+        "../../worldkit/modules/landscape/assets/art/sources/manifest.json"
+      ]
+    },
+    {
       "id": "vesper-forest",
       "source": "src/levels/vesper-forest/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Vesper Forest owns its 5.3 km route, uniform 28 m opaque resin road, two jumps, rails and motion rules. Living Forest roots connect the underside to soil or hollow walls; retained root and near/far tree triangles respect the complete driving and camera corridor. The level owns old-growth forest composition, river-cut terrain, rooted foundations, dusk lighting and Worldkit river placement. Worldkit sap materials coat the player and nearby rival shells. Vesper owns strand attachment, shedding, contact placement, canopy masks and the road-following pool. Collision extracts driving surfaces and rails without decorative environment geometry.",
-      "rights": "Project-authored integration and procedural geometry; Worldkit art and derived water code retain their separately registered rights.",
+      "provenance": "The level owns the 8.4 km circuit, 44 m amber road, rails, two dry lines around sticky sap, inverted dip, crown leap, corkscrew, lanterns, river gorge, crown lake and moving spill. Collision uses the road, curbs, fittings and lake surface. Shared Living Forest materials supply sap on the hull. Both the lake and river use Worldkit water. Banks adapt the two Worldkit Blender rock forms and the Poly Haven Rock Boulder Cracked color and normal scans. The level adjusts the Sapling forks, bark, leaf filtering and wind attachments locally. The six forest sound layers are synthesized in the level.",
+      "rights": "Project-authored integration and procedural geometry; Worldkit art and derived water code retain their separately registered rights. Granite is CC0-1.0.",
       "runtimeDependencies": [
         "three",
         "@worldkit/environment",
         "worldkit-forest-art",
         "worldkit-sapling-forest",
         "vesper-ancient-oak",
-        "vesper-forest-sky"
+        "vesper-understory",
+        "vesper-forest-sky",
+        "@worldkit/environment/forest",
+        "@worldkit/environment/water",
+        "@worldkit/environment/ocean"
+      ],
+      "runtimeAssets": [
+        "../../worldkit/modules/landscape/assets/runtime/rock-forms.glb",
+        "../../worldkit/modules/landscape/assets/art/textures/forest-granite-diff.jpg",
+        "../../worldkit/modules/landscape/assets/art/textures/rock_boulder_cracked_nor_gl_1k.jpg"
       ],
       "provenanceRecords": [
+        "../../worldkit/modules/landscape/assets/runtime/ASSETS.md",
         "../../worldkit/modules/living-forest/assets/provenance.json",
         "../../worldkit/NOTICE.md"
       ]

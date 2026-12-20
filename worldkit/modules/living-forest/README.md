@@ -147,7 +147,9 @@ swept passage. Worldkit owns the exported model, recipe and editable scene.
 Consumers supply route constraints and validate clearance against the baked
 model. This pipeline is independent of `createLivingHollow`.
 
-The same entry exposes `createAncientOakBark({ lifetime, wood, loader })`.
+For a procedural tree, import the bark and sky from
+`@worldkit/environment/living-forest/palette` to keep the oak GLB out of the
+asset graph. Both entries expose `createAncientOakBark({ lifetime, wood, loader })`.
 It borrows a standard wood material, loads `ancientOakBarkURL` and
 `ancientOakHeightURL`, then returns a clone with the 52-metre bark palette.
 The optional loader defaults to `new THREE.TextureLoader()`. The caller's

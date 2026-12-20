@@ -1,9 +1,5 @@
 import * as T from 'three';
 
-export const ancientOakURL = new URL(
-  '../assets/ancient-oak-v1.glb',
-  import.meta.url,
-).href;
 export const ancientOakBarkURL = new URL(
   '../assets/ancient-oak-bark-v1.jpg',
   import.meta.url,

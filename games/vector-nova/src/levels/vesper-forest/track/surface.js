@@ -2,7 +2,10 @@ import * as T from 'three';
 
 // A twisting lane has its own tangent and curvature. Its ruled ribbon still
 // uses the approved centreline and cross sections that generate the real deck.
-export function createVesperSurfaceSampler(sample, { start, end, length }) {
+export function createVesperSurfaceSampler(
+  sample,
+  { start, end, length, halfWidth = 22 },
+) {
   const surfaces = new Map(),
     frames = new Map();
   const remember = (cache, key, value, limit) => {
@@ -53,7 +56,12 @@ export function createVesperSurfaceSampler(sample, { start, end, length }) {
       lateralMetric: 1,
       longitudinalShear,
       transverseCurvature: 0,
-      bounds: { min: -14, max: 14, minDerivative: 0, maxDerivative: 0 },
+      bounds: {
+        min: -halfWidth,
+        max: halfWidth,
+        minDerivative: 0,
+        maxDerivative: 0,
+      },
       period: 0,
       viewBlend: 0,
       hullInsetScale: 1,
@@ -70,8 +78,6 @@ export function createVesperSurfaceSampler(sample, { start, end, length }) {
   });
   return (distance, lateral = 0) => {
     const wrapped = T.MathUtils.euclideanModulo(distance, length);
-    // Ordinary shelves retain their approved reference handling. Only the
-    // authored full twist requires the offset-lane guidance correction.
     if (wrapped < start || wrapped > end) return undefined;
     const key = `${wrapped}:${lateral}`;
     const cached = surfaces.get(key);

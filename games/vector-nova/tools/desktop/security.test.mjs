@@ -159,7 +159,6 @@ test('the full policy includes all nine sequential mode courses and their runtim
 test('Worldkit forest, prairie, industrial sky and volcanic assets are emitted once in full and absent in demo regardless of filename', async () => {
   const files = await Promise.all(
     [
-      ancientOakURL,
       ancientOakBarkURL,
       ancientOakHeightURL,
       forestSkyURL,
@@ -179,6 +178,17 @@ test('Worldkit forest, prairie, industrial sky and volcanic assets are emitted o
     })),
   );
   await verifyWorldkitBiomeAssets(files, 'full');
+  const unusedOak = {
+    path: 'dist/assets/unused.glb',
+    sha256: createHash('sha256')
+      .update(await readFile(new URL(ancientOakURL)))
+      .digest('hex'),
+  };
+  for (const edition of ['demo', 'full'])
+    await assert.rejects(
+      verifyWorldkitBiomeAssets([unusedOak, ...files], edition),
+      /Expected 0 copies of ancient-oak-v1/,
+    );
   await verifyWorldkitBiomeAssets([], 'demo');
   await assert.rejects(
     verifyWorldkitBiomeAssets(

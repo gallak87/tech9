@@ -92,7 +92,7 @@ test('the transfer is open across all production layers, blockout and collision'
   }
 });
 
-test('the moving lattice cannot cut through the runway lights or landing threshold', (t) => {
+test('the moving lattice cannot cut through the runway lights or level landing decks', (t) => {
   const group = buildOrbitalTrack(track);
   t.after(() => group.userData.dispose());
   group.updateMatrixWorld(true);
@@ -102,8 +102,7 @@ test('the moving lattice cannot cut through the runway lights or landing thresho
     const s = roadCoord.getX(i);
     if (
       track.jumps.some(
-        ({ takeoff, landingStart }) =>
-          s >= takeoff - 96 && s <= landingStart + 96,
+        ({ takeoff, landingEnd }) => s >= takeoff - 96 && s <= landingEnd,
       )
     )
       assert.equal(latticeAvailable.getX(i), 0);

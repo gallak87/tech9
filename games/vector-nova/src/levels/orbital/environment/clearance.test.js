@@ -2,12 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { OBB } from 'three/addons/math/OBB.js';
+import { framePoint } from '../../../track/frames.js';
 import { createLevel2Track } from '../track/model.js';
+import { createOrbitalCollisionWorld } from '../collision.js';
 import { createRouteClearance } from '../../../environment/placement.js';
 import { createOrbitalEnvironment } from './index.js';
 import { createParts } from './geometry.js';
 import { inductionRings } from './rings.js';
-import { createGantryParts } from './gantries.js';
+import { createGantryParts, RECEIVER_INSET } from './gantries.js';
 
 test('both transfer collars and induction rings clear the flight path, racing line and lower crossing', () => {
   const track = createLevel2Track();
@@ -37,7 +39,7 @@ test('both transfer collars and induction rings clear the flight path, racing li
   for (const { id: jumpId, takeoff, landingStart } of track.jumps)
     for (const [s, id] of [
       [takeoff - 18, 'launch'],
-      [landingStart + 15, 'catch'],
+      [landingStart + RECEIVER_INSET, 'catch'],
     ]) {
       const f = track.sample(s);
       for (const side of [-1, 1]) {
@@ -56,6 +58,55 @@ test('both transfer collars and induction rings clear the flight path, racing li
     }
   parts.dispose();
   rings.dispose();
+});
+
+test('both receivers have solid masts, inward-facing rails and clear air over the deck', (t) => {
+  const track = createLevel2Track();
+  const world = createOrbitalCollisionWorld({ track, shape: false });
+  t.after(() => world.dispose());
+  const half = track.width / 2;
+  const sky = new THREE.Box3(
+    new THREE.Vector3(-half, 0, -20),
+    new THREE.Vector3(half, 100, 20),
+  );
+  for (const { id, landingStart } of track.jumps) {
+    const f = track.sample(landingStart + RECEIVER_INSET);
+    const inverse = f.quaternion.clone().invert();
+    const tips = [0, 0];
+    for (const triangle of world.triangles) {
+      if (triangle.id !== 'gantry-' + id + '-catch') continue;
+      const points = triangle.points.map((p) =>
+        new THREE.Vector3(...p).sub(f.position).applyQuaternion(inverse),
+      );
+      assert.equal(
+        sky.intersectsTriangle(new THREE.Triangle(...points)),
+        false,
+      );
+      for (const { x, y } of points) {
+        const side = x < 0 ? 0 : 1;
+        tips[side] = Math.max(tips[side], y);
+      }
+    }
+    for (const y of tips)
+      assert.ok(Math.abs(y - 96) < 0.01, id + ' mast at ' + y);
+    const hull = (x, y, z) => ({
+      position: framePoint(f, x, y, z),
+      quaternion: f.quaternion,
+    });
+    for (const side of [-1, 1]) {
+      const x = side * (half + 20);
+      const mast = world.sweepHull(hull(x, 44, -25), hull(x, 44, 15));
+      assert.equal(mast?.shape.id, 'gantry-' + id + '-catch');
+      assert.equal(mast.shape.kind, 'structure');
+      const rail = world.sweepHull(
+        hull(side * (half - 6), 1.2, 15),
+        hull(side * (half + 4), 1.2, 15),
+      );
+      assert.equal(rail?.shape.kind, 'rail');
+      assert.equal(rail.shape.roadBoundary, true);
+      assert.ok(rail.normal.dot(f.right) * side < -0.99);
+    }
+  }
 });
 
 test('beveled unit shells match the authored unit dimensions so facade detail stays outside', () => {

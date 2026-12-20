@@ -45,9 +45,9 @@ export function buildOrbitalTrack(track, renderer = null) {
   const movingLattice = createMovingLattice(track, {
     protectedSpans: [
       ...lattice.spans,
-      ...track.jumps.map(({ takeoff, landingStart }) => ({
+      ...track.jumps.map(({ takeoff, landingEnd }) => ({
         start: takeoff - 105,
-        end: landingStart + 105,
+        end: landingEnd,
       })),
       ...createDevices(track).map(({ distance, length }) => ({
         start: distance - length / 2 - 5,
@@ -255,8 +255,11 @@ export function buildOrbitalTrack(track, renderer = null) {
     ];
     const positions = [];
     const indices = [];
+    // Paint and flush trim only need the exposed upper face. Keep full
+    // depth on the raised fittings and structural members.
+    const faces = size[1] <= 0.06 ? [corners[2]] : corners;
     for (const entry of entries)
-      for (const face of corners) {
+      for (const face of faces) {
         const base = positions.length / 3;
         for (const [x, y, z] of face) {
           const frame = track.sample(

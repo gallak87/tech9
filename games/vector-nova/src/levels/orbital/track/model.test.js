@@ -96,7 +96,10 @@ test('both launch axes align with the full receiving straight and credit one gat
   } of track.jumps) {
     const lip = track.sample(takeoff);
     const offset = track.sample(landingStart).position.sub(lip.position);
-    assert.ok(offset.y < -300 && offset.dot(lip.tangent) > 580);
+    const gap = offset.dot(lip.tangent);
+    assert.ok(offset.y < -35 && offset.y > -46);
+    assert.ok(gap > 190 && gap < 215);
+    assert.ok(landingEnd - landingStart >= 400);
     assert.ok(Math.abs(offset.dot(lip.right)) < 0.001);
     for (let s = takeoff - launchAlignment; s <= landingEnd; s += 5) {
       const frame = track.sample(s);

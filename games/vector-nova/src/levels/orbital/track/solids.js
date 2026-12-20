@@ -19,18 +19,20 @@ export function orbitalStructure(track, lattice) {
     [-half - 3.4, -1.6],
     [-half - 3.4, -0.03],
   ];
+  // The shoulder closes the bottom of each curb.
+  const curbProfile = (side) => {
+    const [a, b, c, d] = boxProfile(side * (half + 0.35), 0.19, 0.45, 0.38);
+    return [d, a, b, c];
+  };
   const sides = [-1, 1].map((side) => ({
     side,
     shoulder: orbitalSweep(track, [
       [side * (half + 1.7) - 1.68, 0.013],
       [side * (half + 1.7) + 1.68, 0.013],
     ]),
-    curb: orbitalSweep(
-      track,
-      boxProfile(side * (half + 0.35), 0.19, 0.45, 0.38),
-    ),
+    curb: orbitalSweep(track, curbProfile(side)),
     longeron: orbitalSweep(track, boxProfile(side * 9.9, -7, 0.45, 0.55), {
-      step: 8,
+      step: 12,
     }),
   }));
   return {
@@ -105,7 +107,7 @@ export function addBlockoutStructure(track, add) {
         [-half, -2.6],
         [-half, 0],
       ],
-      { step: 3 },
+      { step: 4 },
     ),
     'structure',
   );

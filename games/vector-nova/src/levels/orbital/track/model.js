@@ -11,11 +11,11 @@ const sectors = [
   ['catch', 'Low catch', 1820, 2070],
   ['climb', 'Induction climb', 2460, 2810],
   ['transfer', 'Gantry leap', 3200, 3330],
-  ['orbital', 'Outer anchorage', 4080, 4580],
+  ['orbital', 'Outer anchorage', 3600, 4580],
   ['wallride', 'Limb wall ride', 4840, 5280],
   ['crown', 'Apogee', 5700, 5890],
   ['keel', 'Keel run', 6120, 6240],
-  ['approach', 'Blue approach', 6980, 7510],
+  ['approach', 'Blue approach', 6516, 7510],
   ['return', 'Docking turn', 7740, 8410],
 ];
 export function createLevel2Track() {
@@ -29,8 +29,8 @@ export function createLevel2Track() {
     representative: true,
   }));
   const jumps = [
-    ['gantry-leap', 'Gantry leap', 3400, 4080, 4840],
-    ['keel-run', 'Keel run', 6300, 6980, 7740],
+    ['gantry-leap', 'Gantry leap', 3400, 3600, 4000],
+    ['keel-run', 'Keel run', 6300, 6516, 6920],
   ].map(([id, label, takeoff, landingStart, landingEnd]) => ({
     id,
     label,
@@ -50,7 +50,7 @@ export function createLevel2Track() {
     const s = MathUtils.euclideanModulo(distance, LAP);
     return jumps.some((j) => s > j.takeoff && s < j.landingStart);
   };
-  const checkpoints = [0, 940, 1820, 2460, 4080, 4880, 5700, 6980, 7880].map(
+  const checkpoints = [0, 940, 1820, 2460, 3600, 4880, 5700, 6516, 7880].map(
     (distance, index) => {
       const { position, quaternion } = sample(distance);
       return { index, distance, s: distance, position, quaternion };
@@ -86,7 +86,7 @@ export function createLevel2Track() {
       jump.takeoff - jump.launchAlignment,
     );
     scenarios[key + 'landing'] = {
-      ...parked(jump.landingStart + 340),
+      ...parked(jump.landingStart + 160),
       speed: 202,
     };
     for (const [name, speed, heading = 0] of [
@@ -103,7 +103,7 @@ export function createLevel2Track() {
   bounds.expandByScalar(WIDTH / 2 + 4);
   return {
     id: 'asterion-orbital-1-blockout',
-    geometryVersion: 'orbital-launch-day-v1',
+    geometryVersion: 'orbital-launch-day-v2',
     name: 'Asterion Orbital',
     closed: true,
     length: LAP,

@@ -1,7 +1,11 @@
 import { Box3 } from 'three';
 import { collectProductionSolids } from '../../physics/production-solids.js';
 import { indexedTriangles } from '../../physics/collision-world.js';
-import { createGantryParts } from './environment/gantries.js';
+import {
+  createGantryParts,
+  RECEIVER_HEIGHT,
+  RECEIVER_INSET,
+} from './environment/gantries.js';
 import { buildOrbitalSolids } from './track/solids.js';
 
 function gantrySolids(track) {
@@ -31,16 +35,19 @@ export function createOrbitalCollisionWorld({ track, shape }) {
   return collectProductionSolids({
     track,
     id: 'orbital-transfer-solids',
-    geometryId: shape ? 'twin-blockout-v1' : 'open-catch-v1',
-    // Include both complete 393 m approach masts, even on an axis-aligned
-    // jump where the default corridor would slice through each outboard leg.
-    corridors: track.jumps.map(({ takeoff, landingEnd }) => {
+    geometryId: shape ? 'twin-blockout-v2' : 'compact-catch-v2',
+    // Keep the full width of each service gallery and both mast tips.
+    corridors: track.jumps.map(({ takeoff, landingStart, landingEnd }) => {
       const box = new Box3();
       for (let s = takeoff - 70; s <= landingEnd + 50; s += 5)
         box.expandByPoint(track.sample(s).position);
       box.expandByScalar(72);
       box.min.y -= 90;
-      box.max.y += 40;
+      const receiver = track.sample(landingStart + RECEIVER_INSET);
+      box.max.y = Math.max(
+        box.max.y,
+        receiver.position.y + RECEIVER_HEIGHT + 1,
+      );
       return box;
     }),
     fullDeck: true,

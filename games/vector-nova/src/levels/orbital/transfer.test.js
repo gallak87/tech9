@@ -13,6 +13,7 @@ import { getRacerControl } from '../../race/ai-driver.js';
 import createLevel from './index.js';
 
 const dt = 1 / 120;
+const seekTick = 90;
 test('Launch day transfers use the native flight solver and both real receivers', async (t) => {
   const definition = createLevel({ shape: false });
   const world = await createSimulationWorld(definition);
@@ -28,6 +29,7 @@ test('Launch day transfers use the native flight solver and both real receivers'
       ['stock', 0, false, 0],
       ['slow', -18, false, 0, 135],
       ['boost', 18, true, 0],
+      ['exhibition', 0, false, 3],
       ['factory', -16, true, 3],
       ['short', 0, false, 0, 80],
     ])
@@ -76,7 +78,7 @@ test('Launch day transfers use the native flight solver and both real receivers'
         for (; ticks < 1100 && !transfer; ticks++) {
           // Seek inside each stock flight, well after the launch impulse and
           // before touchdown can award the receiver checkpoint.
-          if (label === 'stock' && ticks === 240) {
+          if (label === 'stock' && ticks === seekTick) {
             assert.equal(runtime.pose(1).grounded, false);
             assert.deepEqual(race.completedTransfers, []);
             airborne = captureSimulationCheckpoint(session);
@@ -96,7 +98,7 @@ test('Launch day transfers use the native flight solver and both real receivers'
         }
         assert.equal(transfer.payload.outcome, 'landed');
         const seconds = (ticks - 1 - start) * dt;
-        assert.ok(seconds >= 4);
+        assert.ok(seconds >= 1.5 && seconds <= 2, `${seconds}s airborne`);
         assert.ok(
           state.distance >= j.landingStart && state.distance < j.landingEnd,
         );
@@ -110,7 +112,7 @@ test('Launch day transfers use the native flight solver and both real receivers'
             presentation: false,
           });
           let replayTransfer;
-          for (let i = 240; i < ticks; i++) {
+          for (let i = seekTick; i < ticks; i++) {
             const batch = step(controls);
             replayTransfer =
               batch.find((e) => e.type === 'jump-transfer') ?? replayTransfer;

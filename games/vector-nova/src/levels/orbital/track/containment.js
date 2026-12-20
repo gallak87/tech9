@@ -23,7 +23,6 @@ for (const side of [-1, 1]) {
       y = Math.sin(angle);
     path.push([side * (foot - 1.4) + 1.4 * x, 3.2 + 1.4 * y, x, y]);
   }
-  if (side < 0) path.push([0, 4.6, 0, 1]);
 }
 path.push([foot, 0.2, 1, 0]);
 

@@ -1,8 +1,11 @@
 import * as T from 'three';
 import { createParts } from './geometry.js';
 
-// The accelerator closes overhead at the lip. The catch is a cradle with
-// no roof: a boosted ship can still be hundreds of metres up at this point.
+export const RECEIVER_HEIGHT = 96;
+export const RECEIVER_INSET = 15;
+
+// A closed amber accelerator gives way to a roofless blue receiver.
+// Leave the space above the ribbon open to the fastest entries.
 function collar(parts, receiver, half) {
   const { add, beam } = parts;
   const radius = half + (receiver ? 20 : 13);
@@ -131,80 +134,51 @@ function collar(parts, receiver, half) {
       );
     }
     if (receiver) {
-      // A continuous illuminated rail inside a split, stepped mast. Seen
-      // from the lip, the long chevrons point down to the blue deck keys.
+      // The centre chevron sits at the departure horizon. The inner bus
+      // leads the eye all the way down from the fork to the blue deck keys.
       const x = radius;
-      pod('box', 'dark', x, 91, 3, 8, 166, 14);
-      pod('box', 'structure', x + 5, 77, 3, 5, 122, 17);
-      pod('box', 'induction', x - 4.2, 94, 1, 1, 154, 9);
-      for (let i = 0; i < 6; i++) {
-        const h = 29 + i * 25;
-        pod('panel', i === 4 ? 'vermilion' : 'ceramic', x, h, -5.3, 9, 23, 3.5);
-        pod('box', 'black', x, h, -7.2, 7, 20, 0.8);
-        pod('box', 'induction', x - 2.5, h, -7.8, 1.5, 19, 0.9);
-        if (i < 5) {
-          pod('box', 'titanium', x + 4.6, h, 2, 5, 4.8, 21);
-          pod('panel', 'ivory', x + 7, h, 2, 4, 4, 22);
-        }
-        for (const dy of [-4, 2]) {
-          for (const edge of [-1, 1])
-            beam(
-              'induction',
-              [sign * (x + 1), h + dy, -8],
-              [sign * (x + 1 + edge * 2), h + dy + 2.7, -8],
-              1.2,
-            );
-        }
+      pod('box', 'dark', x, 38, 3, 8, 60, 14);
+      pod('box', 'structure', x + 5, 42, 3, 5, 48, 17);
+      pod('box', 'induction', x - 4.2, 42, 1, 1.5, 50, 9);
+      for (const h of [29, 44, 59]) {
+        pod(
+          'panel',
+          h === 44 ? 'vermilion' : 'ceramic',
+          x,
+          h,
+          -5.3,
+          11,
+          14,
+          3.5,
+        );
+        pod('box', 'black', x, h, -7.2, 9.5, 12, 0.8);
+        pod('box', 'titanium', x + 4.6, h + 5, 2, 5, 3.6, 21);
+        pod('panel', 'ivory', x + 7, h + 5, 2, 4, 2.8, 22);
+        for (const edge of [-1, 1])
+          beam(
+            'induction',
+            [sign * x, h - 2.6, -8.3],
+            [sign * (x + edge * 4), h + 2.6, -8.3],
+            2,
+          );
       }
-      // The receiver is over 300 m below takeoff. Extend each fork past
-      // the departure horizon so the target reads through the amber collar
-      // before the pilot can see the actual deck. The sky slot stays open.
-      pod('panel', 'ivory', x, 169, 2, 13, 11, 17);
-      pod('box', 'induction', x, 169, -6.7, 10, 7, 1);
-      for (const z of [-3, 6]) {
-        beam('structure', [sign * x, 172, z], [sign * (x + 8), 221, z], 4);
-        beam('dark', [sign * (x + 6), 164, z], [sign * (x + 16), 248, z], 3);
+
+      // Forks shoulder out before hooking inward. Lights stay on the
+      // approach face, backed by two load-bearing members at each bend.
+      const tip = RECEIVER_HEIGHT - 4;
+      const elbow = x + 4;
+      pod('panel', 'ivory', x, 68, 2, 13, 5, 17);
+      pod('box', 'induction', x, 68, -6.7, 10, 2.5, 1);
+      for (const z of [-4, 5]) {
+        beam('structure', [sign * x, 68, z], [sign * elbow, 78, z], 5);
+        beam('ivory', [sign * elbow, 78, z], [sign * (x - 8), tip, z], 6);
       }
-      beam(
-        'induction',
-        [sign * (x - 2), 173, -5],
-        [sign * (x + 6), 223, -5],
-        2.5,
-      );
-      const fork = x + 9;
-      pod('panel', 'dark', fork, 283, 2, 9, 144, 13);
-      pod('panel', 'titanium', fork + 7, 275, 2, 6, 101, 10);
-      pod('box', 'induction', fork - 4, 282, -2, 2, 133, 9);
-      for (let i = 0; i < 4; i++) {
-        const y = 228 + i * 34;
-        pod('panel', 'ceramic', fork, y, -6, 11, 32, 4);
-        pod('box', 'black', fork, y, -8, 8, 28, 2);
-        pod('box', 'induction', fork, y, -9, 4, 26, 1);
-        pod('box', 'vermilion', fork + 6, y - 12, 3, 7, 5, 15);
-      }
-      // A pair of inward hooks and descending lights bracket the centre.
-      pod('panel', 'structure', fork, 356, 1, 14, 28, 18);
-      pod('panel', 'ceramic', fork, 365, 1, 16, 12, 20);
-      pod('box', 'induction', fork, 365, -9, 14, 7, 2);
-      for (const z of [-5, 4])
-        beam('ivory', [sign * fork, 366, z], [sign * (fork - 14), 389, z], 7);
-      beam(
-        'induction',
-        [sign * fork, 368, -9],
-        [sign * (fork - 13), 389, -9],
-        4,
-      );
-      pod('panel', 'vermilion', fork - 14, 389, 0, 10, 8, 19);
-      pod('box', 'induction', fork - 14, 389, -10, 8, 5, 2);
-      for (let i = 0; i < 3; i++) {
-        const y = 314 + i * 13;
-        for (const edge of [-1, 1]) {
-          const top = [sign * (fork + edge * 9), y + 7, -12];
-          const bottom = [sign * fork, y, -12];
-          beam('dark', bottom, top, 6);
-          beam('induction', [bottom[0], y, -15], [top[0], y + 7, -15], 3);
-        }
-      }
+      pod('panel', 'ceramic', elbow, 78, 1, 11, 7, 18);
+      pod('box', 'induction', elbow, 78, -8.2, 9, 4, 1.5);
+      beam('induction', [sign * x, 69, -7], [sign * elbow, 78, -7], 2.3);
+      beam('induction', [sign * elbow, 78, -8], [sign * (x - 8), tip, -8], 3);
+      pod('panel', 'vermilion', x - 8, tip, 0, 10, 8, 19);
+      pod('box', 'induction', x - 8, tip, -10, 8, 5, 2);
     }
     // Long axial spindles and external feed lines break the circular profile.
     const reach = receiver ? 26 : 19;
@@ -289,7 +263,7 @@ export function createGantryParts(track) {
   for (const { id, takeoff, landingStart } of track.jumps)
     for (const [distance, receiver] of [
       [takeoff - 18, false],
-      [landingStart + 15, true],
+      [landingStart + RECEIVER_INSET, true],
     ]) {
       const frame = track.sample(distance);
       const matrix = new T.Matrix4()

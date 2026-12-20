@@ -43,6 +43,7 @@ export function buildOrbitalTrack(track, renderer = null) {
   const neonSections = roadNeonSections(lattice);
   const inductionSweep = createInductionSweep(track.length, slotScale);
   const movingLattice = createMovingLattice(track, {
+    raceDeck: true,
     protectedSpans: [
       ...lattice.spans,
       ...track.jumps.map(({ takeoff, landingEnd }) => ({

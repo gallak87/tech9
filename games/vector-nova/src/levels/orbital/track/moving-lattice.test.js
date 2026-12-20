@@ -194,6 +194,33 @@ test('deck, walls, and shadow depth share the live lattice phase', (t) => {
   );
 });
 
+test('race deck follows countdown and replay time, holding its wave on pause and Reduced Motion', (t) => {
+  const lattice = createMovingLattice(track, { raceDeck: true });
+  const material = new MeshStandardMaterial();
+  t.after(() => material.dispose());
+  lattice.bind(material, 'shell');
+  const { orbitalLatticePhase: phase, orbitalLatticePeriod: period } = compile(
+    material,
+    ShaderLib.standard,
+  ).uniforms;
+  assert.equal(period.value, lapLength / Math.round(lapLength / 380));
+  lattice.update({
+    ...frame('countdown', 0),
+    motion: { countdownPhase: -0.5 },
+  });
+  assert.equal(phase.value, (210 - 175 * 0.5) / period.value);
+  lattice.update(frame('racing', 5));
+  const held = phase.value;
+  lattice.update(frame('paused', 6));
+  assert.equal(phase.value, held);
+  lattice.update(frame('racing', 7, true));
+  assert.equal(phase.value, held);
+  lattice.update(frame('racing', 8));
+  assert.notEqual(phase.value, held);
+  lattice.update({ ...frame('racing', 5), reset: true });
+  assert.equal(phase.value, held);
+});
+
 test('pause, inspection and Reduced Motion retain the aperture phase without a catch-up jump', (t) => {
   const lattice = createMovingLattice(track);
   const material = new MeshStandardMaterial();

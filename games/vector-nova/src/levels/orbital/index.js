@@ -17,7 +17,7 @@ import { legacyPart } from '../legacy.js';
 
 export default function createLevel({ shape }) {
   return {
-    version: '1.0.0-launch-day',
+    version: '1.0.1-launch-day',
     audio: shape ? undefined : orbitalAudio,
     playtests: {
       jump: {

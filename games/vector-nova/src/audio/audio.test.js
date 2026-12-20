@@ -2864,7 +2864,7 @@ test('Momiji plays only accepted captures and releases, with a second voice for 
   assert.equal(owner.trigger(capture), false);
 });
 
-test('Asterion release and tow share the race bus and stop on mute, pause and retry', async () => {
+test('Asterion clamp release uses the race bus and stops on mute, pause and retry', async () => {
   const { orbitalAudio } = await import('../levels/orbital/audio.js');
   const context = sampleContext();
   context.sampleRate = 48000;
@@ -2875,7 +2875,6 @@ test('Asterion release and tow share the race bus and stop on mute, pause and re
     engine: false,
   });
   const release = { type: 'orbital-release' };
-  const pull = { type: 'orbital-tow', payload: { active: true, side: 1 } };
   await audio.unlock();
   const count = () => audio.getPresentation().activeVoices;
   audio.update(state, 0.35, false, { countdown: true });
@@ -2889,17 +2888,13 @@ test('Asterion release and tow share the race bus and stop on mute, pause and re
     [0, 0.18, 0.21],
   );
   assert.equal(voices[0].buffer, voices[1].buffer);
+  assert.ok(voices[0].destination.pan.value < 0);
+  assert.ok(voices[1].destination.pan.value > 0);
+  assert.equal(audio.getPresentation().lastCue, 'release');
   audio.update(state, 0.35, false);
   assert.equal(count(), 0);
   assert.ok(voices.every((n) => n.disconnected && n.stops.length));
-  audio.update(state, 0.35, true);
-  audio.event(pull);
-  audio.event(pull);
-  assert.equal(count(), 1);
-  assert.equal(audio.getPresentation().lastCue, 'tow');
-  const tow = context.nodes.filter((n) => n.kind === 'buffer').at(-1);
-  assert.ok(tow.destination.pan.value < 0);
-  for (const { buffer } of [voices[0], voices[2], tow]) {
+  for (const { buffer } of [voices[0], voices[2]]) {
     const data = buffer.getChannelData(0);
     let peak = 0,
       energy = 0,

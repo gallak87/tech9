@@ -3,6 +3,8 @@ import { LAP, orbitalRoute } from './route.js';
 
 const WIDTH = 52;
 export const orbitalPlanet = { radius: 12000, center: [0, -12830, 2720] };
+// The ship animation and the sound of the docking shoes use race time.
+export const departureTime = (time) => Math.max(0, time - 0.3);
 const sectors = [
   ['launch', 'Departure berth', 0, 90],
   ['cradle', 'Vacant cradle', 225, 655],
@@ -42,10 +44,6 @@ export function createLevel2Track() {
     targetSpeed: 202,
     launchAlignment: 175,
   }));
-  const tows = [
-    { id: 'climb', start: 2490, end: 3150, lateral: -11 },
-    { id: 'limb', start: 4870, end: 5620, lateral: 11 },
-  ];
   const isGap = (distance) => {
     const s = MathUtils.euclideanModulo(distance, LAP);
     return jumps.some((j) => s > j.takeoff && s < j.landingStart);
@@ -70,12 +68,6 @@ export function createLevel2Track() {
   };
   for (const { id, showcase } of sections)
     scenarios[id + '-showcase'] = parked(showcase);
-  for (const [i, { start, lateral }] of tows.entries())
-    scenarios['tow' + (i + 1) + '-approach'] = {
-      ...parked(start - 180),
-      lateral,
-      speed: 186,
-    };
   for (const [i, jump] of jumps.entries()) {
     const key = 'jump' + (i + 1) + '-';
     scenarios[key + 'approach'] = {
@@ -120,7 +112,6 @@ export function createLevel2Track() {
       overspeedDeceleration: 0.6,
     },
     jumps,
-    tows,
     isGap,
     surfaceCoverage: (distance) => (isGap(distance) ? 0 : 1),
     supportedRuns: [

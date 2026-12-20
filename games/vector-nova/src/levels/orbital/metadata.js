@@ -14,7 +14,7 @@ export default {
     intro:
       'Launch beneath a capital ship, dive toward the ocean and ride the shifting deck through the rings.',
     detail:
-      'Follow the blue arrows for a tow. Hold throttle through the amber rings and aim between the blue masts.',
+      'The deck holds you as it opens. Hold throttle through the amber rings and aim between the blue masts.',
     start: 'ENTER ORBITAL CIRCUIT',
     tag: 'ASTERION',
     tagDetail: '02 / ORBITAL SHIPYARD',

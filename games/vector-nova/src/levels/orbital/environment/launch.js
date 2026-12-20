@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { departureTime } from '../tow.js';
+import { departureTime } from '../track/model.js';
 import { compileSite, createParts, hullSection } from './geometry.js';
 
 const axis = -132;

@@ -40,25 +40,25 @@ Ranks are the player's December 19 impressions. A dash means no explicit rank. S
 
 ## Shared brief
 
-Work on one race course per chat. Each **Keep** line names the experience the player should recognize on the first drive. Protect it in the redesign. The new scene and driving choice in each brief are proposals, including any additional mechanics. Improve them freely around that identity. Check how the existing feature looks, sounds and affects the ship before changing it. If it's a driving mechanic, keep its physical effect as well as its appearance.
+Work on one race course per chat. Each **Keep** line names the experience the player should recognize on the first drive. Check how it looks, sounds and affects the ship. Preserve existing physical effects. Treat the proposed scenes and **The choice** paragraphs as optional ideas. Replace them freely when the original feature or the shape of the road gives the driver a better decision.
 
 Read [game rules](../AGENTS.md), [new-track](../.agents/skills/new-track/SKILL.md), the relevant [art direction](ART_BIBLE.md) and the selected course's source. Use the live [campaign](campaign.md), [cups](../src/race/cup.js) and [edition rules](../src/progression/edition.js) for integration. Read other references when that phase needs them.
 
-### Carry the Glasswake feedback into every pitch
+### Design for the selected course
 
-These are the player's standing preferences. Apply them up front so the player doesn't have to repeat them. If a course needs a different target, explain the tradeoff and propose a concrete alternative in the first pitch.
+Use earlier builds to judge quality. Keep their distinctive mechanics local. A course can stand out through its layout, a moving landmark or an existing hazard. A decision about when to brake, where to pass or how to set up the next turn is enough. Add a new mechanic only when it serves this course's identity. Glasswake's current lanes belong to Glasswake. The standard yellow Vector strips remain part of the shared pickup system.
 
-- **Start from scratch.** Design a new route and world around what the name promises. Glasswake had to feel like a giant comet hurtling through space. Give this world an equally strong sense of scale and motion from the driver's seat. Keep the public ID, name and role in the game. Reuse proven systems like weather where useful. The route and scenery can be entirely new around the features marked **Keep**.
+- **Start from scratch.** Design a new route and world around what the name promises. Make the scale and motion clear from the driver's seat. Keep the public ID, name and role in the game. Reuse proven systems where useful.
 - **Make steering fun at speed.** Link decisive turns, changing radii, banks and crossings. Break up long straightaways. Count seconds between real steering decisions at cruise and boost, including launch approaches and runouts. Make space to aim and settle without long empty stretches.
 - **Keep early races compact.** Aim for **up to 9 km** for the opening circuits through Cindercoil. Give later circuits and downhill sprints the length their driving rhythm earns. Report racing length and post-finish runout separately.
-- **Raise both speeds locally.** Start with at least **1.4×** base cruise and boost in `track.pace` (`cruiseScale` and `boostScale`). Try 1.5× early. Glasswake landed at **1.8× for both** after 1.85× felt too intense. Compare against that pace. Apply the scales to base speeds only once. Report measured speeds with the intended ship.
-- **Make the big jumps genuinely big.** Target two signature flights with **at least four seconds airborne each** at normal, unboosted course cruise. Measure from leaving support to first landing contact with the real flight solver at the final pace. Show the landing early, give it generous width and prove boost, slower entries and offsets. Small hops don't count. Keep cockpit sightlines readable and skip separate work on cosmetic touchdown smoothing unless requested.
-- **Use the vertical axis.** Give the driver a crest, a dramatic plunge and a forceful climb back into the next turn. Study Asterion’s Horizon dive for the feeling. The original plunge and broad catch are in `git show 63d758122:games/vector-nova/src/levels/orbital/track/model.js`. Vary the rolls. One favorite is 180° in, hold inverted down a steep slope, then 180° out. Check clearance and the next alignment. Find a different signature when it suits the place.
+- **Raise both speeds locally.** Start with at least **1.4×** base cruise and boost in `track.pace` (`cruiseScale` and `boostScale`). Apply the scales to base speeds only once. Tune for the intended ship, corner spacing and visibility. Report measured speeds and explain any departure from these targets.
+- **Fit jumps to the drive.** Choose the number and duration of flights for this course's role and the time pilots need to aim, land and turn again. Measure airtime at unboosted course cruise from loss of support to first landing contact with the real flight solver. Show the landing early from chase and cockpit. Prove boost, slower entries and offsets.
+- **Use elevation deliberately.** A crest can reveal a landmark, a descent can build speed and a bank can open a passing line. Choose changes that suit the terrain and check clearance and alignment into the next turn.
 - **Keep sound warm and physical.** No chimes, bright pings, piercing tones or high-pitched feedback, including rewards and ambient layers. Give a warning or reward a distinct rhythm and weight.
 
 ### First deliverable
 
-Lead with one **text proposal**. Name what survives from the original, where the player experiences it and what changes around it. Describe the setting, weather, palette, road, signature sound and a moment in the second person. Explain the driver's choice, cue, reward and safe line. Make the ordinary corners fun after the surprise wears off.
+Lead with one **text proposal**. Name what survives from the original, where the player experiences it and what changes around it. Describe the setting, weather, palette, road, signature sound and a moment in the second person. Explain what the driver sees and how it shapes their line. Make the ordinary corners fun after the surprise wears off.
 
 Give estimated length, elevation range, difficulty, speeds, lap or sprint time and longest uninterrupted straight in seconds. Trace the sectors in order with approximate stations, lefts and rights, grades, banks, twists, gap lengths, drops, airtimes and recovery room. If a visual is requested, use **one simple static 2D picture** with a plan view and aligned elevation and roll strips. Label launches, landings and travel direction. Skip interactive viewers and video unless requested.
 
@@ -121,9 +121,9 @@ _[orbital](../src/levels/orbital/) · Exhibition circuit · First drive in the f
 
 **Launch day.** You're lining up inside a shipyard when the clamps release on a capital ship so large you mistook its hull for the station wall. Its departure uncovers a blue ocean. Sweep left around the vacated cradle, plunge towards the planet, then climb through the rings you saw edge-on from the grid. Cross beneath the departing keel on the return.
 
-**The choice.** As the deck opens in a traveling wave, blue tractor lanes sweep up the climb. Stay on the leading edge for a gentle tow, or turn inside for a clean pass. Let a first-time player miss every tow and still enjoy the drop. Give the launch a deep mechanical release and a few seconds of quiet as the planet fills the view.
+**The choice.** Take the inside line to pass on the climb or stay wide to straighten the approach to the jump. The deck opens beneath either line without changing thrust. Keep the yellow Vector strips easy to spot. Give the launch a deep mechanical release and a few seconds of quiet as the planet fills the view.
 
-**Prove it.** Check the [Pike flight lesson](../src/core/flight-lesson.js), especially the spacing and IDs of `departure-vector`, `rise-aegis` and `rise-repulsor`. Leave room to learn one input at a time. Make the big flights forgiving with wide, clearly lit receivers. Check the Kestrel in both editions and the Workshop moving deck.
+**Prove it.** Check the [Pike flight lesson](../src/core/flight-lesson.js), especially the spacing and IDs of `departure-vector`, `rise-aegis` and `rise-repulsor`. Leave room to learn one input at a time. Keep both introductory flights around 1.5–2 seconds at stock cruise with wide, clearly lit receivers. Check the Kestrel in both editions and the Workshop moving deck.
 
 ## 02 Vesper Forest
 
@@ -133,7 +133,7 @@ _[vesper-forest](../src/levels/vesper-forest/) · Early circuit · Reserve Injec
 
 **A forest inside a tree.** You follow a river between buttress roots. A tight right puts you inside a hollow where a second forest grows on the inner walls. Climb past waterfalls pouring through cracks, burst through a sunlit fork, then bank over the crown. A sharp descent brings you back to the same river high above your opening line. Let the scale sink in when you recognize the bend below.
 
-**The choice.** Sunlight picks out clear amber channels between sticky sap flows. Trace a narrow channel high on the bank to collect reserve or take a broad, clear line through cool shade. Make the change visible through the canopy before the turn. Let fluttering leaves give way to the hollow's deep timber resonance.
+**The choice.** Sunlight picks out clear amber channels between sticky sap flows. Slip through a narrow opening on the bank or use the wider turn to pass a rival. Make the sap visible through the canopy before the turn. Let fluttering leaves give way to the hollow's deep timber resonance.
 
 **Prove it.** This was second for sentiment and nineteenth for excitement. Make the climb, reveal and drop exhilarating while keeping the route forgiving in the Shrike. Check [Living Forest](../../../worldkit/modules/living-forest/) and Workshop's forest assets before removing old growth.
 
@@ -169,7 +169,7 @@ _[nightweir](../src/levels/nightweir/) · Downhill sprint · Needle contract_
 
 **Race the return of power.** You crest a dam above an almost black city. Water hits the first turbine. A train pulls out across the gorge, and apartment windows light up in a wave that runs down the mountain ahead of you. Leap the spillway, cut through the station under that same train, then drop from the last lock towards a harbor now bright enough to reflect in the wet asphalt.
 
-**The choice.** Follow the sequence of deep turbine starts to meet an induction pulse on a tightly banked bypass. Arrive late and a broader boulevard gives you room to pass. Keep permanent road guidance through every blackout. Let the second flight show how much of the city you've brought back.
+**The choice.** As the turbines start, the lights reveal the bend beyond the station. Brake before the underpass to set up the turn or carry speed into the boulevard for a pass. Keep permanent road guidance through every blackout. Let the view over the harbor show how much of the city you've brought back.
 
 **Prove it.** Give the Needle time to brake into the harbor. Separate the illuminated racing surface from wet reflections. Check the [current Blackstart sequence](levels/nightweir.md), [Nightweir Lockdown](../src/levels/interceptor-nightweir/), water shared with Zephyr and the cost of switching on a district.
 
@@ -181,7 +181,7 @@ _[worldspire](../src/levels/worldspire/) · Downhill sprint · Apex Cup_
 
 **Fall through a mountain.** At sunrise you can see the monolith's shadow cross three cloud decks. Launch from its crown, cut through a fracture and tip over into a nearly vertical descent down the hollow core. The ivory road rolls around you. You burst back into daylight underneath the bridge you jumped from. The last flight finally shows what the entire mountain is standing on.
 
-**The choice.** A fissure draws a visible stream of mineral dust down one side of the shaft. Ride that current through a tighter twisting line to gain speed, then steer across the flow to exit. A sheltered shelf gives a wider approach. Let the bass of air rushing through the stone fall away at the opening.
+**The choice.** Mineral dust spilling past the shaft entrance reveals the scale of the drop. Turn early to hug the inner wall or stay wide to see the exit sooner. Let the bass of air rushing through the stone fall away at the opening.
 
 **Prove it.** Use the [old descent](levels/worldspire.md) to judge scale. Vary the spacing and attitude of the drops so each cloud layer feels different. Check the inverted sightline, portal clearance, a usable braking runout and performance where the entire spire is visible. Workshop borrows the landmark, mineral finish and sky.
 
@@ -253,7 +253,7 @@ _[oriel](../src/levels/oriel/) · Circuit · Encore opener_
 
 **Race into your own sky.** A narrow canal curves up the wall of a rotating habitat. You cross it at street level, climb past terraced gardens and fly across the cylinder's end cap. A second city comes into focus overhead. As you settle onto its streets, the first canal hangs above your cockpit. On the flight home, aim for the same aqueduct you passed under at the start.
 
-**The choice.** The moving shadow of a solar collector traces a bank across the wall. Ride high through the shaded arc to build reserve, or thread the short route between the garden towers. A slow rush of air follows the passing collector. Ground every inversion with familiar houses, trees and water.
+**The choice.** The moving shadow of a solar collector traces a bank across the wall. Ride high for a clear view through the chicane or thread the short route between the garden towers. A slow rush of air follows the passing collector. Ground every inversion with familiar houses, trees and water.
 
 **Prove it.** Check orientation and recovery on both sides of the cylinder. Show continuous inhabited land through the transitions. [Oriel Sunvault](../src/levels/freestyle-oriel/environment.js) builds a scaled version of the shell and garden quarter. Check it alongside [Worldkit habitat](../../../worldkit/modules/habitat/) and Workshop.
 
@@ -265,7 +265,7 @@ _[shatterline](../src/levels/shatterline/) · Downhill sprint · Flight invitati
 
 **Launch alongside a mountain-sized accelerator.** A test sled ignites above the grid. You chase it down opposing switchbacks, cross its trail in midair and corkscrew into a transparent bore cut through the mountain. The sled vanishes into cloud. On the last jump the cloud opens below you and the whole launch array is falling away on either side.
 
-**The choice.** Each bank of coils fires down the mountain with a heavy sequential thump. Read the advancing pulse and align with its wake for a fast launch, or enter from a lower shelf for extra landing margin. Give the long flights different jobs. One reveals the route, another demands a deliberate change of heading before takeoff.
+**The choice.** Each bank of coils fires down the mountain with a heavy sequential thump. Use the rhythm to judge how long you have to finish a pass and line up for takeoff. Give the long flights different jobs. One reveals the route, another demands a deliberate change of heading before takeoff.
 
 **Prove it.** Preserve the feeling of relentless descent and the clarity of the tube exits. Check the Freestyle tube consumers. The 37/37 cinematic uses a recorded finish. Update [completion configuration](../src/frontend/completion-config.js), regenerate all four hull captures with `npm run completion:capture` and watch the final jump through the credits.
 

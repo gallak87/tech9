@@ -39,16 +39,6 @@ function buildVoices(context) {
         Math.min(1, t / 0.16) *
         Math.exp(-2.2 * t),
     ),
-    tow: buffer(1.24, 325, (t, noise) => {
-      const beat =
-        Math.exp(-12 * t) + 0.75 * Math.exp(-18 * Math.abs(t - 0.21));
-      const field = wave(51 * t + 15 * t * t);
-      return (
-        (noise * 1.22 + field * (0.08 + 0.15 * beat)) *
-        Math.min(1, t / 0.04) *
-        (1 - t / 1.24) ** 1.5
-      );
-    }),
   };
 }
 
@@ -56,8 +46,7 @@ export function createOrbitalAudio(context, bus) {
   const clips = buildVoices(context);
   const active = new Map();
   let disposed = false,
-    lastCue = null,
-    lastTow = -Infinity;
+    lastCue = null;
   function play(id, offset = 0, pan = 0, rate = 1) {
     const source = context.createBufferSource();
     const stereo = context.createStereoPanner();
@@ -75,14 +64,14 @@ export function createOrbitalAudio(context, bus) {
     active.set(source, disconnect);
     source.start(context.currentTime + offset);
   }
-  function playCue(id, side = 0) {
+  function playCue(id) {
     if (disposed || context.state !== 'running' || active.size >= 4)
       return false;
     if (id === 'release') {
       play('latch', 0, -0.46);
       play('latch', 0.18, 0.46, 0.82);
       play('vent', 0.21);
-    } else if (Object.hasOwn(clips, id)) play(id, 0, -side * 0.36);
+    } else if (Object.hasOwn(clips, id)) play(id);
     else return false;
     lastCue = id;
     return true;
@@ -93,20 +82,10 @@ export function createOrbitalAudio(context, bus) {
       disconnect();
     }
     lastCue = null;
-    lastTow = -Infinity;
   }
   return {
-    trigger({ type, payload }) {
-      if (type === 'orbital-release') return playCue('release');
-      if (
-        type !== 'orbital-tow' ||
-        !payload?.active ||
-        context.currentTime - lastTow < 0.55
-      )
-        return false;
-      const fired = playCue('tow', payload.side);
-      if (fired) lastTow = context.currentTime;
-      return fired;
+    trigger({ type }) {
+      return type === 'orbital-release' && playCue('release');
     },
     audition(id) {
       stop();

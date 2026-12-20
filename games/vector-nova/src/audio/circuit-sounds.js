@@ -43,7 +43,6 @@ export const circuitSounds = [
     ['release', 'Departure · full clamp release', 1.95],
     ['latch', 'Departure · docking shoe', 0.82],
     ['vent', 'Departure · pressure relief', 1.72],
-    ['tow', 'Tractor lane · magnetic pull', 1.24],
   ]),
   ...group('glasswake', 'Glasswake Comet', createGlasswakeAudio, {}, [
     ['surf', 'Current · hull pressure', 1.8],

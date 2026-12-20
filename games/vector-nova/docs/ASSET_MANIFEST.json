@@ -1179,7 +1179,7 @@
       "id": "asterion-track-production",
       "source": "src/levels/orbital/track/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original procedural flight deck, trussed ends, launch and landing markings, rolled alloy frames, portal signs and service fittings. The race circuit adds three coloured lattice spans and animated blue tractor lanes. Workshop shares the moving rib geometry and aperture shader. Uses project sweep and fixture helpers and Worldkit cable housings.",
+      "provenance": "Original procedural flight deck, trussed ends, launch and landing markings, rolled alloy frames, portal signs and service fittings. The race circuit adds three coloured lattice spans. Workshop shares the moving rib geometry and aperture shader. Uses project sweep and fixture helpers and Worldkit cable housings.",
       "rights": "Project-authored; no third-party asset restrictions",
       "runtimeDependencies": ["three", "@worldkit/environment/industrial"]
     },
@@ -1497,10 +1497,10 @@
       "runtimeDependencies": ["three", "@worldkit/environment/industrial"]
     },
     {
-      "id": "asterion-release-and-tow",
+      "id": "asterion-clamp-release",
       "source": "src/levels/orbital/audio.js",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original Web Audio synthesis. Seeded filtered noise and tuned oscillators produce the paired clamp strikes, pressure release and two-beat tractor cue at runtime.",
+      "provenance": "Original Web Audio synthesis. Seeded filtered noise and tuned oscillators produce the paired clamp strikes and pressure release at runtime.",
       "rights": "Project-authored synthesis.",
       "runtimeDependencies": [],
       "runtimeAssets": []

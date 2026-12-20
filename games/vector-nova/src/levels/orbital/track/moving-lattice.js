@@ -16,9 +16,9 @@ import {
   LATTICE_REFERENCE_WIDTH,
   LATTICE_RIB_WIDTH,
 } from './lattice.js';
-import { towRules, wavePeriod, wavePhase } from '../tow.js';
 
-const { origin: initialCentre, speed: travelSpeed } = towRules;
+const initialCentre = 210;
+const travelSpeed = 175;
 const openRadius = 74;
 const taperEnd = 108;
 const gl = (value) => value.toFixed(6);
@@ -39,14 +39,16 @@ const openingGLSL = `
     }`;
 const keepRib = `orbitalRib(vLattice.x) <= ${gl(LATTICE_RIB_WIDTH / 2)}`;
 
-export function createMovingLattice(track, { protectedSpans = [] } = {}) {
+export function createMovingLattice(
+  track,
+  { protectedSpans = [], raceDeck = false } = {},
+) {
   const { length, width, closed = true } = track;
-  const tows = track.tows ?? [];
-  const period = tows.length
-    ? wavePeriod(length)
-    : closed
-      ? length / Math.max(1, Math.round(length / 640))
-      : 640;
+  // The race deck has closer waves than Workshop. Fit whole cycles to the lap.
+  const spacing = raceDeck ? 380 : 640;
+  const period = closed
+    ? length / Math.max(1, Math.round(length / spacing))
+    : spacing;
   const ribPitch = movingLatticeRibPitch(track);
   const stagger = 1.9 * (LATTICE_REFERENCE_WIDTH / width);
   const gaps = movingLatticeGaps(width).map(([left, right]) => ({
@@ -54,7 +56,6 @@ export function createMovingLattice(track, { protectedSpans = [] } = {}) {
     halfWidth: (right - left) / 2,
   }));
   const phase = { value: initialCentre / period };
-  const towPhase = { value: phase.value };
   // Course rebuilds replace instance data without creating a shader program
   // for each new length or width. Every visible/depth layer shares these values.
   const uniforms = {
@@ -122,15 +123,14 @@ export function createMovingLattice(track, { protectedSpans = [] } = {}) {
   return {
     update(frame, now) {
       const time = clock(frame, now);
-      if (tows.length && frame.mode !== 'title') {
-        // The grip cue follows the simulation even when cosmetic shutters
-        // are frozen. Restores, retries and dropped frames cannot shift it.
+      if (raceDeck && frame.mode !== 'title') {
+        // Keep the countdown, race and replay seeks on the same wave.
         if (frame.mode === 'paused' && !frame.reset) return;
-        towPhase.value = wavePhase(
-          period,
-          (frame.time ?? 0) + (frame.motion?.countdownPhase ?? 0),
-        );
-        if (!frame.settings?.reducedMotion) phase.value = towPhase.value;
+        if (!frame.settings?.reducedMotion) {
+          const elapsed =
+            (frame.time ?? 0) + (frame.motion?.countdownPhase ?? 0);
+          phase.value = ((initialCentre + elapsed * travelSpeed) / period) % 1;
+        }
         previous = time;
         return;
       }
@@ -249,8 +249,6 @@ export function createMovingLattice(track, { protectedSpans = [] } = {}) {
           }
         },
       );
-      if (roadFinish && roadNeon && tows.length)
-        bindTowLanes(material, tows, towPhase);
     },
     bindMesh(mesh, part, options) {
       this.prepare(mesh.geometry);
@@ -262,58 +260,4 @@ export function createMovingLattice(track, { protectedSpans = [] } = {}) {
       return depth;
     },
   };
-}
-
-// Apply the tow after the metallic finish. Carry the pattern on the exposed
-// runners and ribs too, without bridging or adding geometry over the openings.
-function bindTowLanes(material, lanes, phase) {
-  appendShaderPatch(material, `-orbital-tow-${lanes.length}`, (shader) => {
-    shader.uniforms.orbitalTowPhase = phase;
-    shader.uniforms.orbitalTowLanes = {
-      value: lanes.map(
-        ({ start, end, lateral }) => new Vector3(start, end, lateral),
-      ),
-    };
-    shader.fragmentShader = replaceShader(
-      `uniform float orbitalTowPhase;
-       uniform vec3 orbitalTowLanes[${lanes.length}];
-       ${shader.fragmentShader}`,
-      '#include <opaque_fragment>',
-      `float towStation = vLattice.x;
-      float spanAA = max(0.05, fwidth(towStation)*0.52);
-      float edgeAA = max(0.035, fwidth(vLattice.y)*0.52);
-      for (int i=0; i<${lanes.length}; i++) {
-        vec3 tow = orbitalTowLanes[i];
-        if (towStation < tow.x || towStation >= tow.y) continue;
-        float width = ${gl(towRules.halfWidth)};
-        float acrossTow = abs(vLattice.y-tow.z);
-        float margin = width-acrossTow;
-        if (margin < -edgeAA) continue;
-        float inside = smoothstep(-edgeAA,edgeAA,margin);
-        float advance = (towStation-${gl(towRules.lead)})/orbitalLatticePeriod;
-        float fromCrest = (fract(advance-orbitalTowPhase+.5)-.5)*orbitalLatticePeriod;
-        float crest = 1.-smoothstep(0.,${gl(towRules.crestRadius)},abs(fromCrest));
-        // Paired porcelain arrowheads are fixed to the deck. Only the
-        // magnetic field sweeps over them, with a white-hot leading bevel.
-        float stripe = abs(mod(towStation-tow.x+1.22*acrossTow,28.)-14.);
-        float chevron = 1.-smoothstep(1.38-spanAA,1.38+spanAA,abs(stripe-3.1));
-        chevron *= (1.-smoothstep(2.,9.,spanAA))*smoothstep(.88,1.24,margin);
-        // A dark interrupted bus beneath the two edge conductors keeps
-        // the moving charge legible on both sunlit and backlit plates.
-        float groove = 1.-smoothstep(.72-edgeAA,.72+edgeAA,margin);
-        float rim = 1.-smoothstep(.13-edgeAA,.13+edgeAA,abs(margin-.46));
-        float seat = abs(mod(towStation,6.)-3.);
-        rim *= smoothstep(.18-spanAA,.18+spanAA,seat)*(1.-smoothstep(.12,.72,edgeAA));
-        float front = fromCrest + 1.5*acrossTow;
-        float surge = smoothstep(-32.,-2.,front)*(1.-smoothstep(-2.,4.,front));
-        vec3 blue = vec3(.004,.038,.47)+crest*vec3(.0,.18,.58);
-        blue *= (1.-.91*groove)*(.74+.44*runners);
-        vec3 charge = vec3(.30,.72,1.28)*(chevron+rim)*(.58+1.12*crest);
-        charge += vec3(.16,.78,1.17)*surge*(1.-.7*groove);
-        outgoingLight = mix(outgoingLight,
-          (.56-.41*groove)*outgoingLight+(blue+charge)*(.08+.92*cassetteFinish),inside);
-      }
-      #include <opaque_fragment>`,
-    );
-  });
 }

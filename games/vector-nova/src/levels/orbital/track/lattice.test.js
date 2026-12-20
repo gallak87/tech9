@@ -17,10 +17,6 @@ test('opaque coverage follows runners, cross ribs and tapered apertures, includi
   const layout = createLatticeLayout(track);
   assert.equal(layout.spans.length, 3);
   assert.equal(layout.surfaceCoverage(0, half + 0.01), 0);
-  // Both tractor lanes need uninterrupted moving waves.
-  for (const { start, end } of track.tows)
-    for (let s = start; s <= end; s += 2)
-      assert.equal(layout.spanAt(s), undefined);
   for (const span of layout.spans) {
     assert.ok(
       Math.abs(

@@ -5,7 +5,7 @@ import { zephyrNoiseGLSL } from '../../zephyr/environment/materials.js';
 // metre-scale concrete scan; neither is baked lighting or a repeated facade.
 export function finishNightweirConcrete(material, basins = []) {
   const plaster = /limestone plaster/.test(material.name);
-  const levels = Array.from({ length: 8 }, (_, i) => {
+  const levels = Array.from({ length: Math.max(8, basins.length) }, (_, i) => {
     const b = basins[i];
     return b
       ? new Vector4(b.start, b.end, b.y + 4, 0)
@@ -21,7 +21,7 @@ export function finishNightweirConcrete(material, basins = []) {
         '#include <begin_vertex>\ncastPosition=(modelMatrix*vec4(position,1.)).xyz;castUV=uv;',
       );
     shader.fragmentShader =
-      'varying vec3 castPosition;varying vec2 castUV;uniform vec4 nwBasinLevels[8];\n' +
+      `varying vec3 castPosition;varying vec2 castUV;uniform vec4 nwBasinLevels[${levels.length}];\n` +
       zephyrNoiseGLSL +
       replaceShader(
         replaceShader(
@@ -40,7 +40,7 @@ export function finishNightweirConcrete(material, basins = []) {
    float joint=max(formJoint,1.-smoothstep(.02,.05+fwidth(vertical),vertical));
    float wash=zephyrNoise(castPosition*vec3(.055,.009,.055));
    float basin=-45.;
-   for(int bi=0;bi<8;bi++){if(castPosition.z>=nwBasinLevels[bi].x&&castPosition.z<nwBasinLevels[bi].y)basin=nwBasinLevels[bi].z;}
+   for(int bi=0;bi<${levels.length};bi++){if(castPosition.z>=nwBasinLevels[bi].x&&castPosition.z<nwBasinLevels[bi].y)basin=nwBasinLevels[bi].z;}
    float tidal=(1.-smoothstep(basin+3.,basin+38.,castPosition.y))*smoothstep(.3,.65,zephyrNoise(castPosition*.12));
    diffuseColor.rgb*=mix(vec3(1.),vec3(.47,.57,.46),tidal*.55);
    diffuseColor.rgb*=mix(vec3(.91,.94,.91),vec3(1.08,1.055,1.),wash);
@@ -51,7 +51,8 @@ export function finishNightweirConcrete(material, basins = []) {
         '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+.12*patina,.62,.96);',
       );
   };
-  material.customProgramCacheKey = () => 'nightweir-cast-rain-v5-' + plaster;
+  material.customProgramCacheKey = () =>
+    'nightweir-cast-rain-v5-' + plaster + '-' + levels.length;
 }
 
 // Coated hydraulic metal keeps broad reflections. Fine relief fades with pixel

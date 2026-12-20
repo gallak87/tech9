@@ -2,6 +2,7 @@ import { createCindercoilAudio } from '../levels/cindercoil/audio.js';
 import { createVesperAudio } from '../levels/vesper-forest/audio.js';
 import { createOrbitalAudio } from '../levels/orbital/audio.js';
 import { createNacreAudio } from '../levels/nacre/sound.js';
+import { createNightweirAudio } from '../levels/nightweir/sound.js';
 import { createGlasswakeAudio } from '../levels/glasswake/audio.js';
 import { createAlpineAudio } from '../levels/alpine/audio.js';
 import { createMomijiAudio } from '../levels/momiji/audio.js';
@@ -72,6 +73,15 @@ export const circuitSounds = [
     ['swim', 'Trench · submerged wake', 2.8],
     ['return', 'Trench · full pass', 3.35],
     ['ascent', 'Whitewater · breaking the surface', 4.7],
+  ]),
+  ...group('nightweir', 'Nightweir', createNightweirAudio, {}, [
+    ['breaker', 'Blackstart · main breaker', 1.08],
+    ['water', 'Blackstart · tailrace surge', 3.5],
+    ['rotor', 'Blackstart · turbine spin-up', 4.2],
+    ['blackstart', 'Blackstart · full startup', 4.6],
+    ['wheels', 'Central Station · rail wheels', 2.8],
+    ['station', 'Central Station · overhead pass', 2.8],
+    ['horn', 'Receiving Quay · ferry horn', 3.3],
   ]),
   ...group('glasswake', 'Glasswake Comet', createGlasswakeAudio, {}, [
     ['surf', 'Current · hull pressure', 1.8],

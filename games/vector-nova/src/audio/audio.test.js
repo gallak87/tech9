@@ -3067,3 +3067,103 @@ test('Nacre breach and return follow the racing line and the hull crosses the se
   await audio.dispose();
   assert.ok(context.nodes.every((node) => node.disconnected));
 });
+
+test('Nightweir follows Blackstart, the moving train and the ferry during flight', async () => {
+  const { nightweirAudio } = await import('../levels/nightweir/sound.js');
+  const { POWER } = await import('../levels/nightweir/stations.js');
+  const { createNightweirTrack } =
+    await import('../levels/nightweir/track/model.js');
+  const track = createNightweirTrack();
+  const context = sampleContext();
+  context.sampleRate = 48000;
+  const audio = createAudio({
+    ...nightweirAudio(() => track),
+    createContext: () => context,
+    fetchAudio,
+    engine: false,
+  });
+  assert.ok(await audio.unlock());
+  const read = () => audio.getPresentation();
+  const voices = () =>
+    context.nodes.filter((n) => n.kind === 'buffer' && !n.loop);
+  function move(s, lip) {
+    context.currentTime += 0.1;
+    const { position } = track.sample(s);
+    audio.setEnvironment({
+      mode: 'racing',
+      state: {
+        time: context.currentTime,
+        distance: lip ?? s,
+        speed: 240,
+        lateral: 0,
+      },
+      camera: { matrixWorld: { elements: [-1, 0, 0] } },
+      ship: { group: { position } },
+      motion: lip
+        ? { mode: 'flight', flight: { velocity: [0, -94, 240], elapsed: 3 } }
+        : { mode: 'magnetic' },
+    });
+  }
+  audio.update(state, 0.5, true);
+  move(POWER.first - 9);
+  move(POWER.first + 2);
+  assert.equal(read().lastCue, 'rotor');
+  const plant = voices();
+  assert.deepEqual(
+    plant.map((v) =>
+      Math.round((v.startTimes[0] - context.currentTime) * 1000),
+    ),
+    [0, 190, 360],
+  );
+  const water = plant[1].buffer;
+  assert.notDeepEqual(water.getChannelData(0), water.getChannelData(1));
+  move(POWER.first - 1);
+  move(POWER.first + 9);
+  assert.equal(read().triggerCount, 3);
+  audio.update(state, 0.5, false);
+  assert.ok(plant.every((v) => v.disconnected && v.stops.length));
+  audio.update(state, 0.5, true);
+  move(POWER.first + 20);
+  assert.equal(read().activeVoices, 0, 'no late startup on resume');
+  move(POWER.station - 360);
+  move(POWER.station - 320);
+  assert.equal(read().lastCue, 'wheels');
+  const pan = voices().at(-1).destination.destination.pan;
+  assert.ok(pan.value > 0);
+  for (let d = -300; d <= 20; d += 20) move(POWER.station + d);
+  assert.ok(pan.value < 0, 'wheels cross from right to left');
+  assert.equal(read().lastCue, 'breaker');
+  const lip = track.jumps.find((j) => j.id === 'harbor-leap').takeoff;
+  move(POWER.harbor - 18, lip);
+  move(POWER.harbor + 18, lip);
+  assert.equal(read().lastCue, 'breaker');
+  move(POWER.ferry - 10, lip);
+  assert.equal(read().activeVoices, 0, 'seek clears the old district');
+  move(POWER.ferry + 10, lip);
+  assert.equal(read().lastCue, 'horn');
+  assert.ok(voices().at(-1).destination.destination.pan.value > 0);
+  audio.update(state, 0, true);
+  assert.equal(read().activeVoices, 0);
+  audio.update(state, 0.5, true);
+  move(POWER.first - 5);
+  audio.resetEnvironment();
+  move(POWER.first + 5);
+  assert.equal(read().activeVoices, 0);
+  for (const { buffer } of voices()) {
+    const data = buffer.getChannelData(0);
+    let peak = 0,
+      energy = 0,
+      changes = 0;
+    for (let i = 1; i < data.length; i++) {
+      peak = Math.max(peak, Math.abs(data[i]));
+      energy += data[i] ** 2;
+      changes += (data[i] - data[i - 1]) ** 2;
+    }
+    assert.ok(peak > 0.1 && peak < 1);
+    // Bound the RMS first difference to the response of a 500 Hz tone.
+    const rate = data.length / buffer.duration;
+    assert.ok(Math.sqrt(changes / energy) < (2 * Math.PI * 500) / rate);
+  }
+  await audio.dispose();
+  assert.ok(context.nodes.every((node) => node.disconnected));
+});

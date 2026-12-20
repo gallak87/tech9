@@ -54,6 +54,7 @@ Before pitching, compare the driving rhythm, key decision, setting and reveal wi
 | 02 Vesper Forest    | 8.40 km | 44 m  | 180°     | 1 · 1.97 s       | Inverted dip and return, crown leap, full corkscrew and 456 m dive.  | Sticky sap splits the dry lines   | Forest inside an oak, crown lake spills beside the ship       |
 | 03 Cindercoil       | 8.50 km | 46 m  | 180°     | 1 · 2.50–2.97 s  | Two-stage 270° dive, climbing roll, vent leap into a dipping S.      | Timed surges and a lava spill     | Lava drains to reveal a basalt island and depth gauges        |
 | 04 Nacre Tempest    | 8.60 km | 48 m  | 76°      | 2 · 1.80, 2.31 s | Bank into the sea, link tight reef bends, climb into Caldera Flight. | Exposed Vector or sheltered Aegis | A 280 m breach above Storm Leap and a return through the reef |
+| 05 Nightweir        | 21.5 km | 50 m  | 180°     | 5 · 1.77–5.58 s  | Drop 4,850 m, pass under the train and roll around pressure mains.   | Blackstart restores power ahead   | The gorge lights up, then the quay turns back to the dam      |
 
 ### Design for the selected course
 

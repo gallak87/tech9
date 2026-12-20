@@ -8,10 +8,11 @@ import {
   createWorksSolids,
   dischargeSources,
 } from './works.js';
-import kit from '../../../../assets/levels/nightweir/water-kit.json' with { type: 'json' };
+import { hydraulics } from './hydraulics.js';
 
 test('grounded works share the visible mesh bounds and remain non-driving solids', (t) => {
   const track = createNightweirTrack();
+  const kit = hydraulics(track);
   const targets = [];
   const faces = createWorksSolids(track, targets);
   const bounds = new T.Box3();
@@ -38,11 +39,13 @@ test('grounded works share the visible mesh bounds and remain non-driving solids
   assert.equal(count, faces.length);
   assert.equal(wardFront.value, front.value);
   system.update({ state: { distance: track.finishDistance }, time: 1 });
-  const wards = targets.filter((site) => site.id.startsWith('nightweir-ward-'));
+  const wards = targets.filter((site) =>
+    site.id.startsWith('nightweir-spill-'),
+  );
   assert.ok(wards.length);
   assert.ok(
     wards.every((site) => site.max[2] + 90 < wardFront.value),
-    'even the outer quay receives power',
+    'all of the spillway galleries receive power',
   );
   system.update({ state: { distance: 0 }, reset: true });
   assert.equal(wardFront.value, front.value);
@@ -60,6 +63,7 @@ test('grounded works share the visible mesh bounds and remain non-driving solids
 
 test('each overflow starts on its own sill with a clear drop to its receiving basin', () => {
   const track = createNightweirTrack();
+  const kit = hydraulics(track);
   const sources = dischargeSources(track);
   const faces = createWorksSolids(track).filter((f) =>
     f.id.startsWith('nightweir-spill-'),
@@ -81,7 +85,7 @@ test('each overflow starts on its own sill with a clear drop to its receiving ba
     const basin = kit.basins.find((b) => top[2] < b.end);
     // Leave 1 mm at the wetted face of the sill for float32 placement.
     const curtain = new T.Box3(
-      new T.Vector3(-width / 2, basin.y + 4 - top[1], -7),
+      new T.Vector3(-width / 2, basin.y - top[1], -7),
       new T.Vector3(width / 2, -0.1, -0.001),
     );
     assert.ok(!curtain.isEmpty());

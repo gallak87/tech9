@@ -3373,7 +3373,7 @@ try {
           'the opening district must reuse warmed geometry and postprocess shaders',
         );
         await page.evaluate(() =>
-          window.__VN.loadScenario('market-cut-launch', 7),
+          window.__VN.loadScenario('turbine-leap-launch', 7),
         );
         await page.keyboard.down('w');
         await page.waitForFunction(() => window.__VN.getSnapshot().tick >= 480);
@@ -3381,7 +3381,7 @@ try {
         await page.evaluate(() => window.__VN.pause());
         assert.ok(
           (await drivingPrograms()).every((key) => warmed.has(key)),
-          'the jump around 49% must reuse warmed geometry and postprocess shaders',
+          'Turbine Leap must reuse warmed geometry and postprocess shaders',
         );
       },
       undefined,

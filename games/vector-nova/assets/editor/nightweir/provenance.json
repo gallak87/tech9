@@ -1,7 +1,7 @@
 {
   "creator": "VECTOR//NOVA original canonical Nightweir builders, exported in Blender",
   "source": "assets/levels/nightweir/build_assets.py",
-  "sourceHash": "9cdca0e1dfbf855f9cfcfb01288673e229aa6e12385cb6b17db9eec869bd0a7d",
+  "sourceHash": "27583a4ed9ef52b6187a5d6eae51c8b85ba1d92af1af30eedc48974e8bad9689",
   "exporter": "assets/editor/nightweir/build-kit.py",
   "exporterHash": "e298f773484127207a9d55ca872033a2b5c4cee9dc3881b061b2e1d49eb45d3c",
   "editable": "assets/editor/nightweir/nightweir-editor-kit.blend",

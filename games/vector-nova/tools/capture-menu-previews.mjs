@@ -250,17 +250,17 @@ try {
           camera.fov = 55;
         }
         if (id === 'nightweir') {
-          // Look down between the overflow towers into the restored city.
+          // Look across the lit receiving pylons into the generating district.
           const jump = track.jumps.find((j) => j.id === 'spillway-leap');
           const frame = track.sample(jump.takeoff);
           camera.position
             .copy(frame.position)
-            .addScaledVector(frame.tangent, -74)
-            .addScaledVector(frame.right, -24);
-          camera.position.y += 35;
+            .addScaledVector(frame.tangent, 132)
+            .addScaledVector(frame.right, 82);
+          camera.position.y += 12;
           target.copy(track.sample(jump.landingStart).position);
-          target.y += 145;
-          camera.fov = 62;
+          target.y += 106;
+          camera.fov = 59;
           scene.getObjectByName(
             'Nightweir / the floodgates',
           ).userData.phaseOverride = 1;

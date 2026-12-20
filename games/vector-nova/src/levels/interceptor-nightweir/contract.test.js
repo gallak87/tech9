@@ -31,7 +31,7 @@ test('Lockdown is a continuous wide two-lap circuit independent of the Nightweir
   assert.ok(track.length > 4700 && track.length < 4800);
   assert.equal(original.closed, false);
   assert.ok(original.length > 13000);
-  assert.ok(original.jumps.length >= 8);
+  assert.equal(original.jumps.length, 5);
   assert.deepEqual(track.jumps, []);
   assert.deepEqual(
     track.inversions.map(({ id }) => id),
@@ -146,8 +146,11 @@ test('new ward buildings and generating halls retain a deliberate clear racing c
 test('Lockdown shares the storm horizon and light rig with the sprint', async (t) => {
   const sprint = createSprint(),
     mission = createLockdown();
+  assert.ok(
+    sprint.renderer.fog.density < mission.renderer.fog.density,
+    'longer sprint crossings keep the far bank visible',
+  );
   for (const key of [
-    'fog',
     'bloomThreshold',
     'bloomStrength',
     'fillHeight',

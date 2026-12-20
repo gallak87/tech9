@@ -151,7 +151,7 @@ test('Nightweir native chassis stays still on the grid and crosses banked facets
       }
 });
 
-test('Nightweir full corkscrews keep native and visible hull ripple below one centimetre', async (t) => {
+test('Nightweir pressure-main roll keeps native and visible hull ripple below one centimetre', async (t) => {
   const track = createNightweirTrack();
   const { native, runtime, readBody } = await nativeRide(t, track);
   const peaks = [];

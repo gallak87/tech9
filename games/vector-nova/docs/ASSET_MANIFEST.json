@@ -831,10 +831,10 @@
     },
     {
       "id": "nightweir-sprint",
-      "source": "assets/levels/nightweir/",
+      "source": "src/levels/nightweir/ and assets/levels/nightweir/",
       "creator": "VECTOR//NOVA project contributors and built-in imagegen",
-      "provenance": "Original editable Blender stormwater city and matching collision geometry, source-fed water, moving sluice gates and generated distant sky. Municipal road borrows the separately registered CC0 asphalt; masonry borrows the Helion CC0 Concrete034 substrate. Waterfalls reuse Nacre\u2019s Tech9-derived procedural mipmapped ripple normals with locally authored gravity-based flow and aeration, borrowing the existing city probe. Blackstart restores district windows and turbines ahead of the driver. Authored hydraulic anchors connect turbine feeds, discharges and contained tailraces; runtime jets, foam and lit spray reuse the water clock and fixed work-light pool. Rooted gorge ledges use a project-generated fractured strata texture with separately registered Shatterline limestone as fine detail. Original Worldkit industrial recipes add a mipmapped storm horizon, service galleries, pressure risers, overflow piers, quayside derricks and shielded lanterns with filtered wet-road reflections. The placed structures also generate collision faces from the same transforms. Full race 13.58 km plus 650 m receiving quay.",
-      "rights": "Project-authored geometry and generated sky, brick, gorge, zinc and scree textures; borrowed materials separately registered.",
+      "provenance": "Original Three.js reservoir-to-harbor sprint with terraced streets, generating halls, commuter railway, working quays, shared structural collision and synthesized Blackstart cues. Worldkit industrial supplies pressure works, street fixtures, derricks and the storm horizon. The road uses the registered asphalt and Helion concrete scans. Nightweir combines its own sky and four surface maps with Shatterline limestone and Nacre ripple normals. The Workshop civic kit has its own registered Blender source and export.",
+      "rights": "Project-authored geometry, shaders, sound design and generated imagery. Borrowed CC0 materials are separately registered.",
       "runtimeDependencies": [
         "three",
         "@worldkit/environment/industrial",
@@ -844,7 +844,6 @@
       ],
       "provenanceRecord": "assets/levels/nightweir/provenance.json",
       "runtimeAssets": [
-        "public/assets/levels/nightweir/nightweir-city.glb.gz",
         "public/assets/levels/nightweir/sky-v1.png",
         "public/assets/levels/nightweir/fired-brick-v1.png",
         "public/assets/levels/nightweir/gorge-strata-v1.png",

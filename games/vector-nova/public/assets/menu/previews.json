@@ -96,9 +96,9 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "e29c204985341a609b1e2b3390fe986d59fb0e65",
+      "sourceRevision": "370d1aadb4f92895ec452158ac2a399601f145c8",
       "sourceDirty": true,
-      "routeSignature": "c0f8e6bbcbcf3b12"
+      "routeSignature": "86a35898d8cfa3e1"
     },
     "vesper-forest": {
       "file": "vesper-forest.webp",

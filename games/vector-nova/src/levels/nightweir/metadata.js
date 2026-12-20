@@ -15,13 +15,12 @@ export default {
     intro:
       'Dive through a hydroelectric city returning to life, launch across immense spillway basins and descend toward the harbor.',
     detail:
-      '13.6 km of falling turns, eight jumps, three corkscrews and two enormous basin flights.',
+      '21.5 km · Five jumps · A pressure main corkscrew and a 4,850 m descent into the harbor.',
     tag: 'NIGHTWEIR',
     tagDetail: 'SPRINT / BLACKSTART',
     shape: {
       intro: 'The complete reservoir-to-harbor sprint.',
-      detail:
-        'Eight jumps, three corkscrews and a city waking along the descent.',
+      detail: 'Five jumps, the Waterstairs and a city coming back to life.',
     },
   },
 };

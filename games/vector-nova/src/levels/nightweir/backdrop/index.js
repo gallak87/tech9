@@ -21,6 +21,7 @@ export function nightweirLighting() {
 export async function createNightweirBackdrop({
   shape = false,
   gorge = false,
+  descent = false,
   loadTexture = (u) => new T.TextureLoader().loadAsync(u),
 } = {}) {
   const texture = shape
@@ -46,7 +47,7 @@ export async function createNightweirBackdrop({
     },
     vertexShader:
       'varying vec3 ray; void main(){ray=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
-    defines: horizon ? { GORGE: 1 } : {},
+    defines: horizon ? { GORGE: 1, DESCENT: descent } : {},
     fragmentShader: `uniform sampler2D range; varying vec3 ray;uniform sampler2D panorama;uniform vec3 valleyHaze;
       void main(){vec3 d=normalize(ray);float u=fract(atan(d.z,d.x)/6.2831853+.15);float v=asin(clamp(d.y,-1.,1.))/3.14159265+.5;
       vec3 color=texture2D(panorama,vec2(u*.96,v)).rgb;
@@ -56,9 +57,21 @@ export async function createNightweirBackdrop({
       color=mix(color,valleyHaze,(1.-smoothstep(-.24,.025,d.y))*.94);
       #ifdef GORGE
         // Distant ridges soften into the same haze as the real gorge walls.
-        vec4 ridge=texture2D(range,vec2(u,clamp(d.y+.55,0.,1.)));
+        #ifdef DESCENT
+          float horizon=.472;
+        #else
+          float horizon=.55;
+        #endif
+        vec4 ridge=texture2D(range,vec2(u,clamp(d.y+horizon,0.,1.)));
         color=mix(color*vec3(.51,.66,.86),ridge.rgb,ridge.a);
+        #ifdef DESCENT
+        // Match the fully fogged water and rock at the far clip. High
+        // above the basin the waterline is well below the optical horizon.
+        float mist=smoothstep(-.025,.083,d.y+.013*sin(53.*u)+.006*sin(118.*u));
+        color=mix(valleyHaze,color,mist);
+        #else
         color=mix(color,valleyHaze,1.-smoothstep(-.32,-.05,d.y));
+        #endif
       #endif
       gl_FragColor=vec4(color,1.);
       #include <tonemapping_fragment>

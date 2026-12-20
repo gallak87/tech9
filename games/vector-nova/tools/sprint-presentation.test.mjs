@@ -8,7 +8,8 @@ import { createWorldspireEnvironment } from '../src/levels/worldspire/environmen
 import { createWorldspireBackdrop } from '../src/levels/worldspire/backdrop/index.js';
 import { createNightweirTrack } from '../src/levels/nightweir/track/model.js';
 import { createNightweirWater } from '../src/levels/nightweir/environment/water.js';
-import nightweirKit from '../assets/levels/nightweir/water-kit.json' with { type: 'json' };
+import { hydraulics } from '../src/levels/nightweir/environment/hydraulics.js';
+const nightweirKit = hydraulics(createNightweirTrack());
 
 test('Awakening rewinds exactly and reduced motion preserves the navigation state', () => {
   const track = createWorldspireTrack(),
@@ -433,54 +434,19 @@ test('Nightweir falling water owns mipmapped ripples and borrows the city probe'
 test('Nightweir owns its linear water composition and releases it once while borrowing reflections', async () => {
   const { createNightweirEnvironment } =
     await import('../src/levels/nightweir/environment/index.js');
-  const root = new T.Group(),
-    geometry = new T.BoxGeometry(),
-    material = new T.MeshStandardMaterial({
-      name: 'Nightweir / wet gorge bedrock',
-    });
-  const brickMaterial = new T.MeshStandardMaterial({
-    name: 'Nightweir / fired brick',
-  });
-  const roofMaterial = new T.MeshStandardMaterial({
-    name: 'Nightweir / weathered zinc roofing',
-  });
-  root.add(
-    new T.Mesh(geometry, material),
-    new T.Mesh(geometry, brickMaterial),
-    new T.Mesh(geometry, roofMaterial),
-  );
-  const reflected = new T.Texture(),
-    rock = new T.Texture(),
-    brick = new T.Texture(),
-    roof = new T.Texture(),
-    scree = new T.Texture();
+  const reflected = new T.Texture();
+  const textures = new Map();
   let attached = 0,
     detached = 0,
-    geometryReleased = 0,
-    materialReleased = 0,
-    reflectionReleased = 0,
-    rockReleased = 0,
-    brickReleased = 0,
-    roofReleased = 0,
-    screeReleased = 0;
-  geometry.addEventListener('dispose', () => geometryReleased++);
-  material.addEventListener('dispose', () => materialReleased++);
+    reflectionReleased = 0;
   reflected.addEventListener('dispose', () => reflectionReleased++);
-  rock.addEventListener('dispose', () => rockReleased++);
-  brick.addEventListener('dispose', () => brickReleased++);
-  roof.addEventListener('dispose', () => roofReleased++);
-  scree.addEventListener('dispose', () => screeReleased++);
   const environment = await createNightweirEnvironment({
     track: createNightweirTrack(),
-    loadAsset: async () => ({ scene: root }),
-    loadTexture: async (url) =>
-      url.includes('fired-brick')
-        ? brick
-        : url.includes('zinc-roof')
-          ? roof
-          : url.includes('damp-scree')
-            ? scree
-            : rock,
+    loadTexture: async (url) => {
+      const t = new T.Texture();
+      textures.set(url, t);
+      return t;
+    },
     view: {
       attachWorldPass(pass) {
         attached++;
@@ -491,16 +457,26 @@ test('Nightweir owns its linear water composition and releases it once while bor
       },
     },
   });
+  const district = environment.group.getObjectByName(
+    'Nightweir / gorge districts',
+  );
+  assert.ok(district.children.length > 0);
+  const resources = new Set(textures.values());
+  district.traverse((o) => {
+    if (o.geometry) resources.add(o.geometry);
+    if (o.material) resources.add(o.material);
+  });
+  const released = new Map();
+  for (const r of resources)
+    r.addEventListener('dispose', () =>
+      released.set(r, (released.get(r) ?? 0) + 1),
+    );
+  assert.equal(textures.size, 5);
+  for (const texture of textures.values()) {
+    assert.equal(texture.colorSpace, T.SRGBColorSpace);
+    assert.equal(texture.wrapS, T.RepeatWrapping);
+  }
   environment.setReflection(reflected);
-  assert.equal(rock.colorSpace, T.SRGBColorSpace);
-  assert.equal(rock.wrapS, T.RepeatWrapping);
-  assert.equal(scree.colorSpace, T.SRGBColorSpace);
-  assert.equal(scree.wrapS, T.RepeatWrapping);
-  assert.equal(material.envMapIntensity, 0.35);
-  assert.equal(brickMaterial.map, brick);
-  assert.equal(brick.colorSpace, T.SRGBColorSpace);
-  assert.equal(roofMaterial.map, roof);
-  assert.equal(roof.colorSpace, T.SRGBColorSpace);
   environment.update({
     state: { distance: 4945 },
     camera: { position: new T.Vector3(0, 1500, 2000) },
@@ -508,67 +484,28 @@ test('Nightweir owns its linear water composition and releases it once while bor
   });
   environment.dispose();
   environment.dispose();
-  assert.deepEqual(
-    {
-      attached,
-      detached,
-      geometryReleased,
-      materialReleased,
-      reflectionReleased,
-      rockReleased,
-      brickReleased,
-      roofReleased,
-      screeReleased,
-    },
-    {
-      attached: 1,
-      detached: 1,
-      geometryReleased: 1,
-      materialReleased: 1,
-      reflectionReleased: 0,
-      rockReleased: 1,
-      brickReleased: 1,
-      roofReleased: 1,
-      screeReleased: 1,
-    },
-  );
+  assert.deepEqual([attached, detached, reflectionReleased], [1, 1, 0]);
+  for (const r of resources) assert.equal(released.get(r), 1, r.name || r.type);
   reflected.dispose();
 });
 
-test('Nightweir loads both bare gzip and HTTP-decoded city payloads', async (t) => {
-  const { gzipSync } = await import('node:zlib');
+test('Nightweir releases district textures when a later map fails to load', async () => {
   const { createNightweirEnvironment } =
     await import('../src/levels/nightweir/environment/index.js');
-  const json = JSON.stringify({
-    asset: { version: '2.0' },
-    scene: 0,
-    scenes: [{ nodes: [0] }],
-    nodes: [{ name: 'City payload fixture' }],
-  });
-  const length = Math.ceil(Buffer.byteLength(json) / 4) * 4;
-  const glb = Buffer.alloc(20 + length, 0x20);
-  glb.writeUInt32LE(0x46546c67, 0);
-  glb.writeUInt32LE(2, 4);
-  glb.writeUInt32LE(glb.length, 8);
-  glb.writeUInt32LE(length, 12);
-  glb.writeUInt32LE(0x4e4f534a, 16);
-  glb.write(json, 20);
-  for (const encoded of [true, false])
-    await t.test(encoded ? 'bare gzip' : 'HTTP decoded', async (child) => {
-      child.mock.method(
-        globalThis,
-        'fetch',
-        async () => new Response(encoded ? gzipSync(glb) : glb),
-      );
-      const environment = await createNightweirEnvironment({
-        track: createNightweirTrack(),
-      });
-      try {
-        assert.ok(environment.group.getObjectByName('City_payload_fixture'));
-      } finally {
-        environment.dispose();
-      }
-    });
+  let released = 0;
+  await assert.rejects(
+    createNightweirEnvironment({
+      track: createNightweirTrack(),
+      loadTexture: async (url) => {
+        if (url.includes('fired-brick')) throw Error('failed to load brick');
+        const texture = new T.Texture();
+        texture.addEventListener('dispose', () => released++);
+        return texture;
+      },
+    }),
+    /failed to load brick/,
+  );
+  assert.equal(released, 4);
 });
 
 test('Nightweir keeps its warmed light count through the start and jump while extinguishing distant fixtures', async () => {
@@ -580,7 +517,7 @@ test('Nightweir keeps its warmed light count through the start and jump while ex
     road = createNightweirRoad({ track }),
     environment = await createNightweirEnvironment({
       track,
-      loadAsset: async () => ({ scene: new T.Group() }),
+      loadTexture: async () => new T.Texture(),
     }),
     camera = new T.PerspectiveCamera();
   const lights = () => {
@@ -665,10 +602,7 @@ test('Nightweir keeps its warmed light count through the start and jump while ex
 });
 
 test('Nightweir dam curtains stay downstream of their spill lips and solid faces', async () => {
-  const { default: kit } = await import(
-    '../assets/levels/nightweir/water-kit.json',
-    { with: { type: 'json' } }
-  );
+  const kit = nightweirKit;
   const water = createNightweirWater(createNightweirTrack());
   try {
     const sheets = water.group.getObjectByName(
@@ -713,10 +647,7 @@ test('Nightweir dam curtains stay downstream of their spill lips and solid faces
 test('Blackstart restores districts ahead, holds on pause and reduced motion, and rewinds without changing lighting slots', async () => {
   const { createNightweirBlackstart } =
     await import('../src/levels/nightweir/environment/blackstart.js');
-  const { default: kit } = await import(
-    '../assets/levels/nightweir/water-kit.json',
-    { with: { type: 'json' } }
-  );
+  const kit = nightweirKit;
   const track = createNightweirTrack(),
     system = createNightweirBlackstart(track, kit);
   const rotors = system.group.getObjectByName(
@@ -788,10 +719,7 @@ test('Blackstart restores districts ahead, holds on pause and reduced motion, an
 });
 
 test('Blackstart water occupies the authored basin beds and leaves the roadway crossings open', async () => {
-  const { default: kit } = await import(
-    '../assets/levels/nightweir/water-kit.json',
-    { with: { type: 'json' } }
-  );
+  const kit = nightweirKit;
   assert.ok(kit.basins.length >= 3);
   assert.ok(!kit.falls.some((fall) => fall.kind === 'crossing'));
   for (let i = 1; i < kit.basins.length; i++) {
@@ -807,7 +735,7 @@ test('Blackstart water occupies the authored basin beds and leaves the roadway c
       assert.ok(
         kit.basins.some(
           (b) =>
-            Math.abs(positions.getY(i) - b.y - 4) < 0.001 &&
+            Math.abs(positions.getY(i) - b.y) < 0.001 &&
             positions.getZ(i) >= b.start - 0.001 &&
             positions.getZ(i) <= b.end + 0.001,
         ),

@@ -11,22 +11,29 @@ export const NIGHTWEIR_RULES = Object.freeze({
 });
 const model = createFlightModel(NIGHTWEIR_RULES);
 export function createNightweirRuntime(context) {
+  // The receiving quay uses the normal drag assumed by sprintRunoutControl.
+  // Keep the racing profile through the checkered line, even with Speed III.
+  const runoutPace = { ...context.track.pace, aerodynamicDragScale: 1 };
   return model.createRuntime(context, {
     id: 'nightweir-sprint-flight',
-    version: 4,
+    version: 5,
     rulesId:
-      'nightweir-v4:' +
+      'nightweir-v5:' +
       JSON.stringify({
         geometry: context.track.geometryVersion,
         pace: context.track.pace,
+        runoutPace,
         jumps: context.track.jumps,
         rules: model.rules,
         curtains: context.track.curtains,
         waterSurface: { crossings: false },
       }),
-    groundOptions: () => {
+    groundOptions: ({ state }) => {
       return {
-        pace: context.track.pace,
+        pace:
+          state.distance >= context.track.finishDistance
+            ? runoutPace
+            : context.track.pace,
         supportHeight: 0.04,
       };
     },

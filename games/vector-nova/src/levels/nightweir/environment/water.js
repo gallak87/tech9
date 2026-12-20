@@ -1,5 +1,9 @@
-import { dischargeSources } from './works.js';
-import { replaceShader } from '../../../renderer/shader-patch.js';
+import { apronLayout, channelLightPosition } from './landmarks-harbor.js';
+import { hydraulics } from './hydraulics.js';
+import {
+  appendShaderPatch,
+  replaceShader,
+} from '../../../renderer/shader-patch.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { finishNightweirMetal } from './materials.js';
@@ -8,12 +12,53 @@ import { createAmbientClock } from '../../../presentation/ambient-clock.js';
 import { createFallingWaterMaterial } from './falling-water.js';
 import { createTurbineWater } from './turbine-water.js';
 import { createNightweirBasinMaterial } from './basin-material.js';
-import kit from '../../../../assets/levels/nightweir/water-kit.json' with { type: 'json' };
-const basins = kit.basins;
-const bed = (z) => (basins.find((b) => z < b.end) ?? basins.at(-1)).y;
 export const floodgatePhase = (track, distance) =>
   T.MathUtils.clamp(distance / track.finishDistance, 0, 1);
+// Intersect the reflected view ray with the real lamp row. A narrow glint
+// follows each tile of moving water, brightening as the last district powers up.
+function reflectHarbor(material, track, opening) {
+  const quays = [-1, 1].map((side) => {
+    const { start, end } = apronLayout(track, side);
+    return new T.Vector4(start.x - side * 120, start.z, end.z, 0);
+  });
+  appendShaderPatch(material, '/dock-light', (shader) => {
+    shader.uniforms.harborPhase = opening;
+    shader.uniforms.harborLamp = {
+      value: new T.Vector2(channelLightPosition.x, channelLightPosition.z),
+    };
+    shader.uniforms.pileRows = { value: quays };
+    shader.fragmentShader =
+      'uniform vec4 pileRows[2]; uniform vec2 harborLamp; uniform float harborPhase;\n' +
+      replaceShader(
+        shader.fragmentShader,
+        '#include <emissivemap_fragment>',
+        `
+        #include <emissivemap_fragment>
+        if(waterPoint.y<1. && harborPhase>.8){
+          vec2 ray=(waterPoint.xz-cameraPosition.xz)/max(18.,cameraPosition.y);
+          vec2 disturbed=ray+slope*.8;
+          vec2 image=waterPoint.xz+disturbed*47.;
+          vec4 row=waterPoint.x<pileRows[0].x+207.?pileRows[0]:pileRows[1];
+          float period=(row.z-row.y)/8.;
+          float index=clamp(floor((image.y-row.y)/period),0.,7.);
+          vec2 center=vec2(row.x,row.y+(index+.375)*period);
+          vec2 gap=(image-center)/vec2(13.,25.);
+          float bright=1./(1.+dot(gap,gap));
+          float phase=smoothstep(.814+index*.004,.823+index*.004,harborPhase);
+          float sparkle=smoothstep(-.08,.28,slope.y+fine.x*.22);
+          vec2 beam=(waterPoint.xz+disturbed*101.-harborLamp)/vec2(25.,75.);
+          float guide=1./(1.+dot(beam,beam));
+          float light=phase*bright*bright*1.6+smoothstep(.823,.829,harborPhase)*guide*guide*2.3;
+          totalEmissiveRadiance+=vec3(1.,.54,.22)*light*(.14+sparkle);
+        }
+      `,
+      );
+  });
+}
+
 export function createNightweirWater(track) {
+  const kit = hydraulics(track);
+  const { basins } = kit;
   const group = new T.Group();
   group.name = 'Nightweir / the floodgates';
   const geometries = new Set(),
@@ -30,24 +75,31 @@ export function createNightweirWater(track) {
   group.add(turbineWater.group);
   // Reuse Nacre's analytic wave field at a sheltered harbor amplitude. This is
   // presentation water; it never substitutes a wave mesh for the solid road.
-  const basinPieces = [];
+  const basinPieces = [],
+    slices = [];
+  let offset = 0;
   for (const { start, end, y, left, right } of basins) {
     const width = right - left,
       length = end - start;
     const g = new T.PlaneGeometry(
       width,
       length,
-      Math.ceil(width / 40),
-      Math.max(2, Math.ceil(length / 40)),
+      Math.ceil(width / 74),
+      Math.max(2, Math.ceil(length / 74)),
     );
     g.rotateX(-Math.PI / 2);
-    g.translate((left + right) / 2, y + 4, (start + end) / 2);
+    g.translate((left + right) / 2, y, (start + end) / 2);
+    slices.push({ start, end, first: offset, count: g.index.count });
+    offset += g.index.count;
     basinPieces.push(g);
   }
   const riverGeometry = mergeGeometries(basinPieces);
   basinPieces.forEach((g) => g.dispose());
   geometries.add(riverGeometry);
-  const river = createNightweirBasinMaterial(clock, rippleTexture);
+  const river = createNightweirBasinMaterial(clock, rippleTexture, {
+    color: '#264c54',
+  });
+  reflectHarbor(river, track, opening);
   materials.add(river);
   const basin = new T.Mesh(riverGeometry, river);
   basin.name = 'Nightweir / falling river and lower basin';
@@ -58,6 +110,23 @@ export function createNightweirWater(track) {
     opening,
     rippleTexture,
   );
+  // Broad beams from the dam galleries graze the turbulent water.
+  // Keep the reflected lighting local to this descent.
+  appendShaderPatch(waterMaterial, '/quay-galleries', (shader) => {
+    shader.fragmentShader = replaceShader(
+      shader.fragmentShader,
+      '#include <emissivemap_fragment>',
+      `
+        #include <emissivemap_fragment>
+        float run=vFlow.y/max(1.,vSize.y);
+        float quay=smoothstep(48.,52.,vSize.x)*smoothstep(.77,.86,flood);
+        float beam=pow(max(0.,1.-abs(vFlow.x/vSize.x-.5)*2.),2.);
+        totalEmissiveRadiance+=quay*foam*(
+          vec3(.14,.54,.74)*(.45+beam)+
+          vec3(2.9,1.4,.54)*exp(-run*7.)*(1.-beam));
+      `,
+    );
+  });
   materials.add(waterMaterial);
   const pos = [],
     uv = [],
@@ -70,14 +139,7 @@ export function createNightweirWater(track) {
     indices = [];
   const foamCenters = [],
     impactFrames = [];
-  for (const source of [...kit.falls, ...dischargeSources(track)]) {
-    const fall = {
-      ...source,
-      height:
-        source.kind === 'crossing' || source.kind === 'spill'
-          ? source.top[1] - bed(source.top[2]) - 4
-          : source.height,
-    };
+  for (const fall of kit.falls) {
     const top = new T.Vector3(...fall.top),
       right = new T.Vector3(...fall.right),
       outward = new T.Vector3(right.z, 0, -right.x),
@@ -124,7 +186,8 @@ export function createNightweirWater(track) {
     }
     impactFrames.push({
       p: top.clone().add(new T.Vector3(0, -fall.height + 1.3, 0)),
-      right,
+      // Local +V follows the discharge, including the downstream dam face.
+      right: fall.kind === 'dam' ? right.clone().negate() : right,
       width: fall.width,
       seed: fall.seed,
     });
@@ -187,23 +250,105 @@ export function createNightweirWater(track) {
   spray.userData.aoExclude = true;
   group.add(spray);
 
-  // Surface contact is a broken sheet of aerated water, separate from rising mist.
+  // Plumes, tower wakes and the hydraulic jump in each tailrace all
+  // meet the level of their own basin. Keep the centres in world space
+  // so that a bank or inversion never carries the foam off the water.
+  for (const site of kit.frames) {
+    if (site.kind !== 'power' && site.kind !== 'rise' && site.kind !== 'spill')
+      continue;
+    const p = new T.Vector3().setFromMatrixPosition(site.matrix);
+    p.y = kit.bed(p.z) + 1.2;
+    const right = new T.Vector3(1, 0, 0).transformDirection(site.matrix);
+    const rising = site.kind === 'rise';
+    const radius = rising ? 42 : site.kind === 'power' ? 64 : 35;
+    impactFrames.push({
+      p,
+      right,
+      radius,
+      shape: rising ? 1 : 2,
+      width: radius * 2,
+      seed: site.s,
+    });
+  }
+  for (const system of kit.turbineWater) {
+    const p = new T.Vector3(...system.runoff.points.at(-1));
+    p.y = kit.bed(p.z) + 1.5;
+    impactFrames.push({
+      p,
+      right: new T.Vector3(...system.basin.along).negate(),
+      width: 38,
+      seed: system.distance,
+    });
+  }
   const impactGeometry = new T.PlaneGeometry(1, 1);
   impactGeometry.rotateX(-Math.PI / 2);
+  const footprints = impactFrames.flatMap((f) => [
+    f.shape ?? 0,
+    f.radius ?? f.width / 2,
+    f.seed,
+  ]);
+  impactGeometry.setAttribute(
+    'footprint',
+    new T.InstancedBufferAttribute(new Float32Array(footprints), 3),
+  );
   geometries.add(impactGeometry);
   const impactMaterial = new T.ShaderMaterial({
     name: 'Nightweir / aerated plunge pools',
     transparent: true,
     depthWrite: false,
-    side: T.DoubleSide,
-    uniforms: { waterTime: clock },
-    vertexShader: `varying vec2 poolUV;varying vec3 poolWorld;void main(){poolUV=uv;vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);poolWorld=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
-    fragmentShader: `uniform float waterTime;varying vec2 poolUV;varying vec3 poolWorld;
- float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
- void main(){vec2 p=poolWorld.xz;float n=noise(p*.16+vec2(waterTime*.2,waterTime*.8));float fine=noise(p*.7+vec2(n*2.,waterTime));float edge=smoothstep(0.,.05,poolUV.x)*(1.-smoothstep(.95,1.,poolUV.x));float spread=abs(poolUV.y-.5)*2.;float shape=1.-smoothstep(.12,.96,spread+n*.18);float a=edge*shape*smoothstep(.20,.74,n+fine*.3)*.64;gl_FragColor=vec4(vec3(.55,.65,.66),a);
- #include <tonemapping_fragment>
- #include <colorspace_fragment>
- }`,
+    uniforms: { waterTime: clock, eddies: { value: rippleTexture } },
+    vertexShader: `
+      attribute vec3 footprint;
+      varying vec3 pool;
+      varying vec2 poolUV;
+      varying vec2 flow;
+      void main(){
+        pool=footprint;
+        poolUV=uv;
+        vec4 w=modelMatrix*instanceMatrix*vec4(position,1.);
+        flow=(w-(modelMatrix*instanceMatrix)[3]).xz;
+        gl_Position=projectionMatrix*viewMatrix*w;
+      }`,
+    fragmentShader: `
+      uniform float waterTime;
+      uniform sampler2D eddies;
+      varying vec3 pool;
+      varying vec2 poolUV;
+      varying vec2 flow;
+      void main(){
+
+        vec2 q=poolUV*2.-1.;
+        bool jet=pool.x<.5;
+        float radius=pool.y;
+        vec2 local=q*vec2(radius+92.,jet?122.:radius+92.);
+        vec2 box=abs(local)-vec2(radius,radius*.8);
+        float dist=jet?length(vec2(max(0.,abs(local.x)-radius*.65),local.y)):
+          pool.x<1.5?length(local)-radius:length(max(box,0.))+min(0.,max(box.x,box.y));
+        // Spilling water projects away from the lip. The basin current
+        // splits around fixed caissons and trails toward the harbor (+Z).
+        vec2 stream=jet?local:flow;
+        vec2 p=stream+vec2(37.,19.)*mod(pool.z,83.);
+        vec2 coarse=texture2D(eddies,p*.008-vec2(.006,.041)*waterTime).rg*2.-1.;
+        vec2 streak=texture2D(eddies,p*vec2(.031,.013)+coarse*.16-vec2(0.,.087)*waterTime).rg*2.-1.;
+        float grain=texture2D(eddies,p*.086+streak*.16-vec2(.028,.16)*waterTime).x;
+        float rough=coarse.x*14.+streak.y*7.;
+        float fade=1.-smoothstep(.72,1.,max(abs(q.x),abs(q.y)));
+        float reach=max(0.,stream.y);
+        float across=abs(stream.x+rough);
+        float churn=1.-smoothstep(2.,jet?40.:17.,dist+rough);
+        float plume=(1.-smoothstep(.5,1.2,across/(radius+18.+reach*.39)))*
+          smoothstep(-20.,9.,stream.y)*(1.-smoothstep(20.,120.,reach+rough));
+        float wake=1.-smoothstep(1.,29.,abs(across-(radius+6.-reach*.24)));
+        wake*=smoothstep(0.,radius,reach)*(1.-smoothstep(0.,93.,reach-radius));
+        float froth=smoothstep(.18,.92,grain+.46*streak.x+.33*coarse.y);
+        float turbulence=jet?max(churn,plume):max(.54*churn,.73*wake);
+        float foam=clamp(turbulence*(froth*1.35+.2),0.,1.);
+        vec3 tint=mix(jet?vec3(.03,.26,.29):vec3(.02,.10,.12),vec3(.74,.94,1.),foam);
+        float alpha=fade*min(.96,turbulence*.54+foam*.88);
+        gl_FragColor=vec4(tint,alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
   });
   materials.add(impactMaterial);
   const impacts = new T.InstancedMesh(
@@ -220,7 +365,11 @@ export function createNightweirWater(track) {
       new T.Vector3(0, 1, 0),
       -Math.atan2(f.right.z, f.right.x),
     );
-    im.compose(f.p, q, new T.Vector3(f.width + 10, 1, 48));
+    im.compose(
+      f.p,
+      q,
+      new T.Vector3(f.width + 184, 1, f.shape ? f.width + 184 : 244),
+    );
     impacts.setMatrixAt(i, im);
   });
   group.add(impacts);
@@ -323,6 +472,15 @@ export function createNightweirWater(track) {
     update(frame = {}) {
       if (disposed) return;
       const { state = { distance: 0 }, settings = {} } = frame;
+      if (frame.camera) {
+        const z = frame.camera.position.z;
+        const a = slices.find((s) => s.end >= z - 4400);
+        const b = slices.findLast((s) => s.start <= z + 4400);
+        riverGeometry.setDrawRange(
+          a?.first ?? 0,
+          a && b ? b.first + b.count - a.first : 0,
+        );
+      }
       // Water runs while waiting for green, then carries that phase into the
       // simulation. Pressure gates still follow the driver's actual position.
       const flowTime = flowClock(frame);

@@ -1,33 +1,20 @@
-import { createDistrictWorks } from './works.js';
-import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
-import * as T from 'three';
+import { Color, Group, PointLight, Vector3, MathUtils } from 'three';
 import { Pass } from 'three/addons/postprocessing/Pass.js';
-import { loadLevelModel } from '../../../assets/level-model.js';
-import { assetURL } from '../../../assets/url.js';
-import { batchStaticWorld } from '../../../renderer/static-batches.js';
-import { createHelionCeramicMaps } from '../../helion/track/ceramic-maps.js';
-import { finishNightweirMetal, finishNightweirDeposits } from './materials.js';
 import { createNightweirWater } from './water.js';
-import {
-  createNightweirBlackstart,
-  finishNightweirWindows,
-} from './blackstart.js';
-import {
-  finishNightweirConcrete,
-  finishNightweirRock,
-  finishNightweirBrick,
-  finishNightweirRoof,
-  finishNightweirSkyVisibility,
-} from './materials.js';
-import kit from '../../../../assets/levels/nightweir/water-kit.json' with { type: 'json' };
+import { createNightweirBlackstart } from './blackstart.js';
+import { createDistrictWorks } from './works.js';
+import { createCity } from './city.js';
+import { createLandmarks } from './landmarks.js';
+import { hydraulics } from './hydraulics.js';
+import { physicalDistance } from '../stations.js';
+
 export async function createNightweirEnvironment({
   track,
   view,
   shape = false,
-  loadAsset = loadLevelModel,
-  loadTexture = (url) => new T.TextureLoader().loadAsync(url),
+  loadTexture,
 }) {
-  const group = new T.Group();
+  const group = new Group();
   group.name = 'Nightweir / occupied stormwater city';
   if (shape)
     return {
@@ -36,342 +23,123 @@ export async function createNightweirEnvironment({
         group.clear();
       },
     };
-  const { scene: root } = await loadAsset(
-    assetURL('assets/levels/nightweir/nightweir-city.glb.gz'),
-  );
+  const kit = hydraulics(track);
   const blackstart = createNightweirBlackstart(track, kit);
-  const concrete = [],
-    rocks = new Set(),
-    brick = new Set(),
-    roofs = new Set();
-  const ownedSurfaceTextures = new Set();
-  root.traverse((o) => {
-    if (!o.isMesh) return;
-    o.castShadow = true;
-    o.receiveShadow = true;
-    for (const m of [o.material].flat()) {
-      if (/wet gorge bedrock|fractured gorge outcrop/.test(m.name))
-        rocks.add(m);
-      if (/fired brick/.test(m.name)) brick.add(m);
-      if (/weathered zinc roofing/.test(m.name)) roofs.add(m);
-      if (/precast|retaining|limestone|service stone/i.test(m.name)) {
-        concrete.push(m);
-        finishNightweirConcrete(m, kit.basins);
-        m.normalScale.set(0.48, 0.48);
-        m.envMapIntensity = 0.7;
-      }
-      if (/oxide|ironwork|sluice enamel/i.test(m.name)) finishNightweirMetal(m);
-      if (
-        /occupied amber rooms|occupied pale rooms|recessed blue glass/i.test(
-          m.name,
-        )
-      )
-        finishNightweirWindows(m, blackstart.uniforms, { luminance: 3.9 });
-      if (/return contact deposits/i.test(m.name)) {
-        finishNightweirDeposits(m);
-        o.castShadow = false;
-      }
-    }
-  });
-  const maps = createHelionCeramicMaps(view?.renderer, concrete);
-  try {
-    const results = await Promise.allSettled([
-      maps.ready,
-      roofs.size
-        ? loadTexture(
-            assetURL('assets/levels/nightweir/zinc-roof-v1.png'),
-          ).then((texture) => {
-            ownedSurfaceTextures.add(texture);
-            texture.wrapS = texture.wrapT = T.RepeatWrapping;
-            texture.colorSpace = T.SRGBColorSpace;
-            texture.repeat.setScalar(1 / 8);
-            texture.anisotropy = Math.min(
-              8,
-              view?.renderer?.capabilities.getMaxAnisotropy() ?? 1,
-            );
-            for (const material of roofs)
-              finishNightweirRoof(material, texture);
-          })
-        : Promise.resolve(),
-      brick.size
-        ? loadTexture(
-            assetURL('assets/levels/nightweir/fired-brick-v1.png'),
-          ).then((texture) => {
-            ownedSurfaceTextures.add(texture);
-            texture.wrapS = texture.wrapT = T.RepeatWrapping;
-            texture.colorSpace = T.SRGBColorSpace;
-            texture.repeat.setScalar(1 / 1.25);
-            texture.anisotropy = Math.min(
-              8,
-              view?.renderer?.capabilities.getMaxAnisotropy() ?? 1,
-            );
-            for (const material of brick)
-              finishNightweirBrick(material, texture);
-          })
-        : Promise.resolve(),
-      rocks.size
-        ? (async () => {
-            const loaded = await Promise.allSettled(
-              [
-                'assets/levels/shatterline/limestone-v1.png',
-                'assets/levels/nightweir/gorge-strata-v1.png',
-                'assets/levels/nightweir/damp-scree-v1.png',
-              ].map(async (path) => {
-                const texture = await loadTexture(assetURL(path));
-                ownedSurfaceTextures.add(texture);
-                texture.wrapS = texture.wrapT = T.RepeatWrapping;
-                texture.colorSpace = T.SRGBColorSpace;
-                texture.anisotropy = Math.min(
-                  8,
-                  view?.renderer?.capabilities.getMaxAnisotropy() ?? 1,
-                );
-                return texture;
-              }),
-            );
-            const failure = loaded.find(
-              (result) => result.status === 'rejected',
-            );
-            if (failure) throw failure.reason;
-            for (const material of rocks)
-              finishNightweirRock(
-                material,
-                loaded[0].value,
-                loaded[1].value,
-                loaded[2].value,
-              );
-          })()
-        : Promise.resolve(),
-    ]);
-    const failure = results.find((result) => result.status === 'rejected');
-    if (failure) throw failure.reason;
-  } catch (e) {
-    maps.dispose();
-    ownedSurfaceTextures.forEach((texture) => texture.dispose());
-    blackstart.dispose();
-    root.traverse((o) => {
-      o.geometry?.dispose();
-      for (const m of [o.material].flat().filter(Boolean)) m.dispose();
-    });
-    throw e;
-  }
-  const shaded = new Set();
-  root.traverse((o) => {
-    if (!o.isMesh) return;
-    for (const material of [o.material].flat()) {
-      if (shaded.has(material)) continue;
-      shaded.add(material);
-      finishNightweirSkyVisibility(material);
-    }
-  });
-  batchStaticWorld(root, {
-    cellSize: 480,
-    // Without multi-draw, each additional visible piece costs a separate draw.
-    dense: view?.renderer?.extensions?.has('WEBGL_multi_draw')
-      ? { cellSize: 240, minTriangles: 30_000 }
-      : null,
-  });
-  fadeSunShadowEdges(root, { boundPointLights: true });
-  // Transparent falling water must blend in linear HDR before tone mapping on
-  // both presets. This borrowed pipeline marker keeps Low's AO/bloom disabled;
-  // it adds no draw, target or shader of its own.
+  const owners = [blackstart];
   const linearWater = new Pass();
   linearWater.needsSwap = false;
   linearWater.render = () => {};
-  const detachComposition = view?.attachWorldPass?.(linearWater);
-  group.add(root);
-  view?.registerStaticShadowCasters?.(root);
-  const works = createDistrictWorks(track, blackstart.uniforms.wardFront);
-  group.add(works.group);
-  view?.registerStaticShadowCasters?.(works.group);
-  const water = createNightweirWater(track);
-  group.add(water.group, blackstart.group);
-  const gateLamps = Array.from({ length: 3 }, () => {
-    const l = new T.PointLight('#ffd1a1', 0, 145, 2);
-    group.add(l);
-    return l;
-  });
-  const gateFixtures = (
-    kit.gates ?? track.curtains.map((_, sourceIndex) => ({ sourceIndex }))
-  ).map(({ sourceIndex }) => {
-    const c = track.curtains[sourceIndex];
-    const f = track.sample(c.s),
-      right = f.right.clone().setY(0).normalize(),
-      forward = new T.Vector3().crossVectors(right, new T.Vector3(0, 1, 0));
-    return {
-      center: f.position,
-      points: [
-        [-34, 57, -17, 1600],
-        [34, 57, -17, 1600],
-        [0, 66, -23, 2800],
-      ].map(([x, y, z, power]) => ({
-        p: f.position
+  let detached,
+    disposed = false;
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    detached?.();
+    linearWater.dispose();
+    for (const owner of owners) owner.dispose();
+    group.clear();
+  }
+  try {
+    const city = createCity(track, blackstart, { view, loadTexture });
+    owners.push(city);
+    await city.ready;
+    const works = createDistrictWorks(track, blackstart.uniforms.wardFront);
+    owners.push(works);
+    const water = createNightweirWater(track);
+    owners.push(water);
+    const landmarks = createLandmarks(track, blackstart);
+    owners.push(landmarks);
+    // Blend spray in linear light on both presets. This empty pass only
+    // requests composition on Low and owns no additional output targets.
+    detached = view?.attachWorldPass?.(linearWater);
+    for (const owner of owners) group.add(owner.group);
+    for (const owner of [works, city])
+      view?.registerStaticShadowCasters?.(owner.group);
+    const staticMeshes = [...works.group.children];
+    for (const mesh of staticMeshes) mesh.geometry.computeBoundingBox();
+    const local = new Vector3();
+    const fixtures = kit.lights.map((l) => ({
+      ...l,
+      p: new Vector3(...l.p),
+      color: new Color(l.color),
+    }));
+    for (const gate of track.curtains) {
+      const f = track.sample(gate.s);
+      for (const side of [-1, 1]) {
+        const p = f.position
           .clone()
-          .addScaledVector(right, x)
-          .add(new T.Vector3(0, y, 0))
-          .addScaledVector(forward, z),
-        power,
-      })),
-    };
-  });
-  const windows = Array.from({ length: 4 }, () => {
-    const l = new T.PointLight('#ffc18a', 0, 100, 2);
-    group.add(l);
-    return l;
-  });
-  const fixtures = kit.lights
-    .filter((l) => l.power < 3000 || l.yard || l.landmark || l.pocket)
-    .map((l) => ({ ...l, p: new T.Vector3(...l.p) }));
-  let disposed = false;
-  return {
-    group,
-    setReflection(texture) {
-      works.setReflection(texture);
-      water.setReflection(texture);
-      blackstart.setReflection(texture);
-      root.traverse((o) => {
-        for (const m of [o.material].flat().filter(Boolean)) {
-          m.envMap = texture;
-          m.envMapIntensity = rocks.has(m)
-            ? 0.35
-            : /occupied amber rooms|occupied pale rooms|recessed blue glass/.test(
-                  m.name,
-                )
-              ? 0.6
-              : 0.85;
-          m.needsUpdate = true;
-        }
-      });
-    },
-    update(frame = {}) {
-      water.update(frame);
-      blackstart.update({ ...frame, time: water.group.userData.flowTime });
-      if (frame.camera) {
-        const gate = gateFixtures.reduce(
-          (best, g) =>
-            !best ||
-            g.center.distanceToSquared(frame.camera.position) <
-              best.center.distanceToSquared(frame.camera.position)
-              ? g
-              : best,
-          null,
-        );
-        // Keep the renderer's light count constant: visibility changes compile
-        // new material shaders mid-race. Zero power preserves the same culling.
-        const gateActive =
-          gate &&
-          gate.center.distanceToSquared(frame.camera.position) < 480 * 480;
-        gateLamps.forEach((l, i) => {
-          l.intensity = gateActive ? gate.points[i].power : 0;
-          if (gate) l.position.copy(gate.points[i].p);
-        });
-        const ordered = fixtures
-          .map((f) => ({
-            ...f,
-            d: f.p.distanceToSquared(frame.camera.position),
-          }))
-          .sort((a, b) => a.d - b.d);
-        // A distant working destination keeps one of the same four warmed
-        // slots during its flight; nearby decorative fixtures cannot crowd it out.
-        const hero = track.jumps.find(
-          (j) =>
-            j.hero &&
-            (frame.state?.distance ?? 0) >= j.takeoff - 550 &&
-            (frame.state?.distance ?? 0) <= j.landingEnd + 100,
-        );
-        const landmark =
-          hero &&
-          ordered.find((f) => f.landmark === hero.id && f.d < 1400 * 1400);
-        // An authored working facility can retain one existing slot while it
-        // is the visible destination of an ordinary bend. This prevents four
-        // close doorway lamps from blacking out the deeper machinery hall.
-        const distance = frame.state?.distance ?? 0;
-        const feature = ordered.find(
-          (f) =>
-            f.focusRange &&
-            distance >= f.focusRange[0] &&
-            distance <= f.focusRange[1] &&
-            f.d < 1000 * 1000,
-        );
-        const priority = landmark || feature;
-        // The visible hydraulic impact retains one of the same four warmed
-        // slots alongside the rotor; nearby doorways cannot darken its spray.
-        const hydraulic = ordered.find(
-          (f) =>
-            f.hydraulic &&
-            f.focusRange &&
-            distance >= f.focusRange[0] &&
-            distance <= f.focusRange[1] &&
-            f.d < 1400 * 1400,
-        );
-        const reserved = [...new Set([priority, hydraulic].filter(Boolean))];
-        const pockets = ordered
-          .filter(
-            (f) =>
-              !reserved.includes(f) &&
-              !f.landmark &&
-              f.pocket &&
-              f.d < 600 * 600,
-          )
-          .slice(0, Math.min(2, 4 - reserved.length));
-        const near = [
-          ...reserved,
-          ...pockets,
-          ...ordered
-            .filter(
-              (f) =>
-                !reserved.includes(f) && !f.landmark && !pockets.includes(f),
-            )
-            .slice(0, 4 - pockets.length - reserved.length),
-        ];
-        windows.forEach((l, i) => {
-          const f = near[i];
-          l.intensity =
-            f &&
-            f.d <
-              (f.landmark || f === hydraulic
-                ? 1400 * 1400
-                : f === feature
-                  ? 1000 * 1000
-                  : f.pocket
-                    ? 600 * 600
-                    : 220 * 220)
-              ? f.power *
-                (0.12 +
-                  0.88 *
-                    T.MathUtils.smoothstep(
-                      blackstart.uniforms.front.value,
-                      f.p.z - 90,
-                      f.p.z + 90,
-                    ))
-              : 0;
-          if (f) {
-            l.position.copy(f.p);
-            l.color.set(f.color);
-            l.distance = f.radius ?? 100;
-          }
+          .addScaledVector(f.right, side * 32)
+          .addScaledVector(f.tangent, -30);
+        p.y = f.position.y + 18;
+        fixtures.push({
+          p,
+          color: new Color('#ffa55f'),
+          power: 3700,
+          distance: gate.s,
         });
       }
-    },
-    dispose() {
-      if (disposed) return;
-      disposed = true;
-      detachComposition?.();
-      linearWater.dispose();
-      works.dispose();
-      water.dispose();
-      blackstart.dispose();
-      maps.dispose();
-      ownedSurfaceTextures.forEach((texture) => texture.dispose());
-      const gs = new Set(),
-        ms = new Set();
-      root.traverse((o) => {
-        if (o.isBatchedMesh) o.dispose();
-        else if (o.geometry) gs.add(o.geometry);
-        for (const m of [o.material].flat().filter(Boolean)) ms.add(m);
-      });
-      gs.forEach((g) => g.dispose());
-      ms.forEach((m) => m.dispose());
-      group.clear();
-    },
-  };
+    }
+    // Keep the renderer's light count stable as districts come online.
+    const lamps = Array.from({ length: 3 }, () => {
+      const light = new PointLight('#ffc594', 0, 168, 2);
+      group.add(light);
+      return light;
+    });
+    return {
+      group,
+      dispose,
+      setReflection(texture) {
+        for (const owner of owners) owner.setReflection?.(texture);
+      },
+      update(frame = {}) {
+        if (disposed) return;
+        const s = physicalDistance(
+          track,
+          frame.state?.distance ?? 0,
+          frame.ship?.group?.position,
+        );
+        const live = { ...frame, state: { ...frame.state, distance: s } };
+        water.update(live);
+        blackstart.update({ ...live, time: water.group.userData.flowTime });
+        landmarks.update(live);
+        city.update(live);
+        if (!frame.camera) return;
+        const eye = frame.camera.position;
+        for (const mesh of staticMeshes) {
+          mesh.visible =
+            mesh.geometry.boundingBox.distanceToPoint(
+              local.copy(eye).sub(mesh.position),
+            ) < 4600;
+        }
+        for (const l of fixtures) l.range = eye.distanceToSquared(l.p);
+        const priority = (f) =>
+          f.focusRange && s >= f.focusRange[0] && s <= f.focusRange[1]
+            ? -1e6
+            : 0;
+        fixtures.sort((a, b) => priority(a) - priority(b) || a.range - b.range);
+        lamps.forEach((light, i) => {
+          const f = fixtures[i];
+          light.position.copy(f.p);
+          light.color.copy(f.color);
+          light.intensity =
+            f.power *
+            (1 - MathUtils.smoothstep(f.range, 360 * 360, 650 * 650)) *
+            (f.focusRange
+              ? MathUtils.smoothstep(
+                  s,
+                  f.focusRange[0] - 40,
+                  f.focusRange[0] + 40,
+                )
+              : MathUtils.smoothstep(
+                  blackstart.uniforms.front.value,
+                  f.p.z - 100,
+                  f.p.z + 80,
+                ));
+        });
+      },
+    };
+  } catch (error) {
+    dispose();
+    throw error;
+  }
 }

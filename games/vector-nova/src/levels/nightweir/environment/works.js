@@ -1,151 +1,128 @@
+import { finishNightweirConcrete, finishNightweirMetal } from './materials.js';
+import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import * as T from 'three';
 import {
   bindWardWindows,
-  createTerracedWard,
   createDischargePier,
   createGeneratingBay,
   createIntakeHoist,
-  createQuayDerrick,
   createSurgeColumn,
 } from '@worldkit/environment/industrial';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { indexedTriangles } from '../../../physics/collision-world.js';
-import kit from '../../../../assets/levels/nightweir/water-kit.json' with { type: 'json' };
-import { finishNightweirMetal, finishNightweirConcrete } from './materials.js';
-import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
-
-// Station, horizontal offset, gallery height relative to the road and bed
-// elevation, then riser height where applicable. The plumb construction
-// does not inherit the bank of the road. Crane booms face into the basin.
-const sites = [
-  ['rise', 900, -155, 4, 3710, 74],
-  ['spill', 4140, -127, 60, 1700],
-  ['spill', 4230, 147, 146, 1680],
-  ['spill', 4710, -104, 74, 1690],
-  ['spill', 4810, -104, 98, 1690],
-  ['spill', 5000, 125, 60, 1690],
-  ['rise', 7530, -120, -28, 530, 118],
-  ['rise', 7650, 155, 18, 530, 165],
-  ['rise', 7910, 102, -14, 530, 121],
-  ['rise', 8030, 102, -14, 530, 94],
-  ['crane', 11770, 164, 4, -80],
-  ['crane', 11940, -172, 56, -80],
-  ['crane', 12425, -160, 0, -80],
-  ['crane', 12610, -160, -5, -80],
-  ['crane', 12890, 170, -12, -80],
-];
-
-// Hand-picked rock benches outside the flight corridor. Each ward's
-// deep retaining wall keys into its own cut in the exported terrain.
-// Local district id, gallery centre in world metres, aspect in radians.
-const wards = [
-  [0, 32, 4004, -635, 1.99],
-  [1, 293, 3983, -604, 1.99],
-  [2, 489, 3974, -495, 1.99],
-  [3, 178, 4008, -750, 1.99],
-  [650, 558, 3724, 282, -0.12],
-  [1260, -452, 3681, 204, -1.32],
-  [1261, -493, 3662, 401, -1.32],
-  [1262, -626, 3757, 250, -1.32],
-  [1263, -791, 3790, 153, -1.32],
-  [2140, -262, 3189, 1428, 0.07],
-  [2400, -744, 3387, 612, -1.01],
-  [2401, -849, 3380, 784, -1.01],
-  [3140, -557, 3214, 1249, -0.29],
-  [3141, -729, 3275, 1197, -0.29],
-  [3142, -565, 3259, 1434, -0.29],
-  [4720, 1597, 2469, 1543, 0.96],
-  [4721, 1494, 2413, 1691, 0.96],
-  [4722, 1079, 2356, 2444, 0.96],
-  [5220, 1588, 2404, 1866, 0.96],
-  [5221, 1621, 2378, 2054, 0.96],
-  [5222, 1264, 2365, 2409, 0.96],
-  [5800, 743, 2297, 2468, -0.67],
-  [5801, 912, 2366, 2544, -0.67],
-  [5802, 596, 2275, 2582, -0.67],
-  [6150, 631, 2226, 1909, -1.67],
-  [6151, 447, 2206, 1936, -1.67],
-  [6152, 272, 2144, 1874, -1.67],
-  [8240, -575, 1620, 3530, -0.3],
-  [8241, -486, 1613, 3699, -0.3],
-  [8243, -743, 1652, 3619, -0.3],
-  [9000, 253, 1459, 3004, 2.27],
-  [9001, 403, 1519, 3112, 2.27],
-  [9002, 420, 1518, 2922, 2.27],
-  [9840, 455, 1129, 3341, 0.73],
-  [9841, 676, 1163, 3385, 0.73],
-  [9842, 830, 1125, 3488, 0.73],
-  [10320, 737, 1048, 3645, 0.97],
-  [10321, 835, 1039, 3821, 0.97],
-  [12830, 444, 115, 6118, 0.15],
-  [12831, -90, 105, 6197, 0.15],
-  [13400, -675, 144, 5595, -1.12],
-  [13401, -282, 139, 6504, -1.12],
-  [13402, -856, 111, 5633, -1.12],
-  [13403, -1018, 105, 5712, -1.12],
-  [13720, -998, 84, 6107, -1.39],
-  [13722, -1140, 141, 5981, -1.39],
-];
-const up = new T.Vector3(0, 1, 0);
+import { powerhouse, spillwayGallery, liftGear } from './powerhouse.js';
+import { hydraulics, plumb } from './hydraulics.js';
 const finish = {
-  wall: 'concrete',
-  roof: 'iron',
+  concrete: 'stone',
+  wall: 'stone',
   strip: 'sconce',
-  pipe: 'iron',
+  steel: 'iron',
 };
-
-function frames(track) {
-  return sites.map(([kind, s, side, offset, bed, height]) => {
-    const frame = track.sample(s);
-    const forward = frame.tangent.clone().setY(0).normalize();
-    const right = up.clone().cross(forward);
-    const position = frame.position.clone().addScaledVector(right, side);
-    position.y += offset;
-    const yaw =
-      kind === 'crane'
-        ? side < 0
-          ? -0.29
-          : Math.PI + 0.29
-        : kind === 'spill'
-          ? Math.sign(side) * 0.95
-          : 0;
-    const matrix = new T.Matrix4()
-      .makeBasis(right, up, forward)
-      .multiply(new T.Matrix4().makeRotationY(yaw))
-      .setPosition(position);
-    return { kind, s, depth: position.y - bed, height, matrix };
-  });
-}
-
 export function dischargeSources(track) {
-  return frames(track)
-    .filter((site) => site.kind === 'spill')
-    .map(({ matrix, s }, i) => {
-      const top = new T.Vector3(0, 2, -36).applyMatrix4(matrix);
-      return {
-        kind: 'spill',
-        top: top.toArray(),
-        right: new T.Vector3(1, 0, 0).transformDirection(matrix).toArray(),
-        width: 34,
-        seed: 15.33 + i * 1.68,
-        distance: s,
-      };
-    });
+  return hydraulics(track).falls.filter((f) => f.kind === 'spill');
 }
 
-// Use the identical formed parts and transforms for the city and Rapier.
+// Physical openings, foundations, service galleries and gate guides share the
+// production meshes. The water jets and impeller vanes remain non-driving.
+// Below the last crest the player sees the whole downstream face again
+// from the finish. Leave each sluice open down to the plunge pool.
+function receivingDam(box, depth) {
+  for (const side of [-1, 1]) {
+    for (const x of [211, 322, 466, 531, 676, 790]) {
+      const X = x * side;
+      const h = x === 466 || x === 676 ? 86 : 42;
+      box('stone', X, -depth * 0.5, 23, 36, depth, 52);
+      // Progressively deeper footings transfer the load to the riverbed.
+      for (let i = 1; i <= 3; i++) {
+        const height = depth * (1 - 0.23 * i);
+        box(
+          'stone',
+          X,
+          height / 2 - depth,
+          41 + i * 24,
+          37 + 5 * i,
+          height,
+          34,
+        );
+        box('iron', X, height - depth, 42 + i * 24, 41 + 5 * i, 6, 36);
+        box('workLight', X, height - depth - 5, 61 + i * 24, 23, 2.5, 3);
+      }
+      box('oxide', X, -depth * 0.108, 52, 11, depth * 0.218, 10);
+      box('pressure', X, h * 0.5, 8, 40, h, 67);
+      box('gallery', X, h - 14, 12, 49, 22, 73);
+      box('workLight', X, h - 5, 50, 42, 3.5, 4);
+      box('iron', X, h, 12, 56, 7, 82);
+      box('oxide', X, h + 12, 8, 9, 18, 12);
+      box('signal', X, h + 22, 8, 6, 3, 6);
+    }
+    // A lift house over each bank, with an elevated service gallery.
+    box('pressure', side * 498, -depth * 0.45, 18, 58, depth * 0.91, 48);
+    for (const y of [-38, -94, -150, -206, -262]) {
+      box('gallery', side * 498, y, 41, 52, 32, 11);
+      box('workLight', side * 498, y + 9, 48, 39, 3, 4);
+    }
+    box('iron', side * 489, 11, 9, 628, 13, 26);
+    box('gallery', side * 489, 25, 9, 628, 17, 21);
+    box('iron', side * 489, 35, 9, 630, 4, 28);
+    for (let i = 0; i < 29; i++)
+      box('workLight', side * (189 + 21 * i), 26, 20, 15, 4, 2);
+  }
+}
+
 function visitWorks(track, visit) {
-  const city = wards.map(([s, x, y, z, yaw]) => ({
-    kind: 'ward',
-    s,
-    matrix: new T.Matrix4().makeRotationY(yaw).setPosition(x, y, z),
-  }));
-  for (const site of [...frames(track), ...city]) {
-    const { matrix, kind } = site;
-    function place(parts, x = 0, y = 0, z = 0) {
+  const { frames, bed, dams } = hydraulics(track);
+  const translation = (x, y, z) => new T.Matrix4().makeTranslation(x, y, z);
+  const sites = [
+    ...frames,
+    { kind: 'apron', s: track.length, matrix: plumb(track, track.length) },
+  ];
+  for (const jump of track.jumps) {
+    sites.push({
+      kind: 'release',
+      s: jump.takeoff,
+      matrix: plumb(track, jump.takeoff),
+      jump,
+    });
+    sites.push({
+      kind: 'arrival',
+      s: jump.landingStart,
+      matrix: plumb(track, jump.landingStart),
+      jump,
+    });
+  }
+  for (const c of track.curtains)
+    sites.push({ kind: 'portal', s: c.s, matrix: plumb(track, c.s) });
+  for (const [i, d] of dams.entries())
+    sites.push({
+      kind: 'dam',
+      s: i,
+      matrix: translation(d.x, d.y, d.z),
+      depth: d.height + 15,
+    });
+  for (let s = 56; s < track.length; s += 128) {
+    if (track.isGap(s)) continue;
+    const f = track.sample(s);
+    if (f.up.y < 0.72) continue;
+    sites.push({
+      kind: 'bridge',
+      s,
+      matrix: plumb(track, s),
+      depth: Math.max(38, f.position.y - bed(f.position.z) + 35),
+    });
+  }
+  for (const site of sites) {
+    const { matrix, kind, depth } = site;
+    function box(kind, x, y, z, w, h, d) {
+      const g = new T.BoxGeometry(w, h, d);
+      const geometry = g.toNonIndexed();
+      g.dispose();
+      place([{ kind, geometry }], x, y, z);
+    }
+    function place(parts, x = 0, y = 0, z = 0, scale = 1) {
       const local = matrix
         .clone()
-        .multiply(new T.Matrix4().makeTranslation(x, y, z));
+        .multiply(new T.Matrix4().makeTranslation(x, y, z))
+        .scale(new T.Vector3(scale, scale, scale));
       for (const part of parts) {
         const g = part.geometry;
         if (['concrete', 'wall', 'stone', 'gallery'].includes(part.kind)) {
@@ -167,14 +144,207 @@ function visitWorks(track, visit) {
         visit(g, finish[part.kind] ?? part.kind, site);
       }
     }
-    if (kind === 'ward')
-      place(createTerracedWard((site.s + 2) % 7, { serviceWalk: true }));
-    if (kind === 'crane') place(createQuayDerrick(site));
-    if (kind === 'rise') place(createSurgeColumn(site));
+    if (kind === 'apron') {
+      // A freight apron receives the road after the full braking extension.
+      // This is civil structure beyond the route, with no magnetic support.
+      box('stone', 0, -38.2, 91, 296, 76, 182);
+      box('iron', 0, -5, 4, 296, 4, 6);
+      for (const side of [-1, 1]) {
+        box('stone', side * 144, 2, 92, 8, 5, 180);
+        for (let i = 0; i < 5; i++) {
+          box('oxide', side * 139, 8, i * 37 + 8, 2, 16, 2);
+          box('workLight', side * 139, 16, i * 37 + 8, 6, 2, 6);
+        }
+      }
+      // The depot's stepped roof and deep loading bays stay visible from
+      // the checkered line. Alternate light and dark rubber dock buffers.
+      box('pressure', 0, 22, 160, 284, 46, 45);
+      box('iron', 0, 47, 157, 288, 5, 59);
+      box('gallery', 0, 55, 158, 264, 12, 45);
+      box('pressure', 0, 62, 158, 267, 3, 47);
+      for (let i = -4; i <= 4; i++) {
+        const x = i * 31;
+        box('stone', x, 19, 133, 30, 37, 13);
+        box('seal', x, 13, 125, 25, 27, 6);
+        box('iron', x, 12, 122, 23, 24, 2);
+        for (let j = 1; j <= 4; j++)
+          box('alloy', x, j * 5, 120.8, 23, 0.35, 0.8);
+        box('oxide', x, 29, 121, 31, 3, 12);
+        box('workLight', x, 27, 116, 21, 1.5, 3);
+        box('gallery', x, 36, 125, 24, 8, 4);
+        box('seal', x, 2, 95, 28, 4, 5);
+        for (let j = -2; j <= 2; j++)
+          box('amber', x + j * 6, 2, 92, 3, 2.2, 1.1);
+      }
+    }
+    if (kind === 'release') {
+      // Recessed amber bars frame open air. Nothing spans the gap.
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 4; i++) {
+          const z = -4 - i * 21;
+          const y = -z * 0.11;
+          const h = (4 - i) * (site.jump.hero ? 3.1 : 1.7);
+          box('iron', side * 29, y + h * 0.5 - 1, z, 2.7, h + 3, 3.2);
+          box('oxide', side * 29, y + h * 0.5, z, 3, h + 1, 2.4);
+          box('amber', side * 29, y + h * 0.5, z - 1.7, 1.3, h, 0.48);
+          box('amber', side * 29, y + h, z, 3.2, 0.68, 3.4);
+        }
+      }
+    }
+    if (kind === 'arrival') {
+      // Survey rulers on either side of the headpond. The lighthouse crowns
+      // can be seen across the break even below a cockpit's sightline.
+      const { jump } = site;
+      const height = jump.drop * 0.99 + 26;
+      for (const side of [-1, 1]) {
+        const x = side * (jump.hero ? 63 : 42);
+        const y0 = new T.Vector3().setFromMatrixPosition(matrix);
+        const foot = y0.y - bed(y0.z) + 16;
+        const width = jump.hero ? 12 : 6;
+        box('stone', x, (height - foot) / 2, 0, width, height + foot, width);
+        box(
+          'pressure',
+          x,
+          (height - foot) / 2,
+          -width * 0.5,
+          width * 0.71,
+          height + foot,
+          1.6,
+        );
+        for (const rib of [-1, 1])
+          box(
+            'oxide',
+            x + rib * width * 0.49,
+            height / 2,
+            0,
+            2.3,
+            height,
+            width + 3,
+          );
+        box('iron', x, height, 0, width + 8, 6, width + 8);
+        box('ivory', x, height + 4, 0, width + 6, 2.5, width + 6);
+        box('pressure', x, height + 9, 0, width + 3, 5, width + 3);
+        for (let i = 8; i < height - 6; i += 21) {
+          box('ivory', x, i, -width * 0.5 - 1.1, width * 0.59, 2, 1);
+          box('alloy', x, i - 2, 0, width + 3, 1.5, width + 4);
+        }
+        box('iron', side * 43, -5, 5, 42, 5, 9);
+        for (let i = 0; i < 9; i++) {
+          box('ivory', side * 28, 1 - i * 3.85, 5 + i * 35, 1.2, 1.8, 9);
+        }
+      }
+    }
+    if (kind === 'bridge') {
+      box('stone', 0, -depth / 2 - 12, 0, 7, depth, 11);
+      box('iron', 0, -13, 0, 10, 5, 13);
+      box('oxide', 0, -15, 0, 11, 1.5, 14);
+      box('iron', 0, -8.5, 0, 3, 8, 3);
+    }
+    if (kind === 'dam') {
+      if (site.s === 0) {
+        // Intake screens and the emergency-lit service walk lead from
+        // the drowned valve houses to the retaining walls of the crown.
+        for (const side of [-1, 1]) {
+          box('iron', side * 247, 4, -19, 389, 8, 32);
+          box('pressure', side * 247, 10, -22, 389, 5, 20);
+          box('stone', side * 248, -27, -32, 397, 45, 29);
+          for (let i = 0; i < 17; i++) {
+            const x = side * (61 + 23 * i);
+            box('iron', x, 3, -33, 4, 28, 14);
+            box('stone', x, -7, -42, 7, 32, 19);
+            box('workLight', x, 11, -41, 2.6, 1.7, 2.4);
+          }
+        }
+      }
+      if (site.s === dams.length - 1) receivingDam(box, depth);
+      box('stone', 0, -depth / 2, -12, 4200, depth, 24);
+      for (const side of [-1, 1]) {
+        for (const x of [69, 188]) {
+          box('stone', side * x, -depth / 2, 6, 22, depth + 17, 34);
+          box('pressure', side * x, 9, 6, 24, 8, 36);
+          box('workLight', side * x, 9, 24.15, 21, 1, 0.6);
+        }
+      }
+    }
+    if (kind === 'portal') {
+      for (const side of [-1, 1]) {
+        box('stone', side * 43, 5, -12, 16, 214, 32);
+        box('iron', side * 35, 62, -15, 6, 96, 13);
+        box('oxide', side * 39, 53, -30, 4, 111, 6);
+        box('pressure', side * 43, 95, -12, 20, 26, 37);
+        for (let i = 0; i < 4; i++)
+          box('workLight', side * 38, 11 + i * 22, -34, 3, 2.5, 1);
+      }
+      box('iron', 0, 107, -12, 106, 8, 26);
+      box('oxide', 0, 112, -12, 110, 4, 28);
+      box('gallery', 0, 119, -12, 86, 10, 21);
+      box('iron', 0, 125, -12, 90, 2, 24);
+    }
+    if (kind === 'rise') {
+      place(createSurgeColumn(site));
+      // The surge drum flares into a tide-darkened footing at the basin
+      // datum. The inspection lamps have matching glints in the wash.
+      const water = 28 - depth;
+      for (const [finish, r1, r2, h, y] of [
+        ['iron', 38, 45, 33, 0],
+        ['pressure', 38, 38, 8, 20],
+        ['iron', 41, 41, 4, 26],
+      ]) {
+        const drum = new T.CylinderGeometry(r1, r2, h, 24);
+        place([{ kind: finish, geometry: drum.toNonIndexed() }], 0, water + y);
+        drum.dispose();
+      }
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        const x = Math.cos(a) * 39,
+          z = Math.sin(a) * 39;
+        box('workLight', x, water + 23, z, 4.5, 3, 4.5);
+        box('iron', x, water + 10, z, 5, 18, 5);
+      }
+    }
+    if (kind === 'spill' || kind === 'power') {
+      const power = kind === 'power',
+        radius = power ? 63 : 36;
+      const water = 28 - depth;
+      for (const side of [-1, 1]) {
+        const run = power ? 112 : 73;
+        box('iron', side * radius, water + 4, power ? 16 : 0, 8, 26, run);
+        box(
+          'pressure',
+          side * radius,
+          water + 18,
+          power ? 16 : 0,
+          10,
+          5,
+          run + 3,
+        );
+        for (let i = -1; i <= 1; i++)
+          box('workLight', side * (radius + 5), water + 15, i * 28, 3, 2.5, 6);
+      }
+    }
     if (kind === 'spill') {
+      if ([3100, 3360, 4500, 4680].includes(site.s)) spillwayGallery(box, site);
       place(createDischargePier(site));
       place(createIntakeHoist(), 0, 34, -3);
-      place(createGeneratingBay({ rotor: false }), 0, -82, -2);
+      liftGear(box, depth);
+    }
+    if (kind === 'power') {
+      if (site.s === 11230 || site.s === 11600)
+        powerhouse({ box, place }, site);
+      box('stone', 0, 54 - depth / 2, 20, 122, depth + 125, 94);
+      box('pressure', 0, 103, 20, 129, 35, 101);
+      box('gallery', 0, 97, -32, 122, 10, 5);
+      box('iron', 0, 123, 20, 132, 5, 104);
+      for (const side of [-1, 1]) {
+        box('stone', side * 56, 0, -37, 11, 204, 45);
+        box('oxide', side * 46, 0, -45, 5, 180, 10);
+        box('workLight', side * 46, 24, -50, 2, 55, 2);
+        box('stone', side * 29, -92, -72, 4, 12, 78);
+      }
+      box('stone', 0, -99, -72, 62, 6, 82);
+      box('iron', 0, -65, -29, 22, 15, 9);
+      box('seal', 0, -65, -34, 18, 12, 1);
+      place(createGeneratingBay(), 0, -55, 0, 2.2);
     }
   }
 }
@@ -204,11 +374,12 @@ export function createWorksSolids(track, targets = []) {
 }
 
 export function createDistrictWorks(track, front) {
+  const kit = hydraulics(track);
   const group = new T.Group();
   group.name = 'Nightweir / high-head works and container terminals';
   const palette = {
     concrete: '#596e74',
-    stone: '#97978d',
+    stone: '#727f81',
     pressure: '#305557',
     seal: '#0c171e',
     iron: '#233444',
@@ -217,20 +388,22 @@ export function createDistrictWorks(track, front) {
     gallery: '#334550',
     sconce: '#f1ac66',
     workLight: '#ffce8e',
+    amber: '#ff942b',
+    ivory: '#cdedfa',
     signal: '#ff4821',
   };
   const materials = new Map(),
     buckets = new Map();
   visitWorks(track, (g, kind, { s }) => {
     if (!palette[kind]) throw Error('Unknown station finish ' + kind);
-    const key = (s < 2000 ? 0 : s < 5500 ? 1 : s < 9000 ? 2 : 3) + '-' + kind;
+    const key = Math.floor(s / 2500) + '-' + kind;
     if (!buckets.has(key)) buckets.set(key, { kind, geometries: [] });
     buckets.get(key).geometries.push(g);
   });
   for (const { kind, geometries } of buckets.values()) {
     const g = mergeGeometries(geometries);
     for (const part of geometries) part.dispose();
-    const luminous = ['workLight', 'signal'].includes(kind);
+    const luminous = ['workLight', 'signal', 'amber', 'ivory'].includes(kind);
     if (!materials.has(kind)) {
       const paint = ['pressure', 'iron', 'oxide', 'alloy'].includes(kind);
       const m = new T.MeshStandardMaterial({

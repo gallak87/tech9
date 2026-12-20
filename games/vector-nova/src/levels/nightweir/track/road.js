@@ -1,7 +1,12 @@
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   bindRainCauseway,
   createStormLantern,
 } from '@worldkit/environment/industrial';
+import {
+  appendShaderPatch,
+  replaceShader,
+} from '../../../renderer/shader-patch.js';
 import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -20,6 +25,91 @@ export function roadIntervals(track) {
   out.push({ start, end: track.length });
   return out;
 }
+// Keep the finest faces under the corkscrew. Each receiving straight has
+// constant slope and crossfall for most of its length. Keep neighbouring
+// edge stations identical in the render and in the physical sheet.
+function runningDeck(track, range, half, twisting) {
+  const profile = [
+    [-half, 0],
+    [half, 0],
+  ];
+  if (track.closed)
+    return sweepGeometry(track, profile, {
+      ...range,
+      step: twisting ? 1.5 : range.step,
+      transverseStep: twisting ? 1 : 2,
+    });
+  const { start, end } = range;
+  const startJump = track.jumps.find((j) => j.landingStart === start);
+  const limits = [start, end];
+  if (startJump) limits.push(Math.min(startJump.landingEnd - 25, 19190));
+  if (twisting)
+    limits.push(track.inversion.start - 100, track.inversion.end + 100);
+  limits.sort((a, b) => a - b);
+  const segments = limits.slice(1).map((b, i) => {
+    const a = limits[i];
+    const coil = a < track.inversion.end && b > track.inversion.start;
+    const flat = i === 0 && startJump;
+    return sweepGeometry(track, profile, {
+      ...range,
+      start: a,
+      end: b,
+      step: flat ? 16 : coil ? 1.5 : 4,
+      transverseStep: flat ? 5 : coil ? 1 : 2,
+    });
+  });
+  if (segments.length === 1) return segments[0];
+  const result = mergeGeometries(segments);
+  for (const segment of segments) segment.dispose();
+  return result;
+}
+// Break up the 22 km instance rows. The gutter hardware is subpixel well
+// before the lamps disappear into fog. Keep full rows for collision export.
+function localInstances(mesh) {
+  const batches = [];
+  const source = mesh.instanceMatrix.array.slice();
+  const scratch = new T.Vector3(),
+    origin = new T.Vector3();
+  for (let start = 0; start < mesh.count;) {
+    const bounds = new T.Box3();
+    let end = start;
+    while (end < mesh.count) {
+      scratch.fromArray(source, 16 * end + 12);
+      if (end === start) origin.copy(scratch);
+      if (origin.distanceToSquared(scratch) > 580 ** 2) break;
+      bounds.expandByPoint(scratch);
+      end++;
+    }
+    batches.push({
+      bounds,
+      data: source.subarray(16 * start, 16 * end),
+      visible: true,
+    });
+    start = end;
+  }
+  mesh.computeBoundingSphere();
+  mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
+  const reach = /grates|catchFrames|channelWater|drainPipes/.test(mesh.name)
+    ? 690
+    : 2300;
+  return (eye) => {
+    let changed = false;
+    for (const batch of batches) {
+      const visible = batch.bounds.distanceToPoint(eye) < reach;
+      if (visible !== batch.visible) changed = true;
+      batch.visible = visible;
+    }
+    if (!changed) return;
+    mesh.count = 0;
+    for (const batch of batches) {
+      if (!batch.visible) continue;
+      mesh.instanceMatrix.array.set(batch.data, mesh.count * 16);
+      mesh.count += batch.data.length / 16;
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  };
+}
+
 export function createNightweirRoad({
   track,
   shape = false,
@@ -67,6 +157,18 @@ export function createNightweirRoad({
       offset,
       bounded: !track.closed,
     });
+    if (!track.closed)
+      appendShaderPatch(deck, '/nightweir-wet-edge', (shader) => {
+        // On the horizon the helper pixels of a 2x2 derivative quad can
+        // collapse to the same paving coordinate. A zero basis must not feed
+        // non-finite HDR values into the bloom chain across the windscreen.
+        shader.fragmentShader = replaceShader(
+          shader.fragmentShader,
+          '#include <opaque_fragment>',
+          `if(any(isnan(outgoingLight))||any(isinf(outgoingLight)))outgoingLight=diffuseColor.rgb*.4;
+        #include <opaque_fragment>`,
+        );
+      });
   }
 
   const concrete = mat('Nightweir / damp precast curb', {
@@ -136,20 +238,7 @@ export function createNightweirRoad({
     );
     const sheet = add(
       'Asphalt deck ' + i,
-      sweepGeometry(
-        track,
-        [
-          [-half, 0],
-          [half, 0],
-        ],
-        {
-          ...range,
-          // Twisting quads are not planar. Tighten both axes in roll-bearing
-          // spans so whole-hull support does not follow coarse diagonal ridges.
-          step: twisting ? 1.5 : range.step,
-          transverseStep: twisting ? 1 : 2,
-        },
-      ),
+      runningDeck(track, range, half, twisting),
       deck,
       { kind: 'deck', ...route },
     );
@@ -381,8 +470,18 @@ export function createNightweirRoad({
       group.add(row);
     }
   }
+  // The downstream road runs for 22 km. Culled stretches still own
+  // their exact collision skin, pickup projection and review geometry.
+  const stretches = track.closed
+    ? []
+    : group.children.filter((mesh) => !mesh.isInstancedMesh);
+  for (const mesh of stretches) mesh.geometry.computeBoundingBox();
+  const rows =
+    renderer && !track.closed && !collectSolid
+      ? group.children.filter((m) => m.isInstancedMesh).map(localInstances)
+      : [];
   fadeSunShadowEdges(group, { boundPointLights: true });
-  const lamps = Array.from({ length: 6 }, () => {
+  const lamps = Array.from({ length: track.closed ? 6 : 4 }, () => {
     const l = new T.PointLight('#ffe1b7', 0, 90, 2);
     group.add(l);
     return l;
@@ -400,6 +499,10 @@ export function createNightweirRoad({
     },
     update({ camera } = {}) {
       if (!camera) return;
+      for (const select of rows) select(camera.position);
+      for (const mesh of stretches)
+        mesh.visible =
+          mesh.geometry.boundingBox.distanceToPoint(camera.position) < 4700;
       const near = fixtures
         .map((p) => ({ p, d: p.distanceToSquared(camera.position) }))
         .sort((a, b) => a.d - b.d);

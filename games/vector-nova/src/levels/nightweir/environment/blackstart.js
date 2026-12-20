@@ -82,7 +82,10 @@ export function createNightweirBlackstart(track, kit) {
     if (disposed) return;
     const s = T.MathUtils.clamp(frame.state?.distance ?? 0, 0, track.length);
     distance.value = s;
-    const ahead = Math.min(envelope.length - 1, (s + 1200) / 50),
+    const lead = kit.dams
+      ? -680 + 2100 * T.MathUtils.smoothstep(s, 330, 1180)
+      : 1200;
+    const ahead = T.MathUtils.clamp((s + lead) / 50, 0, envelope.length - 1),
       index = Math.floor(ahead);
     front.value =
       envelope[index] +
@@ -111,10 +114,10 @@ export function createNightweirBlackstart(track, kit) {
     machines.forEach((r, i) => {
       const active = T.MathUtils.smoothstep(
         s,
-        r.distance - 900,
-        r.distance - 250,
+        r.start ?? r.distance - 900,
+        r.start == null ? r.distance - 250 : r.start + 250,
       );
-      r.angle += elapsed * 0.28 * active;
+      r.angle += elapsed * (kit.dams ? 1.08 : 0.28) * active;
       for (let k = 0; k < 9; k++) {
         const angle = (k * Math.PI * 2) / 9 + r.angle;
         spin.setFromAxisAngle(z, angle);

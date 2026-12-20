@@ -1,438 +1,334 @@
-import * as T from 'three';
-import { createReferenceFrames } from '../../../track/frames.js';
+import { Box3, MathUtils, Matrix4, Quaternion, Vector3 } from 'three';
 
-const WIDTH = 44;
-const clamp = T.MathUtils.clamp;
-const smooth = (v) => {
-  const t = clamp(v, 0, 1);
-  return t * t * t * (10 + t * (-15 + 6 * t));
-};
+const WIDTH = 50;
+const finishDistance = 21500;
+const length = finishDistance + 650;
 export const NIGHTWEIR_PACE = Object.freeze({
-  cruiseScale: 1.2,
-  boostScale: 1.12,
+  cruiseScale: 1.9,
+  boostScale: 1.9,
   aerodynamicDragScale: 0.65,
   overspeedDeceleration: 0.6,
 });
 
-// Occupied stormwater terraces drop toward a working harbor. Reversing banks
-// stay continuous between short launch and recovery windows.
+// Metres of actual ribbon, bearing towards driver-left. The three long
+// crossings run down the valley. At the port the road turns back upstream.
+const bearings = [
+  [0, 8],
+  [145, 8],
+  [470, -39],
+  [860, 21],
+  [1760, 21],
+  [2170, -32],
+  [2420, 0],
+  [5400, 0],
+  [5770, -31],
+  [5890, -35],
+  [6320, -91],
+  [7100, 27],
+  [7510, -15],
+  [8020, 53],
+  [8540, -9],
+  [9150, 38],
+  [9600, -37],
+  [9950, 0],
+  [12410, 0],
+  [12710, 56],
+  [13370, -74],
+  [13800, 8],
+  [14960, 8],
+  [15570, 99],
+  [16220, -56],
+  [16500, 0],
+  [19700, 0],
+  [20220, 65],
+  [20800, 157],
+  [21270, 186],
+  [length, 186],
+];
+const banks = [
+  [0, 0],
+  [145, 0],
+  [305, 32],
+  [470, 0],
+  [640, -43],
+  [845, 0],
+  [1760, 0],
+  [1950, 43],
+  [2170, 0],
+  [2290, -24],
+  [2420, 0],
+  [5400, 0],
+  [5650, 24],
+  [5860, 12],
+  [6100, 48],
+  [6320, 0],
+  [6720, -44],
+  [7100, 0],
+  [7290, 35],
+  [7510, 0],
+  [7780, -54],
+  [8020, 0],
+  [8230, 29],
+  [8390, 0],
+  [9110, 0],
+  [9380, 30],
+  [9600, 0],
+  [9780, -31],
+  [9950, 0],
+  [12410, 0],
+  [12560, -48],
+  [12710, 0],
+  [13010, 65],
+  [13370, 0],
+  [13580, -51],
+  [13800, 0],
+  [14960, 0],
+  [15250, -55],
+  [15570, 0],
+  [15860, 105],
+  [16020, 87],
+  [16220, 0],
+  [16360, -43],
+  [16500, 0],
+  [19700, 0],
+  [20040, -30],
+  [20380, -47],
+  [20590, -46],
+  [20800, 0],
+  [21000, -19],
+  [21270, 0],
+  [length, 0],
+];
+const chutes = [
+  [150, 850, 0.8],
+  [1760, 2480, 1],
+  [5380, 6330, 0.66],
+  [6340, 7510, 0.5],
+  [7510, 8310, 1],
+  [8310, 9460, 0.75],
+  [9460, 9980, 0.6],
+  [12400, 13360, 1.15],
+  [13360, 13850, 0.95],
+  [14950, 15600, 1.1],
+  [15600, 16550, 1.05],
+];
+const districts = [
+  ['reservoir', 'Reservoir Crown', 0, 325],
+  ['upper-lock', 'Upper Lock', 890, 990],
+  ['terraces', 'Upper Terraces', 1760, 2020],
+  ['spillway', 'Great Spillway', 2430, 2710],
+  ['station', 'Central Station', 4820, 5060],
+  ['market', 'Exchange Boulevard', 6320, 6890],
+  ['turbine', 'Pressure Works', 8100, 8830],
+  ['pumphouse', 'Turbine Leap', 9950, 10210],
+  ['canals', 'The Waterstairs', 12410, 12970],
+  ['canal-shear', 'Canal Shear', 13800, 14030],
+  ['low-weir', 'The Lower Weirs', 14960, 15860],
+  ['harbor', 'Harbor Leap', 16500, 16720],
+  ['quay', 'Homeward Quay', 19500, 20400],
+  ['finish', 'Receiving Quay', 21270, 21420],
+];
+
+// Parallel downhill launch and catch. Drop is the offset below the launch
+// tangent, not the total change in altitude. The unsupported spline is used
+// only to assign metre stations, never to prescribe a ship's trajectory.
+const slope = 0.11;
+// Give rivals a slower entry on the short lock and canal shelves.
+// Turbine and Harbor have room to carry speed after the catch.
+// id, name, takeoff, horizontal gap, drop, end of shelf, alignment, m/s
+const profiles = [
+  ['upper-lock', 'Upper Lock', 1070, 185, 42, 1750, 200, 215],
+  ['spillway-leap', 'Great Spillway', 2800, 730, 352, 5270, 295, 215],
+  ['turbine-leap', 'Turbine Leap', 10300, 540, 208, 12350, 300, 220],
+  ['canal-shear', 'Canal Shear', 14100, 240, 63, 14940, 270, 205],
+  ['harbor-leap', 'Harbor Leap', 16800, 800, 408, 19660, 280, 225],
+];
+const smooth = (t) => MathUtils.smoothstep(t, 0, 1);
+function valueAt(keys, s, ease = smooth) {
+  let i = 1;
+  while (i < keys.length - 1 && keys[i][0] < s) i++;
+  const [a, x] = keys[i - 1],
+    [b, y] = keys[i];
+  return MathUtils.lerp(x, y, ease((s - a) / (b - a)));
+}
+function bearing(t) {
+  const u = Math.min(t, 1 - t);
+  const x = (u < 0.18 ? (u * u) / 0.36 : u - 0.09) / 0.82;
+  return t < 0.5 ? x : 1 - x;
+}
+function transfer([
+  id,
+  label,
+  takeoff,
+  gap,
+  drop,
+  landingEnd,
+  launchAlignment,
+  targetSpeed,
+]) {
+  const path = [0];
+  let dy = 0;
+  for (let i = 1; i <= gap; i++) {
+    const next = slope * i + drop * smooth(i / gap);
+    path.push(path.at(-1) + Math.hypot(1, next - dy));
+    dy = next;
+  }
+  return {
+    path,
+    jump: {
+      id,
+      label,
+      hero: gap >= 500,
+      takeoff,
+      gap,
+      drop,
+      landingStart: takeoff + path.at(-1),
+      landingEnd,
+      recovery: landingEnd - 100,
+      halfWidth: WIDTH / 2,
+      targetSpeed,
+      launchAlignment,
+    },
+  };
+}
+const radians = MathUtils.degToRad;
 export function createNightweirTrack() {
-  const points = [
-    [-450, -450],
-    [0, -650],
-    [360, -400],
-    [220, -80],
-    [-120, 160],
-    [-430, 400],
-    [-250, 700],
-    [150, 620],
-    [470, 900],
-    [320, 1210],
-    [-50, 1340],
-    [-400, 1180],
-    [-660, 1480],
-    [-460, 1780],
-    [-180, 1880],
-    [130, 1660],
-    [440, 1900],
-    [590, 2240],
-    [330, 2490],
-    [10, 2360],
-    [-280, 2590],
-    [-540, 2890],
-    [-290, 3180],
-    [80, 3010],
-    [450, 3240],
-    [670, 3560],
-    [390, 3840],
-    [150, 3620],
-    [-180, 3900],
-    [-460, 4080],
-    [-280, 4410],
-    [40, 4630],
-    [410, 4450],
-    [730, 4680],
-    [500, 5010],
-    [180, 5180],
-    [-120, 5020],
-    [-360, 5380],
-    [-110, 5730],
-    [200, 5550],
-    [570, 5880],
-    [780, 6200],
-    [480, 6540],
-    [150, 6420],
-    [-160, 6750],
-    [-360, 7020],
-    [-80, 7340],
-    [250, 7560],
-    [600, 7400],
-    [930, 7710],
-    [710, 8050],
-    [430, 8260],
-    [40, 8410],
-  ].map(([x, z]) => new T.Vector3(x * 0.6, 0, z * 0.6));
-  const curve = new T.CatmullRomCurve3(points, false, 'centripetal');
-  curve.arcLengthDivisions = 64000;
-  curve.updateArcLengths();
-  const cityLength = curve.getLength();
-  // The terminal basin needs a true hero receiver and the unchanged 650 m
-  // braking runout. This extension is real route, not stretched progress.
-  const sourceLength = cityLength + 850;
-  const at = (fraction) => cityLength * fraction;
-  const curveTangent = (h) =>
-    curve.getTangentAt(clamp(h / cityLength, 0, 1)).normalize();
-  const guidePoint = (h) =>
-    curve
-      .getPointAt(clamp(h / cityLength, 0, 1))
-      .addScaledVector(curveTangent(cityLength), Math.max(0, h - cityLength));
-  const definitions = [
-    {
-      id: 'upper-lock',
-      label: 'Upper Lock',
-      h: at(0.055),
-      gap: 42,
-      drop: 10,
-      receiving: 190,
-    },
-    {
-      id: 'terrace-cut',
-      label: 'Terrace Cut',
-      h: at(0.197),
-      gap: 60,
-      drop: 16,
-      receiving: 230,
-    },
-    {
-      id: 'spillway-leap',
-      label: 'Great Spillway',
-      h: at(0.309),
-      gap: 440,
-      drop: 300,
-      receiving: 940,
-      hero: true,
-    },
-    {
-      id: 'market-cut',
-      label: 'Market Cut',
-      h: at(0.45),
-      gap: 45,
-      drop: 12,
-      receiving: 210,
-    },
-    {
-      id: 'turbine-leap',
-      label: 'Turbine Leap',
-      h: at(0.565),
-      gap: 300,
-      drop: 150,
-      receiving: 640,
-      hero: true,
-    },
-    {
-      id: 'canal-shear',
-      label: 'Canal Shear',
-      h: at(0.666),
-      gap: 65,
-      drop: 20,
-      receiving: 260,
-    },
-    {
-      id: 'low-weir',
-      label: 'Low Weir',
-      h: at(0.778),
-      gap: 50,
-      drop: 16,
-      receiving: 230,
-    },
-    {
-      id: 'harbor-leap',
-      label: 'Harbor Leap',
-      h: at(0.881),
-      gap: 440,
-      drop: 300,
-      receiving: 940,
-      hero: true,
-    },
-  ];
-  const alignment = (h, j) => {
-    const q = h - j.h;
-    return (
-      smooth((q + 135) / 100) *
-      (1 - smooth((q - j.gap - j.receiving + 35) / 135))
-    );
-  };
-  // Integrate heading at unit distance instead of snapping positions back to
-  // the old curve after each receiver. That avoids a hidden hairpin at its end.
-  const routeStep = 0.5;
-  const horizontal = [points[0].clone()];
-  let heading = Math.atan2(curveTangent(0).z, curveTangent(0).x);
-  let heldHeading = heading,
-    heldJump = null;
-  for (let i = 1; i <= Math.ceil(sourceLength / routeStep); i++) {
-    const h = (i - 0.5) * routeStep;
-    const jump = definitions.find(
-      (j) => h >= j.h - 35 && h <= j.h + j.gap + j.receiving - 30,
-    );
-    if (jump && jump !== heldJump) heldHeading = heading;
-    const tangent = curveTangent(h);
-    // Follow the authored lobe after each receiver without position snapping.
-    const guide = guidePoint(h + 75);
-    const toward = guide.sub(horizontal[i - 1]).normalize();
-    tangent.lerp(toward, 0.9).normalize();
-    // Two clear city connectors weave between terraces after the long
-    // straight receivers. Their bounded heading swings preserve racing lines.
-    let weave = 0;
-    for (const [start, end, angle] of [
-      [at(0.228), at(0.297), 0.65],
-      [at(0.698), at(0.77), 1.05],
-    ]) {
-      const u = clamp((h - start) / (end - start), 0, 1);
-      weave += angle * Math.sin(4 * Math.PI * u) * Math.sin(Math.PI * u) ** 2;
+  const transfers = profiles.map(transfer);
+  const jumps = transfers.map((t) => t.jump);
+  const isGap = (s) => jumps.some((j) => s > j.takeoff && s < j.landingStart);
+  const inversion = { id: 'turbine', start: 8310, end: 9470, turns: -1 };
+  const base = new Float64Array(length);
+  const weight = new Float64Array(length);
+  let descent = 0,
+    units = 0;
+  for (let i = 0; i < length; i++) {
+    const s = i + 0.5;
+    // Ease out onto a flat quay. Keep the landing plane unchanged through
+    // even a boosted crossing, and the start grid constant under the pack.
+    base[i] = (slope / Math.hypot(1, slope)) * (1 - smooth((s - 19200) / 1550));
+    for (const [a, b, n] of chutes) {
+      if (s > a && s < b)
+        weight[i] = n * smooth((s - a) / 165) * smooth((b - s) / 165);
     }
-    const target = jump
-      ? heldHeading
-      : Math.atan2(tangent.z, tangent.x) + weave;
-    const difference = Math.atan2(
-      Math.sin(target - heading),
-      Math.cos(target - heading),
-    );
-    // Ease the final receiving quay into a tangent braking runout.
-    const receivingQuay = 1 - smooth((h - sourceLength + 950) / 300);
-    heading +=
-      clamp(difference * 0.018, -0.008, 0.008) * routeStep * receivingQuay;
-    horizontal.push(
-      horizontal[i - 1]
-        .clone()
-        .add(
-          new T.Vector3(
-            Math.cos(heading) * routeStep,
-            0,
-            Math.sin(heading) * routeStep,
-          ),
-        ),
-    );
-    heldJump = jump;
+    units += weight[i];
+    descent += base[i];
   }
-  const horizontalPoint = (h) => {
-    const f = clamp(h, 0, sourceLength) / routeStep,
-      i = Math.floor(f);
-    return horizontal[i]
-      .clone()
-      .lerp(horizontal[Math.min(horizontal.length - 1, i + 1)], f - i);
-  };
-  const chutes = [
-    [0.074, 0.102],
-    [0.166, 0.188],
-    [0.227, 0.25],
-    [0.27, 0.298],
-    [0.375, 0.402],
-    [0.49, 0.516],
-    [0.56, 0.593],
-    [0.653, 0.675],
-    [0.708, 0.738],
-    [0.747, 0.775],
-    [0.812, 0.837],
-    [0.941, 0.966],
-  ].map(([a, b]) => [at(a), at(b)]);
-  const gradeAt = (h) => {
-    let grade = 0.19 + 0.085 * Math.sin(h / 175 + 0.7);
-    for (const [a, b] of chutes)
-      grade += 0.26 * smooth((h - a) / 65) * (1 - smooth((h - b) / 65));
-    for (const j of definitions)
-      grade = T.MathUtils.lerp(grade, 0.18, alignment(h, j));
-    return grade;
-  };
-  const heightStep = 0.5,
-    heights = [0];
-  for (let i = 1; i <= Math.ceil(sourceLength / heightStep); i++)
-    heights.push(heights[i - 1] - gradeAt((i - 0.5) * heightStep) * heightStep);
-  const verticalOffset =
-    -heights.at(-1) + definitions.reduce((v, j) => v + j.drop, 0) + 90;
-  for (let i = 0; i < heights.length; i++) heights[i] += verticalOffset;
-  const heightAt = (h) => {
-    const f = clamp(h, 0, sourceLength) / heightStep,
-      i = Math.floor(f);
-    return (
-      T.MathUtils.lerp(
-        heights[i],
-        heights[Math.min(heights.length - 1, i + 1)],
-        f - i,
-      ) -
-      definitions.reduce(
-        (sum, j) => sum + j.drop * smooth((h - j.h) / j.gap),
-        0,
-      )
-    );
-  };
-  const rawPoint = (h) => {
-    const p = horizontalPoint(h);
-    p.y = heightAt(h);
-    return p;
-  };
-  const n = Math.ceil(sourceLength * 2),
-    step = sourceLength / n,
-    arcs = new Float64Array(n + 1);
-  let last = rawPoint(0);
-  for (let i = 1; i <= n; i++) {
-    const p = rawPoint(i * step);
-    arcs[i] = arcs[i - 1] + p.distanceTo(last);
-    last = p;
+  for (const j of jumps)
+    descent +=
+      j.gap * slope + j.drop - (j.landingStart - j.takeoff) * base[j.takeoff];
+  const steepness = (4850 - descent) / units;
+  const points = [];
+  const p = new Vector3(0, 4882, 0);
+  const bounds = new Box3();
+  function point(distance) {
+    const roll =
+      radians(valueAt(banks, distance)) -
+      2 *
+        Math.PI *
+        smooth(
+          (distance - inversion.start) / (inversion.end - inversion.start),
+        );
+    points.push({ distance, position: p.clone(), roll });
+    bounds.expandByPoint(p);
   }
-  const length = arcs[n];
-  const distanceAt = (h) => {
-    const f = clamp(h, 0, sourceLength) / step,
-      i = Math.min(n - 1, Math.floor(f));
-    return T.MathUtils.lerp(arcs[i], arcs[i + 1], f - i);
-  };
-  const sourceAt = (s) => {
-    const d = clamp(s, 0, length);
-    let lo = 0,
-      hi = n;
-    while (lo + 1 < hi) {
-      const m = (lo + hi) >> 1;
-      if (arcs[m] <= d) lo = m;
+  point(0);
+  for (let i = 0; i < length; i++) {
+    const flight = transfers.find((t) => t.jump.takeoff === i);
+    if (flight) {
+      const { jump: j, path } = flight;
+      const origin = p.clone();
+      const angle = radians(valueAt(bearings, i, bearing));
+      for (let x = 1; x <= j.gap; x++) {
+        p.set(
+          origin.x + x * Math.sin(angle),
+          origin.y - slope * x - j.drop * smooth(x / j.gap),
+          origin.z + x * Math.cos(angle),
+        );
+        point(i + path[x]);
+      }
+      i = Math.floor(j.landingStart);
+    }
+    const step = i + 1 - points.at(-1).distance;
+    const a = radians(valueAt(bearings, i + 0.5, bearing)),
+      dy = base[i] + weight[i] * steepness;
+    const flat = Math.sqrt(1 - dy * dy) * step;
+    p.x += flat * Math.sin(a);
+    p.z += flat * Math.cos(a);
+    p.y -= dy * step;
+    point(i + 1);
+  }
+  bounds.expandByScalar(WIDTH / 2 + 5);
+  // Tangents never go vertical. Reference the upright city throughout the
+  // roll so alternating pitched banks cannot accumulate unwanted twist.
+  const basis = new Matrix4();
+  for (let i = 0; i < points.length; i++) {
+    const f = points[i],
+      a = points[Math.max(0, i - 1)],
+      b = points[Math.min(i + 1, points.length - 1)];
+    const t = b.position.clone().sub(a.position).normalize();
+    const right = new Vector3(t.z, 0, -t.x)
+      .normalize()
+      .applyAxisAngle(t, f.roll);
+    f.tangent = t;
+    f.q = new Quaternion().setFromRotationMatrix(
+      basis.makeBasis(right, t.clone().cross(right), t),
+    );
+  }
+  function sample(distance) {
+    const s = MathUtils.clamp(distance, 0, length);
+    let i = 0,
+      hi = points.length - 1;
+    while (i + 1 < hi) {
+      const m = (i + hi) >> 1;
+      if (points[m].distance <= s) i = m;
       else hi = m;
     }
-    return (lo + (d - arcs[lo]) / (arcs[hi] - arcs[lo])) * step;
-  };
-  const positionAt = (s) => rawPoint(sourceAt(s));
-  const tangentAt = (s) =>
-    positionAt(Math.min(length, s + 0.15))
-      .sub(positionAt(Math.max(0, s - 0.15)))
-      .normalize();
-  const rollStart = at(0.103),
-    rollEnd = at(0.17);
-  const rollDefs = [
-    { id: 'aqueduct', start: rollStart, end: rollEnd, turns: 1 },
-    { id: 'turbine', start: at(0.479), end: at(0.538), turns: -1 },
-    { id: 'harbor', start: at(0.809), end: at(0.85), turns: 1 },
-  ];
-  const rollAt = (h) => {
-    const before = horizontalPoint(Math.max(0, h - 40));
-    const center = horizontalPoint(h);
-    const after = horizontalPoint(Math.min(sourceLength, h + 40));
-    const incoming = center.clone().sub(before);
-    const outgoing = after.clone().sub(center);
-    // A clamped endpoint has no incoming/outgoing span. Use its one-sided
-    // local direction so the grid extension inherits the same bank as the
-    // first road metres, instead of introducing an abrupt zero-bank wedge.
-    if (incoming.lengthSq() < 1e-12)
-      incoming
-        .copy(horizontalPoint(Math.min(sourceLength, h + 0.01)))
-        .sub(center);
-    if (outgoing.lengthSq() < 1e-12)
-      outgoing.copy(center).sub(horizontalPoint(Math.max(0, h - 0.01)));
-    incoming.normalize();
-    outgoing.normalize();
-    const turn = Math.atan2(
-      incoming.x * outgoing.z - incoming.z * outgoing.x,
-      incoming.dot(outgoing),
-    );
-    // Bank follows each tightening/reversing bend; leave a readable level lip.
-    let bank = clamp(turn * 1.65, -0.88, 0.88);
-    for (const j of definitions) bank *= 1 - alignment(h, j);
-    const corkscrew = rollDefs.reduce(
-      (sum, r) =>
-        sum + r.turns * 2 * Math.PI * smooth((h - r.start) / (r.end - r.start)),
-      0,
-    );
-    return bank + corkscrew;
-  };
-  const fc = Math.ceil(length / 2),
-    fs = length / fc;
-  const refs = createReferenceFrames(
-    Array.from({ length: fc + 1 }, (_, i) => tangentAt(i * fs)),
-    fs,
-    false,
-  );
-  function sample(s) {
-    const d = clamp(s, 0, length),
-      f = d / fs,
-      i = Math.min(fc - 1, Math.floor(f));
-    const ref = refs[i].clone().slerp(refs[i + 1], f - i),
-      tangent = tangentAt(d),
-      roll = rollAt(sourceAt(d));
-    const right = new T.Vector3(1, 0, 0).applyQuaternion(ref);
-    right
-      .addScaledVector(tangent, -right.dot(tangent))
-      .normalize()
-      .applyAxisAngle(tangent, roll);
-    const up = tangent.clone().cross(right).normalize(),
-      position = positionAt(d);
-    if (s < 0) position.addScaledVector(tangent, Math.max(-100, s));
+    const a = points[i],
+      b = points[hi],
+      ds = b.distance - a.distance,
+      t = (s - a.distance) / ds;
+    const quaternion = a.q.clone().slerp(b.q, t);
+    const right = new Vector3(1, 0, 0).applyQuaternion(quaternion);
+    const up = new Vector3(0, 1, 0).applyQuaternion(quaternion);
+    const tangent = new Vector3(0, 0, 1).applyQuaternion(quaternion);
+    const position = a.position.clone().lerp(b.position, t);
+    if (distance < 0) position.addScaledVector(tangent, distance);
+    const roll = MathUtils.lerp(a.roll, b.roll, t);
+    const curvature = b.tangent.clone().sub(a.tangent).dot(right) / ds;
     return {
       position,
       tangent,
       right,
       up,
+      quaternion,
       roll,
       bank: Math.atan2(Math.sin(roll), Math.cos(roll)),
-      quaternion: new T.Quaternion().setFromRotationMatrix(
-        new T.Matrix4().makeBasis(right, up, tangent),
-      ),
-      curvature: tangentAt(Math.min(length, d + 1))
-        .sub(tangentAt(Math.max(0, d - 1)))
-        .multiplyScalar(0.5)
-        .dot(right),
+      curvature,
     };
   }
-  const jumps = definitions.map((j) => ({
-    id: j.id,
-    label: j.label,
-    hero: !!j.hero,
-    takeoff: distanceAt(j.h),
-    landingStart: distanceAt(j.h + j.gap),
-    landingEnd: distanceAt(j.h + j.gap + j.receiving),
-    recovery: distanceAt(j.h + j.gap + j.receiving - 45),
-    halfWidth: WIDTH / 2,
-    targetSpeed: j.hero ? 160 : 145,
-    launchAlignment: 110,
-  }));
-  const finishDistance = length - 650;
-  const sectionDefs = [
-    ['reservoir', 'Reservoir Crown', 0],
-    ['aqueduct', 'Aqueduct Corkscrew', at(0.1)],
-    ['terraces', 'The Inhabited Terraces', at(0.175)],
-    ['spillway', 'Great Spillway', at(0.27)],
-    ['market', 'Sluice Market', at(0.425)],
-    ['turbine', 'Turbine Corkscrew', at(0.478)],
-    ['pumphouse', 'The Pump House', at(0.55)],
-    ['canals', 'Canal Switchbacks', at(0.65)],
-    ['low-weir', 'The Lower Weirs', at(0.73)],
-    ['harbor-coil', 'Harbor Corkscrew', at(0.81)],
-    ['harbor', 'Harbor Leap', at(0.86)],
-    ['quay', 'The Receiving Quay', at(0.935)],
-  ];
-  const sections = sectionDefs.map(([id, name, h], i) => ({
+  const sections = districts.map(([id, name, start, showcase], i) => ({
     id,
     name,
-    start: distanceAt(h),
-    end:
-      i < sectionDefs.length - 1 ? distanceAt(sectionDefs[i + 1][2]) : length,
-    showcase: distanceAt(h + 100),
+    start,
+    showcase,
+    end: districts[i + 1]?.[2] ?? length,
     representative: true,
   }));
   const scenarios = {
     staging: { distance: 0, speed: 0 },
     inspection: { distance: 25, speed: 0 },
-    'coil-approach': { distance: distanceAt(rollStart - 100), speed: 135 },
-    'turbine-coil-approach': { distance: distanceAt(at(0.467)), speed: 135 },
-    'harbor-coil-approach': { distance: distanceAt(at(0.799)), speed: 135 },
-    'finish-approach': { distance: finishDistance - 180, speed: 150 },
+    'coil-approach': { distance: 8050, speed: 210 },
+    'station-approach': { distance: 4750, speed: 215 },
+    'finish-approach': { distance: 21180, speed: 220 },
   };
   for (const j of jumps) {
     scenarios[j.id + '-approach'] = {
-      distance: j.takeoff - 180,
-      speed: 125,
-      lateral: 0,
-      heading: 0,
+      distance: j.takeoff - j.launchAlignment,
+      speed: j.targetSpeed,
     };
     scenarios[j.id + '-launch'] = {
       distance: j.takeoff - 0.5,
       speed: j.targetSpeed,
-      lateral: 0,
-      heading: 0,
     };
   }
   for (const sec of sections)
@@ -442,59 +338,49 @@ export function createNightweirTrack() {
     ...jumps.map((j) => j.landingStart),
     finishDistance,
   ].map((distance, index) => ({
-    index,
     distance,
     s: distance,
+    index,
     position: sample(distance).position,
     quaternion: sample(distance).quaternion,
   }));
-  const bounds = new T.Box3();
-  for (let s = 0; s <= length; s += 5) bounds.expandByPoint(sample(s).position);
-  bounds.expandByScalar(WIDTH / 2 + 4);
-  const isGap = (s) => jumps.some((j) => s > j.takeoff && s < j.landingStart);
   return {
     id: 'nightweir-sprint',
     name: 'Nightweir',
-    geometryVersion: 'nightweir-sprint-v5-coil-sheet',
-    deviceProjection: 'rendered-surface',
+    geometryVersion: 'nightweir-blackstart-v6',
     closed: false,
+    pace: NIGHTWEIR_PACE,
+    aiScaleWithPace: true,
+    aiCornerLoad: { easy: 34, medium: 52 },
+    deviceProjection: 'rendered-surface',
     width: WIDTH,
     length,
     finishDistance,
-    groundY: 0,
-    pace: NIGHTWEIR_PACE,
     sample,
     jumps,
     sections,
     scenarios,
     checkpoints,
     bounds,
+    groundY: 0,
     isGap,
     surfaceCoverage: (s) => (isGap(s) ? 0 : 1),
-    sourceLength,
-    sourceAt,
-    distanceAt,
-    pointAtSource: rawPoint,
     interiors: [],
-    curtains: [0.027, 0.242, 0.394, 0.616, 0.719, 0.957].map((v, i) => ({
+    curtains: [640, 2320, 7580, 9780, 13660, 16400].map((s, i) => ({
+      s,
       id: 'curtain-' + i,
-      s: distanceAt(at(v)),
     })),
-    inversion: { start: distanceAt(rollStart), end: distanceAt(rollEnd) },
-    inversions: rollDefs.map((r) => ({
-      ...r,
-      start: distanceAt(r.start),
-      end: distanceAt(r.end),
-    })),
-    showcases: sections.map((s) => ({
-      id: s.id,
-      name: s.name,
-      distance: s.showcase,
+    inversion,
+    inversions: [inversion],
+    showcases: sections.map(({ id, name, showcase }) => ({
+      id,
+      name,
+      distance: showcase,
     })),
     review: {
       kind: 'bare-track',
       description:
-        'Blackstart descent: eight jumps, three corkscrews, hydroelectric districts and the receiving harbor quay.',
+        'Blackstart · 21.5 km · Five flights from reservoir to harbor.',
     },
   };
 }

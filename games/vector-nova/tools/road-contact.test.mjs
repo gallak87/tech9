@@ -13,8 +13,9 @@ const cases = {
     [4195, -10],
   ],
   nightweir: [
-    [10892, 18],
-    [10892, 10],
+    [6660, 18], // Exchange Boulevard
+    [8750, -18], // Pressure Works, entering the inverted span
+    [15900, 10], // Lower Weirs, beyond vertical
   ],
   worldspire: [[9255, -21]],
   zephyr: [
@@ -55,7 +56,7 @@ for (const [slug, starts] of Object.entries(cases)) {
       collisionWorld.dispose();
     });
     for (const [distance, lateral] of starts)
-      for (const speed of [112, 160])
+      for (const speed of slug === 'nightweir' ? [160, 255] : [112, 160])
         for (const pair of [false, true]) {
           dynamics.reset();
           const states = [0, 1].map((i) => ({
@@ -80,7 +81,7 @@ for (const [slug, starts] of Object.entries(cases)) {
                   }),
                   throttle: 1,
                   brake: 0,
-                  boost: speed === 160,
+                  boost: speed === (slug === 'nightweir' ? 255 : 160),
                 },
                 DT,
               );

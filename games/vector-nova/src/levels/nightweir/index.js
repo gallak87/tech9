@@ -1,3 +1,4 @@
+import { nightweirAudio } from './sound.js';
 import { createNightweirTrack } from './track/model.js';
 import { createNightweirRoad } from './track/road.js';
 import { createNightweirRuntime, NIGHTWEIR_RULES } from './runtime.js';
@@ -14,33 +15,36 @@ import { createNightweirCollisionWorld } from './collision.js';
 function jumpApproach(track, state, ordinary, hero, minor) {
   const jump = track.jumps.find((candidate) => {
     const remaining = candidate.takeoff - state.distance;
-    return remaining >= 0 && remaining < 230;
+    return remaining >= 0 && remaining < 380;
   });
   if (!jump) return ordinary;
   const t = Math.max(
     0,
-    Math.min(1, (230 - (jump.takeoff - state.distance)) / 115),
+    Math.min(1, (380 - (jump.takeoff - state.distance)) / 310),
   );
   const blend = t * t * (3 - 2 * t);
   return ordinary + ((jump.hero ? hero : minor) - ordinary) * blend;
 }
 
 export default function createLevel({ shape = false } = {}) {
+  let track;
+  const lighting = nightweirLighting();
   return {
-    version: '0.2.0-nightweir',
+    version: '0.3.0-nightweir',
+    audio: shape ? undefined : nightweirAudio(() => track),
     renderer: {
-      ...nightweirLighting(),
+      ...lighting,
+      fog: { ...lighting.fog, density: 0.00046 },
       reflectionFar: 22000,
-      // The retained city already carries contact/sky visibility shading.
-      // Avoid drawing its complete districts again for screen-space normals.
+      // The occupied terraces shade their own recessed galleries.
       ambientOcclusion: { enabled: false },
     },
     camera: {
       preserveFlightView: true,
-      chaseHeight: (track, state) => jumpApproach(track, state, 7.5, 11, 10),
-      chaseDistance: (track, state) => jumpApproach(track, state, 17, 24, 22),
-      lookAhead: 65,
-      flightViewScale: 0.82,
+      chaseHeight: (track, state) => jumpApproach(track, state, 7.5, 24, 13),
+      chaseDistance: (track, state) => jumpApproach(track, state, 17, 34, 23),
+      lookAhead: (track, state) => jumpApproach(track, state, 65, 105, 73),
+      flightViewScale: 0.78,
       flightChaseBlend: 0.65,
       portraitAspect: 0.64,
       maxPortraitScale: 1.35,
@@ -51,12 +55,15 @@ export default function createLevel({ shape = false } = {}) {
         top: 0.8,
       }),
     },
-    createTrack: createNightweirTrack,
+    createTrack() {
+      track = createNightweirTrack();
+      return track;
+    },
     createRoad: (c) =>
       createNightweirRoad({ ...c, shape, renderer: c.view?.renderer }),
     createEnvironment: (c) => createNightweirEnvironment({ ...c, shape }),
     createBackdrop: (c) =>
-      createNightweirBackdrop({ ...c, shape, gorge: true }),
+      createNightweirBackdrop({ ...c, shape, gorge: true, descent: true }),
     createCollisionWorld: createNightweirCollisionWorld,
     async createDynamics({ collisionWorld }) {
       const { createRapierWorld } =
@@ -80,12 +87,9 @@ export default function createLevel({ shape = false } = {}) {
         cases: [
           ...[
             'upper-lock',
-            'terrace-cut',
             'spillway-leap',
-            'market-cut',
             'turbine-leap',
             'canal-shear',
-            'low-weir',
             'harbor-leap',
           ].flatMap((id) => [
             {

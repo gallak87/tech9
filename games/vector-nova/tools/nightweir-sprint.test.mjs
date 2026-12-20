@@ -1,29 +1,53 @@
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { createNightweirTrack } from '../src/levels/nightweir/track/model.js';
 import { createNightweirRuntime } from '../src/levels/nightweir/runtime.js';
 import { inspectJump, COAST } from './shatterline-inspect.mjs';
-import { getVehiclePace } from '../src/physics/index.js';
+import { vehicleHandling } from '../src/ships/catalog.js';
+import { sprintRunoutControl } from '../src/race/course.js';
+import { createVehicleState, getVehiclePace } from '../src/physics/index.js';
 import createLevel from '../src/levels/nightweir/index.js';
 import { createCollisionWorld } from '../src/physics/collision-world.js';
+import { withMagneticBoundaries } from '../src/physics/magnetic-boundaries.js';
 const track = createNightweirTrack();
+const level = createLevel();
+let production;
+function world() {
+  return (production ??= level.createCollisionWorld({ track }));
+}
+after(() => production?.dispose());
+// Horizontal gap, vertical change between deck edges, neutral flight seconds.
+const transfers = {
+  'upper-lock': [185, 62, 1.78],
+  'spillway-leap': [730, 432, 5.19],
+  'turbine-leap': [540, 267, 3.98],
+  'canal-shear': [240, 89, 2.18],
+  'harbor-leap': [800, 496, 5.58],
+};
+
 test('full sprint stays downhill from reservoir to harbor with a safe finish', () => {
-  assert.ok(track.finishDistance > 12000 && track.length <= 15000);
+  assert.equal(track.finishDistance, 21500);
+  assert.equal(track.width, 50);
+  assert.ok(track.pace.cruiseScale >= 1.4 && track.pace.boostScale >= 1.4);
   assert.equal(track.closed, false);
-  assert.ok(track.length - track.finishDistance >= 650);
+  assert.equal(track.length - track.finishDistance, 650);
   let down = 0,
     supported = 0;
   for (let s = 10; s < track.finishDistance; s += 5) {
     if (track.isGap(s)) continue;
     supported++;
-    if (track.sample(s).tangent.y < -0.06) down++;
+    const grade = track.sample(s).tangent.y;
+    assert.ok(grade < 1e-6, 'quay flattens without an uphill section');
+    if (grade < -0.06) down++;
   }
-  assert.ok(down / supported > 0.98);
-  assert.ok(
-    track.sample(0).position.y - track.sample(track.finishDistance).position.y >
-      2800,
-  );
-  assert.equal(track.inversions.length, 3);
+  assert.ok(down / supported > 0.9);
+  const start = track.sample(0);
+  const finish = track.sample(track.finishDistance);
+  const end = track.sample(track.length);
+  assert.ok(Math.abs(start.position.y - finish.position.y - 4850) < 1);
+  assert.ok(Math.abs(finish.position.y - end.position.y) < 0.01);
+  assert.ok(finish.tangent.dot(end.tangent) > 0.999);
+  assert.equal(track.inversions.length, 1);
   for (const inversion of track.inversions) {
     const mid = track.sample((inversion.start + inversion.end) / 2);
     assert.ok(mid.up.y < -0.45, 'each full corkscrew drives upside down');
@@ -34,14 +58,22 @@ test('full sprint stays downhill from reservoir to harbor with a safe finish', (
     'gate stations stand on supported roads',
   );
   assert.ok(track.sample(track.length).position.y > 0);
-  assert.ok(track.finishDistance - track.jumps.at(-1).landingEnd > 300);
+  assert.ok(track.finishDistance - track.jumps.at(-1).landingEnd > 1700);
 });
-test('eight real gaps have downhill receivers and sustained recovery', () => {
-  assert.equal(track.jumps.length, 8);
+test('five real gaps have downhill receivers and sustained recovery', () => {
+  assert.deepEqual(
+    track.jumps.map(({ id }) => id),
+    Object.keys(transfers),
+  );
   for (const j of track.jumps) {
+    const [gap, drop] = transfers[j.id];
+    const from = track.sample(j.takeoff).position;
+    const to = track.sample(j.landingStart).position;
+    assert.ok(Math.abs(Math.hypot(to.x - from.x, to.z - from.z) - gap) < 1);
+    assert.ok(Math.abs(from.y - to.y - drop) < 1);
     assert.equal(track.surfaceCoverage((j.takeoff + j.landingStart) / 2), 0);
     assert.equal(track.surfaceCoverage(j.recovery), 1);
-    assert.ok(j.landingEnd - j.landingStart > 170);
+    assert.ok(j.landingEnd - j.landingStart > (j.hero ? 1400 : 450));
     assert.ok(
       track.sample(j.landingEnd).position.y <
         track.sample(j.landingStart).position.y,
@@ -63,19 +95,12 @@ test('every hull crosses each gap without boost and retains the fast landing env
           runtime: createNightweirRuntime({ track, presentation: false }),
         });
         assert.equal(result.outcome, 'landed', JSON.stringify(result));
-        if (jump.hero) {
-          const window = jump.id === 'turbine-leap' ? [3.2, 3.7] : [4.5, 5.1];
-          assert.ok(
-            result.airtime >= window[0] && result.airtime <= window[1],
-            JSON.stringify(result),
-          );
-          assert.ok(
-            result.landingRemainder >= 80,
-            'fast arrivals retain supported road to settle',
-          );
-        }
+        assert.ok(
+          Math.abs(result.airtime - transfers[jump.id][2]) < 0.07,
+          JSON.stringify(result),
+        );
+        assert.ok(result.landingRemainder >= (jump.hero ? 900 : 190));
       }
-      if (!jump.hero) continue;
       const boosted = inspectJump({
         track,
         jump,
@@ -85,20 +110,23 @@ test('every hull crosses each gap without boost and retains the fast landing env
         runtime: createNightweirRuntime({ track, presentation: false }),
       });
       assert.equal(boosted.outcome, 'landed', JSON.stringify(boosted));
+      assert.ok(
+        boosted.landingRemainder > (jump.hero ? 400 : 50),
+        'boosted arrivals retain supported road to settle',
+      );
     }
   }
 });
 
 test('hero flights remain real broad voids with legible separated receiving decks', () => {
+  assert.equal(track.jumps.filter((j) => j.hero).length, 3);
   for (const jump of track.jumps.filter((entry) => entry.hero)) {
-    const from = track.sample(jump.takeoff).position;
-    const to = track.sample(jump.landingStart).position;
-    const horizontal = Math.hypot(to.x - from.x, to.z - from.z);
-    assert.ok(horizontal >= (jump.id === 'turbine-leap' ? 299 : 439));
-    assert.ok(
-      jump.landingEnd - jump.landingStart >=
-        (jump.id === 'turbine-leap' ? 640 : 940),
-    );
+    const from = track.sample(jump.takeoff);
+    for (const station of [jump.landingStart, jump.landingEnd]) {
+      const to = track.sample(station);
+      assert.ok(from.tangent.dot(to.tangent) > 0.995);
+      assert.ok(Math.abs(to.bank) < 0.01);
+    }
     const next = track.jumps.find((entry) => entry.takeoff > jump.takeoff);
     assert.ok(
       (next?.takeoff ?? track.finishDistance) - jump.landingEnd > 300,
@@ -107,21 +135,73 @@ test('hero flights remain real broad voids with legible separated receiving deck
   }
 });
 
-test('hero receiving decks catch reasonable off-center approaches at slow and fast pace', () => {
+test('native hero flights clear city structures at slow and fast offsets', async (t) => {
+  const collisionWorld = world();
+  const dynamics = await level.createDynamics({
+    track,
+    collisionWorld: withMagneticBoundaries(track, collisionWorld),
+  });
+  t.after(() => dynamics.dispose());
   for (const jump of track.jumps.filter((entry) => entry.hero)) {
-    for (const speed of [121.2, 255]) {
+    for (const speed of [160, 255]) {
       for (const side of [-1, 1]) {
+        dynamics.reset();
         const result = inspectJump({
           track,
           jump,
+          shipId: 'needle',
           speed,
           lateral: side * 8,
           heading: side * 0.008,
-          runtime: createNightweirRuntime({ track, presentation: false }),
+          runtime: createNightweirRuntime({
+            track,
+            dynamics,
+            collisionWorld,
+            presentation: false,
+            playtest: { automaticRecovery: false },
+          }),
         });
         assert.equal(result.outcome, 'landed', JSON.stringify(result));
       }
     }
+  }
+});
+
+test('the receiving quay stops a fully boosted Needle before the end of the deck', async (t) => {
+  const collisionWorld = world();
+  const dynamics = await level.createDynamics({
+    track,
+    collisionWorld: withMagneticBoundaries(track, collisionWorld),
+  });
+  const motion = level.racing.createMotion({
+    track,
+    collisionWorld,
+    dynamics,
+    presentation: false,
+  });
+  t.after(() => {
+    motion.dispose();
+    dynamics.dispose();
+  });
+  for (const speed of [0, 3]) {
+    const state = {
+      ...createVehicleState('needle'),
+      distance: track.finishDistance,
+      enhancements: { speed },
+    };
+    state.speed = getVehiclePace(
+      'needle',
+      track.pace,
+      vehicleHandling(state),
+    ).boostSpeed;
+    dynamics.reset();
+    motion.reset({ state, seed: 7 });
+    for (let i = 0; state.speed > 0.05 && i < 1200; i++) {
+      motion.advance(state, sprintRunoutControl(track, state), 1 / 120);
+      assert.ok(motion.pose(1).grounded);
+      assert.ok(track.length - state.distance > 18);
+    }
+    assert.ok(state.speed <= 0.05);
   }
 });
 
@@ -153,9 +233,9 @@ test('full descent sustains alternating corners and distinct steep chutes', () =
       'no snap-back hairpin after a receiver',
     );
   }
-  assert.ok(turning / supported > 0.55, 'most supported road requires turning');
+  assert.ok(turning / supported > 0.46, 'turning between the long receivers');
   assert.ok(
-    steep / supported > 0.17,
+    steep / supported > 0.22,
     'substantial supported descent exceeds 17 degrees',
   );
   assert.ok(
@@ -168,45 +248,62 @@ test('full descent sustains alternating corners and distinct steep chutes', () =
   );
 });
 
-test('Blender scenery and bridge supports clear the banked driving corridor', () => {
-  const world = createLevel().createCollisionWorld({ track });
+function checkClearance(scenery, label) {
+  const nearRail = track.width / 2 - 3;
+  const lanes = [0];
+  for (let lane = 2; lane <= nearRail; lane += 4) lanes.push(-lane, lane);
+  const hits = new Map();
+  for (let s = 0; s < track.length; s += 4) {
+    if (track.isGap(s)) continue;
+    const f = track.sample(s);
+    for (const lateral of lanes) {
+      const pose = {
+        position: f.position
+          .clone()
+          .addScaledVector(f.up, 0.8)
+          .addScaledVector(f.right, lateral),
+        quaternion: f.quaternion,
+      };
+      const hit = scenery.sweepHull(pose, {
+        ...pose,
+        position: pose.position.clone().addScaledVector(f.tangent, 0.1),
+      });
+      if (hit && !hits.has(hit.shape.id))
+        hits.set(hit.shape.id, { station: s, lane: lateral });
+    }
+  }
+  assert.deepEqual([...hits], [], label + ' intrusions into supported lanes');
+}
+
+test('all city, landmark and hydraulic structures clear the banked driving corridor', (t) => {
+  const triangles = world().triangles.filter(
+    (face) => face.kind === 'structure' || face.kind === 'terrain',
+  );
+  const ids = [...new Set(triangles.map(({ id }) => id))];
+  for (const family of [
+    'ravine',
+    'occupied-terraces',
+    'central-station',
+    'pressure-works',
+    'port',
+    'power',
+    'portal',
+    'spill',
+    'dam',
+  ])
+    assert.ok(
+      ids.some((id) => id.startsWith('nightweir-' + family)),
+      `Missing ${family} solids`,
+    );
+  assert.ok(ids.some((id) => /^nightweir-bridge-\d/.test(id)));
   const scenery = createCollisionWorld({
     id: 'nightweir-clearance-regression',
     version: 1,
     geometryId: track.geometryVersion,
-    triangles: world.triangles.filter(
-      (t) =>
-        t.id === 'nightweir-city-solids' || t.id.startsWith('nightweir-bridge'),
-    ),
+    triangles,
   });
-  try {
-    for (let s = 12; s < track.length; s += 12) {
-      if (track.isGap(s)) continue;
-      const f = track.sample(s);
-      for (const lateral of [-19, 0, 19]) {
-        const pose = {
-          position: f.position
-            .clone()
-            .addScaledVector(f.up, 0.8)
-            .addScaledVector(f.right, lateral),
-          quaternion: f.quaternion,
-        };
-        const after = {
-          ...pose,
-          position: pose.position.clone().addScaledVector(f.tangent, 0.1),
-        };
-        const hit = scenery.sweepHull(pose, after);
-        assert.equal(
-          hit,
-          null,
-          `Scenery intersects the road at ${s} m, lane ${lateral}: ${hit?.shape.id}`,
-        );
-      }
-    }
-  } finally {
-    scenery.dispose();
-    world.dispose();
-  }
+  t.after(() => scenery.dispose());
+  checkClearance(scenery, 'Structure');
 });
 
 test('moving sluice leaves and counterweights clear all supported racing lanes', async () => {
@@ -246,28 +343,7 @@ test('moving sluice leaves and counterweights clear all supported racing lanes',
         triangles,
       });
       try {
-        for (let s = 12; s < track.length; s += 12) {
-          if (track.isGap(s)) continue;
-          const f = track.sample(s);
-          for (const lateral of [-19, 0, 19]) {
-            const pose = {
-              position: f.position
-                .clone()
-                .addScaledVector(f.up, 0.8)
-                .addScaledVector(f.right, lateral),
-              quaternion: f.quaternion,
-            };
-            const hit = world.sweepHull(pose, {
-              ...pose,
-              position: pose.position.clone().addScaledVector(f.tangent, 0.1),
-            });
-            assert.equal(
-              hit,
-              null,
-              `Gate phase ${phase} intersects ${s}m lane ${lateral}: ${hit?.shape.id}`,
-            );
-          }
-        }
+        checkClearance(world, `Gate phase ${phase}`);
       } finally {
         world.dispose();
       }

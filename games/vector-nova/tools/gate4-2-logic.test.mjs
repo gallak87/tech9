@@ -227,6 +227,21 @@ test('yaw changes longitudinal contact consistently with the front hull footprin
   );
 });
 
+test('a stall on the tick of first contact still engages Vector exactly once', () => {
+  const sim = simulation([device('strip', 'vector', 100)], 68);
+  const stopped = vehicle(70, { speed: 0 });
+  assert.deepEqual(
+    cross(sim, 68, stopped).map((event) => event.type),
+    ['pickup-activate'],
+  );
+  assert.deepEqual(
+    sim.beforeStep(idle, dt, stopped).modifiers.propulsion,
+    VECTOR_PROPULSION,
+  );
+  assert.deepEqual(cross(sim, stopped, stopped), []);
+  assert.equal(sim.snapshot().vectorActive, true);
+});
+
 test('lateral exit, braking, reversal and stationary parking cannot reacquire the same occurrence', () => {
   for (const exitKind of ['lateral', 'brake', 'reverse']) {
     const sim = simulation([device('strip', 'vector', 100)]);
@@ -238,7 +253,7 @@ test('lateral exit, braking, reversal and stationary parking cannot reacquire th
           .type,
         'pickup-cancel',
       );
-    else cross(sim, 100, 80);
+    else cross(sim, 100, vehicle(80, { heading: Math.PI }));
     const distance =
       exitKind === 'lateral' ? 110 : exitKind === 'reverse' ? 80 : 100;
     cross(

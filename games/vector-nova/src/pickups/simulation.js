@@ -2,7 +2,7 @@ import { isCombatDevice } from './combat.js';
 import { VEHICLE_HULL, headingExtents } from '../physics/hull.js';
 import { AEGIS_DURATION } from './rules.js';
 export { AEGIS_DURATION } from './rules.js';
-export const PICKUP_STATE_VERSION = 3;
+export const PICKUP_STATE_VERSION = 4;
 export const VECTOR_ENTRY_SPEED_GAIN = 65;
 export const VECTOR_PROPULSION = Object.freeze({
   cruiseSpeed: 600 / 3.6,
@@ -307,6 +307,9 @@ export function createPickupSimulation({
     );
   }
   function activeContact(vehicle) {
+    // A bump can stop the hull or push it backward without turning it
+    // around. Keep driving it while it still faces down the strip.
+    if (Math.cos(finite(vehicle.heading)) <= 0) return false;
     const device = vectors.find((device) => device.id === state.vectorDevice);
     return (
       device && overlaps(device, state.vectorTraversal, vehicle, trackLength)
@@ -327,11 +330,7 @@ export function createPickupSimulation({
       Math.abs(currentVehicle.distance - state.lastDistance) > EPSILON
     )
       events.push(...reset({ reason: 'recover', state: currentVehicle }));
-    if (
-      state.vectorActive &&
-      currentVehicle &&
-      (!activeContact(currentVehicle) || !movingForward(currentVehicle))
-    )
+    if (state.vectorActive && currentVehicle && !activeContact(currentVehicle))
       events.push(clearVector('pickup-exit', 'left-strip'));
     if (state.vectorActive && finite(input?.brake) >= 0.1)
       events.push(clearVector('pickup-cancel', 'brake'));
@@ -373,8 +372,13 @@ export function createPickupSimulation({
           }),
         );
     }
+    // The nose can cross the leading edge before a collision stops it
+    // in the same physics tick. Use the approach speed for that sweep.
+    const forwardEntry =
+      movingForward(current) ||
+      (current.distance > previous.distance && movingForward(previous));
     const contacts = [
-      ...(movingForward(current)
+      ...(forwardEntry
         ? sweptVectorContacts(previous, current, vectors, trackLength, closed)
         : []),
       ...sweptDeviceCrossings(previous, current, gates, trackLength, closed),
@@ -407,12 +411,7 @@ export function createPickupSimulation({
         }),
       );
     }
-    if (
-      state.vectorActive &&
-      (!activeContact(current) ||
-        current.distance < previous.distance - EPSILON ||
-        !movingForward(current))
-    )
+    if (state.vectorActive && !activeContact(current))
       events.push(clearVector('pickup-exit', 'left-strip'));
     state.lastDistance = current.distance;
     state.highWaterDistance = Math.max(

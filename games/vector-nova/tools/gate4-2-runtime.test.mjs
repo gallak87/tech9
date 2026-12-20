@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Quaternion, Vector3 } from 'three';
 import { createVehicleState, stepVehicle } from '../src/physics/index.js';
+import { createRapierWorld } from '../src/physics/rapier-world.js';
 import { createDevices } from '../src/levels/orbital/devices.js';
 import { createLevel2Track } from '../src/levels/orbital/track/model.js';
 import { createOrbitalRuntime } from '../src/levels/orbital/runtime.js';
@@ -21,11 +23,14 @@ const track = {
   id: 'flat-device-test',
   length: 5000,
   width: 28,
-  sample: () => ({
+  sample: (distance) => ({
     curvature: 0,
     bank: 0,
-    tangent: { x: 0, y: 0, z: 1 },
-    right: { x: 1, y: 0, z: 0 },
+    position: new Vector3(0, 0, distance),
+    tangent: new Vector3(0, 0, 1),
+    right: new Vector3(1, 0, 0),
+    up: new Vector3(0, 1, 0),
+    quaternion: new Quaternion(),
   }),
 };
 const dt = 1 / 120;
@@ -104,6 +109,55 @@ test('strip entry catapults at the leading hull edge, spends no reserve and stop
     ordinary,
     'exit retains actual speed with exactly baseline forces afterward',
   );
+});
+
+test('Vector thrust restarts a stopped ship without throttle', async (t) => {
+  const dynamics = await createRapierWorld();
+  const motion = createMagneticRuntime({ track, dynamics });
+  t.after(() => {
+    motion.dispose();
+    dynamics.dispose();
+  });
+  const state = { ...createVehicleState(), distance: 70, speed: 0 };
+  motion.reset({ state });
+  motion.advance(state, {}, dt, { propulsion: VECTOR_PROPULSION });
+  assert.ok(state.speed > 10);
+});
+
+test('Vector keeps accelerating after a rival knocks the ship backward on the strip', async (t) => {
+  const dynamics = await createRapierWorld();
+  const player = createDeviceRuntime({
+    track,
+    devices: [launchStrip],
+    motion: createMagneticRuntime({ track, dynamics }),
+  });
+  const rival = createMagneticRuntime({ track, dynamics });
+  t.after(() => {
+    player.dispose();
+    rival.dispose();
+    dynamics.dispose();
+  });
+  const state = { ...createVehicleState(), distance: 38, speed: 100 };
+  const other = { ...createVehicleState(), distance: 66, speed: -140 };
+  player.reset({ state });
+  rival.reset({ state: other });
+  const events = [];
+  let knockedBack = false;
+  for (let i = 0; i < 28; i++) {
+    player.beginAdvance(state, { throttle: 1 }, dt);
+    rival.beginAdvance(other, {}, dt);
+    dynamics.step(dt);
+    events.push(...player.finishAdvance(state));
+    rival.finishAdvance(other);
+    if (state.speed < 0) knockedBack = true;
+  }
+  assert.ok(events.some((e) => e.payload.source === 'racer-contact'));
+  assert.ok(knockedBack);
+  assert.deepEqual(
+    events.map((e) => e.type).filter((type) => type.startsWith('pickup-')),
+    ['pickup-activate'],
+  );
+  assert.ok(state.speed > 100, 'the strip accelerates the ship again');
 });
 
 test('full strip traversal reaches 600 km/h on every chassis; leaving early retains only earned speed', () => {
@@ -285,11 +339,11 @@ test('shared pickup rules participate in custom and default runtime replay ident
   });
   for (const runtime of [defaultRuntime, customRuntime]) {
     const identity = runtimeIdentity(runtime);
-    assert.match(identity.rulesId, /:pickups-v3/);
+    assert.match(identity.rulesId, /:pickups-v4/);
     assert.equal(
       compatibleRuntime(runtime, {
         ...identity,
-        rulesId: identity.rulesId.replace(':pickups-v3', ''),
+        rulesId: identity.rulesId.replace(':pickups-v4', ':pickups-v3'),
       }),
       false,
     );

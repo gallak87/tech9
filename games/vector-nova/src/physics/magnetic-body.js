@@ -631,10 +631,9 @@ export function createMagneticBody({
                 (ratio > 1 ? pace.overspeedDeceleration : 1),
           )
         : Math.max(0, thrust - (thrust - nominalDrag) * ratio);
+      const driveThrottle = pad ? 1 : throttle;
       const drive =
-        (pad ? 1 : throttle) *
-        engine *
-        clamp(finite(surface.thrustScale, 1), 0, 1);
+        driveThrottle * engine * clamp(finite(surface.thrustScale, 1), 0, 1);
       const resistance =
         brake * handling.braking +
         drag +
@@ -644,7 +643,7 @@ export function createMagneticBody({
       const deceleration =
         Math.sign(speed) * Math.min(Math.abs(speed) / dt, resistance);
       const parking =
-        throttle === 0 && Math.abs(steer) < 0.05 && Math.abs(speed) < 0.12;
+        driveThrottle === 0 && Math.abs(steer) < 0.05 && Math.abs(speed) < 0.12;
       const grip =
         (parking ? 24 : airbrake ? 4.5 : 7.2) *
         handling.grip *

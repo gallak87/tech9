@@ -2,7 +2,7 @@
 
 These checks use the shipped [level API](../../docs/LEVEL_API.md). They do not select art, prescribe route shape, require flat ground, or load a copied runtime.
 
-Use the bounded [launch collision gauntlet](launch-gauntlet.md) for authored jump/structure contact work. Follow the assigned brief's viewport scope; the [circuit expansion campaign](../../docs/expansion/README.md) excludes all mobile/portrait checks, even at final verification. Select tests accordingly rather than running combined suites that include them.
+Use the bounded [launch collision gauntlet](launch-gauntlet.md) for authored jump/structure contact work. Follow the assigned brief's viewport scope; the [track revamp campaign](../../docs/dec19-old-track-revamp.md) excludes all mobile/portrait checks, even at final verification. Select tests accordingly rather than running combined suites that include them.
 
 ```sh
 npm run check:level -- <slug>
@@ -36,4 +36,4 @@ A passing smoke check does not certify visual quality, foreground pacing, audibl
 
 Use authored CPU tests for course-specific flight, hazards, camera continuity and asset ownership, and `npm run verify` for the maintained frontend/finish flow. The generic browser smoke check does not cover every authored jump, course-specific asset failure or mobile HUD layout. See [tools](../README.md) for the maintained commands.
 
-Cindercoil's local `expansion-cindercoil-*.test.mjs` checks cover transported frames, actual vent flight, outboard rail catches, hazard/replay state and asset ownership. Use them alongside the generic runtime smoke check within their documented scopes; the expansion campaign remains desktop-only.
+Cindercoil's local `expansion-cindercoil-*.test.mjs` checks cover transported frames, actual vent flight, outboard rail catches, hazard/replay state and asset ownership. Use them alongside the generic runtime smoke check within their documented scopes. Select desktop cases for the revamp.

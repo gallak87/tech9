@@ -77,9 +77,10 @@ For [online development](docs/steam/desktop.md#online-racing), use `?online=Host
 `npm run package:demo` and `npm run package:full` create separate offline applications. Pick a helmet in the [demo campaign](docs/campaign.md#demo-campaign), try the optional Asterion exhibition or take your sponsored Kestrel straight into the Demo Cup. Quick Race opens on Jackpot Boulevard. Demo careers are local and separate from full-game saves. Release builds exclude developer tools. See [desktop build commands](docs/steam/desktop.md) and the [Steam release plan](docs/steam/release.md) for platform scope, packaging and launch decisions.
 
 - [Roadmap](ROADMAP.md): open work, integration and deferred ideas.
+- [December 19 track revamps](docs/dec19-old-track-revamp.md) includes the fresh-chat prompt and 15 course briefs.
 - [Startup and careers](docs/intro-and-profiles.md): UI, names, isolated saves and global settings.
 - [Architecture](ARCHITECTURE.md) and [level API](docs/LEVEL_API.md): current runtime contracts and ownership.
-- [Art direction](docs/ART_BIBLE.md), [latest art scores](docs/ART_SCORES.json) and [road finish workflow](docs/expansion/roads/README.md): visual constraints, latest map scores and current material references.
+- [Art direction](docs/ART_BIBLE.md), [latest art scores](docs/ART_SCORES.json) and [road finish workflow](docs/levels/road-materials.md): visual constraints, latest map scores and current material references.
 - [Audio workflow](docs/audio/README.md): local generation, audition and provenance.
 - [Verification tools](tools/README.md): supported checks and their limits.
 - [Asset manifest](docs/ASSET_MANIFEST.json), [licences](docs/licenses/) and [ship source workflow](assets/ships/README.md): retained sources, rights and export instructions.

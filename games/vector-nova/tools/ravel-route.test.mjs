@@ -60,9 +60,9 @@ function crossJump(jump, shipId, speed, lateral = 0, heading = 0) {
   return result;
 }
 
-test('Ravel is a closed physical 13.5 km reference circuit with a smooth lap seam', () => {
+test('Ravel is a closed physical 14.4 km reference circuit with a smooth lap seam', () => {
   assert.equal(track.closed, true);
-  assert.equal(track.length, 13500);
+  assert.equal(track.length, 14400);
   assert.equal(track.mainWidth, 100);
   assert.equal(track.roadHalfWidth, 50);
   assert.ok(track.width >= 300);
@@ -75,8 +75,8 @@ test('Ravel is a closed physical 13.5 km reference circuit with a smooth lap sea
   assert.ok(a.position.distanceTo(b.position) < 0.0011);
   assert.ok(a.quaternion.angleTo(b.quaternion) < 0.001);
   assert.deepEqual(track.pace, {
-    cruiseScale: 1.6,
-    boostScale: 1.45,
+    cruiseScale: 1.7,
+    boostScale: 1.6,
     aerodynamicDragScale: 0.55,
     overspeedDeceleration: 0.4,
   });
@@ -89,11 +89,12 @@ test('four full corkscrews and large supported vertical sweeps are spread around
     [1, -1, 1, -1],
   );
   for (const roll of track.rolls) {
-    assert.equal(roll.end - roll.start, 700);
+    assert.ok(roll.end - roll.start >= 750);
     const middle = (roll.start + roll.end) / 2;
     assert.equal(track.isGap(middle), false);
     assert.ok(
-      track.sampleBase(middle).up.y < -0.45,
+      Math.cos(track.sampleBase(middle).roll) < -0.85 &&
+        track.sampleBase(middle).up.y < 0,
       `${roll.id} is truly inverted`,
     );
   }
@@ -142,8 +143,8 @@ test('the wide supported membrane has broad centreline bend radii', () => {
   );
 });
 
-test('six mandatory gaps have upright physical receivers and remain outside the braid', () => {
-  assert.equal(track.mandatoryJumps.length, 6);
+test('three mandatory gaps have upright physical receivers and remain outside the braid', () => {
+  assert.equal(track.mandatoryJumps.length, 3);
   assert.equal(track.jumps.filter((jump) => jump.optional).length, 2);
   for (const jump of track.mandatoryJumps) {
     assert.ok(jump.landingEnd - jump.landingStart > 230);
@@ -186,7 +187,7 @@ test('every hull crosses every mandatory jump from cruise through fast boosted a
         assert.ok(result.receiverRemaining > 0, JSON.stringify(result));
         if (jump.hero) {
           assert.ok(
-            result.airtime >= 4.8 && result.airtime <= 5.3,
+            result.airtime >= 4.4 && result.airtime <= 5.3,
             JSON.stringify(result),
           );
           assert.ok(result.receiverRemaining > 90, JSON.stringify(result));

@@ -159,9 +159,9 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "8c92e83f19ad65289a9f4a1d984d0b006f7e5817",
+      "sourceRevision": "2584bfa9f05f82d8d23dca155e3e1656f80b6acc",
       "sourceDirty": true,
-      "routeSignature": "70ec7231dc12e1e3"
+      "routeSignature": "40a0f8844c5633df"
     },
     "nomad": {
       "file": "nomad.webp",

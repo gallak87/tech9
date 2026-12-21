@@ -205,7 +205,7 @@ test('the development and full catalogues include the finished bonus courses whi
   const ravel = routes.find((route) => route.id === 'ravel');
   assert.ok(ravel);
   assert.equal(ravel.closed, true);
-  assert.ok(ravel.length >= 12000 && ravel.length <= 13500);
+  assert.equal(ravel.length, 14400);
   for (const id of BONUS_LEVEL_IDS) {
     assert.ok(routes.some((route) => route.id === id));
     assert.equal(editionPolicy('full').levels.includes(id), true);

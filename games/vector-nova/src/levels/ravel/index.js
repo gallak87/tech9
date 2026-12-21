@@ -1,3 +1,4 @@
+import { createRavelAudio } from './audio.js';
 import { createRavelTrack } from './track/model.js';
 import { installRavelBranches } from './track/branches.js';
 import { installRavelSheets } from './track/sheets.js';
@@ -40,6 +41,7 @@ export function createPlayableRavelTrack() {
 }
 
 export default function createLevel() {
+  let track;
   return {
     version: '1.0.0',
     renderer: {
@@ -60,7 +62,10 @@ export default function createLevel() {
       flightChaseBlend: 0.7,
       safeFrame: { left: -0.86, right: 0.86, bottom: -0.6, top: 0.8 },
     },
-    createTrack: createPlayableRavelTrack,
+    createTrack: () => (track = createPlayableRavelTrack()),
+    audio: {
+      environment: (context, bus) => createRavelAudio(context, bus, { track }),
+    },
     createRoad: createRavelRoad,
     createEnvironment: createRavelEnvironment,
     createOverlay: !import.meta.env?.VN_DESKTOP

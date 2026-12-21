@@ -1,3 +1,5 @@
+import { createReceiverMasts } from './receivers.js';
+import { createSundiver } from './sundiver.js';
 import * as T from 'three';
 import { loadLevelModel } from '../../assets/level-model.js';
 import { createIndustrialFinish } from '@worldkit/environment/industrial';
@@ -12,6 +14,9 @@ import { createRavelBearingSupports } from './bearing.js';
 export function createRavelEnvironment({ track, view, road = null }) {
   const group = new T.Group();
   group.name = 'Ravel / solar loom anchor fleet';
+  const reel = createSundiver({ track });
+  const catches = createReceiverMasts(track);
+  group.add(reel.group, catches.group);
   const finish = createIndustrialFinish(view?.renderer);
   const canopies = createRavelCanopies({ track, finish: road?.foilFinish });
   group.add(canopies.group);
@@ -21,14 +26,14 @@ export function createRavelEnvironment({ track, view, road = null }) {
     track,
     finish,
     stations: [
-      360,
+      { station: 395, normalOffset: 65, crownLaterals: [-180, 90] },
       920,
       // Lift the complete seated assembly above the ascent swell envelope.
       { station: 2920, normalOffset: 86, crownLaterals: [-240, 140] },
       { station: 7890, normalOffset: 105, crownLaterals: [-95, 260] },
     ],
     serviceBays: [
-      { start: 1680, end: 1930, side: 1, outboard: 60, normalOffset: 18 },
+      { start: 1810, end: 2110, side: 1, outboard: 60, normalOffset: 18 },
       {
         start: 5570,
         end: 6020,
@@ -38,12 +43,12 @@ export function createRavelEnvironment({ track, view, road = null }) {
         crownStation: 5825,
       },
       {
-        start: 11600,
-        end: 11940,
+        start: 11870,
+        end: 12170,
         side: 1,
         outboard: 66,
         normalOffset: 20,
-        crownStation: 11770,
+        crownStation: 12040,
       },
     ],
   });
@@ -326,7 +331,13 @@ export function createRavelEnvironment({ track, view, road = null }) {
     const definitions = [
       ['loom_carrier', 1040, -180, 175, 1, 0],
       ['anchor_cutter', 3240, 155, 115, 1, -0.15],
-      ['tension_spindle', 3600, -300, 170, 1, 0.3],
+      ['tension_spindle', 3690, -275, 140, 1.25, 0.5],
+      ['loom_carrier', 2190, -215, 135, 1.3, -0.19],
+      ['anchor_cutter', 1480, 210, 110, 1.35, 0.15],
+      ['anchor_cutter', 6440, 185, 136, 1.25, -0.24],
+      ['loom_carrier', 10960, -240, 80, 1.3, 0.16],
+      ['loom_carrier', 13100, 230, 145, 1.15, -0.2],
+      ['tension_spindle', 14040, -240, 195, 1.1, 0.36],
       ['tension_spindle', 4260, 0, 0, 1, 0, 180, null, true],
       ['loom_carrier', 5100, 175, 110, 0.8, 0.2],
       [
@@ -355,7 +366,7 @@ export function createRavelEnvironment({ track, view, road = null }) {
       ['loom_carrier', 11600, 175, 125, 0.8, 0.15],
       [
         'anchor_cutter',
-        11835,
+        12005,
         184,
         16.4,
         0.9,
@@ -366,7 +377,7 @@ export function createRavelEnvironment({ track, view, road = null }) {
           label: 'Return cutter',
           vessel: 'cutter',
           socket: 'anchor_cutter__cable_socket_starboard',
-          station: 11828.587306,
+          station: 11998.587306,
           lateral: 116,
           normal: 20,
         },
@@ -435,18 +446,18 @@ export function createRavelEnvironment({ track, view, road = null }) {
             ]);
             const lateral = x < 0 ? Math.min(...values) : Math.max(...values);
             const surface = track.surfaceAtTime(station, lateral, 0);
+            let firstEye;
             const stay = (frame, radius, anchorStation) => {
               const side = x < 0 ? -1 : 1;
-              const destination = frame.position
-                .clone()
-                .addScaledVector(frame.up, -70)
-                .addScaledVector(frame.right, side * 100);
               const guide = frame.position
                 .clone()
                 .addScaledVector(track.sample(anchorStation).up, guideLift)
                 .addScaledVector(frame.right, side * 150);
               cable(anchor, guide, radius * scale);
-              cable(guide, destination, 2.1 * scale);
+              // A closed triangular bridle, from the actual hull socket
+              // around both guide eyes and back. No unsupported rod ends.
+              if (firstEye) cable(guide, firstEye, 1.2 * scale);
+              else firstEye = guide;
               guideMatrices.push(
                 new T.Matrix4().compose(
                   guide,
@@ -617,10 +628,13 @@ export function createRavelEnvironment({ track, view, road = null }) {
     group,
     ready,
     finish,
+    update: reel.update,
     dispose() {
       if (disposed) return;
       disposed = true;
       group.clear();
+      reel.dispose();
+      catches.dispose();
       canopies.dispose();
       rigging.dispose();
       districts.dispose();

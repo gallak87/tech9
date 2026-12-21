@@ -111,7 +111,7 @@ function createScenarios(track) {
       (zone?.wavelength ?? RAVEL_WAVE_RULES.wavelength) /
       Math.abs(zone?.speed ?? RAVEL_WAVE_RULES.speed);
     for (const [id, phase, label] of [
-      ['crest-rising', -Math.PI / 2, 'Crest Skip · favourable wave'],
+      ['crest-rising', -0.14, 'Crest Skip · favourable wave'],
       ['crest-falling', Math.PI / 2, 'Crest Skip · adverse wave'],
     ]) {
       const runway = 75;
@@ -140,7 +140,7 @@ function createScenarios(track) {
   const giant = track.jumps.find((jump) => jump.hero);
   if (giant) {
     for (const [id, distance, speed] of [
-      ['anchor-gulf-approach', giant.takeoff - 230, 145],
+      ['anchor-gulf-approach', giant.takeoff - 125, 145],
       ['anchor-gulf-launch', giant.takeoff - 0.1, giant.targetSpeed ?? 160],
       ['anchor-gulf-short', giant.takeoff - 0.1, 75],
       ['anchor-gulf-landing', giant.landingStart + 25, 135],
@@ -208,8 +208,8 @@ export function createRavelRuntime(context) {
     { ...context, track: privateTrack },
     {
       id: 'ravel-flexible-sail',
-      version: 1,
-      rulesId: `ravel-greybox-v1:${JSON.stringify({
+      version: 2,
+      rulesId: `ravel-keel-over-v2:${JSON.stringify({
         geometry: track.geometryVersion,
         branches: track.branchRulesId,
         branchDimensions: track.ravelBranches,
@@ -238,6 +238,14 @@ export function createRavelRuntime(context) {
   const runtime = {
     ...flight,
     scenarios: createScenarios(track),
+    // Reserve the quiet side before the transverse cut, even in traffic.
+    // Stagger the approach across the stationary cloth to leave passing room.
+    aiHazardPlan(state) {
+      const s = ((state.distance % track.length) + track.length) % track.length;
+      if (s < track.crest.takeoff - 460 || s > track.crest.end + 25)
+        return null;
+      return { lane: state.lateral < -36 ? -47 : -26 };
+    },
     avoidance() {
       if (!driver) return null;
       const s =
@@ -246,7 +254,7 @@ export function createRavelRuntime(context) {
         (jump) =>
           jump.optional && (jump.lane === 'crest' || jump.id.includes('crest')),
       );
-      if (crest && s >= crest.takeoff - 220 && s <= crest.landingStart + 60)
+      if (crest && s >= crest.takeoff - 460 && s <= crest.landingStart + 60)
         return -35;
       return track.preferredBranchLane?.(driver) ?? null;
     },

@@ -45,7 +45,7 @@ function animateMaterial(material, clock) {
           float pulse=.5+.5*cos(phase);
           float h=ravelWave.x*pulse;
           float hs=ravelGradient.x*pulse-.5*ravelWave.x*ravelGradient.z*sin(phase);
-          float hx=ravelGradient.y*pulse;
+          float hx=ravelGradient.y*pulse-.5*ravelWave.x*ravelGradient.z*${RAVEL_WAVE_RULES.skew}*sin(phase);
           vec3 ds=ravelDs+ravelWaveUp*hs+ravelUpDs*h;
           vec3 dx=ravelDx+ravelWaveUp*hx;
           objectNormal=normalize(cross(ds,dx));
@@ -64,7 +64,7 @@ function animateMaterial(material, clock) {
       '#include <common>\nvarying vec3 ravelClothState;',
     );
   };
-  material.customProgramCacheKey = () => baseKey + '-live-membrane-v3-cloth';
+  material.customProgramCacheKey = () => baseKey + '-live-membrane-v4-diagonal';
   return installRavelAONormalPass(material);
 }
 
@@ -133,24 +133,42 @@ export function createRavelMembraneMaterial(color, center = 0, finish = null) {
                 ),
                 '#include <map_fragment>',
                 `#include <map_fragment>
-        vec2 panelCoord=sailCoord+vec2(mod(floor((sailCoord.y+6.)/12.),2.)*40.,6.);
-        vec2 panel=floor(panelCoord/vec2(80.,12.));
+        // Alternating bonded selvages and shallow biaxial tension between
+        // them. The transverse curve is in cloth metres, even on the walls.
+        float s=sailCoord.x;
+        float x=sailCoord.y-racingCenter;
+        float bias=.55*sin(s*.024+x*.041)+.32*sin(s*.062-x*.13);
+        float span=x+bias;
+        float strip=floor((span+6.)/12.);
+        float lengthwise=s+mod(strip,2.)*40.;
+        vec2 panel=floor(vec2(lengthwise/80.,(span+6.)/12.));
         float variation=sailHash(panel);
-        vec2 cell=abs(fract(panelCoord/vec2(80.,12.)-.5)-.5)*vec2(80.,12.);
-        float seam=1.-smoothstep(.045,.045+max(fwidth(sailCoord.x),fwidth(sailCoord.y)),min(cell.y,cell.x*3.));
-        float transverse=sailCoord.y-racingCenter-6.*sin(sailCoord.x/170.);
+        vec2 cell=abs(fract(vec2(lengthwise/80.,(span+6.)/12.)-.5)-.5)*vec2(80.,12.);
+        float filterAcross=max(.02,fwidth(span));
+        float filterAlong=max(.02,fwidth(s));
+        float weld=(1.-smoothstep(.08,.08+filterAcross,cell.y))*.16/max(.16,filterAcross);
+        float crossLap=(1.-smoothstep(.07,.07+filterAlong,cell.x))*.14/max(.14,filterAlong);
+        float seam=max(weld,crossLap);
+        float transverse=x-6.*sin(s/170.);
         float line=sailLine(transverse,7.);
         float pin=sailLine(abs(transverse)-7.4,.12);
-        float dash=step(.82,fract(sailCoord.x/32.));
-        diffuseColor.rgb*=mix(.97,1.03,variation);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.19,.12),seam*.12);
+        float dash=step(.82,fract(s/32.));
+        float copper=sailLine(abs(transverse)-24.,.68);
+        float fluting=sin(span*.523599)*sin(s*.039+span*.012);
+        float strain=sin(.137*s+.73*x+1.65*sin(x*.37+s*.042))*.44
+                   +sin(.046*s-1.06*x+bias)*.31+cos(.035*s+2.9*span)*.13;
+        float soft=1.-smoothstep(.32,2.8,max(filterAcross,.2*filterAlong));
+        float foilLift=.075*fluting+.058*soft*strain-.055*seam;
+        diffuseColor.rgb*=mix(.83,1.07,variation)+foilLift;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.31,.14),copper*.85);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.14,.10,.07),seam*.82);
         float reinforcement=1.;
         vec2 carbonCoord=vec2(sailCoord.x,transverse)/.015;
         float carbonPixel=max(fwidth(carbonCoord.x),fwidth(carbonCoord.y));
         float carbonFade=1.-smoothstep(.35,.95,carbonPixel);
         float tow=mix(.66,ravelTow(carbonCoord),carbonFade);
         vec3 carbonColor=mix(vec3(.022,.029,.032),vec3(.029,.037,.040),tow);
-        diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.022,.029,.032),carbonColor,reinforcement),line*.95);
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.022,.029,.032),carbonColor,reinforcement),line*.40);
         float lap=sailLine(abs(transverse)-7.55,.4)*reinforcement;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.064,.067),lap*.85);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.54,.72,.66),pin*.8);
@@ -165,7 +183,7 @@ export function createRavelMembraneMaterial(color, center = 0, finish = null) {
         float quietAcross=sailCoord.y-ravelClothState.x-sin(sailCoord.x/160.);
         float quiet=ravelClothState.y*sailLine(quietAcross,6.);
         float quietPin=ravelClothState.y*sailLine(abs(quietAcross)-6.4,.10);
-        float bondCoord=sailCoord.x+.0025*pow(sailCoord.y-racingCenter,2.);
+        float bondCoord=sailCoord.x+${RAVEL_WAVE_RULES.skew}*(sailCoord.y-racingCenter);
         float bondDistance=mod(bondCoord+12.,24.)-12.;
         float bondPixel=max(.015,fwidth(bondCoord));
         float bondFade=1.-smoothstep(4.,12.,bondPixel);
@@ -178,7 +196,9 @@ export function createRavelMembraneMaterial(color, center = 0, finish = null) {
               ),
               '#include <roughnessmap_fragment>',
               `#include <roughnessmap_fragment>
-        roughnessFactor=mix(roughnessFactor,mix(.78,.70+.06*(1.-tow),reinforcement),line);
+        roughnessFactor=clamp(.32+variation*.08+foilLift*.4,.26,.54);
+        roughnessFactor=mix(roughnessFactor,.29,copper);
+        roughnessFactor=mix(roughnessFactor,.54+.08*(1.-tow),line);
         #ifdef RAVEL_LIVE_SAIL
         roughnessFactor=mix(roughnessFactor,.48,quiet);
         roughnessFactor=mix(roughnessFactor,.25,bond);
@@ -189,7 +209,8 @@ export function createRavelMembraneMaterial(color, center = 0, finish = null) {
             `vec3 foilNormal=normal;
         #include <normal_fragment_maps>
         #ifdef USE_BUMPMAP
-        normal=normalize(mix(normal,foilNormal,line*reinforcement*.65));
+        normal=normalize(mix(normal,foilNormal,line*.43));
+        normal=perturbNormalArb(-vViewPosition,normal,vec2(dFdx(foilLift),dFdy(foilLift))*(1.-line*.65),faceDirection);
         vec2 fiberDx=dFdx(carbonCoord),fiberDy=dFdy(carbonCoord);
         float h=ravelTow(carbonCoord);
         vec2 fiberSlope=vec2(ravelTow(carbonCoord+fiberDx)-h,ravelTow(carbonCoord+fiberDy)-h)*.0008*carbonFade*line*reinforcement;
@@ -203,27 +224,28 @@ export function createRavelMembraneMaterial(color, center = 0, finish = null) {
           ),
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
-        totalEmissiveRadiance+=vec3(.12,.24,.20)*pin*.6;
+        totalEmissiveRadiance+=vec3(.12,.32,.27)*pin*.9;
+        float stitch=sailLine(mod(s+10.,20.)-10.,2.7)*(1.-smoothstep(3.,12.,filterAlong));
+        totalEmissiveRadiance+=vec3(.46,.22,.07)*copper*(.18+.65*stitch);
+        totalEmissiveRadiance+=vec3(.012,.020,.021)*(1.-line)*(.9+soft*strain);
         #ifdef RAVEL_LIVE_SAIL
         totalEmissiveRadiance+=vec3(.08,.14,.16)*quietPin*.22;
         #endif`,
         ),
         '#include <lights_physical_fragment>',
         `#include <lights_physical_fragment>
-        material.specularColor*=mix(1.,.4,line);
+        material.specularColor*=mix(1.,.70,line);
         #ifdef USE_CLEARCOAT
         material.clearcoat*=1.-line;
         #endif`,
       ),
       '#include <metalnessmap_fragment>',
       `#include <metalnessmap_fragment>
-        metalnessFactor=mix(metalnessFactor,.18,line);`,
+        metalnessFactor=mix(metalnessFactor,.49,line);`,
     );
   };
   material.customProgramCacheKey = () =>
-    center === null
-      ? 'ravel-unmarked-collector-v1'
-      : 'ravel-aluminized-membrane-v8-reinforcement';
+    center === null ? 'ravel-unmarked-collector-v1' : 'ravel-copper-warp-v9';
   finish?.bind(material);
   return material;
 }
@@ -316,7 +338,7 @@ function gridGeometry(
         (zone?.amplitude ?? RAVEL_WAVE_RULES.amplitude) * wave.weight;
       const frequency =
         (2 * Math.PI) / (zone?.wavelength ?? RAVEL_WAVE_RULES.wavelength);
-      const phase = zone ? (s - zone.start) * frequency + (zone.phase ?? 0) : 0;
+      const phase = wave.phase;
       const rate = zone
         ? -(zone.speed ?? RAVEL_WAVE_RULES.speed) * frequency
         : 0;
@@ -328,8 +350,8 @@ function gridGeometry(
       waveParams.push(amplitude, phase, rate);
       waveUps.push(up.x, up.y, up.z);
       if (amplitude > 0.00001) {
-        const ds = 0.2,
-          dx = 0.1;
+        const ds = 0.4,
+          dx = 0.15;
         const basePoint = (station, lateral) =>
           point(track, station, lateral, 0).addScaledVector(
             track.sample(station).up,

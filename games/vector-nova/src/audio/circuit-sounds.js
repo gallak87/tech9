@@ -1,4 +1,5 @@
 import { createShutterAudio } from '../levels/helion/audio.js';
+import { createSailAudio } from '../levels/ravel/audio.js';
 import { createCindercoilAudio } from '../levels/cindercoil/audio.js';
 import { createVesperAudio } from '../levels/vesper-forest/audio.js';
 import { createOrbitalAudio } from '../levels/orbital/audio.js';
@@ -110,6 +111,11 @@ export const circuitSounds = [
   ...group('helion', 'Helion Flare', createShutterAudio, {}, [
     ['shutter', 'Sunshield · paired latches', 1.42],
     ['coolant', 'Cold rail · pressure release', 1.24],
+  ]),
+  ...group('ravel', 'Ravel', createSailAudio, {}, [
+    ['strain', 'Sail · cable strain', 1.6],
+    ['crest', 'Sail · loaded drum', 0.7],
+    ['swell', 'Sail · complete swell', 1.6],
   ]),
   ...group('glasswake', 'Glasswake Comet', createGlasswakeAudio, {}, [
     ['surf', 'Current · hull pressure', 1.8],

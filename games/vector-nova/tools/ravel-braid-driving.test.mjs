@@ -70,9 +70,9 @@ async function driveBraid(chassisId, shipId) {
 }
 
 for (const [branch, chassisId, shipId] of [
-  ['inner', 'mule', 'bastion'],
-  ['middle', 'manta', 'bastion'],
-  ['outer', 'rook', 'kestrel'],
+  ['inner', 'rook', 'kestrel'],
+  ['middle', 'mule', 'bastion'],
+  ['outer', 'manta', 'bastion'],
 ]) {
   test(`the real CPU driver selects the ${branch} ribbon and drives through its common merge`, async () => {
     const result = await driveBraid(chassisId, shipId);

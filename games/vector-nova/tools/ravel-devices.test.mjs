@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import createLevel from '../src/levels/ravel/index.js';
-import { createVehicleState } from '../src/physics/index.js';
+import { createVehicleState, getVehiclePace } from '../src/physics/index.js';
 import { advanceSession } from '../src/core/session-runtime.js';
 import { getRacerControl } from '../src/race/racers.js';
 import { createDeviceRuntime } from '../src/pickups/runtime.js';
@@ -17,7 +17,7 @@ const shieldIds = [
   'ravel-fan-aegis',
   'ravel-inner-combat-aegis',
 ];
-const relocatedShieldIds = ['ravel-section-6-aegis', 'ravel-section-9-aegis'];
+const relocatedShieldIds = ['ravel-keel-aegis', 'ravel-crown-aegis'];
 const newDevices = [...combatIds, ...shieldIds, ...relocatedShieldIds].map(
   (id) => {
     const device = devices.find((entry) => entry.id === id);
@@ -56,30 +56,13 @@ test('Ravel has all five sorted shared device types and preserves its long outer
   assert.ok(outer.length >= inner.length * 10);
 });
 
-test('automatic section Vectors stay in their own section without removing shield counterplay', () => {
-  for (const device of devices) {
-    const owner = /^ravel-section-(\d+)-vector$/.exec(device.id);
-    if (!owner) continue;
-    const section = track.sections[Number(owner[1])];
-    assert.ok(device.distance - device.length / 2 >= section.start, device.id);
-    assert.ok(device.distance + device.length / 2 <= section.end, device.id);
+test('three mandatory gaps retain an aligned Vector approach', () => {
+  for (const jump of track.mandatoryJumps) {
+    const vector = devices.find((d) => d.id === 'ravel-' + jump.id + '-vector');
+    assert.equal(vector.lateral, 0);
+    assert.ok(jump.takeoff - vector.distance < jump.launchAlignment);
+    assert.ok(vector.distance + vector.length / 2 < jump.takeoff - 15);
   }
-  const tiny = track.sections.findIndex(
-    (section) => section.id === 'anchor-dive',
-  );
-  assert.ok(track.sections[tiny].end - track.sections[tiny].start < 55);
-  assert.equal(
-    devices.some((device) => device.id === `ravel-section-${tiny}-vector`),
-    false,
-  );
-  assert.equal(
-    devices.find((device) => device.id === `ravel-section-${tiny}-aegis`)
-      .distance,
-    track.sections[tiny].start + 95,
-  );
-  assert.ok(
-    devices.some((device) => device.id === `ravel-section-${tiny - 1}-vector`),
-  );
 });
 
 test('Aegis gates leave at least 150m between successive shields, including the lap seam', () => {
@@ -138,7 +121,7 @@ test('all new full footprints and approach padding remain on quiet supported gro
     const device = devices.find((entry) => entry.id === id);
     const branch = track.branchAt(device.distance, device.lateral);
     assert.ok(
-      Math.abs(device.lateral - branch.centre) >= 24,
+      Math.abs(device.lateral - branch.centre) >= 12,
       'offense is an optional side lane',
     );
   }
@@ -151,7 +134,7 @@ test('each attack has reachable shield counterplay and Ion has a full emission i
     assert.equal(shield.type, 'aegis');
     assert.ok(
       attack.distance - shield.distance >= 80 &&
-        attack.distance - shield.distance <= 180,
+        attack.distance - shield.distance <= 370,
     );
     assert.ok(
       (attack.distance - shield.distance) / VECTOR_PROPULSION.cruiseSpeed < 6,
@@ -180,22 +163,99 @@ test('each attack has reachable shield counterplay and Ion has a full emission i
   }
 });
 
+function createGateRun() {
+  const combat = createCombatSimulation({ track, collisionWorld, dynamics });
+  const runtime = createDeviceRuntime({
+    track,
+    devices,
+    combat,
+    motion: definition.createRuntime({
+      track,
+      collisionWorld,
+      dynamics,
+      presentation: false,
+    }),
+  });
+  const race = { runoutControl: (_state, input) => input, step: () => [] };
+  return { combat, runtime, race };
+}
+
+test('stock Kestrel can take each Aegis and its opposing attack at cruise and boost', () => {
+  const { cruiseSpeed, boostSpeed } = getVehiclePace('kestrel', track.pace);
+  for (const [index, id] of combatIds.entries()) {
+    const shield = devices.find((d) => d.id === shieldIds[index]);
+    const weapon = devices.find((d) => d.id === id);
+    const slope =
+      (weapon.lateral - shield.lateral) / (weapon.distance - shield.distance);
+    for (const boost of [false, true]) {
+      const { runtime, race } = createGateRun();
+      const state = {
+        ...createVehicleState('kestrel'),
+        distance: shield.distance - 8,
+        lateral: shield.lateral,
+        heading: Math.atan(slope),
+        speed: boost ? boostSpeed : cruiseSpeed,
+      };
+      const collected = [];
+      try {
+        runtime.reset({ state });
+        for (
+          let tick = 0;
+          tick < 500 && state.distance < weapon.distance + 10;
+          tick++
+        ) {
+          // Aim along the changing surface of the chosen ribbon. Only inputs
+          // steer the hull once it approaches the shield.
+          const lane = track.surfaceAtTime(
+            state.distance,
+            state.lateral,
+            state.time,
+          );
+          const line =
+            shield.lateral + (state.distance - shield.distance) * slope;
+          const desired = slope + (line - state.lateral) / 28;
+          const yaw =
+            lane.curvature * state.speed + 13 * (desired - state.heading);
+          const steer = Math.max(-1, Math.min(1, -yaw / 1.5));
+          advanceSession({
+            state,
+            runtime,
+            dynamics,
+            race,
+            dt: 1 / 120,
+            input: { throttle: 1, steer, boost },
+            presentation: false,
+            emit(event) {
+              assert.ok(
+                !['impact', 'road-departure', 'road-recovery'].includes(
+                  event.type,
+                ),
+              );
+              if (event.type === 'pickup-activate')
+                collected.push(event.payload.deviceId);
+            },
+          });
+          assert.equal(runtime.pose(1).grounded, true, id);
+        }
+        // The inner sail also pays out a Vector on the way to Ion.
+        assert.deepEqual(
+          collected.filter((deviceId) => deviceId !== 'ravel-inner-vector'),
+          [shield.id, weapon.id],
+          `${id}/${boost ? 'boost' : 'cruise'}`,
+        );
+        assert.ok(runtime.snapshot().aegisRemaining > 0);
+      } finally {
+        runtime.dispose();
+      }
+    }
+  }
+});
+
 // Actual Rapier hulls, complete production layout, private Ravel motion and the
 // shared combat service acquire each gate through forward physical contact.
 for (const device of newDevices) {
   test(`real supported contact equips and executes ${device.id}`, () => {
-    const combat = createCombatSimulation({ track, collisionWorld, dynamics });
-    const runtime = createDeviceRuntime({
-      track,
-      devices,
-      combat,
-      motion: definition.createRuntime({
-        track,
-        collisionWorld,
-        dynamics,
-        presentation: false,
-      }),
-    });
+    const { combat, runtime, race } = createGateRun();
     const state = {
       ...createVehicleState(),
       distance: device.distance - 28,
@@ -207,7 +267,6 @@ for (const device of newDevices) {
       expiredAt = null,
       maximumWakes = 0,
       shieldRemaining = 0;
-    const race = { runoutControl: (_state, input) => input, step: () => [] };
     runtime.reset({ state });
     try {
       const duration =

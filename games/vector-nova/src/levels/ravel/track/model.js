@@ -1,13 +1,12 @@
 import * as T from 'three';
-import { createReferenceFrames } from '../../../track/frames.js';
 
 export const RAVEL_PACE = Object.freeze({
-  cruiseScale: 1.6,
-  boostScale: 1.45,
+  cruiseScale: 1.7,
+  boostScale: 1.6,
   aerodynamicDragScale: 0.55,
   overspeedDeceleration: 0.4,
 });
-const TARGET_LENGTH = 13500;
+const TARGET_LENGTH = 14400;
 const SOURCE_STEP = 0.5;
 const ROAD_HALF_WIDTH = 50;
 export const smooth = (value) => {
@@ -16,215 +15,171 @@ export const smooth = (value) => {
 };
 const v = (x, y, z) => new T.Vector3(x, y, z);
 
-/** A closed, metre-parameterized reference axis. Moving sheets are installed separately. */
+// Angles in degrees at physical metre stations. Integrate the tangent,
+// including the missing cloth. Sundiver's bearing, the braid's bearing
+// and the final climb angle solve the three components of lap closure.
+const compass = [
+  [0, 0],
+  [100, 0],
+  [620, -23],
+  [920, -14],
+  [1130, -14],
+  [1430, 20],
+  [2160, 20],
+  [2530, -18],
+  [3330, 5],
+  [3710, 54],
+  [4130, 37],
+  [4720, 96.27972872263629],
+  [6560, 96.27972872263629],
+  [7000, 158],
+  [7420, 175.94206872275993],
+  [8150, 187.94206872275993],
+  [10480, 187.94206872275993],
+  [10990, 249],
+  [11190, 229],
+  [11430, 265],
+  [12200, 265],
+  [12760, 342],
+  [13320, 284],
+  [14280, 360],
+  [14400, 360],
+];
+const grades = [
+  [0, 0],
+  [100, 0],
+  [520, -12],
+  [860, -3],
+  [1130, -3],
+  [1420, 4],
+  [1540, 4],
+  [1625, -34],
+  [1710, 4],
+  [2140, 4],
+  [2480, 66],
+  [3460, 66],
+  [3780, 6],
+  [4060, -64],
+  [4250, -64],
+  [4590, -8],
+  [4850, -8],
+  [5160, -68],
+  [5470, -8],
+  [6580, -8],
+  [7020, 48],
+  [7350, -14],
+  [8090, -1],
+  [10480, -1],
+  [10900, 44],
+  [11400, -6],
+  [11560, -6],
+  [11650, -42],
+  [11740, -6],
+  [12200, -6],
+  [12600, 28.687230182232003],
+  [12900, 28.687230182232003],
+  [13450, -52],
+  [13800, -52],
+  [14340, 0],
+  [14400, 0],
+];
+const banks = [
+  [0, 0],
+  [105, 0],
+  [326, 12],
+  [565, 0],
+  [1140, 0],
+  [1310, -28],
+  [1460, 0],
+  [2100, 0],
+  [2380, 51],
+  [2630, 0],
+  [3320, 0],
+  [3500, -26],
+  [3820, -8],
+  [4170, 18],
+  [4520, -35],
+  [4710, 0],
+  [6570, 0],
+  [6860, -27],
+  [7280, 0],
+  [8170, 0],
+  [10480, 0],
+  [10900, -25],
+  [11190, 16],
+  [11400, 0],
+  [12200, 0],
+  [12670, -91],
+  [13270, 49],
+  [13800, -28],
+  [14330, 0],
+  [14400, 0],
+];
+function angle(keys, s) {
+  let i = 1;
+  while (keys[i][0] < s) i++;
+  const [a, x] = keys[i - 1],
+    [b, y] = keys[i];
+  const t = (s - a) / (b - a),
+    r = 0.23;
+  const eased =
+    t < r
+      ? (t * t) / (2 * r)
+      : t > 1 - r
+        ? 1 - r - (1 - t) ** 2 / (2 * r)
+        : t - r / 2;
+  return T.MathUtils.degToRad(T.MathUtils.lerp(x, y, eased / (1 - r)));
+}
+
 export function createRavelTrack() {
-  // A real broad rounded perimeter replaces the earlier compressed Bezier
-  // sketch. Each exterior quarter has a 573 m source radius, so scaling to
-  // the circuit target cannot produce an eight-metre hairpin in a 100 m sheet.
-  const side = 4200,
-    quarter = 1100,
-    middle = 2400;
-  const radius = quarter / (Math.PI / 2);
-  const sourceLength = 2 * side + 4 * quarter + 2 * middle;
-  const firstArc = side;
-  const firstMid = firstArc + quarter;
-  const secondArc = firstMid + middle;
-  const braidSource = secondArc + quarter;
-  const thirdArc = braidSource + side;
-  const secondMid = thirdArc + quarter;
-  const fourthArc = secondMid + middle;
-  const planarAt = (h) => {
-    const s = T.MathUtils.clamp(h, 0, sourceLength);
-    if (s <= firstArc) return v(0, 0, s);
-    if (s <= firstMid) {
-      const angle = (s - firstArc) / radius;
-      return v(
-        radius * (1 - Math.cos(angle)),
-        0,
-        side + radius * Math.sin(angle),
-      );
-    }
-    if (s <= secondArc) return v(radius + s - firstMid, 0, side + radius);
-    if (s <= braidSource) {
-      const angle = Math.PI / 2 + (s - secondArc) / radius;
-      return v(
-        radius + middle - radius * Math.cos(angle),
-        0,
-        side + radius * Math.sin(angle),
-      );
-    }
-    if (s <= thirdArc) return v(2 * radius + middle, 0, side - s + braidSource);
-    if (s <= secondMid) {
-      const angle = Math.PI + (s - thirdArc) / radius;
-      return v(
-        radius + middle - radius * Math.cos(angle),
-        0,
-        radius * Math.sin(angle),
-      );
-    }
-    if (s <= fourthArc) return v(radius + middle - s + secondMid, 0, -radius);
-    const angle = Math.PI * 1.5 + (s - fourthArc) / radius;
-    return v(radius - radius * Math.cos(angle), 0, radius * Math.sin(angle));
-  };
-  const heroLip = firstMid + 400,
-    heroLanding = heroLip + 600;
-  const heroLipY = 1250 - 0.18 * (heroLip - 5250);
-  const heroLandingY = heroLipY - 600 * 0.18 - 440;
-  const heroEndY = heroLandingY - (secondArc - heroLanding) * 0.18;
-  const returnLip = secondMid + 600,
-    crownLip = secondMid + 1600;
-  const heightKeys = [
-    [0, 1000, 0],
-    [160, 1008, -0.12],
-    [280, 1000, -0.12],
-    [340, 972.8, -0.12],
-    [580, 944, -0.12],
-    [1600, 950, 0],
-    [2100, 950, -0.12],
-    [2190, 914.2, -0.12],
-    [2540, 872.2, -0.12],
-    [2900, 900, -0.12],
-    [3000, 858, -0.12],
-    [3350, 816, 0],
-    [4300, 2200, 0],
-    [5250, 1250, -0.18],
-    [heroLip, heroLipY, -0.18],
-    [heroLanding, heroLandingY, -0.18],
-    [secondArc, heroEndY, -0.18],
-    [braidSource, 1100, -0.02],
-    [thirdArc, 1016, -0.02],
-    [secondMid, 1200, 0],
-    [returnLip, 1200, -0.12],
-    [returnLip + 120, 1145.6, -0.12],
-    [returnLip + 520, 1097.6, -0.12],
-    [crownLip, 1200, -0.12],
-    [crownLip + 150, 1132, -0.12],
-    [crownLip + 600, 1078, -0.12],
-    [fourthArc, 1100, 0],
-    [sourceLength, 1000, 0],
-  ];
-  const heightAt = (h) => {
-    const s = T.MathUtils.clamp(h, 0, sourceLength);
-    let lo = 0,
-      hi = heightKeys.length - 1;
-    while (lo + 1 < hi) {
-      const mid = (lo + hi) >> 1;
-      if (heightKeys[mid][0] <= s) lo = mid;
-      else hi = mid;
-    }
-    const [a, ya, ma] = heightKeys[lo],
-      [b, yb, mb] = heightKeys[hi];
-    const span = b - a,
-      t = (s - a) / span;
-    const startSlope = t - 6 * t ** 3 + 8 * t ** 4 - 3 * t ** 5;
-    const endSlope = -4 * t ** 3 + 7 * t ** 4 - 3 * t ** 5;
-    return (
-      ya + (yb - ya) * smooth(t) + span * (ma * startSlope + mb * endSlope)
-    );
-  };
-  const positions = Array.from(
-    { length: Math.round(sourceLength / SOURCE_STEP) + 1 },
-    (_, i) => {
-      const h = i * SOURCE_STEP,
-        point = planarAt(h);
-      point.y = heightAt(h);
-      return point;
-    },
-  );
-  positions[positions.length - 1].copy(positions[0]);
-  const marker = (source) => Math.round(source / SOURCE_STEP);
-  const markers = {
-    staging: 0,
-    'first-roll-start': marker(firstArc),
-    'first-roll-end': marker(firstMid),
-    'shuttle-turn': marker(580),
-    'reverse-roll-start': marker(secondArc),
-    'reverse-roll-end': marker(braidSource),
-    'braid-start': marker(braidSource),
-    'braid-end': marker(thirdArc),
-    'merge-apron-end': marker(thirdArc),
-    'anchor-climb': marker(3350),
-    'anchor-dive': marker(4300),
-    'hero-approach-end': marker(heroLip),
-    'lower-fold': marker(secondArc),
-    'return-roll-start': marker(thirdArc),
-    'return-roll-end': marker(secondMid),
-    'crown-roll-start': marker(fourthArc),
-    'crown-roll-end': marker(sourceLength),
-    'home-fold': marker(fourthArc),
-  };
-  const authoredJumps = [
-    ['tension-break', 'First Tension Break', 280, 340, 800],
-    ['shuttle-crossing', 'Shuttle Crossing', 2100, 2190, 2640],
-    ['lower-seam', 'Upper Sail Cut', 2900, 3000, 3400],
-    ['sundiver', 'Sundiver Transfer', heroLip, heroLanding, secondArc, true],
-    ['return-cut', 'Return Cut', returnLip, returnLip + 120, returnLip + 620],
-    ['crown-gap', 'Crown Gap', crownLip, crownLip + 150, crownLip + 600],
-  ].map(([id, label, takeoff, landing, end, hero = false]) => ({
-    id,
-    label,
-    hero,
-    takeoffIndex: marker(takeoff),
-    landingIndex: marker(landing),
-    endIndex: marker(end),
-  }));
-  const count = positions.length - 1;
-  const unscaled = new Float64Array(count + 1);
-  for (let i = 1; i <= count; i++)
-    unscaled[i] = unscaled[i - 1] + positions[i].distanceTo(positions[i - 1]);
-  const scale = TARGET_LENGTH / unscaled[count];
-  positions.forEach((p) => p.multiplyScalar(scale));
-  const arcs = Float64Array.from(unscaled, (distance) => distance * scale);
   const length = TARGET_LENGTH;
-  const wrap = (distance) => T.MathUtils.euclideanModulo(distance, length);
-  const atIndex = (index) => arcs[index];
-  const station = (id) => atIndex(markers[id]);
-  const locate = (distance) => {
-    const d = wrap(distance);
-    let lo = 0,
-      hi = count;
-    while (lo + 1 < hi) {
-      const middle = (lo + hi) >> 1;
-      if (arcs[middle] <= d) lo = middle;
-      else hi = middle;
-    }
-    return lo + (d - arcs[lo]) / (arcs[hi] - arcs[lo]);
+  const wrap = (s) => T.MathUtils.euclideanModulo(s, length);
+  const tangentAt = (distance) => {
+    const s = wrap(distance),
+      h = angle(compass, s),
+      g = angle(grades, s);
+    return v(Math.sin(h) * Math.cos(g), Math.sin(g), Math.cos(h) * Math.cos(g));
   };
+  const positions = [v(0, 800, 0)];
+  for (let i = 0; i < length / SOURCE_STEP; i++) {
+    positions.push(
+      positions[i]
+        .clone()
+        .addScaledVector(tangentAt((i + 0.5) * SOURCE_STEP), SOURCE_STEP),
+    );
+  }
   const positionAt = (distance) => {
-    const f = locate(distance),
-      i = Math.min(count - 1, Math.floor(f));
+    const f = wrap(distance) / SOURCE_STEP,
+      i = Math.floor(f);
     return positions[i].clone().lerp(positions[i + 1], f - i);
   };
-  const tangentAt = (distance) =>
-    positionAt(distance + 0.35)
-      .sub(positionAt(distance - 0.35))
-      .normalize();
-  const distanceAt = (source) => {
-    const f = T.MathUtils.clamp(source / SOURCE_STEP, 0, count);
-    const i = Math.min(count - 1, Math.floor(f));
-    return T.MathUtils.lerp(arcs[i], arcs[i + 1], f - i);
-  };
-  const sourceAt = (distance) => locate(distance) * SOURCE_STEP;
-  const frameCount = Math.ceil(length / 2),
-    frameStep = length / frameCount;
-  const references = createReferenceFrames(
-    Array.from({ length: frameCount + 1 }, (_, i) => tangentAt(i * frameStep)),
-    frameStep,
-    true,
+  const mandatoryJumps = [
+    ['shuttle-crossing', 'Shuttle Crossing', 1540, 1710, 2130, 182, 120],
+    ['sundiver', 'Sundiver Transfer', 4850, 5470, 6550, 191, 165],
+    ['return-cut', 'Return Cut', 11560, 11740, 12190, 180, 120],
+  ].map(
+    ([
+      id,
+      label,
+      takeoff,
+      landingStart,
+      landingEnd,
+      targetSpeed,
+      launchAlignment,
+    ]) => ({
+      id,
+      label,
+      takeoff,
+      landingStart,
+      landingEnd,
+      targetSpeed,
+      launchAlignment,
+      hero: id === 'sundiver',
+      recovery: landingEnd - 45,
+      halfWidth: ROAD_HALF_WIDTH,
+    }),
   );
-  const mandatoryJumps = authoredJumps.map((entry) => ({
-    id: entry.id,
-    label: entry.label,
-    hero: entry.hero,
-    takeoff: atIndex(entry.takeoffIndex),
-    landingStart: atIndex(entry.landingIndex),
-    landingEnd: atIndex(entry.endIndex),
-    recovery: atIndex(entry.endIndex) - 45,
-    halfWidth: ROAD_HALF_WIDTH,
-    targetSpeed: entry.hero ? 160 : 145,
-    launchAlignment: entry.hero ? 160 : 100,
-  }));
-  const braidStart = station('braid-start') + 45;
+  const braidStart = 7420;
   const braid = {
     start: braidStart,
     end: braidStart + 2800,
@@ -267,116 +222,24 @@ export function createRavelTrack() {
     (a, b) => a.takeoff - b.takeoff,
   );
   const rolls = [
-    [
-      'first-screw',
-      'First Tension Corkscrew',
-      'first-roll-start',
-      'first-roll-end',
-      1,
-    ],
-    [
-      'reverse-screw',
-      'Reverse Shuttle Corkscrew',
-      'reverse-roll-start',
-      'reverse-roll-end',
-      -1,
-    ],
-    [
-      'return-screw',
-      'Return Sail Corkscrew',
-      'return-roll-start',
-      'return-roll-end',
-      1,
-    ],
-    [
-      'crown-screw',
-      'Crown Reverse Corkscrew',
-      'crown-roll-start',
-      'crown-roll-end',
-      -1,
-    ],
-  ].map(([id, name, start, end, turns]) => {
-    let middle = (station(start) + station(end)) / 2;
-    if (id === 'return-screw')
-      middle = Math.max(middle, braid.receivingEnd + 400);
-    return { id, name, start: middle - 350, end: middle + 350, turns };
-  });
-  // Automatic corner banking is smoothed across joins, then explicit rolls and
-  // straight launch/receiving windows take precedence.
-  const rawBanks = Float64Array.from({ length: frameCount }, (_, i) => {
-    const a = tangentAt(i * frameStep - 14),
-      b = tangentAt(i * frameStep + 14);
-    return T.MathUtils.clamp(
-      Math.atan2(a.x * b.z - a.z * b.x, a.x * b.x + a.z * b.z) * 3.5,
-      -0.9,
-      0.9,
-    );
-  });
-  const banks = Float64Array.from({ length: frameCount }, (_, i) => {
-    let sum = 0,
-      weight = 0;
-    for (let j = -30; j <= 30; j++) {
-      const w = (1 - (j / 31) ** 2) ** 3;
-      sum += rawBanks[(i + j + frameCount) % frameCount] * w;
-      weight += w;
-    }
-    return sum / weight;
-  });
-  const bankAt = (distance) => {
-    const d = wrap(distance),
-      f = d / frameStep,
-      i = Math.floor(f);
-    let bank = T.MathUtils.lerp(banks[i], banks[(i + 1) % frameCount], f - i);
-    bank *=
-      1 -
-      smooth((d - braid.start + 200) / 100) *
-        (1 - smooth((d - braid.receivingEnd) / 100));
-    for (const entry of jumps) {
-      const enter = smooth((d - entry.takeoff + 160) / 90);
-      const leave = 1 - smooth((d - entry.landingEnd) / 100);
-      bank *= 1 - enter * leave;
-    }
-    return bank;
-  };
-  const rollAt = (distance) =>
-    bankAt(distance) +
+    ['first-screw', 'Keel Over', 3510, 4670, 1],
+    ['reverse-screw', 'Reef Knot', 6560, 7360, -1],
+    ['return-screw', 'Shuttle Rise', 10490, 11270, 1],
+    ['crown-screw', 'Spindle Dive', 13280, 14330, -1],
+  ].map(([id, name, start, end, turns]) => ({ id, name, start, end, turns }));
+  const rollAt = (d) =>
+    angle(banks, d) +
     rolls.reduce(
-      (sum, roll) =>
-        sum +
-        roll.turns *
-          2 *
-          Math.PI *
-          smooth((wrap(distance) - roll.start) / (roll.end - roll.start)),
+      (a, r) =>
+        a + r.turns * Math.PI * 2 * smooth((d - r.start) / (r.end - r.start)),
       0,
     );
   function sampleBase(distance) {
     const d = wrap(distance),
-      f = d / frameStep,
-      i = Math.min(frameCount - 1, Math.floor(f));
-    const tangent = tangentAt(d),
+      tangent = tangentAt(d),
       roll = rollAt(d);
-    const reference = references[i].clone().slerp(references[i + 1], f - i);
-    const right = v(1, 0, 0).applyQuaternion(reference);
-    right.addScaledVector(tangent, -right.dot(tangent)).normalize();
-    // Keep launch shelves, receivers and the common branch axis level even
-    // after the transported horizon crosses a very steep exterior fold.
-    let alignment =
-      smooth((d - braid.start + 200) / 100) *
-      (1 - smooth((d - braid.receivingEnd) / 100));
-    for (const entry of jumps)
-      alignment = Math.max(
-        alignment,
-        smooth((d - entry.takeoff + 160) / 90) *
-          (1 - smooth((d - entry.landingEnd) / 100)),
-      );
-    if (alignment > 0) {
-      const levelRight = v(0, 1, 0).cross(tangent).normalize();
-      const correction = Math.atan2(
-        tangent.dot(right.clone().cross(levelRight)),
-        right.dot(levelRight),
-      );
-      right.applyAxisAngle(tangent, correction * alignment);
-    }
+    // Pitch stays inside ±70°. Reference each frame to the same stellar horizon.
+    const right = v(0, 1, 0).cross(tangent).normalize();
     right.applyAxisAngle(tangent, roll);
     const up = tangent.clone().cross(right).normalize();
     return {
@@ -400,17 +263,17 @@ export function createRavelTrack() {
     ['berth', 'Sail Berth', 0],
     ['first-wave', 'First Wave', 600],
     ['shuttle', 'Shuttle Crossing', jumpById('shuttle-crossing').takeoff - 140],
-    ['upper-cut', 'Upper Sail Cut', jumpById('lower-seam').takeoff - 130],
-    ['anchor', 'Anchor Wall Ascent', station('anchor-climb')],
+    ['upper-cut', 'Shear Turn', 2130],
+    ['anchor', 'Anchor Wall Ascent', 2520],
     ['first-screw', 'First Tension Corkscrew', rolls[0].start - 80],
-    ['anchor-dive', 'Anchor Sail Plunge', station('anchor-dive')],
+    ['anchor-dive', 'Anchor Sail Plunge', 3770],
     ['sundiver', 'Sundiver Transfer', jumpById('sundiver').takeoff - 180],
     ['reverse-screw', 'Reverse Shuttle Corkscrew', rolls[1].start - 60],
     ['braid', 'The Braided Sails', braid.start],
     ['merge', 'Outer Sail Transfer', outer.takeoff - 100],
     ['return-screw', 'Return Sail Corkscrew', rolls[2].start - 60],
     ['return-cut', 'Return Cut', jumpById('return-cut').takeoff - 130],
-    ['crown-gap', 'Crown Gap', jumpById('crown-gap').takeoff - 130],
+    ['crown-wall', 'Reel Wall', 12200],
     ['crown', 'Crown Reverse Corkscrew', rolls[3].start - 60],
   ].sort((a, b) => a[2] - b[2]);
   const sections = definitions.map(([id, name, start], i) => ({
@@ -490,7 +353,7 @@ export function createRavelTrack() {
   return {
     id: 'ravel-circuit',
     name: 'Ravel',
-    geometryVersion: 'ravel-greybox-wide-axis-v2',
+    geometryVersion: 'ravel-keel-over-v3',
     closed: true,
     length,
     width: 320,
@@ -498,14 +361,12 @@ export function createRavelTrack() {
     roadHalfWidth: ROAD_HALF_WIDTH,
     groundY: bounds.min.y - 400,
     pace: RAVEL_PACE,
+    aiScaleWithPace: true,
+    aiCornerLoad: { easy: 30, medium: 48 },
     sample: sampleBase,
     sampleBase,
     positionAt,
     tangentAt,
-    sourceAt,
-    distanceAt,
-    sourceLength,
-    pointAtSource: (source) => positionAt(distanceAt(source)),
     jumps,
     mandatoryJumps,
     rolls,
@@ -534,7 +395,7 @@ export function createRavelTrack() {
     review: {
       kind: 'bare-track',
       description:
-        'A 13.5 km broad sail circuit: four corkscrews, six mandatory flights, a giant Sundiver transfer, three braided ribbons and optional wave/outer cuts.',
+        'A 14.4 km broad sail circuit: four corkscrews, three mandatory flights, a giant Sundiver transfer, three braided ribbons and optional wave/outer cuts.',
     },
   };
 }

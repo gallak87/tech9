@@ -58,41 +58,32 @@ export function createDevices(track) {
       'Outer ribbon protection',
     );
   }
-  for (const [i, section] of track.sections.entries()) {
+  // Fixed strips under the last stable metres of cloth before each launch.
+  for (const jump of track.mandatoryJumps) {
     add(
-      `ravel-section-${i}-aegis`,
-      'aegis',
-      // Tiny sections and the fan counterplay used to create duplicate pairs.
-      section.start +
-        (['first-screw', 'braid'].includes(section.id) ? 300 : 95),
+      'ravel-' + jump.id + '-vector',
+      'vector',
+      jump.takeoff - 76,
       0,
-      10,
-      8,
-      section.name,
+      16,
+      86,
+      jump.label,
     );
-    const distance = section.end - 180;
-    // A tiny section's trailing Vector would fall back onto its predecessor.
-    if (distance - 55 / 2 >= section.start && distance + 55 / 2 <= section.end)
-      add(
-        `ravel-section-${i}-vector`,
-        'vector',
-        distance,
-        0,
-        14,
-        55,
-        section.name,
-      );
   }
+  add('ravel-keel-aegis', 'aegis', 3990, 0, 12, 8, 'Keel Over');
+  add('ravel-crown-aegis', 'aegis', 12620, 0, 12, 8, 'Spindle wall');
+  add('ravel-home-vector', 'vector', 13950, -15, 18, 95, 'Home dive');
+  add('ravel-lift-vector', 'vector', 2280, 14, 18, 100, 'Climb assist');
   // Optional combat choices stay off the central guides, on static support.
   // Inner Ion sits on the quiet ribbon, clear of the middle sail's waves;
   // the longer outer sail keeps its uninterrupted sustained Vector reward.
   for (const [id, type, distance, lateral, label] of [
-    ['ravel-saddle-aegis', 'aegis', 3500, 28, 'Tension saddle counterplay'],
-    ['ravel-saddle-arc', 'arc', 3590, -28, 'Tension saddle Arc lane'],
-    ['ravel-fan-aegis', 'aegis', 7460, -28, 'Braided fan counterplay'],
-    ['ravel-fan-repulsor', 'repulsor', 7600, 28, 'Braided fan Repulsor lane'],
-    ['ravel-inner-combat-aegis', 'aegis', 8720, -75, 'Inner sail counterplay'],
-    ['ravel-inner-ion', 'ion', 8850, -125, 'Inner sail Ion lane'],
+    ['ravel-saddle-aegis', 'aegis', 3390, 12, 'Tension saddle counterplay'],
+    ['ravel-saddle-arc', 'arc', 3740, -12, 'Tension saddle Arc lane'],
+    ['ravel-fan-aegis', 'aegis', 7410, -12, 'Braided fan counterplay'],
+    ['ravel-fan-repulsor', 'repulsor', 7740, 12, 'Braided fan Repulsor lane'],
+    ['ravel-inner-combat-aegis', 'aegis', 8490, -88, 'Inner sail counterplay'],
+    ['ravel-inner-ion', 'ion', 8850, -112, 'Inner sail Ion lane'],
   ])
     add(id, type, distance, lateral, 8, type === 'aegis' ? 8 : 10, label);
   return createDeviceLayout(

@@ -333,17 +333,19 @@ try {
         }
 
         if (id === 'ravel') {
-          const station = (track.braid.splitEnd + track.braid.mergeStart) / 2;
-          const frame = track.sample(station);
+          // See the foil drop between the fairleads into the payout reel.
+          const catchAt = track.jumps.find((j) => j.hero).landingStart;
+          const frame = track.sample(catchAt);
           camera.position
             .copy(frame.position)
-            .addScaledVector(frame.right, 780)
-            .addScaledVector(frame.up, 740)
-            .addScaledVector(frame.tangent, -850);
+            .addScaledVector(frame.tangent, -270)
+            .addScaledVector(frame.up, 235)
+            .addScaledVector(frame.right, -68);
           target
-            .copy(track.sample(station + 180).position)
-            .addScaledVector(frame.right, 100);
-          camera.fov = 62;
+            .copy(track.sample(catchAt + 770).position)
+            .addScaledVector(frame.up, 112);
+          camera.up.copy(frame.up);
+          camera.fov = 57;
         }
         if (id === 'nomad') {
           // View Shoulder Ascent from the salt shelf. Frame the lit receiving

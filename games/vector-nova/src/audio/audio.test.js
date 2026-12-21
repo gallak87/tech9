@@ -3424,6 +3424,105 @@ test('Zephyr auditions keep the low resonances and let both full sequences decay
   }
 });
 
+test('Ravel follows the moving sail through its crest and stays quiet off the swell', async () => {
+  const { default: createLevel } = await import('../levels/ravel/index.js');
+  const { ravelWaveTimeForPhase } = await import('../levels/ravel/waves.js');
+  const level = createLevel();
+  const track = level.createTrack();
+  const zone = track.waveZones[0];
+  const station = zone.start + (zone.end - zone.start) * 0.35;
+  const peak = ravelWaveTimeForPhase(track, station, 0, 30);
+  const context = sampleContext();
+  context.sampleRate = 48000;
+  const audio = createAudio({
+    ...level.audio,
+    createContext: () => context,
+    fetchAudio,
+    engine: false,
+  });
+  assert.ok(await audio.unlock());
+  const read = audio.getPresentation;
+  function frame(offset, lateral = 30, mode = 'magnetic') {
+    context.currentTime += 0.02;
+    track.presentationTime = peak + offset;
+    audio.setEnvironment({
+      mode: 'racing',
+      state: {
+        time: peak + offset,
+        distance: station + 200 * offset,
+        lateral,
+        speed: 200,
+      },
+      motion: { mode, flight: { elapsed: 0.4, velocity: [100, -20, 0] } },
+    });
+  }
+  audio.update(state, 0.5, true);
+  frame(-0.03, -35);
+  assert.equal(read().activeVoices, 0);
+  frame(-0.01, 30, 'flight');
+  assert.equal(read().load, 0);
+  assert.ok(read().flight.turbulence > 0);
+  frame(0.01);
+  assert.equal(read().crests, 0, 'a catch starts without a stale drum hit');
+  audio.resetEnvironment();
+  frame(-0.08);
+  const rising = read().load;
+  frame(-0.01);
+  assert.equal(read().crests, 0);
+  frame(0.01);
+  frame(0.08);
+  assert.ok(read().load > 0 && read().load < rising);
+  assert.equal(read().crests, 1);
+  assert.equal(read().activeVoices, 2);
+  for (const end of ['pause', 'mute', 'retry']) {
+    if (end === 'retry') audio.resetEnvironment();
+    else audio.update(state, end === 'mute' ? 0 : 0.5, end !== 'pause');
+    assert.equal(read().activeVoices, 0, end);
+    audio.update(state, 0.5, true);
+    frame(-0.01);
+    assert.equal(read().activeVoices, 1);
+  }
+  await audio.dispose();
+  assert.ok(context.nodes.every((node) => node.disconnected));
+});
+
+test('Ravel auditions keep the cable and drum in the low register', () => {
+  const context = sampleContext();
+  context.sampleRate = 48000;
+  context.state = 'running';
+  const entries = soundEffects.filter((s) => s.group === 'Ravel');
+  assert.equal(entries.length, 3);
+  for (const cue of entries) {
+    const start = context.nodes.length;
+    const owner = cue.circuit(context, context.destination, {});
+    assert.ok(owner.trigger(cue.event));
+    const sources = context.nodes
+      .slice(start)
+      .filter((n) => n.kind === 'buffer');
+    assert.equal(sources.length, cue.id === 'ravel-swell' ? 2 : 1);
+    for (const source of sources) {
+      if (!source.loop)
+        assert.ok(source.startTimes[0] + source.buffer.duration <= cue.seconds);
+      const data = source.buffer.getChannelData(0);
+      const rate = data.length / source.buffer.duration;
+      // A 450 Hz low-pass should preserve most of the signal energy.
+      const pole = 1 - Math.exp((-2 * Math.PI * 450) / rate);
+      let energy = 0,
+        bass = 0,
+        low = 0;
+      for (const sample of data) {
+        low += pole * (sample - low);
+        energy += sample * sample;
+        bass += low * low;
+      }
+      assert.ok(energy / data.length > 0.01, cue.id);
+      assert.ok(bass / energy > 0.85, cue.id);
+    }
+    owner.dispose();
+    assert.ok(sources.every((s) => s.disconnected));
+  }
+});
+
 test('Saffron follows solved pilot and rival sand, the grazer clock and the audio lifecycle', async () => {
   const { saffronAudio } = await import('../levels/saffron/sound.js');
   const { createSaffronTrack } =

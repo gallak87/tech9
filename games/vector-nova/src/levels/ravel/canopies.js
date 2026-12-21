@@ -40,7 +40,7 @@ export function createRavelCanopies({ track, finish = null, layout, clears }) {
     hems = [];
   const definitions = layout ?? [
     {
-      s: 680,
+      s: 815,
       length: 1100,
       width: 1100,
       side: -850,
@@ -60,7 +60,7 @@ export function createRavelCanopies({ track, finish = null, layout, clears }) {
       lean: 250,
     },
     {
-      s: 4920,
+      s: 4650,
       length: 1050,
       width: 1100,
       side: -750,
@@ -90,7 +90,7 @@ export function createRavelCanopies({ track, finish = null, layout, clears }) {
       lean: -400,
     },
     {
-      s: 11700,
+      s: 11970,
       length: 1250,
       width: 1300,
       side: 850,
@@ -100,7 +100,7 @@ export function createRavelCanopies({ track, finish = null, layout, clears }) {
       lean: 380,
     },
     {
-      s: 12900,
+      s: 13200,
       length: 1000,
       width: 1100,
       side: -750,
@@ -108,6 +108,56 @@ export function createRavelCanopies({ track, finish = null, layout, clears }) {
       sag: 260,
       yaw: -0.4,
       lean: -300,
+    },
+    {
+      s: 1940,
+      length: 1150,
+      width: 780,
+      side: -480,
+      lift: 430,
+      sag: 185,
+      yaw: -0.6,
+      lean: 300,
+    },
+    {
+      s: 3770,
+      length: 840,
+      width: 1140,
+      side: 550,
+      lift: 550,
+      sag: 215,
+      yaw: 0.55,
+      lean: -310,
+    },
+    {
+      s: 6900,
+      length: 1300,
+      width: 1180,
+      side: -700,
+      lift: 470,
+      sag: 195,
+      yaw: 0.37,
+      lean: 230,
+    },
+    {
+      s: 11000,
+      length: 1100,
+      width: 860,
+      side: 545,
+      lift: 420,
+      sag: 165,
+      yaw: -0.3,
+      lean: -210,
+    },
+    {
+      s: 13920,
+      length: 1360,
+      width: 1360,
+      side: 745,
+      lift: 580,
+      sag: 290,
+      yaw: 0.64,
+      lean: 320,
     },
   ];
   // Check the entire physical route, including curled walls and all three

@@ -618,6 +618,16 @@ export function sampleRavelBaseSurface(track, distance, lateral) {
       : band
         ? ravelBandBounds(band, s + h)
         : branch;
+  // An aperture changes the connected interval discontinuously. At its lip
+  // use the slope on the same side of the cut. Differencing across the hole
+  // would invent a near-perpendicular rail across the entire quiet lane.
+  function derivative(key) {
+    const back = (branch[key] - boundsBefore[key]) / h;
+    const forward = (boundsAfter[key] - branch[key]) / h;
+    if (Math.abs(back - forward) > 10)
+      return Math.abs(back) < Math.abs(forward) ? back : forward;
+    return (back + forward) / 2;
+  }
   const curvature =
     after
       .clone()
@@ -654,8 +664,8 @@ export function sampleRavelBaseSurface(track, distance, lateral) {
     bounds: {
       min: branch.min,
       max: branch.max,
-      minDerivative: (boundsAfter.min - boundsBefore.min) / (2 * h),
-      maxDerivative: (boundsAfter.max - boundsBefore.max) / (2 * h),
+      minDerivative: derivative('min'),
+      maxDerivative: derivative('max'),
     },
   };
 }
@@ -707,6 +717,9 @@ export function installRavelBranches(track) {
         return 100;
       return 0;
     }
+    // At speed the shrinking inner apron alone is too short for a full
+    // 100 m traverse. Approach the inside seam while the ribbons are apart.
+    if (s >= braid.mergeStart - 250 && state.lateral < -50) return -72;
     let target;
     if (s >= braid.splitEnd) target = nearestBranch(state.lateral).centre;
     else {
@@ -715,7 +728,10 @@ export function installRavelBranches(track) {
         (value, char) => value + char.charCodeAt(0),
         0,
       );
-      target = RAVEL_BRANCHES[hash % RAVEL_BRANCHES.length].centre;
+      // A returning field fans out differently on each lap, giving the
+      // same pair of racers a second passing problem at the crossover.
+      const lap = Math.max(0, Math.floor(state.distance / track.length));
+      target = RAVEL_BRANCHES[(hash + 1 + lap) % RAVEL_BRANCHES.length].centre;
     }
     const branch = track.branchAt(s, state.lateral);
     // Entry fans grow continuously from the ordinary 100m road. Guide towards

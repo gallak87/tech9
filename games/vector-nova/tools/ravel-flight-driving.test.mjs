@@ -22,14 +22,7 @@ after(() => {
 const makeRuntime = () =>
   definition.createRuntime({ track, collisionWorld, dynamics });
 const step = 1 / 120;
-const mandatory = [
-  'tension-break',
-  'shuttle-crossing',
-  'sundiver',
-  'lower-seam',
-  'return-cut',
-  'crown-gap',
-];
+const mandatory = ['shuttle-crossing', 'sundiver', 'return-cut'];
 
 for (const jumpId of mandatory)
   test(`production physical transfer: ${jumpId}, fleet cruise, target and fast boost`, () => {
@@ -120,6 +113,110 @@ for (const jumpId of mandatory)
     }
   });
 
+test('both sides of each receiver carry slow, cruising and boosted approaches into the next turn', () => {
+  const pace = getVehiclePace('kestrel', track.pace);
+  for (const id of [...mandatory, 'outer-transfer']) {
+    const jump = track.jumps.find((entry) => entry.id === id);
+    for (const offset of [-25, 25]) {
+      for (const speed of [130, pace.cruiseSpeed, pace.boostSpeed]) {
+        const runtime = makeRuntime();
+        const state = {
+          ...createVehicleState('kestrel'),
+          distance: jump.takeoff - 0.08,
+          lateral: (jump.branch === 'outer' ? 100 : 0) + offset,
+          speed,
+        };
+        const context = `${id}/${offset} m/${speed} m/s`;
+        try {
+          runtime.reset({ state });
+          let landed = null;
+          for (let tick = 0; tick < 1200; tick++) {
+            const input =
+              landed === null
+                ? { throttle: 1, steer: 0, boost: speed === pace.boostSpeed }
+                : getRacerControl(state, track, {
+                    runtime,
+                    difficulty: 'hard',
+                  });
+            const batch = runtime.advance(state, input, step);
+            for (const event of batch) {
+              assert.ok(
+                ![
+                  'jump-miss',
+                  'road-departure',
+                  'road-recovery',
+                  'impact',
+                ].includes(event.type),
+                `${context}: ${event.type}`,
+              );
+              if (event.type !== 'jump-transfer') continue;
+              assert.equal(event.payload.id, id, context);
+              assert.equal(event.payload.outcome, 'landed', context);
+              assert.ok(Math.abs(state.lateral - offset) < 5, context);
+              landed = tick;
+            }
+            if (landed === null) continue;
+            assert.equal(runtime.pose(1).grounded, true, context);
+            if (tick === landed + 120) break;
+          }
+          assert.ok(landed !== null && landed < 1080, context);
+        } finally {
+          runtime.dispose();
+        }
+      }
+    }
+  }
+});
+
+test('Sundiver short and wide misses give timed recovery on the correct lap', () => {
+  const jump = track.jumps.find((entry) => entry.hero);
+  const { boostSpeed } = getVehiclePace('kestrel', track.pace);
+  for (const side of [-1, 0, 1]) {
+    const runtime = makeRuntime();
+    const state = {
+      ...createVehicleState('kestrel'),
+      ...runtime.scenarios['anchor-gulf-short'].state,
+    };
+    state.distance += track.length;
+    if (side) {
+      state.lateral = side * 38;
+      state.heading = side * 0.13;
+      state.speed = boostSpeed;
+    }
+    try {
+      runtime.reset({ state });
+      let missedAt = null;
+      let recoveredAt = null;
+      for (let tick = 0; tick < 1400; tick++) {
+        const input = {
+          throttle: 1,
+          steer: tick ? -side : 0,
+          boost: Boolean(side),
+        };
+        const batch = runtime.advance(state, input, step);
+        if (batch.some((e) => e.type === 'jump-miss')) missedAt = tick;
+        const transfer = batch.find((e) => e.type === 'jump-transfer');
+        if (!transfer) continue;
+        assert.equal(transfer.payload.id, jump.id);
+        assert.equal(transfer.payload.outcome, 'recovered');
+        recoveredAt = tick;
+        break;
+      }
+      assert.ok(missedAt !== null && recoveredAt - missedAt >= 179);
+      assert.equal(state.distance, track.length + jump.recovery);
+      assert.equal(state.lateral, 0);
+      assert.equal(runtime.pose(1).grounded, true);
+      for (let tick = 0; tick < 120; tick++) {
+        runtime.advance(state, { throttle: 1, steer: 0 }, step);
+        assert.equal(runtime.pose(1).grounded, true);
+      }
+      assert.ok(state.distance > track.length + jump.recovery + 5);
+    } finally {
+      runtime.dispose();
+    }
+  }
+});
+
 for (const rollId of [
   'first-screw',
   'reverse-screw',
@@ -135,8 +232,7 @@ for (const rollId of [
           const speed = getVehiclePace(shipId, track.pace)[
             boostedApproach ? 'boostSpeed' : 'cruiseSpeed'
           ];
-          // The existing supported receiving shelf provides the real braking
-          // runway. A 199m/s Needle needs this distance before the reverse bend.
+          // Include the actual approach so the pilot has room to brake.
           const state = {
             ...createVehicleState(shipId),
             distance: roll.start - 240,

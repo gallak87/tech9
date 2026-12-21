@@ -1,7 +1,8 @@
 import { Matrix4, Quaternion } from 'three';
 
 export const RAVEL_WAVE_RULES = Object.freeze({
-  version: 2,
+  version: 3,
+  skew: 0.44,
   amplitude: 14,
   wavelength: 220,
   speed: -48,
@@ -101,7 +102,10 @@ export function sampleRavelWave(track, distance, lateral = 0, time = 0) {
     const wavelength = zone.wavelength ?? RAVEL_WAVE_RULES.wavelength;
     const speed = zone.speed ?? RAVEL_WAVE_RULES.speed;
     phase =
-      ((s - zone.start - speed * time) / wavelength) * TAU + (zone.phase ?? 0);
+      ((s - zone.start + RAVEL_WAVE_RULES.skew * across - speed * time) /
+        wavelength) *
+        TAU +
+      (zone.phase ?? 0);
     height = (amplitude * weight * (1 + Math.cos(phase))) / 2;
     materialVelocity =
       (amplitude * weight * Math.sin(phase) * Math.PI * speed) / wavelength;
@@ -209,7 +213,11 @@ export function ravelWaveTimeForPhase(track, distance, phase, lateral = 30) {
   if (!speed) return 0;
   const period = wavelength / Math.abs(speed);
   const time =
-    (distance - zone.start + (((zone.phase ?? 0) - phase) * wavelength) / TAU) /
+    (distance -
+      zone.start +
+      RAVEL_WAVE_RULES.skew *
+        localAcross(branchInfo(track, distance, lateral), lateral) +
+      (((zone.phase ?? 0) - phase) * wavelength) / TAU) /
     speed;
   return ((time % period) + period) % period;
 }

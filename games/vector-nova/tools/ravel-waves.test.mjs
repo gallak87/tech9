@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { createVehicleState } from '../src/physics/index.js';
+import { Vector3 } from 'three';
+import { createVehicleState, getVehiclePace } from '../src/physics/index.js';
 import createLevel from '../src/levels/ravel/index.js';
 import { getRacerControl } from '../src/race/racers.js';
 import {
@@ -73,6 +74,11 @@ test('large swells span the sail bays with exact velocity, quiet seams and match
       `${zone.id}: analytic material velocity matches actual displacement`,
     );
     const frame = track.surfaceAtTime(at, 30, risingTime);
+    const opposite = sampleRavelWave(track, at, 0, risingTime);
+    assert.ok(
+      Math.abs(opposite.dynamicHeight - frame.wave.dynamicHeight) > 1,
+      `${zone.id}: the crease passes the two lanes at different times`,
+    );
     assert.ok(
       frame.position.distanceTo(track.pointAtTime(at, 30, risingTime)) < 1e-9,
     );
@@ -204,6 +210,11 @@ test('actual Rapier magnetic hull follows moving sheet while parked', () => {
       assert.equal(pose.grounded, true);
       assert.ok(!events.some((event) => event.type === 'road-departure'));
       assert.ok(clearance > 0.2 && clearance < 4, `clearance ${clearance}`);
+      const up = new Vector3(0, 1, 0).applyQuaternion(pose.quaternion);
+      assert.ok(
+        up.dot(surface.up) > 0.999,
+        'hull banks with the diagonal swell',
+      );
       minY = Math.min(minY, pose.position.y);
       maxY = Math.max(maxY, pose.position.y);
     }
@@ -214,15 +225,21 @@ test('actual Rapier magnetic hull follows moving sheet while parked', () => {
   }
 });
 
-function crossCrest(phase) {
+function crossCrest(phase, speed = 135, boost = false) {
   const runtime = makeRuntime();
   try {
-    const time = ravelWaveTimeForPhase(track, 950, phase, 30);
-    const state = stateAt({ distance: 949.8, lateral: 30, speed: 135, time });
+    const { takeoff } = track.crest;
+    const state = stateAt({
+      distance: takeoff - 0.08,
+      lateral: 30,
+      speed,
+      time: ravelWaveTimeForPhase(track, takeoff, phase, 30),
+    });
+    const { time } = state;
     runtime.reset({ state });
     const events = [];
     for (let i = 0; i < 1100; i++) {
-      const batch = runtime.advance(state, controls, 1 / 120);
+      const batch = runtime.advance(state, { ...controls, boost }, 1 / 120);
       events.push(...batch);
       if (batch.some((event) => event.type === 'jump-launch')) {
         const snapshot = runtime.snapshot();
@@ -260,6 +277,43 @@ test('same physical crest lip lands in favourable phase and misses in adverse ph
   assert.ok(bad.elapsed > 1.5);
 });
 
+test('the leading edge of the crease carries cruise and boost onto the rigid shelf', () => {
+  const { cruiseSpeed, boostSpeed } = getVehiclePace('kestrel', track.pace);
+  for (const boost of [false, true]) {
+    const { events } = crossCrest(
+      -0.14,
+      boost ? boostSpeed : cruiseSpeed,
+      boost,
+    );
+    assert.ok(!events.some((event) => event.type === 'jump-miss'));
+    const transfer = events.find((event) => event.type === 'jump-transfer');
+    assert.equal(transfer?.payload.outcome, 'landed');
+    assert.equal(transfer.payload.id, 'crest-skip');
+  }
+});
+
+test('practice approaches teach both crest outcomes at throttle', () => {
+  const runtime = makeRuntime();
+  try {
+    for (const [scenario, expected] of [
+      ['crest-rising', 'landed'],
+      ['crest-falling', 'recovered'],
+    ]) {
+      const state = stateAt(runtime.scenarios[scenario].state);
+      runtime.reset({ state });
+      let transfer;
+      for (let tick = 0; tick < 900 && !transfer; tick++) {
+        const batch = runtime.advance(state, controls, 1 / 120);
+        transfer = batch.find((event) => event.type === 'jump-transfer');
+      }
+      assert.equal(transfer?.payload.outcome, expected, scenario);
+      assert.equal(runtime.pose(1).grounded, true);
+    }
+  } finally {
+    runtime.dispose();
+  }
+});
+
 test('reinforced bypass stays supported across the optional gap', () => {
   const runtime = makeRuntime();
   try {
@@ -285,28 +339,33 @@ test('snapshot replay is deterministic and rival clocks never move player scener
   const runtime = makeRuntime(),
     rival = makeRuntime({ presentation: false });
   try {
-    const state = stateAt({
-      distance: 780,
-      lateral: -35,
-      speed: 50,
-      time: 0.5,
-    });
+    const state = stateAt(runtime.scenarios['crest-rising'].state);
     runtime.reset({ state });
     const other = stateAt({ distance: 800, lateral: -35, speed: 0, time: 8 });
     rival.reset({ state: other });
     rival.advance(other, { throttle: 0, steer: 0 }, 1 / 120);
-    assert.equal(track.presentationTime, 0.5);
+    assert.equal(track.presentationTime, state.time);
     for (let i = 0; i < 25; i++) runtime.advance(state, controls, 1 / 120);
     const savedState = { ...state },
       savedRuntime = JSON.parse(JSON.stringify(runtime.snapshot())),
       savedDynamics = dynamics.snapshot();
-    for (let i = 0; i < 35; i++) runtime.advance(state, controls, 1 / 120);
+    const replay = () => {
+      const events = [];
+      for (let i = 0; i < 270; i++)
+        events.push(...runtime.advance(state, controls, 1 / 120));
+      return events;
+    };
+    const first = replay();
+    assert.equal(
+      first.find((event) => event.type === 'jump-transfer')?.payload.outcome,
+      'landed',
+    );
     const expected = { ...state },
       expectedPose = runtime.pose(1).position.clone();
     Object.assign(state, savedState);
     runtime.restore(savedRuntime);
     dynamics.restore(savedDynamics);
-    for (let i = 0; i < 35; i++) runtime.advance(state, controls, 1 / 120);
+    assert.deepEqual(replay(), first);
     for (const key of [
       'distance',
       'lateral',
@@ -443,6 +502,19 @@ test('ordinary propulsion drives both broad sail walls away from the centre guid
       );
     } finally {
       runtime.dispose();
+    }
+  }
+});
+
+test('the contour of the quiet bypass does not jump sideways across an opening', () => {
+  for (const lip of [track.crest.takeoff, track.crest.end]) {
+    for (const delta of [-0.35, -0.01, 0, 0.01, 0.35]) {
+      const { bounds } = track.sampleBranchSurface(lip + delta, -35);
+      assert.ok(bounds.min < -35 && bounds.max > -35);
+      assert.ok(
+        Math.abs(bounds.minDerivative) < 0.001 &&
+          Math.abs(bounds.maxDerivative) < 0.001,
+      );
     }
   }
 });

@@ -2,21 +2,25 @@ import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import {
   SAFFRON_SOLIDS,
+  EDGE,
+  SHOULDER_START,
   roadRuns,
   roadSweepOptions,
   toeProfile,
+  receiverProfile,
   createBaffleGeometry,
   bafflePlacements,
   receivingBeacons,
   deckEndGeometry,
 } from './solids.js';
 import * as THREE from 'three';
+import { supportMatrices, supportRecords } from './supports.js';
+import { roadVisibility } from './visibility.js';
 import { deckSkinGeometry, finishDeckJoints } from './skins.js';
 import baffleKit from '../../../../assets/levels/saffron/baffles-meshes.json' with { type: 'json' };
 import {
   sweepGeometry,
   boxProfile,
-  beamTransform,
   seededRandom,
 } from '../../../track/geometry.js';
 import { framePoint } from '../../../track/frames.js';
@@ -24,14 +28,14 @@ import { disposeInstances } from '../environment/geometry.js';
 import { createLandformSurvey } from '../environment/terrain.js';
 import { finishRunningSurface } from './polish.js';
 import { finishSaffronGlass } from './glass-finish.js';
+import { createCutMask } from './cut-mask.js';
 import { sampleSaffronDeposits, saffronSandSection } from './sand.js';
 
 const SIDES = [-1, 1];
-const SHOULDER_START = 16.8;
 const SKIN_LIFT = 0.045;
 
 // Raceway geometry follows the same sampled frames in production and review.
-// Only the two structural breaks remove deck; the dune skip is a chosen line.
+// Only the two structural breaks between vertebrae remove supporting glass.
 export function createSaffronRoad(
   { track, collisionWorld = null },
   { shape = false } = {},
@@ -107,7 +111,7 @@ export function createSaffronRoad(
   const lamp = material({
     color: 0xffe6a2,
     emissive: 0xfbc75b,
-    emissiveIntensity: shape ? 0.1 : 0.45,
+    emissiveIntensity: shape ? 0.1 : 1.28,
     roughness: 0.4,
   });
   const sand = material({
@@ -116,48 +120,73 @@ export function createSaffronRoad(
     metalness: 0,
   });
   if (!shape) {
+    // Grain density and relief use route metres, including the tapered ends.
+    // The contact boundary sits at vSand.z = 0. Outside it, only scattered
+    // granules lie on the glass, never a second opaque blanket.
     sand.onBeforeCompile = (shader) => {
       shader.vertexShader = replaceShader(
-        `varying vec3 vSandPoint; varying vec2 vDune;\n${shader.vertexShader}`,
+        `attribute vec3 sandBed; varying vec3 vSand;\n${shader.vertexShader}`,
         '#include <begin_vertex>',
-        '#include <begin_vertex>\nvSandPoint=position; vDune=uv;',
+        '#include <begin_vertex>\nvSand=sandBed;',
       );
       shader.fragmentShader = replaceShader(
         replaceShader(
-          `varying vec3 vSandPoint; varying vec2 vDune;
-        float sandHash(vec3 p){p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);}
-        float sandNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(sandHash(i),sandHash(i+vec3(1,0,0)),f.x),mix(sandHash(i+vec3(0,1,0)),sandHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(sandHash(i+vec3(0,0,1)),sandHash(i+vec3(1,0,1)),f.x),mix(sandHash(i+vec3(0,1,1)),sandHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
-        ${shader.fragmentShader}`,
+          `varying vec3 vSand;
+          float sandHash(vec2 p){
+            vec3 q=fract(p.xyx*vec3(.1031,.1030,.0973));
+            q+=dot(q,q.yzx+33.33);
+            return fract((q.x+q.y)*q.z);
+          }
+          float sandNoise(vec2 p){
+            vec2 i=floor(p),f=fract(p);
+            f=f*f*(3.-2.*f);
+            return mix(mix(sandHash(i),sandHash(i+vec2(1,0)),f.x),
+                       mix(sandHash(i+vec2(0,1)),sandHash(i+1.),f.x),f.y);
+          }
+          ${shader.fragmentShader}`,
           '#include <color_fragment>',
           `#include <color_fragment>
-          float grainField=sandNoise(vSandPoint*.31);
-          float ripplePhase=vSandPoint.x*5.2+vSandPoint.z*2.8+sin(vSandPoint.z*.18)*1.2+grainField*3.6;
-          float rippleVisible=1.-smoothstep(.4,2.,fwidth(ripplePhase));
-          float ripples=sin(ripplePhase)*.5+.5;
-          float depositPatch=sandNoise(vSandPoint*.8);
-          float grain=sandNoise(vSandPoint*38.);
-          float grainVisible=1.-smoothstep(.018,.09,max(length(dFdx(vSandPoint)),length(dFdy(vSandPoint))));
-          float apron=abs(vDune.y);
-          float tornEdge=.904+(grainField-.5)*.077+(depositPatch-.5)*.093;
-          float speckle=sandNoise(vSandPoint*8.)-.5;
-          float gritVisible=1.-smoothstep(.08,.58,fwidth(apron)*7.);
-          float flecks=(.12*speckle+.09*(grain-.5)*grainVisible)*gritVisible;
-          if(apron>tornEdge+flecks) discard;
-          float crust=smoothstep(.60,.94,apron);
-          diffuseColor.rgb*=.77+depositPatch*.18+grainField*.14+(ripples-.5)*.14*rippleVisible+(grain-.5)*.22*grainVisible-.19*crust;
-        `,
+          vec2 bed=vSand.xy;
+          float footprint=max(length(dFdx(bed)),length(dFdy(bed)));
+          float patchiness=sandNoise(bed*vec2(.19,.075));
+          float wind=sandNoise(bed*vec2(.57,.37)+patchiness*1.8);
+          float gritRaw=sandNoise(bed*7.), grainRaw=sandNoise(bed*28.);
+          float gritFade=1.-smoothstep(.13,.42,footprint);
+          float grainFade=1.-smoothstep(.035,.12,footprint);
+          float grit=mix(.5,gritRaw,gritFade), grain=mix(.5,grainRaw,grainFade);
+          // Broken crests have a broad windward face and a steep dark lee.
+          float phase=bed.x*3.9+bed.y*.64+patchiness*8.+wind*3.2;
+          float ripple=sin(phase+.58*sin(phase));
+          float crisp=(1.-smoothstep(.5,2.,fwidth(phase)))*
+                       smoothstep(.10,.66,patchiness);
+          float crest=smoothstep(.1,.94,ripple)*crisp;
+          float runnel=ripple*crisp;
+          float margin=vSand.z + (wind-.5)*.68 + (grit-.5)*.38;
+          float scatter=.57*grit+.43*grain-.5;
+          float lip=smoothstep(.0,1.55,margin);
+          // Filter the slope without taking derivatives of the screen footprint.
+          vec4 relief=vec4(ripple*.025+smoothstep(.1,.94,ripple)*.012,
+                           wind*.075,gritRaw*.015,grainRaw*.004);
+          vec4 weight=vec4(crisp,1.,gritFade,grainFade);
+          vec2 slope=vec2(dot(dFdx(relief),weight),dot(dFdy(relief),weight));
+          if (margin+scatter*2.05 < 0.) discard;
+          vec3 toe=mix(vec3(.42,.31,.26),vec3(1.,.97,.91),lip);
+          toe+=vec3(.17,.15,.11)*(1.-smoothstep(.0,.64,abs(margin-1.35)));
+          diffuseColor.rgb *= toe *
+            (.61+patchiness*.35+wind*.29+runnel*.14+crest*.12+
+             (grit-.5)*.52+(grain-.5)*.57);
+          `,
         ),
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
-          float relief=ripples*.027*rippleVisible+depositPatch*.007+grain*.0025*grainVisible;
           vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
           vec3 rx=cross(dy,normal),ry=cross(normal,dx);
           float det=dot(dx,rx)*faceDirection;
-          normal=normalize(abs(det)*normal-sign(det)*(dFdx(relief)*rx+dFdy(relief)*ry));
+          normal=normalize(abs(det)*normal-sign(det)*(slope.x*rx+slope.y*ry));
         `,
       );
     };
-    sand.customProgramCacheKey = () => 'saffron-deposit-grain-v3';
+    sand.customProgramCacheKey = () => 'saffron-deposit-grain-v5';
   }
   const add = (name, geometry, mat) => {
     const mesh = new THREE.Mesh(ownGeometry(geometry), mat);
@@ -222,7 +251,7 @@ export function createSaffronRoad(
           track,
           start,
           end,
-          side < 0 ? [-20, -SHOULDER_START] : [SHOULDER_START, 20],
+          side < 0 ? [-EDGE, -SHOULDER_START] : [SHOULDER_START, EDGE],
           SKIN_LIFT,
         ),
         glass,
@@ -235,8 +264,17 @@ export function createSaffronRoad(
         honey,
         'Continuous grounded baffle toe',
       );
+      const receiver = track.jumps.find((j) => j.landingStart === start);
+      if (receiver)
+        profile(
+          receiverProfile(side),
+          start,
+          receiver.landingEnd,
+          amber,
+          'Continuous amber receiving rail',
+        );
       profile(
-        boxProfile(side * 8.8, -2.7, 0.48, 0.8),
+        boxProfile(side * 11.8, -2.7, 0.48, 0.8),
         start,
         end,
         honey,
@@ -293,44 +331,36 @@ export function createSaffronRoad(
   // Two separated aero vanes are swept along each short baffle, with tapered
   // ends and open shadow slots. Continuous toes keep the boundaries grounded.
   const vaneGeometry = () => ownGeometry(createBaffleGeometry());
-  const { vanes, clamps } = bafflePlacements(track);
+  const { vanes, clamps, saddles, stations } = bafflePlacements(track);
   const lensSills = [],
     laminae = [],
     bubbles = [],
     arrowFittings = [],
     warning = receivingBeacons(track),
     footBeams = [],
-    supportRecords = [],
+    records = supportRecords(track, survey),
+    collarRecords = [],
     feet = [];
   const random = seededRandom(7007);
-  for (let s = 5; s < track.length; s += 16) {
-    if (
-      track.isGap(s) ||
-      track.jumps.some(
-        (j) =>
-          !j.optional &&
-          (Math.abs(s - j.takeoff) < 8 || Math.abs(s - j.landingStart) < 8),
-      )
-    )
-      continue;
+  for (const s of stations) {
     for (const side of SIDES) {
       if (Math.round(s / 16) % 3 === 0)
         arrowFittings.push({
           s,
-          x: side * 19.05,
+          x: side * (EDGE - 0.95),
           y: 0.12,
           scale: [0.38, 0.18, 3.8],
         });
     }
     // Broad, gently offset lens sections, with narrow dark joins and sparse
     // inclusions sunk visibly under the transparent shoulder material.
-    lensSills.push({ s, x: 0, y: -2.9, scale: [39, 0.32, 0.42] });
+    lensSills.push({ s, x: 0, y: -2.9, scale: [2 * EDGE - 1, 0.32, 0.42] });
     if (!shape) {
       for (let i = 0; i < 4; i++) {
         const radius = 0.18 + random() * 0.22;
         bubbles.push({
-          s: s + random() * 12,
-          x: (random() - 0.5) * 34,
+          s: s + random() * 6,
+          x: (i % 2 ? -1 : 1) * (SHOULDER_START + random() * 2.8),
           y: -0.35 - random() * 1.8,
           scale: [radius, radius * 0.5, radius * 1.4],
         });
@@ -338,7 +368,7 @@ export function createSaffronRoad(
       for (const side of [-1, 0, 1]) {
         laminae.push({
           s: s + random() * 4,
-          x: side * (17.4 + random() * 1.7),
+          x: side * (SHOULDER_START + 0.6 + random() * 1.7),
           y: -0.7 - random() * 1.0,
           scale: [0.65 + random() * 1.1, 0.07, 2 + random() * 5],
           rotation: (random() - 0.5) * 0.25,
@@ -346,41 +376,24 @@ export function createSaffronRoad(
       }
     }
   }
-  for (let s = 40; s < track.length; s += 80) {
-    if (track.isGap(s)) continue;
-    const f = track.sample(s);
-    const foot = f.position.clone();
-    foot.y -= 22;
-    for (const side of SIDES) {
-      const from = framePoint(f, side * 12, -3.5),
-        to = foot.clone().addScaledVector(f.right, side * 4.8);
-      to.y = survey.heightAt(to.x, to.z) + 1.2;
-      const beam = beamTransform(
-          from,
-          to,
-          SAFFRON_SOLIDS.supportWidth,
-          SAFFRON_SOLIDS.supportDepth,
-        ),
-        o = new THREE.Object3D();
-      o.position.copy(beam.position);
-      o.quaternion.copy(beam.quaternion);
-      o.scale.copy(beam.scale);
-      o.updateMatrix();
-      supportRecords.push({ s, from: from.clone(), to: to.clone() });
-      footBeams.push({ matrix: o.matrix.clone() });
-      const shoe = new THREE.Object3D();
-      shoe.position.copy(to);
-      shoe.position.y -= 1;
-      shoe.rotation.y = Math.atan2(f.tangent.x, f.tangent.z);
-      shoe.scale.set(12, 3.4, 13);
-      shoe.updateMatrix();
-      feet.push({ matrix: shoe.matrix.clone() });
-    }
+  for (const record of records) {
+    const { leg, shoe, collar } = supportMatrices(record);
+    footBeams.push({ matrix: leg });
+    feet.push({ matrix: shoe });
+    collarRecords.push({ matrix: collar });
   }
+  // The cockpit nose hides the near edge as the ship leaves the skull.
+  // Carry the paired amber inlays well beyond the farthest touchdown.
   for (const j of track.jumps) {
-    const begin = j.optional ? 5 : -18.5,
-      end = 18.5;
-    for (let x = begin; x < end; x += 3)
+    for (const side of SIDES)
+      for (let s = j.landingStart + 7; s < j.landingEnd - 7; s += 15)
+        warning.push({
+          s,
+          x: side * (EDGE - 2),
+          y: 0.08,
+          scale: [1.65, 0.09, 12.8],
+        });
+    for (let x = -24; x <= 24; x += 3)
       warning.push({ s: j.takeoff - 3, x, y: 0.09, scale: [1.6, 0.12, 1.5] });
   }
   const formedVanes = shape ? [] : vanes;
@@ -413,23 +426,8 @@ export function createSaffronRoad(
       formedVanes,
     );
   }
-  const bearingPosts = shape
-    ? clamps
-    : clamps.flatMap((entry) => [
-        { ...entry, y: 1.12, scale: [0.48, 1.86, 0.9] },
-        { ...entry, s: entry.s + 7.6, y: 1.12, scale: [0.48, 1.86, 0.9] },
-      ]);
-  instanced('Baffle bronze bearing anchors', box, support, bearingPosts);
-  instanced(
-    'Seated baffle bearing saddles',
-    box,
-    seam,
-    bearingPosts.map((entry) => ({
-      ...entry,
-      y: 0.24,
-      scale: [0.76, 0.3, 1.65],
-    })),
-  );
+  instanced('Baffle bronze bearing anchors', box, support, clamps);
+  instanced('Seated baffle bearing saddles', box, seam, saddles);
   instanced('Deep lens compression sills', box, support, lensSills);
   instanced('Subsurface mineral laminae', box, amber, laminae);
   if (!shape)
@@ -455,7 +453,7 @@ export function createSaffronRoad(
     'Support compression collars',
     collarGeometry,
     seam,
-    feet,
+    collarRecords,
   );
   const webProfile = new THREE.Shape();
   const webOutline = [
@@ -513,10 +511,11 @@ export function createSaffronRoad(
   footMesh.computeBoundingSphere();
   collars.computeBoundingSphere();
   legMesh.castShadow = footMesh.castShadow = true;
+  const cuts = createCutMask(track, sand);
   const sands = [];
   for (const zone of sampleSaffronDeposits(track, 0)) {
-    const rows = 48,
-      cols = 16,
+    const rows = Math.ceil(zone.length / 2.4),
+      cols = 24,
       positions = new Float32Array((rows + 1) * (cols + 1) * 3),
       indices = [];
     for (let i = 0; i < rows; i++)
@@ -530,66 +529,99 @@ export function createSaffronRoad(
       'position',
       new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage),
     );
-    const edge = new Float32Array((rows + 1) * (cols + 1) * 2);
-    for (let i = 0; i <= rows; i++)
-      for (let j = 0; j <= cols; j++) {
-        const k = (i * (cols + 1) + j) * 2;
-        edge[k] = i / rows;
-        edge[k + 1] = (j / cols) * 2 - 1;
-      }
-    geometry.setAttribute('uv', new THREE.BufferAttribute(edge, 2));
+    if (!shape) {
+      geometry.setAttribute(
+        'sandBed',
+        new THREE.BufferAttribute(
+          new Float32Array(positions.length),
+          3,
+        ).setUsage(THREE.DynamicDrawUsage),
+      );
+    }
+    geometry.setAttribute(
+      'cutCoord',
+      new THREE.BufferAttribute(new Float32Array(positions.length), 3).setUsage(
+        THREE.DynamicDrawUsage,
+      ),
+    );
     geometry.setIndex(indices);
     const mesh = add(`Migrating sand / ${zone.id}`, geometry, sand);
-    mesh.frustumCulled = false;
     mesh.renderOrder = 4;
-    sands.push({ mesh, rows, cols });
+    // Ease into both tips to avoid a sharp triangular end at racing height.
+    const fractions = Array.from({ length: rows + 1 }, (_, i) => {
+      const t = i / rows;
+      return t - (0.92 * Math.sin(t * 2 * Math.PI)) / (2 * Math.PI);
+    });
+    sands.push({ mesh, rows, cols, fractions });
   }
+  const updateVisibility = roadVisibility(group);
   let lastTime = null,
     disposed = false;
-  function update({ time = 0 } = {}) {
+  function update({ time = 0, camera } = {}) {
     if (disposed) return;
+    if (camera) updateVisibility(camera);
     if (time === lastTime) return;
     lastTime = time;
+    cuts.update(time);
     const zones = sampleSaffronDeposits(track, time);
-    sands.forEach(({ mesh, rows, cols }, index) => {
+    sands.forEach(({ mesh, rows, cols, fractions }, index) => {
       const attribute = mesh.geometry.getAttribute('position');
+      const uv = mesh.geometry.getAttribute('cutCoord');
+      const bed = mesh.geometry.getAttribute('sandBed');
       for (let i = 0; i <= rows; i++) {
-        const section = saffronSandSection(zones[index], i / rows),
-          frame = track.sample(section.distance);
+        const fraction = fractions[i];
+        const zone = zones[index];
+        const section = saffronSandSection(zone, fraction);
+        const frame = track.sample(section.distance);
+        const row = cuts.offset(index, section.distance);
+        const distance = section.distance - zone.start;
+        const crest = 0.31 * Math.sin(distance * 0.088 + index) + 0.2;
+        const apron = shape ? 0 : Math.min(1.36, section.halfWidth);
         for (let j = 0; j <= cols; j++) {
-          const v = (j / cols) * 2 - 1;
-          const point = framePoint(
-            frame,
-            section.lateral +
-              v * section.halfWidth * 1.1 +
-              v *
-                v *
-                v *
-                Math.min(1, section.halfWidth) *
-                (0.18 * Math.sin(section.distance * 0.89 + v * 2) +
-                  0.14 * Math.sin(section.distance * 0.46 - v)),
-            0.092 +
-              section.depth * Math.max(0, 1 - v * v) ** 0.75 +
-              Math.max(0, 1 - v * v) *
-                0.045 *
-                Math.sin(section.distance * 1.1 + v * 13),
+          const offset = ((j / cols) * 2 - 1) * (section.halfWidth + apron);
+          const x = section.lateral + offset;
+          const margin = section.halfWidth - Math.abs(offset);
+          const v = offset / Math.max(0.01, section.halfWidth);
+          const lee = (v - crest) * (v < crest ? 2.1 : 3.6);
+          const falloff = Math.max(0, 1 - v * v);
+          const depth =
+            section.depth * falloff * (0.55 + 0.45 / (1 + lee * lee));
+          const k = i * (cols + 1) + j;
+          bed?.setXYZ(
+            k,
+            x,
+            distance,
+            Math.min(margin, distance, zone.length - distance),
           );
-          attribute.setXYZ(i * (cols + 1) + j, point.x, point.y, point.z);
+          uv.setXYZ(k, 0.5 + x / track.width, row, depth);
+          const { position, right, up } = frame;
+          const y = 0.092 + depth;
+          attribute.setXYZ(
+            k,
+            position.x + right.x * x + up.x * y,
+            position.y + right.y * x + up.y * y,
+            position.z + right.z * x + up.z * y,
+          );
         }
       }
       attribute.needsUpdate = true;
+      uv.needsUpdate = true;
+      if (bed) bed.needsUpdate = true;
       mesh.geometry.computeVertexNormals();
       mesh.geometry.computeBoundingSphere();
     });
   }
   update();
-  group.userData.openSpans = track.jumps
-    .filter((j) => !j.optional)
-    .map((j) => ({ id: j.id, start: j.takeoff, end: j.landingStart }));
+  group.userData.openSpans = track.jumps.map((j) => ({
+    id: j.id,
+    start: j.takeoff,
+    end: j.landingStart,
+  }));
   group.userData.surfaceCoverage = track.surfaceCoverage;
   const dispose = () => {
     if (disposed) return;
     disposed = true;
+    cuts.dispose();
     disposeInstances(group);
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
@@ -608,16 +640,14 @@ export function createSaffronRoad(
     });
     const ray = new THREE.Raycaster(),
       contacts = [...plannedSupportContacts];
-    supportRecords.forEach(({ s, from, to }, i) => {
+    records.forEach(({ s, from, to }, i) => {
       if (collisionWorld?.supports?.has(i)) return;
       if (
         !(
           s > track.landmarks.skullStart - 30 &&
           s < track.landmarks.skullEnd + 30
         ) &&
-        !track.jumps.some(
-          (j) => !j.optional && s > j.takeoff - 80 && s < j.landingEnd + 60,
-        )
+        !track.jumps.some((j) => s > j.takeoff - 80 && s < j.landingEnd + 60)
       )
         return;
       const frame = track.sample(s),
@@ -646,29 +676,13 @@ export function createSaffronRoad(
         .clone()
         .applyNormalMatrix(new THREE.Matrix3().getNormalMatrix(world));
       if (normal.dot(direction) > 0) normal.negate();
-      const endpoint = hit.point.clone().addScaledVector(normal, 1.2);
-      const beam = beamTransform(
-          from,
-          endpoint,
-          SAFFRON_SOLIDS.supportWidth,
-          SAFFRON_SOLIDS.supportDepth,
-        ),
-        leg = new THREE.Object3D();
-      leg.position.copy(beam.position);
-      leg.quaternion.copy(beam.quaternion);
-      leg.scale.copy(beam.scale);
-      leg.updateMatrix();
-      legMesh.setMatrixAt(i, leg.matrix);
-      const shoe = new THREE.Object3D();
-      shoe.position.copy(hit.point).addScaledVector(normal, 0.25);
-      shoe.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
-      shoe.scale.set(12, 3.4, 13);
-      shoe.updateMatrix();
-      footMesh.setMatrixAt(i, shoe.matrix);
-      shoe.position.copy(endpoint).addScaledVector(normal, 1);
-      shoe.scale.set(4, 4, 4);
-      shoe.updateMatrix();
-      collars.setMatrixAt(i, shoe.matrix);
+      const { leg, shoe, collar } = supportMatrices(records[i], {
+        point: hit.point,
+        normal,
+      });
+      legMesh.setMatrixAt(i, leg);
+      footMesh.setMatrixAt(i, shoe);
+      collars.setMatrixAt(i, collar);
       contacts.push({
         s,
         index: i,
@@ -686,7 +700,7 @@ export function createSaffronRoad(
     collars.computeBoundingSphere();
     group.userData.fossilSupportContacts = contacts;
   }
-  if (!shape) fadeSunShadowEdges(group);
+  if (!shape) fadeSunShadowEdges(group, { boundPointLights: true });
   group.userData.dispose = dispose;
   return {
     group,

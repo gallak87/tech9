@@ -1,3 +1,4 @@
+import { saffronAudio } from './sound.js';
 import { createDevices } from './devices.js';
 import { createSaffronCollisionWorld } from './collision.js';
 import { createSaffronTrack } from './track/model.js';
@@ -11,12 +12,22 @@ import {
 } from './runtime.js';
 
 export default function createLevel({ shape = false }) {
+  let course, focusPoints;
   return {
-    version: '0.5.1-saffron-v3',
+    audio: shape ? undefined : saffronAudio(() => course),
+    version: '0.6.0-saffron-excavation',
     renderer: {
       world: shape ? 'saffron-shape' : 'saffron-leviathan',
+      racingSubjects: shape
+        ? undefined
+        : {
+            positions: () => focusPoints,
+            radius: 158,
+            fadeStart: 1550,
+            fadeEnd: 2200,
+          },
       background: '#b7a4a2',
-      fog: { color: '#efc6aa', density: 0.0005 },
+      fog: { color: '#efc6aa', density: 0.00038 },
       bloomStrength: 0.14,
       bloomThreshold: 1.12,
       fillHeight: 28,
@@ -28,13 +39,14 @@ export default function createLevel({ shape = false }) {
       preserveFlightView: true,
       chaseHeight: 6.5,
       lookAhead: 47,
+      jumpPreview: { distance: 340, height: 20, back: 29, repeatEachLap: true },
       safeFrame: { left: -0.86, right: 0.86, bottom: -0.54, top: 0.76 },
       portraitAspect: 0.64,
       maxPortraitScale: 1.5,
     },
     practiceSectionsUntimed: true,
     railContactSparks: true,
-    createTrack: createSaffronTrack,
+    createTrack: () => (course = createSaffronTrack()),
     createCollisionWorld: createSaffronCollisionWorld,
     createDynamics: async ({ collisionWorld }) => {
       const { createRapierWorld } =
@@ -53,12 +65,12 @@ export default function createLevel({ shape = false }) {
           {
             id: 'clean-first',
             label: 'First vertebra clean launch',
-            scenario: 'jump2-success',
+            scenario: 'jump1-success',
           },
           {
             id: 'clean-second',
             label: 'Second vertebra clean launch',
-            scenario: 'jump3-success',
+            scenario: 'jump2-success',
           },
           {
             id: 'approach',
@@ -68,7 +80,7 @@ export default function createLevel({ shape = false }) {
           {
             id: 'short-fall',
             label: 'Short launch / terrain contact',
-            scenario: 'jump3-short',
+            scenario: 'jump2-short',
           },
         ],
         description:
@@ -76,10 +88,13 @@ export default function createLevel({ shape = false }) {
       },
     },
     createRoad: (context) => createSaffronRoad(context, { shape }),
-    createEnvironment: (context) =>
-      createSaffronEnvironment(context, { shape }),
-    createBackdrop: ({ settings }) =>
-      createSaffronBackdrop({ settings, shape }),
+    createEnvironment(context) {
+      const environment = createSaffronEnvironment(context, { shape });
+      focusPoints = environment.focusPoints;
+      return environment;
+    },
+    createBackdrop: ({ settings, track = course }) =>
+      createSaffronBackdrop({ settings, shape, track }),
     racing: { createDevices, createMotion: createSaffronRuntime },
     createRuntime: createSaffronRuntime,
     createOverlay: createSaffronOverlay,

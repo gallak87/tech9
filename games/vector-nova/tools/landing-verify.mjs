@@ -267,7 +267,7 @@ try {
     console.log(`SCREENSHOT ${path}`);
   }
 
-  const missedBefore = await scenario('jump3-short');
+  const missedBefore = await scenario('jump2-short');
   const missed = await step(
     1200,
     { throttle: 0, steer: 0, boost: false },

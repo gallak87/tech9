@@ -1,54 +1,50 @@
 import { createDeviceLayout } from '../../pickups/layout.js';
 
-// Launch strips finish before the physical crest; receiving spans stay clear.
-export function createDevices(track) {
-  const vectors = [
-    ['anchorage', 70],
-    ['vista', track.landmarks.vistaStart + 70],
-    ['spine-one', track.jumps[1].takeoff - 105],
-    ['spine-two', track.jumps[2].takeoff - 60],
-    ['amber', track.sections.find((s) => s.id === 'amber').start + 70],
-  ].map(([id, distance]) => ({
-    id: `${id}-vector`,
+function vector(id, distance) {
+  return {
+    id: id + '-vector',
+    label: id + ' Vector',
     type: 'vector',
     distance,
     lateral: 0,
-    width: 14,
+    width: 15,
     length: 54,
-    label: `${id.replaceAll('-', ' ')} Vector`,
-  }));
-  const shields = [
-    ['ribshadow', 145, 6],
-    ['vista', 1540, -6],
-    ['marrow', 1900, 6],
-    ['return', 4350, -6],
-  ].map(([id, distance, lateral]) => ({
-    id: `${id}-aegis`,
-    type: 'aegis',
-    distance,
-    lateral,
-    width: 7,
-    length: 8,
-    label: `${id} Aegis`,
-  }));
-  // Wide, shallow approach/Vista sightlines suit Arc. Ion starts well before
-  // the skull descent. Both vertebral catches stay clear for Amber's shelf.
-  const combat = [
-    ['anchorage-arc', 'arc', 200, -6],
-    ['vista-arc', 'arc', 1600, 6],
-    ['vista-ion', 'ion', 2000, -6],
-    ['amber-repulsor', 'repulsor', 4400, 6],
-  ].map(([id, type, distance, lateral]) => ({
-    id,
-    type,
-    distance,
-    lateral,
-    width: 5,
-    length: 10,
-    label: id.replaceAll('-', ' '),
-  }));
-  return createDeviceLayout(
-    track,
-    [...vectors, ...shields, ...combat].sort((a, b) => a.distance - b.distance),
-  );
+  };
+}
+
+function pair(id, type, shield, attack, lateral) {
+  return [
+    {
+      id: id + '-aegis',
+      label: id + ' Aegis',
+      type: 'aegis',
+      distance: shield,
+      lateral,
+      width: 7,
+      length: 8,
+    },
+    {
+      id: id + '-' + type,
+      label: id + ' ' + type,
+      type,
+      distance: attack,
+      lateral: -lateral,
+      width: 5,
+      length: 10,
+    },
+  ];
+}
+
+// Leave both receivers and the full travelling ridge and dive free of gates.
+export function createDevices(track) {
+  return createDeviceLayout(track, [
+    vector('anchorage', 70),
+    ...pair('survey', 'arc', 232, 464, 7),
+    ...pair('ribshadow', 'ion', 1700, 1990, -7),
+    vector('spine-one', 3675),
+    ...pair('atlas', 'repulsor', 4830, 5090, 7),
+    vector('spine-two', 5470),
+    ...pair('sandfall', 'arc', 10055, 10320, -7),
+    vector('home', 11360),
+  ]);
 }

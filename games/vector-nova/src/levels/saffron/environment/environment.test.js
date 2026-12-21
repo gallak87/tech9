@@ -5,7 +5,7 @@ import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createSaffronTrack } from '../track/model.js';
 import { createSaffronEnvironment } from './index.js';
-import { skullPlacement } from './fossils.js';
+import { buildFossilPlacements } from './placements.js';
 import { createSaffronRoad } from '../track/road.js';
 import { createDesertEffects, sampleBurrower } from './effects.js';
 import { createResources } from './geometry.js';
@@ -18,7 +18,7 @@ import {
 } from './grazer-path.js';
 import { createCameraRig } from '../../../camera/index.js';
 import createLevel from '../index.js';
-import { grazerTrigger } from '../grazer.js';
+import { grazerTrigger, grazerRate } from '../grazer.js';
 
 // Tests live under src/levels/saffron/environment, four levels below app root.
 const assetPath = new URL(
@@ -49,69 +49,98 @@ function disposeFixture(scene) {
   for (const material of materials) material.dispose();
 }
 
-test('actual Blender skull clears the descending banked road and camera envelope', async () => {
+test('the actual skull, rib openings, sandfalls and vertebrae clear the banked road and camera envelope', async (t) => {
   const track = createSaffronTrack();
+  const survey = createLandformSurvey(track);
   const gltf = await loadKit();
-  const placement = skullPlacement(track).matrix;
-  const triangles = [];
+  t.after(() => disposeFixture(gltf.scene));
   gltf.scene.updateMatrixWorld(true);
-  gltf.scene.getObjectByName('skull').traverse((object) => {
-    if (!object.isMesh) return;
-    const geometry = object.geometry,
-      positions = geometry.attributes.position,
-      indices = geometry.index;
-    for (let i = 0; i < (indices?.count ?? positions.count); i += 3) {
-      const vertices = [0, 1, 2].map((offset) =>
-        new T.Vector3()
-          .fromBufferAttribute(
-            positions,
-            indices ? indices.getX(i + offset) : i + offset,
-          )
-          .applyMatrix4(object.matrixWorld)
-          .applyMatrix4(placement),
-      );
-      triangles.push({
-        name: object.name,
-        vertices,
-        box: new T.Box3().setFromPoints(vertices),
-      });
-    }
-  });
-  assert.ok(
-    triangles.length > 17000,
-    'The production authored model must actually be checked',
-  );
+  const placements = buildFossilPlacements(track, survey);
   const envelope = new T.Box3(
-    new T.Vector3(-22, -10, -6),
-    new T.Vector3(22, 26, 6),
+    new T.Vector3(-31, -5, -6),
+    new T.Vector3(31, 26, 6),
   );
-  const triangle = new T.Triangle();
-  const collisions = [];
-  for (
-    let s = track.landmarks.skullStart - 60;
-    s <= track.landmarks.skullEnd + 40;
-    s += 8
-  ) {
+  const corridor = [];
+  for (let s = 0; s < track.length; s += 8) {
     const frame = track.sample(s);
-    const roadMatrix = new T.Matrix4().compose(
+    const matrix = new T.Matrix4().compose(
       frame.position,
       frame.quaternion,
       new T.Vector3(1, 1, 1),
     );
-    const inverse = roadMatrix.clone().invert();
-    const worldEnvelope = envelope.clone().applyMatrix4(roadMatrix);
-    for (const candidate of triangles) {
-      if (!candidate.box.intersectsBox(worldEnvelope)) continue;
-      triangle.set(
-        ...candidate.vertices.map((vertex) =>
-          vertex.clone().applyMatrix4(inverse),
-        ),
-      );
-      if (envelope.intersectsTriangle(triangle))
-        collisions.push({ s, name: candidate.name });
+    corridor.push({
+      s,
+      box: envelope.clone().applyMatrix4(matrix),
+      inverse: matrix.invert(),
+    });
+    for (const edge of [-26, 26]) {
+      const p = frame.position.clone().addScaledVector(frame.right, edge);
+      assert.ok(p.y - survey.heightAt(p.x, p.z) > 16, 'edge clearance at ' + s);
     }
   }
-  disposeFixture(gltf.scene);
+  let checked = 0,
+    buriedHemVertices = 0;
+  const triangle = new T.Triangle();
+  const bounds = new T.Box3();
+  const collisions = [];
+  for (const [name, instances] of Object.entries(placements)) {
+    for (const matrix of instances) {
+      let lowest = Infinity,
+        highest = -Infinity;
+      gltf.scene.getObjectByName(name).traverse((object) => {
+        if (!object.isMesh) return;
+        const { attributes, index } = object.geometry;
+        const points = Array.from(
+          { length: attributes.position.count },
+          (_, i) => {
+            const p = new T.Vector3()
+              .fromBufferAttribute(attributes.position, i)
+              .applyMatrix4(object.matrixWorld)
+              .applyMatrix4(matrix);
+            const y = p.y - survey.heightAt(p.x, p.z);
+            if (
+              name === 'sandfall' &&
+              object.material.name === 'Saffron_mineral_bands' &&
+              attributes.position.getY(i) <= -79.5
+            ) {
+              assert.ok(
+                y < -1,
+                'the full sandfall skirt reaches its impact bed',
+              );
+              buriedHemVertices++;
+            }
+            lowest = Math.min(lowest, y);
+            highest = Math.max(highest, y);
+            return p;
+          },
+        );
+        bounds.setFromPoints(points);
+        const nearby = corridor.filter((f) => f.box.intersectsBox(bounds));
+        for (let i = 0; i < (index?.count ?? points.length); i += 3) {
+          const a = points[index?.getX(i) ?? i],
+            b = points[index?.getX(i + 1) ?? i + 1],
+            c = points[index?.getX(i + 2) ?? i + 2];
+          checked++;
+          bounds.makeEmpty().expandByPoint(a).expandByPoint(b).expandByPoint(c);
+          for (const { box, s, inverse } of nearby) {
+            if (!box.intersectsBox(bounds)) continue;
+            triangle.a.copy(a).applyMatrix4(inverse);
+            triangle.b.copy(b).applyMatrix4(inverse);
+            triangle.c.copy(c).applyMatrix4(inverse);
+            if (envelope.intersectsTriangle(triangle))
+              collisions.push({ s, name });
+          }
+        }
+      });
+      assert.ok(
+        lowest < 0 && highest > 0,
+        name + ' must emerge from rendered terrain',
+      );
+    }
+  }
+  assert.ok(checked > 300000);
+  assert.equal(placements.sandfall.length, 4);
+  assert.equal(buriedHemVertices, 45 * placements.sandfall.length);
   assert.deepEqual(collisions, []);
 });
 
@@ -172,7 +201,7 @@ test('production asset loading, deterministic spectacle and repeated ownership d
     ).material.saffronWeatheringNoise,
   );
   const frame = {
-    time: 3,
+    time: 2,
     settings: { quality: 'high', reducedMotion: false },
   };
   environment.update(frame);
@@ -199,6 +228,34 @@ test('production asset loading, deterministic spectacle and repeated ownership d
     'Presets do not change event position or clock',
   );
   assert.equal(reduced.age, first.age);
+  // Culling may change submitted instance counts. Returning to the same
+  // camera must restore its exact set, with full topology for an open review.
+  const ribs = [...instances.keys()].find(
+    (mesh) => mesh.userData.fossilModule === 'rib',
+  );
+  const allRibs = ribs.instanceMatrix.array.slice();
+  const camera = new T.PerspectiveCamera(61, 16 / 9, 0.1, 6000);
+  function lookFrom(s) {
+    camera.position.copy(track.sample(s).position);
+    camera.lookAt(track.sample(s + 60).position.clone());
+    environment.update({ ...frame, camera });
+    return ribs.instanceMatrix.array.slice(0, ribs.count * 16);
+  }
+  const approach = lookFrom(1800);
+  assert.ok(approach.length > 0 && approach.length < allRibs.length);
+  assert.notDeepEqual(lookFrom(9450), approach);
+  assert.deepEqual(lookFrom(1800), approach);
+  environment.update(frame);
+  assert.deepEqual(ribs.instanceMatrix.array, allRibs);
+  assert.equal(ribs.count, allRibs.length / 16);
+  for (const mesh of instances.keys()) {
+    if (mesh.userData.fossilModule === 'sandfall' && mesh.material.transparent)
+      assert.equal(
+        mesh.userData.aoExclude,
+        true,
+        'falling grains cast no solid rectangular occluder',
+      );
+  }
   environment.dispose();
   environment.dispose();
   assert.equal(sourceDisposals, geometries.size);
@@ -276,7 +333,7 @@ test('asset failure unwinds the environment and neutral shape remains asset-free
   shape.dispose();
   assert.equal(sampleBurrower(32).phase, 'dormant');
   assert.equal(sampleBurrower(80).phase, 'dormant');
-  assert.equal(sampleBurrower(1.5).phase, 'moving-ridge');
+  assert.equal(sampleBurrower(0.8).phase, 'moving-ridge');
 });
 
 test('cranial shelter attenuates borrowed daylight, preserves warm local bounce and restores on exit/disposal', async () => {
@@ -338,7 +395,7 @@ test('visible road supports clamp onto actual fossil floors before terrain fallb
         (c) =>
           c.s > track.landmarks.skullStart && c.s < track.landmarks.skullEnd,
       ).length,
-      8,
+      24,
       'both forks at every interior support seat above the receiving bone floor',
     );
     const shoes = road.group.getObjectByName('Broad fossil shelf shoes'),
@@ -379,7 +436,7 @@ test('the real presentation loader connects Saffron road anchoring after the fos
         (c) =>
           c.s > track.landmarks.skullStart && c.s < track.landmarks.skullEnd,
       ).length,
-      8,
+      24,
     );
     assert.ok(contacts.some((c) => c.source.includes('vertebra')));
   } finally {
@@ -397,7 +454,7 @@ test('grazer follows its fixed world transect independently of the car and freez
   await environment.ready;
   try {
     const frame = {
-      time: 8,
+      time: 3.5,
       state: { distance: track.landmarks.vistaStart },
       motion: { motion: { saffron: { grazer: { lap: 0, startedAt: 0 } } } },
       settings: { quality: 'high' },
@@ -424,7 +481,7 @@ test('grazer follows its fixed world transect independently of the car and freez
       environment.group.userData.getLeviathanPresentation().position,
       first.position,
     );
-    environment.update({ ...frame, time: 12 });
+    environment.update({ ...frame, time: 5.7 });
     const next = environment.group.userData.getLeviathanPresentation();
     const delta = new T.Vector3()
       .fromArray(next.position)
@@ -495,7 +552,7 @@ test('the armored grazer exposes a broad flank, then dives below the sand withou
   for (let s = 0; s < track.length; s += 12)
     road.push(track.sample(s).position.clone());
   try {
-    for (const age of [1.5, 4.5, 8, 12, 15, 18, 21]) {
+    for (const age of [0.8, 2.5, 3.9, 5.25, 5.5, 5.9, 6.5, 7.5, 9]) {
       const travel = path.length * sampleBurrower(age).traveling;
       let exposedMin = Infinity,
         exposedMax = -Infinity,
@@ -516,19 +573,34 @@ test('the armored grazer exposes a broad flank, then dives below the sand withou
       }
       const span = (exposedMax - exposedMin) * GRAZER_SCALE.z;
       assert.ok(
-        maximumHeight < 140,
+        maximumHeight < (bounds.max.x - bounds.min.x) * GRAZER_SCALE.x * 0.55,
         'the animal stays below its own body width',
       );
-      if (age === 8) {
+      if (age === 3.9) {
         assert.ok(
           maximumHeight > 95,
           'the crown clears the old low silhouette',
         );
         assert.ok(span > maximumHeight * 3, 'a long profile along the sand');
       }
-      if (age === 4.5 || age === 12)
+      if (age === 5.9) {
+        assert.ok(
+          exposedMax < 40 && exposedMin < -145,
+          'the shovel vanishes first',
+        );
+        assert.ok(
+          maximumHeight > 99,
+          'the submerged head leaves a visible shoulder',
+        );
+      }
+      if (age === 6.5)
+        assert.ok(
+          exposedMax < -24 && maximumHeight > 35,
+          'last armour plates submerge late',
+        );
+      if (age === 2.5 || age === 5.25)
         assert.ok(maximumHeight > 68, 'the shoulders follow the head');
-      if (age < 2 || age >= 18)
+      if (age < 1.2 || age >= 7.5)
         assert.ok(maximumHeight < 0, 'the crest starts and ends buried');
       assert.ok(
         exposedMax - exposedMin < (bounds.max.z - bounds.min.z) * 0.55,
@@ -558,7 +630,7 @@ test('grazer sends broad sand ripples beyond its body, freezes while paused and 
   );
   const positions = ridge.geometry.attributes.position;
   const frame = {
-    time: 3.5,
+    time: 2,
     motion: { saffron: { grazer: { startedAt: 0 } } },
     settings: { quality: 'high' },
   };
@@ -566,7 +638,7 @@ test('grazer sends broad sand ripples beyond its body, freezes while paused and 
   for (let i = 0; i < positions.count; i++) {
     const p = new T.Vector3().fromBufferAttribute(positions, i);
     const cross = p.clone().sub(path.start).dot(path.right);
-    if (Math.abs(cross) > 150) outer.push({ i, cross, base: p.y });
+    if (Math.abs(cross) > 252) outer.push({ i, cross, base: p.y });
   }
   try {
     effects.update(frame);
@@ -574,7 +646,7 @@ test('grazer sends broad sand ripples beyond its body, freezes while paused and 
     const raised = outer.filter((p) => positions.getY(p.i) - p.base > 3);
     assert.ok(raised.length > 20, 'sand heaves well beyond both flanks');
     assert.ok(
-      raised.some((p) => p.cross < -180) && raised.some((p) => p.cross > 180),
+      raised.some((p) => p.cross < -252) && raised.some((p) => p.cross > 252),
       'waves span both sides of the surrounding sand',
     );
     ridge.updateMatrixWorld(true);
@@ -596,6 +668,10 @@ test('grazer sends broad sand ripples beyond its body, freezes while paused and 
     );
     assert.deepEqual(positions.array, first);
     effects.update({ ...frame, time: 4 });
+    assert.ok(
+      effects.focusPoints.length >= 3,
+      'the lens follows the exposed flank',
+    );
     assert.ok(
       outer.some((p) => Math.abs(positions.getY(p.i) - first[p.i * 3 + 1]) > 2),
       'the wide field visibly moves with event time',
@@ -622,6 +698,7 @@ test('grazer sends broad sand ripples beyond its body, freezes while paused and 
       'restoring the same epoch reproduces the same sand',
     );
     effects.update({ ...frame, time: 26 });
+    assert.equal(effects.focusPoints.length, 0);
     assert.ok(
       outer.every((p) => Math.abs(positions.getY(p.i) - p.base) < 0.0001),
       'the broad field settles back into the terrain',
@@ -641,7 +718,7 @@ test('the exposed production grazer has a sustained readable desktop grazing vie
     vertices = [];
   gltf.scene.getObjectByName('burrower').traverse((o) => {
     if (!o.isMesh) return;
-    for (let i = 0; i < o.geometry.attributes.position.count; i += 4)
+    for (let i = 0; i < o.geometry.attributes.position.count; i += 8)
       vertices.push(
         new T.Vector3().fromBufferAttribute(o.geometry.attributes.position, i),
       );
@@ -653,114 +730,141 @@ test('the exposed production grazer has a sustained readable desktop grazing vie
   );
   try {
     for (const aspect of [16 / 9, 4 / 3]) {
-      for (const speed of [80, 110, 167]) {
-        const camera = new T.PerspectiveCamera(61, aspect, 0.1, 6000);
-        const rig = createCameraRig(camera, level.camera, hull),
-          subject = new T.Object3D();
-        const offscreen = camera.clone();
-        const views = [camera, offscreen].map((view) => ({
-          camera: view,
-          runStart: null,
-          longest: { duration: 0, start: null, end: null },
-          exposedSamples: 0,
-        }));
-        // The event clock is independent of driving speed. Slow observers can
-        // still be behind the dunes during the low 2–4 second breach; require
-        // a sustained view during the documented 4–10 second grazing phase.
-        const minimumReadableSeconds = 1.5;
-        for (let step = 0; step <= 600; step++) {
-          const state = {
-            distance: grazerTrigger(track) + (step / 60) * speed,
-            speed,
-            lateral: 0,
-          };
-          const frame = track.sample(state.distance);
-          subject.position.copy(frame.position).addScaledVector(frame.up, 0.72);
-          subject.quaternion.copy(frame.quaternion);
-          rig.update(track, state, 1 / 60, { subject });
-          if (step < 210 || step % 15 !== 0) continue;
-          const age = step / 60;
-          camera.updateMatrixWorld(true);
-          // Negative control: the same silhouette must fail when the observer
-          // is displaced sideways beyond the whole frustum, with identical optics.
-          offscreen.copy(camera);
-          offscreen.translateX(100_000);
-          offscreen.updateMatrixWorld(true);
-          for (const view of views) {
-            const screen = new T.Box2();
-            let exposed = 0,
-              visible = 0;
-            for (const vertex of vertices) {
-              const p = grazerVertexAt(
-                path,
-                age,
-                (path.length * age) / 20,
-                vertex,
-              );
-              if (p.y <= survey.heightAt(p.x, p.z)) continue;
-              exposed++;
-              const projected = p.clone().project(view.camera);
-              if (
-                Math.abs(projected.x) >= 1 ||
-                Math.abs(projected.y) >= 1 ||
-                Math.abs(projected.z) >= 1
-              )
-                continue;
-              const steps = Math.ceil(p.distanceTo(view.camera.position) / 24);
-              let blocked = false;
-              for (let i = 1; i < steps; i++) {
-                const ray = view.camera.position.clone().lerp(p, i / steps);
-                if (ray.y < survey.heightAt(ray.x, ray.z) + 0.15) {
-                  blocked = true;
-                  break;
-                }
-              }
-              if (blocked) continue;
-              visible++;
-              screen.expandByPoint(new T.Vector2(projected.x, projected.y));
-            }
-            view.exposedSamples += exposed;
-            if (view.camera === camera && (step === 210 || step === 270))
+      for (const mode of ['chase', 'cockpit'])
+        for (const speed of [137.2, 196, 251.2, 276.8]) {
+          const rate = grazerRate(speed);
+          const camera = new T.PerspectiveCamera(61, aspect, 0.1, 6000);
+          const rig = createCameraRig(camera, level.camera, hull),
+            subject = new T.Object3D();
+          const offscreen = camera.clone();
+          const views = [camera, offscreen].map((view) => ({
+            camera: view,
+            runStart: null,
+            longest: { duration: 0, start: null, end: null },
+            exposedSamples: 0,
+          }));
+          // Real elapsed seconds, including boost. Keep the bend in frame while
+          // the head rises and dives, until the last row of plates disappears.
+          const minimumReadableSeconds = 1.5;
+          for (let step = 0; step <= 480; step++) {
+            const state = {
+              distance: grazerTrigger(track) + ((step / 60) * speed) / rate,
+              shipId: speed > 270 ? 'needle' : 'kestrel',
+              boosting: speed > 210,
+              steer: 0,
+              speed,
+              lateral: 0,
+            };
+            const frame = track.sample(state.distance);
+            subject.position
+              .copy(frame.position)
+              .addScaledVector(frame.up, 0.72);
+            subject.quaternion.copy(frame.quaternion);
+            rig.update(track, state, 1 / 60 / rate, {
+              subject,
+              mode,
+              roadFrame: frame,
+            });
+            if (step < 108 || step % 6 !== 0) continue;
+            const age = step / 60;
+            const elapsed = age / rate;
+            const travel = path.length * sampleBurrower(age).traveling;
+            camera.updateMatrixWorld(true);
+            for (const ahead of [130, 260]) {
+              const line = track
+                .sample(state.distance + ahead)
+                .position.clone()
+                .project(camera);
               assert.ok(
-                visible > 0,
-                `the early breach enters the view at ${speed} m/s, aspect ${aspect}, age ${age}`,
+                Math.abs(line.x) < 0.9 &&
+                  Math.abs(line.y) < 0.8 &&
+                  Math.abs(line.z) < 1,
+                'next bend remains in the view',
               );
-            const size = screen.getSize(new T.Vector2()),
-              center = screen.getCenter(new T.Vector2());
-            const head = path.start
-              .clone()
-              .addScaledVector(path.forward, (path.length * age) / 20);
-            head.y = path.heightAt((path.length * age) / 20) + 30;
-            const next = head.clone().addScaledVector(path.forward, 100);
-            const readable =
-              visible > 100 &&
-              visible / exposed > 0.85 &&
-              size.x > 0.19 &&
-              size.y > 0.11 &&
-              Math.abs(center.x) < 0.6 &&
-              next.project(view.camera).x < head.project(view.camera).x - 0.03;
-            if (sampleBurrower(age).phase === 'grazing' && readable) {
-              view.runStart ??= age;
-              const duration = age - view.runStart;
-              if (duration > view.longest.duration)
-                view.longest = { duration, start: view.runStart, end: age };
-            } else view.runStart = null;
+            }
+            // Negative control: the same silhouette must fail when the observer
+            // is displaced sideways beyond the whole frustum, with identical optics.
+            offscreen.copy(camera);
+            offscreen.translateX(100_000);
+            offscreen.updateMatrixWorld(true);
+            for (const view of views) {
+              const screen = new T.Box2();
+              let exposed = 0,
+                visible = 0;
+              for (const vertex of vertices) {
+                const p = grazerVertexAt(path, age, travel, vertex);
+                if (p.y <= survey.heightAt(p.x, p.z)) continue;
+                exposed++;
+                const projected = p.clone().project(view.camera);
+                if (
+                  Math.abs(projected.x) >= 1 ||
+                  Math.abs(projected.y) >= 1 ||
+                  Math.abs(projected.z) >= 1
+                )
+                  continue;
+                const steps = Math.ceil(
+                  p.distanceTo(view.camera.position) / 24,
+                );
+                let blocked = false;
+                const ray = new T.Vector3();
+                for (let i = 1; i < steps; i++) {
+                  ray.copy(view.camera.position).lerp(p, i / steps);
+                  if (ray.y < survey.heightAt(ray.x, ray.z) + 0.15) {
+                    blocked = true;
+                    break;
+                  }
+                }
+                if (blocked) continue;
+                visible++;
+                screen.expandByPoint(new T.Vector2(projected.x, projected.y));
+              }
+              view.exposedSamples += exposed;
+              if (view.camera === camera && age >= 2.1 && age <= 6.5)
+                assert.ok(
+                  visible > 15,
+                  `the breach and dive remain visible at ${speed} m/s, aspect ${aspect}, age ${age}`,
+                );
+              const size = screen.getSize(new T.Vector2()),
+                center = screen.getCenter(new T.Vector2());
+              const head = path.start
+                .clone()
+                .addScaledVector(path.forward, travel);
+              head.y = path.heightAt(travel) + 30;
+              const next = head.clone().addScaledVector(path.forward, 100);
+              const readable =
+                visible > 100 &&
+                visible / exposed > 0.85 &&
+                size.x > 0.19 &&
+                size.y > 0.11 &&
+                Math.abs(center.x) < 0.6 &&
+                next.project(view.camera).x <
+                  head.project(view.camera).x - 0.03;
+              if (readable) {
+                view.runStart ??= elapsed;
+                const duration = elapsed - view.runStart;
+                if (duration > view.longest.duration)
+                  view.longest = {
+                    duration,
+                    start: view.runStart,
+                    end: elapsed,
+                  };
+              } else view.runStart = null;
+            }
           }
+          assert.ok(
+            views[0].longest.duration >= minimumReadableSeconds,
+            `whole exposed grazer needs ${minimumReadableSeconds}s of consecutive readable grazing at ${speed} m/s, aspect ${aspect}; best was ${JSON.stringify(views[0].longest)}`,
+          );
+          assert.ok(views[1].exposedSamples > 0);
+          assert.equal(
+            views[1].longest.duration,
+            0,
+            'an off-sightline grazer cannot satisfy the same readable-window check',
+          );
+          t.diagnostic(
+            `${mode} ${speed} m/s, aspect ${aspect}: readable grazing ${views[0].longest.start}–${views[0].longest.end}s (${views[0].longest.duration}s); off-sightline control 0s`,
+          );
         }
-        assert.ok(
-          views[0].longest.duration >= minimumReadableSeconds,
-          `whole exposed grazer needs ${minimumReadableSeconds}s of consecutive readable grazing at ${speed} m/s, aspect ${aspect}; best was ${JSON.stringify(views[0].longest)}`,
-        );
-        assert.ok(views[1].exposedSamples > 0);
-        assert.equal(
-          views[1].longest.duration,
-          0,
-          'an off-sightline grazer cannot satisfy the same readable-window check',
-        );
-        t.diagnostic(
-          `${speed} m/s, aspect ${aspect}: readable grazing ${views[0].longest.start}–${views[0].longest.end}s (${views[0].longest.duration}s); off-sightline control 0s`,
-        );
-      }
     }
   } finally {
     disposeFixture(gltf.scene);

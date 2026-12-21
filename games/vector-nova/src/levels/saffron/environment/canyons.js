@@ -5,7 +5,7 @@ import { saffronSun } from './sunlight.js';
 // Two stationary escarpments around the basin, behind the playable landscape.
 // A stepped caprock profile leaves open gaps between isolated buttes. The
 // windward talus below each tower fans out well beyond its upper rim.
-export function createCanyons(resources, weathering) {
+export function createCanyons(resources, weathering, survey) {
   const random = randomSequence(72931);
   const fracture = randomSequence(8252);
   const positions = [],
@@ -23,8 +23,8 @@ export function createCanyons(resources, weathering) {
     [1, 12, 1],
   ];
   for (const [radius, count, layer] of [
-    [2490, 528, 0],
-    [4040, 520, 1],
+    [3520, 642, 0],
+    [5000, 560, 1],
   ]) {
     const start = positions.length / 3;
     const towers = [];
@@ -52,10 +52,10 @@ export function createCanyons(resources, weathering) {
         top = Math.max(top, tower.height * mass);
       }
       const ridge = 67 + 34 * Math.cos(a * 13 + layer) + random() * 22;
-      // Leave a low saddle behind the eastward grazer sightline.
-      const east = T.MathUtils.smoothstep(Math.cos(a - 0.08), 0.89, 0.997);
+      // Leave a low saddle behind the westward grazer sightline.
+      const west = T.MathUtils.smoothstep(Math.cos(a - 3.58), 0.89, 0.997);
       const elevation =
-        ridge + top * (1 - east * 0.83) * (0.9 + 0.12 * random());
+        ridge + top * (1 - west * 0.83) * (0.9 + 0.12 * random());
       const wall =
         radius + 107 * Math.sin(a * 14) + 140 * Math.sin(a * 6) + random() * 65;
       const fault = 0.89 + 0.15 * random();
@@ -69,10 +69,14 @@ export function createCanyons(resources, weathering) {
           random() * 12 +
           (fracture() - 0.5) * 45;
         const terrace = rise + faultHeight * Math.sin(Math.PI * rise);
-        const y = j ? terrace * elevation + random() * 8 : -105;
+        const y = j ? terrace * elevation + random() * 8 : -270;
         const angle =
           a + ((tilt * rise + (fracture() - 0.5) * 0.47) * tau) / count;
-        positions.push(820 + Math.cos(angle) * r, y, 58 + Math.sin(angle) * r);
+        positions.push(
+          survey.center.x + Math.cos(angle) * r,
+          y,
+          survey.center.z + Math.sin(angle) * r,
+        );
         colors.push(fault * tone, layer, rise);
         if (!j) continue;
         const k = start + i * ledges.length + j;

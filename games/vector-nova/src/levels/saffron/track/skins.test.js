@@ -7,9 +7,9 @@ import { deckSkinGeometry } from './skins.js';
 
 const track = createSaffronTrack();
 const lift = 0.045;
-const halfWidth = 16.5;
+const halfWidth = 22.5;
 // World positions and route metres are Float32 attributes, including distances
-// beyond 4.7 km. One millimetre allows quantization without hiding intersections.
+// beyond 10 km. One millimetre allows quantization without hiding intersections.
 const positionTolerance = 0.001;
 
 function triangles(geometry) {
@@ -65,7 +65,17 @@ for (const id of ['sandfall', 'return']) {
       const start = section.start + 0.713;
       const end = section.end - 0.927;
       assert.ok(Math.abs(track.sample((start + end) / 2).bank) > 0.4);
-      const source = surfaces.flatMap((surface) => triangles(surface.geometry));
+      const source = new Map();
+      for (const { geometry, start: from, end: to } of surfaces) {
+        if (from > end || to < start) continue;
+        for (const triangle of triangles(geometry)) {
+          if (triangle.min > end || triangle.max < start) continue;
+          for (let m = Math.floor(triangle.min); m <= triangle.max; m++) {
+            if (!source.has(m)) source.set(m, []);
+            source.get(m).push(triangle);
+          }
+        }
+      }
       skin = deckSkinGeometry(
         surfaces,
         track,
@@ -80,14 +90,16 @@ for (const id of ['sandfall', 'return']) {
       for (const patch of patches) {
         // Every output triangle must belong to one original source facet. A
         // separate sweep bridges diagonal slab edges and fails this condition.
-        const original = source.find(
-          (candidate) =>
-            candidate.min <= patch.max + positionTolerance &&
-            candidate.max >= patch.min - positionTolerance &&
-            patch.vertices.every((vertex) =>
-              containsCoordinate(candidate, vertex.coordinate),
-            ),
-        );
+        const original = source
+          .get(Math.floor((patch.min + patch.max) / 2))
+          .find(
+            (candidate) =>
+              candidate.min <= patch.max + positionTolerance &&
+              candidate.max >= patch.min - positionTolerance &&
+              patch.vertices.every((vertex) =>
+                containsCoordinate(candidate, vertex.coordinate),
+              ),
+          );
         assert.ok(
           original,
           'skin triangle crossed a rendered slab triangle edge',

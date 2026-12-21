@@ -115,6 +115,7 @@ try {
           track.scenarios.__departure = { distance: 8500, speed: 0, time: 38 };
           game.loadScenario('__departure');
         }
+        if (id === 'saffron') game.loadScenario('burrower-breach');
         if (id === 'glasswake') game.loadScenario('breakaway-showcase');
         if (id === 'costa') {
           // Let the yacht clear the raised leaf before framing the harbour.
@@ -155,6 +156,17 @@ try {
           target.copy(berth.position).addScaledVector(berth.up, 90);
           camera.up.copy(turn.up);
           camera.fov = 67;
+        }
+        if (id === 'saffron') {
+          // The traveller faces the filter basket across the Vista bend.
+          const vista = track.sample(track.landmarks.vistaStart + 840);
+          camera.position.copy(vista.position).addScaledVector(vista.up, 19);
+          target
+            .copy(vista.position)
+            .addScaledVector(vista.tangent, 660)
+            .addScaledVector(vista.right, -148);
+          target.y = camera.position.y + 26;
+          camera.fov = 42;
         }
         if (id === 'umbra') {
           // Frame the Lensward bend below the intact instrument and disk.
@@ -478,6 +490,7 @@ try {
             'worldspire',
             'shatterline',
             'vesper-forest',
+            'saffron',
             'costa',
             'momiji',
             'alpine',

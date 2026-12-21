@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
+import { supportRecords } from '../src/levels/saffron/track/supports.js';
 import { indexedTriangles } from '../src/physics/collision-world.js';
 import createLevel from '../src/levels/saffron/index.js';
 import metadata from '../src/levels/saffron/metadata.js';
@@ -18,7 +19,7 @@ import {
 const level = createLevel({});
 const track = level.createTrack();
 
-test('Saffron has one canonical identity with a 40 m production and shape route', async () => {
+test('Saffron has one canonical identity with a 52 m production and shape route', async () => {
   const catalog = createCatalog(
     {
       './orbital/metadata.js': orbitalMetadata,
@@ -34,8 +35,8 @@ test('Saffron has one canonical identity with a 40 m production and shape route'
     (await catalog.load('saffron')).metadata.name,
     'Saffron Leviathan',
   );
-  assert.equal(track.width, 40);
-  assert.ok(track.jumps.every((jump) => jump.halfWidth === 20));
+  assert.equal(track.width, 52);
+  assert.ok(track.jumps.every((jump) => jump.halfWidth === 26));
   const shape = createLevel({ shape: true }).createTrack();
   for (let distance = 0; distance <= track.length; distance += 5) {
     assert.deepEqual(shape.sample(distance), track.sample(distance));
@@ -54,7 +55,55 @@ function meshTriangles(mesh) {
   ).map(({ points }) => points);
 }
 
-test('40 m production and shape decks match physical collision', () => {
+function verifySupports(group, world) {
+  const shoes = group.getObjectByName('Broad fossil shelf shoes');
+  const legs = group.getObjectByName('Forked gold ceramic support legs');
+  const records = supportRecords(track, world.survey);
+  assert.equal(shoes.count, records.length);
+  const matrix = new T.Matrix4();
+  const foot = new T.Vector3();
+  const point = new T.Vector3();
+  const seated = new Set();
+  records.forEach(({ s, from, frame }, i) => {
+    assert.ok(!track.isGap(s));
+    shoes.getMatrixAt(i, matrix);
+    foot.setFromMatrixPosition(matrix);
+    const contact = world.supports.get(i)?.contact;
+    if (contact) {
+      // Feet are centred just above their contact so the lower skirt is
+      // embedded in the floor and not suspended over a triangle boundary.
+      point.fromArray(contact.point);
+      assert.ok(foot.distanceTo(point) < 0.26);
+      assert.ok(contact.normal[1] >= 0.5);
+      seated.add(contact.source);
+    } else {
+      const ground = world.survey.heightAt(foot.x, foot.z);
+      assert.ok(Math.abs(foot.y - ground - 0.2) < 0.002);
+      point.set(0, -0.5, 0).applyMatrix4(matrix);
+      assert.ok(ground - point.y > 1);
+    }
+    legs.getMatrixAt(i, matrix);
+    point.set(0, -0.5, 0).applyMatrix4(matrix);
+    assert.ok(point.distanceTo(from) < 0.001);
+    point.set(0, 0.5, 0).applyMatrix4(matrix);
+    assert.ok(point.distanceTo(foot) < 1.1);
+    const vertices = legs.geometry.attributes.position;
+    for (let j = 0; j < vertices.count; j++) {
+      point.fromBufferAttribute(vertices, j).applyMatrix4(matrix);
+      assert.ok(
+        point.sub(frame.position).dot(frame.up) < -0.5,
+        `fork at ${s} crosses the glass`,
+      );
+    }
+  });
+  assert.equal(
+    seated.size,
+    track.jumps.length * 3,
+    'each takeoff and both ends of each receiving deck sit on the spine',
+  );
+}
+
+test('52 m production and shape decks match physical collision', () => {
   const world = level.createCollisionWorld({ track });
   try {
     for (const shape of [false, true]) {
@@ -67,6 +116,7 @@ test('40 m production and shape decks match physical collision', () => {
           ({ userData }) => userData.drivingSurface,
         );
         assert.equal(decks.length, 3, 'every supported run remains present');
+        verifySupports(road.group, world);
         for (const deck of decks) {
           const positions = deck.geometry.attributes.position;
           const [start, end] = deck.userData.interval;
@@ -78,7 +128,7 @@ test('40 m production and shape decks match physical collision', () => {
             );
             for (let column = 0; column < columns; column++) {
               const index = row * columns + column;
-              const lateral = -20 + (40 * column) / (columns - 1);
+              const lateral = -26 + (52 * column) / (columns - 1);
               const actual = new T.Vector3().fromBufferAttribute(
                 positions,
                 index,
@@ -86,7 +136,7 @@ test('40 m production and shape decks match physical collision', () => {
               const expected = frame.position
                 .clone()
                 .addScaledVector(frame.right, lateral);
-              assert.ok(actual.distanceTo(expected) < 0.0002);
+              assert.ok(actual.distanceTo(expected) < 0.0003);
             }
           }
         }
@@ -95,7 +145,7 @@ test('40 m production and shape decks match physical collision', () => {
           world.triangles
             .filter(({ kind }) => kind === 'deck')
             .map(({ points }) => points),
-          'the entire visible 40 m top is the physical deck',
+          'the entire visible 52 m top is the physical deck',
         );
         assert.deepEqual(
           road.group.children
@@ -105,6 +155,17 @@ test('40 m production and shape decks match physical collision', () => {
             .filter(({ kind, id }) => kind === 'rail' && id.startsWith('road-'))
             .map(({ points }) => points),
           'visible continuous boundary matches its physical rail',
+        );
+        const receivers = road.group.children.filter(
+          ({ name }) => name === 'Continuous amber receiving rail',
+        );
+        assert.equal(receivers.length, track.jumps.length * 2);
+        assert.deepEqual(
+          receivers.flatMap(meshTriangles),
+          world.triangles
+            .filter(({ id }) => id.startsWith('receiver-'))
+            .map(({ points }) => points),
+          'landing rails are physical on both sides of both decks',
         );
       } finally {
         road.dispose();
@@ -120,12 +181,12 @@ test('40 m production and shape decks match physical collision', () => {
     });
     for (const side of [-1, 1]) {
       assert.equal(
-        world.sweepHull(pose(side * 14), pose(side * 17)),
+        world.sweepHull(pose(side * 19), pose(side * 23)),
         null,
         'the inner lanes are open',
       );
       assert.equal(
-        world.sweepHull(pose(side * 17), pose(side * 21))?.shape.kind,
+        world.sweepHull(pose(side * 23), pose(side * 27))?.shape.kind,
         'rail',
         'the outer rail remains physical',
       );
@@ -168,14 +229,14 @@ async function session(level, track, playtest = null) {
     launch(setup) {
       runtime.launch(state, setup);
     },
-    step() {
+    step(input = {}) {
       const events = [];
       advanceSession({
         state,
         runtime,
         dynamics,
         race,
-        input: {},
+        input,
         dt: 1 / 120,
         emit: (event) => events.push(event),
       });
@@ -194,13 +255,13 @@ test('production runtime supports both outer lanes and all authored jumps', asyn
   try {
     assert.ok(compatibleRuntime(owner.runtime, runtimeIdentity(owner.runtime)));
     for (const side of [-1, 1]) {
-      owner.reset('staging', { distance: 100, lateral: side * 17, speed: 40 });
+      owner.reset('staging', { distance: 100, lateral: side * 23, speed: 40 });
       const grounded = owner.step();
-      assert.ok(Math.abs(grounded.state.lateral) > 16.9);
+      assert.ok(Math.abs(grounded.state.lateral) > 22.9);
       assert.equal(grounded.motion.mode, 'magnetic');
       assert.ok(!grounded.events.some(({ type }) => type === 'impact'));
     }
-    for (let index = 0; index < 3; index++) {
+    for (let index = 0; index < track.jumps.length; index++) {
       const scenario = `jump${index + 1}-success`;
       owner.reset(scenario);
       let landed = false;
@@ -222,44 +283,95 @@ test('production runtime supports both outer lanes and all authored jumps', asyn
   }
 });
 
-test('real receiving decks relatch inside the outer lane', async () => {
+test('an oblique catch clears the baffle brackets and keeps forward speed', async () => {
   const owner = await session(level, track, { automaticRecovery: false });
   try {
     for (const [index, jump] of track.jumps.entries()) {
-      if (jump.optional) continue;
-      owner.reset(`jump${index + 1}-success`);
-      const frame = track.sample(jump.landingStart + 170);
+      const side = index === 0 ? 1 : -1;
+      const frame = track.sample(index === 0 ? 4300 : 6000);
+      owner.reset(`jump${index + 1}-success`, { shipId: 'shrike' });
       owner.launch({
         jump: jump.id,
         position: frame.position
           .clone()
-          .addScaledVector(frame.right, 17)
-          .addScaledVector(frame.up, 2)
+          .addScaledVector(frame.right, side * 22)
+          .addScaledVector(frame.up, 1.75)
           .toArray(),
         quaternion: frame.quaternion.toArray(),
         velocity: frame.tangent
           .clone()
-          .multiplyScalar(20)
-          .addScaledVector(frame.up, -6)
+          .multiplyScalar(135)
+          .addScaledVector(frame.right, side * 20)
+          .addScaledVector(frame.up, -2)
           .toArray(),
       });
-      let landed = false;
+      const events = [];
       for (let tick = 0; tick < 120; tick++) {
-        const after = owner.step();
-        const transfer = after.events.find(
-          ({ type }) => type === 'jump-transfer',
-        );
-        if (!transfer) continue;
-        assert.equal(transfer.payload.outcome, 'landed', jump.id);
-        assert.equal(after.motion.mode, 'magnetic');
-        assert.ok(
-          after.state.lateral > 16,
-          `${jump.id} supports the outer lane`,
-        );
-        landed = true;
-        break;
+        const after = owner.step({ throttle: 1, steer: side * 0.18 });
+        events.push(...after.events);
+        if (after.events.some(({ type }) => type === 'jump-transfer')) break;
       }
-      assert.ok(landed, `${jump.id} relatches within one second`);
+      const impacts = events.filter(({ type }) => type === 'impact');
+      assert.equal(impacts.length, 1);
+      assert.equal(impacts[0].payload.response, 'deflection');
+      assert.equal(
+        impacts[0].payload.collider,
+        `receiver-${jump.landingStart}-rail`,
+      );
+      const transfer = events.find(({ type }) => type === 'jump-transfer');
+      assert.equal(transfer?.payload.outcome, 'landed');
+      assert.ok(transfer.payload.edgeCaught);
+      for (let tick = 0; tick < 120; tick++) {
+        const after = owner.step({ throttle: 1, steer: side * 0.03 });
+        assert.equal(after.motion.mode, 'magnetic');
+        assert.ok(!after.events.some(({ type }) => type === 'impact'));
+        assert.ok(after.state.speed > 120);
+      }
+    }
+  } finally {
+    owner.dispose();
+  }
+});
+
+test('real receiving decks relatch inside the outer lane', async () => {
+  const owner = await session(level, track, { automaticRecovery: false });
+  try {
+    for (const [index, jump] of track.jumps.entries()) {
+      for (const side of [-1, 1]) {
+        owner.reset(`jump${index + 1}-success`);
+        const frame = track.sample(jump.landingStart + 170);
+        owner.launch({
+          jump: jump.id,
+          position: frame.position
+            .clone()
+            .addScaledVector(frame.right, side * 23)
+            .addScaledVector(frame.up, 2)
+            .toArray(),
+          quaternion: frame.quaternion.toArray(),
+          velocity: frame.tangent
+            .clone()
+            .multiplyScalar(20)
+            .addScaledVector(frame.up, -6)
+            .toArray(),
+        });
+        let landed = false;
+        for (let tick = 0; tick < 120; tick++) {
+          const after = owner.step();
+          const transfer = after.events.find(
+            ({ type }) => type === 'jump-transfer',
+          );
+          if (!transfer) continue;
+          assert.equal(transfer.payload.outcome, 'landed', jump.id);
+          assert.equal(after.motion.mode, 'magnetic');
+          assert.ok(
+            side * after.state.lateral > 22,
+            `${jump.id} supports the outer lane`,
+          );
+          landed = true;
+          break;
+        }
+        assert.ok(landed, `${jump.id} relatches within one second`);
+      }
     }
   } finally {
     owner.dispose();

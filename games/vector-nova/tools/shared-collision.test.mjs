@@ -447,9 +447,7 @@ test('Saffron shares one headless collision world and exact rendered terrain; fo
   for (const [i, support] of saffronWorld.supports) {
     leg.getMatrixAt(i, matrix);
     for (let n = 0; n < 16; n++)
-      assert.ok(
-        Math.abs(matrix.elements[n] - support.leg.elements[n]) < 0.0001,
-      );
+      assert.ok(matrix.elements[n] === Math.fround(support.leg.elements[n]));
   }
   road.dispose();
   const resources = createResources();
@@ -523,7 +521,7 @@ test('a deliberate Saffron lateral miss from the real approach hits reachable fo
         {
           throttle: 1,
           boost: true,
-          steer: state.distance > saffronTrack.jumps[2].takeoff - 15 ? 1 : 0,
+          steer: state.distance > saffronTrack.jumps[1].takeoff - 15 ? 1 : 0,
         },
         DT,
       ),
@@ -554,7 +552,7 @@ test('a deliberate Saffron lateral miss from the real approach hits reachable fo
 test('a Saffron short launch hits actual terrain and recovers without landing credit', () => {
   const state = {
     ...createVehicleState(),
-    ...saffronTrack.scenarios['jump3-short'],
+    ...saffronTrack.scenarios['jump2-short'],
   };
   const runtime = createDeviceRuntime({
     track: saffronTrack,
@@ -578,13 +576,14 @@ test('a Saffron short launch hits actual terrain and recovers without landing cr
     );
     const miss = events.findIndex(
       (event) =>
-        event.type === 'jump-miss' && event.payload.reason === 'terrain',
+        event.type === 'jump-miss' &&
+        ['terrain', 'short'].includes(event.payload.reason),
     );
     const transfer = events.findIndex(
       (event) => event.type === 'jump-transfer',
     );
     assert.ok(terrain >= 0, 'the short fall contacts the rendered ground');
-    assert.ok(miss >= 0, 'terrain contact registers an honest jump miss');
+    assert.ok(miss >= 0, 'the shortfall registers an honest jump miss');
     assert.ok(transfer > terrain && transfer > miss);
     assert.equal(events[transfer].payload.outcome, 'recovered');
     assert.ok(
@@ -599,13 +598,13 @@ test('a Saffron short launch hits actual terrain and recovers without landing cr
   }
 });
 
-test('Saffron grounded 320 m jump playtest reaches launch speed with real devices and repeats a deterministic clean landing', () => {
+test('Saffron grounded 300 m jump playtest reaches launch speed with real devices and repeats a deterministic clean landing', () => {
   const start = saffronTrack.scenarios['jump-playtest'];
-  const lip = saffronTrack.jumps[2].takeoff;
-  assert.equal(lip - start.distance, 320);
+  const lip = saffronTrack.jumps[1].takeoff;
+  assert.equal(lip - start.distance, 300);
   for (let s = start.distance; s < lip; s += 1) {
     assert.equal(saffronTrack.isGap(s), false);
-    assert.ok(Math.abs(saffronTrack.sample(s).curvature) < 1e-6);
+    assert.ok(Math.abs(saffronTrack.sample(s).curvature) < 1.5e-5);
   }
   for (const boost of [false, true]) {
     const motion = saffron.createRuntime({

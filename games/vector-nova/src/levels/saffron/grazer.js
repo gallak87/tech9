@@ -1,17 +1,27 @@
-// Simulation owns the once-per-lap trigger; presentation samples this clock.
-export const GRAZER_DURATION = 26;
-export const GRAZER_SPEED = 50;
-export const grazerTrigger = (track) => track.landmarks.vistaStart - 330;
-
+// One simulation epoch per approach, never scrubbed by braking or reversing.
+// Reserve a little room for a burst of thrust after crossing the trigger.
+export const GRAZER_DURATION = 11;
+export const GRAZER_DIVE_END = 8;
+export const GRAZER_SPEED = 103;
+export const grazerTrigger = (track) => track.landmarks.vistaStart;
+export const grazerRate = (speed) =>
+  Math.max(0.9, Math.min(1.65, (speed + 22) / 218));
+export function grazerAge(grazer, time) {
+  return grazer?.startedAt == null
+    ? -1
+    : Math.max(0, time - grazer.startedAt) * (grazer.rate ?? 1);
+}
 const smooth = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
 
-/** One low forward breach. Delayed body emergence/dive follows the head. */
+// The same four instants control the CPU surface tests, animated mesh and sound.
+export const GRAZER_TIMES = Object.freeze([1.2, 2.6, 4, 7.1]);
+const [rise, skim, dive, submerged] = GRAZER_TIMES;
 export function grazerExposure(age, z = 0, speed = GRAZER_SPEED) {
   const localAge = age - Math.max(0, -z) / speed;
-  return smooth(2, 4, localAge) * (1 - smooth(10, 14, localAge));
+  return smooth(rise, skim, localAge) * (1 - smooth(dive, submerged, localAge));
 }
 
 export function sampleBurrower(age = -1) {
@@ -19,17 +29,17 @@ export function sampleBurrower(age = -1) {
   const breach = active ? grazerExposure(age) : 0;
   return {
     age,
-    traveling: Math.max(0, Math.min(1, age / 20)),
+    traveling: Math.max(0, Math.min(1, age / GRAZER_DIVE_END)),
     breach,
     phase: !active
       ? 'dormant'
-      : age < 2
+      : age < rise
         ? 'moving-ridge'
-        : age < 4
+        : age < skim
           ? 'breaching'
-          : age < 10
+          : age < dive
             ? 'grazing'
-            : age < 20
+            : age < GRAZER_DIVE_END
               ? 'diving'
               : 'settling',
     intensity: active ? Math.max(0.15, breach) : 0,

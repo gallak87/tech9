@@ -1,3 +1,4 @@
+import { SHOULDER_START, VANE_OFFSET } from './solids.js';
 import {
   appendShaderPatch,
   replaceShader,
@@ -7,7 +8,7 @@ import {
 // ray to the two nearby ceramic baffles in its local tangent plane. The
 // scene probe covers distant forms, this resolves the near-field parallax.
 export function finishRunningSurface(material) {
-  appendShaderPatch(material, '/saffron-polish-v1', (shader) => {
+  appendShaderPatch(material, '/saffron-polish-v2', (shader) => {
     shader.fragmentShader = replaceShader(
       shader.fragmentShader,
       '#include <roughnessmap_fragment>',
@@ -15,13 +16,13 @@ export function finishRunningSurface(material) {
       vec2 brushing=vec2(vDeckMetres.x*.12,vDeckMetres.y*4.);
       float brush=gNoise(vec3(brushing,warped*2.))-.5;
       float clarity=1.-smoothstep(.25,2.4,deckPixel.y);
-      float edgeRise=smoothstep(10.,19.,lateral);
-      float guide=jointCoverage(lateral-16.23,.095,deckPixel.y);
-      float edgeLight=jointCoverage(lateral-15.89,.32,deckPixel.y);
-      float rim=jointCoverage(lateral-16.48,.085,deckPixel.y);
+      float edgeRise=smoothstep(14.,25.,lateral);
+      float guide=jointCoverage(lateral-${SHOULDER_START - 0.57},.095,deckPixel.y);
+      float edgeLight=jointCoverage(lateral-${SHOULDER_START - 0.91},.32,deckPixel.y);
+      float rim=jointCoverage(lateral-${SHOULDER_START - 0.32},.085,deckPixel.y);
       float expansion=jointCoverage(mod(vDeckMetres.x-5.+8.,16.)-8.-.13,.08,deckPixel.x);
-      float borders=jointCoverage(abs(lateral-6.8)-.12,.065,deckPixel.y);
-      float boundary=jointCoverage(lateral-6.8,.125,deckPixel.y);
+      float borders=jointCoverage(abs(lateral-8.8)-.12,.065,deckPixel.y);
+      float boundary=jointCoverage(lateral-8.8,.125,deckPixel.y);
       diffuseColor.rgb*=1.+.22*brush*clarity+.09*skin+.24*expansion+.23*borders-.49*boundary;
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.30,.074),.25*edgeRise+rim*.6);
       diffuseColor.rgb*=1.-.52*edgeLight;`,
@@ -43,7 +44,7 @@ export function finishRunningSurface(material) {
       vec3 sideAxis=normalize(dy*ds.x-dx*ds.y)*orientation;
       vec3 reflected=reflect(-sight,normal);
       float crossRay=dot(reflected,sideAxis);
-      float reach=(21.65-sign(crossRay)*vDeckMetres.y)/max(.04,abs(crossRay));
+      float reach=(${VANE_OFFSET}-sign(crossRay)*vDeckMetres.y)/max(.04,abs(crossRay));
       float height=reach*max(0.,dot(reflected,normal));
       float station=vDeckMetres.x+reach*dot(reflected,forwardAxis);
       float channel=abs(mod(station-5.+8.,16.)-8.);
@@ -54,7 +55,7 @@ export function finishRunningSurface(material) {
       float factor=(1.-smoothstep(26.,73.,reach))*(1.-smoothstep(2.5,3.6+blur,height));
       vec3 baffle=mix(vec3(.055,.029,.017),vec3(.68,.51,.32),enamel*span*(1.-post));
       outgoingLight=mix(outgoingLight,baffle,.37*factor*clarity);
-      float glint=guide*.74+edgeLight*.23+.09*exp(-abs(lateral-16.2)*1.3);
+      float glint=guide*.74+edgeLight*.23+.09*exp(-abs(lateral-${SHOULDER_START - 0.6})*1.3);
       outgoingLight+=vec3(1.,.48,.093)*glint*(.9+.17*brush);
       // Compress the combined sky, sun and coat on steeply banked pads.
       float crest=max(max(outgoingLight.r,outgoingLight.g),outgoingLight.b);

@@ -51,9 +51,9 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "0b4a7c745844c21fb7719e54d6b77cbc557faf6e",
+      "sourceRevision": "754445b8eedeb54d4c37a2708ddf2b0cf867c265",
       "sourceDirty": true,
-      "routeSignature": "745e0ccba1b1d203"
+      "routeSignature": "1cd94d4fe5dddf08"
     },
     "umbra": {
       "file": "umbra.webp",

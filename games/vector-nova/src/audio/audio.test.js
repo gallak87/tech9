@@ -3423,3 +3423,74 @@ test('Zephyr auditions keep the low resonances and let both full sequences decay
     assert.ok(sources.every((s) => s.disconnected));
   }
 });
+
+test('Saffron follows solved pilot and rival sand, the grazer clock and the audio lifecycle', async () => {
+  const { saffronAudio } = await import('../levels/saffron/sound.js');
+  const { createSaffronTrack } =
+    await import('../levels/saffron/track/model.js');
+  const { createSandTrail } = await import('../levels/saffron/track/sand.js');
+  const context = sampleContext();
+  context.sampleRate = 48000;
+  const track = createSaffronTrack();
+  const rival = createSandTrail({ track, presentation: false });
+  const audio = createAudio({
+    ...saffronAudio(() => track),
+    createContext: () => context,
+    fetchAudio,
+    engine: false,
+  });
+  await audio.unlock();
+  const voices = () => audio.getPresentation().voices;
+  function move(sandExposure, age = -1) {
+    context.currentTime += 0.1;
+    const { position, right } = track.sample(700);
+    const time = context.currentTime;
+    const grazer =
+      age < 0
+        ? { startedAt: null }
+        : { startedAt: time - age / 1.4, rate: 1.4 };
+    audio.setEnvironment({
+      mode: 'racing',
+      state: { speed: 196, lateral: 9, distance: 700, time },
+      camera: { position, matrixWorld: { elements: right.toArray() } },
+      ship: { group: { position } },
+      motion: {
+        motion: { mode: 'magnetic', saffron: { sandExposure, grazer } },
+      },
+    });
+  }
+  audio.update(state, 0.5, true);
+  move(0);
+  assert.deepEqual(voices(), []);
+  move(1);
+  const scrape = context.nodes.filter((n) => n.kind === 'buffer').at(-1);
+  assert.deepEqual(voices(), ['sand']);
+  const full = scrape.destination.gain.value;
+  move(0.5);
+  assert.equal(scrape.destination.gain.value, full * 0.5);
+  rival.publish({ speed: 190, distance: 729, lateral: -2 }, 1);
+  move(0);
+  move(0);
+  assert.ok(scrape.disconnected);
+  assert.deepEqual(voices(), ['rivals']);
+  rival.dispose();
+  move(0, 1.7);
+  move(0, 2.1);
+  assert.deepEqual(voices(), ['grazer']);
+  move(0, 8.8);
+  move(0, 9);
+  assert.deepEqual(voices(), []);
+  move(1);
+  audio.update(state, 0.5, false);
+  assert.deepEqual(voices(), []);
+  audio.update(state, 0.5, true);
+  move(0, 4);
+  audio.update(state, 0, true);
+  assert.deepEqual(voices(), []);
+  audio.update(state, 0.5, true);
+  move(1);
+  audio.resetEnvironment();
+  assert.deepEqual(voices(), []);
+  await audio.dispose();
+  assert.ok(context.nodes.every((n) => n.disconnected));
+});

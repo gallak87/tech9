@@ -8,9 +8,10 @@ import { getRacerControl } from '../src/race/racers.js';
 const DT = 1 / 120;
 const cases = {
   saffron: [
-    [4195, -12],
-    [4195, -16],
-    [4195, -10],
+    [2900, -12], // Inside the skull
+    [6420, -16], // Exit from Spine Skip
+    [6420, 16],
+    [10580, -14], // Last rib
   ],
   nightweir: [
     [6660, 18], // Exchange Boulevard
@@ -62,11 +63,13 @@ for (const [slug, starts] of Object.entries(cases)) {
       collisionWorld.dispose();
     });
     const speeds =
-      slug === 'worldspire'
-        ? [224, 314]
-        : slug === 'nightweir'
-          ? [160, 255]
-          : [112, 160];
+      slug === 'saffron'
+        ? [196, 251.2]
+        : slug === 'worldspire'
+          ? [224, 314]
+          : slug === 'nightweir'
+            ? [160, 255]
+            : [112, 160];
     for (const [distance, lateral] of starts)
       for (const speed of speeds)
         for (const pair of [false, true]) {

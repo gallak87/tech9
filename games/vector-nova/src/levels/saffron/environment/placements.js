@@ -1,12 +1,8 @@
 import * as T from 'three';
-import {
-  horizontalFrame,
-  matrixAt,
-  randomSequence,
-  sectionRange,
-  UP,
-} from './geometry.js';
+import { horizontalFrame, matrixAt, UP } from './geometry.js';
 
+// A fossil nearly a kilometre long. Offset the entrance toward the far cheek
+// so the bank follows the natural arc of the jaw, returning through the neck.
 export function skullPlacement(track) {
   const start = track.sample(track.landmarks.skullStart).position.clone();
   const end = track.sample(track.landmarks.skullEnd).position.clone();
@@ -16,7 +12,8 @@ export function skullPlacement(track) {
   const quaternion = new T.Quaternion().setFromRotationMatrix(
     new T.Matrix4().makeBasis(right, up, forward),
   );
-  const scale = new T.Vector3(1.1, 1, start.distanceTo(end) / 300);
+  const scale = new T.Vector3(3.05, 2.3, start.distanceTo(end) / 300);
+  start.addScaledVector(right, -55).addScaledVector(up, -16);
   return {
     position: start,
     quaternion,
@@ -27,15 +24,14 @@ export function skullPlacement(track) {
 
 export function sandfallAnchors(track) {
   return [
-    [track.landmarks.sandfall - 40, -70, 58],
-    [track.landmarks.sandfall + 80, -70, 66],
-    [track.landmarks.skullStart + 60, 85, 58],
-    [track.landmarks.skullEnd - 80, -85, 62],
+    [track.landmarks.sandfall - 40, -108, 68],
+    [track.landmarks.sandfall + 92, -112, 97],
+    [track.landmarks.skullStart - 176, -132, 122],
+    [track.landmarks.skullEnd - 272, 115, 77],
   ];
 }
 
 export function buildFossilPlacements(track, survey) {
-  const random = randomSequence(0x5aff32);
   const placements = {
     skull: [skullPlacement(track).matrix],
     scapula: [],
@@ -51,197 +47,112 @@ export function buildFossilPlacements(track, survey) {
     dune_1: [],
     sandfall: [],
   };
-  const [ribStart, ribEnd] = sectionRange(track, /ribshadow/i, [0.1, 0.22]);
-  for (let i = 0; i < 5; i++) {
-    const s = T.MathUtils.lerp(ribStart + 20, ribEnd - 20, i / 4);
-    const frame = horizontalFrame(track, s);
-    const scale = new T.Vector3(
-      0.72 + i * 0.061,
-      0.7 + (i % 3) * 0.12,
-      0.8 + (i % 2) * 0.57,
-    );
-    const rotation = frame.quaternion
-      .clone()
-      .multiply(new T.Quaternion().setFromAxisAngle(UP, (i - 2) * 0.026));
-    placements[['rib', 'rib_1', 'rib_2'][i % 3]].push(
-      matrixAt(
-        frame.position.clone().addScaledVector(UP, -17),
-        scale,
-        rotation,
-      ),
-    );
-  }
-  for (const jump of track.jumps.filter((entry) => !entry.optional)) {
-    for (const s of [
-      jump.takeoff - 27,
-      jump.landingStart + 40,
-      jump.landingEnd - 26,
+  // The first two entries in each family are the actual physical apertures.
+  // Open-topped remnants at the near end leave room for high arrivals.
+  for (const jump of track.jumps) {
+    for (const [s, name, w, h, d] of [
+      [jump.takeoff - 27, 'vertebra', 1.56, 1.51, 1.02],
+      [jump.landingStart + 40, 'vertebra_1', 1.42, 1.26, 1.2],
+      [jump.landingEnd - 26, 'vertebra_2', 1.67, 1.44, 1.27],
     ]) {
       const frame = track.sample(s);
       const position = frame.position.clone().addScaledVector(frame.up, -8.5);
-      const scale = new T.Vector3(
-        1 + random() * 0.15,
-        0.86 + random() * 0.17,
-        0.76 + random() * 0.16,
+      placements[name].push(
+        matrixAt(position, new T.Vector3(w, h, d), frame.quaternion),
       );
-      const variant = ['vertebra', 'vertebra_1', 'vertebra_2'][
-        Math.floor(s) % 3
-      ];
-      placements[variant].push(matrixAt(position, scale, frame.quaternion));
     }
   }
-  // Half-buried lateral vertebrae carry the fossil into the panorama, with
-  // irregular spacing and fracture angles instead of a road-sized tube tunnel.
-  for (
-    let s = track.landmarks.vistaStart - 70;
-    s < track.landmarks.vistaEnd - 60;
-    s += 130 + random() * 50
-  ) {
+
+  // The crest changes the viewing angle along one rake of enormous ribs.
+  // The longest lies beyond the road. Its broken neighbours straddle the
+  // approach. The return passes through the lee of a single tilted blade.
+  for (const [s, lateral, name, w, h, d, lean, yaw] of [
+    [324, -24, 'rib_2', 1.45, 1.04, 1.23, -0.12, 0.16],
+    [1285, 12, 'rib', 1.56, 1.49, 2.24, 0.06, -0.26],
+    [1780, 10, 'rib_2', 3.12, 2.58, 3.8, -0.07, -0.17],
+    [2020, 34, 'rib_1', 3.42, 3.06, 4.13, -0.05, -0.1],
+    [2280, 54, 'rib', 3.12, 2.8, 3.55, 0.12, 0.02],
+    [4890, -12, 'rib_2', 1.48, 1.3, 1.46, 0.21, -0.21],
+    [5430, 24, 'rib', 1.84, 1.64, 1.74, -0.18, 0.19],
+    [6510, 10, 'rib_1', 1.92, 1.22, 1.53, 0.13, 0.08],
+    [9500, -13, 'rib_2', 1.7, 1.69, 1.33, -0.23, 0.15],
+    [9720, -6, 'rib', 1.39, 1.24, 1.2, -0.19, -0.09],
+    [10760, 30, 'rib_1', 2.34, 1.95, 2.3, 0.12, -0.07],
+  ]) {
     const frame = horizontalFrame(track, s);
-    for (const side of [-1, 1]) {
-      const position = frame.position
-        .clone()
-        .addScaledVector(frame.right, side * (175 + random() * 90));
-      if (side < 0 && s > track.landmarks.vistaStart + 230) continue;
-      if (!survey.clears(position, 98)) continue;
-      position.y = survey.heightAt(position.x, position.z) - 35;
-      const rotation = frame.quaternion
-        .clone()
-        .multiply(
-          new T.Quaternion().setFromEuler(
-            new T.Euler(0.02, (random() - 0.5) * 0.13, side * 0.12),
-          ),
-        );
-      placements.vertebra.push(
-        matrixAt(
-          position,
-          new T.Vector3(1.05, 1.1 + random() * 0.24, 0.9),
-          rotation,
-        ),
-      );
-      if (side < 0)
-        placements.rib.push(
-          matrixAt(position, new T.Vector3(1.6, 1.8, 1.9), rotation),
-        );
-    }
-  }
-  const [returnStart] = sectionRange(track, /return/i, [0.88, 1]);
-  for (let i = 0; i < 4; i++) {
-    const frame = horizontalFrame(track, returnStart + 45 + i * 65);
-    const position = frame.position
-      .clone()
-      .addScaledVector(frame.right, (i % 2 ? -1 : 1) * 120);
-    if (!survey.clears(position, 76)) continue;
-    position.y = survey.heightAt(position.x, position.z) - 72;
-    placements.rib.push(
-      matrixAt(position, new T.Vector3(0.73, 0.86, 1.3), frame.quaternion),
+    const position = frame.position.addScaledVector(frame.right, lateral);
+    const rotation = frame.quaternion.multiply(
+      new T.Quaternion().setFromEuler(new T.Euler(lean, yaw, 0)),
     );
-  }
-  // Unequal fossil beds make the ordinary crests part of the excavation.
-  // Their roots share a surveyed burial plane; the Vista's open grazer side
-  // remains clear, and large outboard blades never become an extra road arch.
-  const beds = [
-    [120, -1, 1.55, 1.9, 'rib_1'],
-    [340, 1, 1.45, 1.65, 'rib_2'],
-    [track.landmarks.sandfall - 100, 1, 1.7, 1.9, 'rib_1'],
-    [track.landmarks.skullStart - 340, 1, 1.8, 2.05, 'rib_2'],
-    [track.landmarks.skullEnd + 220, -1, 1.4, 1.65, 'rib_1'],
-    [returnStart - 250, 1, 1.7, 1.3, 'rib_2', 0.38],
-    [returnStart + 90, 1, 1.75, 1.45, 'rib_1', -0.42],
-    [returnStart + 245, -1, 1.7, 1.15, 'rib_2', 0.32],
-  ];
-  for (const [s, side, width, height, family, lean = 0.03] of beds) {
-    const frame = horizontalFrame(track, s);
-    const position = frame.position
-      .clone()
-      .addScaledVector(frame.right, side * (width * 110 + 115));
-    if (!survey.clears(position, width * 115)) continue;
-    const rotation = frame.quaternion
-      .clone()
-      .multiply(
-        new T.Quaternion().setFromEuler(
-          new T.Euler(lean, side * 0.18, side * 0.08),
-        ),
-      );
-    const roots = [
+    const scale = new T.Vector3(w, h, d);
+    const bases = [
       [-91, -37, 8],
       [98, -39, 15],
     ].map(([x, y, z]) =>
-      new T.Vector3(x * width, y * height, z * 2.25).applyQuaternion(rotation),
+      new T.Vector3(x, y, z).multiply(scale).applyQuaternion(rotation),
     );
-    position.y =
-      Math.min(
-        ...roots.map(
-          (root) =>
-            survey.heightAt(position.x + root.x, position.z + root.z) - root.y,
-        ),
-      ) - 20;
-    placements[family].push(
-      matrixAt(position, new T.Vector3(width, height, 2.25), rotation),
-    );
-    const centrum = position
-      .clone()
-      .addScaledVector(frame.forward, -70)
-      .addScaledVector(frame.right, side * 40);
-    centrum.y = survey.heightAt(centrum.x, centrum.z) - 34;
-    if (survey.clears(centrum, 125))
-      placements.vertebra_2.push(
-        matrixAt(centrum, new T.Vector3(1.25, 0.8, 1.9), rotation),
-      );
-  }
-  // Continuous terrain and seated bedrock replace floating dune tiles and
-  // repeated isolated pancake outcrops. Effects own terrain-matched receiving fans.
-  for (const [s, side, scale, yaw, lean, burial] of [
-    [220, 1, 0.95, 0.42, -0.32, 34],
-    [track.landmarks.vistaStart + 345, 1, 1.15, -0.64, 0.23, 52],
-    [returnStart - 340, -1, 1.05, 1.14, -0.56, 62],
-  ]) {
-    const frame = horizontalFrame(track, s);
-    const position = frame.position
-      .clone()
-      .addScaledVector(frame.right, side * (scale * 125 + 125));
-    if (!survey.clears(position, scale * 145)) continue;
-    position.y = survey.heightAt(position.x, position.z) - burial;
-    const rotation = frame.quaternion
-      .clone()
-      .multiply(
-        new T.Quaternion().setFromEuler(new T.Euler(lean, yaw, side * lean)),
-      );
-    placements.scapula.push(
-      matrixAt(
-        position,
-        new T.Vector3(scale, scale * 0.95, scale * 1.2),
-        rotation,
+    position.y = Math.min(
+      position.y - 8,
+      ...bases.map(
+        (root) =>
+          survey.heightAt(position.x + root.x, position.z + root.z) -
+          root.y -
+          14,
       ),
     );
+    placements[name].push(matrixAt(position, scale, rotation));
   }
-  // The upper remnant enters the banked Amber chase frame, giving this open
-  // connector a fossil silhouette. Its surveyed root stays fully buried.
-  const amberCrest = track.sections.find(({ id }) => id === 'amber');
-  const amberFrame = horizontalFrame(track, amberCrest.showcase + 150);
-  const amberShoulder = amberFrame.position
-    .clone()
-    .addScaledVector(amberFrame.right, -250);
-  amberShoulder.y = survey.heightAt(amberShoulder.x, amberShoulder.z) - 51;
-  const amberRotation = amberFrame.quaternion
-    .clone()
-    .multiply(
-      new T.Quaternion().setFromEuler(new T.Euler(-0.34, -0.28, -0.41)),
+
+  // Fractured shoulder plates and half-buried remains give the open dunes
+  // a close foreground without blocking the southern dune orbits.
+  for (const [s, lateral, name, w, h, d, lean, yaw, burial] of [
+    [81, 240, 'scapula', 1.36, 1.46, 1.7, -0.18, 0.42, 32],
+    [555, -373, 'rib_1', 1.64, 1.47, 1.92, 0.12, -0.31, 52],
+    [925, 212, 'scapula', 1.12, 0.91, 1.27, 0.12, 0.61, 25],
+    [1470, -338, 'vertebra_2', 1.78, 2.21, 1.46, -0.08, 0.07, 33],
+    [3940, -362, 'rib', 1.78, 1.95, 1.52, -0.45, 0.22, 40],
+    [4430, 315, 'vertebra', 1.36, 1.63, 1.84, 0.11, -0.23, 42],
+    [5130, -239, 'scapula', 1.18, 1.39, 1.44, -0.17, 0.64, 30],
+    [6050, -333, 'rib_2', 1.52, 1.63, 1.51, 0.34, -0.38, 105],
+    [7740, 360, 'rib', 1.82, 1.35, 1.69, 0.35, -0.32, 46],
+    [8280, 228, 'scapula', 1.12, 0.97, 1.47, 0.24, -0.53, 30],
+    [9100, 233, 'scapula', 1.21, 1.54, 1.92, -0.18, 0.36, 21],
+    [10070, -321, 'vertebra', 1.61, 1.73, 1.49, 0.12, -0.36, 32],
+    [11430, 324, 'rib_2', 1.66, 2.12, 1.85, 0.15, 0.16, 46],
+  ]) {
+    const frame = horizontalFrame(track, s);
+    const position = frame.position.addScaledVector(frame.right, lateral);
+    if (!survey.clears(position, w * 119)) continue;
+    position.y = survey.heightAt(position.x, position.z) - burial;
+    const rotation = frame.quaternion.multiply(
+      new T.Quaternion().setFromEuler(
+        new T.Euler(lean, yaw, Math.sign(lateral) * 0.13),
+      ),
     );
-  placements.scapula.push(
-    matrixAt(amberShoulder, new T.Vector3(1.45, 1.45, 1.74), amberRotation),
-  );
+    placements[name].push(matrixAt(position, new T.Vector3(w, h, d), rotation));
+  }
   for (const [s, lateral, height] of sandfallAnchors(track)) {
     const frame = horizontalFrame(track, s);
     const position = frame.position
       .clone()
       .addScaledVector(frame.right, lateral)
       .addScaledVector(UP, height);
-    const drop = position.y - survey.heightAt(position.x, position.z) + 4;
+    // The 30 m-wide skirt spreads over sloping terrain. Sample the entire
+    // footprint so even its lowest hem meets the receiving bed.
+    let floor = Infinity;
+    for (const x of [-16, 0, 16])
+      for (const z of [-14, 0, 14]) {
+        const p = position
+          .clone()
+          .addScaledVector(frame.right, x)
+          .addScaledVector(frame.forward, z);
+        floor = Math.min(floor, survey.heightAt(p.x, p.z));
+      }
+    const drop = position.y - floor + 3;
     placements.sandfall.push(
       matrixAt(
         position,
-        new T.Vector3(0.8, Math.max(0.8, drop / 80), 0.8),
+        new T.Vector3(1.03, Math.max(0.8, drop / 80), 1.03),
         frame.quaternion,
       ),
     );

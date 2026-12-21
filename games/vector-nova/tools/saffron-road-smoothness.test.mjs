@@ -79,13 +79,14 @@ test('Saffron native launch ride follows the supported opening bank without face
 test('Saffron later banks keep whole-hull facet ripple below one centimetre', async (t) => {
   const { track, native, runtime, readBody } = await nativeRoad(t);
   const peak = { body: 0, visual: 0 };
-  // Ordinary amber/return banks, away from gaps and rails. These spans exposed
-  // 14 cm periodic support changes beneath the former full-width triangles.
-  // Overlap the amber probes to cover both ends of its short roll-in.
-  for (const start of [4190, 4210, 4233, 4254, 4603, 4793, 5043])
+  // Probe the jaw and its 84° reversal, the tight changes between gaps,
+  // both sides of the saddle and the double apex under the last rib.
+  for (const start of [
+    2970, 3150, 3210, 3270, 4940, 5120, 6380, 6670, 10900, 11100,
+  ])
     for (const shipId of ['kestrel', 'shrike'])
       for (const boost of [false, true])
-        for (const lateral of [-12, 4, 12]) {
+        for (const lateral of [-16, 4, 16]) {
           const pace =
             getVehiclePace(shipId, track.pace) ?? getShip(shipId).handling;
           const state = {

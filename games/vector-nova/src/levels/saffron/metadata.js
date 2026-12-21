@@ -8,23 +8,22 @@ export default {
     compact: true,
     compactLandscape: true,
     stackedReview: true,
-    edition: 'SAFFRON SURVEY / 07',
+    edition: 'HORIZON / SAFFRON SURVEY',
     subtitle: 'FOSSIL DESERT CIRCUIT',
     eyebrow: 'THE LEVIATHAN EXCAVATION',
     heading: ['SAFFRON', 'LEVIATHAN.'],
     intro:
-      'Ride the remains of a vanished giant. Smoked gold glass falls into a vast skull, then leaps between broken vertebrae.',
+      'Dive through a fossil jaw and fly between its vertebrae. Beyond the spine, a living grazer breaks the dunes.',
     detail:
-      'Pale sand slows the craft. Clear glass keeps speed. Build speed before the two spine gaps; the open left crest offers an optional dune skip.',
+      'Follow the glass a rival uncovers. Wind fills each cut in three seconds. Under the last rib, carve a line you can use again on lap two.',
     start: 'ENTER THE FOSSIL',
     tag: 'SAFFRON',
-    tagDetail: '07 / LEVIATHAN EXCAVATION',
+    tagDetail: 'HORIZON / LEVIATHAN EXCAVATION',
     shape: {
       eyebrow: 'SAFFRON LEVIATHAN · ROUTE STUDY',
       intro:
         'Inspect the skull descent, offset bends, open panorama and broken spine.',
-      detail:
-        'The neutral route shares production frames, real gaps and sand response. Choose a section to practice.',
+      detail: 'Practice the two spine gaps or cut a line through the drifts.',
     },
   },
 };

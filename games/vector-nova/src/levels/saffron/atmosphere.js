@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { sandfallAnchors } from './environment/placements.js';
 import { saffronSandExposure, sandContact } from './track/sand.js';
 
 // Route-aware shelter uses the actual interior interval, including banked deck.
@@ -22,14 +23,10 @@ export function sampleSaffronAtmosphere(track, state = {}, contact) {
       ));
   const sand =
     contact ?? saffronSandExposure(track, d, state.lateral ?? 0, time);
-  const falls = [
-    track.landmarks.sandfall - 40,
-    track.landmarks.sandfall + 80,
-    track.landmarks.skullStart + 60,
-    track.landmarks.skullEnd - 80,
-  ];
   const sandfall =
-    Math.max(...falls.map((s) => Math.exp(-(((d - s) / 36) ** 2)))) * 0.45;
+    Math.max(
+      ...sandfallAnchors(track).map(([s]) => Math.exp(-(((d - s) / 36) ** 2))),
+    ) * 0.45;
   return {
     shelter: interior,
     sand,

@@ -5,6 +5,7 @@ import { createRacers } from '../src/race/racers.js';
 import { createDeviceRuntime } from '../src/pickups/runtime.js';
 import { createVehicleState } from '../src/physics/index.js';
 import { sampleSaffronAtmosphere } from '../src/levels/saffron/atmosphere.js';
+import { visitSaffronCuts } from '../src/levels/saffron/track/sand.js';
 import { grazerTrigger } from '../src/levels/saffron/grazer.js';
 const level = createLevel({});
 const track = level.createTrack();
@@ -21,9 +22,11 @@ const createRuntime = () =>
   });
 
 for (const difficulty of ['easy', 'medium', 'hard'])
-  test(`Saffron ${difficulty}: all three physical rivals land both gaps and finish two valid laps`, () => {
+  test(`Saffron ${difficulty}: all nine rivals land both gaps and finish two valid laps`, () => {
     const racers = createRacers({ track, devices, createRuntime });
     const landings = {};
+    const savedLines = new Map();
+    const returning = new Set();
     try {
       racers.reset({ enabled: true, difficulty });
       for (const o of racers.opponents) {
@@ -41,6 +44,29 @@ for (const difficulty of ['easy', 'medium', 'hard'])
         racers.advance(1 / 120, {
           playerInput: { boost: difficulty === 'hard' && tick % 1200 < 240 },
         });
+        // Measure the first lap's sheltered lines with the pack between
+        // drifts. The following pack must still be able to use that glass.
+        for (const { state, specification } of racers.opponents) {
+          const s = state.distance - track.length;
+          if (s < 5000) continue;
+          if (!savedLines.size) {
+            visitSaffronCuts(track, state.time, (row, x, radius) => {
+              if (row < 10687) return;
+              assert.equal(radius, 4);
+              const list = savedLines.get(row) ?? [];
+              list.push(x);
+              assert.ok(list.length <= 2);
+              savedLines.set(row, list);
+            });
+            assert.ok(
+              savedLines.size > 40,
+              'the pack carves a reusable line on lap one',
+            );
+          }
+          const lane = savedLines.get(Math.floor(s));
+          if (lane?.some((x) => Math.abs(state.lateral - x) < 4))
+            returning.add(specification.id);
+        }
         if (racers.opponents.every((o) => o.race.history.length >= 2)) break;
       }
       for (const o of racers.opponents) {
@@ -50,15 +76,17 @@ for (const difficulty of ['easy', 'medium', 'hard'])
           `${o.specification.id} two laps`,
         );
         assert.ok(o.race.history.every((l) => l.valid));
-        const mandatory = landings[o.specification.id].filter(
-          (e) => e.id !== 'dune-skip',
-        );
+        const mandatory = landings[o.specification.id];
         assert.equal(mandatory.length, 4);
         assert.ok(
           mandatory.every((e) => e.outcome === 'landed'),
           JSON.stringify(mandatory),
         );
       }
+      assert.ok(
+        returning.size >= 2,
+        'several drivers reuse the line on lap two',
+      );
       const saved = racers.serialize();
       for (let t = 0; t < 90; t++) racers.advance(1 / 120);
       const expected = racers.serialize();
@@ -172,10 +200,10 @@ test('Saffron grazer triggers once per lap and preserves its epoch through stop,
     state.distance = 0;
     state.time = 0;
     runtime.reset({ reason: 'fresh-lap', state });
-    assert.deepEqual(grazer(), { lap: -1, startedAt: null });
+    assert.deepEqual(grazer(), { lap: -1, startedAt: null, rate: 1 });
     Object.assign(state, track.scenarios['burrower-breach']);
     runtime.reset({ reason: 'scenario', scenario: 'burrower-breach', state });
-    assert.equal(state.time - grazer().startedAt, 8);
+    assert.ok(Math.abs(state.time - grazer().startedAt - 3.9) < 1e-8);
   } finally {
     runtime.dispose();
   }

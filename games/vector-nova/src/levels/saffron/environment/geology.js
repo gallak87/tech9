@@ -11,8 +11,8 @@ import { buildFossilPlacements } from './placements.js';
 
 const UP = new T.Vector3(0, 1, 0);
 const corridor = new T.Box3(
-  new T.Vector3(-27, -10, -8),
-  new T.Vector3(27, 32, 8),
+  new T.Vector3(-34, -14, -8),
+  new T.Vector3(34, 32, 8),
 );
 
 // Fixed compositional groups connect the colossal remains to buried shoulders.
@@ -87,6 +87,26 @@ export function buildDesertScarpPlacements(track, survey) {
     [4360, -1, 220, 85, 103, 130, -0.22],
     [4595, 1, 250, 112, 125, 160, 0.1],
     [4910, 1, 220, 78, 80, 125, -0.18],
+    [5270, 1, 212, 115, 113, 173, 0.15],
+    [5660, -1, 230, 117, 155, 209, 0.08],
+    [6030, 1, 256, 115, 127, 170, -0.24],
+    [6340, -1, 255, 147, 162, 173, -0.11],
+    [6760, 1, 230, 87, 105, 155, -0.12],
+    [7620, 1, 212, 111, 136, 175, 0.12],
+    [8410, 1, 255, 109, 98, 177, -0.35],
+    [9230, 1, 278, 121, 172, 121, 0.23],
+    [9800, -1, 204, 105, 124, 106, 0.09],
+    [10140, 1, 227, 110, 141, 218, -0.13],
+    [10450, -1, 204, 105, 96, 156, -0.26],
+    [10900, 1, 256, 125, 176, 199, 0.29],
+    [11260, -1, 219, 93, 137, 140, -0.15],
+    // One fault line rises beside the first gap, then sinks under sand.
+    // Its two broken toes flank the inside of the final sunlit bank.
+    [3930, 1, 316, 188, 172, 272, 0.42],
+    [4130, 1, 378, 235, 147, 203, 0.13],
+    [4340, 1, 405, 202, 116, 259, 0.37],
+    [10320, 1, 252, 138, 116, 155, -0.25],
+    [10830, -1, 340, 187, 154, 262, 0.57],
   ];
   for (const [
     index,
@@ -102,6 +122,9 @@ export function buildDesertScarpPlacements(track, survey) {
         new T.Quaternion().setFromAxisAngle(UP, yaw + (side < 0 ? Math.PI : 0)),
       );
     seat(index % 3, position, new T.Vector3(width, height, depth), rotation);
+    // Keep low ledges where silhouettes face the track. The opposite
+    // shoulders already sit in talus and need no extra rock layer.
+    if (index % 2) continue;
     const toe = position
       .clone()
       .addScaledVector(frame.forward, depth * 0.45)
@@ -118,11 +141,11 @@ export function buildDesertScarpPlacements(track, survey) {
   const fossils = buildFossilPlacements(track, survey);
   const cuffs = [];
   const rib = fossils.rib_1[0];
-  const reach = track.sections.find((section) => section.id === 'ribshadow');
+
   if (rib)
     cuffs.push({
       matrix: rib,
-      station: T.MathUtils.lerp(reach.start + 20, reach.end - 20, 0.25),
+      station: 2020,
       rib: true,
     });
   const jump = track.jumps.find((entry) => !entry.optional);
@@ -270,11 +293,11 @@ export function createTalus(group, banks, survey, materials, resources) {
     }
     piece(0, -length * 0.19, 0, height * 1.07);
     piece(0, -length * 0.06, -breadth * 0.36, height * 0.78);
-    for (let j = 0; j < 8; j++) {
+    for (let j = 0; j < 3; j++) {
       const along = (random() - 0.58) * length * 0.71;
       const cross = (random() - 0.75) * breadth * 2.2;
       piece(1, along, cross, breadth * (0.15 + random() * 0.42));
-      for (let k = 0; k < 8; k++) {
+      for (let k = 0; k < 4; k++) {
         const spread = 0.18 + random() ** 2;
         piece(
           2,

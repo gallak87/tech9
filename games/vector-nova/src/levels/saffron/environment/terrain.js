@@ -28,9 +28,15 @@ export function createLandformSurvey(track) {
   const samples = [];
   const bounds = new T.Box3();
   for (let s = 0; s < track.length; s += 13) {
-    const position = track.sample(s).position.clone();
+    const frame = track.sample(s);
+    const position = frame.position.clone();
     bounds.expandByPoint(position);
-    samples.push({ s, position });
+    samples.push({
+      s,
+      position,
+      floor: position.y - 17 - 29 * Math.abs(frame.right.y),
+      right: horizontalFrame(track, s).right,
+    });
   }
   const center = bounds.getCenter(new T.Vector3());
   const meanY =
@@ -47,8 +53,7 @@ export function createLandformSurvey(track) {
         minimum = d;
         result = sample;
       }
-      if (d < 52 ** 2)
-        clearanceY = Math.min(clearanceY, sample.position.y - 11);
+      if (d < 88 ** 2) clearanceY = Math.min(clearanceY, sample.floor);
     }
     return { ...result, distance: Math.sqrt(minimum), clearanceY };
   }
@@ -86,7 +91,7 @@ export function createLandformSurvey(track) {
       natural,
       T.MathUtils.smoothstep(local.distance, 110, 250),
     );
-    const right = horizontalFrame(track, local.s).right;
+    const right = local.right;
     const lateral =
       (x - local.position.x) * right.x + (z - local.position.z) * right.z;
     const vista =
@@ -104,7 +109,7 @@ export function createLandformSurvey(track) {
     const sightline =
       vista *
       T.MathUtils.smoothstep(-lateral, 50, 120) *
-      (1 - T.MathUtils.smoothstep(-lateral, 380, 520));
+      (1 - T.MathUtils.smoothstep(-lateral, 880, 1060));
     const cranial =
       T.MathUtils.smoothstep(
         local.s,
@@ -117,13 +122,38 @@ export function createLandformSurvey(track) {
           track.landmarks.skullEnd - 5,
           track.landmarks.skullEnd + 45,
         )) *
-      (1 - T.MathUtils.smoothstep(local.distance, 50, 115));
+      (1 - T.MathUtils.smoothstep(local.distance, 110, 310));
     const fossilFloor = T.MathUtils.lerp(
       carved,
-      Math.min(carved, local.position.y - 72),
+      Math.min(carved, local.position.y - 170),
       cranial,
     );
+    const trough =
+      track.jumps.reduce(
+        (weight, jump) =>
+          Math.max(
+            weight,
+            T.MathUtils.smoothstep(
+              local.s,
+              jump.takeoff - 20,
+              jump.takeoff + 58,
+            ) *
+              (1 -
+                T.MathUtils.smoothstep(
+                  local.s,
+                  jump.landingStart - 78,
+                  jump.landingStart + 10,
+                )),
+          ),
+        0,
+      ) *
+      (1 - T.MathUtils.smoothstep(local.distance, 110, 288));
     return Math.min(
+      T.MathUtils.lerp(
+        fossilFloor,
+        Math.min(fossilFloor, local.position.y - 139),
+        trough,
+      ),
       T.MathUtils.lerp(
         fossilFloor,
         Math.min(carved, local.position.y - 38 + local.distance * 0.035),
@@ -139,14 +169,14 @@ export function createLandformSurvey(track) {
     const along = dx * grazer.forward.x + dz * grazer.forward.z;
     const cross = Math.abs(dx * grazer.right.x + dz * grazer.right.z);
     const corridor =
-      T.MathUtils.smoothstep(along, -450, -250) *
+      T.MathUtils.smoothstep(along, -700, -420) *
       (1 -
         T.MathUtils.smoothstep(
           along,
           grazer.length + 180,
           grazer.length + 360,
         )) *
-      (1 - T.MathUtils.smoothstep(cross, 126, 362));
+      (1 - T.MathUtils.smoothstep(cross, 192, 424));
     if (!corridor) return natural;
     const local = nearest(x, z);
     const weight = corridor * T.MathUtils.smoothstep(local.distance, 120, 240);
@@ -162,7 +192,11 @@ export function createLandformSurvey(track) {
         // The Vista faces a broad windward dune. Seat the creature on a
         // continuous shelf visible over the guard rail, with level shoulders.
         T.MathUtils.lerp(centerHeight, grazer.start.y - 34, 0.88) +
-          7 * Math.sin(along * 0.009 + 0.4),
+          7 * Math.sin(along * 0.009 + 0.4) -
+          T.MathUtils.smoothstep(cross, 80, 235) *
+            (32 +
+              5 * Math.sin(along * 0.031 + cross * 0.016) +
+              4 * Math.cos(along * 0.019 - cross * 0.024)),
         weight,
       ),
       local.clearanceY,
@@ -173,7 +207,7 @@ export function createLandformSurvey(track) {
   const size = bounds.getSize(new T.Vector3());
   const width = Math.max(size.x + 4600, 6200),
     depth = Math.max(size.z + 4600, 6200),
-    grid = 176;
+    grid = 204;
   const field = new Float64Array((grid + 1) * (grid + 1));
   for (let j = 0; j <= grid; j++)
     for (let i = 0; i <= grid; i++)
@@ -208,9 +242,8 @@ export function createLandformSurvey(track) {
         continue;
       const dx = position.x - sample.position.x;
       const dz = position.z - sample.position.z;
-      // This rough width preview keeps the original scenery distribution.
-      // Refit clearance deliberately with the environment, not via road width.
-      if (dx * dx + dz * dz < (16 + 22 + horizontalRadius) ** 2) return false;
+      if (dx * dx + dz * dz < (track.width / 2 + 15 + horizontalRadius) ** 2)
+        return false;
     }
     return true;
   }
@@ -328,6 +361,31 @@ function duneBanks(track) {
     [5020, 138, 22, 223],
     // Crumbling aprons below the return rib and Sandfall Gallery.
     [4992, -150, 24, 166],
+    [5200, 105, 28, 216],
+    [5360, -84, 24, 136],
+    [5480, 162, 43, 289],
+    [5850, -145, 25, 259],
+    [6030, 118, 33, 248],
+    [6250, -115, 27, 112],
+    [6440, 123, 30, 236],
+    [6870, -83, 16, 198],
+    [7290, 114, 25, 235],
+    [7620, 94, 31, 263],
+    [7850, 155, 37, 218],
+    [8220, 85, 29, 395],
+    [8540, 135, 27, 340],
+    [8810, 174, 33, 180],
+    [9130, -98, 24, 179],
+    [9250, 145, 35, 321],
+    [9540, 90, 31, 244],
+    [9750, -106, 24, 142],
+    [9890, 120, 32, 320],
+    [10090, -92, 22, 179],
+    [10400, 106, 32, 172],
+    [10510, -160, 33, 251],
+    [10820, 85, 23, 165],
+    [11040, -108, 29, 173],
+    [11300, -98, 32, 240],
     [1210, 100, 13, 114],
     [1270, 74, 10, 128],
   ];

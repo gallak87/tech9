@@ -13,6 +13,7 @@ import {
   roadRuns,
   roadSweepOptions,
   toeProfile,
+  receiverProfile,
   createBaffleGeometry,
   bafflePlacements,
   receivingBeacons,
@@ -44,15 +45,14 @@ export function createSaffronCollisionWorld({ track }) {
     const indices =
       data.index?.array ??
       Array.from({ length: positions.length / 3 }, (_, i) => i);
-    triangles.push(
-      ...indexedTriangles(
-        positions,
-        indices,
-        info,
-        matrix,
-        data.attributes.roadCoord,
-      ),
-    );
+    for (const triangle of indexedTriangles(
+      positions,
+      indices,
+      info,
+      matrix,
+      data.attributes.roadCoord,
+    ))
+      triangles.push(triangle);
   }
   for (const [start, end] of roadRuns(track)) {
     for (const [kind, profile] of [
@@ -75,6 +75,22 @@ export function createSaffronCollisionWorld({ track }) {
       data.dispose();
     }
   }
+  for (const { landingStart: start, landingEnd: end } of track.jumps)
+    for (const side of [-1, 1]) {
+      const data = sweepGeometry(
+        track,
+        receiverProfile(side),
+        roadSweepOptions(start, end),
+      );
+      geometry(data, {
+        id: `receiver-${start}-rail`,
+        kind: 'rail',
+        start,
+        end,
+        roadBoundary: true,
+      });
+      data.dispose();
+    }
   const ends = deckEndGeometry(track);
   geometry(ends, { id: 'ramp-faces', kind: 'structure' });
   ends.dispose();
@@ -84,6 +100,7 @@ export function createSaffronCollisionWorld({ track }) {
   for (const [family, data, entries] of [
     ['vane', vane, baffles.vanes],
     ['clamp', box, baffles.clamps],
+    ['saddle', box, baffles.saddles],
     ['beacon', box, receivingBeacons(track)],
   ])
     for (const [i, item] of entries.entries())
@@ -99,31 +116,24 @@ export function createSaffronCollisionWorld({ track }) {
       );
   vane.dispose();
   box.dispose();
-  triangles.push(
-    ...indexedTriangles(survey.meshData.positions, survey.meshData.indices, {
+  for (const triangle of indexedTriangles(
+    survey.meshData.positions,
+    survey.meshData.indices,
+    {
       id: 'desert',
       kind: 'terrain',
-    }),
-  );
+    },
+  ))
+    triangles.push(triangle);
   const placements = buildFossilPlacements(track, survey);
   const fossilTriangles = [];
-  // Real apertures stay open. Bake only static anatomy around the three jumps;
-  // the animated grazer and distant panorama are outside this physical pass.
+  // The first instance of each vertebral family per jump is a load-bearing
+  // section of the spine. Beyond these, distant beds are scenery only.
   for (const name of Object.keys(kit.modules)) {
-    const entries = name.startsWith('vertebra')
-      ? placements[name].filter((matrix) => {
-          const position = new T.Vector3().setFromMatrixPosition(matrix);
-          return track.jumps.some(
-            (jump) =>
-              !jump.optional &&
-              [
-                jump.takeoff - 27,
-                jump.landingStart + 40,
-                jump.landingEnd - 26,
-              ].some((s) => position.distanceTo(track.sample(s).position) < 12),
-          );
-        })
-      : placements[name].slice(0, 5);
+    const entries = placements[name].slice(
+      0,
+      name.startsWith('vertebra') ? track.jumps.length : 5,
+    );
     for (const [i, matrix] of entries.entries())
       for (const part of modules[name])
         fossilTriangles.push(
@@ -158,8 +168,9 @@ export function createSaffronCollisionWorld({ track }) {
   collar.dispose();
   const world = createCollisionWorld({
     id: 'saffron-solids',
-    version: 2,
-    geometryId: `${track.geometryVersion}:${SAFFRON_SOLIDS.version}:terrain176-v3:fossils-${kit.sourceHash}:placements-v2:jump-supports-v1:road-boundaries-v1`,
+    version: 3,
+    adoptTriangles: true,
+    geometryId: `${track.geometryVersion}:${SAFFRON_SOLIDS.version}:desert204-v4:fossils-${kit.sourceHash}:placements-v3:jump-supports-v2:road-boundaries-v1`,
     triangles,
   });
   const boundsById = new Map();

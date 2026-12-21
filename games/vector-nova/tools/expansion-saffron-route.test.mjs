@@ -55,9 +55,9 @@ function fly(index, scenario, input = neutral, overrides = {}) {
   };
 }
 
-test('Saffron 5.15 km route has 40 m width, 130 m relief and continuous metre frames', () => {
-  assert.ok(track.length > 5100 && track.length < 5250);
-  assert.equal(track.width, 40);
+test('Saffron 11.60 km route has 52 m width, 320 m relief and continuous metre frames', () => {
+  assert.ok(track.length === 11600);
+  assert.equal(track.width, 52);
   let minimum = Infinity,
     maximum = -Infinity;
   for (let s = 0; s < track.length; s += 1) {
@@ -77,7 +77,7 @@ test('Saffron 5.15 km route has 40 m width, 130 m relief and continuous metre fr
     assert.ok(Math.abs(f.up.dot(f.tangent)) < 1e-8);
     assert.ok(Math.abs(f.up.length() - 1) < 1e-8);
   }
-  assert.ok(Math.abs(maximum - minimum - 130) < 0.01);
+  assert.ok(Math.abs(maximum - minimum - 320) < 0.01);
   assert.ok(
     track.sample(-0.001).position.distanceTo(track.sample(0.001).position) <
       0.0021,
@@ -86,17 +86,17 @@ test('Saffron 5.15 km route has 40 m width, 130 m relief and continuous metre fr
     track.sample(-0.001).quaternion.angleTo(track.sample(0.001).quaternion) <
       0.0001,
   );
-  assert.ok(track.landmarks.vistaEnd - track.landmarks.vistaStart > 600);
-  assert.ok(track.landmarks.vistaEnd - track.landmarks.vistaStart < 750);
+  assert.ok(track.landmarks.vistaEnd - track.landmarks.vistaStart >= 2250);
+  assert.ok(track.landmarks.vistaEnd - track.landmarks.vistaStart <= 2250);
   assert.ok(
     track.sample(track.landmarks.skullStart).position.y -
       track.sample(track.landmarks.skullEnd).position.y >
       45,
   );
-  assert.ok(track.sample(track.landmarks.skullCenter).bank > 0.5);
+  assert.ok(track.sample(track.landmarks.skullCenter).bank < -1.25);
 });
 
-test('sections, explicit gaps, optional continuous crest and checkpoints are ordered', () => {
+test('sections, two mandatory gaps and checkpoints are ordered', () => {
   assert.equal(track.sections[0].start, 0);
   assert.equal(track.sections.at(-1).end, track.length);
   for (let i = 0; i < track.sections.length; i++) {
@@ -138,8 +138,8 @@ test('sections, explicit gaps, optional continuous crest and checkpoints are ord
 });
 
 test('real takeoff and swept landing cover cruise envelopes; misses recover after 1.5 seconds', () => {
-  for (let i = 1; i <= 3; i++) {
-    for (const scenario of ['success', 'cruise70', 'boost70']) {
+  for (let i = 1; i <= 2; i++) {
+    for (const scenario of ['success', 'cruise70', 'boost70', 'long']) {
       const result = fly(i, scenario);
       assert.ok(result.events.some((e) => e.type === 'jump-launch'));
       assert.equal(
@@ -163,19 +163,13 @@ test('real takeoff and swept landing cover cruise envelopes; misses recover afte
           1.5,
       ) < 1e-8,
     );
-    if (i > 1) assert.equal(fly(i, 'long').transfer?.payload.outcome, 'landed');
   }
-  assert.equal(
-    fly(1, 'long').transfer?.payload.outcome,
-    'recovered',
-    'full boost deliberately overshoots compact optional bypass',
-  );
 });
 
-test('Saffron offset landings remain supported inside the 40 m deck', () => {
+test('Saffron offset landings remain supported inside the 52 m deck', () => {
   for (const [index, speed] of [
-    [1, 87.4],
-    [3, 143.4],
+    [1, 137.2],
+    [2, 251.2],
   ]) {
     const result = fly(index, 'success', neutral, { speed, heading: -0.025 });
     assert.equal(result.transfer?.payload.outcome, 'landed');
@@ -188,18 +182,9 @@ test('Saffron offset landings remain supported inside the 40 m deck', () => {
   }
 });
 
-test('right glass line stays grounded across optional crest; magnetic hold and braking survive banks', () => {
+test('magnetic hold and braking survive banks', () => {
   const runtime = createSaffronRuntime(context);
-  const state = {
-    ...createVehicleState(),
-    ...track.scenarios['jump1-success'],
-    lateral: -8,
-  };
-  const events = [];
-  for (let tick = 0; tick < 60; tick++)
-    events.push(...runtime.advance(state, neutral, 1 / 120));
-  assert.ok(!events.some((e) => e.type === 'jump-launch'));
-  assert.equal(runtime.snapshot().mode, 'magnetic');
+  const state = createVehicleState();
   for (const scenario of ['bank-rest', 'slope-rest']) {
     runtime.reset();
     Object.assign(state, createVehicleState(), track.scenarios[scenario]);
@@ -286,7 +271,7 @@ test('migrating visible deposit samples match drag, preserve exposed glass and a
 });
 
 test('flight/sand snapshots replay exactly, identity rejects changed rules, disposal halts advance', () => {
-  for (const scenario of ['jump2-success', 'sand-deep']) {
+  for (const scenario of ['jump1-success', 'sand-deep']) {
     const runtime = createSaffronRuntime(context),
       state = { ...createVehicleState(), ...track.scenarios[scenario] };
     for (let tick = 0; tick < 30; tick++)
@@ -327,7 +312,7 @@ test('ordered CPU lap credits exactly one checkpoint per real swept jump transfe
     race = createRace(track, { rulesId: runtime.rulesId });
   const state = createVehicleState();
   let previous = 0;
-  for (let i = 2; i <= 3; i++) {
+  for (let i = 1; i <= 2; i++) {
     Object.assign(
       state,
       createVehicleState(),
@@ -369,7 +354,7 @@ test('production and shape expose real open spans, finite meshes and terrain-gro
     assert.equal(
       road.group.children.filter((o) => o.name.startsWith('Migrating sand /'))
         .length,
-      4,
+      5,
     );
     let draws = 0,
       triangles = 0;
@@ -391,9 +376,8 @@ test('production and shape expose real open spans, finite meshes and terrain-gro
           );
     });
     assert.ok(draws < 80);
-    // Continuous later-bank support also subdivides the fitted honey skins:
-    // 254,166 shape / 463,050 production triangles, with no additional draws.
-    assert.ok(triangles < (shape ? 260000 : 470000));
+    // Resident geometry includes both shoulders over 11.6 km before view culling.
+    assert.ok(triangles < (shape ? 730000 : 1180000));
     const shoes = road.group.getObjectByName('Broad fossil shelf shoes'),
       matrix = new THREE.Matrix4(),
       position = new THREE.Vector3();

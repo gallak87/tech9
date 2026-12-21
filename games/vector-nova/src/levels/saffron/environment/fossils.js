@@ -1,8 +1,13 @@
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import { buildFossilPlacements } from './placements.js';
 export { skullPlacement, sandfallAnchors } from './placements.js';
-import { GRAZER_GROUND_SAMPLES, GRAZER_SCALE, RISE } from './grazer-path.js';
-import { GRAZER_SPEED } from '../grazer.js';
+import {
+  GRAZER_GROUND_SAMPLES,
+  GRAZER_SCALE,
+  RISE,
+  CHEEK_LIFT,
+} from './grazer-path.js';
+import { GRAZER_SPEED, GRAZER_TIMES } from '../grazer.js';
 import { assetURL } from '../../../assets/url.js';
 import * as T from 'three';
 import { loadLevelModel } from '../../../assets/level-model.js';
@@ -49,7 +54,6 @@ export function createFossils(
     poseUniforms.ground.value = pose.path.ground;
     poseUniforms.minimum.value = pose.path.minimum;
     poseUniforms.span.value = pose.path.span;
-    poseUniforms.speed.value = pose.path.length / 20;
     poseUniforms.headGround.value = pose.groundHeight;
     poseUniforms.exposure.value = pose.exposure;
     poseUniforms.motion.value = pose.motion;
@@ -126,11 +130,19 @@ export function createFossils(
       const inverseRoot = source.matrixWorld.clone().invert();
       source.traverse((object) => {
         if (!object.isMesh) return;
+        // These loose flakes in the shared kit hover across both open eye
+        // sockets. Leave the integral rim and the whole trabecular web.
+        if (
+          name === 'skull' &&
+          object.name === 'skull_Curved_chipped_cortical_layers'
+        )
+          return;
         const geometry = resources.geometry(
           object.geometry
             .clone()
             .applyMatrix4(inverseRoot.clone().multiply(object.matrixWorld)),
         );
+        if (name === 'skull') attenuateVault(geometry);
         if (
           name === 'sandfall' &&
           object.material.name === 'Saffron_mineral_bands'
@@ -185,7 +197,7 @@ export function createFossils(
                     float fallDepth=clamp(-vFall.y/80.,0.,1.);
                     float fallFlight=sqrt(max(.001,fallDepth));
                     float edge=abs(vFall.x+sin(vFall.y*.19)*fallDepth)/(13.+17.*fallDepth);
-                    float silhouette=1.-smoothstep(.31,.49,edge);
+                    float silhouette=1.-smoothstep(.21,.47,edge);
                     // Constant phase speed in sqrt(depth) produces accelerating
                     // features down the fall rather than a drifting flat veil.
                     float granular=fNoise(vec2(vFall.x*.95,fallFlight*24.-saffronFlowTime*1.65));
@@ -193,7 +205,7 @@ export function createFossils(
                     float threads=.5+.5*sin(vFall.x*1.05+channel*3.);
                     float strand=fNoise(vec2(vFall.x*3.1+channel*2.,fallFlight*9.-saffronFlowTime*.92));
                     float density=(.54+.46*smoothstep(.12,.86,threads))*(.72+.28*granular);
-                    diffuseColor.a*=silhouette*density*(.52+.74*strand)*(1.-.73*smoothstep(.6,1.,fallDepth));
+                    diffuseColor.a*=silhouette*density*(.52+.74*strand)*(1.-.78*smoothstep(.55,1.,fallDepth));
                     diffuseColor.rgb*=.67+granular*.25+strand*.44;`,
                 );
               };
@@ -206,9 +218,62 @@ export function createFossils(
                 weatheringTexture,
                 mineralSurface,
               );
+              // Amplify sand-reflected daylight across the filter and flanks.
+              // Keep dark overlap seams between the armoured segments.
+              const fill = /overlap/.test(material.name)
+                ? 1.1
+                : /worn_edges/.test(material.name)
+                  ? 3.8
+                  : /flanks/.test(material.name)
+                    ? 1.6
+                    : 1.85;
+              const wear = !weatheringTexture
+                ? ''
+                : /armor/.test(material.name)
+                  ? `// Wear is baked into the actual shield corner colours.
+                  float lip=smoothstep(.53,.97,vColor.r)*smoothstep(6.,16.,vSaffronWorld.y);
+                  float salt=smoothstep(.4,.74,sNoise(vSaffronWorld*.25));
+                  outgoingLight+=vec3(.64,.37,.135)*lip*(.21+.88*salt);`
+                  : /flanks/.test(material.name)
+                    ? `// Edge lighting across curved filter lamellae.
+                    float face = dot(normal,normalize(mat3(viewMatrix)*vec3(.65,-.17,-.72)));
+                    outgoingLight*=mix(1.,.33+1.22*smoothstep(.12,.76,face),smoothstep(4.,24.,vSaffronWorld.z));`
+                    : /overlap/.test(material.name)
+                      ? `outgoingLight+=vec3(.044,.017,.006)*(1.-smoothstep(-15.,14.,vSaffronWorld.z));`
+                      : '';
               const finish = material.onBeforeCompile;
               material.onBeforeCompile = (shader) => {
                 finish(shader);
+                shader.fragmentShader = replaceShader(
+                  shader.fragmentShader,
+                  '#include <opaque_fragment>',
+                  `vec3 sandLight = normalize(mat3(viewMatrix)*vec3(.9,-.31,.34));
+                    float bounce = max(0.,dot(normal,sandLight));
+                    float rakeSun = max(0.,dot(normal,normalize(mat3(viewMatrix)*vec3(.55,.38,-.72))));
+                    vec3 albedo = diffuseColor.rgb;
+                    #ifdef USE_COLOR
+                      // The deeply baked occlusion in the study swallows the
+                      // filter at speed. Restore midtones on the exposed edges.
+                      albedo*=inversesqrt(max(vec3(.12),vColor.rgb));
+                    #endif
+                    outgoingLight+=albedo*vec3(1.,.81,.58)*${fill.toFixed(2)}*(.16+.64*bounce+.95*rakeSun*rakeSun);
+                    #ifdef USE_COLOR
+                    ${wear}
+                    #endif
+                    #include <opaque_fragment>`,
+                );
+                // The sunlit summit sits above the ankle-high blowing sand.
+                // Preserve depth while separating the dark protective scutes.
+                shader.fragmentShader = replaceShader(
+                  shader.fragmentShader,
+                  '#include <fog_fragment>',
+                  `#if defined(USE_FOG) && defined(FOG_EXP2)
+                    float clearAir = 1.-exp(-fogDensity*fogDensity*vFogDepth*vFogDepth*.22);
+                    gl_FragColor.rgb = mix(gl_FragColor.rgb,fogColor,clearAir);
+                  #else
+                    #include <fog_fragment>
+                  #endif`,
+                );
                 for (const [key, uniform] of Object.entries(poseUniforms))
                   shader.uniforms[`grazer_${key}`] = uniform;
                 const declarations = `
@@ -222,7 +287,9 @@ export function createFossils(
                   }
                   float grazerLift(float z) {
                     float age=grazer_age-max(0.,-z)/grazer_speed;
-                    return ${RISE.toFixed(1)}*(smoothstep(2.,4.,age)*(1.-smoothstep(10.,14.,age))-grazer_exposure)
+                    float lift=smoothstep(${GRAZER_TIMES[0]},${GRAZER_TIMES[1]},age)*(1.-smoothstep(${GRAZER_TIMES[2].toFixed(1)},${GRAZER_TIMES[3]},age));
+                    return ${RISE.toFixed(1)}*(lift-grazer_exposure)
+                      +${CHEEK_LIFT.toFixed(1)}*smoothstep(-12.,54.,z)*lift
                       -64.*smoothstep(96.,302.,max(0.,-z));
                   }
                   float grazerY(float z) { return (grazerHeight(grazer_travel+z*${GRAZER_SCALE.z})-grazer_headGround)/${GRAZER_SCALE.y}+grazerLift(z); }
@@ -244,7 +311,7 @@ export function createFossils(
                 );
               };
               material.customProgramCacheKey = () =>
-                'saffron-baked-grazer-forward-breach-v5';
+                'saffron-baked-grazer-forward-breach-v7-' + material.name;
             }
             material.side = T.DoubleSide;
           }
@@ -253,6 +320,8 @@ export function createFossils(
           const mesh = new T.Mesh(geometry, object.material);
           mesh.name = `Saffron / living ${object.name}`;
           mesh.receiveShadow = true;
+          // The normal/depth override sees only the undeformed buried mesh.
+          mesh.userData.aoExclude = true;
           mesh.frustumCulled = false;
           burrower.add(mesh);
         } else {
@@ -267,6 +336,7 @@ export function createFossils(
             // Multi-material GLTF primitives inherit Blender data names.
             // Keep the actual root identity for contact sampling.
             mesh.userData.fossilModule = name;
+            if (mesh.material.transparent) mesh.userData.aoExclude = true;
             mesh.castShadow = [
               'skull',
               'scapula',
@@ -310,7 +380,7 @@ export function createFossils(
       skull: {
         start: track.landmarks.skullStart,
         end: track.landmarks.skullEnd,
-        length: 300,
+        length: track.landmarks.skullEnd - track.landmarks.skullStart,
       },
       counts: Object.fromEntries(
         Object.entries(placements).map(([key, entries]) => [
@@ -326,4 +396,33 @@ export function createFossils(
       group.clear();
     },
   };
+}
+
+// The shared GLB already carries short-range occlusion. Tint its inward
+// layers here, in unscaled fossil coordinates, where this much larger vault
+// shuts out the lavender sky. Keep daylight on the orbital lips and incisors.
+function attenuateVault(geometry) {
+  const { position, normal, color } = geometry.attributes;
+  if (!color) return;
+  const smooth = T.MathUtils.smoothstep;
+  for (let i = 0; i < position.count; i++) {
+    const x = position.getX(i),
+      y = position.getY(i),
+      z = position.getZ(i);
+    const inward =
+      -(normal.getY(i) * (y - 12) + normal.getX(i) * x) /
+      Math.max(1, Math.hypot(y - 12, x));
+    const roof = smooth(y, 5, 75);
+    const socket = smooth(z, -34, -2) * (1 - smooth(z, 4, 43)) * roof;
+    const throat = smooth(z, -13, 38) * (1 - smooth(z, 215, 303));
+    const depth =
+      Math.min(1, socket * 0.68 + throat * (0.75 + roof * 0.25)) *
+      (0.28 + 0.72 * smooth(inward, -0.5, 0.66));
+    color.setXYZ(
+      i,
+      color.getX(i) * (1 - 0.46 * depth),
+      color.getY(i) * (1 - 0.59 * depth),
+      color.getZ(i) * (1 - 0.66 * depth),
+    );
+  }
 }

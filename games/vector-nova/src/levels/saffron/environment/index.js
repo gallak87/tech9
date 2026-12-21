@@ -14,6 +14,7 @@ import { createFossils } from './fossils.js';
 import { createSurveyStation } from './station.js';
 import { createDesertEffects } from './effects.js';
 import { createSandSpray } from './sand-spray.js';
+import { createSceneryVisibility } from './visibility.js';
 
 export function createSaffronEnvironment(
   { track, settings = {}, view, road },
@@ -31,7 +32,9 @@ export function createSaffronEnvironment(
   const survey = createLandformSurvey(track);
   const terrain = createTerrain(track, survey, materials, resources, shape);
   if (!shape)
-    terrain.group.add(createCanyons(resources, materials.weatheringTexture));
+    terrain.group.add(
+      createCanyons(resources, materials.weatheringTexture, survey),
+    );
   const fossils = createFossils(track, survey, resources, {
     shape,
     loadAsset,
@@ -74,6 +77,7 @@ export function createSaffronEnvironment(
   let quality = settings.quality ?? 'high';
   let reducedMotion = Boolean(settings.reducedMotion);
   let overview = false;
+  let selectScenery;
   const metrics = {
     ...countResources(group),
     localLights: lights.length,
@@ -97,6 +101,7 @@ export function createSaffronEnvironment(
     if (disposed) return;
     disposed = true;
     disposeInstances(terrain.group);
+    effects.focusPoints.length = 0;
     fossils.dispose();
     effects.dispose();
     for (const { light, intensity } of borrowedLights)
@@ -109,8 +114,10 @@ export function createSaffronEnvironment(
   const ready = Promise.all([fossils.ready, materials.ready])
     .then(([loaded]) => {
       if (disposed) return false;
-      if (!shape) fadeSunShadowEdges(group);
+      if (!shape) fadeSunShadowEdges(group, { boundPointLights: true });
       road?.anchorToFossils?.(fossils.group);
+      if (!shape)
+        selectScenery = createSceneryVisibility(terrain.group, fossils.group);
       Object.assign(metrics, countResources(group), {
         modelLoaded: loaded,
         ownedTextures:
@@ -126,6 +133,7 @@ export function createSaffronEnvironment(
   return {
     group,
     ready,
+    focusPoints: effects.focusPoints,
     update(frame) {
       if (disposed) return;
       quality = frame.settings?.quality ?? quality;
@@ -161,6 +169,7 @@ export function createSaffronEnvironment(
       for (let i = 0; i < lights.length; i++)
         lights[i].intensity = overview || shape ? 0 : lightAnchors[i][4];
       if (!shape) {
+        if (!overview) selectScenery?.(frame.camera);
         effects.update(frame);
         dust.update(frame);
         spray.update(frame);

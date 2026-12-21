@@ -123,7 +123,7 @@ function assertFiniteFlight(snapshot) {
 test('Saffron second-vertebra from rest lands through actual throttle, Vector devices and shared Rapier advance', async (t) => {
   const { step, state, runtime, jump } = await fixture(t, 'jump-playtest');
   assert.equal(state.speed, 0);
-  assert.ok(Math.abs(state.distance - (jump.takeoff - 320)) < 1e-8);
+  assert.ok(Math.abs(state.distance - (jump.takeoff - 300)) < 1e-8);
   const events = [];
   for (let tick = 0; tick < 120 * 12; tick++) {
     const completed = step(DRIVE);
@@ -156,7 +156,7 @@ test('Saffron second-vertebra from rest lands through actual throttle, Vector de
 });
 
 test('Saffron short launch rotates and keeps physical contacts throughout falling recovery', async (t) => {
-  const { step, state, runtime, jump } = await fixture(t, 'jump3-short');
+  const { step, state, runtime, jump } = await fixture(t, 'jump2-tumble');
   const events = [];
   let recoveryFrames = 0;
   let contactFrames = 0;
@@ -235,7 +235,7 @@ test('Saffron short launch rotates and keeps physical contacts throughout fallin
 test('jump contact playtest defaults to manual recovery without a level-specific flag', async (t) => {
   const { step, state, runtime, dynamics, jump, track } = await fixture(
     t,
-    'jump3-short',
+    'jump2-short',
     {},
   );
   const events = [];
@@ -266,15 +266,17 @@ test('jump contact playtest defaults to manual recovery without a level-specific
   runtime.reset({ state, scenario: 'jump-playtest' });
   assert.equal(runtime.snapshot().mode, 'magnetic');
   assert.equal(runtime.snapshot().flight, null);
-  assert.equal(state.distance, jump.takeoff - 320);
+  assert.equal(state.distance, jump.takeoff - 300);
 });
 
 test('Saffron vehicle, device runtime and engine snapshots repeat recovery contacts and transfer exactly', async (t) => {
-  const context = await fixture(t, 'jump3-short');
+  const context = await fixture(t, 'jump2-tumble');
   const { step, state, runtime, dynamics } = context;
   for (
     let tick = 0;
-    tick < 120 * 5 && runtime.snapshot().mode !== 'recovery';
+    tick < 120 * 5 &&
+    (runtime.snapshot().mode !== 'recovery' ||
+      !runtime.snapshot().flight?.contacts);
     tick++
   )
     step(COAST);
@@ -365,7 +367,7 @@ test('simultaneous player and rival flight shares one engine tick and exact sess
     collisionWorld.dispose();
   });
   const start = {
-    distance: track.jumps[2].takeoff - 0.1,
+    distance: track.jumps[1].takeoff - 0.1,
     lateral: 0,
     speed: 160,
   };

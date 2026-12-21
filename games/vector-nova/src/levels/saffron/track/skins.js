@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { EDGE, SHOULDER_START } from './solids.js';
 import {
   appendShaderPatch,
   replaceShader,
@@ -7,7 +8,7 @@ import {
 // Filter the physical width of each joint against the pixel footprint in
 // route metres. Separate 75 mm strips break into black dots on distant banks.
 export function finishDeckJoints(material) {
-  return appendShaderPatch(material, '/saffron-joints-v1', (shader) => {
+  return appendShaderPatch(material, '/saffron-joints-v2', (shader) => {
     shader.vertexShader = replaceShader(
       `attribute vec2 roadCoord;
       varying vec2 vDeckMetres;
@@ -27,9 +28,9 @@ export function finishDeckJoints(material) {
       float lateral=abs(vDeckMetres.y);
       // The first expansion joint sits at station 5, then every sixteen metres.
       float panel=jointCoverage(mod(vDeckMetres.x-5.+8.,16.)-8.,.075,deckPixel.x);
-      float curb=jointCoverage(lateral-16.785,.13,deckPixel.y);
-      float edge=jointCoverage(lateral-19.63,.3,deckPixel.y);
-      diffuseColor.rgb*=1.-.55*max(curb,panel*step(lateral,16.8));
+      float curb=jointCoverage(lateral-${SHOULDER_START - 0.015},.13,deckPixel.y);
+      float edge=jointCoverage(lateral-${EDGE - 0.37},.3,deckPixel.y);
+      diffuseColor.rgb*=1.-.55*max(curb,panel*step(lateral,${SHOULDER_START}));
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.79,.67,.38),edge);`,
     );
   });

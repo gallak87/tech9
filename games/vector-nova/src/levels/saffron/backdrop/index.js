@@ -5,6 +5,7 @@ import * as T from 'three';
 /** Selected dry panorama; all nearby dunes and fossil forms remain authored geometry. */
 export async function createSaffronBackdrop({
   shape = false,
+  track,
   loadTexture = (url) => new T.TextureLoader().loadAsync(url),
 } = {}) {
   let texture;
@@ -26,20 +27,30 @@ export async function createSaffronBackdrop({
   const group = new T.Group();
   group.name = 'Saffron / lavender daylight and warm dry horizon';
   const sunDirection = saffronSun.clone();
+  // Only the Horizon course frames the existing moon over the grazer.
+  // Workshop and Ossuary retain their own panorama orientation.
+  const heading =
+    track?.landmarks?.vistaStart == null
+      ? null
+      : track.sample(track.landmarks.vistaStart + 780).tangent;
+  const yaw = heading
+    ? 0.628 / 0.96 - Math.atan2(heading.z, heading.x) / (Math.PI * 2) + 0.043
+    : 0.59;
   const material = new T.ShaderMaterial({
     name: 'Saffron / dry sky radiance',
     side: T.BackSide,
     depthWrite: false,
     uniforms: {
       desertSky: { value: texture },
+      yaw: { value: yaw },
       shape: { value: shape ? 1 : 0 },
     },
     vertexShader: `varying vec3 ray; void main(){ ray=position; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position=p.xyww; }`,
-    fragmentShader: `varying vec3 ray; uniform sampler2D desertSky; uniform float shape;
+    fragmentShader: `varying vec3 ray; uniform sampler2D desertSky; uniform float shape, yaw;
       const float PI=3.141592653589793;
       void main(){
         vec3 direction=normalize(ray);
-        float u=fract(atan(direction.z,direction.x)/(2.*PI)+.59);
+        float u=fract(atan(direction.z,direction.x)/(2.*PI)+yaw);
         float v=asin(clamp(direction.y,-1.,1.))/PI+.5;
         // Overlap the panorama ends so imperfect authored edge matches cannot
         // create a visible meridian. Source pixels remain unchanged.

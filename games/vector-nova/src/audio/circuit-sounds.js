@@ -1,6 +1,7 @@
 import { createCindercoilAudio } from '../levels/cindercoil/audio.js';
 import { createVesperAudio } from '../levels/vesper-forest/audio.js';
 import { createOrbitalAudio } from '../levels/orbital/audio.js';
+import { createSaffronAudio } from '../levels/saffron/sound.js';
 import { createNacreAudio } from '../levels/nacre/sound.js';
 import { createZephyrAudio } from '../levels/zephyr/sound.js';
 import { createWorldspireAudio } from '../levels/worldspire/sound.js';
@@ -75,6 +76,10 @@ export const circuitSounds = [
     ['swim', 'Trench · submerged wake', 2.8],
     ['return', 'Trench · full pass', 3.35],
     ['ascent', 'Whitewater · breaking the surface', 4.7],
+  ]),
+  ...group('saffron', 'Saffron Leviathan', createSaffronAudio, {}, [
+    ['sand', 'Drift · hull scrape', 1.6],
+    ['grazer', 'Grazer · ridge, breach and dive', 8.55],
   ]),
   ...group('nightweir', 'Nightweir', createNightweirAudio, {}, [
     ['breaker', 'Blackstart · main breaker', 1.08],

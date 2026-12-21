@@ -121,7 +121,8 @@ export async function createZephyrBackdrop({
     sunColor: '#ffe1bc',
     sunIntensity: 3.1,
     ambientSky: '#9eafd1',
-    ambientGround: '#3a3547',
+    // The basin lights the belly of the vault as the pilot rolls under it.
+    ambientGround: '#73a7b8',
     ambientIntensity: 0.42,
     fillColor: '#b9c9e9',
     fillIntensity: 0.22,

@@ -7,7 +7,7 @@ import {
 // carry the rib motif from the rose and a pair of fine bronze expansion joints.
 // Evaluate them on the same metre grid as the fabric, including at the seam.
 export function inlayShoulders(material) {
-  appendShaderPatch(material, ':zephyr-ribbed-shoulders-v1', (shader) => {
+  appendShaderPatch(material, ':zephyr-ribbed-shoulders-v2', (shader) => {
     shader.fragmentShader = replaceShader(
       shader.fragmentShader,
       '#include <normal_fragment_begin>',
@@ -31,6 +31,19 @@ export function inlayShoulders(material) {
       metalnessFactor=mix(metalnessFactor,.67,bevel);
       roughnessFactor=mix(roughnessFactor,.31,bevel);
       height+=bevel*.006;
+
+      // Leaded glass inside the shoulder ribs carries the colour of the
+      // inverted basin. Keep the light off the device lanes and the lips.
+      float basin=smoothstep(3160.,3550.,station)*(1.-smoothstep(4270.,4710.,station));
+      if (basin>0.) {
+        float pane=bridgeBand(line+foot,3.13,pixel.y+.39*pixel.x)*outer;
+        float reveal=bridgeBand(line+foot-2.85,.23,pixel.y+.39*pixel.x);
+        vec3 glass=mix(vec3(.014,.076,.108),vec3(.042,.24,.22),smoothstep(-.4,.8,patina));
+        totalEmissiveRadiance+=basin*(pane*glass+vec3(.19,.51,.46)*reveal+bevel*vec3(.16,.085,.036));
+        totalEmissiveRadiance+=diffuseColor.rgb*vec3(.08,.21,.29)*basin;
+        metalnessFactor=mix(metalnessFactor,.16,basin*pane);
+        roughnessFactor=mix(roughnessFactor,.19,basin*pane);
+      }
       #include <normal_fragment_begin>`,
     );
   });

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   createRouteClearance,
   groundFrame,
@@ -23,6 +24,16 @@ export function buildRoofDistricts({
   const fixed = (name, p, scale = 1, yaw = 0) =>
     place(name, 0, { position: p.toArray(), scale, yaw });
   const vector = (x, y, z) => new T.Vector3(x, y, z);
+  // One draw for the stepped bronze plinths, ribs and skyline finial.
+  const trim = [];
+  const course = (center, r, base, top, h, sides = 12) =>
+    trim.push(
+      new T.CylinderGeometry(top, base, h, sides).translate(
+        center.x,
+        center.y + r,
+        center.z,
+      ),
+    );
   // The first two turns run over successively lower lakes. The bronze rim
   // opens down the race axis so the first spill gives way to empty sky.
   court(
@@ -31,9 +42,9 @@ export function buildRoofDistricts({
     0,
     0,
     [
-      [0, 0.5, 104],
+      [0, 0.5, 302],
       [0.81, 0.44, 430],
-      [-0.58, 0.36, 112],
+      [-0.58, 0.36, 312],
       [-1.12, 0.38, 415],
     ],
     57,
@@ -53,31 +64,43 @@ export function buildRoofDistricts({
     impact.y = -18;
     foam(impact, yaw, scale * 72);
   }
-  // The dropped shelf sits directly under the broad roof's overflow.
-  foam(vector(-411, -102, 391), -0.58, 138);
-  // A second scalloped reservoir feeds the same stepped catchment. Its
-  // broad silver sheet faces the first descending turn across the rim.
+  // An exposed cistern arcs around the first diving turn. Its twin sheets
+  // continue to the lake under the steepest section, 250 m below the grid.
+  function spillCourt(center, radius, yaw, basin, width, scale = 0.65) {
+    const drop = center.y - basin;
+    const out = vector(Math.sin(yaw), 0, Math.cos(yaw));
+    const lip = center.clone().addScaledVector(out, radius);
+    court(center, radius, 0, yaw, [[0, width / radius, drop * 1.32]], 58);
+    fixed(
+      'island-grand',
+      center.clone().add(vector(0, -69, 0)),
+      [radius / 151, Math.min(0.86, drop / 260), radius / 138],
+      yaw,
+    );
+    const plinth = center.clone().addScaledVector(out, -radius * 0.17);
+    course(plinth, 1, 79 * scale, 75 * scale, 4, 16);
+    course(plinth, 3.5, 73 * scale, 70 * scale, 2.5, 16);
+    fixed('chapel', plinth.add(vector(0, 4.6, 0)), scale, yaw);
+    lip.y = basin;
+    foam(lip.addScaledVector(out, 13), yaw, width);
+  }
+  foam(vector(-411, -250, 391), -0.58, 138);
+  spillCourt(vector(-293, 32, 843), 98, -2.45, -250, 97);
+  spillCourt(vector(-690, -26, 508), 101, 1.1, -250, 105);
   court(
-    vector(-490, 44, 946),
-    133,
+    vector(-483, -250, 653),
+    331,
+    12,
     0,
-    Math.PI,
     [
-      [-0.58, 0.77, 187],
-      [0.13, 0.64, 187],
-      [1.25, 0.4, 176],
+      [0, 0.36, 460],
+      [1.87, 0.35, 470],
+      [-1.6, 0.46, 480],
     ],
-    78,
+    44,
+    16,
   );
-  fixed('island-grand', vector(-490, -40, 946), [1.12, 0.66, 1.14]);
-  fixed('chapel', vector(-490, 57, 990), 0.78);
-  foam(vector(-490, -102, 795), Math.PI, 137);
-  court(vector(-522, -102, 685), 359, 12, 0, [
-    [0, 0.36, 460],
-    [1.87, 0.35, 470],
-    [-1.6, 0.46, 480],
-  ]);
-  fixed('island-grand', vector(-522, -164, 685), [3.1, 1.36, 3.4], 0.42);
+  fixed('island-grand', vector(-483, -311, 653), [2.7, 1.36, 3], 0.42);
   // The outer wings stay out of the racing gap. Pass through the surviving
   // tracery while the rib vault beyond it follows the outside of the bend.
   const facade = fixed(
@@ -106,15 +129,60 @@ export function buildRoofDistricts({
     );
   }
   facade.add(joints);
-  for (let s = 2465; s <= 3505; s += 115) {
+  for (let s = 2465; s <= 3270; s += 115) {
     const bank = Math.abs(track.sample(s).bank);
     place('nave-bay', s, {
-      height: -4 - 18 * Math.sin(bank),
-      scale: [1.38, 1.42, 1.78],
+      height: -4 - 13 * Math.sin(bank),
+      scale: [1.38, s < 3000 ? 1.42 : 1.62, s < 3000 ? 1.78 : 1.36],
     });
   }
-  for (let s = 2580; s < 3530; s += 260)
+  for (let s = 2580; s < 3300; s += 260)
     place('island-terrace', s, { height: -82, scale: [1.28, 0.98, 2.2] });
+  // When the pilot rolls onto the underside, the bronze petals of this
+  // world-level pool become the ceiling. The second flight's catch bowl
+  // overflows at its northern edge, visibly feeding the lower rosette.
+  const mirror = vector(-1955, 139, -481);
+  court(
+    mirror,
+    193,
+    12,
+    0,
+    [
+      [0.24, 0.48, 510],
+      [-1.89, 0.41, 470],
+    ],
+    38,
+    10,
+  );
+  fixed('island-terrace', vector(-1955, 84, -481), [1.54, 0.76, 1.94]);
+  foam(vector(-1949, 139, -352), choir.yaw + 2.72, 48);
+  spillCourt(vector(-2077, 294, -673), 93, 0.33, 139, 85, 0.6);
+  spillCourt(vector(-2058, 253, -278), 89, -3.05, 139, 80, 0.56);
+  // The next bank pitches into the empty space between two spill towers.
+  // Their 430 m pours lead the eye to the darker lake at the pull-out.
+  const trough = vector(-2400, -412, -542);
+  court(
+    trough,
+    312,
+    12,
+    0,
+    [
+      [1.3, 0.47, 380],
+      [-1.7, 0.4, 350],
+    ],
+    53,
+    14,
+  );
+  fixed('island-grand', vector(-2400, -481, -542), [2.54, 1.33, 2.76], -0.2);
+  spillCourt(vector(-2370, 56, -795), 100, 0.1, -412, 95, 0.68);
+  spillCourt(vector(-2453, -78, -319), 86, 3.1, -412, 87, 0.58);
+  // The far side of this ledge sits above the rose skyline. Its saddle
+  // ends well before the launch gap, entirely under the supported road.
+  place('island-terrace', 7110, { height: -43, scale: [0.83, 1.05, 0.7] });
+  const saddle = groundFrame(track, 7110).position;
+  course(saddle, -21, 30, 17, 31);
+  course(saddle, -8, 21, 22, 4);
+  course(saddle, -5, 18, 18, 7);
   // Cathedral and detached choir rise above the dark nave.
   place('chapel', 7945, { height: 0, scale: [1.3, 1.15, 1.95] });
   for (const s of [7778, 7863, 8040, 8125])
@@ -127,18 +195,24 @@ export function buildRoofDistricts({
   );
   // Petal cisterns stepped along the height of a central stone needle.
   const root = new T.Vector3(...track.landmarks.cloudspire.position);
-  root.y = -280;
+  root.y = -425;
   fixed('island-grand', root.clone().add(vector(0, -79, 0)), [1.7, 1.6, 2.1]);
-  court(root, 235, 12, 0, [
+  court(root, 192, 12, 0, [
     [0, 0.37, 355],
     [1.8, 0.3, 338],
     [-1.85, 0.28, 350],
   ]);
-  fixed('cloudspire-needle', root, [1.8, 2.43, 1.8]);
+  fixed('cloudspire-needle', root, [1.52, 3.28, 1.52]);
+  // Seat the needle's copper point continuously against the stone spire,
+  // including the final narrow span visible above the exit of the Petals.
+  const crown = root.clone().add(vector(1.8, 0, 0));
+  course(crown, 316 * 3.28, 5.8, 1.4, 40 * 3.28, 8);
+  course(crown, 320 * 3.28, 4, 3, 4, 8);
+  course(crown, 329 * 3.28, 2.8, 2.2, 6, 8);
   for (const [y, r, yaw, height] of [
-    [-99, 150, -2.36, 184],
-    [89, 126, -0.92, 190],
-    [272, 94, 0.12, 185],
+    [-181, 147, -2.36, 294],
+    [78, 126, -0.92, 292],
+    [341, 94, 0.12, 296],
   ]) {
     const p = root.clone();
     p.y = y;
@@ -209,8 +283,53 @@ export function buildRoofDistricts({
     );
     foam(basin.clone().addScaledVector(discharge, 17), yaw, breadth);
   }
+  // At the four blind crests the high bells on the next rim appear
+  // above the skyline before the deck turns back into view.
+  for (const [s, x, y, scale] of [
+    [5750, -114, 12, 0.88],
+    [6500, -116, 17, 1.02],
+    [6830, 120, -42, 0.78],
+    [9510, 120, -40, 0.94],
+  ]) {
+    const f = groundFrame(track, s);
+    const p = f.position.addScaledVector(f.right, x).addScaledVector(f.up, y);
+    const yaw = Math.atan2(f.tangent.x, f.tangent.z);
+    fixed('island-shard', p, scale, yaw);
+    fixed('falling-tower', p, scale, yaw);
+  }
   // The route exits the spiral into the actual gap between halo fragments.
-  place('broken-halo', 8740, { height: 20, scale: 1.36 });
+  // Tip the ring toward the approach so the top clears the skyline
+  // while the plunging deck threads through its open centre.
+  const halo = place('broken-halo', track.landmarks.halo.s, {
+    height: 28,
+    scale: 1.1,
+    yaw: 0.24,
+  });
+  halo.rotation.order = 'YXZ';
+  halo.rotation.x = 0.48;
+  halo.rotation.z = -0.31;
+  // Two descents on the way home run over lamps reflected in lower
+  // reservoirs. The second sheet points back toward the starting quay.
+  for (const [x, y, z, r] of [
+    [-914, -116, -1050, 229],
+    [-142, -198, -703, 223],
+  ]) {
+    court(
+      vector(x, y, z),
+      r,
+      10,
+      0.38,
+      [
+        [0.5, 0.51, 378],
+        [-2.35, 0.42, 425],
+      ],
+      40,
+      14,
+    );
+    fixed('island-grand', vector(x, y - 59, z), [1.84, 1.18, 1.95], 0.38);
+  }
+  spillCourt(vector(-964, 148, -1324), 104, 0.16, -116, 99);
+  spillCourt(vector(-77, 32, -957), 101, -0.25, -198, 105);
   // Half the old cloister survives on the uphill return, visibly seated
   // on a shard with its roof canal pouring into a small bronze-lined court.
   const quay = groundFrame(track, 9230);
@@ -262,7 +381,6 @@ export function buildRoofDistricts({
     [8030, -1, 1, -57, 'abbey-quarter'],
     [8280, 1, 0.84, -31, 'chapel'],
     [8560, -1, 0.57, -67, 'falling-tower'],
-    [8850, 1, 0.75, -37, 'abbey-quarter'],
     [9220, 1, 0.56, -56, 'falling-tower'],
     [9470, -1, 0.87, -28, 'abbey-quarter'],
     [9640, 1, 0.57, -35, 'chapel'],
@@ -317,12 +435,12 @@ export function buildRoofDistricts({
   for (const [x, y, z, scale, yaw] of [
     [-904, -52, 1530, 2.4, 0.8],
     [318, 94, 1150, 1.45, 1.2],
-    [-2200, 176, 723, 2.14, 0.33],
+    [-2210, -36, 1200, 1.57, 0.33],
     [-3350, -98, 1220, 2.75, 0.67],
     [-4280, 6, -335, 2.4, -0.45],
     [-3090, -81, -1360, 1.92, -0.7],
     [-2100, 135, -1810, 1.33, 0.3],
-    [-625, 255, -1780, 2.03, -0.6],
+    [-625, -150, -1780, 1.54, -0.6],
     [556, -77, -875, 1.74, 0.25],
     [842, 58, 72, 1.65, 0.57],
     [-1380, -95, 988, 1.17, -0.16],
@@ -337,5 +455,10 @@ export function buildRoofDistricts({
     fixed('aqueduct-source', foot, 0.81 * scale, yaw);
     fixed('waterfall', foot, [scale * 0.8, scale, scale * 0.6], yaw);
   }
+  const fittings = new T.Mesh(mergeGeometries(trim), bronze);
+  fittings.name = 'Zephyr / bronze sanctuary foundations';
+  fittings.receiveShadow = true;
+  group.add(fittings);
+  trim.forEach((g) => g.dispose());
   return roof;
 }

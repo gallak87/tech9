@@ -184,7 +184,7 @@ export const INVITATIONS = IS_DEMO
             track: 'zephyr',
             grid: 8,
             story:
-              'Fly through the broken rose and brake before the nave wall. At the second leap, line up with the moving gap or take the dry arch on the left. Both jumps clear at cruise.',
+              'Climb the nave wall and turn left upside down. At the second leap, aim between the bronze vanes or take the dry arch on the left. Cruise clears both gaps.',
           },
         ],
       },

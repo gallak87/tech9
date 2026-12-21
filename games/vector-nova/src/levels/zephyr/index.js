@@ -19,7 +19,7 @@ function petalsView(track, state) {
 export default function createLevel({ shape = false } = {}) {
   let track;
   return {
-    version: '0.7.0-zephyr-roof',
+    version: '0.8.0-zephyr-roof',
     audio: shape ? undefined : zephyrAudio(() => track),
     playtests: {
       jump: {

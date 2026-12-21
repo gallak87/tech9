@@ -14,16 +14,16 @@ export default {
     eyebrow: 'FLOATING CATHEDRALS · FREE PRACTICE',
     heading: ['ZEPHYR', 'BASILICA.'],
     intro:
-      'Thread the broken rose. Climb the nave. Leap through silver waterfalls between cathedrals suspended above the clouds.',
+      'Dive off the lake roof. Thread the broken rose and ride the nave wall upside down above the water.',
     detail:
-      'Brake before the nave wall. At the second jump, aim between the bronze vanes or fly the dry arch on the left.',
+      'Both flights clear at cruise. At the second jump, aim between the bronze vanes or take the dry arch on the left.',
     start: 'ENTER THE BASILICA',
     tag: 'ZEPHYR',
     tagDetail: '08 / CATHEDRAL ARCHIPELAGO',
     shape: {
       eyebrow: 'ZEPHYR BASILICA · ROUTE STUDY',
       intro:
-        'Two real flight gaps, a cathedral wall ride and three climbing turns around the cistern.',
+        'Two waterfall flights, an inverted bend, three climbing Petals and a rolling dive through the halo.',
       detail:
         'Choose a section start or inspect the whole route. Neutral geometry uses the production route and jump rules.',
     },

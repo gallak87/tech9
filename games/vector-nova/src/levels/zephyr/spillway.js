@@ -3,7 +3,7 @@
 export const SPILLWAY = Object.freeze({
   gravity: 26,
   height: 50,
-  bottom: -210,
+  bottom: -130,
   veilHeight: 46,
   veilBottom: -144,
   veilWidth: 60,

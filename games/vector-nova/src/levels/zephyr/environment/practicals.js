@@ -31,7 +31,7 @@ export function createZephyrPracticals(track) {
     sidePadding: 16,
     localVertical: [-25, 35],
   });
-  const stops = [2540, 2750, 2960, 3095, 3270, 3460, 7815, 7970, 8070];
+  const stops = [2540, 2750, 2960, 3095, 3270, 7815, 7970, 8070];
   for (const s of stops)
     for (const side of [-1, 1]) {
       const f = groundFrame(track, s),
@@ -65,7 +65,7 @@ export function createZephyrPracticals(track) {
       box(side * 4.5, 3, 0, 9, 0.6, 0.7);
       box(side * 9, 3, 0, 1.5, 5, 3);
       box(0, 0, 0, 2.7, 4.5, 2.7, lensParts);
-      if (side > 0 || ![2750, 3095, 3460, 7815].includes(s)) continue;
+      if (side > 0 || ![2750, 3095, 3270, 7815].includes(s)) continue;
       const light = new T.PointLight('#ffc180', 1250, 72, 1.7);
       light.position.copy(p);
       group.add(light);

@@ -94,8 +94,8 @@ test('Zephyr metre frames are orthonormal, continuous, closed and within the aut
     maximum = Math.max(maximum, frame.position.y);
     peakBank = Math.max(peakBank, Math.abs(frame.bank));
   }
-  assert.ok(Math.abs(maximum - minimum - 500) < 1e-8);
-  assert.ok(peakBank > THREE.MathUtils.degToRad(75));
+  assert.ok(Math.abs(maximum - minimum - 718) < 1e-8);
+  assert.ok(Math.abs(peakBank - Math.PI) < 1e-8);
   assert.ok(
     track.sample(-0.01).quaternion.angleTo(track.sample(0.01).quaternion) <
       0.001,
@@ -131,7 +131,13 @@ test('sections and landmarks describe the real route including the three hooked 
   const petals = track.landmarks.cloudspire;
   const entry = track.sample(petals.start).position;
   const exit = track.sample(petals.end).position;
-  assert.equal(exit.y - entry.y, 500);
+  assert.ok(exit.y - entry.y > 680);
+  assert.equal(track.sample(6670).position.y - entry.y, 718);
+  for (const s of [5150, 5870]) {
+    assert.ok(
+      track.sample(s).position.y > track.sample(s + 230).position.y + 25,
+    );
+  }
   const turns = [];
   for (let s = petals.start; s < petals.end; s += 5) {
     const k = track.sample(s).curvature;
@@ -143,6 +149,26 @@ test('sections and landmarks describe the real route including the three hooked 
     Math.abs(track.sample(track.landmarks.nave.s).bank) > 1.3,
     'nave showcase actually demonstrates the wall ride',
   );
+});
+
+test('the inside lane reverses in the inverted bend and both shoulders follow the roll', () => {
+  const inverted = track.sample(3690);
+  assert.ok(inverted.up.y < -0.99);
+  assert.ok(inverted.curvature > 0.003, 'pilot steers left above the basin');
+  assert.ok(track.sample(4140).tangent.y < -0.89);
+  assert.ok(track.sample(6450).tangent.y > 0.86);
+  assert.ok(track.sample(8840).up.y < 0, 'halo rolls through vertical');
+  for (let s = 0; s < track.length; s++) {
+    for (const lateral of [-26, 26]) {
+      const a = track.sampleSurface(s, lateral);
+      const b = track.sampleSurface(s + 1, lateral);
+      if (!a || !b) continue;
+      const delta = b.position.sub(a.position);
+      assert.ok(delta.length() > 0.8 && delta.length() < 1.2, s + 'm');
+      assert.ok(delta.normalize().dot(a.tangent) > 0.999, s + 'm');
+      assert.ok(a.up.dot(b.up) > 0.999, s + 'm');
+    }
+  }
 });
 
 test('nonadjacent decks have vertical or lateral separation for road and camera envelopes', () => {

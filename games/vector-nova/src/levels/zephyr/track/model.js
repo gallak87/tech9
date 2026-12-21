@@ -63,11 +63,11 @@ export function createZephyrTrack() {
       s: 5550,
       start: 4650,
       end: 6550,
-      position: [-3180, 55, -135],
+      position: [-2635, 30, -95],
     },
     chapelCurtain: landmark(7440),
     chapelLanding: landmark(CHOIR.deck),
-    halo: landmark(8780),
+    halo: landmark(8525),
     return: landmark(9590),
   };
   const at = (distance, speed = 0, lateral = 0, heading = 0) => ({
@@ -82,11 +82,14 @@ export function createZephyrTrack() {
     bank: at(1220),
     'bank-rest': at(3220),
     'slope-rest': at(5640),
-    'hardest-turn': at(10000),
-    'fast-corner': at(10000, 191),
+    'hardest-turn': at(1430),
+    'fast-corner': at(1430, 191),
     impact: at(60, 140, 23, 0.16),
     'rose-window': at(1870, 190),
     'nave-wall': at(2860, 175),
+    'mirror-basin': at(3350, 190),
+    'petal-climb': at(4460, 190),
+    'halo-dive': at(8160, 190),
     'falling-tower': at(1400, 178),
     'finish-approach': { ...at(10480, 190), time: 55 },
   };
@@ -117,7 +120,7 @@ export function createZephyrTrack() {
   return {
     id: 'zephyr-basilica-v1',
     name: 'Zephyr Basilica',
-    geometryVersion: 'zephyr-lake-roof-v1',
+    geometryVersion: 'zephyr-lake-roof-v2',
     width: WIDTH,
     length: LAP,
     closed: true,
@@ -137,7 +140,7 @@ export function createZephyrTrack() {
       overspeedDeceleration: 0.6,
     },
     aiScaleWithPace: true,
-    aiCornerLoad: { easy: 34, medium: 52 },
+    aiCornerLoad: { easy: 44, medium: 64 },
     deviceProjection: 'rendered-surface',
     isGap: (s) => !supported(wrap(s)),
     surfaceCoverage: (s) => (supported(wrap(s)) ? 1 : 0),
@@ -157,7 +160,7 @@ export function createZephyrTrack() {
     review: {
       kind: 'bare-track',
       summary:
-        '10.8 km · Broken Rose · nave wall · three Petals · traveling spillway',
+        '10.8 km · Broken Rose · inverted basin · three Petals · traveling spillway',
     },
   };
 }

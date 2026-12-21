@@ -530,9 +530,7 @@ export async function createZephyrEnvironment({
       );
   };
   const shaftGeometry = new T.CylinderGeometry(1.4, 9, 66, 24, 1, true);
-  for (const s of [
-    2470, 2630, 2790, 2960, 3090, 3260, 3400, 7850, 7950, 8050,
-  ]) {
+  for (const s of [2470, 2630, 2790, 2960, 3090, 3260, 7850, 7950, 8050]) {
     const m = new T.Mesh(shaftGeometry, shaftMaterial);
     m.position.copy(stonePoint(track, s, 24, 30));
     m.rotation.z = -0.38;
@@ -666,6 +664,7 @@ export async function createZephyrEnvironment({
               tier > 660 ? sky : tier > 92 || (bay && !nearBay) ? far : near;
           }
         }
+      if (eye) districts.update(eye);
       water.update(frame);
       spillway.update(frame);
 

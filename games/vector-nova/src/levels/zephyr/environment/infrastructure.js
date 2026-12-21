@@ -88,7 +88,7 @@ export async function createZephyrInfrastructure(track, stoneTexture) {
     ],
     [
       [-3340, 20, 1180],
-      [-2150, 72, 748],
+      [-2170, -48, 1170],
     ],
     [
       [-4150, -41, -262],
@@ -96,7 +96,7 @@ export async function createZephyrInfrastructure(track, stoneTexture) {
     ],
     [
       [-2130, 60, -1765],
-      [-680, 125, -1740],
+      [-680, -159, -1740],
     ],
     [
       [843, -44, 57],

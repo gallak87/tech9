@@ -110,9 +110,11 @@ function gateGeometry(i) {
     // A hanging keystone and a high spring point keep the outer aisle open
     // across its entire width. The keystone never drops into the flight line.
     for (const x of [-38, 38]) {
-      block(stone, x, -81, 12, 12, 260, 24);
-      for (const dx of [-4, 0, 4]) block(stone, x + dx, -76, -1, 2.8, 240, 5);
-      for (const y of [-191, -115, -59, 9, 25, 44, 52]) {
+      const foot = S.bottom - 1;
+      block(stone, x, (49 + foot) / 2, 12, 12, 49 - foot, 24);
+      for (const dx of [-4, 0, 4])
+        block(stone, x + dx, (44 + foot) / 2, -1, 2.8, 44 - foot, 5);
+      for (const y of [-115, -59, 9, 25, 44, 52]) {
         block(stone, x, y, 12, 16, 4, 28);
         block(bronze, x, y + 2, 12, 17, 1.2, 29);
       }

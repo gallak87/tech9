@@ -37,14 +37,14 @@ const pair = (id, type, s, t, lateral) => [
 export function createDevices(track) {
   return createDeviceLayout(track, [
     vector('mooring', 68),
-    ...pair('sailcourt', 'arc', 355, 615, -8),
+    ...pair('sailcourt', 'arc', 790, 1020, -8),
     vector('falls-approach', track.jumps[0].takeoff - 163),
     ...pair('cistern', 'repulsor', 3820, 4050, 8),
     vector('petals', 4570),
-    ...pair('ascent', 'arc', 5580, 5820, -8),
+    ...pair('ascent', 'arc', 5380, 5630, -8),
     vector('chapel-approach', track.jumps[1].takeoff - 220),
-    ...pair('halo-exit', 'ion', 8540, 8780, 8),
+    ...pair('halo-exit', 'ion', 8670, 8920, 8),
     vector('return', 9190),
-    ...pair('bronzewake', 'arc', 9470, 9680, -8),
+    ...pair('bronzewake', 'arc', 9760, 10010, -8),
   ]);
 }

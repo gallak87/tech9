@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { createNacreOceanNormals } from '../../nacre/environment/ocean-normals.js';
+import { SPILLWAY } from '../spillway.js';
 import { crossingFrame } from './crossing-frame.js';
 import { createImpactFoam } from './fall-spray.js';
 import { finishZephyrMaterial } from './materials.js';
@@ -10,6 +11,7 @@ import { finishZephyrMaterial } from './materials.js';
 export function createCisterns({ track, water, place, stoneTexture }) {
   const group = new T.Group();
   group.name = 'Zephyr / rain catchment courts';
+  const trim = [];
   const stone = new T.MeshStandardMaterial({
     name: 'Zephyr / cistern ivory',
     color: '#c0af96',
@@ -49,8 +51,21 @@ export function createCisterns({ track, water, place, stoneTexture }) {
   };
   // Keep one draw per building material per court. Angular breaks in the
   // parapet are the actual overflow mouths rather than cuts through walls.
-  function court(p, radius, petals, yaw, overflow = [], base = 44) {
+  function court(
+    p,
+    radius,
+    petals,
+    yaw,
+    overflow = [],
+    base = 44,
+    pinnacle = petals ? 34 : 17,
+  ) {
+    // Keep thin collars, arcades and gold leaf at the end of their
+    // material's index buffer. Distant bowls keep their full silhouettes
+    // without drawing subpixel trim or owning duplicate distant meshes.
     const chunks = [[], [], []];
+    const details = [[], [], []];
+    const detail = (g, role = 0) => details[role].push(g);
     const add = (g, role = 0) => chunks[role].push(g);
     const round = (r, h, y, role, taper = 1, n = 48) =>
       add(new T.CylinderGeometry(r, r * taper, h, n).translate(0, y, 0), role);
@@ -113,7 +128,7 @@ export function createCisterns({ track, water, place, stoneTexture }) {
           Math.cos(a - angle) > Math.cos(span * 0.5 + step * 0.67),
       );
       if (!insidePour && i % (petals ? 4 : 3) === 1) {
-        const tower = petals ? 34 : 17;
+        const tower = pinnacle;
         // Projecting turret bases taper into hanging bronze bosses.
         add(
           new T.CylinderGeometry(8.75, 8.75, 2.5, 8).translate(
@@ -145,7 +160,10 @@ export function createCisterns({ track, water, place, stoneTexture }) {
           tower - 4,
           tower,
         ])
-          add(new T.CylinderGeometry(6, 6, 1.3, 8).translate(...rad(y, 2)), 1);
+          detail(
+            new T.CylinderGeometry(6, 6, 1.3, 8).translate(...rad(y, 2)),
+            1,
+          );
       }
       if (!insidePour && radius <= 95 && i % 2 === 0) {
         const angle = a + step / 2;
@@ -154,13 +172,13 @@ export function createCisterns({ track, water, place, stoneTexture }) {
           height,
           Math.cos(angle + angularOffset) * (radius + shift),
         ];
-        add(
+        detail(
           new T.CylinderGeometry(1.7, 2.3, 0.56 * base, 7).translate(
             ...pane(-base * 0.45, -0.8),
           ),
         );
         for (const h of [-base * 0.21, -base * 0.65])
-          add(
+          detail(
             new T.CylinderGeometry(2.6, 2.6, 2, 7).translate(...pane(h, -0.8)),
             1,
           );
@@ -175,7 +193,7 @@ export function createCisterns({ track, water, place, stoneTexture }) {
               ),
             ),
           );
-        add(new T.TubeGeometry(new T.CatmullRomCurve3(line), 8, 0.85, 6));
+        detail(new T.TubeGeometry(new T.CatmullRomCurve3(line), 8, 0.85, 6));
       }
     }
     if (petals) {
@@ -196,7 +214,7 @@ export function createCisterns({ track, water, place, stoneTexture }) {
         const path = new T.CatmullRomCurve3(pts, true);
         add(new T.TubeGeometry(path, 40, 3.5, 6, true));
         for (const p of pts) p.y += 3.2;
-        add(
+        detail(
           new T.TubeGeometry(
             new T.CatmullRomCurve3(pts, true),
             30,
@@ -209,7 +227,12 @@ export function createCisterns({ track, water, place, stoneTexture }) {
       }
     }
     chunks.forEach((parts, i) => {
+      const main = parts.reduce((n, part) => n + part.index.count, 0);
+      parts.push(...details[i]);
       const g = mergeGeometries(parts);
+      if (details[i].length) {
+        trim.push({ center: p.clone(), radius, geometry: g, main });
+      }
       parts.forEach((part) => part.dispose());
       g.rotateY(yaw).translate(...p);
       const mesh = new T.Mesh(g, [stone, bronze, lake][i]);
@@ -289,8 +312,8 @@ export function createCisterns({ track, water, place, stoneTexture }) {
     [-1.05, 0.29, 430],
   ]);
   foam(lower, rose.yaw, 62);
-  const upper = choir.point(-10, -210, 190);
-  court(upper, 90, 8, choir.yaw, [[Math.PI, 0.51, 440]], 25);
+  const upper = choir.point(-10, SPILLWAY.bottom, 190);
+  court(upper, 90, 8, choir.yaw, [[2.72, 0.53, 146]], 22, 12);
   foam(upper, choir.yaw, 44);
   const source = choir.point(-157, 58, 205);
   court(source, 53, 0, choir.yaw, [[-Math.PI / 2, 0.5, 380]], 60);
@@ -306,6 +329,12 @@ export function createCisterns({ track, water, place, stoneTexture }) {
     court,
     foam,
     pedestal,
+    update(eye) {
+      for (const { center, radius, geometry, main } of trim) {
+        const near = center.distanceTo(eye) - radius < 1050;
+        geometry.setDrawRange(0, near ? geometry.index.count : main);
+      }
+    },
     setReflection(texture) {
       lake.envMap = texture;
       lake.needsUpdate = true;

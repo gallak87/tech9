@@ -7,7 +7,7 @@ export function createZephyrCollisionWorld({ track }) {
   return collectProductionSolids({
     track,
     id: 'zephyr-jump-solids',
-    geometryId: 'roof-and-choir-v1',
+    geometryId: 'roof-and-choir-v2',
     additionalTriangles: [
       ...zephyrSceneryTriangles(track),
       ...createSpillwaySolids(track),

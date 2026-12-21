@@ -1,7 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Vector3 } from 'three';
+import {
+  BufferGeometry,
+  DoubleSide,
+  Float32BufferAttribute,
+  Mesh,
+  MeshBasicMaterial,
+  Raycaster,
+  Vector3,
+} from 'three';
 import { createWorldspireTrack } from '../src/levels/worldspire/track/model.js';
+import { mineralLayout } from '../src/levels/worldspire/environment/mineral-layout.js';
+import { carrierTransforms } from '../src/levels/worldspire/track/carriers.js';
 import {
   createWorldspireRoad,
   roadIntervals,
@@ -108,7 +118,41 @@ test('Worldspire deck diagonals stay within 15 mm of the panel centre', (t) => {
   t.diagnostic(`Checked ${checked} road panels`);
 });
 
-test('Worldspire banks, receivers and corkscrews keep native and visible hull ripple below 1.5 centimetres', async (t) => {
+test('Worldspire carriers reach the visible stone or salt flat', (t) => {
+  const track = createWorldspireTrack();
+  const { points, indices } = mineralLayout(track).surface;
+  const body = new BufferGeometry();
+  body.setAttribute('position', new Float32BufferAttribute(points, 3));
+  body.setIndex(indices);
+  const stone = new Mesh(body, new MeshBasicMaterial({ side: DoubleSide }));
+  t.after(() => {
+    body.dispose();
+    stone.material.dispose();
+  });
+  const { arms } = carrierTransforms(track, roadIntervals(track));
+  assert.ok(arms.length > 0);
+  // Each load arm runs from the mountain to the common knuckle of the
+  // next two spreaders. Test its actual length against the rendered mesh.
+  for (let i = 0; i < arms.length; i += 3) {
+    const anchor = new Vector3(0, -0.5, 0).applyMatrix4(arms[i]);
+    if (anchor.y <= 0) continue;
+    const shoe = new Vector3(0, 0.5, 0).applyMatrix4(arms[i]);
+    const descent = anchor.sub(shoe);
+    const ray = new Raycaster(
+      shoe,
+      descent.clone().normalize(),
+      0,
+      descent.length(),
+    );
+    assert.ok(
+      ray.intersectObject(stone).length,
+      `Load arm ${i} misses the mountain`,
+    );
+  }
+  t.diagnostic(`Checked ${arms.length / 3} anchors`);
+});
+
+test('Worldspire banks, receivers and inverted shaft keep native and visible hull ripple below 1.5 centimetres', async (t) => {
   const track = createWorldspireTrack();
   const { native, runtime, readBody } = await nativeRide(t, track);
   const peaks = [];

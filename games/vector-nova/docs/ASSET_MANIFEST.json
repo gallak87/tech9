@@ -813,7 +813,7 @@
       "id": "worldspire-sprint",
       "source": "assets/levels/worldspire/",
       "creator": "VECTOR//NOVA project contributors and built-in imagegen",
-      "provenance": "Original editable Blender mineral spire with connected ridges, two through-passages and chambers, unequal inclined lower mineral ranges, continuous folded finish roots and a fitted split crown. Matching physical collision is cut around exported hull and camera flight volumes. Generated mineral substrates and distant sky accompany a 14.01 km race plus 650 m runout. Three locally authored volumetric cloud strata and Worldkit columnar ridges establish altitude. The Root Gate uses matching procedural render and collision geometry. Worldkit supplies the obsidian finishes, bronze bridge trim and crystal beacons. The road borrows separately registered Helion CC0 Concrete034 at its physical scale.",
+      "provenance": "The Hollow Mountain generates the 25.60 km Worldspire race, 900 m runout, hollow mineral shell, fluted portals and feet with level-owned Three.js geometry shared by rendering and collision. Three volumetric cloud banks, salt flat and moving valves use the original mineral, sky and resonance sources. Worldkit supplies the geological finish, ridges, bronze trim and beacon forms. The ivory road uses the registered Helion CC0 Concrete034 substrate. The original Blender landmark and its pinned source recipe remain in use by Workshop.",
       "rights": "Project-authored geometry and shaders; imagery generated for this project; borrowed CC0 concrete separately registered.",
       "runtimeDependencies": [
         "three",

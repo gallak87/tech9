@@ -12,18 +12,26 @@ export const WORLDSPIRE_RULES = Object.freeze({
 const model = createFlightModel(WORLDSPIRE_RULES);
 
 export function createWorldspireRuntime(context) {
+  const runoutPace = { ...context.track.pace, aerodynamicDragScale: 1 };
   return model.createRuntime(context, {
     id: 'worldspire-sprint-flight',
-    version: 2,
+    version: 3,
     rulesId:
-      'worldspire-v5:' +
+      'worldspire-hollow-v1:' +
       JSON.stringify({
         geometry: context.track.geometryVersion,
         pace: context.track.pace,
+        runoutPace,
         jumps: context.track.jumps,
         rules: model.rules,
       }),
-    groundOptions: () => ({ pace: context.track.pace, supportHeight: 0.04 }),
+    groundOptions: ({ state }) => ({
+      pace:
+        state.distance >= context.track.finishDistance
+          ? runoutPace
+          : context.track.pace,
+      supportHeight: 0.04,
+    }),
     supportHeight: 0.04,
     testLaunch: Boolean(context.playtest),
     forgivingContacts: true,

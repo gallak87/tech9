@@ -1,6 +1,7 @@
 """Editable Worldspire monolith and interior kit.
 Run Blender with --background --factory-startup --python this_file -- <app-root>.
-The route-source.json is exported from the current CPU route, not hand-drawn.
+Keep route-source.json pinned to the Workshop landmark. The Hollow Mountain
+race generates its own mineral and collision geometry in the level.
 """
 import bpy, bmesh, math, json, sys, random, hashlib
 from collections import defaultdict
@@ -75,20 +76,15 @@ for tri in valve.data.loop_triangles:
   v=valve.data.vertices[valve.data.loops[li].vertex_index].co
   vp.extend([v.x,v.z,-v.y]);vu.extend(valve.data.uv_layers.active.data[li].uv)
 resonance={'positions':vp,'uv':vu,'anchors':scene['anchors'],'fixtures':scene['fixtures'],'geometryVersion':route['geometryVersion']}
-# Export collision by semantic authored piece; presentation-only light planes do
-# not add physical layers. All coordinates/ranges have measured world bounds.
+# Retain the original triangulation for the Workshop source audit and digest.
 positions=[];indices=[];ranges=[]
 for obj in static:
  if obj.get('collision',True) is False:continue
  obj.data.calc_loop_triangles();base=len(positions);first=len(indices)//3
  pp=[[v.co.x,v.co.z,-v.co.y] for v in obj.data.vertices]
  positions.extend(pp);indices.extend(base+k for tri in obj.data.loop_triangles for k in tri.vertices)
- ranges.append({'name':obj.name,'first':first,'count':len(indices)//3-first,'min':[min(p[a] for p in pp) for a in range(3)],'max':[max(p[a] for p in pp) for a in range(3)]})
-bounds={'min':[min(p[a] for p in positions) for a in range(3)],'max':[max(p[a] for p in positions) for a in range(3)]}
+ ranges.append({'name':obj.name,'first':first,'count':len(indices)//3-first})
 geometry_digest=hashlib.sha256(json.dumps([positions,indices],separators=(',',':')).encode()).hexdigest()[:16]
-collision={'geometryDigest':geometry_digest,'positions':positions,'indices':indices,'ranges':ranges,'bounds':bounds,'id':'worldspire-monolith-and-heart','geometryVersion':route['geometryVersion'],'routeSha256':hashlib.sha256((SRC/'route-source.json').read_bytes()).hexdigest()}
-# Physical audit uses the same triangulated solids that will ship. These broad
-# samples supplement the game's exact swept hull regression, which runs after export.
 physical=BVHTree.FromPolygons([Vector(p) for p in positions],[indices[i:i+3] for i in range(0,len(indices),3)],all_triangles=True)
 def hit_identity(hit):
  return {'object':next(r['name'] for r in ranges if r['first']<=hit[2]<r['first']+r['count']),'triangle':hit[2],'closest':list(hit[0])}
@@ -166,13 +162,12 @@ bpy.ops.object.select_all(action='DESELECT')
 for obj in chunks:obj.select_set(True)
 bpy.context.view_layer.objects.active=chunks[0]
 visual_triangles=sum(len(o.data.polygons) for o in chunks)
-provenance={**(json.loads((SRC/'model-provenance.json').read_text()) if (SRC/'model-provenance.json').exists() else {}),'generator':'Blender 5.1.1 / project-authored deterministic script','source':'worldspire-environment.blend','runtime':'worldspire-environment.glb.gz','geometryVersion':route['geometryVersion'],'routeSha256':collision['routeSha256'],'triangles':visual_triangles,'collisionTriangles':len(indices)//3,'chunks':len(chunks),'geometryDigest':geometry_digest,'geometry':'Connected crystalline primary/satellite slabs with staggered sectional breaks, thick interlocking exterior shoulders with uneven split-column crowns and deep clefts, selectively consolidated interior planes, retained broken fracture lips and through-going unequal faults shared by the core and its inclined return, plus three broad oblique mineral ranges and unequal through-going clefts shared continuously by the lower root bed and its receiving shoulders; open ordinary sky-clefts, a stepped daylight Heart chamber and tall offset Echo vault whose unequal leaning mineral folds continue across core walls, crown haunches and buttresses, cut from actual all-hull ballistic columns, and an incoming-facing split Root crown grown continuously from two unequal folded mineral roots with grounded feet and open off-center clefts.','materials':'Metric mineral UVs, shared physical substrate and global contact occlusion; directional light remains entirely runtime.','seed':401,'anchors':len(resonance['anchors']),'fixtures':len(resonance['fixtures']),'chamberVolumes':scene.get('chambers',[]),'clearance':audit}
+provenance={**(json.loads((SRC/'model-provenance.json').read_text()) if (SRC/'model-provenance.json').exists() else {}),'generator':'Blender 5.1.1 / project-authored deterministic script','source':'worldspire-environment.blend','runtime':'worldspire-environment.glb.gz','geometryVersion':route['geometryVersion'],'routeSha256':hashlib.sha256((SRC/'route-source.json').read_bytes()).hexdigest(),'triangles':visual_triangles,'collisionTriangles':len(indices)//3,'chunks':len(chunks),'geometryDigest':geometry_digest,'geometry':'Connected crystalline primary/satellite slabs with staggered sectional breaks, thick interlocking exterior shoulders with uneven split-column crowns and deep clefts, selectively consolidated interior planes, retained broken fracture lips and through-going unequal faults shared by the core and its inclined return, plus three broad oblique mineral ranges and unequal through-going clefts shared continuously by the lower root bed and its receiving shoulders; open ordinary sky-clefts, a stepped daylight Heart chamber and tall offset Echo vault whose unequal leaning mineral folds continue across core walls, crown haunches and buttresses, cut from actual all-hull ballistic columns, and an incoming-facing split Root crown grown continuously from two unequal folded mineral roots with grounded feet and open off-center clefts.','materials':'Metric mineral UVs, shared physical substrate and global contact occlusion; directional light remains entirely runtime.','seed':401,'anchors':len(resonance['anchors']),'fixtures':len(resonance['fixtures']),'chamberVolumes':scene.get('chambers',[]),'clearance':audit}
 print('WORLDPIRE READY',json.dumps({k:v for k,v in provenance.items() if k not in ['clearance']}),flush=True)
 assert visual_triangles<300000,'Unexpected macro triangle growth'
 if '--dry' not in sys.argv:
  bpy.ops.wm.save_as_mainfile(filepath=str(SRC/'worldspire-environment.blend'))
  export_glb(filepath=str(OUT/'worldspire-environment.glb.gz'),export_format='GLB',use_selection=True,export_yup=True,export_materials='EXPORT',export_vertex_color='NAME',export_vertex_color_name='Contact occlusion',export_all_vertex_colors=False,export_cameras=False,export_lights=False,export_animations=False)
  (SRC/'resonance-kit.json').write_text(json.dumps(resonance,separators=(',',':')))
- (SRC/'collision-kit.json').write_text(json.dumps(collision,separators=(',',':')))
  (SRC/'model-provenance.json').write_text(json.dumps(provenance,indent=2)+'\n')
  print('WORLDspire exported',visual_triangles,'visual /',len(indices)//3,'physical triangles',flush=True)

@@ -87,9 +87,9 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "724fa055081951bcdee77642eebb4f05003f8b18",
+      "sourceRevision": "56050fcaa9ad0f9b3e9a6968eda541e30e422803",
       "sourceDirty": true,
-      "routeSignature": "eb64e2a517948914"
+      "routeSignature": "7d4b7ec6f29f3c79"
     },
     "nightweir": {
       "file": "nightweir.webp",

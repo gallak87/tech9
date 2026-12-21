@@ -1,4 +1,6 @@
 import * as T from 'three';
+import { physicalDistance } from '../stations.js';
+import { mineralLayout } from './mineral-layout.js';
 import { RectAreaLightUniformsLib } from 'three/addons/lights/RectAreaLightUniformsLib.js';
 import valve from '../../../../assets/levels/worldspire/resonance-kit.json' with { type: 'json' };
 
@@ -85,10 +87,8 @@ export function createAwakening(track, texture) {
     points.setXYZ(i, x * 0.48, rake, z * 0.4);
   }
   geometry.computeVertexNormals();
-  // Blender exports seats on the actual fractured surface. Analytic cone
-  // positions cannot stay attached after the silhouette or passages change.
-  const heart = track.jumps.find((jump) => jump.id === 'heart-chasm');
-  const stations = (valve.anchors ?? []).map((anchor) => {
+  // Fit the original sculpted leaves to the exposed mineral wall.
+  const stations = mineralLayout(track).anchors.map((anchor) => {
     const radial = new T.Vector3(...anchor.normal).normalize();
     const right = new T.Vector3(0, 1, 0).cross(radial).normalize();
     const up = radial.clone().cross(right).normalize();
@@ -99,15 +99,10 @@ export function createAwakening(track, texture) {
       q: new T.Quaternion().setFromRotationMatrix(
         new T.Matrix4().makeBasis(right, up, radial),
       ),
-      // The steeply tilted seat above the root roll has a much
-      // shorter ledge. Keep the open leaf tips against that ledge.
-      scale: anchor.scale * (anchor.name === 'root-coil ridge -1' ? 0.58 : 1),
-      y: anchor.y,
-      distance: anchor.distance,
-      hero: Boolean(anchor.hero),
-      // Keep the Heart's warm cores local to the cleft.
-      lightStrength:
-        heart && Math.abs(anchor.distance - heart.takeoff) < 1 ? 0.18 : 1,
+      scale: anchor.scale,
+      opening: anchor.opening,
+      opened: anchor.opened,
+      lightStrength: anchor.hero ? 0.84 : 1,
     };
   });
   const plates = new T.InstancedMesh(geometry, skin, stations.length * 2);
@@ -152,6 +147,7 @@ export function createAwakening(track, texture) {
   const update = ({
     state = { distance: 0 },
     camera,
+    ship,
     settings = {},
     override = null,
   } = {}) => {
@@ -163,15 +159,11 @@ export function createAwakening(track, texture) {
     // a steep drop or open the wrong turn when several roads share an altitude.
     const front =
       override === null
-        ? state.distance
+        ? physicalDistance(track, state.distance, ship?.group?.position)
         : T.MathUtils.lerp(-1200, track.finishDistance + 1200, phase);
     if (front !== last) {
       stations.forEach((v, i) => {
-        const open = T.MathUtils.smoothstep(
-          front,
-          v.distance - (v.hero ? 720 : 520),
-          v.distance - (v.hero ? 260 : 120),
-        );
+        const open = T.MathUtils.smoothstep(front, v.opening, v.opened);
         v.open = open;
         for (const [j, side] of [-1, 1].entries()) {
           const p = v.center
@@ -194,9 +186,9 @@ export function createAwakening(track, texture) {
         );
         cores.setColorAt(i, color);
         matrix.compose(
-          v.center.clone().addScaledVector(v.radial, -27),
+          v.center.clone().addScaledVector(v.radial, -31 * v.scale),
           v.q,
-          scale.set(2.3 * v.scale, 1.12 * v.scale, 0.6),
+          scale.set(2.9 * v.scale, 1.22 * v.scale, 2.8 * v.scale),
         );
         roots.setMatrixAt(i, matrix);
       });

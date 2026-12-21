@@ -1,33 +1,32 @@
+import { worldspireAudio } from './sound.js';
+import { mineralLayout } from './environment/mineral-layout.js';
 import { createWorldspireTrack } from './track/model.js';
 import { createWorldspireRoad } from './track/road.js';
 import { createWorldspireRuntime, WORLDSPIRE_RULES } from './runtime.js';
 import { createDevices } from './devices.js';
-import {
-  createWorldspireEnvironment,
-  worldspireModel,
-} from './environment/index.js';
+import { createWorldspireEnvironment } from './environment/index.js';
 import { finishSpireLighting } from './environment/lighting.js';
 import { createWorldspireBackdrop } from './backdrop/index.js';
 import { createWorldspireCollisionWorld } from './collision.js';
 // Large drops need a gentle camera pullback while the view still follows the
 // road ahead; aiming straight at the low receiver hides the approaching world.
-function jumpApproach(track, state, ordinary, hero, minor) {
+function jumpApproach(track, state, ordinary, height) {
   const jump = track.jumps.find(
-    (j) => j.takeoff >= state.distance && j.takeoff - state.distance < 240,
+    (j) => j.takeoff >= state.distance && j.takeoff - state.distance < 400,
   );
   if (!jump) return ordinary;
   const t = Math.max(
     0,
-    Math.min(1, (240 - (jump.takeoff - state.distance)) / 140),
+    Math.min(1, (400 - (jump.takeoff - state.distance)) / 315),
   );
-  return (
-    ordinary + ((jump.hero ? hero : minor) - ordinary) * t * t * (3 - 2 * t)
-  );
+  return ordinary + (height - ordinary) * t * t * (3 - 2 * t);
 }
 
 export default function createLevel({ shape = false } = {}) {
+  let track;
   return {
-    version: '0.4.0-worldspire',
+    version: '1.0.0-worldspire',
+    audio: shape ? undefined : worldspireAudio(() => track, mineralLayout),
     renderer: {
       world: 'worldspire',
       background: '#b4c5cf',
@@ -46,9 +45,9 @@ export default function createLevel({ shape = false } = {}) {
     },
     camera: {
       preserveFlightView: true,
-      chaseHeight: (track, state) => jumpApproach(track, state, 7.5, 11, 10),
-      chaseDistance: (track, state) => jumpApproach(track, state, 17, 24, 22),
-      lookAhead: 65,
+      chaseHeight: (track, state) => jumpApproach(track, state, 7.5, 23),
+      chaseDistance: (track, state) => jumpApproach(track, state, 17, 33),
+      lookAhead: (track, state) => jumpApproach(track, state, 67, 110),
       flightViewScale: 0.82,
       flightChaseBlend: 0.65,
       portraitAspect: 0.64,
@@ -61,8 +60,11 @@ export default function createLevel({ shape = false } = {}) {
         top: 0.8,
       }),
     },
-    createTrack: createWorldspireTrack,
-    preloadModels: [worldspireModel],
+    createTrack() {
+      track = createWorldspireTrack();
+      return track;
+    },
+
     createRoad(c) {
       const road = createWorldspireRoad({
         ...c,
@@ -96,43 +98,28 @@ export default function createLevel({ shape = false } = {}) {
         description:
           'Full descent. W / Shift drive, A/D steer, R repeats; F opens free camera.',
         cases: [
-          ...[
-            'crown-break',
-            'buttress-cut',
-            'heart-chasm',
-            'mantle-shear',
-            'vault-entry',
-            'echo-chasm',
-            'root-gate',
-          ].flatMap((id) => [
-            {
-              id: id + '-approach',
-              label: id + ' approach',
-              scenario: id + '-approach',
-            },
-            {
-              id: id + '-launch',
-              label: id + ' launch',
-              scenario: id + '-launch',
-            },
-          ]),
-          { id: 'coil', label: 'Sunward Corkscrew', scenario: 'coil-approach' },
+          ...['crown-break', 'heart-chasm', 'echo-chasm', 'root-gate'].flatMap(
+            (id) => [
+              {
+                id: id + '-approach',
+                label: id + ' approach',
+                scenario: id + '-approach',
+              },
+              {
+                id: id + '-launch',
+                label: id + ' launch',
+                scenario: id + '-launch',
+              },
+            ],
+          ),
           {
             id: 'heart',
-            label: 'Through the spire',
+            label: 'The Great Fracture',
             scenario: 'heart-approach',
           },
-          { id: 'vault', label: 'The Split Vault', scenario: 'vault-approach' },
-          {
-            id: 'mantle-coil',
-            label: 'Reverse Mantle Corkscrew',
-            scenario: 'mantle-coil-approach',
-          },
-          {
-            id: 'root-coil',
-            label: 'Root Corkscrew',
-            scenario: 'root-coil-approach',
-          },
+          { id: 'shaft', label: 'Shaft entry', scenario: 'shaft-approach' },
+          { id: 'coil', label: 'Inverted plunge', scenario: 'coil-approach' },
+          { id: 'wall', label: 'Buried Meridian', scenario: 'wall-approach' },
           {
             id: 'finish',
             label: 'Root Gate finish',

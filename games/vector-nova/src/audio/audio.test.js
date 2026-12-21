@@ -3167,3 +3167,115 @@ test('Nightweir follows Blackstart, the moving train and the ferry during flight
   await audio.dispose();
   assert.ok(context.nodes.every((node) => node.disconnected));
 });
+
+test('Worldspire follows the hull through the airborne Awakening, closes out shaft wind and releases on pause or retry', async () => {
+  const { createWorldspireTrack } =
+    await import('../levels/worldspire/track/model.js');
+  const { mineralLayout } =
+    await import('../levels/worldspire/environment/mineral-layout.js');
+  const { worldspireAudio } = await import('../levels/worldspire/sound.js');
+  const track = createWorldspireTrack();
+  const { anchors, shaft } = mineralLayout(track);
+  const jump = track.jumps.find((j) => j.id === 'heart-chasm');
+  const { opening } = anchors.find(
+    (a) => a.hero && a.opening > jump.takeoff && a.opening < jump.landingStart,
+  );
+  const context = sampleContext();
+  context.sampleRate = 48000;
+  const audio = createAudio({
+    ...worldspireAudio(() => track, mineralLayout),
+    createContext: () => context,
+    fetchAudio,
+    engine: false,
+  });
+  assert.ok(await audio.unlock());
+  const read = () => audio.getPresentation();
+  function move(here, airborne = false) {
+    context.currentTime += 0.1;
+    const position = airborne
+      ? track
+          .sample(jump.takeoff)
+          .position.lerp(
+            track.sample(jump.landingStart).position,
+            (here - jump.takeoff) / (jump.landingStart - jump.takeoff),
+          )
+      : track.sample(here).position;
+    audio.setEnvironment({
+      mode: 'racing',
+      state: {
+        time: context.currentTime,
+        distance: airborne ? jump.takeoff : here,
+        speed: 224,
+        lateral: 0,
+      },
+      camera: { matrixWorld: { elements: [1, 0, 0] } },
+      ship: { group: { position } },
+      motion: airborne
+        ? { mode: 'flight', flight: { velocity: [0, -120, 211], elapsed: 2 } }
+        : { mode: 'magnetic' },
+    });
+  }
+  audio.update(state, 0.5, true);
+  move(opening - 10, true);
+  move(opening + 10, true);
+  assert.equal(read().lastCue, 'pressure');
+  assert.equal(read().triggerCount, 2);
+  move(opening - 1, true);
+  move(opening + 9, true);
+  assert.equal(read().triggerCount, 2, 'no retrigger on small corrections');
+  const clips = context.nodes.filter((n) => n.kind === 'buffer' && !n.loop);
+  assert.equal(clips.length, 2);
+  assert.equal(
+    Math.round(1000 * (clips[1].startTimes[0] - clips[0].startTimes[0])),
+    380,
+  );
+  audio.update(state, 0.5, false);
+  assert.ok(clips.every((v) => v.disconnected && v.stops.length));
+  audio.update(state, 0.5, true);
+  move(opening + 16, true);
+  assert.equal(read().activeVoices, 0);
+  move(shaft.start + 480);
+  assert.equal(read().lastCue, 'throat');
+  const bed = context.nodes.find(
+    (n) =>
+      n.kind === 'buffer' &&
+      n.loop &&
+      n.buffer.duration === 4.6 &&
+      !n.disconnected,
+  );
+  assert.ok(bed.destination.gain.value > 0);
+  move(shaft.end - 90);
+  const tail = context.nodes.find(
+    (n) =>
+      n.kind === 'buffer' &&
+      n.loop &&
+      n.buffer.duration === 4.6 &&
+      !n.disconnected,
+  );
+  for (let d = -70; d < 55; d += 20) move(shaft.end + d);
+  assert.equal(tail.destination.gain.value, 0);
+  audio.update(state, 0, true);
+  assert.equal(read().activeVoices, 0);
+  audio.update(state, 0.5, true);
+  move(opening - 10, true);
+  audio.resetEnvironment();
+  move(opening + 10, true);
+  assert.equal(read().activeVoices, 0, 'a retry does not queue earlier cues');
+  for (const { buffer } of [...clips, bed]) {
+    const data = buffer.getChannelData(0);
+    assert.notDeepEqual(data, buffer.getChannelData(1));
+    let peak = 0,
+      energy = 0,
+      changes = 0;
+    for (let i = 1; i < data.length; i++) {
+      peak = Math.max(peak, Math.abs(data[i]));
+      energy += data[i] ** 2;
+      changes += (data[i] - data[i - 1]) ** 2;
+    }
+    assert.ok(peak > 0.1 && peak < 1);
+    const rate = data.length / buffer.duration;
+    assert.ok(Math.sqrt(changes / energy) < (2 * Math.PI * 500) / rate);
+  }
+  await audio.dispose();
+  assert.ok(context.nodes.every((node) => node.disconnected));
+});

@@ -10,7 +10,7 @@
     "prompt": "reference/worldspire-v1-prompt.txt",
     "promptSha256": "93b070255188b842224629caddcad3fa04708b6561b1a2500d8fb27e5fb54dd5"
   },
-  "selection": "User-approved monolith premise; Cloudfall rework enlarges three hero flights and rebuilds the connected spire, pending human driving review.",
+  "selection": "The Hollow Mountain. Worldspire descends through three cloud breaks and a hollow mineral shaft. Workshop retains the original monolith.",
   "images": [
     {
       "id": "sky",
@@ -39,17 +39,29 @@
       "originalOutput": "/Users/g/.codex/generated_images/01a1385a-030f-7631-9e5d-cccf0f3b5c75/exec-bec6beaf-4d51-4d6d-a53c-59157cf30bb9.png"
     }
   ],
+  "race": {
+    "revision": "worldspire-hollow-v1",
+    "source": "src/levels/worldspire/",
+    "route": "track/model.js",
+    "renderAndCollision": [
+      "track/road.js",
+      "track/carriers.js",
+      "environment/root-crown.js",
+      "environment/fault-ribs.js"
+    ],
+    "collision": "collision.js",
+    "materials": "Original mineral and sky studies, Helion Concrete034 and Worldkit finishes.",
+    "animation": "The Awakening uses the Blender valve mesh in resonance-kit.json with seats from environment/mineral-layout.js."
+  },
   "geometry": {
+    "consumer": "Workshop Worldspire landmark and shared Blender valve source. Keep the original route recipe with this model.",
     "source": "worldspire-environment.blend",
     "build": "build_assets.py",
-    "routeExport": "export-route.mjs",
     "routeSource": "route-source.json",
-    "collisionSource": "collision-kit.json",
     "runtime": "public/assets/levels/worldspire/worldspire-environment.glb.gz",
     "runtimeSha256": "bb4e4e8a226d68eddbb0316425c45dae19645bcb7b10be2375673fc97292261b",
     "routeRevision": "worldspire-sprint-v5",
     "routeSha256": "047fa195124a66ae143bcdffefa61803bdb6801e8348f7a16d96e759227aedc6",
-    "collisionSha256": "44c8f256890f01dbf92d68ee75a55a65838e4a0fd458b872eceefb760f187aff",
     "resonanceSource": "resonance-kit.json",
     "resonanceSha256": "f77be3af4628c2386e41cf60a6222395911e9c8198c952012b2aa2cafbccb79c",
     "geometryHelpers": [
@@ -69,7 +81,7 @@
     "public/assets/levels/worldspire/fractured-obsidian-v1.png",
     "public/assets/levels/worldspire/sky-v1.png"
   ],
-  "updatedDate": "2026-10-16",
+  "updatedDate": "2026-12-20",
   "borrowedMaterials": [
     {
       "manifestId": "helion-heat-ceramic",

@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import {
   DataUtils,
   HalfFloatType,
@@ -20,7 +19,7 @@ import {
 
 const track = createWorldspireTrack();
 
-test('cloud exclusion protects the actual driving road and exported full flight envelopes', () => {
+test('cloud exclusion protects the actual driving road and complete flight corridors', () => {
   const mask = createWorldspireCloudClearance(track);
   let roadSamples = 0,
     flightSamples = 0,
@@ -36,43 +35,47 @@ test('cloud exclusion protects the actual driving road and exported full flight 
       roadSamples++;
     }
   }
-  const route = JSON.parse(
-    readFileSync(
-      new URL('../assets/levels/worldspire/route-source.json', import.meta.url),
-    ),
-  );
-  assert.equal(
-    route.geometryVersion,
-    track.geometryVersion,
-    'flight export must match the current route',
-  );
-  for (const corridor of route.flightCorridors)
-    for (const col of corridor.columns) {
-      const right = new Vector3(corridor.forward[2], 0, -corridor.forward[0]);
-      for (const y of [col.minY, col.maxY])
+  // At any speed a descending trajectory lies between its takeoff height
+  // and the end of the receiving shelf. Include both sides of the corridor
+  // and the chase rig, even above the curved portion of an oblique catch.
+  for (const jump of track.jumps) {
+    const source = track.sample(jump.takeoff);
+    const catchEnd = track.sample(jump.landingEnd);
+    const forward = new Vector3(
+      source.tangent.x,
+      0,
+      source.tangent.z,
+    ).normalize();
+    const right = new Vector3(forward.z, 0, -forward.x);
+    const length = catchEnd.position.clone().sub(source.position).dot(forward);
+    for (let run = 0; run < length; run += 29)
+      for (const y of [
+        source.position.y + 35,
+        catchEnd.position.y,
+        (source.position.y + catchEnd.position.y) / 2,
+      ])
         for (const side of [-1, 1]) {
-          const p = new Vector3(col.p[0], y, col.p[2]).addScaledVector(
-            right,
-            side * corridor.lateralHalfWidth,
-          );
+          const p = source.position.clone().addScaledVector(forward, run);
+          p.y = y;
+          p.addScaledVector(right, side * (track.width / 2 + 33));
           worst = Math.max(worst, mask.sample(p));
           flightSamples++;
         }
-    }
+  }
   assert.ok(roadSamples > 1000 && flightSamples > 500);
   assert.ok(
     worst < 0.01,
     `cloud density leaked into the road/flight clearance: ${worst}`,
   );
   assert.equal(
-    mask.sample(new Vector3(5800, track.spireHeight * 0.46, 0)),
+    mask.sample(new Vector3(5800, track.sample(0).position.y * 0.46, 0)),
     1,
     'distant cloud banks retain density',
   );
   assert.equal(
     mask.sample(new Vector3(0, -650, 0)),
     1,
-    'the below-course cloud sea is not erased by the route exclusion volume',
+    'the salt floor is clear of the route exclusion volume',
   );
   mask.texture.dispose();
 });
@@ -426,14 +429,21 @@ test('cloud pass owns its targets, borrows depth, and preserves timing and quali
     'root billow spacing must stay readable at the fixed ray budget',
   );
   const deck = clouds.uniforms.rootDeckBounds.value;
+  const root = track.jumps.find((j) => j.id === 'root-gate');
   assert.ok(
-    deck.x < -650 && deck.y > -650,
-    'the root sea occupies the below-course base altitude',
+    deck.x > track.sample(root.landingStart).position.y &&
+      deck.y < track.sample(root.takeoff).position.y,
+    'the root sea breaks during the last flight and clears the salt-flat approach',
   );
-  assert.ok(
-    deck.y < track.bounds.min.y - 100,
-    'the entire root deck stays beneath the road before applying its clearance mask',
-  );
+  for (const [i, id] of ['root-gate', 'echo-chasm', 'crown-break'].entries()) {
+    const jump = track.jumps.find((j) => j.id === id);
+    const height = clouds.uniforms.bands.value[i].x;
+    assert.ok(
+      track.sample(jump.takeoff).position.y > height &&
+        height > track.sample(jump.landingStart).position.y,
+      id + ' must cross its own physical stratum',
+    );
+  }
   for (let i = 0; i < 2; i++) {
     assert.ok(
       deck.x <= centers[i].y - 0.64 * radii[i].y,

@@ -55,6 +55,7 @@ Before pitching, compare the driving rhythm, key decision, setting and reveal wi
 | 03 Cindercoil       | 8.50 km | 46 m  | 180°     | 1 · 2.50–2.97 s  | Two-stage 270° dive, climbing roll, vent leap into a dipping S.      | Timed surges and a lava spill     | Lava drains to reveal a basalt island and depth gauges        |
 | 04 Nacre Tempest    | 8.60 km | 48 m  | 76°      | 2 · 1.80, 2.31 s | Bank into the sea, link tight reef bends, climb into Caldera Flight. | Exposed Vector or sheltered Aegis | A 280 m breach above Storm Leap and a return through the reef |
 | 05 Nightweir        | 21.5 km | 50 m  | 180°     | 5 · 1.77–5.58 s  | Drop 4,850 m, pass under the train and roll around pressure mains.   | Blackstart restores power ahead   | The gorge lights up, then the quay turns back to the dam      |
+| 06 Worldspire       | 25.6 km | 54 m  | 180°     | 4 · 5.10–6.79 s  | Fall 11,200 m, steer down an 82° shaft and turn past vertical.       | Boost changes the landing line    | Three cloud breaks reveal the feet of a hollow mountain       |
 
 ### Design for the selected course
 

@@ -2,6 +2,7 @@ import { createCindercoilAudio } from '../levels/cindercoil/audio.js';
 import { createVesperAudio } from '../levels/vesper-forest/audio.js';
 import { createOrbitalAudio } from '../levels/orbital/audio.js';
 import { createNacreAudio } from '../levels/nacre/sound.js';
+import { createWorldspireAudio } from '../levels/worldspire/sound.js';
 import { createNightweirAudio } from '../levels/nightweir/sound.js';
 import { createGlasswakeAudio } from '../levels/glasswake/audio.js';
 import { createAlpineAudio } from '../levels/alpine/audio.js';
@@ -82,6 +83,12 @@ export const circuitSounds = [
     ['wheels', 'Central Station · rail wheels', 2.8],
     ['station', 'Central Station · overhead pass', 2.8],
     ['horn', 'Receiving Quay · ferry horn', 3.3],
+  ]),
+  ...group('worldspire', 'Worldspire', createWorldspireAudio, {}, [
+    ['split', 'The Awakening · stone leaves', 1.88],
+    ['pressure', 'The Awakening · chamber resonance', 3.64],
+    ['awakening', 'The Awakening · full opening', 4.02],
+    ['throat', 'Hollow Mountain · shaft wind', 4.6],
   ]),
   ...group('glasswake', 'Glasswake Comet', createGlasswakeAudio, {}, [
     ['surf', 'Current · hull pressure', 1.8],

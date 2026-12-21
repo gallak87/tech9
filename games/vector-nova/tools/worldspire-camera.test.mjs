@@ -49,7 +49,7 @@ test('Worldspire supported S-bend begins safe-frame aim before a hard camera cor
           for (const z of [bounds.min.z, bounds.max.z])
             corners.push(new T.Vector3(x, y, z));
       const peaks = [0, 0];
-      for (const distance of [3400, 3420, 3460]) {
+      for (const distance of [4200, 4220, 4260]) {
         const pace = getVehiclePace(shipId, track.pace);
         const state = {
           ...createVehicleState(shipId),

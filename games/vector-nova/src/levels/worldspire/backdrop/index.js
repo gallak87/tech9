@@ -21,17 +21,33 @@ export async function createWorldspireBackdrop({
   texture.anisotropy = 4;
   texture.needsUpdate = true;
   const group = new T.Group();
-  group.name = 'Worldspire / peach cloud ocean';
+  group.name = 'Worldspire / Hollow Mountain sunrise';
   group.userData.aoExclude = true;
   const material = new T.ShaderMaterial({
     name: 'Worldspire / distant sky radiance',
     side: T.BackSide,
     depthWrite: false,
-    uniforms: { panorama: { value: texture } },
+    uniforms: {
+      panorama: { value: texture },
+      // The panorama's sun sits 10.6% of a turn from the left edge.
+      longitude: {
+        value:
+          0.106 / 0.96 -
+          Math.atan2(sunDirection.z, sunDirection.x) / (2 * Math.PI),
+      },
+      sunAxis: { value: sunDirection.clone() },
+      // The reflection prefilter sees the middle sky before the first update.
+      altitude: { value: 7350 },
+    },
     vertexShader:
       'varying vec3 ray; void main(){ray=position;vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position=p.xyww;}',
     fragmentShader: `varying vec3 ray;uniform sampler2D panorama;
-      void main(){vec3 d=normalize(ray);float u=fract(atan(d.z,d.x)/6.2831853+.15);float v=asin(clamp(d.y,-1.,1.))/3.14159265+.5;
+      uniform vec3 sunAxis;
+      uniform float longitude,altitude;
+      void main(){
+      vec3 d=normalize(ray);
+      float u=fract(atan(d.z,d.x)/6.2831853+longitude);
+      float v=asin(clamp(d.y,-1.,1.))/3.14159265+.5;
       // Evaluate gradients on the ray, before wrapping longitude. The two
       // copies of the painted horizon need the same mip along the join.
       vec3 dx=dFdx(d),dy=dFdy(d);
@@ -44,15 +60,23 @@ export async function createWorldspireBackdrop({
       if(u<.042)color=mix(textureGrad(panorama,uv+vec2(.96,0.),gx,gy).rgb,color,smoothstep(0.,.042,u));
       vec3 pole=vec3(.12,.26,.36);if(d.y<0.)pole=vec3(.38,.48,.56);
       color=mix(color,pole,smoothstep(.95,1.,abs(d.y)));
-      // The summit sees the peach cloud tops. Below the two wind fronts
-      // grazing light gives way to cool transmission through the lower sea.
-      float mantle=1.-smoothstep(2650.,6210.,cameraPosition.y);
-      float roots=1.-smoothstep(540.,2990.,cameraPosition.y);
-      float luminance=dot(color,vec3(.2126,.7152,.0722));
-      float shade=1.-smoothstep(-.28,.48,d.y);
-      vec3 blueAir=mix(vec3(.075,.26,.32),vec3(.27,.53,.62),smoothstep(-.44,.16,d.y));
-      color=mix(color,mix(color*vec3(.61,.96,1.18),blueAir*(.26+luminance),.56),mantle*shade);
-      color=mix(color,vec3(.019,.071,.102)+luminance*vec3(.17,.43,.56),roots*(.43+shade*.54));
+      // Three real altitude transitions: dawn above the crown, cool reflected
+      // light outside the shaft, then backlit haze under the final cloud sea.
+      float descent=1.-smoothstep(4000.,10400.,altitude);
+      float vault=1.-smoothstep(1500.,4050.,altitude);
+      float salt=1.-smoothstep(660.,1630.,altitude);
+      float luma=dot(color,vec3(.2126,.7152,.0722));
+      float sunrise=pow(max(0.,dot(d,sunAxis)),6.);
+      float toward=max(0.,dot(d.xz,normalize(sunAxis.xz)));
+      vec3 bright=vec3(1.,.45,.16);
+      color*=vec3(1.08,1.01,.99);
+      color+=bright*(.52*pow(toward,26.)+3.8*pow(toward,980.));
+      vec3 blueAir=mix(vec3(.095,.29,.39),vec3(.37,.72,.76),smoothstep(-.46,.2,d.y));
+      color=mix(color,mix(color*vec3(.63,1.,1.26),blueAir*(.31+luma),.56),descent*(1.-.74*sunrise));
+      color=mix(color,vec3(.021,.069,.107)+luma*vec3(.17,.43,.56),vault*(.84-.63*sunrise));
+      vec3 horizon=vec3(.205,.37,.39)+vec3(.55,.20,.07)*sunrise;
+      color=mix(color,horizon,salt*(1.-smoothstep(0.,.27,d.y)));
+      color+=salt*bright*(.28*pow(toward,54.)+2.6*pow(toward,960.));
       gl_FragColor=vec4(color,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -68,17 +92,19 @@ export async function createWorldspireBackdrop({
     group,
     ownedTextures: [texture],
     sunDirection: sunDirection.clone(),
-    sunColor: '#ffdaad',
-    sunIntensity: 2.7,
-    ambientSky: '#c5dbe7',
-    ambientGround: '#6e7580',
+    sunColor: '#ffcfab',
+    sunIntensity: 3.15,
+    ambientSky: '#bedee9',
+    ambientGround: '#647e87',
     ambientIntensity: 0.92,
-    fillColor: '#b8dadc',
-    fillIntensity: 0.4,
+    fillColor: '#acdce9',
+    fillIntensity: 0.54,
     environmentIntensity: 0.8,
     far: 26000,
     update({ camera } = {}) {
-      if (camera) group.position.copy(camera.position);
+      if (!camera) return;
+      group.position.copy(camera.position);
+      material.uniforms.altitude.value = camera.position.y;
     },
     dispose() {
       if (disposed) return;

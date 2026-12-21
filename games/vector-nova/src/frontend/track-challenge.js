@@ -12,7 +12,7 @@ const challenges = {
   helion: 'Hard',
   umbra: 'Hard',
   shatterline: 'Easy',
-  worldspire: 'Medium',
+  worldspire: 'Hard',
   nightweir: 'Medium',
   colossus: 'Hard',
   'zephyr-skywell': 'Easy',

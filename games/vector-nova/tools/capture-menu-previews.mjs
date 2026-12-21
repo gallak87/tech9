@@ -244,10 +244,15 @@ try {
           camera.fov = 56;
         }
         if (id === 'worldspire') {
-          // Look down the descending coil to the exposed Mantle transfer.
-          camera.position.set(954, 4102, 478);
-          target.set(406, 3411, 440);
-          camera.fov = 55;
+          // The last bank before the ivory road tips into the Heart.
+          const frame = track.sample(10900);
+          camera.position
+            .copy(frame.position)
+            .addScaledVector(frame.tangent, 10);
+          camera.position.y += 68;
+          target.copy(track.sample(11460).position);
+          target.y += 16;
+          camera.fov = 67;
         }
         if (id === 'nightweir') {
           // Look across the lit receiving pylons into the generating district.

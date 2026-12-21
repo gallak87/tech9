@@ -1,17 +1,15 @@
-import { addRootCrown } from './root-crown.js';
+import { mineralGeometries } from './root-crown.js';
+import { mineralLayout } from './mineral-layout.js';
+import { addFaultLight, shaftDust } from './fault-light.js';
+import { createSaltFlat } from './salt-flat.js';
+import { finishVeinedObsidian } from '@worldkit/environment/landscape';
 import { createHorizon } from './horizon.js';
 import * as T from 'three';
-import { loadLevelModel } from '../../../assets/level-model.js';
 import { assetURL } from '../../../assets/url.js';
 import { batchStaticWorld } from '../../../renderer/static-batches.js';
 import { createAwakening } from './awakening.js';
-import { finishWorldspireMineral } from './mineral-materials.js';
 import { createWorldspireClouds } from './clouds.js';
-import resonance from '../../../../assets/levels/worldspire/resonance-kit.json' with { type: 'json' };
 import { finishSpireLighting } from './lighting.js';
-export const worldspireModel = assetURL(
-  'assets/levels/worldspire/worldspire-environment.glb.gz',
-);
 function release(group, borrowed = new Set()) {
   const gs = new Set(),
     ms = new Set(),
@@ -38,14 +36,12 @@ export async function createWorldspireEnvironment({
   shape = false,
   view,
   settings,
-  loadAsset = loadLevelModel,
   loadTexture = (u) => new T.TextureLoader().loadAsync(u),
 }) {
   const group = new T.Group();
   group.name = 'Worldspire / the monolith and its mineral heart';
   if (shape) return { group, dispose: () => group.clear() };
   const loaded = await Promise.allSettled([
-    loadAsset(worldspireModel),
     loadTexture(assetURL('assets/levels/worldspire/mineral-v2.png')),
     loadTexture(assetURL('assets/levels/worldspire/fractured-obsidian-v1.png')),
   ]);
@@ -53,11 +49,10 @@ export async function createWorldspireEnvironment({
     for (const value of new Set(
       loaded.filter((r) => r.status === 'fulfilled').map((r) => r.value),
     )) {
-      if (value.scene) release(value.scene);
-      else value.dispose();
+      value.dispose();
     }
     const failed = loaded.findIndex((result) => result.status === 'rejected');
-    const asset = ['monolith', 'mineral texture', 'mineral grain'][failed];
+    const asset = ['mineral texture', 'mineral grain'][failed];
     // ImageLoader rejects with a DOM event, which has no message for the UI.
     throw new Error(
       `The Worldspire ${asset} could not load. Reload to try again.`,
@@ -66,9 +61,9 @@ export async function createWorldspireEnvironment({
       },
     );
   }
-  const root = loaded[0].value.scene,
-    texture = loaded[1].value,
-    substrate = loaded[2].value;
+  const root = new T.Group(),
+    texture = loaded[0].value,
+    substrate = loaded[1].value;
   substrate.colorSpace = T.SRGBColorSpace;
   substrate.wrapS = substrate.wrapT = T.RepeatWrapping;
   substrate.anisotropy = Math.min(
@@ -78,21 +73,29 @@ export async function createWorldspireEnvironment({
   texture.colorSpace = T.SRGBColorSpace;
   texture.wrapS = texture.wrapT = T.RepeatWrapping;
   texture.anisotropy = 8;
-  const materials = new Set();
-  root.traverse((o) => {
-    if (!o.isMesh) return;
-    o.castShadow = true;
-    o.receiveShadow = true;
-    for (const m of [o.material].flat()) materials.add(m);
+  const materials = new Map();
+  mineralGeometries(track, (name, geometry, kind) => {
+    if (!materials.has(kind)) {
+      const m = new T.MeshStandardMaterial({
+        name: 'Worldspire / ' + kind,
+        vertexColors: true,
+      });
+      finishVeinedObsidian(m, substrate, texture, { jade: kind === 'jade' });
+      if (kind !== 'jade') addFaultLight(m, kind === 'blades');
+      materials.set(kind, m);
+    }
+    geometry.computeVertexNormals();
+    const mesh = new T.Mesh(geometry, materials.get(kind));
+    mesh.name = name;
+    mesh.castShadow = mesh.receiveShadow = true;
+    root.add(mesh);
   });
-  for (const material of materials)
-    finishWorldspireMineral(material, substrate, texture);
-  addRootCrown(root, track, substrate, texture);
-  batchStaticWorld(root, { cellSize: 640 });
-  group.add(root, createHorizon());
+  batchStaticWorld(root, { cellSize: 720 });
+  group.add(root, createHorizon(track), createSaltFlat(track, texture));
   view?.registerStaticShadowCasters?.(root);
   const awakening = createAwakening(track, texture);
-  group.add(awakening.group);
+  const silt = shaftDust(track);
+  group.add(awakening.group, silt.dust);
   finishSpireLighting(group);
   group.userData.awakeningOverride = null;
   // A few nearest steady practical lights reveal the actual cavity walls.
@@ -101,16 +104,14 @@ export async function createWorldspireEnvironment({
     group.add(l);
     return l;
   });
-  const fixtures = (resonance.fixtures ?? []).map((fixture) => ({
+  const fixtures = mineralLayout(track).fixtures.map((fixture) => ({
     ...fixture,
     // Pull the practical away from the authored seam plane so the adjacent
     // mineral faces receive a broad wash instead of a small specular hotspot.
     position: new T.Vector3(...fixture.position).addScaledVector(
       new T.Vector3(...fixture.normal),
-      fixture.kind === 'heart-recess' ? 32 : 12,
+      32,
     ),
-    intensity:
-      fixture.intensity * (fixture.kind === 'heart-recess' ? 4.6 : 1.45),
     radius: 680,
   }));
   const clouds = createWorldspireClouds({
@@ -136,6 +137,7 @@ export async function createWorldspireEnvironment({
     update(frame = {}) {
       const { camera } = frame;
       clouds.update(frame);
+      silt.update(frame);
       awakening.update({
         ...frame,
         override: group.userData.awakeningOverride,

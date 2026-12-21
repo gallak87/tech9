@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { createWorldspireTrack } from '../src/levels/worldspire/track/model.js';
 import { createAwakening } from '../src/levels/worldspire/environment/awakening.js';
-import worldspireSeats from '../assets/levels/worldspire/resonance-kit.json' with { type: 'json' };
+import { mineralLayout } from '../src/levels/worldspire/environment/mineral-layout.js';
+import { mineralGeometries } from '../src/levels/worldspire/environment/root-crown.js';
 import { createWorldspireEnvironment } from '../src/levels/worldspire/environment/index.js';
 import { createWorldspireBackdrop } from '../src/levels/worldspire/backdrop/index.js';
 import { createNightweirTrack } from '../src/levels/nightweir/track/model.js';
@@ -13,6 +14,7 @@ const nightweirKit = hydraulics(createNightweirTrack());
 
 test('Awakening rewinds exactly and reduced motion preserves the navigation state', () => {
   const track = createWorldspireTrack(),
+    worldspireSeats = mineralLayout(track),
     texture = new T.Texture(),
     a = createAwakening(track, texture);
   const plates = a.group.getObjectByName(
@@ -90,54 +92,82 @@ test('Awakening rewinds exactly and reduced motion preserves the navigation stat
   texture.dispose();
 });
 
-test('failed Worldspire model loading releases the concurrently acquired texture', async () => {
-  const texture = new T.Texture();
-  let released = 0;
-  texture.addEventListener('dispose', () => released++);
-  await assert.rejects(
-    createWorldspireEnvironment({
-      track: createWorldspireTrack(),
-      loadAsset: async () => {
-        throw new Error('model unavailable');
-      },
-      loadTexture: async () => texture,
-    }),
-    (error) =>
-      /Worldspire monolith could not load/.test(error.message) &&
-      error.cause.message === 'model unavailable',
-  );
-  assert.equal(released, 1);
+test('Worldspire keeps the upper bridges and each receiver visible through real cuts in the rock', (t) => {
+  const track = createWorldspireTrack();
+  const rock = new T.Group();
+  const material = new T.MeshBasicMaterial({ side: T.DoubleSide });
+  mineralGeometries(track, (name, geometry) => {
+    const mesh = new T.Mesh(geometry, material);
+    mesh.name = name;
+    rock.add(mesh);
+    t.after(() => geometry.dispose());
+  });
+  t.after(() => material.dispose());
+  const ray = new T.Raycaster();
+  function firstRock(from, to) {
+    ray.set(from, to.clone().sub(from).normalize());
+    ray.far = from.distanceTo(to);
+    return ray.intersectObject(rock, true)[0];
+  }
+  for (const [from, to] of [
+    [13900, 7200],
+    [5000, 4050],
+    ...track.jumps.map((j) => [j.takeoff, j.landingStart]),
+  ]) {
+    const a = track.sample(from);
+    const b = track.sample(to);
+    for (const offset of [-18, 0, 18]) {
+      const p = a.position
+        .clone()
+        .addScaledVector(a.right, offset)
+        .addScaledVector(a.up, 3);
+      const hit = firstRock(p, b.position);
+      assert.equal(
+        hit,
+        undefined,
+        `${hit?.object.name} blocks ${from} -> ${to} from ${offset}`,
+      );
+    }
+  }
+  const { anchors } = mineralLayout(track);
+  for (const seat of anchors) {
+    const p = new T.Vector3(...seat.center);
+    const back = p
+      .clone()
+      .addScaledVector(new T.Vector3(...seat.normal), -45 * seat.scale);
+    assert.ok(
+      firstRock(p, back),
+      `missing mineral behind seat at ${seat.distance}`,
+    );
+  }
 });
 
-test('Worldspire image-loader events reject with retry messages and release acquired scenery', async () => {
-  const cause = new Event('error'),
-    geometry = new T.BoxGeometry(),
-    material = new T.MeshStandardMaterial(),
-    mineral = new T.Texture();
-  const root = new T.Group();
-  root.add(new T.Mesh(geometry, material));
-  const disposed = new Map();
-  for (const resource of [geometry, material, mineral])
-    resource.addEventListener('dispose', () =>
-      disposed.set(resource, (disposed.get(resource) ?? 0) + 1),
+test('Worldspire image-loader events reject with retry messages and release concurrently acquired textures', async () => {
+  const cause = new Event('error');
+  for (const [asset, label] of [
+    ['mineral-v2', 'texture'],
+    ['fractured-obsidian', 'grain'],
+  ]) {
+    const mineral = new T.Texture();
+    let disposed = 0;
+    mineral.addEventListener('dispose', () => disposed++);
+    await assert.rejects(
+      createWorldspireEnvironment({
+        track: createWorldspireTrack(),
+        loadTexture: async (url) => {
+          if (url.includes(asset)) throw cause;
+          return mineral;
+        },
+      }),
+      (error) =>
+        error instanceof Error &&
+        error.message.includes(
+          'Worldspire mineral ' + label + ' could not load',
+        ) &&
+        error.cause === cause,
     );
-  await assert.rejects(
-    createWorldspireEnvironment({
-      track: createWorldspireTrack(),
-      loadAsset: async () => ({ scene: root }),
-      loadTexture: async (url) => {
-        if (url.includes('fractured-obsidian')) throw cause;
-        return mineral;
-      },
-    }),
-    (error) =>
-      error instanceof Error &&
-      /Worldspire mineral grain could not load/.test(error.message) &&
-      error.cause === cause,
-  );
-  assert.equal(root.children.length, 0);
-  for (const resource of [geometry, material, mineral])
-    assert.equal(disposed.get(resource), 1);
+    assert.equal(disposed, 1);
+  }
   await assert.rejects(
     createWorldspireBackdrop({
       loadTexture: async () => {
@@ -155,12 +185,8 @@ test('Worldspire detaches clouds once and releases owned presentation resources 
   let now = 0;
   t.mock.method(performance, 'now', () => now);
   return (async () => {
-    const geometry = new T.BoxGeometry(),
-      material = new T.MeshStandardMaterial({
-        name: 'Worldspire / obsidian outer face',
-      });
-    const root = new T.Group();
-    root.add(new T.Mesh(geometry, material));
+    const track = createWorldspireTrack();
+    const worldspireSeats = mineralLayout(track);
     const mineral = new T.Texture(),
       substrate = new T.Texture(),
       reflection = new T.Texture(),
@@ -170,9 +196,8 @@ test('Worldspire detaches clouds once and releases owned presentation resources 
       detached = 0,
       pass;
     const environment = await createWorldspireEnvironment({
-      track: createWorldspireTrack(),
+      track,
       settings: { quality: 'low' },
-      loadAsset: async () => ({ scene: root }),
       loadTexture: async (url) =>
         url.includes('fractured-obsidian') ? substrate : mineral,
       view: {
@@ -185,8 +210,6 @@ test('Worldspire detaches clouds once and releases owned presentation resources 
       },
     });
     const resources = new Set([
-      geometry,
-      material,
       mineral,
       substrate,
       pass.target,
@@ -213,7 +236,10 @@ test('Worldspire detaches clouds once and releases owned presentation resources 
       assert.equal(attached, 1);
       assert.equal(pass.needsSwap, true);
       assert.equal(pass.enabled, true);
-      assert.equal(material.envMap, reflection);
+      const stone = [...resources].find(
+        (resource) => resource.name === 'Worldspire / stone',
+      );
+      assert.equal(stone.envMap, reflection);
       assert.equal(pass.uniforms.steps.value, 12);
       const frame = {
         camera,
@@ -232,6 +258,14 @@ test('Worldspire detaches clouds once and releases owned presentation resources 
       now = 9000;
       environment.update({ ...frame, mode: 'paused' });
       assert.equal(clouds.userData.cloudTime, 0.08);
+      const dust = environment.group.getObjectByName('Worldspire / amber silt');
+      assert.ok(dust.visible);
+      environment.update({
+        ...frame,
+        mode: 'paused',
+        settings: { quality: 'low', reducedMotion: true },
+      });
+      assert.equal(dust.visible, false);
       const steadyLights = environment.group.children.filter(
         (object) => object.isPointLight,
       );

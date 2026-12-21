@@ -1,3 +1,4 @@
+import { createCollectors } from './solar.js';
 import { createRegatta } from './regatta.js';
 import { createHabitatPlantings } from './plantings.js';
 import * as T from 'three';
@@ -68,8 +69,10 @@ export async function createOrielEnvironment({
         stoneMaps,
         authoredDistrict,
       );
+      const collectors = road && createCollectors(track, road, own);
       if (road)
         group.add(
+          collectors.group,
           createRegatta(track, own),
           createHabitatPlantings({
             track,
@@ -103,7 +106,7 @@ export async function createOrielEnvironment({
           return;
         if (!boundStone.has(material)) {
           stoneMaps.apply(material);
-          material.normalScale.set(0.21, 0.21);
+          material.normalScale.set(0.34, 0.34);
           boundStone.add(material);
         }
         stoneMaps.coordinates(object.geometry);
@@ -128,6 +131,7 @@ export async function createOrielEnvironment({
       return {
         group,
         update({ state, ship, camera, mode }) {
+          collectors?.update(state?.time ?? 0);
           if (!view?.sun) return;
           const target =
             mode === 'fly'
@@ -155,7 +159,8 @@ export async function createOrielEnvironment({
             ...sector.materials,
           ]) {
             m.envMap = texture;
-            m.envMapIntensity = 0.18;
+            m.envMapIntensity =
+              m.name === 'Oriel / sky canal water' ? 0.4 : 0.18;
             m.needsUpdate = true;
             if (m.userData.orielRadialBounce)
               m.userData.orielRadialBounce.value = 0.2;

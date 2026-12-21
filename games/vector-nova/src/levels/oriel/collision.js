@@ -4,7 +4,11 @@ import {
   indexedTriangles,
 } from '../../physics/collision-world.js';
 import ground from '../../../assets/levels/oriel/blender/ground/ground-provenance.json' with { type: 'json' };
-import { orielLandingCorridors, orielLandingSolids } from './landing-solids.js';
+import {
+  orielLandingCorridors,
+  orielLandingSolids,
+  orielSunSolids,
+} from './landing-solids.js';
 import {
   ORIEL_DISTRICT_FINGERPRINT,
   orielDistrictSolids,
@@ -50,7 +54,7 @@ export function createOrielCollisionWorld({ track }) {
     ],
     track,
     id: 'oriel-civic-road-solids',
-    geometryId: `oriel-v3-transfer-solids:${track.challengeVersion}:${ground.hashes['height-field.json']}:${ORIEL_DISTRICT_FINGERPRINT}`,
+    geometryId: `oriel-v5-sun-and-bearings:${track.challengeVersion}:${ground.hashes['height-field.json']}:${ORIEL_DISTRICT_FINGERPRINT}`,
     fullDeck: true,
     deferSweepIndex: true,
     road,
@@ -69,11 +73,12 @@ export function createOrielCollisionWorld({ track }) {
     },
   });
   // Production collection intentionally limits scenery to transfer corridors.
-  // Civic dividers are racing geometry around the entire lap, so retain their
-  // exact rendered faces explicitly rather than relying on synthetic edges.
+  // The civic dividers and axial sun span the whole lap. Retain their exact
+  // rendered faces outside the transfer corridors too.
+  const globalSolids = [...barriers, ...orielSunSolids()];
   const world = createCollisionWorld({
     id: base.id,
-    version: 3,
+    version: 4,
     geometryId: base.rulesId,
     triangles: [
       ...base.triangles.filter(
@@ -83,21 +88,24 @@ export function createOrielCollisionWorld({ track }) {
             inChallenge(face.distance)
           ),
       ),
-      ...barriers,
+      ...globalSolids,
     ],
   });
   base.dispose();
   const targets = [...base.targets];
-  for (const id of new Set(barriers.map((triangle) => triangle.id))) {
+  for (const id of new Set(globalSolids.map((triangle) => triangle.id))) {
     const min = [Infinity, Infinity, Infinity];
     const max = [-Infinity, -Infinity, -Infinity];
-    for (const face of barriers.filter((triangle) => triangle.id === id))
+    const faces = globalSolids.filter((triangle) => triangle.id === id);
+    for (const face of faces)
       for (const point of face.points)
         for (let axis = 0; axis < 3; axis++) {
           min[axis] = Math.min(min[axis], point[axis]);
           max[axis] = Math.max(max[axis], point[axis]);
         }
-    targets.push(Object.freeze({ id, name: id, kind: 'rail', min, max }));
+    targets.push(
+      Object.freeze({ id, name: id, kind: faces[0].kind, min, max }),
+    );
   }
   return Object.freeze({ ...world, targets: Object.freeze(targets) });
 }

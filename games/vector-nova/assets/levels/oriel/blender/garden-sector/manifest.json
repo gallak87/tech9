@@ -2,9 +2,9 @@
   "authoring": "Original Blender-authored connected Oriel contour garden",
   "builder": "build_garden_sector.py",
   "coordinates": "Baked production world coordinates, glTF Y-up",
-  "geometryVersion": "oriel-cylindrical-circuit-v3-weaves-garden-corkscrew",
-  "routeGuidesSHA256": "e69b1e00c327ebaacf661af105df4b4167dabfb44983b024307d1f75e516e2ba",
-  "terrainSHA256": "24422dc3f4b2cd1c6425458a5470320459eabba1036f35d9bb02713eac87f1e3",
+  "geometryVersion": "oriel-canals-v4",
+  "routeGuidesSHA256": "bf175ebee5ba28b1b89d4045dab35cb7eede155d68d207016656de9e86427073",
+  "terrainSHA256": "07b8e5de222085289b3553353463d6711b2ab4f878f6e98d0f45aded7b49a140",
   "reservation": {
     "angleMin": 1.955,
     "angleMax": 2.645,
@@ -27,12 +27,12 @@
     "minimumTopClearanceMetres": 0.17999999999999972,
     "maximumTopClearanceMetres": 9.62375827616011,
     "minimumSignedPlanArea": 67.22571042928962,
-    "minimumActualLegacyFaceSeparationMetres": 0.17986125871539116,
+    "minimumActualLegacyFaceSeparationMetres": 0.17982497811317444,
     "legacyFaceSupportSamples": 34500,
     "tessellation": "Two subdivisions per exact legacy a,c,b / b,c,d face; shared smooth/custom soil normals preserved in runtime merge",
-    "minimumSampledRouteClearanceMetres": 128.89732609431016,
+    "minimumSampledRouteClearanceMetres": 282.24863213978176,
     "routeSampleSpacingMetres": 6,
-    "conservativeContinuousRouteClearanceMetres": 125.79732609431016,
+    "conservativeContinuousRouteClearanceMetres": 279.14863213978174,
     "consumerSeating": "Actual carrier-face radial BVH raycasts for every path edge, root and pavilion foot probe",
     "pavilionFootMinimumBurialMetres": 0.25,
     "pavilionFootMaximumBurialMetres": 0.5301284790039062,
@@ -1573,7 +1573,7 @@
   ],
   "export": {
     "path": "public/assets/levels/oriel/oriel-garden-sector.glb.gz",
-    "bytes": 250164,
-    "sha256": "7d3ea0c3745ec5b39bc55e921a597105f84904921642fc462bbc09f22a0348a3"
+    "bytes": 249936,
+    "sha256": "4fe68b62c7a6272ef1f31998c216455f0b39ba97cc1cc985e1492fd1301c03a4"
   }
 }

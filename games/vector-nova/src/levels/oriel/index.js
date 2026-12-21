@@ -1,3 +1,4 @@
+import { createOrielAudio } from './audio.js';
 import { createOrielTrack, createOrielRoad } from './track/index.js';
 import { createOrielRuntime } from './runtime.js';
 import { createOrielCollisionWorld } from './collision.js';
@@ -6,8 +7,12 @@ import { createOrielEnvironment } from './environment/index.js';
 import { createOrielBackdrop } from './backdrop/index.js';
 
 export default function createLevel({ shape = false } = {}) {
+  let track;
   return {
-    version: '0.1.0-oriel-inward-world',
+    audio: {
+      environment: (context, bus) => createOrielAudio(context, bus, { track }),
+    },
+    version: '2.0.0-oriel-canals',
     playtests: {
       jump: {
         scenario: 'jump1-success',
@@ -50,7 +55,10 @@ export default function createLevel({ shape = false } = {}) {
     },
     railContactSparks: true,
     practiceSectionsUntimed: true,
-    createTrack: createOrielTrack,
+    createTrack() {
+      track = createOrielTrack();
+      return track;
+    },
     createRoad: ({ track, settings }) =>
       createOrielRoad(track, { shape, settings }),
     createEnvironment: (context) =>

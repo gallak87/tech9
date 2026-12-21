@@ -12,9 +12,9 @@ export default {
     edition: 'ORIEL / THE INWARD WORLD',
     subtitle: 'CYLINDER HABITAT / CIVIC CIRCUIT',
     intro:
-      'Thread the garden chicanes, spiral through the corkscrew and climb the inhabited inner wall. An entire world curves overhead.',
+      'Follow the canal up the wall. Corkscrew into the inverted borough and watch the waterfront curve overhead.',
     detail:
-      'Planted chicanes, winding S-bends, ceiling inversion and two open transfers. Settle your line between the amber launch guides; the turquoise receivers stay broad.',
+      'Cut between the garden towers or sweep wide under the collectors. Aim straight between the amber guides on both wall jumps.',
     tag: 'ORIEL',
     tagDetail: 'THE INWARD WORLD / CLOSED CIRCUIT',
     shape: {

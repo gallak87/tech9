@@ -1,3 +1,5 @@
+import { replaceShader } from '../../../renderer/shader-patch.js';
+import { finishQuarterWater } from './quarter.js';
 import { finishGardenPaving } from '@worldkit/environment/habitat';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -38,7 +40,7 @@ export function createPromenadeTerraces(
     finishHabitatMaterial(
       new T.MeshStandardMaterial({
         name: 'Oriel / continuous district retaining terraces',
-        color: '#aeaa90',
+        color: '#c0baa7',
         roughness: 0.82,
         metalness: 0.02,
       }),
@@ -69,7 +71,86 @@ export function createPromenadeTerraces(
   finishGardenPaving(paving);
   finishGardenPaving(stone);
   stoneMaps?.apply(stone);
+  const reveal = own(
+    finishHabitatMaterial(
+      new T.MeshStandardMaterial({
+        name: 'Oriel / shaded quay returns',
+        color: 0x637775,
+        roughness: 0.73,
+      }),
+    ),
+  );
+  const compile = reveal.onBeforeCompile;
+  reveal.onBeforeCompile = (shader, renderer) => {
+    compile(shader, renderer);
+    shader.vertexShader =
+      'attribute vec2 gardenCoord; varying vec2 pierUV;\n' +
+      replaceShader(
+        shader.vertexShader,
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      pierUV=gardenCoord+vec2(0.,90.);`,
+      );
+    shader.fragmentShader =
+      'varying vec2 pierUV;\n' +
+      replaceShader(
+        shader.fragmentShader,
+        '#include <color_fragment>',
+        `
+      #include <color_fragment>
+      vec2 bay=vec2(mod(pierUV.x,14.)-7.,pierUV.y+28.);
+      float arch=length(vec2(bay.x,max(0.,bay.y)))-4.6;
+      float reveal=smoothstep(-.2,.15,arch);
+      float rim=smoothstep(-.2,.2,arch)*(1.-smoothstep(.5,.7,arch));
+      diffuseColor.rgb=mix(vec3(.029,.057,.064),vec3(.47,.38,.28),reveal);
+      diffuseColor.rgb*=.35+.65*smoothstep(21.,26.,-pierUV.y);
+      diffuseColor.rgb+=vec3(.19,.16,.087)*rim;`,
+      );
+  };
+  reveal.customProgramCacheKey = () => 'oriel-quay-reveals';
+  const canal = own(
+    finishHabitatMaterial(
+      new T.MeshStandardMaterial({
+        name: 'Oriel / sky canal water',
+        color: 0x059897,
+        roughness: 0.17,
+        metalness: 0.16,
+      }),
+    ),
+  );
+  finishQuarterWater(canal, true);
+  const waterShader = canal.onBeforeCompile;
+  canal.onBeforeCompile = (shader, renderer) => {
+    waterShader(shader, renderer);
+    shader.vertexShader =
+      'attribute vec2 roadCoord; varying vec2 channel;\n' +
+      replaceShader(
+        shader.vertexShader,
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      channel=vec2(roadCoord.x,uv.x);`,
+      );
+    shader.fragmentShader =
+      'varying vec2 channel;\n' +
+      replaceShader(
+        shader.fragmentShader,
+        '#include <opaque_fragment>',
+        `
+      float margin=min(channel.y,1.-channel.y);
+      float wake=sin(channel.x*.6+channel.y*48.)*.023;
+      float crest=sin(channel.x*.14+channel.y*5.)*.4+sin(channel.x*.48-channel.y*18.)*.6;
+      outgoingLight*=vec3(.72,.84,.9)*(.92+.12*crest)*mix(.26,1.,smoothstep(0.,.29,margin+wake));
+      outgoingLight+=vec3(.11,.18,.17)*(1.-smoothstep(.006,.023,abs(margin-.059+wake)));
+      #include <opaque_fragment>`,
+      );
+  };
+  canal.customProgramCacheKey = () => 'oriel-canal-water';
+
   const buckets = new Map([
+      [canal, []],
+      [reveal, []],
       [stone, []],
       [paving, []],
       [soil, []],
@@ -148,15 +229,54 @@ export function createPromenadeTerraces(
         for (const range of promenadeRanges(interval, side, reservations)) {
           beds.push({ ...range, side });
           const profile = [
-            [32, -42],
+            [41, -42],
+            [41, -32],
+            [34, -30],
+            [34, -16],
+            [30, -15],
+            [30, -12],
             [32, -10],
             [35, -8],
+            [40, -8],
+            [40, -7.45],
+            [41, -7.45],
+            [41, -8.04],
+            [42.4, -8.04],
+            [42.4, -8.49],
+            [43.8, -8.49],
+            [43.8, -12],
+            [55, -12],
+            [55, -8.42],
+            [56.4, -8.42],
+            [56.4, -8.01],
+            [57.8, -8.01],
+            [57.8, -7.55],
+            [59, -7.55],
+            [59, -8],
             [137, -8],
-            [145, -15],
+            [145, -12],
+            [148, -12],
+            [148, -14],
+            [145, -14],
+            [145, -17],
+            [147, -17],
+            [147, -19],
+            [141, -19],
+            [141, -36],
+            [147, -36],
+            [147, -38],
+            [145, -38],
             [145, -42],
+            [41, -42],
           ].map(([x, y]) => [side * x, y]);
           if (side < 0) profile.reverse();
           add(stone, sweep(profile, range));
+          const colonnade = [
+            [141.7 * side, -19],
+            [141.7 * side, -36],
+          ];
+          if (side < 0) colonnade.reverse();
+          add(reveal, sweep(colonnade, range));
           for (const s of [range.start, range.end]) {
             const f = frameAt(s),
               widthScale = (
@@ -200,11 +320,20 @@ export function createPromenadeTerraces(
             add(stone, cap);
           }
           const road = [
-            [37, -7.94],
-            [53, -7.94],
+            [60, -7.89],
+            [67, -7.89],
           ].map(([x, y]) => [side * x, y]);
           if (side < 0) road.reverse();
           add(paving, sweep(road, range));
+          const race = [
+            [43.8 * side, -8.68],
+            [55 * side, -8.68],
+          ];
+          if (side < 0) race.reverse();
+          const water = sweep(race, range);
+          const uv = water.attributes.uv;
+          for (let i = 0; i < uv.count; i++) uv.setX(i, i % 2);
+          add(canal, water);
           const garden = [
             [130, -7.9],
             [136, -7.9],
@@ -271,8 +400,14 @@ export function createPromenadeTerraces(
       const mesh = new T.Mesh(geometry, material);
       mesh.name = material.name;
       mesh.receiveShadow = true;
-      mesh.castShadow = true;
+      mesh.castShadow = material === stone;
       group.add(mesh);
     }
-  return { group, fronts, trees, beds, materials: [stone, paving, soil] };
+  return {
+    group,
+    fronts,
+    trees,
+    beds,
+    materials: [stone, paving, soil, canal, reveal],
+  };
 }

@@ -177,7 +177,7 @@ function civicBlock(parts, distant, placements, category, group, own) {
     own,
   );
   lod.addLevel(high, 0);
-  lod.addLevel(low, 1100, 0.08);
+  lod.addLevel(low, 810, 0.1);
   low.visible = false;
   group.add(lod);
 }

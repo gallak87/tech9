@@ -82,7 +82,9 @@ PLATEAUS = [
     (4290, -830, 750, 530, 0.66, 61),
     (4560, -190, 550, 650, 0.24, 51),
     (4950, -1380, 690, 610, -0.42, 63),
-    (5870, -2020, 610, 510, 0.20, 58),
+    # The return market occupies the sunken strip from z=-1720 to -1960.
+    # Step the orchard up behind its rear landing and keep the court open.
+    (5870, -2170, 610, 330, 0.04, 58),
     (5110, 1330, 720, 670, -0.61, 56),
     (5660, 510, 620, 510, 0.47, 47),
     (150, 1910, 670, 620, -0.34, 57),
@@ -114,10 +116,10 @@ heights = np.maximum(base, terraces)
 # Preserve the original reservoir and quay profile completely through mask1.12.
 heights = original_shore + (heights - base) * smoothstep(1.12, 1.35, lake)
 
-# All779 authored route frames protect a broad road/camera corridor. The most
+# The route frames protect a broad road/camera corridor. The most
 # outward road shoulder and 8m camera-height samples determine a conservative
-# radial ceiling. A95m core covers the road width, camera setback, guide spacing
-# and the grid diagonal; an outer230m shoulder makes the carved banks coherent.
+# radial ceiling. A 95m core covers the road width, camera setback, guide spacing
+# and the grid diagonal. A 230m shoulder blends the banks into the landscape.
 clearance_ceiling = np.full_like(heights, 1000.0)
 route_records = []
 for guide in guides["points"]:

@@ -1,15 +1,15 @@
 {
   "version": "oriel-terraced-inner-shell-v1",
   "authoring": "Original Blender inner-shell landscape authored by build_ground.py; no external textures or scanned assets",
-  "guideVersion": "oriel-cylindrical-circuit-v3-weaves-garden-corkscrew",
-  "guideSHA256": "914bf5230c9b8c7e4759c578585e43ed28d1a0cec7c2b1b7a14b6ed2bd5ff1f0",
+  "guideVersion": "oriel-canals-v4",
+  "guideSHA256": "c5c1cf027a12e44b51a6ee51f043377bd3722cf4909eb23bbfba542b38d6db9e",
   "grid": [288, 192],
   "sectors": 12,
   "triangles": 110592,
   "heightRange": [1.0, 65.0],
-  "minimumConservativeRouteClearance": 35.23,
+  "minimumConservativeRouteClearance": 36.3739,
   "routeEnvelope": {
-    "guideCount": 779,
+    "guideCount": 1089,
     "halfWidth": 30,
     "cameraLift": 8,
     "coreRadius": 95,
@@ -28,16 +28,16 @@
     [4290, -830, 750, 530, 0.66, 61],
     [4560, -190, 550, 650, 0.24, 51],
     [4950, -1380, 690, 610, -0.42, 63],
-    [5870, -2020, 610, 510, 0.2, 58],
+    [5870, -2170, 610, 330, 0.04, 58],
     [5110, 1330, 720, 670, -0.61, 56],
     [5660, 510, 620, 510, 0.47, 47],
     [150, 1910, 670, 620, -0.34, 57],
     [-100, 1630, 430, 420, 0.17, 40]
   ],
   "hashes": {
-    "build_ground.py": "0c90321c4bacfc4425fda0fdf10c714d9879fca4b0090c1c1dd1855ebb0ce890",
-    "height-field.json": "24422dc3f4b2cd1c6425458a5470320459eabba1036f35d9bb02713eac87f1e3",
-    "oriel-ground.blend": "1979b6ba8dbd4665603142864756451ef302e41d42f82a4c0e6ee1dc2f519c75",
-    "oriel-ground.glb.gz": "2011c30c51a5c9660caf6655a2f05509ccccdd8e5f9f3bf023de484f5aff6f29"
+    "build_ground.py": "39100c71d7d9a1fbbeac2202b2f833311048afffd00c7a5cca7055e756c6ceee",
+    "height-field.json": "07b8e5de222085289b3553353463d6711b2ab4f878f6e98d0f45aded7b49a140",
+    "oriel-ground.blend": "42eae627ee6c5a6a68f4e686162d20673708400ceb1b63d26730842eea51bf2d",
+    "oriel-ground.glb.gz": "55beb9a718281759be238b2022e6bab2b452d04b632e8f0e16ac7cb2a7c943d5"
   }
 }

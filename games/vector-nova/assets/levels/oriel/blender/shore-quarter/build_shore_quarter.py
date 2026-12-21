@@ -28,6 +28,7 @@ GROUND = HERE.parent / "ground/height-field.json"
 guides = json.loads(GUIDES.read_text())
 field = json.loads(GROUND.read_text())
 frames = guides["points"]
+station_offset = guides["stationOffset"]
 scene = bpy.context.scene
 scene.name = "Oriel / authored shoreline market quarter"
 scene.unit_settings.system = "METRIC"
@@ -60,6 +61,7 @@ foundation_samples = []
 
 
 def road_frame(s):
+    s += station_offset
     value = max(0, min(len(frames) - 1.000001, (s - frames[0]["s"]) / 5))
     i, t = int(value), value % 1
     result = {}
@@ -567,9 +569,9 @@ for s in range(8950, 9311, 4):
         advance = ds.dot(frame["tangent"])
         area = ds.cross(dx).dot(frame["up"])
         if advance < minimum_advance[0]:
-            minimum_advance = (advance, {"distance": s, "lateral": x})
+            minimum_advance = (advance, {"distance": s + station_offset, "lateral": x})
         if area < minimum_area[0]:
-            minimum_area = (area, {"distance": s, "lateral": x})
+            minimum_area = (area, {"distance": s + station_offset, "lateral": x})
 assert minimum_advance[0] > 0.05 and minimum_area[0] > 0.05, (minimum_advance, minimum_area)
 
 for obj in parts:
@@ -582,6 +584,7 @@ for obj in parts:
 for anchor in anchors:
     p = world_point(anchor["lateral"], anchor["distance"], anchor["height"])
     f = blended_frame(anchor["lateral"], anchor["distance"])
+    anchor["distance"] += station_offset
     anchor["position"] = list(p)
     anchor["basisRight"] = list(f["right"])
     anchor["basisUp"] = list(f["up"])
@@ -634,7 +637,8 @@ manifest = {
     "roadGuidesSHA256": hashlib.sha256(GUIDES.read_bytes()).hexdigest(),
     "terrainSHA256": hashlib.sha256(GROUND.read_bytes()).hexdigest(),
     "coordinates": "Baked production world coordinates, glTF Y-up",
-    "reservation": {"start": 8950, "end": 9310, "side": 1, "minOffset": 32, "maxOffset": 260, "replacePromenade": True},
+    "reservation": {"start": 8950 + station_offset, "end": 9310 + station_offset,
+                    "side": 1, "minOffset": 32, "maxOffset": 260, "replacePromenade": True},
     "triangles": triangles,
     "materialBatches": len(merged),
     "editableComponents": len(parts),

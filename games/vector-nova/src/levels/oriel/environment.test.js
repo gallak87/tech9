@@ -1,6 +1,8 @@
 import { readModelFile } from '../../../tools/level-model-files.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createOrielTrack } from './track/model.js';
 import {
@@ -12,6 +14,37 @@ import {
   orielLandingTerrain,
 } from './landing-solids.js';
 import { loadOrielGround } from './environment/ground-loader.js';
+import ground from '../../../assets/levels/oriel/blender/ground/ground-provenance.json' with { type: 'json' };
+
+test('Oriel shell guides and retained ground match the current driving envelope', async () => {
+  const track = createOrielTrack();
+  const root = new URL(
+    '../../../assets/levels/oriel/blender/ground/',
+    import.meta.url,
+  );
+  const guides = await readFile(new URL('route-guides.json', root));
+  const hash = (data) => createHash('sha256').update(data).digest('hex');
+  assert.equal(hash(guides), ground.guideSHA256);
+  const samples = JSON.parse(guides);
+  assert.equal(samples.geometryVersion, track.geometryVersion);
+  assert.equal(samples.points.length, Math.ceil(track.length / 12));
+  for (const [index, point] of samples.points.entries()) {
+    const frame = track.sample(index * 12);
+    assert.equal(point.s, index * 12);
+    for (const key of ['position', 'right', 'up'])
+      for (const [axis, coordinate] of frame[key].toArray().entries())
+        assert.ok(
+          Math.abs(coordinate - point[key][axis]) < 1e-6,
+          `Stale ${key} at ${point.s} m`,
+        );
+  }
+  for (const [name, digest] of Object.entries(ground.hashes)) {
+    const url = name.endsWith('.glb.gz')
+      ? new URL(`../../../public/assets/levels/oriel/${name}`, import.meta.url)
+      : new URL(name, root);
+    assert.equal(hash(await readFile(url)), digest, name);
+  }
+});
 
 test('Oriel authored ground and CPU seating share the current route and exported surface', async () => {
   const track = createOrielTrack();

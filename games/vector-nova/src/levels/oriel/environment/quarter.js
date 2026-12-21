@@ -39,7 +39,7 @@ function fitGalleryWindows(geometry) {
   geometry.setAttribute('uv', uv);
 }
 
-function finishQuarterWater(material) {
+export function finishQuarterWater(material, waterOnly = false) {
   const base = material.onBeforeCompile;
   const key = material.customProgramCacheKey();
   material.onBeforeCompile = (shader, renderer) => {
@@ -51,7 +51,7 @@ function finishQuarterWater(material) {
             shader.fragmentShader,
             '#include <color_fragment>',
             `#include <color_fragment>
-        float quarterWater = 0.;
+        float quarterWater = ${waterOnly ? '1.' : '0.'};
         #ifdef USE_COLOR
           quarterWater = step(.5, vColor.r);
         #endif`,
@@ -79,7 +79,8 @@ function finishQuarterWater(material) {
         #endif`,
     );
   };
-  material.customProgramCacheKey = () => key + ':oriel-quarter-water-finish-v1';
+  material.customProgramCacheKey = () =>
+    key + ':oriel-quarter-water-finish-v1:' + waterOnly;
 }
 
 /** Reserve a district in the road's own curved coordinate frame. Generous

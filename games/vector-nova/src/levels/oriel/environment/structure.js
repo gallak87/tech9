@@ -90,7 +90,7 @@ export function createHabitatStructure(own, track) {
       material,
       'Oriel / connected habitat members',
     );
-  const finishes = { limestone, bronze, dark };
+  const finishes = { limestone, bronze, dark, light };
   const support = (geometry, id, finish) =>
     add(
       geometry,
@@ -99,29 +99,9 @@ export function createHabitatStructure(own, track) {
         ? 'Oriel / circumferential foundation belts'
         : 'Oriel / connected habitat members',
     );
-  // The long light source is physically present in the middle of the cylinder.
-  const sun = new T.CylinderGeometry(7.5, 7.5, 4750, 12, 1, true);
-  sun.rotateX(Math.PI / 2);
-  sun.translate(0, 1000, 0);
-  add(sun, light, 'Oriel / axial sunline');
-  for (const x of [-10, 10]) {
-    const rail = new T.CylinderGeometry(1.9, 1.9, 4720, 8, 1);
-    rail.rotateX(Math.PI / 2);
-    rail.translate(x, 1003, 0);
-    add(rail, bronze, 'Oriel / solar distribution spine');
-  }
-  for (let z = -2250; z <= 2250; z += 150) {
-    const collar = new T.TorusGeometry(10, 1.7, 6, 12);
-    collar.translate(0, 1000, z);
-    add(collar, dark, 'Oriel / attached sunline collars');
-    beam(
-      new T.Vector3(-13, 1007, z),
-      new T.Vector3(13, 1007, z),
-      2.4,
-      3,
-      bronze,
-    );
-  }
+  addAxialSun((geometry, id, finish, name) =>
+    add(geometry, finishes[finish], name),
+  );
   addFoundationBelts(support);
   for (const z of [-2390, 2390]) {
     // Deep nested shutters reduce the empty white disc to one solar aperture.
@@ -185,6 +165,46 @@ export function createHabitatStructure(own, track) {
   return { group, materials: [limestone, bronze, dark, shutter, collector] };
 }
 
+function addAxialSun(emit) {
+  const sun = new T.CylinderGeometry(7.5, 7.5, 4750, 12, 1, true);
+  sun.rotateX(Math.PI / 2);
+  sun.translate(0, 1000, 0);
+  emit(sun, 'oriel-axial-sun', 'light', 'Oriel / axial sunline');
+  for (const x of [-10, 10]) {
+    const rail = new T.CylinderGeometry(1.9, 1.9, 4720, 8, 1);
+    rail.rotateX(Math.PI / 2);
+    rail.translate(x, 1003, 0);
+    emit(
+      rail,
+      'oriel-solar-spine',
+      'bronze',
+      'Oriel / solar distribution spine',
+    );
+  }
+  for (let z = -2250; z <= 2250; z += 150) {
+    const collar = new T.TorusGeometry(10, 1.7, 6, 12);
+    collar.translate(0, 1000, z);
+    emit(
+      collar,
+      'oriel-sunline-collar',
+      'dark',
+      'Oriel / attached sunline collars',
+    );
+    const beam = beamGeometry(
+      new T.Vector3(-13, 1007, z),
+      new T.Vector3(13, 1007, z),
+      2.4,
+      3,
+    );
+    emit(
+      beam,
+      'oriel-solar-spine',
+      'bronze',
+      'Oriel / solar distribution spine',
+    );
+  }
+}
+
 function beamGeometry(a, b, width, depth, headFrame = null) {
   const direction = b.clone().sub(a),
     length = direction.length();
@@ -240,16 +260,64 @@ function addFoundationBelts(emit) {
   }
 }
 
+// Copper tying bands, paired ashlar ribs and recessed cores share exactly
+// the same axial frame as the shaft, including the outward-facing bearings.
+function pier(emit, id, foot, top, frame, width, depth) {
+  const length = foot.distanceTo(top);
+  const delta = top.clone().sub(foot).normalize();
+  const rotation = new T.Quaternion().setFromUnitVectors(
+    new T.Vector3(0, 0, 1),
+    delta,
+  );
+  const at = (x, y, z) =>
+    new T.Vector3(x, y, z).applyQuaternion(rotation).add(foot);
+  const member = (x, y, z, end, w, d, mat) =>
+    emit(beamGeometry(at(x, y, z), at(x, y, end), w, d), id, mat);
+  emit(beamGeometry(foot, top, width, depth, frame), id, 'limestone');
+  const seat = length - Math.min(23, length * 0.35);
+  if (length < 65) return;
+  // Recess the dark service channel between projecting ribs on both faces.
+  for (const sign of [-1, 1]) {
+    member(0, sign * depth * 0.5, 3, seat, 0.58 * width, 1.3, 'dark');
+    member(0, sign * (depth * 0.5 + 0.68), 4, seat, 1.2, 0.55, 'bronze');
+    member(sign * width * 0.5, 0, 3, seat, 0.9, depth * 0.65, 'dark');
+    for (const edge of [-1, 1])
+      member(
+        sign * width * 0.44,
+        edge * depth * 0.41,
+        2,
+        seat,
+        width * 0.24,
+        depth * 0.24,
+        'limestone',
+      );
+  }
+  const steps = Math.ceil(seat / 69);
+  for (let i = 1; i <= steps; i++) {
+    const z = (seat * i) / steps;
+    member(0, 0, z - 4, z, width + 3, depth + 3, 'bronze');
+    member(0, 0, z - 2.5, z - 1.4, width + 5, depth + 5, 'limestone');
+  }
+  member(0, 0, seat, seat + 4.5, width + 5, depth + 6, 'limestone');
+  member(0, 0, seat + 4.5, seat + 6.5, width + 7, depth + 8, 'bronze');
+}
+
 function addRouteSupports(track, emit) {
   // Every ordinary viaduct bay lands on the visible inner landscape. The long
   // sunline bow has fewer, much larger piers so its inhabited void remains open.
-  for (let s = 42; s < track.length; s += 110) {
+  const stations = track.jumps.map((j) => j.landingStart + 26);
+  for (let s = 42; s < track.length; s += 110) stations.push(s);
+  for (const s of stations) {
+    const receiver = track.jumps.some((j) => s === j.landingStart + 26);
     if (civicExcluded(track, s, 100)) continue;
-    if (track.jumps.some((j) => s > j.takeoff - 45 && s < j.landingStart + 80))
+    if (
+      !receiver &&
+      track.jumps.some((j) => s > j.takeoff - 45 && s < j.landingStart + 80)
+    )
       continue;
     const frame = track.sample(s),
       radial = Math.hypot(frame.position.x, frame.position.y - 1000);
-    if (radial < 890 && Math.floor(s / 110) % 4 !== 0) continue;
+    if (!receiver && radial < 890 && Math.floor(s / 110) % 4 !== 0) continue;
     for (const side of [-1, 1]) {
       const top = frame.position
         .clone()
@@ -258,10 +326,14 @@ function addRouteSupports(track, emit) {
       const angle = Math.atan2(top.x, 1000 - top.y);
       const foot = shellPoint(angle, top.z, 4);
       const big = radial < 890;
-      emit(
-        beamGeometry(foot, top, big ? 12 : 4.2, big ? 30 : 8, frame),
+      pier(
+        emit,
         'oriel-viaduct-pier',
-        'limestone',
+        foot,
+        top,
+        frame,
+        big ? 12 : 4.2,
+        receiver ? 15 : big ? 30 : 8,
       );
       emit(
         beamGeometry(
@@ -299,10 +371,14 @@ function addRouteSupports(track, emit) {
         .addScaledVector(frame.right, side * 48)
         .addScaledVector(frame.up, -14);
       const angle = Math.atan2(top.x, 1000 - top.y);
-      emit(
-        beamGeometry(shellPoint(angle, top.z, 3), top, 13, 24, frame),
+      pier(
+        emit,
         'oriel-hub-pier',
-        'limestone',
+        shellPoint(angle, top.z, 3),
+        top,
+        frame,
+        13,
+        24,
       );
     }
   }
@@ -358,17 +434,25 @@ function addRouteSupports(track, emit) {
   }
 }
 
-/** Borrow each world-space support for the duration of a synchronous visit.
- * Keep the deck seat mitres, belt facets and swept coil identical to the draw
- * batches without building the lighting rig, endcaps or render materials. */
-export function visitOrielSupports(track, visit) {
-  const emit = (geometry, id) => {
+function borrowGeometry(visit) {
+  return (geometry, id) => {
     try {
       visit(geometry, id);
     } finally {
       geometry.dispose();
     }
   };
+}
+
+export function visitOrielSun(visit) {
+  addAxialSun(borrowGeometry(visit));
+}
+
+/** Borrow each world-space support for the duration of a synchronous visit.
+ * Keep the deck seat mitres, belt facets and swept coil identical to the draw
+ * batches without building the lighting rig, endcaps or render materials. */
+export function visitOrielSupports(track, visit) {
+  const emit = borrowGeometry(visit);
   addFoundationBelts(emit);
   addRouteSupports(track, emit);
 }

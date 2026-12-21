@@ -1,3 +1,4 @@
+import { shadeRunningSlab } from '../environment/solar.js';
 import {
   createHabitatRimGeometry,
   finishHabitatRaceway,
@@ -97,6 +98,7 @@ export function createOrielRoad(track, { shape = false } = {}) {
       island: islandFacing,
       guideCentre: 18.69,
     });
+    shadeRunningSlab(limestone, track);
     for (const material of materials)
       finishHabitatMaterial(material, { bounce: 0.2 });
   }
@@ -350,6 +352,39 @@ export function createOrielRoad(track, { shape = false } = {}) {
     }
   }
   for (const jump of track.jumps) {
+    // A seated transom closes the otherwise open end of the slate beam.
+    // All fascia faces are behind the catch plane and below the road surface.
+    const catchFrame = track.sample(jump.landingStart);
+    for (const [width, height, y, z, depth, mat] of [
+      [39.95, 1.65, -0.87, 1.5, 2.84, bronze],
+      [36.6, 2.5, -2.86, 1.74, 3.35, slate],
+      [34, 1.8, -4.36, 2.15, 3.65, bronze],
+      [32, 1.6, -2.64, 0.051, 0.09, inlay],
+      [36, 0.48, -0.49, 0.059, 0.1, turquoise],
+    ])
+      addBox(
+        'Turquoise receiving beacon crosshead',
+        catchFrame,
+        0,
+        y,
+        z,
+        width,
+        height,
+        depth,
+        mat,
+      );
+    for (let x = -15; x <= 15; x += 5)
+      addBox(
+        'Bronze receiving beacon ribs',
+        catchFrame,
+        x,
+        -2.94,
+        0.24,
+        0.45,
+        3.45,
+        0.48,
+        bronze,
+      );
     for (const [distance, material] of [
       [jump.takeoff - 1.2, warning],
       [jump.landingStart + 1.2, turquoise],
@@ -432,7 +467,7 @@ export function createOrielRoad(track, { shape = false } = {}) {
         );
       }
     }
-    for (let s = jump.takeoff - 112; s < jump.takeoff - 16; s += 21) {
+    for (let s = jump.takeoff - 66; s < jump.takeoff - 16; s += 21) {
       const f = track.sample(s);
       for (const side of [-1, 1]) {
         const q = f.quaternion

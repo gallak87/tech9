@@ -3531,6 +3531,100 @@ test('Nomad auditions carry the axle load, intake and deck engagement in the low
   checkLowRegister('Nomad Procession', 4, { 'nomad-transfer': 3 });
 });
 
+test('Oriel auditions keep the moving louvres, garden and echo in the low register', () => {
+  checkLowRegister('Oriel', 4, { 'oriel-sequence': 3 });
+});
+
+test('Oriel follows the collector clock, planted edges and accepted catches on both laps', async () => {
+  const { default: createLevel } = await import('../levels/oriel/index.js');
+  const { collectorStations, collectorPass } =
+    await import('../levels/oriel/collector.js');
+  const level = createLevel();
+  const track = level.createTrack();
+  const context = sampleContext();
+  context.sampleRate = 48000;
+  const audio = createAudio({
+    ...level.audio,
+    createContext: () => context,
+    engine: false,
+    fetchAudio,
+  });
+  assert.ok(await audio.unlock());
+  const read = audio.getPresentation;
+  function frame(distance, lateral, time, mode = 'magnetic') {
+    context.currentTime += 0.02;
+    audio.setEnvironment({
+      mode: 'racing',
+      state: { time, distance, speed: 210, lateral },
+      motion: { mode, flight: { elapsed: 1, velocity: [0, 90, 185] } },
+    });
+  }
+  audio.update(state, 0.5, true);
+  const stations = collectorStations(track);
+  assert.equal(stations.length, 3);
+  for (const station of stations) {
+    const s = track.length + station;
+    const { sweep } = collectorPass(track, s, 8);
+    frame(s, sweep, 8);
+    const close = read().collector;
+    assert.ok(close > 0.1);
+    frame(s, sweep > 0 ? -16 : 16, 8);
+    assert.ok(read().collector < close);
+    frame(s + 194, 0, 8.9);
+    assert.equal(read().collector, 0);
+  }
+  audio.resetEnvironment();
+  const ceiling = stations[1];
+  const pan = () =>
+    context.nodes.findLast((n) => n.kind === 'panner').pan.value;
+  const sweep = collectorPass(track, ceiling, 3).sweep;
+  frame(ceiling, 0, 3);
+  assert.ok(sweep * pan() < 0);
+  frame(ceiling, 0, 7.2);
+  assert.ok(sweep * pan() > 0, 'half a turn reverses the sound field');
+  for (const island of track.challenges.filter((c) => c.kind === 'garden')) {
+    const s = island.center;
+    frame(s, -6 * island.side, 10);
+    const near = read().garden;
+    frame(s, -16 * island.side, 10);
+    assert.ok(near > read().garden && read().garden > 0);
+    frame(s, -6 * island.side, 10, 'flight');
+    assert.equal(read().garden, 0);
+    assert.equal(read().collector, 0);
+    assert.ok(read().flight.turbulence > 0);
+  }
+  context.currentTime += 0.2;
+  frame(0, 0, 10.2, 'flight');
+  assert.equal(
+    read().activeVoices,
+    0,
+    'both local loops released after fading',
+  );
+  for (const [i, jump] of track.jumps.entries()) {
+    audio.resetEnvironment();
+    const transfer = (outcome, to) =>
+      audio.event({
+        type: 'jump-transfer',
+        payload: { id: jump.id, outcome, to },
+      });
+    transfer('recovered', jump.recovery);
+    transfer('landed', jump.takeoff);
+    assert.equal(read().returning, false);
+    transfer('landed', i * track.length + jump.landingStart + 10);
+    assert.equal(read().returning, true);
+  }
+  for (const end of ['pause', 'mute', 'retry']) {
+    frame(ceiling, 0, 15);
+    assert.ok(read().activeVoices > 0);
+    if (end === 'retry') audio.resetEnvironment();
+    else audio.update(state, end === 'mute' ? 0 : 0.5, end !== 'pause');
+    assert.equal(read().activeVoices, 0, end);
+    audio.update(state, 0.5, true);
+  }
+  await audio.dispose();
+  assert.ok(context.nodes.every((node) => node.disconnected));
+});
+
 test('Nomad and Last Convoy hear axle travel, the closing receiver and only accepted transfers', async () => {
   const { PerspectiveCamera, Vector3 } = await import('three');
   const { default: procession } = await import('../levels/nomad/index.js');

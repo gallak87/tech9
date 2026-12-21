@@ -60,12 +60,28 @@ for (const [name, manifest, createQuarter, folder, getReservation] of [
       '',
     );
   test(`Oriel ${name} quarter matches its editable route, terrain and exported asset`, async () => {
-    assert.equal(manifest.geometryVersion, createOrielTrack().geometryVersion);
+    const track = createOrielTrack();
+    assert.equal(manifest.geometryVersion, track.geometryVersion);
     assert.equal(hash(packed), manifest.export.sha256);
     const guides = await readFile(
       source(`assets/levels/oriel/blender/${folder}/road-guides.json`),
     );
     assert.equal(hash(guides), manifest.roadGuidesSHA256);
+    // Both frontages and the outer, smoothed wings must use the production
+    // frames, including the part of the market guide past the lap seam.
+    const { points } = JSON.parse(guides);
+    assert.ok(points[0].s <= manifest.reservation.start - 360);
+    assert.ok(points.at(-1).s >= manifest.reservation.end + 360);
+    for (const point of points) {
+      const frame = track.sample(point.s);
+      for (const key of ['position', 'right', 'up', 'tangent'])
+        assert.ok(
+          frame[key].distanceTo(new Vector3().fromArray(point[key])) < 1e-6,
+          `Stale ${name} ${key} at ${point.s} m`,
+        );
+    }
+    assert.ok(manifest.foundation.minimumBurialMetres >= 1.99);
+    assert.ok(manifest.foundation.minimumTopClearanceMetres > 0);
     const terrain = await readFile(
       source('assets/levels/oriel/blender/ground/height-field.json'),
     );

@@ -54,11 +54,11 @@ test('Oriel missed landings hit the hillside court and both Sunline cheeks, leav
     assert.equal(hit.shape.kind, 'structure');
   }
   assert.equal(world.sweepHull(pose(-25, 0), pose(25, 0)), null);
-  // A fast Terrace Flight miss reaches the east gallery after leaving the deck.
+  // A full-boost Terrace miss deflects off the hillside toward this gallery.
   const quaternion = track.sample(track.jumps[0].landingStart).quaternion;
   const hit = world.sweepHull(
-    { position: new T.Vector3(961, 863, 69), quaternion },
-    { position: new T.Vector3(977, 879, 92), quaternion },
+    { position: new T.Vector3(930, 1012, 816), quaternion },
+    { position: new T.Vector3(931, 1005, 854), quaternion },
   );
   assert.equal(hit?.shape.id, 'oriel-garden-court');
   assert.equal(hit.shape.kind, 'structure');

@@ -4,17 +4,33 @@ import { indexedTriangles } from '../../physics/collision-world.js';
 import { landingZoneEnd } from '../../physics/landing-zone.js';
 import { ORIEL_FLIGHT_RULES } from './runtime.js';
 import { HABITAT, shellPoint } from './environment/habitat.js';
-import { visitOrielSupports } from './environment/structure.js';
+import { visitOrielSun, visitOrielSupports } from './environment/structure.js';
 
-// Leave another miss-width of drift and allow 200 m/s (above stock boost)
-// through recovery. The district bake uses the same range as the live road.
+// Leave another miss-width of drift and allow for powered flight continuing
+// into recovery. The district bake uses the same range as the live road.
 export function orielLandingSpan(track, jump) {
   return {
     start: jump.takeoff - 70,
     end: landingZoneEnd(track, jump) + ORIEL_FLIGHT_RULES.missBeyond,
-    coast: 200 * jump.recoveryDelay,
+    coast: 360 * jump.recoveryDelay,
     margin: 2 * ORIEL_FLIGHT_RULES.missLateral,
   };
+}
+
+// A single axial light spans the whole cylinder across both flight zones.
+// Keep the rigid sun assembly together, including the spans between them.
+export function orielSunSolids() {
+  const triangles = [];
+  visitOrielSun((geometry, id) => {
+    triangles.push(
+      ...indexedTriangles(
+        geometry.attributes.position.array,
+        geometry.index.array,
+        { id, kind: 'structure' },
+      ),
+    );
+  });
+  return triangles;
 }
 
 // A miss falls radially outward toward the cylinder wall. Cover the
@@ -22,17 +38,26 @@ export function orielLandingSpan(track, jump) {
 export function orielLandingCorridors(track) {
   return track.jumps.map((jump) => {
     const bounds = new T.Box3();
-    const include = (p) => {
-      bounds.expandByPoint(p);
-      bounds.expandByPoint(
-        shellPoint(Math.atan2(p.x, HABITAT.centerY - p.y), p.z),
-      );
+    const include = ({ position, right }) => {
+      bounds.expandByPoint(position);
+      // At the high Sunline transfer a lateral miss projects more than
+      // twice as far around the shell as it travels across the roadway.
+      const width = ORIEL_FLIGHT_RULES.missLateral;
+      for (const offset of [-width, 0, width]) {
+        const p = position.clone().addScaledVector(right, offset);
+        bounds.expandByPoint(
+          shellPoint(Math.atan2(p.x, HABITAT.centerY - p.y), p.z),
+        );
+      }
     };
     const { start, end, coast, margin } = orielLandingSpan(track, jump);
-    for (let s = start; s < end; s += 10) include(track.sample(s).position);
-    const { position, tangent } = track.sample(end);
-    include(position);
-    include(position.clone().addScaledVector(tangent, coast));
+    for (let s = start; s < end; s += 10) include(track.sample(s));
+    const frame = track.sample(end);
+    include(frame);
+    include({
+      position: frame.position.clone().addScaledVector(frame.tangent, coast),
+      right: frame.right,
+    });
     return bounds.expandByScalar(margin);
   });
 }

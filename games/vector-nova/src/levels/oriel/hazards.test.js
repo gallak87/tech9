@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { Matrix4, Quaternion } from 'three';
 import assert from 'node:assert/strict';
 import { createOrielTrack } from './track/model.js';
 import { createOrielRoad } from './track/index.js';
@@ -148,12 +149,29 @@ test('every rendered divider face is retained as a native solid around the entir
         (challenge) => challenge.kind === 'garden',
       )) {
         const frame = track.sample(island.center);
+        // A pitched shoulder turns faster than the centre in the orchard
+        // roll. Sweep parallel to the local deck to isolate parapet contact.
+        const shoulder = (s) => {
+          const f = track.sample(s);
+          return f.position.addScaledVector(f.right, -island.side * 18);
+        };
+        const along = shoulder(island.center + 1)
+          .sub(shoulder(island.center - 1))
+          .normalize();
+        const normal = along.clone().cross(frame.right).normalize();
+        const quaternion = new Quaternion().setFromRotationMatrix(
+          new Matrix4().makeBasis(
+            frame.right,
+            normal,
+            frame.right.clone().cross(normal),
+          ),
+        );
         const pose = (lateral) => ({
           position: frame.position
             .clone()
             .addScaledVector(frame.right, lateral)
             .addScaledVector(frame.up, 1.1),
-          quaternion: frame.quaternion.clone(),
+          quaternion,
         });
         const hit = bounded.sweepHull(
           pose(-island.side * 15),

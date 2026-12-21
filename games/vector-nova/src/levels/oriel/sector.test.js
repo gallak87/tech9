@@ -32,8 +32,9 @@ function watch(scene) {
   });
   return resources;
 }
-test('Oriel contour gardens match route, legacy terrain and actual export provenance', async () => {
-  assert.equal(manifest.geometryVersion, createOrielTrack().geometryVersion);
+test('Oriel contour gardens match route, shell terrain and actual export provenance', async () => {
+  const track = createOrielTrack();
+  assert.equal(manifest.geometryVersion, track.geometryVersion);
   assert.equal(hash(packed), manifest.export.sha256);
   assert.equal(
     hash(
@@ -43,14 +44,21 @@ test('Oriel contour gardens match route, legacy terrain and actual export proven
     ),
     manifest.terrainSHA256,
   );
-  assert.equal(
-    hash(
-      await readFile(
-        source('assets/levels/oriel/blender/garden-sector/route-guides.json'),
-      ),
-    ),
-    manifest.routeGuidesSHA256,
+  const guides = await readFile(
+    source('assets/levels/oriel/blender/garden-sector/route-guides.json'),
   );
+  assert.equal(hash(guides), manifest.routeGuidesSHA256);
+  const { points } = JSON.parse(guides);
+  assert.equal(points.length, Math.ceil(track.length / 6));
+  for (const [i, guide] of points.entries()) {
+    assert.equal(guide.s, i * 6);
+    assert.ok(
+      track
+        .sample(guide.s)
+        .position.distanceTo(new Vector3().fromArray(guide.position)) < 1e-6,
+      `Stale garden clearance guide at ${guide.s} m`,
+    );
+  }
 });
 test('Oriel contour-garden vertices preserve the whole route envelope and assets release once', async () => {
   const track = createOrielTrack(),

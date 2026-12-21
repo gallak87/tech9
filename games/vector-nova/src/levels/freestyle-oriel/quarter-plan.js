@@ -163,11 +163,11 @@ export function createSunvaultQuarterPlan({ track, sourceGroup, pierParts }) {
   const forward = targetFrame.tangent.clone().setY(0).normalize();
   const civicRight = Y.clone().cross(forward).normalize();
   const target = new T.Matrix4().makeBasis(civicRight, Y, forward);
+  // The re-surveyed garden frontage already begins 32 m off its centreline.
+  // Seat its survey origin directly under the crossing so the low quay
+  // stays in view along the approach to Civic Reverse.
   target.setPosition(
-    targetFrame.position
-      .clone()
-      .addScaledVector(civicRight, -35)
-      .addScaledVector(Y, QUARTER_HEIGHT_OFFSET),
+    targetFrame.position.clone().addScaledVector(Y, QUARTER_HEIGHT_OFFSET),
   );
   const matrix = target.multiply(frameMatrix(sourceFrame).invert()),
     parts = sourceParts(sourceGroup, matrix);
@@ -233,7 +233,7 @@ export function createSunvaultQuarterPlan({ track, sourceGroup, pierParts }) {
     bearings,
     provenance: {
       source:
-        'Public canonical Oriel garden quarter, source-frame560→Sunvault6100, world-upright flattened heading, camera-high physical side, −35 m civic-right, unit rigid scale',
+        'Canonical Oriel garden quarter, source frame 560 to Sunvault 6100, world-upright flattened heading, centred survey origins, unit rigid scale',
       sourceAsset: 'public/assets/levels/oriel/oriel-garden-quarter.glb.gz',
       foundationAsset:
         'public/assets/levels/freestyle-oriel/sunvault-civic-works.glb.gz#anchor_pier',

@@ -177,16 +177,16 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "d1dd002577eef05c914d8446e54b4e64b68b58d9",
+      "sourceRevision": "2b1e202e2427b5b8a22111f09f331755e0f0fa09",
       "sourceDirty": true,
-      "routeSignature": "cc5a0db53f912a6e"
+      "routeSignature": "3907198964f5aafd"
     },
     "freestyle-oriel": {
       "file": "freestyle-oriel.webp",
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "d1dd002577eef05c914d8446e54b4e64b68b58d9",
+      "sourceRevision": "2b1e202e2427b5b8a22111f09f331755e0f0fa09",
       "sourceDirty": true,
       "routeSignature": "80aaf4bd23e3cb80"
     },

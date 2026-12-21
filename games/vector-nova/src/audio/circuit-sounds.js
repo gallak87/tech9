@@ -1,6 +1,7 @@
 import { createShutterAudio } from '../levels/helion/audio.js';
 import { createSailAudio } from '../levels/ravel/audio.js';
 import { createConvoyAudio } from '../levels/nomad/audio.js';
+import { createHabitatAudio } from '../levels/oriel/audio.js';
 import { createCindercoilAudio } from '../levels/cindercoil/audio.js';
 import { createVesperAudio } from '../levels/vesper-forest/audio.js';
 import { createOrbitalAudio } from '../levels/orbital/audio.js';
@@ -123,6 +124,12 @@ export const circuitSounds = [
     ['draw', 'Receiver · hydraulic intake', 1],
     ['settle', 'Receiver · deck engagement', 0.75],
     ['transfer', 'Convoy · complete transfer', 2.82],
+  ]),
+  ...group('oriel', 'Oriel', createHabitatAudio, {}, [
+    ['collector', 'Solar collector · louvre rush', 1.95],
+    ['garden', 'Garden island · leaves and water', 1.45],
+    ['return', 'Landing · limestone echo', 0.95],
+    ['sequence', 'Habitat · gallery to landing', 3.9],
   ]),
   ...group('glasswake', 'Glasswake Comet', createGlasswakeAudio, {}, [
     ['surf', 'Current · hull pressure', 1.8],

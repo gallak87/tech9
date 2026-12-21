@@ -4,8 +4,11 @@ import { URL } from 'node:url';
 import { createOrielTrack } from '../../../../../src/levels/oriel/track/model.js';
 
 const track = createOrielTrack();
+// The editable district uses its own metre stations 8950..9310. Attach
+// the 360 m market frontage to the last gentle sweep before the grid.
+const stationOffset = Math.floor(track.length / 5) * 5 - 460 - 8950;
 const points = [];
-for (let s = 8540; s <= 9700; s += 5) {
+for (let s = 8540 + stationOffset; s <= 9700 + stationOffset; s += 5) {
   const frame = track.sample(s);
   points.push({
     s,
@@ -17,5 +20,9 @@ for (let s = 8540; s <= 9700; s += 5) {
 }
 await writeFile(
   new URL('./road-guides.json', import.meta.url),
-  JSON.stringify({ geometryVersion: track.geometryVersion, points }) + '\n',
+  JSON.stringify({
+    geometryVersion: track.geometryVersion,
+    stationOffset,
+    points,
+  }) + '\n',
 );

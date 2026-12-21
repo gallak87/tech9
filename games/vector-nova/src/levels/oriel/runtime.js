@@ -28,8 +28,8 @@ export function createOrielRuntime(context) {
   let driver = null;
   const runtime = model.createRuntime(context, {
     id: 'oriel-centrifugal-flight',
-    version: 4,
-    rulesId: `oriel-v4:${JSON.stringify({ geometry: context.track.geometryVersion, pace: context.track.pace, challenge: context.track.challengeVersion, islands: context.track.challenges, jumps: context.track.jumps, rules: model.rules, gravity: 'cylindrical-outward-18-native-cancel-v2' })}`,
+    version: 5,
+    rulesId: `oriel-v5:${JSON.stringify({ geometry: context.track.geometryVersion, pace: context.track.pace, challenge: context.track.challengeVersion, islands: context.track.challenges, jumps: context.track.jumps, rules: model.rules, gravity: 'cylindrical-outward-18-native-cancel-v2' })}`,
     testLaunch: Boolean(context.playtest),
     forgivingContacts: Boolean(context.collisionWorld),
     automaticRecovery: context.playtest?.automaticRecovery !== false,

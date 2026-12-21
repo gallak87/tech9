@@ -32,8 +32,9 @@ const hillsidePlots = [
   [-1.587, -1380, -1.12],
   [-1.73, -1200, -0.61],
   [-0.771, -857, 0.6],
-  [-0.382, -1740, -0.41],
-  [-0.212, -1814, 0.6],
+  // Two rows of fruit trees crown the terrace above the sunken market.
+  [-0.525, -2175, 0.04],
+  [-0.301, -2166, 0.04],
 ];
 
 function plantSlopes(track, reservations, areas, sector) {
@@ -187,7 +188,7 @@ export function createHabitatPlantings({
       add(
         'wisteria',
         frame,
-        side * 35.92,
+        side * (32 + 3.92 * fade),
         -7.97,
         1.13,
         2.1 + rand(),
@@ -198,7 +199,7 @@ export function createHabitatPlantings({
         add(
           'cypress',
           frame,
-          side * 39,
+          side * (32 + 7 * fade),
           -7.94,
           2.45,
           2.21 + rand() * 1.7,
@@ -229,7 +230,7 @@ export function createHabitatPlantings({
       mesh.receiveShadow = true;
       mesh.visible = !distant;
       mesh.userData.aoExclude = true;
-      lod.addLevel(mesh, distant ? (kind === 'orchard' ? 600 : 875) : 0, 0.08);
+      lod.addLevel(mesh, distant ? (kind === 'orchard' ? 520 : 685) : 0, 0.08);
     }
     group.add(lod);
   }

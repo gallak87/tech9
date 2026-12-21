@@ -1632,7 +1632,7 @@ export function createFlightModel(overrides = {}) {
     function retainPoweredAirForce(force, dt) {
       const guide = flight.equipmentGuide;
       if (!guide || !equipmentFrame) return;
-      const acceleration = force.dot(equipmentFrame.up);
+      const acceleration = equipmentFrame.up.dot(force);
       guide.forceHeight =
         (guide.forceHeight ?? 0) +
         (guide.forceRise ?? 0) * dt +

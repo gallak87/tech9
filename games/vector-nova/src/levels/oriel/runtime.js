@@ -28,8 +28,8 @@ export function createOrielRuntime(context) {
   let driver = null;
   const runtime = model.createRuntime(context, {
     id: 'oriel-centrifugal-flight',
-    version: 5,
-    rulesId: `oriel-v5:${JSON.stringify({ geometry: context.track.geometryVersion, pace: context.track.pace, challenge: context.track.challengeVersion, islands: context.track.challenges, jumps: context.track.jumps, rules: model.rules, gravity: 'cylindrical-outward-18-native-cancel-v2' })}`,
+    version: 6,
+    rulesId: `oriel-v6:${JSON.stringify({ geometry: context.track.geometryVersion, pace: context.track.pace, challenge: context.track.challengeVersion, islands: context.track.challenges, jumps: context.track.jumps, rules: model.rules, gravity: 'cylindrical-outward-18-native-cancel-v3' })}`,
     testLaunch: Boolean(context.playtest),
     forgivingContacts: Boolean(context.collisionWorld),
     automaticRecovery: context.playtest?.automaticRecovery !== false,
@@ -39,7 +39,9 @@ export function createOrielRuntime(context) {
       supportHeight: 0.04,
       roadBounds: orielRoadBounds(context.track, state.distance),
     }),
-    airAcceleration: ({ position }) => {
+    airAcceleration: ({ jump, position }) => {
+      // Jump Drive already replaces world gravity with deck-relative gravity.
+      if (jump.id === 'equipment-jump') return null;
       const field = orielGravity(position);
       return { x: field.x, y: field.y + worldGravity, z: 0 };
     },

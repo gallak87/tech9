@@ -258,6 +258,10 @@ test('Oriel production jump contacts', async (t) => {
     () => checkReplay(context),
   );
   await t.test(
+    'boosted Jump Drive lands on lap two before and inside the corkscrew and on the ceiling',
+    () => checkJumpDrive(context),
+  );
+  await t.test(
     'every stock ship lands both transfers at cruise and held manual boost, then keeps driving',
     () => checkLandings(context),
   );
@@ -389,6 +393,38 @@ function checkOrientation(context) {
           runtime.dispose();
         }
       }
+}
+
+function checkJumpDrive(context) {
+  const { corkscrew, ceiling } = track.landmarks;
+  const input = { ...controls, boost: true };
+  for (const station of [3600, corkscrew.s, ceiling.s]) {
+    const runtime = createOrielRuntime(context);
+    const distance = track.length + station;
+    const state = {
+      ...createVehicleState('kestrel'),
+      distance,
+      speed: 896 / 3.6,
+    };
+    try {
+      context.dynamics.reset();
+      runtime.reset({ state });
+      runtime.advance(state, input, dt);
+      assert.ok(runtime.jump(state));
+      let transfer;
+      for (let tick = 0; tick < 300 && !transfer; tick++) {
+        const events = runtime.advance(state, input, dt);
+        transfer = events.find((event) => event.type === 'jump-transfer');
+      }
+      assert.equal(transfer?.payload.outcome, 'landed', String(station));
+      assert.ok(state.distance > distance + 350, 'keeps the full powered arc');
+      const landed = state.distance;
+      runtime.advance(state, input, dt);
+      assert.ok(runtime.pose(1).grounded && state.distance > landed);
+    } finally {
+      runtime.dispose();
+    }
+  }
 }
 
 function checkReplay(context) {

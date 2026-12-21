@@ -219,6 +219,17 @@ export function createOrielTrack() {
     },
   };
   track.challenges = createOrielChallenges(track);
+  // The rendered dividers and outer parapets already provide collision here.
+  // End generated walls inside the 12 m of extra parapet at each end so no
+  // segment cuts across a taper or fans out from a narrow launch lip.
+  track.boundaryIntervals = [];
+  let from = 0;
+  for (const { start, end } of track.challenges) {
+    if (from < start - 6)
+      track.boundaryIntervals.push({ start: from, end: start - 6 });
+    from = Math.max(from, end + 6);
+  }
+  track.boundaryIntervals.push({ start: from, end: length });
   track.sampleSurface = (distance, lateral) => {
     const bounds = orielRoadBounds(track, distance);
     if (!bounds) return null;
@@ -230,6 +241,8 @@ export function createOrielTrack() {
       lateralMetric: 1,
       longitudinalShear: 0,
       transverseCurvature: 0,
+      // Narrowing the lane does not change the chase camera's lateral aim.
+      viewBlend: 0,
       bounds,
     };
   };

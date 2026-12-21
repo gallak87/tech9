@@ -17,6 +17,7 @@ Start with this file and the assigned task's brief.
 
 - Preserve approved levels, shared controls and 0.3 steering assistance unless the user requests a change.
 - Work in the assigned checkout and preserve unrelated edits and servers. Reuse existing helpers; keep world-specific art and tuning local. Verify affected behavior when changing shared code.
+- Multiplayer is not live. Do not test it.
 - Follow the user's scope and assigned brief; finished critic loops stay closed.
 - Rendering target: **60 FPS (~16.7 ms per frame)**. Identify the tested hardware, viewport and graphics preset. Compare rendering changes in matched warm views using frame times, draw calls, triangles and estimated GPU memory; include GPU timings when available. Recheck costly lighting, shadow and transparency changes before rollout. Capped FPS and headless checks do not establish spare GPU headroom or foreground performance.
 - For browser rendering hitches, reuse `tools/browser-render-probe.mjs` through its CLI or the Playwright probe helpers. See [tool usage](tools/README.md).

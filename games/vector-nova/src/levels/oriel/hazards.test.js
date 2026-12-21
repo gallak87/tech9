@@ -66,7 +66,9 @@ test('visible civic islands preserve the forty-metre base and clear consistent 1
     assert.ok(bounds.min >= -20 && bounds.max <= 20);
     assert.ok(bounds.max - bounds.min >= 18 - 1e-8, `clear lane at ${s}`);
     minimum = Math.min(minimum, bounds.max - bounds.min);
-    assert.deepEqual(track.sampleSurface(s, 0).bounds, bounds);
+    const surface = track.sampleSurface(s, 0);
+    assert.deepEqual(surface.bounds, bounds);
+    assert.equal(surface.viewBlend, 0, 'retain ordinary road camera aim');
     assert.ok(!track.isGap(s), 'all islands are supported road features');
   }
   assert.equal(minimum, 18);
@@ -138,11 +140,21 @@ test('every rendered divider face is retained as a native solid around the entir
       'oriel-civic-outer-parapets',
     ])
       assert.ok(world.targets.some((target) => target.id === id));
+    const physical = withMagneticBoundaries(track, world);
+    const generated = physical.triangles.slice(world.triangles.length);
+    assert.ok(generated.length > 0, 'ordinary roads retain their boundaries');
+    for (const island of track.challenges)
+      assert.ok(
+        !generated.some(
+          (face) => face.start < island.end && face.end > island.start,
+        ),
+        `only the visible walls should bound ${island.id}`,
+      );
     const bounded = createCollisionWorld({
       id: 'oriel-challenge-test',
       version: 1,
       geometryId: track.challengeVersion,
-      triangles: withMagneticBoundaries(track, world).triangles,
+      triangles: physical.triangles,
     });
     try {
       for (const island of track.challenges.filter(

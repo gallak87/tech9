@@ -130,7 +130,7 @@
       "src/physics/collision-world.js": "54362e0475bdad6e000f212d6809d0c2899532bf2e2aa8419d6de7fe0a68ca85",
       "src/physics/contact-feedback.js": "dbeb7a3fe047fcc625156fde6b32ecffacf1c2e004776910d30426437490dc24",
       "src/physics/finish-gate.js": "b812bc1285efb7dde5fb350ba0d1a1e8a7e5f703cc03cfd764e7b1fff6ef2558",
-      "src/physics/flight.js": "fc2621e55599855e5ba9c9e60bae9c918f699f8cef6b38abad93921fd8199216",
+      "src/physics/flight.js": "07fb1400c17563d84179f50c7f1017945fba0030a9f1bb23bd4f713e7484df8f",
       "src/physics/hazard-surface.js": "7c8bb327fc24e51bc0c32fad3852539870f57397ee9a43108ae69fedc3cdad17",
       "src/physics/hull.js": "2682f998020e07aca320c5e84e9a36f82d7dbbc68d6588abd4343cbe0d9b92ac",
       "src/physics/index.js": "eca9d6b0918bda066ce7df52ddb9d70ed3305429165a566fb530720e63fa3ced",

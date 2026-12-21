@@ -836,7 +836,7 @@ test('powered curve guidance preserves authored airborne forces instead of cance
       version: 1,
       rulesId: 'powered-local-force-v1',
       forgivingContacts: true,
-      airAcceleration: () => new T.Vector3(0, 10, 0),
+      airAcceleration: () => ({ x: 0, y: 10, z: 0 }),
     },
   );
   t.after(() => {

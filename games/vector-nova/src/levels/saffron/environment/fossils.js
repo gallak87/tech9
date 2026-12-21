@@ -418,11 +418,19 @@ function attenuateVault(geometry) {
     const depth =
       Math.min(1, socket * 0.68 + throat * (0.75 + roof * 0.25)) *
       (0.28 + 0.72 * smooth(inward, -0.5, 0.66));
+    // The two oval windows are part of the actual mesh. Light their worn
+    // edges, with a softer falloff where the rims meet the darker cheek.
+    const orbit = Math.min(
+      Math.hypot((z - 100) / 42, (y - 56) / 46),
+      Math.hypot((z - 218) / 34, (y - 45) / 39),
+    );
+    const light = smooth(Math.abs(x), 48, 78) * (1 - smooth(orbit, 1.02, 1.42));
+    const shadow = depth * (1 - light);
     color.setXYZ(
       i,
-      color.getX(i) * (1 - 0.46 * depth),
-      color.getY(i) * (1 - 0.59 * depth),
-      color.getZ(i) * (1 - 0.66 * depth),
+      Math.min(1, color.getX(i) * (1 - 0.52 * shadow + 0.63 * light)),
+      Math.min(1, color.getY(i) * (1 - 0.65 * shadow + 0.43 * light)),
+      Math.min(1, color.getZ(i) * (1 - 0.72 * shadow + 0.19 * light)),
     );
   }
 }

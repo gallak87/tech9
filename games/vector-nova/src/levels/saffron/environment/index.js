@@ -151,9 +151,21 @@ export function createSaffronEnvironment(
         const shelter = overview
           ? 0
           : sampleSaffronAtmosphere(track, frame.state).shelter;
+        // Keep the lavender skylight where the first rib and the blade
+        // screen direct sun on the two climbs.
+        const d = (frame.state?.distance ?? 0) % track.length;
+        const shade = overview
+          ? 0
+          : 0.65 *
+              T.MathUtils.smoothstep(d, 210, 402) *
+              (1 - T.MathUtils.smoothstep(d, 500, 715)) +
+            0.8 *
+              T.MathUtils.smoothstep(d, 7780, 8110) *
+              (1 - T.MathUtils.smoothstep(d, 8370, 8540));
         for (const { light, intensity } of borrowedLights)
           light.intensity =
             intensity *
+            (light.isDirectionalLight ? 1 - shade : 1) *
             (1 -
               shelter *
                 (light.isHemisphereLight

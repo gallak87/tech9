@@ -34,7 +34,12 @@ export function createLandformSurvey(track) {
     samples.push({
       s,
       position,
-      floor: position.y - 17 - 29 * Math.abs(frame.right.y),
+      // On a full roll, the racing side of the deck faces the dune below.
+      floor:
+        position.y -
+        18 -
+        31 * Math.abs(frame.right.y) +
+        34 * Math.min(frame.up.y, 0),
       right: horizontalFrame(track, s).right,
     });
   }
@@ -53,7 +58,7 @@ export function createLandformSurvey(track) {
         minimum = d;
         result = sample;
       }
-      if (d < 88 ** 2) clearanceY = Math.min(clearanceY, sample.floor);
+      if (d < 105 ** 2) clearanceY = Math.min(clearanceY, sample.floor);
     }
     return { ...result, distance: Math.sqrt(minimum), clearanceY };
   }
@@ -168,38 +173,30 @@ export function createLandformSurvey(track) {
       dz = z - grazer.start.z;
     const along = dx * grazer.forward.x + dz * grazer.forward.z;
     const cross = Math.abs(dx * grazer.right.x + dz * grazer.right.z);
+    // The Vista climb hangs over the grazer's path. Continue the dune beneath
+    // it, including the underground shovel and its full trailing body.
     const corridor =
-      T.MathUtils.smoothstep(along, -700, -420) *
+      T.MathUtils.smoothstep(along, -760, -430) *
       (1 -
         T.MathUtils.smoothstep(
           along,
-          grazer.length + 180,
-          grazer.length + 360,
+          grazer.length + 430,
+          grazer.length + 890,
         )) *
-      (1 - T.MathUtils.smoothstep(cross, 192, 424));
+      (1 - T.MathUtils.smoothstep(cross, 235, 595));
     if (!corridor) return natural;
-    const local = nearest(x, z);
-    const weight = corridor * T.MathUtils.smoothstep(local.distance, 120, 240);
-    // A broad, level cross-section keeps the low body seated on actual sand.
-    // Retain the natural rise along the transect and the road's clearance cap.
-    const centerHeight = unshapedHeightAt(
-      grazer.start.x + grazer.forward.x * along,
-      grazer.start.z + grazer.forward.z * along,
-    );
+    // Fall away just past the flanks so the near dune cannot occult the
+    // filter and trailing plates from the lower cockpit sightline.
+    const shelf =
+      grazer.start.y -
+      34 +
+      5 * Math.sin(along * 0.009 + 0.4) +
+      1.7 * Math.sin(along * 0.023 + cross * 0.018) -
+      T.MathUtils.smoothstep(cross, 44, 242) *
+        (28 + 6 * Math.sin(along * 0.013 + cross * 0.012));
     return Math.min(
-      T.MathUtils.lerp(
-        natural,
-        // The Vista faces a broad windward dune. Seat the creature on a
-        // continuous shelf visible over the guard rail, with level shoulders.
-        T.MathUtils.lerp(centerHeight, grazer.start.y - 34, 0.88) +
-          7 * Math.sin(along * 0.009 + 0.4) -
-          T.MathUtils.smoothstep(cross, 80, 235) *
-            (32 +
-              5 * Math.sin(along * 0.031 + cross * 0.016) +
-              4 * Math.cos(along * 0.019 - cross * 0.024)),
-        weight,
-      ),
-      local.clearanceY,
+      T.MathUtils.lerp(natural, shelf, corridor),
+      nearest(x, z).clearanceY,
     );
   }
   // Props and shoes query the triangles used by the rendered terrain, rather
@@ -215,6 +212,30 @@ export function createLandformSurvey(track) {
         center.x + (i / grid - 0.5) * width,
         center.z + (j / grid - 0.5) * depth,
       );
+  // Smooth the seams where the nearest road changes between a ridge and a
+  // deep valley. Propagating low points in both directions can only add
+  // clearance. The final field also drives the CPU and contact meshes.
+  const stride = grid + 1;
+  const dx = (1.15 * width) / grid,
+    dz = (1.15 * depth) / grid;
+  const diagonal = Math.hypot(dx, dz);
+  for (const step of [1, -1]) {
+    const start = step > 0 ? 0 : grid;
+    for (let j = start; j >= 0 && j <= grid; j += step) {
+      for (let i = start; i >= 0 && i <= grid; i += step) {
+        const k = j * stride + i;
+        if (i !== start) field[k] = Math.min(field[k], field[k - step] + dx);
+        if (j === start) continue;
+        const prev = k - step * stride;
+        field[k] = Math.min(
+          field[k],
+          field[prev] + dz,
+          i > 0 ? field[prev - 1] + diagonal : Infinity,
+          i < grid ? field[prev + 1] + diagonal : Infinity,
+        );
+      }
+    }
+  }
   function heightAt(x, z, heights = field) {
     const gx = ((x - center.x + width / 2) / width) * grid,
       gz = ((z - center.z + depth / 2) / depth) * grid;

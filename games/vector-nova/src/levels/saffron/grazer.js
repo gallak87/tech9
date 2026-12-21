@@ -3,7 +3,9 @@
 export const GRAZER_DURATION = 11;
 export const GRAZER_DIVE_END = 8;
 export const GRAZER_SPEED = 103;
-export const grazerTrigger = (track) => track.landmarks.vistaStart;
+// The travelling ridge starts on the wall, before the rider levels out.
+// The last plates must slip below the dune before the right rail rises.
+export const grazerTrigger = (track) => track.landmarks.vistaStart - 250;
 export const grazerRate = (speed) =>
   Math.max(0.9, Math.min(1.65, (speed + 22) / 218));
 export function grazerAge(grazer, time) {

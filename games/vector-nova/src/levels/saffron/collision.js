@@ -168,9 +168,9 @@ export function createSaffronCollisionWorld({ track }) {
   collar.dispose();
   const world = createCollisionWorld({
     id: 'saffron-solids',
-    version: 3,
+    version: 4,
     adoptTriangles: true,
-    geometryId: `${track.geometryVersion}:${SAFFRON_SOLIDS.version}:desert204-v4:fossils-${kit.sourceHash}:placements-v3:jump-supports-v2:road-boundaries-v1`,
+    geometryId: `${track.geometryVersion}:${SAFFRON_SOLIDS.version}:desert204-v5:fossils-${kit.sourceHash}:placements-v4:jump-supports-v3:road-boundaries-v1`,
     triangles,
   });
   const boundsById = new Map();

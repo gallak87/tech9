@@ -16,12 +16,12 @@ export function grazerRootHeight(ground, breach) {
 }
 
 export function grazerTransect(track) {
-  const approach = horizontalFrame(track, track.landmarks.vistaStart + 1440);
-  const forward = approach.right.clone().applyAxisAngle(UP, -0.04);
+  const approach = horizontalFrame(track, track.landmarks.vistaStart + 1150);
+  const forward = approach.right.clone().applyAxisAngle(UP, 0.08);
   const start = approach.position
-    .addScaledVector(approach.forward, 531)
-    .addScaledVector(approach.right, -1064)
-    .addScaledVector(UP, 145);
+    .addScaledVector(approach.forward, 831)
+    .addScaledVector(approach.right, -843)
+    .addScaledVector(UP, 114);
   const right = UP.clone().cross(forward).normalize();
   return { start, forward, right, length: GRAZER_SPEED * GRAZER_DIVE_END };
 }

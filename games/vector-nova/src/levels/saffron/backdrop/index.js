@@ -34,7 +34,7 @@ export async function createSaffronBackdrop({
       ? null
       : track.sample(track.landmarks.vistaStart + 780).tangent;
   const yaw = heading
-    ? 0.628 / 0.96 - Math.atan2(heading.z, heading.x) / (Math.PI * 2) + 0.043
+    ? 0.628 / 0.96 - Math.atan2(heading.z, heading.x) / (Math.PI * 2) - 0.026
     : 0.59;
   const material = new T.ShaderMaterial({
     name: 'Saffron / dry sky radiance',

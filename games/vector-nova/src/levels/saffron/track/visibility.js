@@ -70,11 +70,9 @@ export function roadVisibility(group) {
       if (mesh.count < 360) continue;
       const reach = mesh.name.startsWith('Subsurface') ? 380 : 1800;
       selectors.push(hardwareRows(mesh, reach));
-    } else if (
-      mesh.userData.drivingSurface ||
-      mesh.name === 'Translucent lens shoulder' ||
-      mesh.name === 'Honey-opaque reinforced turn panels'
-    ) {
+    } else if (mesh.geometry.hasAttribute('roadCoord')) {
+      // The toes, ribs and thick underside carry the same station order
+      // as the running surface. Trim all strips to their own visible span.
       selectors.push(glassRows(mesh));
     }
   }

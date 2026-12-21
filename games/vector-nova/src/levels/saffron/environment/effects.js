@@ -531,9 +531,14 @@ export function createDesertEffects(
           float grain=step(.44,seed.z)*(1.-broad);
           vec4 v=modelViewMatrix*vec4(position,1.);
           gl_Position=projectionMatrix*v;
-          float dustSize=clamp((54000.+seed.x*48000.+broad*50000.)/max(1.,-v.z),6.,143.);
+          float dustSize=clamp((42000.+seed.x*34000.+broad*34500.)/max(1.,-v.z),6.,143.);
           gl_PointSize=mix(dustSize,clamp(1350./max(1.,-v.z),.7,2.),grain);
-          alpha=strength*sin(age*3.14159)*mix(mix(.21,.72,grain),.13,broad);
+          // Scour the sand in pulses behind each plate. Keep the leading
+          // filter and the last diving shields visible between these eddies.
+          float eddy=.57+.43*sin(position.z*.043+clock*1.8+seed.x);
+          float tail=1.-smoothstep(4.35,6.65,clock);
+          float lift=mix(.48,1.,tail)*mix(.5,1.,eddy);
+          alpha=strength*sin(age*3.14159)*mix(mix(.15*lift,.71,grain),.098*lift,broad);
         }`,
       fragmentShader: `varying float alpha;
         void main(){
@@ -681,8 +686,8 @@ export function createDesertEffects(
           ? 138 - trail * 0.9 - phase * 41
           : 240 - trail - phase * 34;
         const lift = broad
-          ? phase * (18 + sx * 47)
-          : Math.sin(phase * Math.PI) * (12 + sx * 36);
+          ? phase * (13 + sx * 31)
+          : Math.sin(phase * Math.PI) * (9 + sx * 28);
         const worldX =
           path.start.x + path.forward.x * (travel + z) + path.right.x * x;
         const worldZ =

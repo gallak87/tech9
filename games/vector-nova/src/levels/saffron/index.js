@@ -15,7 +15,7 @@ export default function createLevel({ shape = false }) {
   let course, focusPoints;
   return {
     audio: shape ? undefined : saffronAudio(() => course),
-    version: '0.6.0-saffron-excavation',
+    version: '0.7.0-saffron-excavation',
     renderer: {
       world: shape ? 'saffron-shape' : 'saffron-leviathan',
       racingSubjects: shape

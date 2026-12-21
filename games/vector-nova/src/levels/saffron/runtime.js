@@ -52,7 +52,7 @@ export function createSaffronRuntime(context) {
     forgivingContacts: Boolean(context.dynamics),
     id: 'saffron-sand-flight',
     version: context.dynamics ? 9 : 8,
-    rulesId: `saffron-excavation-v${context.dynamics ? 9 : 8}:${JSON.stringify({ track: track.id, geometry: track.geometryVersion, pace: track.pace, jumps: track.jumps, rules: flightModel.rules, sand: { pattern: SAND_RULES, severity: SAFFRON_SAND_SEVERITY, response: HAZARD_SURFACE_RULES }, grazer: { event: 'forward-breach-v2', timing: GRAZER_TIMES, trigger: grazerTrigger(track) } })}`,
+    rulesId: `saffron-excavation-v${context.dynamics ? 9 : 8}:${JSON.stringify({ track: track.id, geometry: track.geometryVersion, pace: track.pace, jumps: track.jumps, rules: flightModel.rules, sand: { pattern: SAND_RULES, severity: SAFFRON_SAND_SEVERITY, response: HAZARD_SURFACE_RULES }, grazer: { event: 'forward-breach-v3', timing: GRAZER_TIMES, trigger: grazerTrigger(track) } })}`,
     edgeSource: 'saffron-baffle-catch',
     automaticRecovery: context.playtest?.automaticRecovery !== false,
     scenarios: createScenarioDescriptors(track.scenarios),

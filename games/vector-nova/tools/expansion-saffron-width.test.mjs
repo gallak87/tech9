@@ -78,9 +78,18 @@ function verifySupports(group, world) {
       seated.add(contact.source);
     } else {
       const ground = world.survey.heightAt(foot.x, foot.z);
-      assert.ok(Math.abs(foot.y - ground - 0.2) < 0.002);
+      assert.ok(foot.y - ground <= 0.202);
       point.set(0, -0.5, 0).applyMatrix4(matrix);
-      assert.ok(ground - point.y > 1);
+      assert.ok(world.survey.heightAt(point.x, point.z) - point.y > 1);
+      const rim = shoes.geometry.attributes.position;
+      for (let j = 0; j < rim.count; j++) {
+        if (rim.getY(j) > -0.49) continue;
+        point.fromBufferAttribute(rim, j).applyMatrix4(matrix);
+        assert.ok(
+          point.y < world.survey.heightAt(point.x, point.z) - 0.1,
+          `terrain support at ${s} has an exposed rim`,
+        );
+      }
     }
     legs.getMatrixAt(i, matrix);
     point.set(0, -0.5, 0).applyMatrix4(matrix);

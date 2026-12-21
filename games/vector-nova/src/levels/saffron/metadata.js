@@ -22,7 +22,7 @@ export default {
     shape: {
       eyebrow: 'SAFFRON LEVIATHAN · ROUTE STUDY',
       intro:
-        'Inspect the skull descent, offset bends, open panorama and broken spine.',
+        'Inspect the jaw bank, both spine flights and the inverted climb above the Vista.',
       detail: 'Practice the two spine gaps or cut a line through the drifts.',
     },
   },

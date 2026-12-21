@@ -79,10 +79,11 @@ test('Saffron native launch ride follows the supported opening bank without face
 test('Saffron later banks keep whole-hull facet ripple below one centimetre', async (t) => {
   const { track, native, runtime, readBody } = await nativeRoad(t);
   const peak = { body: 0, visual: 0 };
-  // Probe the jaw and its 84° reversal, the tight changes between gaps,
-  // both sides of the saddle and the double apex under the last rib.
+  // Include the ridge crest, jaw, receivers, suspended climb and both sides
+  // of the inversion. Probe the fastest pitch and roll changes at the edges.
   for (const start of [
-    2970, 3150, 3210, 3270, 4940, 5120, 6380, 6670, 10900, 11100,
+    1780, 2070, 2240, 2970, 3150, 3210, 3270, 4940, 5120, 6380, 6670, 8150,
+    8290, 8450, 8610, 8800, 8930, 9680, 10570, 10900, 11100,
   ])
     for (const shipId of ['kestrel', 'shrike'])
       for (const boost of [false, true])

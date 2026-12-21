@@ -42,7 +42,7 @@ export function createDevices(track) {
     ...pair('survey', 'arc', 232, 464, 7),
     ...pair('ribshadow', 'ion', 1700, 1990, -7),
     vector('spine-one', 3675),
-    ...pair('atlas', 'repulsor', 4830, 5090, 7),
+    ...pair('atlas', 'repulsor', 4830, 5210, 7),
     vector('spine-two', 5470),
     ...pair('sandfall', 'arc', 10055, 10320, -7),
     vector('home', 11360),

@@ -186,6 +186,8 @@ export function createSaffronRoad(
         `,
       );
     };
+    // Ground bounce keeps drift tips visible in the shadows of the ribs.
+    sand.emissive.setRGB(0.082, 0.034, 0.009);
     sand.customProgramCacheKey = () => 'saffron-deposit-grain-v5';
   }
   const add = (name, geometry, mat) => {
@@ -395,6 +397,18 @@ export function createSaffronRoad(
         });
     for (let x = -24; x <= 24; x += 3)
       warning.push({ s: j.takeoff - 3, x, y: 0.09, scale: [1.6, 0.12, 1.5] });
+  }
+  // The crest between flights hides the right-hand exit in cockpit.
+  // Light the upper vane on the outside, all the way through the switch.
+  for (const { s, side, y, matrix } of vanes) {
+    if (s < 4780 || s > 5240 || side < 0 || y < 1.5) continue;
+    for (const z of [-3.8, 0, 3.8])
+      warning.push({
+        matrix: matrix
+          .clone()
+          .multiply(new THREE.Matrix4().makeTranslation(-0.37, 0.28, z))
+          .scale(new THREE.Vector3(0.12, 0.44, 1.9)),
+      });
   }
   const formedVanes = shape ? [] : vanes;
   instanced(

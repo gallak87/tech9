@@ -8,7 +8,7 @@ import {
 // ray to the two nearby ceramic baffles in its local tangent plane. The
 // scene probe covers distant forms, this resolves the near-field parallax.
 export function finishRunningSurface(material) {
-  appendShaderPatch(material, '/saffron-polish-v2', (shader) => {
+  appendShaderPatch(material, '/saffron-polish-v4', (shader) => {
     shader.fragmentShader = replaceShader(
       shader.fragmentShader,
       '#include <roughnessmap_fragment>',
@@ -31,6 +31,11 @@ export function finishRunningSurface(material) {
       shader.fragmentShader,
       '#include <lights_physical_fragment>',
       `roughnessFactor=clamp(.145+haze*.069+(.09*brush+.045*skin)*clarity+.04*vein,.12,.32);
+      // The windward face pitches straight into the sun. A more deeply
+      // etched finish spreads its reflection as the road rolls overhead.
+      float windward = smoothstep(7640.,8100.,vDeckMetres.x)
+                    * (1.-smoothstep(8700.,9070.,vDeckMetres.x));
+      roughnessFactor+=.094*windward;
       #include <lights_physical_fragment>`,
     );
     shader.fragmentShader = replaceShader(
@@ -61,6 +66,16 @@ export function finishRunningSurface(material) {
       float crest=max(max(outgoingLight.r,outgoingLight.g),outgoingLight.b);
       float excess=max(0.,crest-.39);
       outgoingLight*=min(1.,(.39+excess/(1.+excess/.36))/max(crest,.0001));
+      float peak=max(max(outgoingLight.r,outgoingLight.g),outgoingLight.b);
+      outgoingLight*=mix(1.,1./(1.+1.9*peak),windward);
+      // Dark seats and inset gold ferrules trace each shoulder in the sky.
+      float radius=jointCoverage(lateral-21.35,.84,deckPixel.y);
+      float seat=jointCoverage(lateral-21.35,1.18,deckPixel.y);
+      float segment=jointCoverage(mod(vDeckMetres.x-5.+16.,32.)-16.,18.,deckPixel.x);
+      float saddle=1.-smoothstep(192.,425.,abs(vDeckMetres.x-4990.));
+      float edgeCue=max(windward,saddle);
+      outgoingLight=mix(outgoingLight,vec3(.048,.023,.015),.82*seat*edgeCue);
+      outgoingLight+=edgeCue*radius*segment*vec3(.97,.56,.18);
       #include <opaque_fragment>`,
     );
   });

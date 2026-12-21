@@ -65,7 +65,7 @@ Before pitching, compare the driving rhythm, key decision, setting and reveal wi
 | 05 Nightweir         | 21.5 km | 50 m  | 180°     | 5 · 1.77–5.58 s  | Drop 4,850 m, pass under the train and roll around pressure mains.                     | Blackstart restores power ahead                                     | The gorge lights up, then the quay turns back to the dam                 |
 | 06 Worldspire        | 25.6 km | 54 m  | 180°     | 4 · 5.10–6.79 s  | Fall 11,200 m, steer down an 82° shaft and turn past vertical.                         | Boost changes the landing line                                      | Three cloud breaks reveal the feet of a hollow mountain                  |
 | 07 Zephyr Basilica   | 10.8 km | 52 m  | 180°     | 2 · 1.76, 2.93 s | Climb the nave wall, bend upside down, dive 532 m and climb three Petals to the choir. | Moving spillway or dry outer arch                                   | The lake spills over a cathedral roof. The belfry falls beside the rose. |
-| 08 Saffron Leviathan | 11.6 km | 52 m  | 72°      | 2 · 2.40, 1.53 s | Cross the drifts, bank along the jaw, link two jumps with an S.                        | Wind refills cuts in 3 s. Deep sheltered cuts survive into lap two. | Ivory mountains resolve into ribs. A grazer breaches beside the return.  |
+| 08 Saffron Leviathan | 11.6 km | 52 m  | 180°     | 2 · 2.40, 1.53 s | Dive 529 m along the jaw, link two flights, reverse the turn upside down on the climb. | Wind refills cuts in 3 s. Deep sheltered cuts survive into lap two. | Ivory mountains resolve into ribs. A grazer breaches beside the return.  |
 
 ### Design for the selected course
 

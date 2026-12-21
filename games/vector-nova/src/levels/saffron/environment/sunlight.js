@@ -5,7 +5,7 @@ import { UP } from './geometry.js';
 export const saffronSun = new T.Vector3(-0.72, 0.48, 0.49).normalize();
 
 // Cross-sections of the two sunlit windows through the orbital galleries.
-// The center rays clear both lips of the actual skull at this solar angle.
+// Each beam fades inside the open span, before the far wall of the jaw.
 // One batch, no frame buffer or screen-space blur.
 export function cranialDustLight(track, resources) {
   const skull = skullPlacement(track).matrix;

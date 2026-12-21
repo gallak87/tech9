@@ -55,7 +55,7 @@ function fly(index, scenario, input = neutral, overrides = {}) {
   };
 }
 
-test('Saffron 11.60 km route has 52 m width, 320 m relief and continuous metre frames', () => {
+test('Saffron 11.60 km route has 52 m width, 721 m relief and continuous metre frames', () => {
   assert.ok(track.length === 11600);
   assert.equal(track.width, 52);
   let minimum = Infinity,
@@ -77,7 +77,7 @@ test('Saffron 11.60 km route has 52 m width, 320 m relief and continuous metre f
     assert.ok(Math.abs(f.up.dot(f.tangent)) < 1e-8);
     assert.ok(Math.abs(f.up.length() - 1) < 1e-8);
   }
-  assert.ok(Math.abs(maximum - minimum - 320) < 0.01);
+  assert.ok(Math.abs(maximum - minimum - 721) < 0.01);
   assert.ok(
     track.sample(-0.001).position.distanceTo(track.sample(0.001).position) <
       0.0021,
@@ -94,6 +94,32 @@ test('Saffron 11.60 km route has 52 m width, 320 m relief and continuous metre f
       45,
   );
   assert.ok(track.sample(track.landmarks.skullCenter).bank < -1.25);
+});
+
+test('Saffron climbs through the inversion, reverses direction and dives through both sandfalls', () => {
+  const height = (s) => track.sample(s).position.y;
+  assert.ok(height(2110) - height(1080) > 490);
+  assert.ok(height(2110) - height(3615) > 520);
+  assert.ok(height(5020) - height(4620) > 130);
+  assert.ok(height(5020) - height(5400) > 110);
+  const crown = track.sample(8530);
+  assert.ok(crown.up.y < 0 && crown.tangent.y > 0.75);
+  assert.ok(height(8930) - height(7510) > 535);
+  assert.ok(height(8930) - height(10080) > 525);
+  assert.ok(height(10460) - height(11065) > 190);
+  assert.ok(height(0) - height(11065) > 140);
+  for (const s of [2070, 3095, 6540, 8270, 8530, 8810, 9640, 11499, 11599.5])
+    for (const x of [-26, 0, 26]) {
+      const a = track.sampleSurface(s, x),
+        b = track.sampleSurface(s + 0.25, x);
+      assert.ok(a.longitudinalMetric > 0.8 && a.longitudinalMetric < 1.2);
+      assert.ok(a.quaternion.angleTo(b.quaternion) < 0.01);
+      assert.ok(
+        Math.abs(
+          a.position.distanceTo(b.position) - 0.25 * a.longitudinalMetric,
+        ) < 0.001,
+      );
+    }
 });
 
 test('sections, two mandatory gaps and checkpoints are ordered', () => {
@@ -383,11 +409,15 @@ test('production and shape expose real open spans, finite meshes and terrain-gro
       position = new THREE.Vector3();
     for (let i = 0; i < shoes.count; i++) {
       shoes.getMatrixAt(i, matrix);
-      position.setFromMatrixPosition(matrix);
-      assert.ok(
-        Math.abs(position.y - survey.heightAt(position.x, position.z) - 0.2) <
-          0.002,
-      );
+      const rim = shoes.geometry.attributes.position;
+      for (let j = 0; j < rim.count; j++) {
+        if (rim.getY(j) > -0.49) continue;
+        position.fromBufferAttribute(rim, j).applyMatrix4(matrix);
+        assert.ok(
+          position.y < survey.heightAt(position.x, position.z) - 0.1,
+          `shoe ${i} exposes its lower rim`,
+        );
+      }
     }
     road.update({ time: 21 });
     road.reset();

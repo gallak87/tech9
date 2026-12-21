@@ -81,7 +81,7 @@ export function createBaffleGeometry() {
 }
 
 // A rigid vane follows the chord between its two seats. Using the centre
-// tangent on the 72° bank leaves a gap as the outer shoulder climbs away.
+// tangent through a roll leaves a gap as the outer shoulder climbs away.
 function vaneMatrix(start, end, side, y) {
   const a = framePoint(start, side * VANE_OFFSET, y);
   const b = framePoint(end, side * VANE_OFFSET, y);
@@ -116,7 +116,7 @@ export function bafflePlacements(track) {
     const end = track.sample(s + 3.8);
     for (const side of [-1, 1]) {
       for (const y of [0.96, 2.1])
-        vanes.push({ s, matrix: vaneMatrix(start, end, side, y) });
+        vanes.push({ s, side, y, matrix: vaneMatrix(start, end, side, y) });
       for (const seat of [s - 3.8, s + 3.8]) {
         const x = side * (EDGE + 1.12);
         clamps.push({ s: seat, x, y: 1.21, scale: [0.58, 1.95, 0.9] });

@@ -399,6 +399,7 @@ test('visible road supports clamp onto actual fossil floors before terrain fallb
       'both forks at every interior support seat above the receiving bone floor',
     );
     const shoes = road.group.getObjectByName('Broad fossil shelf shoes'),
+      legs = road.group.getObjectByName('Forked gold ceramic support legs'),
       matrix = new T.Matrix4();
     for (const contact of contacts) {
       assert.match(contact.source, /authored (skull|vertebra)/);
@@ -407,10 +408,22 @@ test('visible road supports clamp onto actual fossil floors before terrain fallb
         point = new T.Vector3().fromArray(contact.point),
         normal = new T.Vector3().fromArray(contact.normal);
       assert.ok(
-        shoe.distanceTo(point) < 1.31,
+        shoe.distanceTo(point) < 0.26,
         'shoe intersects the receiving bone instead of hovering',
       );
       assert.ok(Math.abs(normal.length() - 1) < 1e-8);
+      const axis = new T.Vector3(0, 1, 0).transformDirection(matrix);
+      assert.ok(axis.dot(normal) > 0.999, 'foot matches the fossil slope');
+      legs.getMatrixAt(contact.index, matrix);
+      const frame = track.sample(contact.s);
+      const vertices = legs.geometry.attributes.position;
+      for (let i = 0; i < vertices.count; i++) {
+        point.fromBufferAttribute(vertices, i).applyMatrix4(matrix);
+        assert.ok(
+          point.sub(frame.position).dot(frame.up) < -0.5,
+          `anchored fork at ${contact.s} crosses the bank`,
+        );
+      }
     }
   } finally {
     env.dispose();
@@ -819,7 +832,7 @@ test('the exposed production grazer has a sustained readable desktop grazing vie
                 screen.expandByPoint(new T.Vector2(projected.x, projected.y));
               }
               view.exposedSamples += exposed;
-              if (view.camera === camera && age >= 2.1 && age <= 6.5)
+              if (view.camera === camera && age >= 2.1 && age <= 6.8)
                 assert.ok(
                   visible > 15,
                   `the breach and dive remain visible at ${speed} m/s, aspect ${aspect}, age ${age}`,

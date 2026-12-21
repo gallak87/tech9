@@ -521,7 +521,7 @@ test('a deliberate Saffron lateral miss from the real approach hits reachable fo
         {
           throttle: 1,
           boost: true,
-          steer: state.distance > saffronTrack.jumps[1].takeoff - 15 ? 1 : 0,
+          steer: state.distance > saffronTrack.jumps[1].takeoff - 20 ? 1 : 0,
         },
         DT,
       ),

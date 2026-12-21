@@ -1,4 +1,5 @@
 import { Box3 } from 'three';
+import { grazerTrigger } from '../grazer.js';
 import { LAP, NECK, ATLAS, SPINE, SACRUM, saffronRoute } from './route.js';
 
 const WIDTH = 52;
@@ -9,7 +10,8 @@ const sectors = [
   ['vertebrae', 'Broken Neck', 3580, 3770],
   ['second-spine', 'The Spine', 4760, 5000],
   ['saddle', 'Dust Bowl', 6300, 6490],
-  ['vista', 'Leviathan Vista', 6700, 7460],
+  ['vista', 'Leviathan Vista', 6700, 7330],
+  ['windward', 'Windward Climb', 7970, 8530],
   ['sandfall', 'Sandfall', 8950, 9590],
   ['return', 'The Last Rib', 10490, 10780],
 ];
@@ -32,8 +34,8 @@ export function createSaffronTrack() {
       name: 'Broken Neck',
       takeoff: NECK,
       landingStart: ATLAS,
-      landingEnd: 4760,
-      recovery: 4620,
+      landingEnd: 4620,
+      recovery: 4500,
       targetSpeed: 196,
       launchAlignment: 216,
     },
@@ -42,8 +44,8 @@ export function createSaffronTrack() {
       name: 'Spine Skip',
       takeoff: SPINE,
       landingStart: SACRUM,
-      landingEnd: 6300,
-      recovery: 6180,
+      landingEnd: 6160,
+      recovery: 6100,
       targetSpeed: 190,
       launchAlignment: 254,
     },
@@ -78,15 +80,20 @@ export function createSaffronTrack() {
     lateral,
     heading,
   });
+  const ridge = grazerTrigger({ landmarks });
   const scenarios = {
     staging: at(0),
     inspection: at(35),
     'bank-rest': at(3110),
     'slope-rest': at(2870),
-    'hardest-turn': at(6300),
-    'fast-corner': at(6300, 196),
+    'hardest-turn': at(10450),
+    'fast-corner': at(10450, 196),
+    'ridge-ascent': at(1410, 196),
+    'windward-climb': at(7750, 196),
+    'sandfall-dive': at(8840, 196),
     impact: at(85, 169, 21, 0.14),
-    'jump2-tumble': at(SPINE - 0.8, 15),
+    // This short launch bounces twice on the slope before timed recovery.
+    'jump2-tumble': at(SPINE - 0.8, 12),
     'jump-playtest': at(5320),
     'skull-descent': at(2450, 186),
     'skull-interior': at(3120),
@@ -94,10 +101,10 @@ export function createSaffronTrack() {
     'sand-deep': at(700, 155, 9),
     'drift-approach': at(385, 180),
     'sheltered-cuts': at(10420, 185),
-    'vista-approach': at(6610, 196),
-    'burrower-ridge': at(6860),
-    'burrower-breach': at(7460),
-    'burrower-dive': at(7840),
+    'vista-approach': at(ridge - 180, 196),
+    'burrower-ridge': at(ridge + 157),
+    'burrower-breach': at(ridge + 764),
+    'burrower-dive': at(ridge + 1137),
     sandfalls: at(9500),
   };
   for (const section of sections)
@@ -149,12 +156,12 @@ export function createSaffronTrack() {
       overspeedDeceleration: 0.6,
     }),
     aiScaleWithPace: true,
-    aiCornerLoad: { easy: 25, medium: 37 },
-    geometryVersion: 'saffron-excavation-v1',
+    aiCornerLoad: { easy: 34, medium: 52 },
+    geometryVersion: 'saffron-excavation-v2',
     deviceProjection: 'rendered-surface',
     length: LAP,
     width: WIDTH,
-    groundY: -280,
+    groundY: -485,
     closed: true,
     sample,
     sampleSurface,
@@ -179,7 +186,7 @@ export function createSaffronTrack() {
     review: {
       kind: 'bare-track',
       description:
-        'Carve the drifts, dive through the skull and cross two broken vertebrae.',
+        'Dive through the jaw, jump the broken spine and climb inverted above the dune sea.',
     },
   };
 }

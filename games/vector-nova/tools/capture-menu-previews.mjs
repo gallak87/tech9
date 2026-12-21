@@ -159,13 +159,13 @@ try {
         }
         if (id === 'saffron') {
           // The traveller faces the filter basket across the Vista bend.
-          const vista = track.sample(track.landmarks.vistaStart + 840);
+          const vista = track.sample(track.landmarks.vistaStart + 735);
           camera.position.copy(vista.position).addScaledVector(vista.up, 19);
           target
             .copy(vista.position)
             .addScaledVector(vista.tangent, 660)
-            .addScaledVector(vista.right, -148);
-          target.y = camera.position.y + 26;
+            .addScaledVector(vista.right, -112);
+          target.y = camera.position.y + 115;
           camera.fov = 42;
         }
         if (id === 'umbra') {

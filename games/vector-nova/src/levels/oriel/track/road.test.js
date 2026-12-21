@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as T from 'three';
 import { createOrielRoad, createOrielTrack } from './index.js';
-import { orielIslandEdge } from '../hazards.js';
+import { orielIslandEdge, orielRoadBounds } from '../hazards.js';
 import { createDevices } from '../devices.js';
 import { collectRoadSurfaces } from '../../../pickups/device-mount.js';
 import { createDeviceHardware } from '../../../pickups/hardware.js';
@@ -57,6 +57,48 @@ test('Oriel inlays occupy matching deck edges and the same contact vertices in s
       .dot(f.up);
     assert.ok(Math.abs(y - uv.getX(i)) < 0.002);
   }
+});
+
+test('Oriel warnings follow the five closing shoulders and both paired launch walls', (t) => {
+  const track = createOrielTrack();
+  const road = createOrielRoad(track);
+  t.after(() => road.dispose());
+  const uniforms = (mesh) => {
+    const shader = { ...T.ShaderLib.standard, uniforms: {} };
+    mesh.material.onBeforeCompile(shader, null);
+    return shader.uniforms;
+  };
+  const deck = uniforms(
+    road.group.children.find((m) => m.material.userData.orielSpans),
+  );
+  const rim = uniforms(road.group.getObjectByName('Formed limestone parapet'));
+  const divider = uniforms(
+    road.group.children.find((m) => m.userData.challengeBarrier),
+  );
+  const zones = deck.narrowings.value;
+  assert.equal(rim.narrowings.value, zones);
+  assert.equal(divider.narrowings.value, zones);
+  assert.equal(zones.length, 7);
+  let lastPinch = 0;
+  for (const { x: start, y: side, z: rise, w: edge } of zones) {
+    // Even in the orchard a lamp run must not replace the previous nose.
+    assert.ok(start - 360 > lastPinch + 5);
+    lastPinch = start + rise;
+    const { min, max } = orielRoadBounds(track, lastPinch);
+    if (side <= 0) assert.ok(Math.abs(-min - edge) < 1e-6);
+    if (side >= 0) assert.ok(Math.abs(max - edge) < 1e-6);
+  }
+  assert.deepEqual(
+    zones.filter((z) => !z.y).map((z) => z.x),
+    track.jumps.map((j) => j.takeoff - 300),
+  );
+
+  road.update({ time: 2.5, settings: { reducedMotion: false } });
+  assert.equal(rim.warningTime.value, 2.5);
+  road.update({ time: 3, settings: { reducedMotion: true } });
+  const steady = rim.warningTime.value;
+  road.update({ time: 4, settings: { reducedMotion: true } });
+  assert.equal(rim.warningTime.value, steady);
 });
 
 test('bronze coping stays on the solid side of both chicanes, below the planted bed margin', (t) => {

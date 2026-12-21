@@ -1,4 +1,5 @@
 import { shadeRunningSlab } from '../environment/solar.js';
+import { finishNarrowings } from './warnings.js';
 import {
   createHabitatRimGeometry,
   finishHabitatRaceway,
@@ -85,6 +86,7 @@ export function createOrielRoad(track, { shape = false } = {}) {
     roughness: 0.32,
     metalness: 0.21,
   });
+  let update;
   if (!shape) {
     group.userData.finishDevice = (device, materials) => {
       if (device.id !== 'oriel-sunline-launch-vector') return;
@@ -99,6 +101,7 @@ export function createOrielRoad(track, { shape = false } = {}) {
       guideCentre: 18.69,
     });
     shadeRunningSlab(limestone, track);
+    update = finishNarrowings(track, limestone, rail, islandFacing);
     for (const material of materials)
       finishHabitatMaterial(material, { bounce: 0.2 });
   }
@@ -258,31 +261,7 @@ export function createOrielRoad(track, { shape = false } = {}) {
       }),
       island.kind === 'launch' ? warning : turquoise,
     );
-    add(
-      'Amber civic-divider warning band',
-      orielIslandGeometry(track, island, (s) => {
-        const edge = orielIslandEdge(island, s) - island.side * 0.025;
-        return [
-          [edge, 0.67],
-          [edge, 1.02],
-        ];
-      }),
-      warning,
-    );
     if (island.kind !== 'garden') continue;
-    for (let s = island.start - 90; s < island.start + 35; s += 24) {
-      const frame = track.sample(s);
-      const lane = -island.side * 10.5;
-      for (const direction of [-1, 1])
-        beam(
-          'Amber garden-chicane approach arrows',
-          framePoint(frame, lane + direction * 3, 0.065, -2),
-          framePoint(frame, lane, 0.065, 2),
-          0.55,
-          0.055,
-          warning,
-        );
-    }
     add(
       'Seated civic-island planting bed',
       orielIslandGeometry(track, island, (s) => {
@@ -510,6 +489,7 @@ export function createOrielRoad(track, { shape = false } = {}) {
   let disposed = false;
   return {
     group,
+    update,
     setReflection(texture) {
       if (disposed) return;
       for (const material of materials) {

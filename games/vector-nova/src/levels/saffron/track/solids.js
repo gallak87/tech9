@@ -145,15 +145,6 @@ export function receivingBeacons(track) {
     ),
   );
 }
-export function fixtureMatrix(track, item) {
-  if (item.matrix) return item.matrix;
-  const frame = track.sample(item.s);
-  return new T.Matrix4().compose(
-    framePoint(frame, item.x, item.y),
-    frame.quaternion,
-    new T.Vector3(...item.scale),
-  );
-}
 // Close the real thick ribbon at structural breaks. Both views use these faces.
 export function deckEndGeometry(track) {
   const positions = [];

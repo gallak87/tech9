@@ -120,7 +120,7 @@ function validateGeometry(mesh, label, { connected = false } = {}) {
   return indices.length / 3;
 }
 
-test('authored baffle geometry stays closed and inside the unchanged physical vane', async () => {
+test('authored baffle geometry stays closed and inside the original vane envelope', async () => {
   const kit = await readJSON('baffles-meshes.json');
   const manifest = await readJSON('baffles-manifest.json');
   assert.equal(kit.format, 1);
@@ -129,11 +129,11 @@ test('authored baffle geometry stays closed and inside the unchanged physical va
     'ceramic',
     'graphite',
   ]);
-  const physical = createBaffleGeometry();
+  const envelope = createBaffleGeometry();
   try {
-    physical.computeBoundingBox();
-    const center = physical.boundingBox.getCenter(new T.Vector3());
-    const positions = physical.getAttribute('position');
+    envelope.computeBoundingBox();
+    const center = envelope.boundingBox.getCenter(new T.Vector3());
+    const positions = envelope.getAttribute('position');
     const planes = [];
     for (let i = 0; i < positions.count; i += 3) {
       const plane = new T.Plane().setFromCoplanarPoints(
@@ -154,7 +154,7 @@ test('authored baffle geometry stays closed and inside the unchanged physical va
         for (const plane of planes)
           assert.ok(
             plane.distanceToPoint(point) <= 0.000002,
-            `${name}: protrudes through physical vane`,
+            `${name}: protrudes through vane envelope`,
           );
         point.toArray().forEach((value, axis) => {
           assert.ok(value >= manifest.collisionEnvelope.min[axis]);
@@ -165,7 +165,7 @@ test('authored baffle geometry stays closed and inside the unchanged physical va
     assert.equal(triangles, manifest.triangleCount);
     assert.ok(triangles < 800, 'bounded per-vane detail');
   } finally {
-    physical.dispose();
+    envelope.dispose();
   }
 });
 

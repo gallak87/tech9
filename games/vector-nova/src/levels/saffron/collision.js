@@ -14,10 +14,6 @@ import {
   roadSweepOptions,
   toeProfile,
   receiverProfile,
-  createBaffleGeometry,
-  bafflePlacements,
-  receivingBeacons,
-  fixtureMatrix,
   deckEndGeometry,
 } from './track/solids.js';
 
@@ -54,68 +50,37 @@ export function createSaffronCollisionWorld({ track }) {
     ))
       triangles.push(triangle);
   }
+  function sweep(kind, profile, start, end, prefix = 'road') {
+    const data = sweepGeometry(
+      track,
+      profile,
+      roadSweepOptions(start, end, kind === 'deck'),
+    );
+    geometry(data, {
+      id: `${prefix}-${start}-${kind}`,
+      kind,
+      start,
+      end,
+      ...(kind === 'rail' ? { roadBoundary: true } : {}),
+    });
+    data.dispose();
+  }
   for (const [start, end] of roadRuns(track)) {
-    for (const [kind, profile] of [
-      ['deck', SAFFRON_SOLIDS.top],
-      ['structure', SAFFRON_SOLIDS.underside],
-      ...[-1, 1].map((side) => ['rail', toeProfile(side)]),
-    ]) {
-      const data = sweepGeometry(
-        track,
-        profile,
-        roadSweepOptions(start, end, kind === 'deck'),
-      );
-      geometry(data, {
-        id: `road-${start}-${kind}`,
-        kind,
-        start,
-        end,
-        ...(kind === 'rail' ? { roadBoundary: true } : {}),
-      });
-      data.dispose();
+    sweep('deck', SAFFRON_SOLIDS.top, start, end);
+    sweep('structure', SAFFRON_SOLIDS.underside, start, end);
+    const receiver = track.jumps.find((jump) => jump.landingStart === start);
+    for (const side of [-1, 1]) {
+      sweep('rail', toeProfile(side), start, end);
+      // Continue the smooth landing glass along the entire road. The visible
+      // vanes, clamps and beacons would catch a hull on their end faces.
+      const wall = receiverProfile(side);
+      if (receiver) sweep('rail', wall, start, receiver.landingEnd, 'receiver');
+      sweep('rail', wall, receiver?.landingEnd ?? start, end, 'guard');
     }
   }
-  for (const { landingStart: start, landingEnd: end } of track.jumps)
-    for (const side of [-1, 1]) {
-      const data = sweepGeometry(
-        track,
-        receiverProfile(side),
-        roadSweepOptions(start, end),
-      );
-      geometry(data, {
-        id: `receiver-${start}-rail`,
-        kind: 'rail',
-        start,
-        end,
-        roadBoundary: true,
-      });
-      data.dispose();
-    }
   const ends = deckEndGeometry(track);
   geometry(ends, { id: 'ramp-faces', kind: 'structure' });
   ends.dispose();
-  const baffles = bafflePlacements(track);
-  const vane = createBaffleGeometry(),
-    box = new T.BoxGeometry(1, 1, 1);
-  for (const [family, data, entries] of [
-    ['vane', vane, baffles.vanes],
-    ['clamp', box, baffles.clamps],
-    ['saddle', box, baffles.saddles],
-    ['beacon', box, receivingBeacons(track)],
-  ])
-    for (const [i, item] of entries.entries())
-      geometry(
-        data,
-        {
-          id: `${family}-${i}`,
-          kind: 'rail',
-          distance: item.s,
-          roadBoundary: true,
-        },
-        fixtureMatrix(track, item),
-      );
-  vane.dispose();
-  box.dispose();
   for (const triangle of indexedTriangles(
     survey.meshData.positions,
     survey.meshData.indices,
@@ -170,7 +135,7 @@ export function createSaffronCollisionWorld({ track }) {
     id: 'saffron-solids',
     version: 4,
     adoptTriangles: true,
-    geometryId: `${track.geometryVersion}:${SAFFRON_SOLIDS.version}:desert204-v5:fossils-${kit.sourceHash}:placements-v4:jump-supports-v3:road-boundaries-v1`,
+    geometryId: `${track.geometryVersion}:${SAFFRON_SOLIDS.version}:desert204-v5:fossils-${kit.sourceHash}:placements-v4:jump-supports-v3:road-boundaries-v2`,
     triangles,
   });
   const boundsById = new Map();

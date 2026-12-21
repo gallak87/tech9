@@ -158,6 +158,8 @@ export function createSaffronTrack() {
     aiScaleWithPace: true,
     aiCornerLoad: { easy: 34, medium: 52 },
     geometryVersion: 'saffron-excavation-v2',
+    // Both edges are fully swept. Partial generated walls expose snag points.
+    boundaryIntervals: [],
     deviceProjection: 'rendered-surface',
     length: LAP,
     width: WIDTH,

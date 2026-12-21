@@ -36,6 +36,38 @@ async function nativeRoad(t) {
   return { track, native, runtime, readBody: () => actor.read() };
 }
 
+test('Saffron glances off either rail beside the Excavation Ion pickup without snagging', async (t) => {
+  const { native, runtime, readBody } = await nativeRoad(t);
+  // These approaches used to catch a vane end and a short generated wall.
+  for (const [side, distance] of [
+    [-1, 1962],
+    [1, 1982],
+  ]) {
+    const speed = 210;
+    const heading = side * 0.32;
+    const state = {
+      ...createVehicleState(),
+      distance,
+      speed,
+      heading,
+      lateral: side * 23.5,
+      lateralSpeed: speed * Math.sin(heading),
+    };
+    native.reset();
+    runtime.reset({ reason: 'initialize', state, seed: 7 });
+    let scraped = false;
+    for (let tick = 0; tick < 55; tick++) {
+      runtime.advance(state, { throttle: 1, steer: side * 0.18 }, 1 / 120);
+      const body = readBody();
+      scraped ||= body.contacts.some(({ shape }) => shape.kind === 'rail');
+      assert.ok(body.support, `lost road support at ${state.distance}m`);
+      assert.ok(state.speed > speed / 2, `snagged at ${state.distance}m`);
+    }
+    assert.ok(scraped, `missed rail on side ${side}`);
+    assert.ok(state.distance > distance + 50, 'slides past several panels');
+  }
+});
+
 test('Saffron native launch ride follows the supported opening bank without facet drops', async (t) => {
   const { track, runtime, readBody } = await nativeRoad(t);
   const state = createVehicleState();

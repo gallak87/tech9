@@ -2,6 +2,17 @@
 
 For model-generated effects, keep the current prompt/settings JSON and WAV together. For synthesized masters, keep the rendering code and current WAVs. See the [sound inventory](sounds.md) for gameplay cues.
 
+## Sound design
+
+Start with what the pilot hears at speed. For environmental sounds, draw on how the materials, machinery and wildlife of that place would actually sound. Let the listener hear what moved, what it touched and how the space around it responded. Keep the details that distinguish one source from another, even over propulsion and music.
+
+Give warnings and rewards a distinct rhythm or texture the pilot can recognize instantly. Use high-pitched cues and ringing accents sparingly, especially for events that repeat.
+
+- **Coded effects.** Implement and test them independently. Make them available in Sounds for the user to spot-check afterward.
+- **Model-generated effects.** Propose the specific cue and explain what a sound model would add. Get the user's go-ahead before generating it. Share the take for listening and wait for approval before integrating it. Continue other work in the meantime.
+
+Test timing, levels, playback and cleanup. Leave tonal balance to listening. Avoid tests that prescribe a frequency range or how much bass a cue must contain.
+
 ## Local setup
 
 The [official Stable Audio 3 MLX runtime](https://github.com/Stability-AI/stable-audio-3/tree/main/optimized/mlx) supports Apple Silicon. We use **Small-SFX**, its sound-effects model, with FP16 generation and the FP32 SAME-S decoder. It releases each model stage before loading the next. No PyTorch, CUDA, server or hosted account is needed.
@@ -22,7 +33,7 @@ Setup installs its own Python environment and about **1.59 GiB of weights**, all
 
 ## Generate one effect
 
-After choosing a cue, create its current config, for example `assets/audio/sfx/vector-pickup.json`:
+Once the user agrees to try the model, create a config such as `assets/audio/sfx/vector-pickup.json`.
 
 ```json
 {
@@ -36,7 +47,6 @@ After choosing a cue, create its current config, for example `assets/audio/sfx/v
 
 ```sh
 npm run sfx:generate -- --config assets/audio/sfx/vector-pickup.json
-afplay assets/audio/sfx/vector-pickup.wav
 ```
 
 The example config is a starting recipe, not an installed or approved replacement. The default WAV destination is beside the config; `--output /path/to/sound.wav` overrides it. Keep masters outside `public/` until the sound is accepted and integrated.

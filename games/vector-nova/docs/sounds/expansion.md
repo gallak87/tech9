@@ -8,11 +8,13 @@ Give each device an identity: Vector surges, Aegis encloses, Repulsor compresses
 
 Before rendering, map the entire device: acquisition/charge, each use, contact heard by the attacker, impact heard by the victim, shield block, ending, cancellation and unavailable state. Explicitly mark shared cues, retained sounds and intentional silence. A generated activation alone is not a finished device.
 
-Generate one action per cue; code schedules the sequence from gameplay events. Prompt timing is approximate. Trim the actual attack to the event, fit charge inside its gameplay window and keep enough natural tail. Preserve sounds the owner already likes. Keep one current JSON/WAV per generated cue, replace revisions in place, and keep listening notes in chat.
+Follow the [sound design guide](../audio/sfx.md#sound-design). Build coded effects independently for later spot checks. If a model would help, propose the cue first. With the user's go-ahead, generate one action per cue and share the take for listening approval before integration. Keep one current JSON/WAV per generated cue, replace revisions in place and keep listening notes in chat.
+
+Schedule the sequence from gameplay events. Trim the attack to the event, fit charge inside its gameplay window and keep enough natural tail. Preserve sounds the owner already likes.
 
 Audition the whole sequence against the inspector target, then with **Shield target** checked and **Engine sound** on. Check incoming impacts separately in Sounds. The inspector, Sounds picker and gameplay use the same sound set and mix. Finish only after the owner likes the complete set, including repeated triggers and the mix with Tunes. Register source/config and edits in [ASSET_MANIFEST.json](../ASSET_MANIFEST.json). Setup and commands live in the [generation guide](../audio/sfx.md); the [inventory](../audio/sounds.md) lists isolated cues.
 
-## Reusable cue prompt
+## Reusable cue prompt for agreed model work
 
 ```text
 Device: [name and physical identity]
@@ -27,8 +29,8 @@ Model prompt:
 [Desired weight] futuristic machinery, dry and close.
 No music, voices or repeated sequence."
 
-Generate through local Small-SFX. Keep its current JSON/WAV, trim unused
-padding, balance the cue, and connect it to the shared device audio bus.
+Share the Small-SFX take for listening. Once approved, keep its current
+JSON/WAV, trim unused padding, balance the cue and connect it to the shared device audio bus.
 Review it in the complete device sequence, including impact and block.
 ```
 

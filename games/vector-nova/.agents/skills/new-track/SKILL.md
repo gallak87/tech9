@@ -50,7 +50,7 @@ Follow the [environment workflow](../../../docs/LEVEL_API.md#environment-assembl
 
 ## Include sound in the first playable course
 
-Plan cues with the mechanic. Prioritize warnings, contacts, rewards and landmark passes. Check the existing [circuit mixer](../../../src/audio/circuit.js) before adding speed, flight or landing layers. Use procedural audio for timing and pitch, [local SFX generation](../../../docs/audio/sfx.md) for difficult physical textures and code for spatial movement. Keep one authored source per layer. Skip a missing recording without substituting another sound or replaying it late.
+Plan cues with the mechanic. Prioritize warnings, contacts, rewards and landmark passes. Check the existing [circuit mixer](../../../src/audio/circuit.js) before adding speed, flight or landing layers. Follow the [sound design guide](../../../docs/audio/sfx.md#sound-design). Build coded effects independently for later spot checks. Ask before using a sound model and share the take for listening approval before integration. Keep one authored source per layer. Skip a missing recording without substituting another sound or replaying it late.
 
 Use the live owners in the [Sounds catalog](../../../src/audio/circuit-sounds.js) for isolated layers and complete sequences. Check gameplay, picker playback, pause, mute and retry. Distinguish muted signal checks from listening approval. Leave optional ambience and [music](../../../docs/audio/README.md) to the agreed scope.
 

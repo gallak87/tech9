@@ -79,9 +79,9 @@ Story, open-world and manual-aiming directions remain separate proposals.
 #### Phase 5 — Environmental acoustics and secondary ambience
 
 - [ ] **Both circuits.** Build on the existing speed, flight and flyby cues. Use Web Audio for short reflections under bridges and inside galleries, fading back to open air on exit. In cockpit view, soften exterior sounds and add subtle chassis resonance. Check that gust warnings, bumper chimes and landing cues stay clear at race speed.
-- [ ] **Tornado Alley.** Synthesize distant storm rumble, blade sweeps timed to turbine rotation and close wheat rustle. Shape a [Small-SFX](docs/audio/sfx.md) rain recording to follow the squall. Give the Silo Spiral a metallic echo and the gantry, underpass and dry spillway distinct passing reflections. Reserve rushing water for a visible flow.
-- [ ] **Jackpot Boulevard.** Try quiet Small-SFX recordings of casino activity and distant night traffic near the resorts. Keep speech indistinct and leave music to Tunes. Synthesize reflections in the marquee galleries, metallic passes timed to each Royal Flush ring and deeper mechanical sweeps along the Vault wall ride.
-- [ ] Make every new effect audible in races and in [Sounds](docs/audio/sounds.md#circuit-auditions). Offer isolated layers and complete passes. If a model take falls short, replace it during authoring and ship one version per layer with no runtime substitute.
+- [ ] **Tornado Alley.** Synthesize distant storm rumble, blade sweeps timed to turbine rotation and close wheat rustle. Let the rain build and fade with the squall. Give the Silo Spiral a metallic echo and the gantry, underpass and dry spillway distinct passing reflections. Reserve rushing water for a visible flow.
+- [ ] **Jackpot Boulevard.** Try quiet casino activity and distant night traffic near the resorts. Keep speech indistinct and leave music to Tunes. Synthesize reflections in the marquee galleries, metallic passes timed to each Royal Flush ring and deeper mechanical sweeps along the Vault wall ride.
+- [ ] Follow the [sound design guide](docs/audio/sfx.md#sound-design) for coded effects and any proposed model work. Make every new effect audible in races and in [Sounds](docs/audio/sounds.md#circuit-auditions). Offer isolated layers and complete passes. Ship one version per layer with no runtime substitute.
 
 #### Phase 6 — Circuit music
 

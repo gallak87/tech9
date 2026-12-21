@@ -8,14 +8,14 @@ Rebuild these 15 courses in sequence, **one course per chat**. The order below i
 
 Copy this prompt and change the number. Run it from the Vector Nova worktree you want the agent to use.
 
-> Take course 02 from `docs/dec19-old-track-revamp.md`. Read the shared brief, including completed revamps, and the selected course. Use the local `new-track` skill. Give me your strongest text proposal and a compact route breakdown. Stop before implementation.
+> Take course 09 from `docs/dec19-old-track-revamp.md`. Read the shared brief, including completed revamps, and the selected course. Use the local `new-track` skill. Draw inspiration from Glasswake Comet for the variety of the racing. Give me your strongest text proposal and a compact route breakdown. Stop before implementation.
 
 For a build, replace the last two sentences with **“Build the selected course around the direction below. Run a second art pass only if the first pass ends with a whole-course High score below 8/10. Verify the course and leave it ready for me to drive.”** Paste the decisions from the pitch beneath it. A full build can stay in one chat. If you split it, carry forward the slug, agreed changes, last completed step, relevant files or commit, open issue and next check. Keep that handoff short. Progress logs and screenshots stay out of this document.
 
-From the game directory, this prints the shared brief and the selected course. Change `pick=02` for a different course.
+From the game directory, this prints the shared brief and the selected course. Change `pick=09` for a different course.
 
 ```sh
-awk -v pick=02 '/^## (Shared brief|After all 15 revamps)$/ {show=1} /^## [0-9][0-9] / {show=($2==pick)} show' docs/dec19-old-track-revamp.md
+awk -v pick=09 '/^## (Shared brief|After all 15 revamps)$/ {show=1} /^## [0-9][0-9] / {show=($2==pick)} show' docs/dec19-old-track-revamp.md
 ```
 
 | Pick | Race                                       | Cup             | Excitement | Sentiment |
@@ -44,6 +44,14 @@ Work on one course per chat. Each **Keep** line defines its identity. Carry the 
 
 Read [game rules](../AGENTS.md), [new-track](../.agents/skills/new-track/SKILL.md), the relevant [art direction](ART_BIBLE.md) and the selected course's source. Use the live [campaign](campaign.md), [cups](../src/race/cup.js) and [edition rules](../src/progression/edition.js) for integration. Read other references when that phase needs them.
 
+### How the racing should feel
+
+**Draw inspiration from [Glasswake Comet](../src/levels/glasswake/track/route.js) for the sheer variety of the racing.** This is high-octane anti-gravity racing. Even with the scenery stripped away, the road should be a thrill to fly. Look at how Glasswake keeps changing your sense of height, speed and orientation, even on the way back to the grid.
+
+Give the course its own way of moving through three dimensions. Explore how the road rises, falls and twists as you steer, how the horizon shifts and how the line you take now sets up the next move. Let open stretches build anticipation or give two ships room to fight for position. Glasswake sets the ambition. Choose the moves that belong in this world.
+
+On a circuit, give the pilot a reason to look forward to racing those corners again on lap two. On a downhill, vary the sensation of falling and the way the pilot carries speed through the descent.
+
 ### Completed revamps
 
 Before pitching, compare the driving rhythm, key decision, setting and reveal with the closest completed course. After each build, add or update one row with measured figures. Jump times are at unboosted cruise. A range shows how lift changes the flight.
@@ -65,7 +73,7 @@ Before pitching, compare the driving rhythm, key decision, setting and reveal wi
 
 - **Rebuild the route and world from scratch.** Keep the public ID, name and role. Where biomes overlap, distinguish them at racing height through road construction, materials, light or density.
 - **Vary the reveal.** Let the setting suggest how to show scale. Save views of an earlier stretch of road for courses where that connection matters.
-- **Vary the decision.** A corkscrew or long bank can drive like a straight. Check time between inputs at cruise and boost. A stretch of open road can give pilots room to time a pass, manage energy or set up a corner. Where several stretches ask only for throttle, try linking opposite turns through a crest or dip before raising speed.
+- **Vary the rhythm.** Check what the pilot feels and does at cruise and boost. A spectacular roll can drive like a straight, and a busy sequence of turns can still feel flat. Give the stretches between landmarks as much thought as the big reveals.
 - **Keep early races compact.** Aim for **up to 9 km** for the opening circuits through Cindercoil. Give later circuits and downhill sprints the length their driving rhythm earns. Report racing length and post-finish runout separately.
 - **Raise both speeds locally.** Start with at least **1.4×** base cruise and boost in `track.pace` (`cruiseScale` and `boostScale`). Apply the scales to base speeds only once. Tune for the intended ship, corner spacing and visibility. Report measured speeds and explain any departure from these targets.
 - **Fit jumps to the drive.** Choose the number and duration of flights for the course’s role. Asterion’s short jumps teach the controls. Cindercoil’s single vent jump gives the pilot time to fly through the eruption, line up the landing and prepare for the next bend. Measure airtime at unboosted course cruise from loss of support to first landing contact with the real flight solver. Show the landing early from chase and cockpit. Prove boost, slower entries and offsets.
@@ -73,7 +81,7 @@ Before pitching, compare the driving rhythm, key decision, setting and reveal wi
 
 ### First deliverable
 
-Lead with one **text proposal**. Name what survives from the original, where the player experiences it and what changes around it. Describe the setting, weather, palette, road, signature sound and a moment in the second person. Explain what the driver sees and how it shapes their line. Make the ordinary corners fun after the surprise wears off.
+Lead with one **text proposal**. Name what survives from the original, where the player experiences it and what changes around it. Describe the setting, weather, palette, road, signature sound and a moment in the second person. Walk us through a stretch between landmarks at speed. What makes it a thrill to steer, and how does the changing shape of the road affect your line?
 
 Give estimated length, elevation range, difficulty, speeds, lap or sprint time and longest uninterrupted straight in seconds. If a pilot can hold one steering input for longer through bends or a roll, estimate that time too and explain what keeps the pilot engaged. Trace the sectors in order with approximate stations, lefts and rights, grades, banks, twists, gap lengths, drops, airtimes and recovery room. If a visual is requested, use **one simple static 2D picture** with a plan view and aligned elevation and roll strips. Label launches, landings and travel direction. Skip interactive viewers and video unless requested.
 
@@ -122,7 +130,7 @@ If a gap falls outside its range, inspect the racing line, hazards and transfers
 ### When assigned to build
 
 1. **Map dependencies first.** Search for imports, asset URLs and borrowed geometry in Workshop, other races, specialist modes, menu previews and the desktop build. All 15 worlds still have Workshop consumers. Preserve saves, progression, rewards and edition access. Plan any necessary shared fixes with the selected course. Leave independent redesigns for their own assignments.
-2. **Prove the drive.** Replace the course in place. Follow the [level API](LEVEL_API.md) and build the entire playable route before dressing it. Tune pace locally, apply the [Asterion AI baseline](#asterion-ai-baseline) and run the [relative difficulty benchmark](#relative-difficulty-benchmark). Keep global handling and 0.3 steering assistance, and version geometry and replay rules. Check the physical surface, both shoulders, crossings, landings at varied speeds and offsets, deliberate misses, recovery, rivals, race results and replay. Give the signature feature short repeatable practice starts.
+2. **Prove the drive.** Replace the course in place. Follow the [level API](LEVEL_API.md) and [review the racing](#how-the-racing-should-feel) across the full playable greybox. Follow how pitch, roll and direction change together on supported road at cruise and boost. Try the least varied stretch in short chase and cockpit runs. If it feels flat or repetitive, reshape it and recheck before adding scenery. Tune pace locally, apply the [Asterion AI baseline](#asterion-ai-baseline) and run the [relative difficulty benchmark](#relative-difficulty-benchmark). Keep global handling and 0.3 steering assistance, and version geometry and replay rules. Check the physical surface, both shoulders, crossings, landings at varied speeds and offsets, deliberate misses, recovery, rivals, race results and replay. Give the signature feature short repeatable practice starts.
 3. **Build the world around the ship.** Prove an ordinary stretch and the signature approach in chase and cockpit. Give distant landmarks real scale through nearby objects, parallax and contact. Use bespoke level art and [Worldkit](../../../worldkit/README.md) public modules where they fit. Extract proven shared pieces once. Retire superseded sources and assets only after checking consumers. Keep provenance and the [material reference](levels/road-materials.md) current.
 4. **Design sound with the action.** Time contacts, motion and warnings from the same events as gameplay. Check the [Sounds catalog](../src/audio/circuit-sounds.js), mute, retry and pause. Leave listening approval to the player.
 5. **Run one full [art pass](../.agents/skills/art-pass/SKILL.md).** Review the whole course with the independent critic and matched High/Low views, including landmark reveals, ordinary stretches and road detail at speed. If the critic’s final whole-course **High score is below 8/10**, run one more pass on the largest remaining weaknesses. At 8/10 or above, proceed directly to verification. Record the last pass’s whole-course High score.

@@ -24,9 +24,9 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "50e2a6f1acb810e4f534bd3d517df4dd1ab4399c",
+      "sourceRevision": "0baefc7258c21adf1f64b7d69b25ab70701eef46",
       "sourceDirty": true,
-      "routeSignature": "718653a5c9f7ca2a"
+      "routeSignature": "ffc4f3d010c66875"
     },
     "nacre": {
       "file": "nacre.webp",
@@ -141,9 +141,9 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "50e2a6f1acb810e4f534bd3d517df4dd1ab4399c",
+      "sourceRevision": "0baefc7258c21adf1f64b7d69b25ab70701eef46",
       "sourceDirty": true,
-      "routeSignature": "718653a5c9f7ca2a"
+      "routeSignature": "ffc4f3d010c66875"
     },
     "interceptor-nightweir": {
       "file": "interceptor-nightweir.webp",

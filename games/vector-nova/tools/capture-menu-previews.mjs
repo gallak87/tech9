@@ -312,12 +312,14 @@ try {
           id === 'helion'
         ) {
           // The generic rear overview sits inside Dispatch's new galleries.
-          // Keep a clear road approach; Helion's exposed vault exit reveals
-          // its defining stellar limb instead of a near shield's back face.
+          // Frame the left vault against the star. Breach sees the same
+          // observatory from the inverted exit of the shield rim.
           const station =
             id === 'helion'
-              ? 950
-              : track.length * (id === 'interceptor' ? 0.04 : 0.15);
+              ? 8480
+              : id === 'interceptor-helion'
+                ? 4850
+                : track.length * 0.04;
           const frame = track.sample(station);
           camera.position
             .copy(frame.position)

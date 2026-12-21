@@ -69,34 +69,40 @@ test('authored tube collectors and fading rims receive no invisible raised safet
   }
 });
 
-for (const level of ['helion']) {
-  test(`${level} optional split uses its real divider without an outer rail over the missing branch`, async () => {
-    const definition = (
-      await import(`../src/levels/${level}/index.js`)
-    ).default();
-    const track = definition.createTrack();
-    const collisionWorld = definition.createCollisionWorld({ track });
-    try {
-      const added = generated(withMagneticBoundaries(track, collisionWorld));
-      const splits = track.jumps.filter((jump) => jump.optional);
-      assert.ok(splits.length > 0);
-      for (const jump of splits)
-        assert.equal(
-          added.filter((triangle) =>
-            overlaps(triangle, jump.takeoff, jump.landingStart),
-          ).length,
-          0,
-          jump.id,
-        );
-      assert.ok(
-        added.some((triangle) => triangle.start < track.jumps[0].takeoff - 100),
-        'jump corridor geometry must not suppress ordinary road edges',
-      );
-    } finally {
-      collisionWorld.dispose();
+test('Helion uses continuous solid curbs and a divider only beside each open vault', async () => {
+  const level = (await import('../src/levels/helion/index.js')).default();
+  const track = level.createTrack();
+  const world = level.createCollisionWorld({ track });
+  try {
+    assert.equal(generated(withMagneticBoundaries(track, world)).length, 0);
+    // Each three-metre row must have one rail on each supported edge.
+    // Use the vertices themselves, since start/end cover whole route spans.
+    const rows = new Map();
+    for (const triangle of world.triangles) {
+      if (!triangle.roadBoundary) continue;
+      const coords = triangle.roadCoordinates;
+      const from = Math.min(...coords.map(([s]) => s));
+      const to = Math.max(...coords.map(([s]) => s));
+      if (!rows.has(from)) rows.set(from, { to, edges: new Set() });
+      const x = coords[0][1];
+      rows.get(from).edges.add(Math.abs(x) < 2 ? 0 : Math.sign(x));
     }
-  });
-}
+    let end = 0;
+    for (const [start, row] of [...rows].sort(([a], [b]) => a - b)) {
+      assert.equal(start, end, 'missing curb row');
+      end = row.to;
+      const split = track.isGap((start + end) / 2);
+      assert.deepEqual(
+        row.edges,
+        new Set([-1, split ? 0 : 1]),
+        `Row at ${start}`,
+      );
+    }
+    assert.equal(end, track.length);
+  } finally {
+    world.dispose();
+  }
+});
 
 test('partial one-sided authored coverage never suppresses another side or the whole support interval', () => {
   const track = {

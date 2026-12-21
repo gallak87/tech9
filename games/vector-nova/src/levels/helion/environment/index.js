@@ -1,3 +1,5 @@
+import { helionVisibility } from '../track/visibility.js';
+import { SHIELD_Y } from './shield.js';
 import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import { createHelionArchitecture } from './architecture.js';
 import * as T from 'three';
@@ -74,46 +76,9 @@ export async function createHelionEnvironment(
   );
   const clearance = createRouteClearance(track, { localVertical: [-14, 22] });
   const placements = [];
-  const airborneCover = [];
-  const lamps = [];
+
   const bodies = [];
   const volumes = [];
-  const geometry = new T.BoxGeometry(1, 1, 1);
-  const graphite = new T.MeshStandardMaterial({
-    name: 'Helion / service graphite',
-    color: '#252d35',
-    roughness: 0.66,
-    metalness: 0.4,
-  });
-  const ivory = new T.MeshStandardMaterial({
-    name: 'Helion / service ceramic',
-    color: '#b9b8a4',
-    roughness: 0.64,
-    metalness: 0.12,
-  });
-  const copper = new T.MeshStandardMaterial({
-    name: 'Helion / exposed heat pipes',
-    color: '#9b572d',
-    roughness: 0.43,
-    metalness: 0.72,
-  });
-  const amber = new T.MeshStandardMaterial({
-    name: 'Helion / inhabited amber apertures',
-    color: '#e9bb72',
-    emissive: '#eb8a35',
-    emissiveIntensity: 1.2,
-    roughness: 0.55,
-  });
-  function box(parent, name, size, position, material = graphite) {
-    const mesh = new T.Mesh(geometry, material);
-    mesh.name = name;
-    mesh.scale.set(...size);
-    mesh.position.set(...position);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    parent.add(mesh);
-    return mesh;
-  }
   function clone(name) {
     if (!templates[name]) throw new Error(`Helion scene asset missing ${name}`);
     const result = templates[name].clone(true);
@@ -130,6 +95,7 @@ export async function createHelionEnvironment(
     const frame = groundFrame(track, distance);
     object.scale.setScalar(scale);
     object.rotation.y = Math.atan2(frame.tangent.x, frame.tangent.z) + yaw;
+    if (frame.position.y < SHIELD_Y) object.rotateZ(Math.PI);
     let accepted = false;
     let bounds;
     for (let attempt = 0; attempt < 48; attempt++) {
@@ -173,237 +139,38 @@ export async function createHelionEnvironment(
   }
   let observatory;
   try {
-    const L = track.length;
     // A repeated family with different joints/scale makes the ordinary road a
     // working facility, with gaps preserving long braking and star sightlines.
-    const architecture = [
-      ...[
-        [0.04, 135, 1.08, 1.57],
-        [0.19, -150, 1.12, 1.4],
-        [0.29, -180, 1.9, 1.57],
-        [0.79, -160, 1.25, 1.4],
-        [0.94, 145, 1.0, 1.6],
-      ].map(([fraction, lateral, scale, yaw]) => ({
-        name: 'Sunshield',
-        fraction,
-        lateral,
-        lift: -53,
-        scale,
-        yaw,
-      })),
-      ...[
-        [0.14, 132, 1.1, 0.3],
-        [0.21, 140, 1.35, -0.6],
-        [0.37, -115, 0.72, -0.3],
-        [0.83, 125, 0.7, 0.3],
-        [0.91, -130, 0.8, -0.4],
-      ].map(([fraction, lateral, scale, yaw]) => ({
-        name: 'RadiatorFan',
-        fraction,
-        lateral,
-        lift: -18,
-        scale,
-        yaw,
-      })),
-      {
-        name: 'InstrumentTower',
-        fraction: 0.245,
-        lateral: -95,
-        lift: -35,
-        scale: 1.15,
-        yaw: 0.25,
-      },
-      {
-        name: 'InstrumentTower',
-        fraction: 0.9,
-        lateral: 145,
-        lift: -38,
-        scale: 0.65,
-        yaw: 0.4,
-      },
-      // One distant fan leaves a clear solar horizon. The nearer lookouts
-      // occupy the spaces between shields and replace the isolated arrays.
-      {
-        name: 'RadiatorFan',
-        fraction: 0.52,
-        lateral: -720,
-        lift: -130,
-        scale: 2.2,
-        yaw: 0.5,
-      },
-    ];
-    for (const { name, fraction, lateral, lift, scale, yaw } of architecture)
-      site(name, fraction * L, lateral, lift, scale, yaw);
-
-    for (let s = 40, index = 0; s < L; s += 142, index++) {
-      const frame = track.sample(s);
-      const sign = index % 2 ? -1 : 1;
-      const station = clone('ServiceGantry');
-      station.name = 'Helion / occupied access and thermal service assembly';
-      station.position
-        .copy(frame.position)
-        .addScaledVector(frame.right, sign * 31)
-        .addScaledVector(frame.up, -8);
-      station.quaternion.copy(frame.quaternion);
-      // Ground-frame clearance also catches another overpassing route branch.
-      station.updateMatrixWorld(true);
-      let clear = false;
-      for (let attempt = 0; attempt < 12; attempt++) {
-        const bounds = new T.Box3().setFromObject(station);
-        const center = bounds.getCenter(new T.Vector3());
-        const size = bounds.getSize(new T.Vector3());
-        if (
-          clearance.clears(
-            center.x,
-            center.z,
-            size.x,
-            size.z,
-            bounds.max.y,
-            0,
-            bounds.min.y,
-          )
-        ) {
-          clear = true;
-          break;
-        }
-        station.position.addScaledVector(frame.right, sign * 14);
-        station.updateMatrixWorld(true);
-      }
-      if (clear) {
-        group.add(station);
-      }
-    }
-    for (let s = 60, index = 0; s < L; s += 142, index++) {
-      const frame = track.sample(s);
-      const side = index % 2 ? -1 : 1;
-      const deck = new T.Group();
-      deck.name = 'Helion / connected service terrace';
-      deck.position.copy(frame.position).addScaledVector(frame.up, -20);
-      deck.quaternion.copy(frame.quaternion);
-      box(
-        deck,
-        'Lower service span',
-        [22, 2.2, 32],
-        [side * 24, 0, 0],
-        graphite,
-      );
-      box(
-        deck,
-        'Stepped pale maintenance ledge',
-        [14, 1.6, 24],
-        [side * 30, 3, 0],
-        ivory,
-      );
-      for (const z of [-12, 12]) {
-        box(
-          deck,
-          'Attached copper cross-keel',
-          [42, 1.4, 1.6],
-          [side * 9, 6, z],
-          copper,
-        );
-        box(
-          deck,
-          'Lower graphite bundled seat',
-          [5, 11, 5],
-          [side * 15, 3, z],
-          graphite,
-        );
-        box(
-          deck,
-          'Terrace inset service light',
-          [8, 0.4, 0.4],
-          [side * 25, 3.9, z],
-          amber,
-        );
-      }
-      for (let x = 20; x <= 34; x += 7)
-        box(
-          deck,
-          'Maintenance guard post',
-          [0.4, 2.5, 0.4],
-          [side * x, 5, -12],
-          copper,
-        );
-      group.add(deck);
-    }
-
-    // Physical cover follows the authored route. The narrow flare refuge has
-    // an unbroken roof over lateral -15..-8.5, with no in-road support posts.
-    for (const zone of track.thermalZones ?? []) {
-      if (!['shelter', 'flare', 'furnace'].includes(zone.kind)) continue;
-      const roofWidth =
-        zone.kind === 'flare' ? 0.125 : zone.kind === 'furnace' ? 0.83 : 0.9;
-      const step = 44;
-      const count = Math.ceil((zone.end - zone.start) / step);
-      for (let i = 0; i < count; i++) {
-        const s = zone.start + ((i + 0.5) * (zone.end - zone.start)) / count;
-        const frame = track.sample(s);
-        const cover = clone('JumpCanopy');
-        cover.name = `${zone.label} / ${zone.kind === 'furnace' ? 'heated thermal shutter' : 'physical cover'}`;
-        cover.position
-          .copy(frame.position)
-          .addScaledVector(
-            frame.up,
-            zone.id === 'wall-shade' ? 78 : zone.kind === 'furnace' ? 27 : 24,
-          )
-          .addScaledVector(frame.right, zone.kind === 'flare' ? -11.75 : 0);
-        cover.quaternion.copy(frame.quaternion);
-        cover.scale.set(roofWidth, 1, 0.66);
-        group.add(cover);
-        lamps.push({
-          position: frame.position.clone().addScaledVector(frame.up, 8),
-          kind: zone.kind,
-          s,
-        });
-      }
-    }
-    for (const jump of track.jumps ?? []) {
-      const start = jump.takeoff - 60;
-      const end = jump.landingEnd + 40;
-      // At the outer 15 m driving edge the tapered roof still has at least
-      // 42 m longitudinal coverage. A <=34 m pitch leaves physical overlap,
-      // including through the full fast-flight landing envelope.
-      const count = Math.ceil((end - start) / 34);
-      const pitch = (end - start) / count;
-      const intervals = [];
-      for (let i = 0; i < count; i++) {
-        const s = start + (i + 0.5) * pitch;
-        intervals.push({ start: s - 21, end: s + 21 });
-        const frame = track.sample(s);
-        const cover = clone('JumpCanopy');
-        cover.name = `${jump.id} / shielded airborne corridor`;
-        cover.position.copy(frame.position).addScaledVector(frame.up, 36.4);
-        cover.quaternion.copy(frame.quaternion);
-        cover.scale.set(0.77, 1.1, 0.67);
-        group.add(cover);
-      }
-      airborneCover.push({
-        id: jump.id,
-        start,
-        end,
-        minimumUndersideUp: 34.09,
-        intervals,
-      });
-    }
+    for (const args of [
+      ['Sunshield', 1120, 153, 8, 1.2, -0.6],
+      ['RadiatorFan', 1650, -157, -22, 1.26, 0.48],
+      ['RadiatorFan', 2440, 171, 25, 1.3, -0.46],
+      ['InstrumentTower', 3530, -152, -24, 1.24, 0.67],
+      ['Sunshield', 4930, 186, 35, 1.6, -0.35],
+      ['InstrumentTower', 5490, -199, 40, 1.4, 0.48],
+      ['RadiatorFan', 6360, -160, 35, 1.3, 0.68],
+      ['Sunshield', 7600, 180, -20, 1.45, -0.7],
+      ['RadiatorFan', 8180, 153, -10, 1.28, -0.2],
+      ['RadiatorFan', 9270, -167, 8, 1.53, 0.4],
+      ['Sunshield', 10930, -164, 6, 1.12, -0.5],
+    ])
+      site(...args);
     const flareDefinitions = [
       {
         id: 'crown',
         name: 'ProminenceCrown',
-        s: 0.32 * L,
-        lateral: -480,
+        s: 1090,
         scale: 1.65,
         yaw: Math.PI / 2,
-        center: new T.Vector3(-2300, 270, 1100),
+        center: new T.Vector3(2640, 235, 2080),
       },
       {
         id: 'ribbon',
         name: 'ProminenceRibbon',
-        s: 0.73 * L,
-        lateral: 610,
+        s: 9980,
         scale: 1.55,
         yaw: 0,
-        center: new T.Vector3(460, 90, 1450),
+        center: new T.Vector3(-150, 150, -1420),
       },
     ];
     for (const definition of flareDefinitions) {
@@ -460,9 +227,7 @@ export async function createHelionEnvironment(
       volumes.push(volume);
       const light = new T.PointLight('#ff7327', 0, 2600, 2);
       const spill = new T.PointLight('#ff6628', 0, 350, 2);
-      const receiver = track.sample(
-        (definition.id === 'crown' ? 0.17 : 0.798) * L,
-      );
+      const receiver = track.sample(definition.s);
       spill.position
         .copy(receiver.position)
         .addScaledVector(receiver.up, 65)
@@ -476,7 +241,7 @@ export async function createHelionEnvironment(
   } catch (error) {
     for (const volume of volumes) volume.dispose();
     release(asset.scene, group);
-    if (!group.getObjectByProperty('geometry', geometry)) geometry.dispose();
+
     throw error;
   }
   // Group whole parts so the chase and shadow cameras can independently
@@ -515,11 +280,6 @@ export async function createHelionEnvironment(
   }
   const thermal = createThermalSurfaces(track);
   group.add(thermal.group);
-  const localLights = Array.from({ length: 3 }, () => {
-    const light = new T.PointLight('#ffd291', 0, 72, 2);
-    group.add(light);
-    return light;
-  });
   const finished = new Set();
   for (const root of [asset.scene, group])
     root.traverse((object) => {
@@ -537,6 +297,7 @@ export async function createHelionEnvironment(
       }
     });
   group.add(observatory.group);
+  const select = view?.renderer ? helionVisibility(observatory.group) : null;
   fadeSunShadowEdges(group);
   const baseSun = view?.sun?.intensity ?? 2.8;
   let disposed = false;
@@ -545,9 +306,9 @@ export async function createHelionEnvironment(
   const metrics = {
     assetBytes: 7530252,
     modelPlacements: placements.length,
-    source: URL,
+    source: helionModel,
     placements,
-    airborneCover,
+
     meshCount: 0,
     triangles: 0,
   };
@@ -555,8 +316,10 @@ export async function createHelionEnvironment(
     if (!object.isMesh) return;
     metrics.meshCount++;
     metrics.triangles +=
-      (object.geometry.index?.count ??
-        object.geometry.attributes.position.count) / 3;
+      ((object.count ?? 1) *
+        (object.geometry.index?.count ??
+          object.geometry.attributes.position.count)) /
+      3;
   });
   group.userData.metrics = metrics;
   return {
@@ -566,7 +329,9 @@ export async function createHelionEnvironment(
       observatory.setReflection(texture);
     },
     update(frame = {}) {
-      time = frame.time ?? time;
+      time = frame.state?.time ?? frame.time ?? time;
+      observatory.update(time);
+      select?.(frame);
       const current = frame.settings ?? settings;
       thermal.update({ ...frame, time, settings: current });
       const prominences = sampleHelionProminences(time);
@@ -604,29 +369,6 @@ export async function createHelionEnvironment(
               );
           view.sun.intensity = currentSun;
         }
-        const position = track.sample(state.distance ?? 0).position;
-        const nearest = lamps
-          .map((lamp) => ({
-            ...lamp,
-            distance: lamp.position.distanceToSquared(position),
-          }))
-          .sort((a, b) => a.distance - b.distance)
-          .slice(0, 3);
-        localLights.forEach((light, index) => {
-          const lamp = nearest[index];
-          if (!lamp) {
-            light.intensity = 0;
-            return;
-          }
-          light.position.copy(lamp.position);
-          light.color.set(lamp.kind === 'furnace' ? '#ff6024' : '#a8c7dc');
-          light.intensity =
-            lamp.kind === 'furnace'
-              ? 140
-              : lamp.kind === 'flare'
-                ? 90 * sampleHelionThermal(track, lamp.s, 0, time).flareStrength
-                : 90;
-        });
       }
     },
     reset() {
@@ -642,7 +384,7 @@ export async function createHelionEnvironment(
       for (const volume of volumes) volume.dispose();
       thermal.group.removeFromParent();
       release(asset.scene, group);
-      geometry.dispose();
+
       group.clear();
     },
   };

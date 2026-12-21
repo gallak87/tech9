@@ -10,7 +10,7 @@ export default function createLevel() {
   const base = createHelionLevel();
   return {
     ...base,
-    version: '1.0.0-helion-breach',
+    version: '2.0.0-helion-breach',
     event: {
       type: 'interceptor',
       targetId: 'wraith',

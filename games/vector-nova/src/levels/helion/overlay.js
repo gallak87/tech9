@@ -1,7 +1,8 @@
 import * as T from 'three';
-import { sampleHelionHeatFeedback } from './thermal.js';
+import { HELION_ECLIPSE, sampleHelionHeatFeedback } from './thermal.js';
 // Local presentation only. The runtime owns all heat and flight state.
-export function createHelionOverlay(host, telemetry) {
+export function createHelionOverlay(host, telemetry, track) {
+  const warnings = track?.thermalZones.filter((zone) => zone.warning) ?? [];
   const element = document.createElement('div');
   element.dataset.helionThermal = '';
   element.setAttribute('aria-live', 'polite');
@@ -44,7 +45,15 @@ export function createHelionOverlay(host, telemetry) {
     width: '0%',
   });
   rail.append(fill);
-  element.append(readout, rail);
+  const advice = document.createElement('span');
+  Object.assign(advice.style, {
+    display: 'block',
+    color: '#aaf7ec',
+    minHeight: '1.15em',
+    textAlign: 'right',
+    fontSize: '0.93em',
+  });
+  element.append(readout, rail, advice);
   const visor = document.createElement('div');
   visor.dataset.helionVisor = '';
   Object.assign(visor.style, {
@@ -122,7 +131,7 @@ export function createHelionOverlay(host, telemetry) {
     }
   }
   return {
-    update({ mode, reviewing, settings = {}, time = 0, camera, ship }) {
+    update({ mode, reviewing, settings = {}, time = 0, camera, ship, state }) {
       const visible = ['racing', 'paused'].includes(mode) && !reviewing;
       element.style.display = visible ? 'block' : 'none';
       const feedback = sampleHelionHeatFeedback(telemetry, {
@@ -143,6 +152,18 @@ export function createHelionOverlay(host, telemetry) {
 
       element.style.fontSize = short ? '11px' : '13px';
       element.style.letterSpacing = short ? '.05em' : '.08em';
+      const s = state?.distance % track?.length;
+      const warning = warnings.find(
+        ({ start }) => s >= start - HELION_ECLIPSE.warning && s < start,
+      );
+      const cue = !warning
+        ? ''
+        : warning.kind === 'eclipse'
+          ? 'CHASE SHADE  ·  SHELTER RIGHT →'
+          : warning.kind === 'flare'
+            ? 'FLARE ZONE  ·  SHELTER RIGHT →'
+            : 'FIRE AHEAD  ·  SHELTER RIGHT →';
+      if (advice.textContent !== cue) advice.textContent = cue;
       const heat = telemetry.heat ?? 0;
       const power = telemetry.thrustScale ?? 1;
       heatValue.textContent = Math.round(heat);
@@ -180,6 +201,7 @@ export function createHelionOverlay(host, telemetry) {
       place(...currentLayout);
       presentation = {
         ...telemetry,
+        warning: cue,
         heatStatus: feedback.status,
         heatPulse: feedback.pulse,
         heatEnvelope: feedback.envelope,

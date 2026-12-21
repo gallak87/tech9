@@ -20,8 +20,12 @@ float fbm(vec3 p){return noise3(p)*.55+noise3(p*2.07+8.3)*.27+noise3(p*4.15-3.1)
  * The bright surface and broad additive corona retain visible magnetic structure. */
 export async function createHelionBackdrop({
   settings = {},
+  solarFace = false,
   loadTexture = (url) => new T.TextureLoader().loadAsync(url),
 } = {}) {
+  const center = solarFace
+    ? new T.Vector3(-7200, -11200, -10800)
+    : STAR_POSITION;
   let texture;
   try {
     texture = await loadTexture(
@@ -47,6 +51,7 @@ export async function createHelionBackdrop({
   const photosphere = new T.ShaderMaterial({
     name: 'Helion / cellular photosphere and dark magnetic filaments',
     uniforms,
+    defines: solarFace ? { SOLAR_FACE: 1 } : {},
     vertexShader: vertex,
     fragmentShader: `varying vec3 vLocal; varying vec3 vWorld; varying vec3 vNormal; uniform float time; uniform float activity; ${noise}
     void main(){
@@ -61,6 +66,19 @@ export async function createHelionBackdrop({
       vec3 radiance=mix(dark,orange,smoothstep(.07,.55,heat)); radiance=mix(radiance,bright,smoothstep(.48,.78,heat));
       float facing=max(dot(normalize(vNormal),normalize(cameraPosition-vWorld)),0.);
       radiance*=.51+.49*pow(facing,.32);radiance*=1.5+activity*.24;
+      #ifdef SOLAR_FACE
+        // Cooler magnetized basins retain currents even in deep shadow.
+        // Streak across a warped latitude and taper contrast at the limb.
+        vec3 magnetic=p*vec3(1.9,4.1,2.4)+2.8*convection;
+        float flux=fbm(magnetic+1.65*fbm(magnetic*.78));
+        float arc=pow(.5+.5*cos(23.*flux+convection*16.+p.y*3.),6.);
+        float energy=flux*.60+granules*.23+convection*.56+arc*.05
+                    -basin*.22-.10*filament;
+        radiance=mix(vec3(.31,.026,.006),vec3(1.38,.153,.019),smoothstep(.32,.76,energy));
+        radiance=mix(radiance,vec3(2.76,.86,.18),smoothstep(.70,1.14,energy));
+        radiance+=(1.-basin*.54)*vec3(.68,.31,.06)*arc;
+        radiance*=.69+.36*sqrt(facing)+activity*.19;
+      #endif
       gl_FragColor=vec4(radiance,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -68,7 +86,7 @@ export async function createHelionBackdrop({
   });
   const star = new T.Mesh(new T.SphereGeometry(12200, 112, 72), photosphere);
   star.name = 'Helion / 24 km visible photospheric shell';
-  star.position.copy(STAR_POSITION);
+  star.position.copy(center);
   star.renderOrder = -950;
   group.add(star);
   // Independent HDR shells make the star visibly luminous even on low quality,
@@ -98,7 +116,7 @@ export async function createHelionBackdrop({
       new T.SphereGeometry(12200 * scale, 80, 48),
       material,
     );
-    corona.position.copy(STAR_POSITION);
+    corona.position.copy(center);
     corona.renderOrder = -949 + index;
     group.add(corona);
     return corona;
@@ -138,7 +156,20 @@ export async function createHelionBackdrop({
         radiance=mix(radiance,poleColor,smoothstep(.965,.998,abs(direction.y)));
         radiance*=.48;
 
-        gl_FragColor=vec4(radiance,1.);
+        #ifdef SOLAR_FACE
+        // Cooler magnetized basins retain currents even in deep shadow.
+        // Streak across a warped latitude and taper contrast at the limb.
+        vec3 magnetic=p*vec3(1.9,4.1,2.4)+2.8*convection;
+        float flux=fbm(magnetic+1.65*fbm(magnetic*.78));
+        float arc=pow(.5+.5*cos(23.*flux+convection*16.+p.y*3.),6.);
+        float energy=flux*.60+granules*.23+convection*.56+arc*.05
+                    -basin*.22-.10*filament;
+        radiance=mix(vec3(.31,.026,.006),vec3(1.38,.153,.019),smoothstep(.32,.76,energy));
+        radiance=mix(radiance,vec3(2.76,.86,.18),smoothstep(.70,1.14,energy));
+        radiance+=(1.-basin*.54)*vec3(.68,.31,.06)*arc;
+        radiance*=.69+.36*sqrt(facing)+activity*.19;
+      #endif
+      gl_FragColor=vec4(radiance,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -177,14 +208,16 @@ export async function createHelionBackdrop({
   let disposed = false;
   return {
     group,
-    sunDirection: HELION_SUN_DIRECTION.clone(),
-    sunColor: '#ffe4c7',
-    sunIntensity: 2.8,
-    ambientSky: '#a6c7e4',
-    ambientGround: '#29202a',
-    ambientIntensity: 0.85,
+    sunDirection: solarFace
+      ? center.clone().normalize()
+      : HELION_SUN_DIRECTION.clone(),
+    sunColor: solarFace ? '#ffba7b' : '#ffe4c7',
+    sunIntensity: solarFace ? 3.4 : 2.8,
+    ambientSky: solarFace ? '#bcd3f0' : '#a6c7e4',
+    ambientGround: solarFace ? '#8c4836' : '#29202a',
+    ambientIntensity: solarFace ? 1.35 : 0.85,
     fillColor: '#8cb6db',
-    fillIntensity: 0.87,
+    fillIntensity: solarFace ? 1.47 : 0.87,
     environmentIntensity: 0.64,
     far: 45000,
     ownedTextures: [texture],

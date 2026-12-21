@@ -35,7 +35,7 @@ test('future active flare crossings select real shelter before the fire reaches 
 test('learned lead anticipates an occluded sweep and uses its actual thermal phase', () => {
   const track = trackAt();
   const plan = createHelionHazardPlanner(track);
-  const distant = stateAt({ distance: 730 });
+  const distant = stateAt({ distance: 690 });
   const arrival = distant.time + (1000 - distant.distance) / distant.speed;
   const learned = { hazardLead: 0.9 };
   assert.equal(plan(distant), null);
@@ -54,18 +54,31 @@ test('learned lead anticipates an occluded sweep and uses its actual thermal pha
   assert.equal(plan({ ...distant, time: 9 }, learned), null);
 });
 
-test('full-width furnace strips have no invented escape lane or speed exception', () => {
-  const plan = createHelionHazardPlanner(trackAt());
-  assert.equal(plan(stateAt({ distance: 420, speed: 50, time: 4 })), null);
+test('two sheltered lanes stay clear of the fixed furnace and leave room for Wraith', () => {
+  const track = trackAt();
+  const plan = createHelionHazardPlanner(track);
+  const lanes = ['rook', 'latch', 'wraith'].map((chassisId) => {
+    const { lane } = plan(
+      stateAt({ chassisId, distance: 420, speed: 50, time: 4 }),
+    );
+    const sample = sampleHelionThermal(track, 420, lane, 4);
+    assert.ok(sample.sheltered);
+    assert.equal(sample.exposure, 0);
+    return lane;
+  });
+  assert.ok(Math.abs(lanes[0] - lanes[1]) > 6);
+  assert.ok(lanes[2] + 4 < -8 && lanes[2] - 4 > -28);
 });
 
-test('optional vault choices stay intact while grounded detours use their supported shelter', () => {
-  const plan = createHelionHazardPlanner(trackAt());
-  for (const distance of [1800, 1999, 2030, 2084]) {
-    assert.equal(plan(stateAt({ distance, lateral: 7, time: 4 })), null);
-    assert.deepEqual(plan(stateAt({ distance, lateral: -7, time: 4 })), {
-      lane: HELION_AI_RULES.shelteredLane,
-    });
+test('optional vault guidance commits to the chosen side and always grounds the pursuit', () => {
+  const track = trackAt();
+  const plan = createHelionHazardPlanner(track);
+  const pursuit = createHelionHazardPlanner({ ...track, pursuitPath: {} });
+  for (const distance of [1530, 1800, 1999, 2084]) {
+    const left = stateAt({ distance, lateral: 7, time: 4 });
+    assert.deepEqual(plan(left), { lane: HELION_AI_RULES.launchLane });
+    assert.ok(plan({ ...left, lateral: -7 }).lane < -8);
+    assert.ok(pursuit(left).lane < -8);
   }
 });
 

@@ -18,7 +18,7 @@ const createRuntime = () =>
   });
 
 for (const difficulty of ['easy', 'medium', 'hard'])
-  test(`Helion ${difficulty}: all three physical rivals traverse all furnaces and shield wall, finish two valid laps`, () => {
+  test(`Helion ${difficulty}: all nine physical rivals traverse all furnaces and shield wall, finish two valid laps`, () => {
     const racers = createRacers({ track, devices, createRuntime });
     const traversals = {};
     try {
@@ -64,7 +64,11 @@ for (const difficulty of ['easy', 'medium', 'hard'])
           `${o.specification.id} two laps`,
         );
         assert.ok(o.race.history.every((l) => l.valid));
-        assert.equal(traversals[o.specification.id].size, 8);
+        assert.equal(
+          traversals[o.specification.id].size,
+          2 *
+            (track.thermalZones.filter((z) => z.kind === 'furnace').length + 1),
+        );
       }
       const saved = racers.serialize();
       for (let t = 0; t < 90; t++) racers.advance(1 / 120);
@@ -135,7 +139,11 @@ test('Helion forwards Aegis into actual rail impacts without changing collision 
     for (let i = 0; i < 45; i++)
       runtime.advance(state, { throttle: 1 }, 1 / 120);
     assert.ok(runtime.snapshot().aegisRemaining > 0);
-    Object.assign(state, { lateral: 13, heading: 0.25, speed: 85 });
+    Object.assign(state, {
+      lateral: track.width / 2 - 2,
+      heading: 0.25,
+      speed: 85,
+    });
     const plain = { ...state };
     bare.restore(runtime.snapshot().motion);
     const shielded = [],

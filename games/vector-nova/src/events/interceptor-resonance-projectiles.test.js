@@ -5,8 +5,7 @@ import { projectMagneticBody } from '../physics/magnetic-body.js';
 import createHelion from '../levels/interceptor-helion/index.js';
 import { createCombatSimulation, COMBAT_RULES } from '../pickups/combat.js';
 import { aimWraithScissors } from './interceptor-aim.js';
-import { createRapierWorld } from '../physics/rapier-world.js';
-import { withMagneticBoundaries } from '../physics/magnetic-boundaries.js';
+import { createSimulationWorld } from '../core/simulation.js';
 import { createVehicleState } from '../physics/index.js';
 import { createInterceptorMotion } from './interceptor-motion.js';
 import { createInterceptorChaseMotion } from './interceptor-chase.js';
@@ -19,10 +18,9 @@ const dt = 1 / 120;
 const speed = 300 / 3.6;
 
 test('real Wraith scissors intercept failed frozen lanes and safely miss countered supported lines across both stations, muzzles and chase gaps', async () => {
-  const level = createHelion(),
-    track = level.createTrack();
-  const collisionWorld = withMagneticBoundaries(track);
-  const dynamics = await createRapierWorld({ collisionWorld });
+  const level = createHelion();
+  const world = await createSimulationWorld(level);
+  const { track, collisionWorld, dynamics } = world;
   const cases = [],
     failures = [];
   const responses = [
@@ -36,16 +34,22 @@ test('real Wraith scissors intercept failed frozen lanes and safely miss counter
       })),
     ),
   ];
+  const { attack, chargeKph, cruiseKph } = interceptorBoss('wraith');
+  const firstShot = attack.telegraph + attack.turn + attack.fireDelay;
+  const approach = attack.markers.map((marker, i) => ({
+    station: marker * track.length,
+    lateral: track.pursuitPath.intervals[i].lane,
+  }));
   try {
-    for (const sourceKph of [200, 300])
-      for (const station of [1900, 3500])
+    for (const sourceKph of [chargeKph, cruiseKph])
+      for (const { station, lateral } of approach)
         for (const shotIndex of [0, 1])
           for (const gap of [32, 120, 240, 350]) {
             const field = createInterceptorField({
               track,
               bossId: 'wraith',
               getCounterattack: () => ({
-                phase: sourceKph === 200 ? 'firing' : 'idle',
+                phase: sourceKph === chargeKph ? 'firing' : 'idle',
               }),
             });
             for (const { response, lockedLane, heldBoost } of responses) {
@@ -58,8 +62,12 @@ test('real Wraith scissors intercept failed frozen lanes and safely miss counter
               const state = {
                 ...createVehicleState('bastion'),
                 chassisId: 'wraith',
-                distance: station + (2 + shotIndex * 0.45) * speed,
+                distance:
+                  station +
+                  (firstShot + shotIndex * attack.shotInterval) *
+                    (sourceKph / 3.6),
                 speed: sourceKph / 3.6,
+                lateral,
               };
               const player = {
                 ...createVehicleState('shrike'),
@@ -232,20 +240,9 @@ test('real Wraith scissors intercept failed frozen lanes and safely miss counter
                   flightTime: solution.flightTime,
                 };
                 cases.push(result);
-                // A distant first-station chord leaves the authored road before it
-                // reaches the wall-riding pilot. Shared world bounds remain real
-                // cover; every reachable frozen-lane shot must still strike.
-                const boundaryCover =
-                  response === 'stay' &&
-                  station === 1900 &&
-                  gap >= 240 &&
-                  contacts.length === 0 &&
-                  termination &&
-                  Math.abs(termination.nextLateral) > track.width / 2 &&
-                  termination.age < solution.flightTime;
+                // Both receiver sightlines are open at all tested ranges.
                 if (
-                  (!boundaryCover &&
-                    contacts.length !== (response === 'stay' ? 1 : 0)) ||
+                  contacts.length !== (response === 'stay' ? 1 : 0) ||
                   (response === 'counter' && unsupported)
                 )
                   failures.push({ ...result, termination });
@@ -265,19 +262,22 @@ test('real Wraith scissors intercept failed frozen lanes and safely miss counter
       `physical Wraith fairness failures among ${cases.length} actual moving cases:\n${JSON.stringify(failures, null, 2)}`,
     );
   } finally {
-    dynamics.dispose();
+    world.dispose();
   }
 });
 
 test('an empty-reserve pilot can steer clear after the lock on real Helion physics without a resonance bonus', async () => {
-  const level = createHelion(),
-    track = level.createTrack();
-  const collisionWorld = withMagneticBoundaries(track);
-  const dynamics = await createRapierWorld({ collisionWorld });
+  const level = createHelion();
+  const world = await createSimulationWorld(level);
+  const { track, collisionWorld, dynamics } = world;
   const field = createInterceptorField({ track, bossId: 'wraith' });
   const virtualMarker = interceptorBoss('wraith').attack.markers[0] * 1000;
   try {
-    for (const station of [1900, 3500]) {
+    for (const [i, marker] of interceptorBoss(
+      'wraith',
+    ).attack.markers.entries()) {
+      const station = marker * track.length;
+      const { lane } = track.pursuitPath.intervals[i];
       const mission = createInterceptorEvent({
         bossId: 'wraith',
         allies: [],
@@ -289,11 +289,13 @@ test('an empty-reserve pilot can steer clear after the lock on real Helion physi
         ...createVehicleState('bastion'),
         chassisId: 'wraith',
         distance: station,
+        lateral: lane,
         speed,
       };
       const player = {
         ...createVehicleState('shrike'),
         distance: station - 32,
+        lateral: lane,
         speed,
         energy: 0,
       };
@@ -350,7 +352,7 @@ test('an empty-reserve pilot can steer clear after the lock on real Helion physi
           const elapsed = mission.snapshot().counterattack.elapsed;
           const control = getRacerControl(player, track, {
             difficulty: 'hard',
-            lane: elapsed >= 1 ? 8 : 0,
+            lane: elapsed >= 1 ? lane + 8 : lane,
           });
           control.boost = false;
           const bossControl = field.control({
@@ -430,6 +432,6 @@ test('an empty-reserve pilot can steer clear after the lock on real Helion physi
       }
     }
   } finally {
-    dynamics.dispose();
+    world.dispose();
   }
 });

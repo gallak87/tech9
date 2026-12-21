@@ -13,16 +13,15 @@ export default {
     eyebrow: 'AT THE EDGE OF A STAR',
     heading: ['HELION', 'FLARE.'],
     intro:
-      'White heat tiles. Copper radiators. A colossal shield wall between you and the stellar limb.',
+      'Dive headfirst over the sunshield and race the eclipse across its burning underside.',
     detail:
-      'Evade sweeping fire or take the right-hand shelter. Cool before furnaces. Heat above 62 reduces thrust. Left sheltered jumps are optional.',
+      'Follow the moving shadow or cool under cover on the right. Fire slows you immediately. Thrust drops further above 62 heat. Left vaults are optional.',
     start: 'ENTER HELION FLARE',
     tag: 'HELION',
     tagDetail: '09 / SOLAR OBSERVATORY',
     shape: {
       eyebrow: 'HELION FLARE · ROUTE STUDY',
-      intro:
-        'Inspect the braking shelves, shield wall and split-deck sheltered jumps.',
+      intro: 'Inspect the rim dive, inverted solar face and split-deck vaults.',
       detail:
         'Choose an overview or a parked section. Heat and flight rules remain active.',
     },

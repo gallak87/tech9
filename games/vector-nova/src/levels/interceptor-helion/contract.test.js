@@ -94,7 +94,7 @@ test('pursuit gates retain shields without boost strips and clear both vaults an
   const level = createLevel(),
     track = level.createTrack();
   const devices = level.racing.createDevices(track);
-  for (const support of createHelionSupportShields(track))
+  for (const support of createHelionSupportShields())
     assert.deepEqual(
       devices.find((device) => device.id === support.id),
       support,
@@ -245,9 +245,7 @@ test('Breach Arc hardware clears the raised ceramic deck in direct sunlight on b
   const road = level.createRoad({ track });
   t.after(() => road.dispose());
   const surfaces = collectRoadSurfaces(road.group);
-  const gate = level.racing
-    .createDevices(track)
-    .find((d) => d.distance === 1180);
+  const gate = level.racing.createDevices(track).find((d) => d.type === 'arc');
   assert.equal(gate.type, 'arc');
   for (const quality of ['high', 'low']) {
     const [visual] = createDeviceHardware({

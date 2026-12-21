@@ -1831,7 +1831,7 @@
       "id": "helion-observatory",
       "source": "assets/levels/helion/ and src/levels/helion/",
       "creator": "VECTOR//NOVA project contributors and built-in imagegen",
-      "provenance": "Original scene-guided Blender shields, radiators, instrument towers, canopies and prominence meshes; authored road, thermal shaders and contact effects. Original scene, selected sky, exact prompts, generator and editable source are retained. Road finish maps are separately registered as helion-heat-ceramic. Helion Flare and its Breach pursuit share the same course and visible vault supports with matching contact faces. Worldkit’s project-authored industrial module supplies solar lookouts, radiator feathers, ceramic deck shading and thermal films.",
+      "provenance": "Original scene-guided Blender shields, radiators, instrument towers, canopies and prominence meshes; authored road, thermal shaders and contact effects. Original scene, selected sky, exact prompts, generator and editable source are retained. Road finish maps are separately registered as helion-heat-ceramic. Helion Flare and Breach share a two-faced sunshield, rotating shutters, smoked glass galleries, divided ceramic vaults and the actual contact geometry of the launch supports. The new geometry, solar lighting, eclipse and shutter sounds are level-authored Three.js, GLSL and Web Audio. Workshop keeps the original star placement. Worldkit’s project-authored industrial module supplies solar lookouts, radiator feathers, ceramic deck shading and thermal films.",
       "rights": "Project-authored/generated kit and sky; third-party road finish rights are recorded separately",
       "runtimeDependencies": ["three", "@worldkit/environment"],
       "runtimeAssets": [

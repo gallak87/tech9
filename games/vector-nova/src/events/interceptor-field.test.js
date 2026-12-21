@@ -8,12 +8,17 @@ import { createInterceptorTrack } from '../levels/interceptor/track/model.js';
 import { createInterceptorDevices } from '../levels/interceptor/devices.js';
 import { createRacers } from '../race/racers.js';
 import { createVehicleState } from '../physics/index.js';
+import { VEHICLE_HULL, headingExtents } from '../physics/hull.js';
+import { COLLISION_HULLS } from '../ships/collision-hulls.js';
+import { getBossHull } from '../ships/boss-hulls.js';
 import { createRapierWorld } from '../physics/rapier-world.js';
 import { withMagneticBoundaries } from '../physics/magnetic-boundaries.js';
 import { createMagneticRuntime } from '../core/session-runtime.js';
 import { createDeviceRuntime } from '../pickups/runtime.js';
 import createHelionBreach from '../levels/interceptor-helion/index.js';
 import { createInterceptorMotion } from './interceptor-motion.js';
+import { interceptorBoss } from './interceptor-bosses.js';
+import { createSimulationWorld } from '../core/simulation.js';
 import { createInterceptorEvent } from './interceptor.js';
 
 test('the pursuit driver uses brakes to govern the courier and anticipate the large hull', () => {
@@ -111,13 +116,16 @@ test('Wraith alone diverts drive power throughout its authored attack without re
   assert.ok(field.id.length <= 160);
 });
 
-test('real Helion Wraith physics brakes toward200km/h during charging and accelerates after the six-second drive diversion', async () => {
+test('Helion Wraith brakes toward 200 km/h while charging, then accelerates on clear road', async () => {
   const level = createHelionBreach(),
     track = level.createTrack();
   const collisionWorld = level.createCollisionWorld({ track });
   const dynamics = await createRapierWorld({ collisionWorld });
   try {
-    for (const station of [1900, 3500]) {
+    for (const [i, marker] of interceptorBoss(
+      'wraith',
+    ).attack.markers.entries()) {
+      const station = marker * track.length;
       let phase = 'telegraph';
       const field = createInterceptorField({
         track,
@@ -128,6 +136,7 @@ test('real Helion Wraith physics brakes toward200km/h during charging and accele
         ...createVehicleState('bastion'),
         chassisId: 'wraith',
         distance: station,
+        lateral: track.pursuitPath.intervals[i].lane,
         speed: 300 / 3.6,
       };
       const runtime = createInterceptorMotion(
@@ -179,21 +188,11 @@ test('real Helion Wraith physics brakes toward200km/h during charging and accele
           'ending capacitor diversion restores ordinary drive authority',
         );
         for (let tick = 0; tick < 120; tick++) step();
-        if (station === 1900)
-          assert.ok(
-            state.speed > chargedSpeed + 10,
-            'ordinary thrust restores forward pace on the clear road',
-          );
-        else {
-          assert.ok(
-            runtime.snapshot().heat > 0,
-            'the following active fire section still heats the real hull',
-          );
-          assert.ok(
-            state.speed > 20,
-            'ordinary fire consequences retain real forward movement',
-          );
-        }
+        assert.ok(
+          state.speed > chargedSpeed + 10,
+          'ordinary thrust restores forward pace on the clear road',
+        );
+        assert.equal(runtime.snapshot().heat, 0, 'attack window stays cool');
         assert.ok(
           maxChange < 3,
           `speed changes continuously through physics:${maxChange}`,
@@ -311,7 +310,8 @@ test('course pursuit paths version field replay identity without changing ordina
       'the nose clears the separator before the lip',
     );
     assert.ok(interval.release >= jump.recovery);
-    assert.ok(interval.lane <= -4.5 && interval.lane >= -10.5);
+    assert.ok(interval.lane <= -8 - 4.5);
+    assert.ok(interval.lane >= -helion.width / 2 + 4.5);
   }
   const changed = structuredClone(helion.pursuitPath);
   changed.intervals[0].lane -= 0.1;
@@ -333,25 +333,34 @@ test('course pursuit paths version field replay identity without changing ordina
   );
 });
 
-test('the real Helion field clears both physical dividers with its thermal boss and allied chase offsets', async () => {
-  const level = createHelionBreach(),
-    track = level.createTrack();
+test('Wraith and its allies clear both dividers on both laps with room to fire over each receiver', async (t) => {
+  const level = createHelionBreach();
+  const world = await createSimulationWorld(level);
+  const { track, collisionWorld, dynamics } = world;
   const devices = level.racing.createDevices(track);
-  const collisionWorld = level.createCollisionWorld({ track });
-  const dynamics = await createRapierWorld({ collisionWorld });
   const mission = createInterceptorEvent({
     bossId: 'wraith',
     targetId: 'wraith',
     routeLength: track.length,
     escapeDistance: track.length * 2,
-    difficulty: 'easy',
+    difficulty: 'hard',
   });
   const field = createInterceptorField({
     track,
     bossId: 'wraith',
     getCounterattack: () => mission.snapshot().counterattack,
   });
-  const dividerHits = [];
+  const incidents = [];
+  const hulls = {};
+  for (const { id, chassisId, shipId } of field.opponents) {
+    const { min, max } = (
+      chassisId ? getBossHull(chassisId) : COLLISION_HULLS[shipId]
+    ).bounds;
+    hulls[id] = {
+      halfWidth: Math.max(VEHICLE_HULL.halfWidth, -min[0], max[0]),
+      halfLength: Math.max(VEHICLE_HULL.halfLength, -min[2], max[2]),
+    };
+  }
   const racers = createRacers({
     track,
     devices,
@@ -384,12 +393,20 @@ test('the real Helion field clears both physical dividers with its thermal boss 
       const finish = runtime.finishAdvance.bind(runtime);
       runtime.finishAdvance = (state) => {
         const events = finish(state);
-        for (const event of events)
+        for (const event of events) {
           if (
-            event.type === 'impact' &&
-            JSON.stringify(event).includes('split-lane')
+            ['jump-launch', 'jump-miss', 'road-recovery'].includes(
+              event.type,
+            ) ||
+            (event.type === 'impact' && event.payload.contactKind !== 'racer')
           )
-            dividerHits.push({ id: specification.id, ...event.payload });
+            incidents.push({
+              id: specification.id,
+              type: event.type,
+              distance: state.distance,
+              collider: event.payload.collider,
+            });
+        }
         return events;
       };
       return runtime;
@@ -397,54 +414,69 @@ test('the real Helion field clears both physical dividers with its thermal boss 
   });
   const target = racers.opponents[0];
   const crossed = new Set();
-  let blasts = 0;
+  const firing = [];
+  let clearance = Infinity;
   try {
     racers.reset();
+    const finish = 2 * track.length;
     for (
       let tick = 0;
-      tick < 100 * 120 && target.state.distance < track.jumps[1].recovery + 450;
+      tick < 400 * 120 &&
+      racers.opponents.some((o) => o.state.distance < finish);
       tick++
     ) {
       racers.advance(1 / 120);
-      blasts += mission
-        .step(1 / 120, {
-          targetDistance: target.state.distance,
-          playerDistance: target.state.distance - 100,
-        })
-        .filter((event) => event.type === 'interceptor-fire').length;
-      for (const jump of track.jumps)
+      for (const event of mission.step(1 / 120, {
+        targetDistance: target.state.distance,
+        playerDistance: target.state.distance - 100,
+      })) {
         if (
-          target.state.distance >= jump.takeoff &&
-          target.state.distance < jump.landingStart
-        ) {
-          crossed.add(jump.id);
+          event.type !== 'interceptor-fire' ||
+          event.payload.source !== 'wraith'
+        )
+          continue;
+        const station = target.state.distance % track.length;
+        const shelf = track.jumps.find(
+          (j) => station > j.landingStart + 100 && station < j.landingEnd,
+        );
+        assert.ok(shelf, 'clear sight back across a receiver at ' + station);
+        assert.ok(target.runtime.pose(1).grounded);
+        firing.push(station);
+      }
+      for (const { state, specification, runtime } of racers.opponents) {
+        const lap = Math.floor(state.distance / track.length);
+        const station = state.distance - lap * track.length;
+        const hull = hulls[specification.id];
+        const { lateral, longitudinal } = headingExtents(state.heading, hull);
+        for (const jump of track.jumps) {
+          if (
+            station < jump.takeoff - longitudinal ||
+            station > jump.landingStart + longitudinal
+          )
+            continue;
+          crossed.add(specification.id + ':' + lap + ':' + jump.id);
+          assert.ok(runtime.pose(1).grounded);
+          assert.ok(state.speed > 10, 'real forward progress on the bypass');
+          const free =
+            Math.min(-state.lateral, track.width / 2 + state.lateral) - lateral;
+          clearance = Math.min(clearance, free);
           assert.ok(
-            target.state.speed > 10,
-            'boss makes real forward progress through the supported branch',
-          );
-          assert.ok(
-            target.state.lateral < -5 && target.state.lateral > -11,
-            'large contact hull stays clear of both physical curbs',
+            free > 2,
+            specification.id + ' close to divider or curb at ' + state.distance,
           );
         }
+      }
     }
-    assert.equal(crossed.size, 2);
-    assert.ok(
-      target.state.distance > track.jumps[1].recovery + 400,
-      `boss continued to ${target.state.distance.toFixed(1)}m`,
+    assert.equal(
+      crossed.size,
+      2 * track.jumps.length * racers.opponents.length,
     );
-    for (const ally of racers.opponents.slice(1))
-      assert.ok(
-        ally.state.distance > track.jumps[1].landingStart + 80,
-        `${ally.specification.id} also clears the second divider`,
-      );
-    assert.equal(dividerHits.length, 0, JSON.stringify(dividerHits));
-    assert.ok(
-      blasts > 0,
-      'the same physical traversal still reaches and performs its signature counterattack',
-    );
+    assert.ok(racers.opponents.every((o) => o.state.distance >= finish));
+    assert.deepEqual(incidents.slice(0, 5), []);
+    assert.equal(firing.length, 8);
+    t.diagnostic(JSON.stringify({ clearance, firing }));
   } finally {
     racers.dispose();
-    dynamics.dispose();
+    world.dispose();
   }
 });

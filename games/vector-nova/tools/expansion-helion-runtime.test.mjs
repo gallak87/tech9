@@ -89,13 +89,13 @@ test('supported detours remain grounded and a visible inner divider contains lat
       state = {
         ...createVehicleState(),
         distance: jump.takeoff - 2,
-        // Physical shelter starts beyond -8.5; -8 is still in the flare lane.
-        lateral: -10,
-        speed: 85,
+        // The underpass stays covered along both apron bends.
+        lateral: -16,
+        speed: 201.6,
       };
     runtime.reset({ state });
     const events = [];
-    for (let i = 0; i < 130; i++)
+    for (let i = 0; i < 215; i++)
       events.push(...runtime.advance(state, controls, DT));
     assert.equal(
       events.some((e) => e.type === 'jump-launch'),
@@ -115,7 +115,7 @@ test('supported detours remain grounded and a visible inner divider contains lat
       impacts.some((e) => e.type === 'impact' && e.payload.railLateral === 0),
     );
     assert.deepEqual(helionRoadBounds(track, jump.takeoff + 5), {
-      min: -15,
+      min: -track.width / 2,
       max: 0,
     });
   }
@@ -185,10 +185,10 @@ test('a numerical control traversal completes one ordered supported lap without 
         curve,
         Math.abs(track.sample(state.distance + k * 15).curvature),
       );
-    const target = clamp(Math.sqrt(28 / Math.max(0.001, curve)), 34, 90);
+    const target = clamp(Math.sqrt(124 / Math.max(0.001, curve)), 70, 166);
     const heading =
       (frame.curvature * state.speed * 0.75) / 7.2 +
-      (-8 - state.lateral) * 0.025;
+      (-16 - state.lateral) * 0.025;
     const input = {
       throttle: state.speed < target ? 1 : 0.2,
       brake: state.speed > target + 2 ? 0.45 : 0,

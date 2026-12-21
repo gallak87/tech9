@@ -6,6 +6,7 @@ import { createLevel3Track } from '../levels/nacre/track/model.js';
 import { buildNacreTrack } from '../levels/nacre/track/production.js';
 import { createDevices } from '../levels/nacre/devices.js';
 import { createRoadProjector } from './geometry.js';
+import { createSurfaceProjector } from './surface-projector.js';
 import { collectRoadSurfaces, roadDeviceMountHeight } from './device-mount.js';
 
 import {
@@ -22,12 +23,20 @@ for (const [name, createTrack, buildRoad, devices] of [
     const track = createTrack();
     const built = buildRoad(track);
     const road = built.group ?? built;
-    const projector = createRoadProjector(track);
     const surfaces = collectRoadSurfaces(road);
+    // Compare the old coarse sweep with the production hardware path.
+    // Helion now seats the strips on the same triangles the pilot drives.
+    const sweep = createRoadProjector(track);
+    const rendered = track.deviceProjection === 'rendered-surface';
+    const projector = rendered
+      ? createSurfaceProjector(track, surfaces)
+      : sweep;
     let oldPenetrations = 0;
     try {
       for (const device of devices(track)) {
-        const lift = roadDeviceMountHeight(surfaces, device, projector);
+        const lift = rendered
+          ? 0
+          : roadDeviceMountHeight(surfaces, device, projector);
         if (device.type !== 'vector') {
           assert.equal(lift, 0);
           continue;
@@ -77,10 +86,14 @@ for (const [name, createTrack, buildRoad, devices] of [
                   (p, w, j) => p.addScaledVector(vertices[j], w),
                   new Vector3(),
                 );
+                const oldHeight = surface
+                  .clone()
+                  .sub(sweep.sample(distance, lateral))
+                  .dot(track.sample(distance).up);
                 const relativeHeight = surface
                   .sub(projector.sample(distance, lateral))
                   .dot(track.sample(distance).up);
-                if (relativeHeight > 0.063) oldPenetrations++;
+                if (oldHeight > 0.063) oldPenetrations++;
                 assert.ok(
                   0.063 + lift - relativeHeight > 0.005,
                   `${device.id}: skin penetrates casing at ${distance}, ${lateral}`,
@@ -96,6 +109,7 @@ for (const [name, createTrack, buildRoad, devices] of [
         'fixture must exercise the old mounting defect',
       );
     } finally {
+      if (rendered) sweep.dispose();
       projector.dispose();
       if (built.dispose) built.dispose();
       else road.userData.dispose();

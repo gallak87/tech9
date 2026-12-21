@@ -14,12 +14,18 @@ const track = {
     { id: 'flare', kind: 'flare', start: 300, end: 480, phase: 0 },
   ],
 };
-test('mandatory furnace exposes both lanes while physical sheltered flight cools', () => {
-  for (const lateral of [-14, 0, 14]) {
+test('furnace exposes the racing line while the eave and sheltered flight cool', () => {
+  for (const lateral of [-7.99, 0, 14, 27]) {
     const sample = sampleHelionThermal(track, 200, lateral, 4);
     assert.equal(sample.exposure, 25);
     assert.equal(sample.cooling, 0);
     assert.equal(integrateHelionHeat(0, sample, 1), 25);
+  }
+  for (const x of [-28, -22, -13, -8]) {
+    const sample = sampleHelionThermal(track, 200, x, 4);
+    assert.equal(sample.exposure, 0);
+    assert.ok(sample.sheltered);
+    assert.equal(integrateHelionHeat(100, sample, 1), 88);
   }
   assert.equal(
     sampleHelionThermal(track, 200, 0, 4, { airborne: true }).exposure,
@@ -33,7 +39,7 @@ test('flare boundary and physical sheltered detour agree over the complete cycle
     const covered = sampleHelionThermal(track, 400, -10, time);
     assert.equal(covered.exposure, 0);
     assert.equal(covered.sheltered, true);
-    assert.ok(contact.laneCenter >= -7.5 && contact.laneCenter <= 7.5);
+    assert.ok(contact.laneCenter >= 0 && contact.laneCenter <= 18);
     if (time % 14 < 3) assert.equal(contact.exposure, 0);
     if (contact.flareStrength > 0) assert.ok(contact.exposure > 0);
   }

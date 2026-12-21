@@ -18,7 +18,10 @@ test('Helion infrastructure clears the full tilted route and owns only its geome
     counts = new Map();
   try {
     assert.ok(owner.metrics.triangles < 500000);
-    assert.ok(owner.metrics.meshes <= 12);
+    // Six finishes shared by three stations and all lookouts, with
+    // separate static and moving batches for the two faces of the iris.
+    assert.ok(owner.metrics.meshes <= 12 + 5 + 5);
+    assert.equal(owner.metrics.placements.length, 3);
     for (const site of owner.metrics.placements) {
       const center = site.min.map((v, i) => (v + site.max[i]) / 2),
         size = site.min.map((v, i) => site.max[i] - v);

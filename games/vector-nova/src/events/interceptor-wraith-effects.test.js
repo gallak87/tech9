@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import { createWraithEffects } from './interceptor-wraith-effects.js';
+import { interceptorBoss } from './interceptor-bosses.js';
 import { aimWraithScissors } from './interceptor-aim.js';
 import { createWraithTarget } from '../ships/wraith-target.js';
 import { createHelionBreachTrack } from '../levels/interceptor-helion/track/model.js';
@@ -23,7 +24,7 @@ function fixture() {
   const scene = new T.Scene(),
     ship = createWraithTarget({ quality: 'low' }),
     boss = ship.group;
-  const station = 1900,
+  const station = track.length * interceptorBoss('wraith').attack.markers[0],
     road = track.sample(station);
   boss.position.copy(road.position).addScaledVector(road.up, 0.72);
   boss.quaternion

@@ -90,7 +90,7 @@ function approach(
     chassisId,
     distance: options.start ?? zone.start - 300,
     lateral: lane,
-    speed: 110,
+    speed: options.speed ?? 110,
     energy: 100,
     time:
       options.time ??
@@ -234,9 +234,37 @@ for (const [shipId, chassisId] of hulls) {
         if (zone.id === 'afterglow-sweep')
           assert.ok(
             after.furnaceSeconds > 0.3,
-            'the preceding full-width furnace remains physically unavoidable',
+            'a late lane change still heats the ship at the preceding furnace',
           );
       }
+    });
+
+    test(`${name}: Helion's solar-face refuge clears the moving band and static furnace tips`, () => {
+      const world = worlds.helion;
+      const zone = world.track.thermalZones.find(
+        (entry) => entry.kind === 'eclipse',
+      );
+      const options = {
+        start: zone.start - 710,
+        speed: 201.6,
+        time: 0.9,
+        lane: 2,
+      };
+      const result = approach(
+        world,
+        shipId,
+        chassisId,
+        upgraded,
+        zone,
+        true,
+        options,
+      );
+      const detail = JSON.stringify(result);
+      assert.equal(result.heat, 0, detail);
+      assert.equal(result.contactSeconds, 0, detail);
+      assert.equal(result.airborne, 0, detail);
+      assert.equal(result.impacts, 0, detail);
+      assert.ok(result.state.lateral < -8, detail);
     });
 
     test(`${name}: ordinary mandatory vent and both optional vaults keep real native landings`, () => {
@@ -279,7 +307,22 @@ for (const [shipId, chassisId] of hulls) {
             ),
             detail,
           );
-          assert.deepEqual(after.transfers, before.transfers, detail);
+          if (world === worlds.helion) {
+            // Aligning to the launch pad changes the initial lateral velocity.
+            // Allow one tick each for launch and receiver quantisation.
+            assert.equal(after.transfers.length, 1, detail);
+            assert.equal(before.transfers.length, 1, detail);
+            const [{ to: landing, ...event }] = after.transfers;
+            const [{ to: reference, ...expected }] = before.transfers;
+            assert.deepEqual(event, expected, detail);
+            assert.ok(Math.abs(after.airborne - before.airborne) <= 1, detail);
+            assert.ok(
+              Math.abs(landing - reference) <
+                2 * Math.max(after.state.speed, before.state.speed) * DT,
+              detail,
+            );
+            assert.equal(after.impacts, 0, detail);
+          } else assert.deepEqual(after.transfers, before.transfers, detail);
           assert.equal(after.impacts, before.impacts, detail);
         }
       }

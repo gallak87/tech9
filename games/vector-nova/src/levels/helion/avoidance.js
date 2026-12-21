@@ -1,13 +1,20 @@
-// Forecast only the avoidable sweeping fire. Full-width furnace crossings have
-// no invented escape lane and retain their actual thermal/traction consequences.
+import { HELION_FLARE_TIMING } from './thermal.js';
+import { RACE_OPPONENTS } from '../../race/roster.js';
+
+// Two parallel refuge lines let the field pass under the awning without
+// funneling every pilot into one queue. Wraith needs clearance on both sides.
 export const HELION_AI_RULES = Object.freeze({
-  policy: 'forecast-flare:sheltered-strip:preserve-vault-choice',
-  shelteredLane: -10.25,
+  policy: 'forecast-flare:paired-refuge:keep-vault',
+  shelteredLane: -13.5,
+  outerLane: -21,
+  wraithLane: -17,
   timing: HELION_FLARE_TIMING,
   settleSeconds: 0.8,
   minimumSpeed: 30,
   tailClearance: 4.5,
-  launchApproach: 260,
+  launchApproach: 505,
+  launchLane: 12,
+  holdAfterLanding: 85,
 });
 const wrap = (value, length) => ((value % length) + length) % length;
 
@@ -22,22 +29,39 @@ function flareDuring(zone, from, to) {
 
 export function createHelionHazardPlanner(track) {
   const zones = (track.thermalZones ?? [])
-    .filter((zone) => zone.kind === 'flare')
+    .filter((zone) => ['furnace', 'eclipse', 'flare'].includes(zone.kind))
     .sort((a, b) => a.start - b.start);
   const rules = HELION_AI_RULES;
+  const outer = new Set(
+    RACE_OPPONENTS.filter((o) => o.lane < 0).map((o) => o.id),
+  );
   return (state, { laneSpeedLimit = 9, hazardLead = 0 } = {}) => {
     const distance = wrap(state.distance, track.length);
+    // Keep a supported approach on the same side as the hull: steering
+    // across the divider to chase a Vector in the last 150 m is too late.
+    // In pursuit, every AI actor stays on the continuous road.
     for (const jump of track.jumps ?? []) {
+      const ahead = jump.takeoff - distance;
       if (
-        distance >= jump.takeoff - rules.launchApproach &&
-        distance <= jump.landingStart + rules.tailClearance &&
-        state.lateral >= 0
+        ahead > rules.launchApproach ||
+        distance > jump.landingStart + rules.holdAfterLanding
       )
-        return null;
+        continue;
+      if (track.pursuitPath) return { lane: -15 };
+      if (state.lateral > 0 && (ahead > 0 || distance >= jump.landingStart)) {
+        return { lane: rules.launchLane };
+      }
+      return { lane: outer.has(state.chassisId) ? -19 : -11 };
     }
+    const lane =
+      state.chassisId === 'wraith'
+        ? rules.wraithLane
+        : outer.has(state.chassisId)
+          ? rules.outerLane
+          : rules.shelteredLane;
     const speed = Math.max(rules.minimumSpeed, state.speed);
     const lead =
-      (Math.max(Math.abs(rules.shelteredLane - state.lateral), 16.25) /
+      (Math.max(Math.abs(lane - state.lateral), Math.abs(lane) + 4) /
         laneSpeedLimit +
         rules.settleSeconds +
         hazardLead) *
@@ -49,9 +73,8 @@ export function createHelionHazardPlanner(track) {
       const to =
         state.time +
         Math.max(0, zone.end + rules.tailClearance - distance) / speed;
-      if (flareDuring(zone, from, to)) return { lane: rules.shelteredLane };
+      if (zone.kind !== 'flare' || flareDuring(zone, from, to)) return { lane };
     }
     return null;
   };
 }
-import { HELION_FLARE_TIMING } from './thermal.js';

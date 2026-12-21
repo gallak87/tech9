@@ -11,19 +11,19 @@ export function createHelionBreachTrack() {
     // large target's nose reaches either divider, then rejoin after recovery.
     pursuitPath: {
       id: 'helion-supported-vault-detours',
-      version: 1,
+      version: 2,
       intervals: track.jumps.map((jump) => ({
         id: jump.id,
-        start: jump.takeoff - 240,
-        settled: jump.takeoff - 80,
-        release: jump.recovery,
-        end: jump.recovery + 180,
-        lane: -8,
+        start: jump.takeoff - 460,
+        settled: jump.takeoff - 130,
+        release: jump.landingEnd,
+        end: jump.landingEnd + 200,
+        lane: -15,
         min: -track.width / 2,
-        max: 0,
+        max: -8,
       })),
     },
-    id: 'helion-breach-pursuit-v1',
+    id: 'helion-breach-pursuit-v2',
     name: 'Helion Breach',
   };
 }

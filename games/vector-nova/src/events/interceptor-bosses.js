@@ -48,10 +48,9 @@ export const INTERCEPTOR_BOSSES = Object.freeze([
     initialLead: 100,
     chargeKph: 200,
     attack: attack('arc', {
-      markers: Object.freeze([
-        1900 / 4953.926474328469,
-        3500 / 4953.926474328469,
-      ]),
+      // Start the warning on each level receiver. The two rear arcs
+      // cross the open landing shelf after the divider has fallen away.
+      markers: Object.freeze([2110 / 11800, 9120 / 11800]),
       telegraph: 1.2,
       turn: 0.55,
       hold: 1.05,

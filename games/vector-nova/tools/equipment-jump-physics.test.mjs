@@ -448,10 +448,35 @@ test('sampled capture caches repeated interpolation reads without retaining muta
   );
 });
 
-test('rolled Helion sampled touchdowns clear the curved road across the native footprint', async (t) => {
-  const level = createHelionLevel();
+test('rolled Helion touchdowns clear the sampled fallback across the native footprint', async (t) => {
+  // Keep the overhanging wing case on the sampled-road solver.
+  await rolledHelionLanding(t, {
+    physical: false,
+    cases: [[158, 1.5]],
+  });
+});
+
+test('inverted Kestrel clears both solid Helion curbs at a 1.5 m inset and settles on the deck', async (t) => {
+  // At 1.5 m the inverted wing reaches past the deck edge. Include the
+  // original drop, first bend, inboard control and inverted solar face.
+  await rolledHelionLanding(t, {
+    physical: true,
+    cases: [
+      [100, 1.5],
+      [158, 1.5],
+      [158, 2.5],
+      [5200, 1.5],
+    ],
+  });
+});
+
+async function rolledHelionLanding(t, { physical, cases }) {
+  const level = createHelionLevel({ shape: !physical });
   const track = level.createTrack();
-  const collisionWorld = level.createCollisionWorld({ track });
+  if (!physical) delete track.sampleSurface;
+  const collisionWorld = physical
+    ? level.createCollisionWorld({ track })
+    : undefined;
   const native = await createRapierWorld({
     collisionWorld: withMagneticBoundaries(track, collisionWorld),
   });
@@ -465,98 +490,143 @@ test('rolled Helion sampled touchdowns clear the curved road across the native f
   };
   t.after(() => {
     native.dispose();
-    collisionWorld.dispose();
+    collisionWorld?.dispose();
   });
   const hull = getCollisionHull('kestrel');
   const point = new T.Vector3();
-  for (const side of [-1, 1]) {
-    native.reset();
-    const runtime = level.createRuntime({ track, collisionWorld, dynamics });
-    try {
-      const state = {
-        ...createVehicleState(),
-        distance: 100,
-        lateral: side * (track.width / 2 - 1.5),
-        speed: 80,
-      };
-      runtime.reset({ state });
-      runtime.advance(state, drive, DT);
-      assert.ok(runtime.jump(state));
-      const saved = runtime.snapshot();
-      const movement = saved.flight;
-      const frame = track.sample(state.distance);
-      const position = frame.position
-        .clone()
-        .addScaledVector(frame.right, state.lateral)
-        .addScaledVector(frame.up, hull.bounds.max[1] + 0.15);
-      const quaternion = frame.quaternion
-        .clone()
-        .multiply(
-          new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI),
-        );
-      movement.currentPose = {
-        position: position.toArray(),
-        quaternion: quaternion.toArray(),
-      };
-      movement.previousPose = structuredClone(movement.currentPose);
-      Object.assign(movement.flight, {
-        velocity: frame.tangent
+  for (const [distance, inset] of cases)
+    for (const side of [-1, 1]) {
+      const label = `${distance} m, inset ${inset} m, side ${side}`;
+      native.reset();
+      const runtime = level.createRuntime({ track, collisionWorld, dynamics });
+      try {
+        const state = {
+          ...createVehicleState('kestrel'),
+          distance,
+          lateral: side * (track.width / 2 - inset),
+          speed: 80,
+        };
+        runtime.reset({ state });
+        runtime.advance(state, drive, DT);
+        assert.ok(runtime.jump(state));
+        const saved = runtime.snapshot();
+        const movement = saved.flight;
+        const frame = track.sample(state.distance);
+        const position = frame.position
           .clone()
-          .multiplyScalar(80)
-          .addScaledVector(frame.up, -20)
-          .toArray(),
-        angularVelocity: [0, 0, 0],
-        elapsed: 1.15,
-        hitAt: 1.15,
-        equipmentGuide: {
-          distance: state.distance,
-          lateral: state.lateral,
-          height: 0.72,
-        },
-      });
-      runtime.restore(saved);
-      let landed = false;
-      for (let tick = 0; tick < 40; tick++) {
-        const events = runtime.advance(state, drive, DT);
-        landed ||= events.some(
-          ({ type, payload }) =>
-            type === 'jump-transfer' && payload.outcome === 'landed',
-        );
-        for (const pose of [
-          actor.read(),
-          ...[0, 0.5, 1].map((alpha) => runtime.pose(alpha)),
-        ])
-          for (let i = 0; i < hull.vertices.length; i += 3) {
-            point
-              .fromArray(hull.vertices, i)
-              .applyQuaternion(pose.quaternion)
-              .add(pose.position);
-            const projected = projectMagneticBody(
-              track,
-              point,
-              state.distance,
-              state.lateral,
-              dynamics.sampleRoadSurface,
-            );
-            if (Math.abs(projected.lateral) > track.width / 2 - 0.01) continue;
-            const clearance = point
-              .clone()
-              .sub(projected.frame.position)
-              .dot(projected.frame.up);
-            assert.ok(
-              clearance >= -0.001,
-              `side ${side}, tick ${tick}: native corner penetrates curved road by ${-clearance}m`,
-            );
+          .addScaledVector(frame.right, state.lateral)
+          .addScaledVector(frame.up, hull.bounds.max[1] + 0.15);
+        const quaternion = frame.quaternion
+          .clone()
+          .multiply(
+            new T.Quaternion().setFromAxisAngle(
+              new T.Vector3(0, 0, 1),
+              Math.PI,
+            ),
+          );
+        movement.currentPose = {
+          position: position.toArray(),
+          quaternion: quaternion.toArray(),
+        };
+        movement.previousPose = structuredClone(movement.currentPose);
+        Object.assign(movement.flight, {
+          velocity: frame.tangent
+            .clone()
+            .multiplyScalar(80)
+            .addScaledVector(frame.up, -20)
+            .toArray(),
+          angularVelocity: [0, 0, 0],
+          elapsed: 1.15,
+          hitAt: 1.15,
+          equipmentGuide: {
+            distance: state.distance,
+            lateral: state.lateral,
+            height: 0.72,
+          },
+        });
+        runtime.restore(saved);
+        const transfers = [];
+        let midRoll;
+        const snapshot = () => ({
+          runtime: runtime.snapshot(),
+          physics: native.snapshot(),
+          state: structuredClone(state),
+        });
+        for (let tick = 0; tick < 40; tick++) {
+          const events = runtime.advance(state, drive, DT);
+          for (const { type, payload } of events)
+            if (type === 'jump-transfer') transfers.push(payload.outcome);
+          if (physical && tick === 10) {
+            midRoll = snapshot();
+            assert.equal(midRoll.runtime.landingRoll, side, label);
           }
-      }
-      assert.ok(landed, `side ${side}: the rolled powered hop actually lands`);
-    } finally {
-      runtime.dispose();
-    }
-  }
-});
+          for (const pose of [
+            actor.read(),
+            ...[0, 0.5, 1].map((alpha) => runtime.pose(alpha)),
+          ])
+            for (let i = 0; i < hull.vertices.length; i += 3) {
+              point
+                .fromArray(hull.vertices, i)
+                .applyQuaternion(pose.quaternion)
+                .add(pose.position);
+              const projected = projectMagneticBody(
+                track,
+                point,
+                state.distance,
+                state.lateral,
+                dynamics.sampleRoadSurface,
+              );
+              const overhang = Math.abs(projected.lateral) - track.width / 2;
+              if (!physical && overhang > -0.01) continue;
+              const clearance = point
+                .clone()
+                .sub(projected.frame.position)
+                .dot(projected.frame.up);
+              if (overhang > 0) {
+                // The inner face runs from (0, -0.11) to (0.35, 0.93).
+                // Every overhanging vertex must be inboard or above it.
+                const bevel = ((clearance + 0.11) * 0.35) / 1.04;
+                assert.ok(
+                  clearance >= 0.929 || overhang <= bevel + 0.001,
+                  `${label}, tick ${tick}: wing crossed the curb at ${overhang}/${clearance}`,
+                );
+                continue;
+              }
+              assert.ok(
+                clearance >= -0.001,
+                `${label}, tick ${tick}: native corner penetrates curved road by ${-clearance}m`,
+              );
+            }
+        }
+        assert.deepEqual(transfers, ['landed'], label);
+        if (!physical) continue;
+        assert.equal(runtime.pose(1).grounded, true, label);
+        const roof = new T.Vector3(0, 1, 0).applyQuaternion(
+          actor.read().quaternion,
+        );
+        assert.ok(roof.dot(track.sample(state.distance).up) > 0.99, label);
+        assert.ok(state.speed > 72 && Math.abs(state.heading) < 0.2, label);
 
-test('Helion powered hops land on ordinary road outside its physical jump corridors, including the lap seam', async (t) => {
+        const settled = snapshot();
+        runtime.restore(midRoll.runtime);
+        native.restore(midRoll.physics);
+        const replay = structuredClone(midRoll.state);
+        for (let tick = 11; tick < 40; tick++)
+          runtime.advance(replay, drive, DT);
+        assert.deepEqual(replay, settled.state, label);
+        assert.deepEqual(runtime.snapshot(), settled.runtime, label);
+        assert.deepEqual(native.snapshot(), settled.physics, label);
+        runtime.restore(midRoll.runtime);
+        native.restore(midRoll.physics);
+        assert.ok(runtime.jump(midRoll.state));
+        assert.equal(runtime.snapshot().landingRoll, undefined, label);
+      } finally {
+        runtime.dispose();
+      }
+    }
+}
+
+test('Helion powered hops land on the physical rim, inverted face and lap seam', async (t) => {
   const level = createHelionLevel();
   const track = level.createTrack();
   const collisionWorld = level.createCollisionWorld({ track });
@@ -576,6 +646,10 @@ test('Helion powered hops land on ordinary road outside its physical jump corrid
     3200,
     3800,
     4400,
+    5130,
+    5800,
+    7180,
+    7810,
     track.length - 35,
   ]) {
     const runtime = level.createRuntime({ track, collisionWorld, dynamics });

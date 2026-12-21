@@ -1,3 +1,4 @@
+import { createHelionLanding } from './landing.js';
 import { headingExtents } from '../../physics/hull.js';
 import { createFlightModel } from '../../physics/flight.js';
 import { createScenarioDescriptors } from '../../core/scenarios.js';
@@ -7,6 +8,8 @@ import {
 } from '../../physics/hazard-surface.js';
 import {
   HELION_HEAT_RULES,
+  HELION_ECLIPSE,
+  HELION_FLARE_TIMING,
   sampleHelionThermal,
   integrateHelionHeat,
   helionActiveThrustScale,
@@ -18,6 +21,9 @@ const FLIGHT_RULES = {
   gravity: 26,
   airAcceleration: 4,
   airYaw: 0.22,
+  // A Jump Drive hop measures descent from its launch deck. Leave room to
+  // reach the Prominence receiver 56 m below it after lift grace expires.
+  missBelow: 60,
   recoveryDelay: 1.5,
   timeout: 6,
 };
@@ -48,7 +54,7 @@ export function createHelionRuntime(context, telemetry = {}) {
     fireClearAge = HELION_HEAT_RULES.contactRearm,
     disposed = false,
     staged = null;
-  const rulesId = `helion-thermal-flight-v6-grounded-contact:${JSON.stringify({ geometry: track.geometryVersion, heat: HELION_HEAT_RULES, hazard: HAZARD_SURFACE_RULES, severity: HELION_FIRE_SEVERITY, flight: flightModel.rules, jumps: track.jumps, zones: track.thermalZones })}`;
+  const rulesId = `helion-eclipse-v8:${JSON.stringify({ geometry: track.geometryVersion, pace: track.pace, eclipse: HELION_ECLIPSE, timing: HELION_FLARE_TIMING, heat: HELION_HEAT_RULES, hazard: HAZARD_SURFACE_RULES, severity: HELION_FIRE_SEVERITY, flight: flightModel.rules, jumps: track.jumps, zones: track.thermalZones })}`;
   const scenarios = createScenarioDescriptors(track.scenarios);
   const firstFurnace = track.thermalZones.find(
     (zone) => zone.kind === 'furnace',
@@ -69,19 +75,24 @@ export function createHelionRuntime(context, telemetry = {}) {
       label: 'Flare lane · contact and evade',
       state: { distance: firstFlare.start + 12, lateral: 0, speed: 0, time: 5 },
     };
-  const base = flightModel.createRuntime(context, {
-    testLaunch: Boolean(context.playtest),
-    forgivingContacts: Boolean(context.collisionWorld),
-    id: 'helion-thermal-flight',
-    version: 3,
-    rulesId,
-    scenarios,
-    shouldLaunch: helionShouldLaunch,
-    groundOptions: ({ state }) => ({
-      surface: fireSurface(state),
-      roadBounds: helionRoadBounds(track, state.distance),
-    }),
-  });
+  const landing = createHelionLanding(context);
+  const base = flightModel.createRuntime(
+    landing ? { ...context, dynamics: landing.dynamics } : context,
+    {
+      testLaunch: Boolean(context.playtest),
+      forgivingContacts: Boolean(context.collisionWorld),
+      id: 'helion-thermal-flight',
+      version: 3,
+      rulesId,
+      scenarios,
+      shouldLaunch: helionShouldLaunch,
+      groundOptions: ({ state }) => ({
+        pace: track.pace,
+        surface: fireSurface(state),
+        roadBounds: helionRoadBounds(track, state.distance),
+      }),
+    },
+  );
   let flightMode = 'magnetic';
   function syncFlightMode() {
     const pose = base.pose(1);
@@ -142,6 +153,7 @@ export function createHelionRuntime(context, telemetry = {}) {
     });
   }
   function prepareStep(state, dt) {
+    landing?.begin(dt);
     syncFlightMode();
     const sample = sampleHelionThermal(
       track,
@@ -164,6 +176,7 @@ export function createHelionRuntime(context, telemetry = {}) {
     };
   }
   function finishStep(state, step, events) {
+    landing?.finish(state, events);
     let { sample } = step;
     const { before, dt, airborne } = step;
     syncFlightMode();
@@ -275,9 +288,15 @@ export function createHelionRuntime(context, telemetry = {}) {
       : {}),
     reset(options = {}) {
       staged = null;
+      landing?.restore();
       base.reset(options);
       flightMode = 'magnetic';
-      heat = options.scenario === 'heat-hot' ? 78 : 0;
+      heat =
+        options.scenario === 'hot-refuge'
+          ? 100
+          : options.scenario === 'heat-hot'
+            ? 78
+            : 0;
       contactAge = heat ? 0 : HELION_HEAT_RULES.visualRelease;
       contactHeat = heat;
       contactDuration = 0;
@@ -287,6 +306,7 @@ export function createHelionRuntime(context, telemetry = {}) {
     snapshot() {
       const flight = base.snapshot();
       return {
+        ...(landing?.roll ? { landingRoll: landing.roll } : {}),
         mode: flight.mode,
         flight,
         heat,
@@ -316,6 +336,7 @@ export function createHelionRuntime(context, telemetry = {}) {
         data.fireClearAge > HELION_HEAT_RULES.contactRearm
       )
         throw new Error('Invalid Helion thermal state.');
+      landing?.restore(data.landingRoll);
       base.restore(data.flight);
       staged = null;
       heat = data.heat;

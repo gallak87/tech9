@@ -1,5 +1,5 @@
+import { createShield } from './shield.js';
 import * as T from 'three';
-import { connectCanopies } from './canopy.js';
 import { createHelionLookouts } from './lookouts.js';
 import { beveledBoxGeometry } from '@worldkit/environment/industrial';
 import {
@@ -18,6 +18,12 @@ export function createHelionArchitecture({ track }) {
   const group = new T.Group();
   group.name = 'Helion / connected observatory infrastructure';
   const materials = {
+    carbon: new T.MeshStandardMaterial({
+      name: 'Helion / refractory panels',
+      color: '#34495a',
+      roughness: 0.4,
+      metalness: 0.48,
+    }),
     shell: new T.MeshPhysicalMaterial({
       name: 'Helion / fired ceramic shell',
       color: '#c2c7bb',
@@ -1111,160 +1117,9 @@ export function createHelionArchitecture({ track }) {
       );
     place(assembly, fraction, side, 1.05, -28, -side * 0.65);
   }
-  function carrierSpine(start, end) {
-    const interval = 28;
-    for (let s = start * track.length; s < end * track.length; s += interval) {
-      const frame = track.sample(s),
-        root = new T.Group();
-      root.position.copy(frame.position);
-      root.quaternion.copy(frame.quaternion);
-      for (const side of [-1, 1]) {
-        box(
-          root,
-          'Continuous lower observatory spine',
-          [7, 11, interval + 5],
-          [side * 19, -31, 0],
-          'graphite',
-          0.5,
-        );
-        box(
-          root,
-          'Seated carrier cap',
-          [9, 2.4, interval + 5],
-          [side * 19, -24.8, 0],
-          'alloy',
-          0.3,
-        );
-        beam(
-          root,
-          'Deep triangular road-keel web',
-          [side * 19, -28, -10],
-          [0, -50, 10],
-          3.7,
-        );
-      }
-      box(root, 'Lower cross-tie', [43, 5, 5], [0, -32, 0], 'copper', 0.4);
-      root.updateMatrixWorld(true);
-      const safe = [];
-      root.traverse((object) => {
-        if (!object.isMesh) return;
-        const bounds = new T.Box3().setFromObject(object),
-          center = bounds.getCenter(new T.Vector3()),
-          size = bounds.getSize(new T.Vector3());
-        if (
-          clearance.clears(
-            center.x,
-            center.z,
-            size.x,
-            size.z,
-            bounds.max.y,
-            0,
-            bounds.min.y,
-          )
-        )
-          safe.push(object);
-      });
-      // Keep each accepted part's world transform while unparenting it.
-      for (const object of safe) {
-        object.matrix.copy(object.matrixWorld);
-        object.matrix.decompose(
-          object.position,
-          object.quaternion,
-          object.scale,
-        );
-        group.add(object);
-      }
-    }
-  }
-  function observatoryFoundation() {
-    // The inherited plumb piers end at real foundation shoes, 155m below
-    // datum. Tie those feet into an open load-bearing station frame rather
-    // than a ground plane; the stellar void remains visible through its web.
-    const footAt = (distance) => {
-      const frame = track.sample(distance);
-      const jumpSpan = track.jumps.some(
-        (jump) =>
-          distance >= jump.takeoff - 50 && distance <= jump.recovery + 70,
-      );
-      const foot = frame.position
-        .clone()
-        .addScaledVector(frame.right, jumpSpan ? -28 : 0)
-        .addScaledVector(frame.up, -16);
-      foot.y = track.groundY;
-      return foot;
-    };
-    const count = Math.ceil(track.length / 28);
-    for (let i = 0; i < count; i++) {
-      const a = footAt((i * track.length) / count),
-        b = footAt(((i + 1) * track.length) / count);
-      const tangent = b.clone().sub(a).normalize(),
-        up = new T.Vector3(0, 1, 0),
-        right = new T.Vector3().crossVectors(up, tangent).normalize();
-      const quaternion = new T.Quaternion().setFromRotationMatrix(
-        new T.Matrix4().makeBasis(right, up, tangent),
-      );
-      for (const sign of [-1, 1]) {
-        const center = a
-          .clone()
-          .add(b)
-          .multiplyScalar(0.5)
-          .addScaledVector(right, sign * 9);
-        center.y -= 6;
-        const rail = box(
-          group,
-          'Continuous deep observatory foundation rail',
-          [9, 12, a.distanceTo(b) + 2],
-          center.toArray(),
-          'graphite',
-          0.6,
-        );
-        rail.quaternion.copy(quaternion);
-        center.y += 7;
-        const cap = box(
-          group,
-          'Foundation shoe continuous receiving cap',
-          [11, 2.8, a.distanceTo(b) + 2],
-          center.toArray(),
-          'alloy',
-          0.3,
-        );
-        cap.quaternion.copy(quaternion);
-        if (i % 2 === 0) {
-          const from = a.clone().addScaledVector(right, sign * 9),
-            to = b.clone().addScaledVector(right, -sign * 9);
-          from.y -= 11;
-          to.y -= 1;
-          beam(
-            group,
-            'Open station foundation diagonal web',
-            from.toArray(),
-            to.toArray(),
-            2.8,
-          );
-        }
-      }
-      if (i % 4 === 0) {
-        const header = box(
-          group,
-          'Grouped pier-foot transverse pressure bed',
-          [39, 8, 15],
-          a
-            .clone()
-            .add(new T.Vector3(0, -3, 0))
-            .toArray(),
-          'alloy',
-          0.7,
-        );
-        header.quaternion.copy(quaternion);
-      }
-    }
-  }
-  hub(0.52, 1, 1.35);
-  receiver(0.69, 1);
-  shieldStation(0.065, 1);
-  carrierSpine(0, 1);
-  connectCanopies({ track, group, box });
-  observatoryFoundation();
+  hub(260 / track.length, -1, 1.35);
+  receiver(3060 / track.length, 1);
+  shieldStation(10330 / track.length, -1);
   group.updateMatrixWorld(true);
   group.traverse((object) => {
     if (!object.isMesh) return;
@@ -1296,22 +1151,22 @@ export function createHelionArchitecture({ track }) {
   const lookouts = createHelionLookouts({ track, materials });
   group.add(lookouts.group);
   let disposed = false;
-  const metrics = {
-    placements,
-    meshes: geometries.length + lookouts.group.children.length,
-    triangles: [
-      ...geometries,
-      ...lookouts.group.children.map((mesh) => mesh.geometry),
-    ].reduce(
-      (n, geometry) =>
-        n + (geometry.index?.count ?? geometry.attributes.position.count) / 3,
-      0,
-    ),
-  };
+  const shield = createShield(track, materials);
+  group.add(shield.group);
+  const metrics = { placements, meshes: 0, triangles: 0 };
+  group.traverse((object) => {
+    if (!object.isMesh) return;
+    metrics.meshes++;
+    const g = object.geometry;
+    metrics.triangles +=
+      ((object.count ?? 1) * (g.index?.count ?? g.attributes.position.count)) /
+      3;
+  });
   group.userData.metrics = metrics;
   return {
     group,
     metrics,
+    update: shield.update,
     setReflection(texture) {
       for (const material of Object.values(materials)) {
         material.envMap = texture;
@@ -1322,6 +1177,7 @@ export function createHelionArchitecture({ track }) {
     dispose() {
       if (disposed) return;
       disposed = true;
+      shield.dispose();
       lookouts.dispose();
       geometries.forEach((geometry) => geometry.dispose());
       Object.values(materials).forEach((material) => material.dispose());

@@ -1,56 +1,50 @@
 import { createDeviceLayout } from '../../pickups/layout.js';
 
-// Long visible setup shelves give the two mandatory leaps earned launch speed.
-// The nave receives protection rather than an acceleration impulse on its wall.
+// Leave the sightlines across the vault and both touchdown zones clear.
+// The two centred launch strips give a slower ship a way back up to speed.
+const vector = (id, distance) => ({
+  id: id + '-vector',
+  type: 'vector',
+  label: id + ' Vector',
+  distance,
+  lateral: 0,
+  length: 52,
+  width: 14,
+  signalScale: 0.82,
+  lowChevronWidth: 1.55,
+  lowChevronSpacing: 8,
+});
+const pair = (id, type, s, t, lateral) => [
+  {
+    id: id + '-aegis',
+    type: 'aegis',
+    label: id + ' Aegis',
+    distance: s,
+    lateral,
+    length: 8,
+    width: 8,
+  },
+  {
+    id: id + '-' + type,
+    type,
+    label: id + ' ' + type,
+    distance: t,
+    lateral: -lateral,
+    length: 10,
+    width: 6,
+  },
+];
 export function createDevices(track) {
-  const section = (id) => track.sections.find((item) => item.id === id);
   return createDeviceLayout(track, [
-    ...[
-      ['mooring', 65, 42],
-      ['falls-approach', track.jumps[0].takeoff - 70, 36],
-      ['chapel-approach', track.jumps[1].takeoff - 78, 32],
-      ['spire-exit', 2720, 42],
-      ['return', 4680, 42],
-    ].map(([id, distance, length]) => ({
-      id: `${id}-vector`,
-      type: 'vector',
-      distance,
-      length,
-      lateral: 0,
-      width: 14,
-      label: `${id} Vector`,
-      signalScale: id === 'chapel-approach' ? 0.23 : 0.6,
-    })),
-    ...[
-      ['sailcourt', section('sailcourt').start + 75, 7],
-      ['nave', track.landmarks.roseWindow.s - 42, 0],
-      ['halo', 2870, -7],
-      ['halo-exit', section('halo').end - 225, 7],
-      ['descent', track.landmarks.return.s + 35, -7],
-    ].map(([id, distance, lateral]) => ({
-      id: `${id}-aegis`,
-      type: 'aegis',
-      distance,
-      lateral,
-      length: 8,
-      width: 8,
-      label: `${id} Aegis`,
-    })),
-    // The sailcourt's broad bank and the later terraces give combat a visible
-    // racing line. Leave the falls, nave wall and chapel recovery to driving.
-    ...[
-      ['sailcourt', 'arc', section('sailcourt').start + 175, -7],
-      ['halo', 'repulsor', section('halo').start + 235, 7],
-      ['halo-exit', 'ion', section('halo').end - 150, -7],
-      ['bronzewake', 'arc', track.landmarks.return.s + 140, 7],
-    ].map(([id, type, distance, lateral]) => ({
-      id: `${id}-${type}`,
-      type,
-      distance,
-      lateral,
-      length: 10,
-      width: 5,
-      label: `${id} ${type}`,
-    })),
-  ]).sort((a, b) => a.distance - b.distance);
+    vector('mooring', 68),
+    ...pair('sailcourt', 'arc', 355, 615, -8),
+    vector('falls-approach', track.jumps[0].takeoff - 163),
+    ...pair('cistern', 'repulsor', 3820, 4050, 8),
+    vector('petals', 4570),
+    ...pair('ascent', 'arc', 5580, 5820, -8),
+    vector('chapel-approach', track.jumps[1].takeoff - 220),
+    ...pair('halo-exit', 'ion', 8540, 8780, 8),
+    vector('return', 9190),
+    ...pair('bronzewake', 'arc', 9470, 9680, -8),
+  ]);
 }

@@ -43,7 +43,8 @@ for (const fixture of [
     name: 'Zephyr',
     createTrack: () => createZephyr().createTrack(),
     createRuntime: createZephyrRuntime,
-    distance: (track) => track.curtains[0].s - 1,
+    distance: (track) => track.jumps[1].takeoff - 1,
+    speed: 190.4,
   },
 ]) {
   test(`${fixture.name} staged and standalone Native ticks retain equivalent state and exact replay checkpoints`, async (t) => {
@@ -57,7 +58,7 @@ for (const fixture of [
       });
       const state = Object.assign(createVehicleState(), {
         distance: fixture.distance(track),
-        speed: 112,
+        speed: fixture.speed ?? 112,
       });
       runtime.reset({ reason: 'scenario', state });
       t.after(() => {

@@ -1,17 +1,14 @@
 import * as T from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import {
-  createRouteClearance,
-  groundFrame,
-} from '../../../environment/placement.js';
+import { createRouteClearance } from '../../../environment/placement.js';
 import { beamTransform } from '../../../track/geometry.js';
 import { finishZephyrMaterial } from './materials.js';
+import { distantDistricts } from './distances.js';
 import { zephyrAqueductBay } from './geometry/aqueduct-bay.js';
 
 // Outer cloister causeways connect the skyline to a built, inhabited archipelago.
 // Every bay is tested against all banked decks, not just its nearest route point.
-export function createZephyrInfrastructure(track, stoneTexture) {
+export async function createZephyrInfrastructure(track, stoneTexture) {
   const group = new T.Group();
   group.name = 'Zephyr / connected outer cloister aqueducts';
   const clearance = createRouteClearance(track, {
@@ -62,9 +59,19 @@ export function createZephyrInfrastructure(track, stoneTexture) {
       return [role, geometry];
     }),
   );
+  // These skyline bridges remain outside the driving district. Reduce the
+  // two shared masonry profiles before repeating them across a kilometre.
+  const reduced = await distantDistricts(Object.values(masonryBay), {
+    far: new Map(),
+  });
+  for (const [key, geometry] of Object.entries(masonryBay)) {
+    if (reduced.has(geometry)) {
+      masonryBay[key] = reduced.get(geometry);
+      geometry.dispose();
+    }
+  }
   const box = (p, scale, yaw, parts = stoneParts) => {
-    const radius = Math.min(0.32, Math.min(scale.x, scale.y, scale.z) * 0.12);
-    const g = new RoundedBoxGeometry(scale.x, scale.y, scale.z, 2, radius);
+    const g = unit.clone().scale(...scale);
     g.applyMatrix4(
       new T.Matrix4().compose(
         p,
@@ -76,16 +83,24 @@ export function createZephyrInfrastructure(track, stoneTexture) {
   };
   for (const [aa, bb] of [
     [
-      [-710, 126, 1100],
-      [350, 186, 1080],
+      [-945, -35, 1487],
+      [336, 32, 1142],
     ],
     [
-      [-580, 55, -570],
-      [470, -40, -590],
+      [-3340, 20, 1180],
+      [-2150, 72, 748],
     ],
     [
-      [750, 90, 540],
-      [560, -35, -550],
+      [-4150, -41, -262],
+      [-3140, -126, -1290],
+    ],
+    [
+      [-2130, 60, -1765],
+      [-680, 125, -1740],
+    ],
+    [
+      [843, -44, 57],
+      [514, -147, -841],
     ],
   ]) {
     const a = new T.Vector3(...aa),
@@ -179,88 +194,11 @@ export function createZephyrInfrastructure(track, stoneTexture) {
     }
   }
   Object.values(masonryBay).forEach((geometry) => geometry.dispose());
-  // The descending return passes a real deep loggia, with separate side aisles,
-  // three pointed ribs and a high clerestory. All solid parts are independently
-  // checked against the full three-dimensional route, including upper decks.
-  const f = groundFrame(track, 4140),
-    yaw = Math.atan2(f.tangent.x, f.tangent.z);
-  const point = (x, y, z) =>
-    f.position
-      .clone()
-      .addScaledVector(f.right, x)
-      .addScaledVector(f.up, y)
-      .addScaledVector(f.tangent, z);
-  const safeBox = (x, y, z, w, h, d, parts = stoneParts) => {
-    const p = point(x, y, z);
-    if (clearance.clears(p.x, p.z, w, d, p.y + h / 2, yaw, p.y - h / 2))
-      box(p, new T.Vector3(w, h, d), yaw, parts);
-  };
-  const supportedSides = new Set();
-  for (const side of [-1, 1]) {
-    const c = point(side * 115, 25, 0);
-    if (!clearance.clears(c.x, c.z, 62, 245, c.y + 135, yaw, c.y - 90))
-      continue;
-    supportedSides.add(side);
-    safeBox(side * 113, -48, 0, 42, 24, 235);
-    safeBox(side * 128, -20, 0, 12, 38, 230);
-    for (const y of [-30, 38, 107]) safeBox(side * 112, y, 0, 40, 7, 235);
-    for (const z of [-108, -54, 0, 54, 108]) {
-      safeBox(side * 95, 31, z, 13, 146, 16);
-      for (const y of [-38, 36, 102])
-        safeBox(side * 95, y, z, 17, 4, 20, trimParts);
-      for (const x of [-5.5, 5.5])
-        for (const dz of [-7.5, 7.5])
-          safeBox(side * 95 + x, 31, z + dz, 1.5, 138, 1.5, trimParts);
-      safeBox(side * 128, 50, z, 12, 108, 14);
-      safeBox(side * 93, 108, z, 20, 9, 23);
-      safeBox(side * 124, 18, z, 26, 116, 22);
-      safeBox(side * 138, -30, z, 28, 38, 33);
-      safeBox(side * 98, 118, z, 4, 15, 6, bronzeParts);
-      for (const baseY of [2, 70]) {
-        const pts = [];
-        for (let k = 0; k <= 20; k++) {
-          const u = k / 20;
-          pts.push(
-            point(side * (95 + 33 * u), baseY + 24 * Math.sin(Math.PI * u), z),
-          );
-        }
-        stoneParts.push(
-          new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, 2.4, 8, false),
-        );
-      }
-    }
-  }
-  for (const z of supportedSides.size === 2 ? [-108, 0, 108] : []) {
-    const pts = [];
-    for (let i = 0; i <= 40; i++) {
-      const u = i / 40,
-        x = (u - 0.5) * 190,
-        y = 55 + 85 * Math.pow(1 - Math.abs(u * 2 - 1), 0.72);
-      pts.push(point(x, y, z));
-    }
-    const g = new T.TubeGeometry(
-      new T.CatmullRomCurve3(pts),
-      48,
-      4.2,
-      9,
-      false,
-    );
-    g.computeBoundingBox();
-    const b = g.boundingBox,
-      c = b.getCenter(new T.Vector3()),
-      size = b.getSize(new T.Vector3());
-    if (clearance.clears(c.x, c.z, size.x, size.z, b.max.y, 0, b.min.y))
-      stoneParts.push(g);
-    else g.dispose();
-    safeBox(0, 144, z, 195, 10, 15);
-    for (const side of [-1, 1])
-      safeBox(side * 60, 155, z, 3, 15, 5, bronzeParts);
-  }
   // Three occupied lantern galleries give the climbing needle a readable scale.
   // Their floor plates seat into the core; the outer arcade stays inside the
   // spiral radius and is tested against all elevated and banked route spans.
   const core = new T.Vector3(...track.landmarks.cloudspire.position);
-  for (const level of [155, 245, 335]) {
+  for (const level of [12, 185, 356]) {
     const ringPoint = (a, r, y) =>
       new T.Vector3(core.x + Math.cos(a) * r, y, core.z + Math.sin(a) * r);
     for (let i = 0; i < 24; i++) {
@@ -358,7 +296,7 @@ export function createZephyrInfrastructure(track, stoneTexture) {
     const g = mergeGeometries(flat);
     new Set([...parts, ...flat]).forEach((p) => p.dispose());
     const m = new T.Mesh(g, material);
-    m.castShadow = true;
+    m.castShadow = false;
     m.receiveShadow = true;
     group.add(m);
   }

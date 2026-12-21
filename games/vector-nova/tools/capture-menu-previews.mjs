@@ -133,11 +133,7 @@ try {
         for (let i = 0; i < samples; i++)
           center.add(track.sample((i * track.length) / samples).position);
         center.multiplyScalar(1 / samples);
-        // Clear Zephyr’s deep cathedral roofs.
-        const framing =
-          id === 'zephyr'
-            ? { side: -14, lift: 13, back: -16, toward: 0.4 }
-            : { side: -4.5, lift: 3.5, back: -5.5, toward: 0.55 };
+        const framing = { side: -4.5, lift: 3.5, back: -5.5, toward: 0.55 };
         const target = start.position.clone().lerp(center, framing.toward);
         const scale = Math.max(24, track.width);
         camera.position
@@ -165,6 +161,23 @@ try {
           camera.position.set(488, 208, -108);
           target.set(102, 242, -354);
           camera.fov = 54;
+        }
+        if (id === 'zephyr') {
+          // Catch the belfry tipping beside the silver veil and broken rose.
+          const lip = track.sample(track.jumps[0].takeoff);
+          track.zephyrPresentation.towerStart =
+            game.getSnapshot().vehicle.time - 4.1;
+          camera.position
+            .copy(lip.position)
+            .addScaledVector(lip.tangent, -259)
+            .addScaledVector(lip.up, 81)
+            .addScaledVector(lip.right, -71);
+          target
+            .copy(lip.position)
+            .addScaledVector(lip.tangent, 112)
+            .addScaledVector(lip.up, 51)
+            .addScaledVector(lip.right, -101);
+          camera.fov = 56;
         }
         if (id === 'zephyr-skywell') {
           // Crown's flight corridor reveals the court and receiving bank;
@@ -461,6 +474,7 @@ try {
         if (
           ![
             'nightweir',
+            'zephyr',
             'worldspire',
             'shatterline',
             'vesper-forest',

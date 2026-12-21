@@ -4,7 +4,7 @@ import createLevel from '../src/levels/zephyr/index.js';
 import { createZephyrRuntime } from '../src/levels/zephyr/runtime.js';
 import {
   interiorAt,
-  wetnessAt,
+  BELFRY,
   wetnessForFrame,
   sampleTowerEvent,
 } from '../src/levels/zephyr/environment/atmosphere.js';
@@ -18,12 +18,10 @@ const neutral = {
   airbrake: false,
 };
 test('Zephyr dark zones and transparent curtain presentation are finite and route-bound', () => {
-  assert.equal(wetnessAt(track, track.curtains[0].s + 3), 1);
-  assert.equal(wetnessAt(track, track.curtains[0].s + 150), 0);
+  assert.equal(wetnessForFrame(track, track.curtains[0].s, 0), 0);
   assert.equal(interiorAt(track, track.landmarks.nave.s), 1);
   assert.equal(interiorAt(track, track.landmarks.halo.s), 0);
   for (let s = 0; s < track.length; s += 1) {
-    assert.ok(wetnessAt(track, s) >= 0 && wetnessAt(track, s) <= 1);
     assert.ok(interiorAt(track, s) >= 0 && interiorAt(track, s) <= 1);
   }
 });
@@ -31,7 +29,7 @@ test('Zephyr falling tower is seeded by simulation and survives snapshot restore
   const runtime = createZephyrRuntime({ track });
   const state = {
     ...createVehicleState(),
-    distance: track.sections.find((s) => s.id === 'falls').start + 1,
+    distance: BELFRY.trigger + 1,
     speed: 0,
   };
   runtime.reset();
@@ -40,13 +38,22 @@ test('Zephyr falling tower is seeded by simulation and survives snapshot restore
   assert.ok(start.zephyr.towerStart > 0);
   for (let i = 0; i < 120; i++) runtime.advance(state, neutral, 1 / 120);
   assert.deepEqual(runtime.snapshot().zephyr, start.zephyr);
-  const a = sampleTowerEvent(state.time - start.zephyr.towerStart);
+  const at = state.time;
+  const a = sampleTowerEvent(at - start.zephyr.towerStart);
+  state.time += 55;
+  state.distance += track.length;
+  const second = runtime.advance(state, neutral, 1 / 120);
+  assert.ok(!second.some((e) => e.type === 'zephyr-belfry'));
+  assert.equal(runtime.snapshot().zephyr.towerStart, start.zephyr.towerStart);
+  assert.equal(sampleTowerEvent(state.time - start.zephyr.towerStart).split, 1);
+  runtime.reset({ reason: 'manual-recover', state });
+  assert.equal(runtime.snapshot().zephyr.towerStart, start.zephyr.towerStart);
   runtime.reset();
   assert.equal(runtime.snapshot().zephyr.towerStart, null);
   runtime.restore(start);
   assert.deepEqual(runtime.snapshot(), start);
   assert.deepEqual(
-    sampleTowerEvent(state.time - runtime.snapshot().zephyr.towerStart),
+    sampleTowerEvent(at - runtime.snapshot().zephyr.towerStart),
     a,
   );
   assert.throws(
@@ -62,6 +69,7 @@ test('Zephyr falling geometry uses a bounded slow event and no simulation forces
     tilt: 0,
     drop: 0,
     trail: 0,
+    split: 0,
     dust: 0,
   });
   let previous = 0;
@@ -83,27 +91,31 @@ test('Water curtain streams persist through flight and restore with recorded sim
   const runtime = createZephyrRuntime({ track });
   const state = {
     ...createVehicleState(),
-    distance: track.curtains[0].s - 0.2,
-    speed: 112,
+    ...track.scenarios['rose-veil'],
   };
-  runtime.advance(state, { ...neutral, throttle: 1 }, 1 / 120);
+  const events = [];
+  for (let tick = 0; tick < 190; tick++)
+    events.push(
+      ...runtime.advance(state, { ...neutral, throttle: 1 }, 1 / 120),
+    );
   const data = runtime.snapshot();
+  assert.equal(state.distance, track.jumps[0].takeoff);
+  const hits = events.filter((e) => e.type === 'zephyr-crossing');
+  assert.equal(hits.length, 1);
+  assert.equal(hits[0].payload.exposure, 1);
+  assert.equal(hits[0].payload.loss, 0);
   assert.ok(data.zephyr.wetStart > 0);
   assert.ok(
-    wetnessForFrame(
-      track,
-      track.jumps[0].landingStart + 160,
-      data.zephyr.wetStart + 2,
-    ) > 0.5,
+    wetnessForFrame(track, track.jumps[0].takeoff, data.zephyr.wetStart + 2) >
+      0.5,
   );
   assert.equal(
-    wetnessForFrame(
-      track,
-      track.jumps[0].landingStart + 160,
-      data.zephyr.wetStart + 7,
-    ),
+    wetnessForFrame(track, track.jumps[0].takeoff, data.zephyr.wetStart + 7),
     0,
   );
+  const start = data.zephyr.wetStart;
+  const sheltered = wetnessForFrame(track, track.landmarks.nave.s, start + 2);
+  assert.ok(sheltered > 0 && sheltered < 0.35);
   runtime.reset();
   assert.equal(runtime.snapshot().zephyr.wetStart, null);
   runtime.restore(data);

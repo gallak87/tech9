@@ -48,7 +48,7 @@ test('Zephyr opening right bends retain 0.3 neutral yaw without bank-transport a
   assert.equal(STEERING_ASSIST, 0.3);
   // Covers both bank ramps, the cross-span bend and the flattening approach
   // before the first waterfall boost strip, at the reported 396 km/h.
-  for (const distance of [70, 150, 300, 450, 600, 700]) {
+  for (const distance of [200, 270, 455, 530, 750, 1150]) {
     const yaws = runtimes.map((runtime) => {
       dynamics.reset();
       const state = { ...createVehicleState(), distance, speed: 110 };
@@ -82,7 +82,7 @@ test('Zephyr opening right bends retain 0.3 neutral yaw without bank-transport a
   }
 });
 
-test('Zephyr cross-span chase stays smooth before the waterfall without spiral camera enlargement', () => {
+test('Zephyr cross-span chase stays smooth before the waterfall without Petals camera enlargement', () => {
   const level = createLevel();
   const track = level.createTrack();
   const camera = new T.PerspectiveCamera(61, 16 / 10, 0.1, 12000);
@@ -98,9 +98,9 @@ test('Zephyr cross-span chase stays smooth before the waterfall without spiral c
     distance += 110 * DT
   ) {
     const state = { distance, speed: 110, lateral: 0 };
-    assert.equal(level.camera.chaseHeight(track, state), 5);
-    assert.equal(level.camera.chaseDistance(track, state), 12.5);
-    assert.equal(level.camera.lookAhead(track, state), 38);
+    assert.equal(level.camera.chaseHeight(track, state), 6);
+    assert.equal(level.camera.chaseDistance(track, state), 14.5);
+    assert.equal(level.camera.lookAhead(track, state), 46);
     const before = { ...state };
     rig.update(track, state, DT);
     assert.deepEqual(state, before, 'camera cannot change handling state');

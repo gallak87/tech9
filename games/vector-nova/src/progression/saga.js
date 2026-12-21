@@ -184,7 +184,7 @@ export const INVITATIONS = IS_DEMO
             track: 'zephyr',
             grid: 8,
             story:
-              'Thread the broken rose window and climb the nave. Brake before the wall ride, then hold boost on the marked approach to each waterfall.',
+              'Fly through the broken rose and brake before the nave wall. At the second leap, line up with the moving gap or take the dry arch on the left. Both jumps clear at cruise.',
           },
         ],
       },

@@ -10,6 +10,7 @@ import {
   finishLeadedGlass,
   createRoseTracery,
 } from '@worldkit/environment/basilica';
+import { breakRose } from './rose.js';
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import * as T from 'three';
 import { assetURL } from '../../../assets/url.js';
@@ -17,8 +18,13 @@ import { finishZephyrLighting } from './lighting.js';
 import { createZephyrInfrastructure } from './infrastructure.js';
 import { createZephyrPracticals } from './practicals.js';
 import { createZephyrWater } from './water.js';
-import { createFallSpray, createImpactFoam } from './fall-spray.js';
-import { createZephyrDetails } from './details.js';
+import { createFallSpray } from './fall-spray.js';
+import { createSpillway } from './spillway.js';
+import { createAbbeyLanterns, createChapelPinnacles } from './details.js';
+import { createArrivalMasonry } from './solids.js';
+import { belfryFoot, crossingFrame } from './crossing-frame.js';
+import { distantDistricts } from './distances.js';
+import { buildRoofDistricts } from './districts.js';
 import { finishZephyrMaterial, zephyrNoiseGLSL } from './materials.js';
 import { loadLevelModel } from '../../../assets/level-model.js';
 import {
@@ -110,7 +116,19 @@ export async function createZephyrEnvironment({
     for (const m of [o.material].flat().filter(Boolean))
       m.userData.crossingCurtain = true;
   });
-  const water = createZephyrWater(track, stoneTexture);
+  // Two side discharges, distinct from the traversable airborne sheets.
+  // A local placement view leaves the shared water owner and Skywell intact.
+  const waterCourts = [105, 4400];
+  const water = createZephyrWater(
+    {
+      ...track,
+      curtains: track.curtains.map((c, i) => ({
+        ...c,
+        s: waterCourts[i] + 55,
+      })),
+    },
+    stoneTexture,
+  );
   const replacedMaterials = new Set();
   owners.traverse((o) => {
     if (!o.isMesh) return;
@@ -154,6 +172,9 @@ export async function createZephyrEnvironment({
   }
   cliffs.forEach(finishHangingRock);
   library['broken-halo'].add(createHaloDetails());
+  const lanterns = createAbbeyLanterns(stoneTexture);
+  library['abbey-quarter'].add(lanterns);
+  library.chapel.add(createChapelPinnacles(lanterns.material));
   const tracery = new T.Mesh(
     createRoseTracery(),
     new T.MeshStandardMaterial({
@@ -165,6 +186,7 @@ export async function createZephyrEnvironment({
   tracery.name = 'Zephyr / gilt rose filigree';
   tracery.receiveShadow = true;
   library['cathedral-facade'].add(tracery);
+  breakRose(library['cathedral-facade']);
   // Close the joint between the belfry plinth and the first stone course.
   const bearing = new T.Mesh(
     new T.BoxGeometry(45, 4.4, 45),
@@ -209,14 +231,20 @@ export async function createZephyrEnvironment({
   // water, glass, and the small relief work at their native resolution.
   const surfaces = [];
   owners.traverse((o) => {
-    if (
-      o.isMesh &&
-      !o.material.transparent &&
-      /limestone|stone|strata|recess|slate/.test(o.material.name)
-    )
-      surfaces.push(o.geometry);
+    if (o.isMesh && !o.material.transparent) surfaces.push(o.geometry);
   });
   const lods = await createBasilicaLods(surfaces);
+  // The shared reduction is too coarse for the thin open lanterns at
+  // this viewing distance. Reduce their authored spans directly, with
+  // sub-metre error, so every roof remains seated on its colonnade.
+  const clerestory = new Set();
+  library['abbey-quarter'].traverse((o) => {
+    if (o.isMesh && /limestone|pale/.test(o.name)) clerestory.add(o.geometry);
+  });
+  library.waterfall.traverseVisible((o) => {
+    if (o.isMesh) surfaces.push(o.geometry);
+  });
+  const skyline = await distantDistricts(surfaces, lods, clerestory);
   const scenery = [];
 
   function place(
@@ -238,7 +266,8 @@ export async function createZephyrEnvironment({
     object.name = `Zephyr / ${name} / ${Math.round(s)}`;
     if (name === 'abbey-quarter' && position) object.add(crypt.clone());
     if (name === 'nave-bay') {
-      for (const x of [-49.58, 49.58])
+      object.userData.zephyrBay = s;
+      for (const x of [-42.92, 42.92])
         for (const z of [-36, 36]) {
           const p = object.localToWorld(new T.Vector3(x, 0, z));
           if (
@@ -266,51 +295,84 @@ export async function createZephyrEnvironment({
           object.add(support);
         }
     }
-    if (!name.startsWith('waterfall')) {
+    {
       const sphere = new T.Box3()
         .setFromObject(object)
         .getBoundingSphere(new T.Sphere());
       const parts = [];
-      object.traverse((mesh) => {
-        const near = mesh.geometry,
-          far = lods.far.get(near);
-        if (far && near !== far) parts.push({ mesh, near, far });
+      object.traverseVisible((mesh) => {
+        if (!mesh.isMesh) return;
+        const near = mesh.geometry;
+        const far = skyline.get(near)?.userData.clerestory
+          ? skyline.get(near)
+          : (lods.far.get(near) ?? near);
+        const detail =
+          /hanging garden|wing footings|ferrules|aisle|suspension caps|__moss|__rock_light|island-.*__bronze|__rose_|^Zephyr . thinning/.test(
+            mesh.name,
+          );
+        const medium =
+          /aqueduct-source__(shadow|pale|copper|bronze|water)|island-.*__(pale|copper)|falling-tower__bronze|abbey-quarter__(shadow|bronze)|nave-bay__(shadow|bronze|copper)/.test(
+            mesh.name,
+          );
+        const limit = detail ? 485 : medium ? 930 : Infinity;
+        const sky = /falling-tower|cathedral-facade|abbey-quarter|chapel/.test(
+          name,
+        )
+          ? far
+          : (skyline.get(near) ?? far);
+
+        parts.push({ mesh, near, far, sky, limit, shadow: mesh.castShadow });
       });
-      scenery.push({ object, sphere, parts, distant: false });
+      scenery.push({
+        object,
+        sphere,
+        parts,
+        scale: Math.max(0.62, Math.min(2, object.scale.x)),
+      });
     }
     group.add(object);
     placed.push({ name, s, lateral, height, scale });
     return object;
   }
-  // The physical apertures are authored around a generous road and camera tube.
-  const rose = track.landmarks.roseWindow.s,
-    chapel = track.landmarks.chapelLanding.s;
-  place('cathedral-facade', rose);
-  for (let s = rose + 44; s < track.jumps[1].takeoff - 36; s += 58)
-    place('nave-bay', s);
-  place('chapel', chapel + 94);
-  place('cathedral-facade', track.landmarks.mooring.s - 65, {
-    scale: 0.72,
-    height: -3,
+  const rose = track.landmarks.roseWindow.s;
+  const spillway = createSpillway(track);
+  group.add(spillway.group);
+  group.add(createArrivalMasonry(track, stoneTexture));
+  const districts = buildRoofDistricts({
+    track,
+    group,
+    stoneTexture,
+    place,
+    water,
   });
-  place('island-grand', track.landmarks.mooring.s - 65, {
-    height: -49,
-    scale: 0.85,
-  });
-  place('island-grand', rose + 85, { height: -74, scale: 1.5 });
-  place('island-terrace', chapel + 105, { height: -62, scale: 1.1 });
-  place('island-terrace', track.landmarks.halo.s, { height: -68, scale: 1.25 });
-  const towerS = track.jumps[0].landingStart + 210;
+  for (const [i, s] of waterCourts.entries()) {
+    const x = i === 0 ? -210 : 135;
+    const frame = groundFrame(track, s);
+    const point = (y, z) =>
+      stonePoint(track, s, x, y).addScaledVector(frame.tangent, z);
+    const source = place('aqueduct-source', s, { height: 165, lateral: x });
+    const spray = createFallSpray(water.clock);
+    spray.scale.set(0.64, 0.41, 1);
+    source.add(spray);
+    // The carved lip seats into the piers above a contained pool. Low
+    // transepts flank the river rising all the way from the rocky ledge.
+    place('island-terrace', s, {
+      position: point(-27, 1).toArray(),
+      scale: [1.05, 1, 1.25],
+    });
+    place('chapel', s, { position: point(-7, -54).toArray(), scale: 0.68 });
+    districts.foam(point(25, 25), source.rotation.y, 38);
+  }
+  const towerS = track.jumps[0].takeoff;
   const towerPivot = new T.Group();
-  const towerAnchor = new T.Vector3(550, 60, -400);
+  const towerAnchor = belfryFoot(track);
+  const axis = crossingFrame(track, 0);
   towerPivot.position.copy(towerAnchor);
-  towerPivot.rotation.y = Math.atan2(
-    groundFrame(track, towerS).tangent.x,
-    groundFrame(track, towerS).tangent.z,
-  );
+  towerPivot.rotation.order = 'YXZ';
+  towerPivot.rotation.y = axis.yaw;
   group.add(towerPivot);
   const tower = library['falling-tower'].clone(true);
-  tower.scale.setScalar(1.35);
+  tower.scale.setScalar(1.08);
   towerPivot.add(tower);
   const towerIsland = place('island-shard', towerS, {
     position: towerAnchor.toArray(),
@@ -328,7 +390,10 @@ export async function createZephyrEnvironment({
   water.finishMesh(wakeMesh, false, { wake: true });
   wakeSource.dispose();
   towerWater.add(wakeMesh);
-  towerWater.position.set(38, 270, 5);
+  // The upstream bell arch discharges in front of the scaffold, exposing
+  // its paired replacement sluices only after the tower falls clear.
+  wakeMesh.material.emissive.set('#8ac9df');
+  towerWater.position.set(3, 208, -21);
   towerWater.scale.set(0.5, 1.4, 0.7);
   towerPivot.add(towerWater);
   const trailingMeshes = [];
@@ -416,251 +481,30 @@ export async function createZephyrEnvironment({
   towerMist.frustumCulled = false;
   towerWater.add(towerMist);
 
-  place('cloudspire-needle', track.landmarks.cloudspire.s, {
-    scale: [1.2, 0.92, 1.2],
-    position: [
-      track.landmarks.cloudspire.position[0],
-      5,
-      track.landmarks.cloudspire.position[2],
-    ],
+  // A plinth fractures above the lower font. After the collapse the water
+  // drains through the exposed pair of scuppers in its two outer corners.
+  // The twin spill mouths are on the upstream wall of the tower plinth.
+  // Once its crown breaks free, both streams pour toward the pilot, into the
+  // lower font, clearing the physical rose aperture by at least 32 metres.
+  place('aqueduct-source', towerS, {
+    position: axis.point(-132, 108, 81).toArray(),
+    yaw: Math.PI,
+    scale: [1.16, 1.17, 1.5],
   });
-  place('island-shard', track.landmarks.cloudspire.s, {
-    position: [
-      track.landmarks.cloudspire.position[0],
-      -10,
-      track.landmarks.cloudspire.position[2],
-    ],
-    scale: 1.5,
+  const forks = [-1, 1].map((side) =>
+    place('waterfall', towerS, {
+      position: axis.point(-132 + side * 31, 108, 81).toArray(),
+      yaw: Math.PI,
+      scale: [side < 0 ? 0.74 : 0.61, 0.8, 1],
+    }),
+  );
+  const lowerBowl = axis.point(-145, -96, 86);
+  districts.court(lowerBowl, 91, 0, axis.yaw, [[Math.PI, 0.41, 398]], 36);
+  const catchIsland = place('island-terrace', towerS, {
+    position: lowerBowl.clone().addScaledVector(axis.up, -58).toArray(),
+    scale: [1.03, 1.32, 1.72],
   });
-  const haloFrame = groundFrame(track, track.landmarks.halo.s);
-  const haloCenter = haloFrame.position
-    .clone()
-    .addScaledVector(haloFrame.tangent, 450)
-    .addScaledVector(haloFrame.right, -80)
-    .addScaledVector(haloFrame.up, 90);
-  const halo = place('broken-halo', track.landmarks.halo.s, {
-    position: haloCenter.toArray(),
-    scale: 1.3,
-  });
-  halo.rotation.x = 0.85;
-  // A finite family of terraces supports sources, churches and inward views.
-  const clearance = createRouteClearance(track, {
-    sidePadding: 18,
-    localVertical: [-25, 42],
-  });
-  for (let i = 0; i < 30; i++) {
-    const s = ((i + 0.37) * track.length) / 30;
-    const side = i % 2 === 0 ? 1 : -1;
-    const lateral = side * (165 + ((i * 71) % 140)),
-      height = -22 - ((i * 43) % 85),
-      scale = 0.4 + ((i * 17) % 60) / 100;
-    const p = stonePoint(track, s, lateral, height);
-    if (
-      !clearance.clears(
-        p.x,
-        p.z,
-        270 * scale,
-        245 * scale,
-        p.y + 31 * scale,
-        0,
-        p.y - 240 * scale,
-      )
-    )
-      continue;
-    place(`island-${['grand', 'terrace', 'shard'][i % 3]}`, s, {
-      lateral,
-      height,
-      scale: [
-        scale * (0.9 + (i % 4) * 0.05),
-        scale * (0.65 + (i % 5) * 0.11),
-        scale * (0.92 + (i % 3) * 0.06),
-      ],
-      yaw: i * 0.72,
-    });
-    if (i % 3 === 0) {
-      place('chapel', s, {
-        lateral,
-        height: height + 17,
-        scale: 0.64,
-        yaw: i * 0.72,
-      });
-      place('waterfall', s, {
-        lateral: lateral + 30,
-        height: height - 15,
-        scale: 0.55,
-      });
-    }
-  }
-  // Taller midground groups meet their own terraces and stay outside every
-  // banked route span. Their staggered elevations make the ascent legible.
-  for (const [s, side, scale, height, kind] of [
-    // Low cloister leaves the collapsing belfry readable above its roof.
-    [620, 1, 0.48, -26, 'abbey-quarter'],
-    [2060, -1, 0.68, 15, 'falling-tower'],
-    [2310, 1, 0.54, -10, 'chapel'],
-    [2530, -1, 1.15, 20, 'abbey-quarter'],
-    [2890, 1, 0.61, 36, 'chapel'],
-    [3290, -1, 0.65, -4, 'falling-tower'],
-    [3690, -1, 0.95, 12, 'abbey-quarter'],
-    [4180, 1, 1.0, 28, 'abbey-quarter'],
-    [4640, -1, 0.7, 15, 'chapel'],
-  ]) {
-    for (const offset of [165, 205, 260, 320]) {
-      const lateral = side * offset,
-        p = stonePoint(track, s, lateral, height);
-      if (
-        !clearance.clears(
-          p.x,
-          p.z,
-          245 * scale,
-          220 * scale,
-          p.y + 270 * scale,
-          0,
-          p.y - 230 * scale,
-        )
-      )
-        continue;
-      const base =
-        kind === 'falling-tower' || kind === 'abbey-quarter'
-          ? 0
-          : kind === 'chapel'
-            ? -28
-            : -34;
-      place(kind, s, { lateral, height, scale, yaw: side * 0.34 });
-      place('island-grand', s, {
-        lateral,
-        height: height + base * scale,
-        scale: scale * 0.98,
-        yaw: side * 0.34,
-      });
-      place('waterfall', s, {
-        lateral: lateral + side * 55 * scale,
-        height: height + base * scale - 3,
-        scale: scale * 0.65,
-      });
-      break;
-    }
-  }
-  // Four elevated outer shrines give each quarter of the cloud spiral a
-  // different midground silhouette without entering its inner road envelope.
-  const spire = track.landmarks.cloudspire.position;
-  for (const [dx, dz, y, scale, kind] of [
-    [360, 0, 172, 0.58, 'chapel'],
-    [0, -360, 125, 0.48, 'cathedral-facade'],
-    [-360, 0, 220, 0.62, 'chapel'],
-    [0, 360, 150, 0.52, 'falling-tower'],
-  ]) {
-    const x = spire[0] + dx,
-      z = spire[2] + dz;
-    if (
-      !clearance.clears(
-        x,
-        z,
-        245 * scale,
-        220 * scale,
-        y + 270 * scale,
-        0,
-        y - 230 * scale,
-      )
-    )
-      continue;
-    const base =
-      kind === 'falling-tower' || kind === 'abbey-quarter'
-        ? 0
-        : kind === 'chapel'
-          ? -28
-          : -34;
-    const pos = [x, y, z];
-    place(kind, track.landmarks.cloudspire.s, {
-      position: pos,
-      scale,
-      yaw: Math.atan2(dx, dz),
-    });
-    place('island-grand', track.landmarks.cloudspire.s, {
-      position: [x, y + base * scale, z],
-      scale: scale * 0.95,
-    });
-    place('waterfall', track.landmarks.cloudspire.s, {
-      position: [x + 42 * scale, y + base * scale, z],
-      scale: scale * 0.8,
-    });
-  }
-  // Skyline districts give the upper ring and return a constructed destination.
-  // Each district is a single deep abbey composition on a broad rooted terrace.
-  for (const [x, y, z, scale, yaw] of [
-    [-1570, 42, 525, 1.03, -0.57],
-    [-1380, 118, 755, 0.74, 0.23],
-    [-988, 24, -1250, 1.14, 0.41],
-    [30, 18, -1580, 0.88, -0.42],
-    [-760, 120, 1150, 1.45, 0.65],
-    [-580, 80, -650, 1.65, -0.18],
-    [780, -100, -820, 2.0, 0.4],
-    [820, 115, 610, 1.9, -0.9],
-    [420, 180, 1120, 2.2, 0.3],
-    [-1200, -160, 0, 1.8, 0.85],
-  ]) {
-    if (
-      !clearance.clears(
-        x,
-        z,
-        310 * scale,
-        310 * scale,
-        y + 175 * scale,
-        yaw,
-        y - 245 * scale,
-      )
-    )
-      continue;
-    place('abbey-quarter', 0, { position: [x, y, z], scale, yaw });
-    place('island-grand', 0, {
-      position: [x, y - 22 * scale, z],
-      scale: [scale * 1.1, scale * 1.1, scale * 1.15],
-      yaw,
-    });
-    place('waterfall', 0, {
-      position: [x + 105 * scale, y - 26 * scale, z + 35 * scale],
-      scale: [scale * 0.55, scale * 1.35, scale * 0.6],
-      yaw,
-    });
-  }
-  function basin(s, height, lateral = 0) {
-    place('aqueduct-source', s, { height, lateral });
-    place('island-terrace', s, { height: height - 148, lateral, scale: 0.9 });
-  }
-  const curtains = [];
-  for (const curtain of track.curtains) {
-    const curtainMesh = place('waterfall-curtain', curtain.s, {
-      height: 62,
-      scale: 1,
-    });
-    curtains.push(curtainMesh);
-    curtainMesh.add(createFallSpray(water.clock, { crossing: true }));
-    basin(curtain.s, 62);
-    const sourceSide = curtain.id === 'falls-curtain' ? -210 : 135;
-    basin(curtain.s - 55, 165, sourceSide);
-    const impactSpray = createFallSpray(water.clock);
-    impactSpray.position.copy(
-      stonePoint(track, curtain.s - 55, sourceSide, 165),
-    );
-    const sourceFrame = groundFrame(track, curtain.s - 55);
-    impactSpray.rotation.y = Math.atan2(
-      sourceFrame.tangent.x,
-      sourceFrame.tangent.z,
-    );
-    impactSpray.scale.set(1.1, 0.43, 1.3);
-    group.add(impactSpray);
-    const contactFoam = createImpactFoam(water.clock);
-    contactFoam.position
-      .copy(stonePoint(track, curtain.s - 55, sourceSide, 25.6))
-      .addScaledVector(sourceFrame.tangent, 25);
-    contactFoam.rotation.y = impactSpray.rotation.y;
-    group.add(contactFoam);
-    place('island-terrace', curtain.s, {
-      lateral: -124,
-      height: 62,
-      scale: 0.72,
-    });
-  }
+  catchIsland.name = 'Zephyr / fractured belfry terrace';
   // Light shafts and rose pools are narrow local volumes; they never obscure a landing.
   const shafts = new T.Group();
   group.add(shafts);
@@ -686,16 +530,19 @@ export async function createZephyrEnvironment({
       );
   };
   const shaftGeometry = new T.CylinderGeometry(1.4, 9, 66, 24, 1, true);
-  for (let s = rose + 28; s < track.jumps[1].takeoff - 25; s += 89) {
+  for (const s of [
+    2470, 2630, 2790, 2960, 3090, 3260, 3400, 7850, 7950, 8050,
+  ]) {
     const m = new T.Mesh(shaftGeometry, shaftMaterial);
     m.position.copy(stonePoint(track, s, 24, 30));
     m.rotation.z = -0.38;
     m.userData.aoExclude = true;
     shafts.add(m);
+    if (![2470, 2960, 3260, 7950].includes(s)) continue;
     const light = new T.PointLight(
       s % 2 > 1 ? '#e7b8e6' : '#ffe0ab',
-      680,
-      68,
+      2800,
+      124,
       1.7,
     );
     light.position.copy(stonePoint(track, s, 23, 25));
@@ -708,13 +555,13 @@ export async function createZephyrEnvironment({
   // Cloud shelves form a low, finite second scale system below the actual route.
   const cloudGeometry = new T.BufferGeometry();
   const cloudPositions = [];
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 177; i++) {
     const a = i * 2.39996,
-      r = 440 + (i % 13) * 80;
+      r = 240 + (i % 23) * 112;
     cloudPositions.push(
-      Math.cos(a) * r,
-      -145 - (i % 7) * 26,
-      320 + Math.sin(a) * r,
+      -1770 + Math.cos(a) * r,
+      -443 - (i % 7) * 36,
+      Math.sin(a) * r * 0.72,
     );
   }
   cloudGeometry.setAttribute(
@@ -764,9 +611,7 @@ export async function createZephyrEnvironment({
   shipSpray.frustumCulled = false;
   group.add(shipSpray);
   const shipMaterials = new Map();
-  const detail = createZephyrDetails({ track, stoneTexture });
-  group.add(detail.group);
-  group.add(createZephyrInfrastructure(track, stoneTexture));
+  group.add(await createZephyrInfrastructure(track, stoneTexture));
   const sceneLights = [];
   view.scene.traverse((o) => {
     if (o.isLight && !group.getObjectById(o.id))
@@ -796,23 +641,34 @@ export async function createZephyrEnvironment({
   finishZephyrLighting(group);
   return {
     group,
-    setReflection: water.setReflection,
+    setReflection(texture) {
+      water.setReflection(texture);
+      districts.setReflection(texture);
+    },
     update(frame) {
       if (disposed) return;
       const eye = frame.camera?.position;
       if (eye)
         for (const cluster of scenery) {
-          const { object, sphere, parts } = cluster;
+          const { object, sphere, parts, scale } = cluster;
           const distance = sphere.distanceToPoint(eye);
           object.userData.aoExclude = distance > 145;
-          const distant = distance > (cluster.distant ? 455 : 540);
-          if (cluster.distant === distant) continue;
-          cluster.distant = distant;
-          for (const { mesh, near, far } of parts)
-            mesh.geometry = distant ? far : near;
+          const center = sphere.center.distanceTo(eye);
+          const tier = Math.max(distance / scale, center / scale - 62);
+          const bay = object.userData.zephyrBay;
+          const nearBay =
+            bay && Math.abs(bay - (frame.state.distance % track.length)) < 78;
+          for (const part of parts) {
+            const { mesh, near, far, sky, limit, shadow } = part;
+            mesh.visible = distance < limit * Math.min(1.3, scale);
+            mesh.castShadow = shadow && distance < 75 && (!bay || nearBay);
+            mesh.geometry =
+              tier > 660 ? sky : tier > 92 || (bay && !nearBay) ? far : near;
+          }
         }
       water.update(frame);
-      detail.update({ ...frame, waterTime: water.clock.value });
+      spillway.update(frame);
+
       interior = frame.reviewing ? 0 : interiorAt(track, frame.state.distance);
       for (const entry of sceneLights)
         entry.light.intensity =
@@ -840,13 +696,23 @@ export async function createZephyrEnvironment({
         }
       const start = track.zephyrPresentation?.towerStart;
       event = sampleTowerEvent(start == null ? -1 : frame.time - start);
-      towerPivot.rotation.z = event.tilt * 0.42;
-      towerPivot.rotation.x = event.tilt * 0.8;
+      towerPivot.rotation.z = event.tilt * 0.93;
+      towerPivot.rotation.x = event.tilt * -0.16;
       towerPivot.position.y = towerAnchor.y - event.drop;
       towerIsland.rotation.z = -event.fall * 0.08;
-      towerWater.rotation.z = -event.trail * 0.25;
-      towerWater.rotation.x = -event.trail * 0.3;
-      towerWater.scale.y = 1.4 + event.trail * 0.3;
+      // The water remains attached to the moving bell chamber, then drops
+      // under gravity in world space rather than swinging like a rigid fin.
+      towerWater.quaternion
+        .copy(towerPivot.quaternion)
+        .invert()
+        .multiply(new T.Quaternion().setFromAxisAngle(axis.up, axis.yaw));
+      forks.forEach((fork) => {
+        fork.visible = event.split > 0;
+        fork.scale.y = 0.81 * event.split;
+      });
+      towerWater.scale.x = 0.7 - event.split * 0.52;
+
+      towerWater.scale.y = 1.07 + event.trail * 0.16;
       if (previousWaterTrail !== event.trail)
         for (const { object, rest } of trailingMeshes) {
           const positions = object.geometry.attributes.position;
@@ -854,19 +720,21 @@ export async function createZephyrEnvironment({
             const q = Math.max(0, Math.min(1, -rest[i * 3 + 1] / 360));
             // Keep the width transverse to the curved centreline, in scaled
             // world units; a horizontal shear visually collapses the long fall.
-            const tangentX = 850 * (1 - q) * event.trail;
+            const tangentX = 252 * (1 - q) * event.trail;
             const tangentY = 360 * towerWater.scale.y;
             const angle =
               Math.atan2(tangentX, tangentY) *
               T.MathUtils.smoothstep(q, 0.015, 0.12);
             const width =
-              rest[i * 3] * (1 + 0.18 * Math.sin(q * 19) * event.trail);
+              rest[i * 3] *
+              (0.61 + 0.54 * T.MathUtils.smoothstep(q, 0, 0.19)) *
+              (1 + 0.18 * Math.sin(q * 19) * event.trail);
             positions.setXYZ(
               i,
-              width * Math.cos(angle) + (2 * q - q * q) * 850 * event.trail,
+              width * Math.cos(angle) + (2 * q - q * q) * 252 * event.trail,
               rest[i * 3 + 1] +
                 (width * Math.sin(angle) * 0.5) / towerWater.scale.y,
-              rest[i * 3 + 2] - q * q * 180 * event.trail,
+              rest[i * 3 + 2] - q * q * 115 * event.trail,
             );
           }
           positions.needsUpdate = true;
@@ -881,9 +749,9 @@ export async function createZephyrEnvironment({
           0.035 + ((i * 0.61803398875 + water.clock.value * 0.085) % 1) * 0.91;
         const radius = (5 + ((i * 13) % 9)) * Math.sin(q * Math.PI);
         foamPosition.set(
-          (2 * q - q * q) * 850 * event.trail + Math.sin(i * 8.71) * 23,
+          (2 * q - q * q) * 252 * event.trail + Math.sin(i * 8.71) * 23,
           -q * 360,
-          q * q * (22 - 180 * event.trail) + Math.cos(i * 5.1) * 8,
+          q * q * (22 - 115 * event.trail) + Math.cos(i * 5.1) * 8,
         );
         foamScale.set(
           radius * (1.3 + (i % 3) * 0.3),
@@ -901,9 +769,9 @@ export async function createZephyrEnvironment({
         const q = (i * 0.61803398875 + mistTime * 0.1) % 1;
         mist.setXYZ(
           i,
-          (2 * q - q * q) * 850 * event.trail + Math.sin(i * 8.71) * 24,
+          (2 * q - q * q) * 252 * event.trail + Math.sin(i * 8.71) * 24,
           -q * 360 + Math.cos(i * 11.3) * 7,
-          q * q * (22 - 180 * event.trail) + Math.sin(i * 7.31) * 18,
+          q * q * (22 - 115 * event.trail) + Math.sin(i * 7.31) * 18,
         );
       }
       mist.needsUpdate = true;
@@ -938,6 +806,8 @@ export async function createZephyrEnvironment({
       shipMaterials.clear();
       for (const e of sceneLights) e.light.intensity = e.intensity;
       view.scene.environmentIntensity = initialEnvironment;
+      group.remove(spillway.group);
+      spillway.dispose();
       group.remove(water.group);
       water.dispose();
       // Water owns its replacement materials; remove them from the generic owner.
@@ -951,6 +821,7 @@ export async function createZephyrEnvironment({
       });
       for (const { parts } of scenery)
         for (const { mesh, near } of parts) mesh.geometry = near;
+      skyline.forEach((g) => g.dispose());
       lods.dispose();
       group.add(owners);
       release(group);

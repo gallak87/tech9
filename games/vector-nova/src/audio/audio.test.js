@@ -3279,3 +3279,147 @@ test('Worldspire follows the hull through the airborne Awakening, closes out sha
   await audio.dispose();
   assert.ok(context.nodes.every((node) => node.disconnected));
 });
+
+test('Zephyr times the belfry to the simulation and weighs each airborne water strike by actual exposure', async (t) => {
+  const { createZephyrTrack } = await import('../levels/zephyr/track/model.js');
+  const { createZephyrRuntime } = await import('../levels/zephyr/runtime.js');
+  const { createVehicleState } = await import('../physics/index.js');
+  const { BELFRY } = await import('../levels/zephyr/environment/atmosphere.js');
+  const { SPILLWAY } = await import('../levels/zephyr/spillway.js');
+  const { zephyrAudio } = await import('../levels/zephyr/sound.js');
+  const track = createZephyrTrack();
+  const runtime = createZephyrRuntime({ track });
+  t.after(() => runtime.dispose());
+  const context = sampleContext();
+  context.sampleRate = 48000;
+  const audio = createAudio({
+    ...zephyrAudio(() => track),
+    createContext: () => context,
+    fetchAudio,
+    engine: false,
+  });
+  assert.ok(await audio.unlock());
+  const read = () => audio.getPresentation();
+  const sources = () =>
+    context.nodes.filter((n) => n.kind === 'buffer' && !n.loop);
+  function move(time, distance) {
+    context.currentTime += 0.05;
+    audio.setEnvironment({
+      mode: 'racing',
+      state: { time, distance, speed: 190, lateral: 0 },
+      camera: { matrixWorld: { elements: [-1, 0, 0] } },
+      ship: { group: { position: track.sample(distance).position } },
+      motion: { mode: 'magnetic' },
+      settings: { reducedMotion: true },
+    });
+  }
+  function fly(i, lateral) {
+    audio.resetEnvironment();
+    const pilot = {
+      ...createVehicleState(),
+      distance: track.jumps[i].takeoff - 0.8,
+      speed: 190,
+      lateral,
+    };
+    runtime.reset({ state: pilot });
+    for (let tick = 0; tick < 240; tick++) {
+      for (const e of runtime.advance(pilot, { throttle: 1 }, 1 / 120)) {
+        audio.event(e);
+        if (e.type === 'zephyr-crossing') return e.payload;
+      }
+    }
+    assert.fail('missing crossing');
+  }
+  audio.update(state, 0.5, true);
+  fly(0, 0);
+  assert.equal(read().lastCue, 'veil');
+  const age = (s) =>
+    move(track.zephyrPresentation.towerStart + s, track.jumps[0].landingStart);
+  age(BELFRY.split - 0.01);
+  age(BELFRY.split + 0.01);
+  assert.equal(read().lastCue, 'split');
+  age(BELFRY.impact - 0.01);
+  age(BELFRY.impact + 0.01);
+  assert.equal(read().lastCue, 'cistern');
+  audio.update(state, 0.5, false);
+  assert.equal(read().activeVoices, 0);
+  audio.update(state, 0.5, true);
+  age(BELFRY.impact + 1);
+  assert.equal(read().activeVoices, 0, 'no late impact after pause');
+  const turn =
+    (SPILLWAY.period * Math.asin(SPILLWAY.vanePitch / (2 * SPILLWAY.sweep))) /
+    (2 * Math.PI);
+  for (const lap of [1, 2]) {
+    const s = (lap - 1) * track.length + track.jumps[1].takeoff - 200;
+    const time = turn + lap * 4 * SPILLWAY.period;
+    move(time - 0.06, s);
+    move(time + 0.06, s + 24);
+    assert.equal(read().lastCue, 'vane');
+    assert.ok(sources().at(-1).destination.destination.pan.automation.length);
+    audio.resetEnvironment();
+  }
+  const dry = fly(1, 16);
+  assert.equal(dry.exposure, 0);
+  assert.equal(read().lastCue, 'cistern');
+  const edge = dry.opening + SPILLWAY.opening / 2;
+  const graze = fly(1, edge);
+  assert.equal(read().lastCue, 'hit');
+  const tap = sources().at(-1);
+  const wet = fly(1, edge + 3);
+  assert.equal(wet.exposure, 1);
+  assert.ok(graze.exposure > 0 && graze.exposure < 1);
+  const hit = sources().at(-1);
+  assert.equal(hit.buffer, tap.buffer);
+  assert.equal(
+    tap.destination.gain.value,
+    graze.exposure * hit.destination.gain.value,
+  );
+  audio.update(state, 0, true);
+  assert.equal(read().activeVoices, 0);
+  fly(1, edge + 3);
+  assert.equal(read().activeVoices, 0, 'no contact audio while muted');
+  await audio.dispose();
+  assert.ok(context.nodes.every((n) => n.disconnected));
+});
+
+test('Zephyr auditions keep the low resonances and let both full sequences decay', () => {
+  const context = sampleContext();
+  context.sampleRate = 48000;
+  context.state = 'running';
+  const entries = soundEffects.filter((s) => s.group === 'Zephyr Basilica');
+  assert.equal(entries.length, 8);
+  for (const cue of entries) {
+    const first = context.nodes.length;
+    const owner = cue.circuit(context, context.destination, {});
+    assert.ok(owner.trigger(cue.event));
+    const sources = context.nodes
+      .slice(first)
+      .filter((n) => n.kind === 'buffer');
+    assert.equal(
+      sources.length,
+      { 'zephyr-belfry': 3, 'zephyr-spillway': 4 }[cue.id] ?? 1,
+    );
+    for (const source of sources) {
+      assert.ok(
+        source.startTimes[0] + source.buffer.duration <= cue.seconds + 1e-6,
+      );
+      const data = source.buffer.getChannelData(0);
+      let peak = 0,
+        energy = 0,
+        changes = 0;
+      for (let i = 1; i < data.length; i++) {
+        peak = Math.max(peak, Math.abs(data[i]));
+        energy += data[i] ** 2;
+        changes += (data[i] - data[i - 1]) ** 2;
+      }
+      const rate = data.length / source.buffer.duration;
+      assert.ok(peak > 0.1 && peak < 1, cue.id);
+      assert.ok(
+        Math.sqrt(changes / energy) < (2 * Math.PI * 500) / rate,
+        cue.id,
+      );
+    }
+    owner.dispose();
+    assert.ok(sources.every((s) => s.disconnected));
+  }
+});

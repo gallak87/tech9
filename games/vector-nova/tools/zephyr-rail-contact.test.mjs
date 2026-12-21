@@ -34,7 +34,7 @@ test('Zephyr receiving road keeps authored curbs without taller duplicate walls'
     face.id.startsWith('magnetic-edge-'),
   );
   assert.equal(
-    generated.filter((face) => face.start < 1200 && face.end > 1080).length,
+    generated.filter((face) => face.start < 2690 && face.end > 2540).length,
     0,
   );
   assert.ok(
@@ -44,11 +44,11 @@ test('Zephyr receiving road keeps authored curbs without taller duplicate walls'
 });
 
 for (const approach of [
-  { distance: 1120, lateral: -18, height: 3.6, speed: 112 },
-  { distance: 1120, lateral: -18, height: 3.6, speed: 157 },
-  { distance: 1080, lateral: -19, height: 4.2, speed: 112, scrape: true },
+  { distance: 2580, lateral: -28, height: 3.6, speed: 190.4 },
+  { distance: 2580, lateral: -28, height: 3.6, speed: 266.9 },
+  { distance: 2540, lateral: -29, height: 4.2, speed: 190.4, scrape: true },
 ]) {
-  test(`Zephyr returning over the left curb lands without a reset (${approach.distance}m / ${approach.speed}m/s)`, async (t) => {
+  test(`Zephyr returning over the right curb lands without a reset (${approach.distance}m / ${approach.speed}m/s)`, async (t) => {
     const { level, track, collisionWorld } = geometry(t);
     const dynamics = await createRapierWorld({
       collisionWorld: withMagneticBoundaries(track, collisionWorld),
@@ -57,7 +57,7 @@ for (const approach of [
       track,
       collisionWorld,
       dynamics,
-      playtest: { type: 'jump' },
+      playtest: { type: 'jump', automaticRecovery: false },
       settings: { steeringAssist: 0.3 },
     });
     t.after(() => {

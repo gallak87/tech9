@@ -18,7 +18,7 @@ const createRuntime = () =>
   });
 
 for (const difficulty of ['easy', 'medium', 'hard'])
-  test(`Zephyr ${difficulty}: all three physical rivals land both gaps and finish two valid laps`, () => {
+  test(`Zephyr ${difficulty}: all nine physical rivals land both gaps and finish two valid laps`, () => {
     const racers = createRacers({ track, devices, createRuntime });
     const landings = {};
     try {
@@ -126,7 +126,7 @@ test('Zephyr forwards Aegis into actual rail impacts without changing collision 
     for (let i = 0; i < 45; i++)
       runtime.advance(state, { throttle: 1 }, 1 / 120);
     assert.ok(runtime.snapshot().aegisRemaining > 0);
-    Object.assign(state, { lateral: 13, heading: 0.25, speed: 85 });
+    Object.assign(state, { lateral: 23, heading: 0.25, speed: 85 });
     const plain = { ...state };
     bare.restore(runtime.snapshot().motion);
     const shielded = [],
@@ -155,11 +155,11 @@ test('opponents never take ownership of player wetness or tower presentation', (
   const opponent = createRuntime();
   const state = {
     ...createVehicleState(),
-    distance: track.curtains[0].s - 0.2,
-    speed: 112,
+    distance: track.jumps[0].takeoff - 1,
+    speed: 190.4,
   };
   opponent.reset({ state });
-  for (let i = 0; i < 60; i++)
+  for (let i = 0; i < 135; i++)
     opponent.advance(state, { throttle: 1 }, 1 / 120);
   assert.equal(track.zephyrPresentation, owner);
   assert.equal(owner.wetStart, null);

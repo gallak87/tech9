@@ -2,6 +2,7 @@ import { createCindercoilAudio } from '../levels/cindercoil/audio.js';
 import { createVesperAudio } from '../levels/vesper-forest/audio.js';
 import { createOrbitalAudio } from '../levels/orbital/audio.js';
 import { createNacreAudio } from '../levels/nacre/sound.js';
+import { createZephyrAudio } from '../levels/zephyr/sound.js';
 import { createWorldspireAudio } from '../levels/worldspire/sound.js';
 import { createNightweirAudio } from '../levels/nightweir/sound.js';
 import { createGlasswakeAudio } from '../levels/glasswake/audio.js';
@@ -89,6 +90,16 @@ export const circuitSounds = [
     ['pressure', 'The Awakening · chamber resonance', 3.64],
     ['awakening', 'The Awakening · full opening', 4.02],
     ['throat', 'Hollow Mountain · shaft wind', 4.6],
+  ]),
+  ...group('zephyr', 'Zephyr Basilica', createZephyrAudio, {}, [
+    ['tower', 'Belfry · masonry giving way', 3.15],
+    ['split', 'Belfry · aqueduct breaking', 1.92],
+    ['cistern', 'Cistern · rolling water', 3.48],
+    ['belfry', 'Belfry · complete collapse', 10.48],
+    ['veil', 'Broken Rose · silver veil', 2.65],
+    ['vane', 'Choir · bronze vane', 0.75],
+    ['hit', 'Choir · heavy water strike', 3.2],
+    ['spillway', 'Choir · full wet crossing', 5.48],
   ]),
   ...group('glasswake', 'Glasswake Comet', createGlasswakeAudio, {}, [
     ['surf', 'Current · hull pressure', 1.8],

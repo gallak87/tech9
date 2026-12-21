@@ -69,9 +69,9 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "0638f1105d7f2d7d0e496078aa30165f841a4c78",
+      "sourceRevision": "754445b8eedeb54d4c37a2708ddf2b0cf867c265",
       "sourceDirty": true,
-      "routeSignature": "2b24c8e6df9e6d60"
+      "routeSignature": "331362d0c11307d6"
     },
     "shatterline": {
       "file": "shatterline.webp",

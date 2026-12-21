@@ -1,3 +1,4 @@
+import { inlayShoulders } from './inlays.js';
 import { finishHabitatSignal } from '@worldkit/environment/habitat';
 import {
   createZephyrWeave,
@@ -17,11 +18,11 @@ import { finishZephyrLighting } from '../environment/lighting.js';
 export { createZephyrTrack } from './model.js';
 
 export const ZEPHYR_ROAD_CLEARANCE = Object.freeze({
-  curbInner: 16,
-  sailInnerAtCameraHeight: 20,
-  sailOuter: 30,
+  curbInner: 26,
+  sailInnerAtCameraHeight: 30,
+  sailOuter: 40,
   sailHeight: 15,
-  cameraHalfWidth: 18,
+  cameraHalfWidth: 28,
   supportTop: -2.2,
 });
 
@@ -37,7 +38,7 @@ export function zephyrSupportedRanges(track) {
 }
 
 // Sails never lean into the raceway: at chase-camera height their inner face is
-// already beyond ±20m. The road and its visible bronze structure end at each lip.
+// already beyond ±30m. The road and its visible bronze structure end at each lip.
 export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
   const group = new THREE.Group();
   if (!shape)
@@ -58,9 +59,10 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
   };
   const maps = shape ? [] : createZephyrWeave();
   maps.forEach((texture) => textures.add(texture));
+  for (const map of maps) map.repeat.x = track.width / 0.8;
   const graphite = material({
     name: 'Zephyr / coated structural graphite twill',
-    color: shape ? 0x52636b : 0xa4a8aa,
+    color: shape ? 0x52636b : 0x616d77,
     roughness: shape ? 0.52 : 0.5,
     metalness: shape ? 0.44 : 0.22,
     map: maps[0] ?? null,
@@ -70,7 +72,7 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
     envMapIntensity: 1,
   });
   const induction = material({
-    color: shape ? 0x6f858b : 0x455e64,
+    color: shape ? 0x6f858b : 0x28444b,
     roughness: 0.62,
     metalness: 0.45,
   });
@@ -96,9 +98,9 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
     side: THREE.DoubleSide,
   });
   const cue = material({
-    color: 0xd6e5d9,
-    emissive: 0x86b4ae,
-    emissiveIntensity: shape ? 0 : 0.34,
+    color: 0xb2ffdc,
+    emissive: 0x5ef9be,
+    emissiveIntensity: shape ? 0 : 1.25,
     roughness: 0.68,
   });
   if (!shape) {
@@ -113,10 +115,17 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
       silk,
       halo: track.sections.find((s) => s.id === 'halo'),
       ascent: track.sections.find((s) => s.id === 'cloudspire'),
-      curtains: (track.curtains ?? []).map((c) => c.s),
+      curtains: track.jumps.map((j) => j.landingStart + 16),
       takeoffs: track.jumps.map((jump) => jump.takeoff),
     });
+    inlayShoulders(graphite);
   }
+  const rimLight = material({
+    color: 0xffe8c4,
+    emissive: 0xefaf62,
+    emissiveIntensity: 0.68,
+    roughness: 0.38,
+  });
   const buckets = new Map();
   function addGeometry(name, geometry, surface, data = {}) {
     const key = `${name}:${surface.uuid}`;
@@ -138,7 +147,7 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
   // are part of the surface, so bank transitions cannot expose coplanar stripes.
   // Small transverse cells keep whole-hull clearance smooth through the wall
   // ride while sharing these exact faces with continuous native road support.
-  const deckCuts = [-16, -14.4, -14, -5.15, -3.5, 3.5, 5.15, 14, 14.4, 16];
+  const deckCuts = [-26, -24.4, -24, -5.15, -3.5, 3.5, 5.15, 24, 24.4, 26];
   for (let i = 0; i < deckCuts.length - 1; i++) {
     const a = deckCuts[i],
       b = deckCuts[i + 1];
@@ -151,11 +160,11 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
           [a, 0],
           [b, 0],
         ],
-        { ...range, step: 3, transverseStep: 1, uvScale: 2.5 },
+        { ...range, step: 3, transverseStep: 2.4, uvScale: 2.5 },
       );
       const uv = geometry.attributes.uv;
       for (let j = 0; j < uv.count; j++)
-        uv.setX(j, (a + 16 + uv.getX(j) * (b - a)) / 32);
+        uv.setX(j, (a + 26 + uv.getX(j) * (b - a)) / track.width);
       addGeometry('Woven deck with inset induction bands', geometry, surface, {
         drivingSurface: true,
         roadSurface: true,
@@ -165,13 +174,13 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
   strip(
     'Bronze folded bridge shoulders',
     [
-      [16, -0.08],
-      [16, -2.2],
+      [26, -0.08],
+      [26, -2.2],
       [10, -4.2],
       [0, -8],
       [-10, -4.2],
-      [-16, -2.2],
-      [-16, -0.08],
+      [-26, -2.2],
+      [-26, -0.08],
     ],
     bronzeDark,
   );
@@ -187,28 +196,28 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
   );
   for (const side of [-1, 1]) {
     const curbProfile = [
-      [16, 0],
-      [16, 1.04],
-      [16.18, 1.24],
-      [16.92, 1.24],
-      [17.1, 1.04],
-      [17.1, 0],
-      [16, 0],
+      [26, 0],
+      [26, 1.04],
+      [26.18, 1.24],
+      [26.92, 1.24],
+      [27.1, 1.04],
+      [27.1, 0],
+      [26, 0],
     ].map(([x, y]) => [side * x, y]);
     if (side < 0) curbProfile.reverse();
     // The 3 m deck and the 5.2 m curb are independent collision skins.
     // A folded return below both closes sightlines through banked joints.
     const lip = [
-      [15.63, -0.13],
-      [16.42, -0.13],
-      [16.42, 0.37],
+      [25.63, -0.13],
+      [26.42, -0.13],
+      [26.42, 0.37],
     ].map(([x, y]) => [x * side, y]);
     if (side < 0) lip.reverse();
     strip('Bronze curb flashing', lip, bronzeDark, {}, 5.2);
     strip('Continuous pale compact curb', curbProfile, pale, {}, 5.2);
     strip(
       'Bronze curb cap',
-      boxProfile(side * 16.55, 1.28, 1.25, 0.24),
+      boxProfile(side * 26.55, 1.28, 1.25, 0.24),
       bronze,
     );
   }
@@ -235,8 +244,8 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
       addBox(
         'Articulated curb saddles',
         frame,
-        side * 17.1,
-        -0.9,
+        side * 27.1,
+        -1.44,
         0,
         3.2,
         2.4,
@@ -246,7 +255,7 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
       if (!shape)
         addBeam(
           'Diagonal bronze tension ties',
-          framePoint(frame, side * 16.8, -1.6, 0),
+          framePoint(frame, side * 26.8, -1.6, 0),
           framePoint(frame, side * 2, -9.6, 0),
           0.52,
           0.75,
@@ -254,12 +263,45 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
         );
     }
   }
+  // The curb moves vertically as the deck rolls. Fit the long lamps and
+  // their mounting channels at the same row spacing as the bronze cap.
+  function curbFixture(s, x, y, w, h, length, surface) {
+    const count = Math.ceil(length / 4.5);
+    const part = new THREE.BoxGeometry(w, h, length, 1, 1, count);
+    const frames = Array.from({ length: count + 1 }, (_, i) =>
+      track.sample(s + (i / count - 0.5) * length),
+    );
+    const p = part.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const row = Math.round((p.getZ(i) / length + 0.5) * count);
+      const point = framePoint(frames[row], x + p.getX(i), y + p.getY(i));
+      p.setXYZ(i, point.x, point.y, point.z);
+    }
+    part.computeVertexNormals();
+    addGeometry(
+      surface === bronze
+        ? 'Cast bronze lantern frames'
+        : 'Recessed parapet lamps',
+      part,
+      surface,
+    );
+  }
+  for (let s = 12; s < track.length; s += 38) {
+    if (track.isGap(s) || track.isGap(s - 9) || track.isGap(s + 9)) continue;
+    const { curvature } = track.sample(s);
+    for (const side of [-1, 1]) {
+      if (curvature * side < -0.0009) {
+        curbFixture(s, side * 26.76, 1.49, 0.67, 0.71, 17.1, bronze);
+        curbFixture(s, side * 26.25, 1.54, 0.46, 0.43, 16, rimLight);
+      } else curbFixture(s, side * 26.29, 1.385, 0.54, 0.22, 3, rimLight);
+    }
+  }
   const shoe = createBasilicaShoeGeometry();
   const addShoe = (frame, side, width = 1) => {
     const part = shoe.clone().translate(-16, 0, 0).scale(width, 1, 1);
     if (side < 0) part.rotateY(Math.PI);
     matrix.makeRotationFromQuaternion(frame.quaternion);
-    matrix.setPosition(framePoint(frame, side * 16, 0));
+    matrix.setPosition(framePoint(frame, side * 26, 0));
     addGeometry(
       'Cast bronze bridge sockets',
       part.applyMatrix4(matrix),
@@ -277,11 +319,7 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
     )
       continue;
     // Cathedral windows need open architecture views. Interior curbs remain.
-    if (
-      s > track.landmarks.roseWindow.s - 60 &&
-      s < track.jumps[1].takeoff + 30
-    )
-      continue;
+    if ((s > 1430 && s < 3600) || (s > 6470 && s < 8310)) continue;
     for (const side of [-1, 1]) {
       if (
         side < 0 &&
@@ -297,12 +335,12 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
       // trailing pin float above, and sometimes inside, the banked curb.
       for (const z of [-9, 11]) addShoe(track.sample(station + z), side);
       const points = [
-        [18.1, 0.3, -9],
-        [20.2, 3.3, -9],
-        [24.5, 11, -4],
-        [30, 15, 5],
-        [26.5, 4, 11],
-        [18.1, 0.3, 11],
+        [28.1, 0.3, -9],
+        [30.2, 3.3, -9],
+        [34.5, 11, -4],
+        [40, 15, 5],
+        [36.5, 4, 11],
+        [28.1, 0.3, 11],
       ].map(([x, y, z]) => framePoint(track.sample(station + z), side * x, y));
       // Curved stitched gores leave the lower edge and alternate frames open.
       // Each transverse slice bows outward; no fabric enters the chase tube.
@@ -377,9 +415,9 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
       sailEnvelope.push({
         s,
         side,
-        minimumLateral: 18.1,
-        cameraHeightLateral: 20.2,
-        outer: 30,
+        minimumLateral: 28.1,
+        cameraHeightLateral: 30.2,
+        outer: 40,
         height: 15,
       });
     }
@@ -393,7 +431,7 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
         0,
         0.08,
         0,
-        31.7,
+        51.7,
         0.14,
         1.1,
         pale,
@@ -409,7 +447,7 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
           addBox(
             'Cast bronze lantern frames',
             frame,
-            side * 18.8,
+            side * 28.8,
             height,
             0,
             w,
@@ -421,7 +459,7 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
           addBox(
             'Cast bronze lantern frames',
             frame,
-            side * 18.8 + dx,
+            side * 28.8 + dx,
             5.35,
             -1.23,
             0.22,
@@ -432,7 +470,7 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
         addBox(
           'Landing direction pillar',
           frame,
-          side * 18.8,
+          side * 28.8,
           4.4,
           0,
           1.8,
@@ -443,12 +481,146 @@ export function createZephyrRoad(track, { shape = false, settings = {} } = {}) {
         addBox(
           'Backlit landing exit cue',
           frame,
-          side * 18.8,
+          side * 28.8,
           7.5,
           -1.2,
           1.2,
           2.8,
           0.2,
+          cue,
+        );
+      }
+    }
+    // Inlaid brass follows the outboard aisle of the final approach.
+    // The two lines are nine metres apart and each points into clear air.
+    if (jump === track.jumps[1]) {
+      for (let s = jump.takeoff - 180; s < jump.takeoff - 8; s += 18) {
+        const frame = track.sample(s);
+        for (const x of [11, 20]) {
+          addBox(
+            'Cast bronze lantern frames',
+            frame,
+            x,
+            0.025,
+            0,
+            0.74,
+            0.05,
+            15,
+            bronze,
+          );
+          addBox(
+            'Recessed parapet lamps',
+            frame,
+            x,
+            0.067,
+            1,
+            0.29,
+            0.04,
+            10,
+            rimLight,
+          );
+        }
+      }
+    }
+    // Repeated lancets on the rising side of the sightline flank the
+    // touchdown zone without putting a lintel over a boosted crossing.
+    for (const side of [-1, 1]) {
+      for (const [i, height] of (jump === track.jumps[0]
+        ? [59, 35, 18]
+        : [147, 110, 61, 26]
+      ).entries()) {
+        const frame = track.sample(jump.landingStart + 18 + i * 78);
+        const x = side * 32;
+        addBox(
+          'Landing direction pillar',
+          frame,
+          x,
+          height * 0.5 - 3,
+          0,
+          5,
+          height + 6,
+          5,
+          bronzeDark,
+        );
+        addBox(
+          'Cast bronze lantern frames',
+          frame,
+          x,
+          height * 0.5,
+          0,
+          4.3,
+          height,
+          5.4,
+          bronze,
+        );
+        addBox(
+          'Backlit landing exit cue',
+          frame,
+          x,
+          height * 0.54,
+          -2.76,
+          2.8,
+          height * 0.88,
+          0.24,
+          cue,
+        );
+        for (const d of [-1, 1])
+          addBeam(
+            'Cast bronze lantern frames',
+            framePoint(frame, x + d * 2.8, height - 2, 0),
+            framePoint(frame, x, height + 7, 0),
+            1,
+            3,
+            bronze,
+          );
+        addBox(
+          'Landing direction pillar',
+          frame,
+          x * 0.89,
+          -3,
+          0,
+          12,
+          4,
+          5,
+          bronzeDark,
+        );
+        for (const y of [height * 0.18, height * 0.62, height - 1]) {
+          addBox(
+            'Cast bronze lantern frames',
+            frame,
+            x,
+            y,
+            0,
+            6,
+            0.95,
+            6,
+            bronze,
+          );
+        }
+        addBox(
+          'Backlit landing exit cue',
+          frame,
+          x,
+          height - 1,
+          -3.04,
+          4,
+          0.6,
+          0.16,
+          cue,
+        );
+      }
+    }
+    for (const side of [-1, 1]) {
+      for (let s = jump.landingStart + 8; s < jump.landingEnd - 30; s += 24) {
+        addBox(
+          'Backlit landing exit cue',
+          track.sample(s),
+          side * 24.2,
+          0.04,
+          0,
+          0.85,
+          0.08,
+          17,
           cue,
         );
       }

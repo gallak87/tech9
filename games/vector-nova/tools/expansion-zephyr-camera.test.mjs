@@ -30,13 +30,13 @@ test('numeric chase preview retains the same pose as a constant callback', () =>
     assert.deepEqual(a.quaternion.toArray(), b.quaternion.toArray());
   }
 });
-test('Zephyr spiral camera preview is bounded, periodic and continuous without state changes', () => {
-  let previous = 38;
+test('Zephyr Petals camera preview is bounded, periodic and continuous without state changes', () => {
+  let previous = 46;
   for (let s = 0; s < track.length; s += 0.5) {
     const state = { distance: s, speed: 100, lateral: 0 },
       before = { ...state };
     const ahead = level.camera.lookAhead(track, state);
-    assert.ok(ahead >= 38 && ahead <= 260);
+    assert.ok(ahead >= 46 && ahead <= 70);
     assert.ok(Math.abs(ahead - previous) < 2);
     assert.ok(
       Math.abs(
@@ -50,15 +50,15 @@ test('Zephyr spiral camera preview is bounded, periodic and continuous without s
     assert.deepEqual(state, before);
     previous = ahead;
   }
-  assert.equal(level.camera.lookAhead(track, { distance: 1200 }), 38);
+  assert.equal(level.camera.lookAhead(track, { distance: 1200 }), 46);
   assert.ok(
     level.camera.lookAhead(track, { distance: track.landmarks.cloudspire.s }) >
-      170,
+      68,
   );
 });
 
 for (const aspect of [1.6, 844 / 390, 640 / 360])
-  test(`spiral camera keeps the full hull in its HUD-safe frame at aspect ${aspect}`, () => {
+  test(`Petals camera keeps the full hull in its HUD-safe frame at aspect ${aspect}`, () => {
     const bounds = new T.Box3(
       new T.Vector3(-2.25, -0.12, -3.51),
       new T.Vector3(2.25, 1.8, 3.7),
@@ -68,9 +68,9 @@ for (const aspect of [1.6, 844 / 390, 640 / 360])
     const rig = createCameraRig(camera, level.camera, bounds);
     const safe = level.camera.safeFrame(aspect);
     let previous = null;
-    for (let s = 1800; s < 2850; s += 110 / 120) {
+    for (let s = 4450; s < 6810; s += 190 / 120) {
       const f = track.sample(s),
-        state = { distance: s, speed: 110, lateral: 7 * Math.sin(s * 0.005) };
+        state = { distance: s, speed: 190, lateral: 7 * Math.sin(s * 0.005) };
       subject.position
         .copy(f.position)
         .addScaledVector(f.right, state.lateral)

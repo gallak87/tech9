@@ -62,8 +62,8 @@ function jumpRun(
 }
 
 test('Zephyr metre frames are orthonormal, continuous, closed and within the authored envelope', () => {
-  assert.ok(track.length > 4800 && track.length < 5000);
-  assert.equal(track.width, 32);
+  assert.equal(track.length, 10800);
+  assert.equal(track.width, 52);
   let minimum = Infinity;
   let maximum = -Infinity;
   let peakBank = 0;
@@ -94,7 +94,7 @@ test('Zephyr metre frames are orthonormal, continuous, closed and within the aut
     maximum = Math.max(maximum, frame.position.y);
     peakBank = Math.max(peakBank, Math.abs(frame.bank));
   }
-  assert.ok(maximum - minimum > 290 && maximum - minimum < 310);
+  assert.ok(Math.abs(maximum - minimum - 500) < 1e-8);
   assert.ok(peakBank > THREE.MathUtils.degToRad(75));
   assert.ok(
     track.sample(-0.01).quaternion.angleTo(track.sample(0.01).quaternion) <
@@ -114,7 +114,7 @@ test('Zephyr metre frames are orthonormal, continuous, closed and within the aut
   }
 });
 
-test('sections and landmarks describe the real route including a full rising spiral', () => {
+test('sections and landmarks describe the real route including the three hooked Petals', () => {
   assert.equal(track.sections[0].start, 0);
   assert.equal(track.sections.at(-1).end, track.length);
   for (const [i, section] of track.sections.entries()) {
@@ -128,29 +128,17 @@ test('sections and landmarks describe the real route including a full rising spi
     );
     assert.equal(track.scenarios[`${section.id}-showcase`].speed, 0);
   }
-  const spiral = track.landmarks.cloudspire;
-  const entry = track.sample(spiral.start).position;
-  const exit = track.sample(spiral.end).position;
-  assert.ok(exit.y - entry.y > 160);
-  assert.ok(Math.hypot(exit.x - entry.x, exit.z - entry.z) < 6);
-  let accumulated = 0;
-  let previous = Math.atan2(
-    entry.z - spiral.position[2],
-    entry.x - spiral.position[0],
-  );
-  for (let s = spiral.start + 2; s <= spiral.end; s += 2) {
-    const p = track.sample(s).position;
-    const angle = Math.atan2(
-      p.z - spiral.position[2],
-      p.x - spiral.position[0],
-    );
-    accumulated += Math.atan2(
-      Math.sin(angle - previous),
-      Math.cos(angle - previous),
-    );
-    previous = angle;
+  const petals = track.landmarks.cloudspire;
+  const entry = track.sample(petals.start).position;
+  const exit = track.sample(petals.end).position;
+  assert.equal(exit.y - entry.y, 500);
+  const turns = [];
+  for (let s = petals.start; s < petals.end; s += 5) {
+    const k = track.sample(s).curvature;
+    if (Math.abs(k) > 0.001 && turns.at(-1) !== Math.sign(k))
+      turns.push(Math.sign(k));
   }
-  assert.ok(accumulated > 6.1, 'long spiral turns through a full circle');
+  assert.deepEqual(turns, [1, -1, 1, -1, 1]);
   assert.ok(
     Math.abs(track.sample(track.landmarks.nave.s).bank) > 1.3,
     'nave showcase actually demonstrates the wall ride',
@@ -170,11 +158,11 @@ test('nonadjacent decks have vertical or lateral separation for road and camera 
       const f = frames[a];
       const g = frames[b];
       const axes = [f.right, f.up, f.tangent, g.right, g.up, g.tangent];
-      // A conservative 36m-wide road/camera box reaches 22m above and 13m below.
+      // A conservative 56m-wide road/camera box reaches 22m above and 13m below.
       const centreF = f.position.clone().addScaledVector(f.up, 4.5);
       const centreG = g.position.clone().addScaledVector(g.up, 4.5);
       const extent = (frame, axis) =>
-        18 * Math.abs(frame.right.dot(axis)) +
+        28 * Math.abs(frame.right.dot(axis)) +
         17.5 * Math.abs(frame.up.dot(axis)) +
         6 * Math.abs(frame.tangent.dot(axis));
       assert.ok(
@@ -197,9 +185,10 @@ test('mandatory jumps have real missing decks, readable receiving shelves and a 
     assert.ok(
       jump.takeoff < jump.landingStart &&
         jump.landingStart < jump.landingEnd &&
-        jump.landingEnd < jump.recovery,
+        jump.recovery < jump.landingEnd &&
+        jump.recovery > jump.landingStart,
     );
-    assert.ok(jump.landingEnd - jump.landingStart >= 220 - 0.001);
+    assert.ok(jump.landingEnd - jump.landingStart >= 530 - 0.001);
     const credited = track.checkpoints.filter(
       ({ distance }) => distance > jump.takeoff && distance <= jump.recovery,
     );
@@ -210,7 +199,7 @@ test('mandatory jumps have real missing decks, readable receiving shelves and a 
       0,
     );
     assert.equal(track.surfaceCoverage(jump.recovery), 1);
-    assert.ok(track.sample(jump.takeoff).tangent.y > 0.1);
+    assert.ok(Math.abs(track.sample(jump.takeoff).tangent.y) < 0.001);
     assert.ok(Math.abs(track.sample(jump.recovery).tangent.y) < 0.001);
     assert.ok(Math.abs(track.sample(jump.recovery).bank) < 0.003);
   }
@@ -218,7 +207,7 @@ test('mandatory jumps have real missing decks, readable receiving shelves and a 
 
 test('shared ballistic flight lands both authored gaps from 70% cruise to full boost', () => {
   for (let i = 0; i < track.jumps.length; i += 1) {
-    for (const speed of [78.4, 90, 112, 135, 157]) {
+    for (const speed of [133.28, 158, 190.4, 220, 266.9]) {
       const result = jumpRun(i, speed);
       assert.equal(
         result.transfer?.payload.outcome,
@@ -231,8 +220,7 @@ test('shared ballistic flight lands both authored gaps from 70% cruise to full b
       );
       assert.ok(result.airborneFrames > 60);
       assert.ok(
-        result.maximumHeight >
-          track.sample(track.jumps[i].takeoff).position.y + 1.4,
+        Math.abs(result.maximumHeight - track.jumps[i].takeoffY - 0.72) < 0.02,
       );
       assert.ok(result.state.speed > speed * 0.96);
       result.adapter.dispose();
@@ -244,7 +232,7 @@ test('slow and sideways launches genuinely miss, then recover once at the correc
   for (let i = 0; i < track.jumps.length; i += 1) {
     for (const [speed, heading] of [
       [52, 0],
-      [110, 0.27],
+      [190, 0.27],
     ]) {
       const result = jumpRun(i, speed, { heading });
       assert.equal(result.transfer?.payload.outcome, 'recovered');
@@ -283,7 +271,7 @@ test('large caller ticks and later laps preserve swept landing and ordered race 
   for (let i = 0; i < track.jumps.length; i += 1) {
     const jump = track.jumps[i];
     race.step(from, jump.takeoff, 1);
-    const result = jumpRun(i, 112);
+    const result = jumpRun(i, 190);
     race.step(jump.takeoff, result.state.distance, 1, [result.transfer]);
     assert.equal(race.valid, true);
     from = result.state.distance;
@@ -352,7 +340,7 @@ test('production and neutral roads keep gaps, outside-camera sails, bounded geom
   for (const shape of [false, true]) {
     const road = createZephyrRoad(track, { shape });
     const meshes = road.group.children;
-    assert.ok(meshes.length <= 20);
+    assert.ok(meshes.length <= 24);
     let count = 0;
     let disposed = 0;
     for (const mesh of meshes) {
@@ -371,7 +359,7 @@ test('production and neutral roads keep gaps, outside-camera sails, bounded geom
           const landing = track.sample(jump.landingStart);
           const offset = point.clone().sub(launch.position);
           if (
-            Math.abs(offset.dot(launch.right)) > 17 ||
+            Math.abs(offset.dot(launch.right)) > 26.1 ||
             point.y < landing.position.y - 2 ||
             point.y > launch.position.y + 2
           )
@@ -384,9 +372,9 @@ test('production and neutral roads keep gaps, outside-camera sails, bounded geom
         }
       }
     }
-    // Metre-wide running cells retain the 3 m row phase while keeping native
+    // Running cells up to 2.4 metres wide retain the 3 m row phase while keeping native
     // whole-hull support continuous through the banked choir and jump roads.
-    assert.ok(count < 190000);
+    assert.ok(count < 370000, String(count));
     for (const sail of road.group.userData.sailEnvelope)
       assert.ok(
         sail.cameraHeightLateral > ZEPHYR_ROAD_CLEARANCE.cameraHalfWidth + 2,

@@ -23,75 +23,41 @@ const env = await createZephyrEnvironment({
   loadTexture: async () => new T.Texture(),
 });
 env.group.updateMatrixWorld(true);
-const cellSize = 50,
-  cells = new Map(),
-  triangles = [];
-const key = (x, y, z) => `${x},${y},${z}`;
-const triangle = new T.Triangle(),
-  box = new T.Box3();
-env.group.traverse((mesh) => {
-  if (
-    !mesh.isMesh ||
-    /water|foam|cloud shelves/i.test(mesh.name) ||
-    mesh.material.transparent
-  )
-    return;
-  const p = mesh.geometry.attributes.position,
-    index = mesh.geometry.index;
-  for (let n = 0; n < (index?.count ?? p.count); n += 3) {
-    const points = [0, 1, 2].map((i) =>
-      new T.Vector3()
-        .fromBufferAttribute(p, index ? index.getX(n + i) : n + i)
-        .applyMatrix4(mesh.matrixWorld),
-    );
-    box.setFromPoints(points);
-    const lo = box.min.clone().divideScalar(cellSize).floor(),
-      hi = box.max.clone().divideScalar(cellSize).floor();
-    const id = triangles.length;
-    triangles.push({
-      points,
-      name:
-        mesh.parent?.parent?.name + '/' + mesh.parent?.name + '/' + mesh.name,
-    });
-    for (let x = lo.x; x <= hi.x; x++)
-      for (let y = lo.y; y <= hi.y; y++)
-        for (let z = lo.z; z <= hi.z; z++) {
-          const k = key(x, y, z);
-          if (!cells.has(k)) cells.set(k, []);
-          cells.get(k).push(id);
-        }
-  }
-});
-const corridor = new T.Box3(
-  new T.Vector3(-17, -0.2, -4),
-  new T.Vector3(17, 12, 4),
-);
-const findings = [];
-function checkPose(f, envelope, detail) {
-  const inverse = f.quaternion.clone().invert(),
-    radius = 24;
-  const lo = f.position
-      .clone()
-      .addScalar(-radius)
-      .divideScalar(cellSize)
-      .floor(),
-    hi = f.position.clone().addScalar(radius).divideScalar(cellSize).floor();
-  const ids = new Set();
+// Index the bounded racing envelopes instead of retaining several million
+// transformed scenery triangles. Include each rendered instance in world space.
+const cells = new Map(),
+  cellSize = 64,
+  samples = [],
+  findings = [];
+const key = (x, y, z) => x * 1000000 + y * 1000 + z;
+function visit(box, fn) {
+  const lo = box.min.clone().divideScalar(cellSize).floor();
+  const hi = box.max.clone().divideScalar(cellSize).floor();
   for (let x = lo.x; x <= hi.x; x++)
     for (let y = lo.y; y <= hi.y; y++)
-      for (let z = lo.z; z <= hi.z; z++)
-        for (const i of cells.get(key(x, y, z)) ?? []) ids.add(i);
-  const hits = new Set();
-  for (const i of ids) {
-    const entry = triangles[i];
-    triangle.set(
-      ...entry.points.map((p) =>
-        p.clone().sub(f.position).applyQuaternion(inverse),
-      ),
-    );
-    if (envelope.intersectsTriangle(triangle)) hits.add(entry.name);
-  }
-  if (hits.size) findings.push({ ...detail, hits: [...hits] });
+      for (let z = lo.z; z <= hi.z; z++) fn(key(x, y, z));
+}
+const corridor = new T.Box3(
+  new T.Vector3(-27, -0.2, -4),
+  new T.Vector3(27, 12, 4),
+);
+function checkPose({ position, quaternion }, envelope, detail) {
+  const matrix = new T.Matrix4()
+    .makeRotationFromQuaternion(quaternion)
+    .setPosition(position);
+  const box = envelope.clone().applyMatrix4(matrix);
+  const pose = {
+    envelope,
+    detail,
+    box,
+    inverse: matrix.invert(),
+    hits: new Set(),
+  };
+  samples.push(pose);
+  visit(box, (k) => {
+    if (!cells.has(k)) cells.set(k, []);
+    cells.get(k).push(pose);
+  });
 }
 for (let s = 0; s < track.length; s += 4)
   if (!track.isGap(s)) checkPose(track.sample(s), corridor, { s });
@@ -101,8 +67,8 @@ const hull = new T.Box3(
 );
 let flightSamples = 0;
 for (const jump of track.jumps)
-  for (const speed of [78.4, 112, 157])
-    for (const lateral of [-6, 0, 6]) {
+  for (const speed of [133.28, 190.4, 266.9])
+    for (const lateral of [-22, -10, 0, 11, 21]) {
       const runtime = createZephyrRuntime({ track });
       const state = {
         ...createVehicleState(),
@@ -113,7 +79,13 @@ for (const jump of track.jumps)
       for (let i = 0; i < 600; i++) {
         const events = runtime.advance(
           state,
-          { throttle: 1, brake: 0, steer: 0, boost: false, airbrake: false },
+          {
+            throttle: 1,
+            brake: 0,
+            steer: 0,
+            boost: speed > 260,
+            airbrake: false,
+          },
           1 / 120,
         );
         if (runtime.snapshot().mode === 'flight' && i % 4 === 0) {
@@ -129,23 +101,89 @@ for (const jump of track.jumps)
       }
       runtime.dispose();
     }
+let triangles = 0;
+const transform = new T.Matrix4(),
+  triangle = new T.Triangle(),
+  local = new T.Triangle(),
+  bounds = new T.Box3(),
+  meshBox = new T.Box3();
+env.group.traverseVisible((mesh) => {
+  if (
+    !mesh.isMesh ||
+    mesh.material.transparent ||
+    /water|foam|cloud shelves/i.test(mesh.name)
+  )
+    return;
+  const { geometry } = mesh;
+  if (!geometry.boundingBox) geometry.computeBoundingBox();
+  const attr = geometry.attributes.position,
+    idx = geometry.index;
+  const count = idx?.count ?? attr.count;
+  const name = [
+    mesh.parent?.parent?.name,
+    mesh.parent?.name,
+    mesh.name,
+    mesh.material.name,
+  ]
+    .filter(Boolean)
+    .join('/');
+  for (let i = 0; i < (mesh.isInstancedMesh ? mesh.count : 1); i++) {
+    if (mesh.isInstancedMesh) {
+      mesh.getMatrixAt(i, transform);
+      transform.premultiply(mesh.matrixWorld);
+    } else transform.copy(mesh.matrixWorld);
+    meshBox.copy(geometry.boundingBox).applyMatrix4(transform);
+    triangles += count / 3;
+    if (!samples.some((p) => p.box.intersectsBox(meshBox))) continue;
+    for (let n = 0; n < count; n += 3) {
+      triangle.a
+        .fromBufferAttribute(attr, idx ? idx.getX(n) : n)
+        .applyMatrix4(transform);
+      triangle.b
+        .fromBufferAttribute(attr, idx ? idx.getX(n + 1) : n + 1)
+        .applyMatrix4(transform);
+      triangle.c
+        .fromBufferAttribute(attr, idx ? idx.getX(n + 2) : n + 2)
+        .applyMatrix4(transform);
+      bounds
+        .makeEmpty()
+        .expandByPoint(triangle.a)
+        .expandByPoint(triangle.b)
+        .expandByPoint(triangle.c);
+      visit(bounds, (k) => {
+        for (const p of cells.get(k) ?? []) {
+          if (p.hits.has(name) || !p.box.intersectsBox(bounds)) continue;
+          local.a.copy(triangle.a).applyMatrix4(p.inverse);
+          local.b.copy(triangle.b).applyMatrix4(p.inverse);
+          local.c.copy(triangle.c).applyMatrix4(p.inverse);
+          if (p.envelope.intersectsTriangle(local)) p.hits.add(name);
+        }
+      });
+    }
+  }
+});
+for (const p of samples)
+  if (p.hits.size) findings.push({ ...p.detail, hits: [...p.hits] });
 env.dispose();
-await mkdir('.experiments/expansion/zephyr', { recursive: true });
+const folder = process.env.VN_EVIDENCE;
 const result = {
-  triangles: triangles.length,
+  triangles,
   samples: Math.ceil(track.length / 4),
-  box: { x: [-17, 17], y: [-0.2, 12], z: [-4, 4] },
+  box: { x: [-27, 27], y: [-0.2, 12], z: [-4, 4] },
   flightSamples,
   findings,
 };
-await writeFile(
-  '.experiments/expansion/zephyr/scenery-clearance.json',
-  JSON.stringify(result, null, 2),
-);
+if (folder) {
+  await mkdir(folder, { recursive: true });
+  await writeFile(
+    folder + '/scenery-clearance.json',
+    JSON.stringify(result, null, 2),
+  );
+}
 console.log(
   JSON.stringify(
     {
-      triangles: triangles.length,
+      triangles,
       flightSamples,
       findings: findings.length,
       examples: findings.slice(0, 16),

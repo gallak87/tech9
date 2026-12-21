@@ -108,6 +108,7 @@ const sameShape = (saved, current) =>
 export async function createRapierWorld({
   collisionWorld = null,
   gravity = 26,
+  orientDeckContacts = false,
 } = {}) {
   if (
     (collisionWorld && !collisionWorld.triangles) ||
@@ -125,7 +126,7 @@ export async function createRapierWorld({
         .filter(Boolean),
     ),
   ].sort();
-  const rulesId = `${collisionWorld?.rulesId ?? 'no-static-geometry'}:query:${JSON.stringify({ ...RAPIER_RULES, gravity })}${movingGroupIds.length ? `:moving-translations-v1:${JSON.stringify(movingGroupIds)}` : ''}`;
+  const rulesId = `${collisionWorld?.rulesId ?? 'no-static-geometry'}:query:${JSON.stringify({ ...RAPIER_RULES, gravity })}${orientDeckContacts ? ':oriented-deck-contacts-v1' : ''}${movingGroupIds.length ? `:moving-translations-v1:${JSON.stringify(movingGroupIds)}` : ''}`;
   const identity = `${collisionWorld?.id ?? 'racer-world'}:${collisionWorld?.version ?? 1}:${rulesId}`;
   const sources = new Map();
   for (const triangle of collisionWorld?.triangles ?? []) {
@@ -681,7 +682,7 @@ export async function createRapierWorld({
       return null;
     return refine(a, b, null, dt);
   }
-  function shift(a, delta) {
+  function shift(a, delta, separatingDeck) {
     if (a.movementLimit) {
       const { normal, offset } = a.movementLimit;
       const excess =
@@ -693,6 +694,21 @@ export async function createRapierWorld({
     a.proxy.setTranslation(a.position);
     a.proxy.setRotation(a.quaternion);
     for (const entry of staticCandidates(a, delta)) {
+      // A cast starting inside the back of a thin triangle can block its
+      // own separation at t=0. Omit only a patch whose every face points
+      // away from the overlap, and keep sweeping all other solids.
+      if (
+        entry === separatingDeck &&
+        entry.triangles.every((triangle) => {
+          const face = readFace(triangle);
+          const normal = face.getNormal(zero());
+          return (
+            normal.dot(delta) > 0 &&
+            a.position.clone().sub(face.a).dot(normal) > 0
+          );
+        })
+      )
+        continue;
       const candidate = a.proxy.castCollider(
         delta,
         entry.collider,
@@ -710,6 +726,36 @@ export async function createRapierWorld({
         ? Math.max(0, hit.time_of_impact - RAPIER_RULES.skin / delta.length())
         : 1,
     );
+  }
+  // A nearly tangent query normal can be a real lip or a triangle seam.
+  // Confirm the same static sheet continues in both directions across
+  // the witness, further than the cast skin but within a local patch.
+  function continuousDeck({ a, entry, point, normal }, up) {
+    if (entry.motionGroup) return false;
+    const across = normal
+      .clone()
+      .projectOnPlane(up)
+      .setLength(10 * RAPIER_RULES.skin);
+    // Each half of a quad can belong to a different Rapier cell.
+    const surface = staticCandidates(a, zero()).flatMap((candidate) =>
+      !candidate.motionGroup &&
+      candidate.triangles[0].kind === 'deck' &&
+      candidate.triangles[0].id === entry.triangles[0].id
+        ? candidate.triangles
+        : [],
+    );
+    return [-1, 1].every((side) => {
+      const probe = point.clone().addScaledVector(across, side);
+      return surface.some((triangle) => {
+        const patch = readFace(triangle);
+        return (
+          patch.containsPoint(probe) &&
+          patch.getNormal(zero()).dot(up) > 0.9999 &&
+          patch.closestPointToPoint(probe, nearest).distanceTo(probe) <
+            RAPIER_RULES.skin
+        );
+      });
+    });
   }
   function respond(hit) {
     const { a, b, point } = hit,
@@ -729,12 +775,51 @@ export async function createRapierWorld({
     // A mesh's coplanar triangle borders must not act as ledges. At a
     // near-zero-distance query use its authored face rather than a noisy GJK axis.
     if (
+      orientDeckContacts &&
+      !b &&
+      !a.support &&
+      details.shape.kind === 'deck' &&
+      hit.depth === 0 &&
+      Math.abs(normal.dot(details.surfaceNormal)) <= 0.5 &&
+      a.velocity.dot(details.surfaceNormal) < -1 &&
+      a.position.clone().sub(point).dot(details.surfaceNormal) > 0 &&
+      continuousDeck(hit, details.surfaceNormal)
+    )
+      normal.copy(details.surfaceNormal);
+    let separatingDeck;
+    if (
       !b &&
       details.shape.kind === 'deck' &&
       Math.abs(normal.dot(details.surfaceNormal)) > 0.5
     ) {
       const sign = Math.sign(normal.dot(details.surfaceNormal));
       normal.copy(details.surfaceNormal).multiplyScalar(sign);
+      // A fast descending nose can overlap the sheet before the cast resolves.
+      // At a seam, a retry can also report a reverse normal at zero depth
+      // after the top already caught the hull. In that case require a top
+      // contact on the same plane this tick. Keep true undersides intact.
+      if (
+        orientDeckContacts &&
+        sign < 0 &&
+        !a.support &&
+        hit.depth < a.hull.hover / 2 &&
+        a.position.clone().sub(point).dot(details.surfaceNormal) > hit.depth &&
+        ((hit.depth > 0 && a.velocity.dot(details.surfaceNormal) < -1) ||
+          a.contacts.some(
+            (c) =>
+              c.shape.kind === 'deck' &&
+              c.shape.id === details.shape.id &&
+              c.normal.dot(details.surfaceNormal) > 0.99 &&
+              (hit.depth > 0 ||
+                (c.surfaceNormal.dot(details.surfaceNormal) > 0.9999 &&
+                  Math.abs(
+                    c.point.clone().sub(point).dot(details.surfaceNormal),
+                  ) < RAPIER_RULES.skin)),
+          ))
+      ) {
+        normal.copy(details.surfaceNormal);
+        separatingDeck = hit.entry;
+      }
     }
     let normalContact = false;
     if (a.support && (!b || b.support)) {
@@ -887,7 +972,7 @@ export async function createRapierWorld({
       const da = la.clone().multiplyScalar(push / linear);
       if (a.selfContactSpeedLimit || b?.contactSpeedLimit)
         da.clampLength(0, push);
-      shift(a, da);
+      shift(a, da, separatingDeck);
       if (b) {
         const db = lb.clone().multiplyScalar(-push / linear);
         if (b.selfContactSpeedLimit || a.contactSpeedLimit)

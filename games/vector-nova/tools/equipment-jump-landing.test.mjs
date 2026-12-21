@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import createShatterlineLevel from '../src/levels/shatterline/index.js';
-import { createVehicleState } from '../src/physics/index.js';
+import { SHIPS } from '../src/ships/catalog.js';
+import { createVehicleState, getVehiclePace } from '../src/physics/index.js';
 import { withMagneticBoundaries } from '../src/physics/magnetic-boundaries.js';
 import { projectMagneticBody } from '../src/physics/magnetic-body.js';
 import { getCollisionHull } from '../src/ships/collision-hulls.js';
@@ -20,6 +21,72 @@ import { createRace } from '../src/race/index.js';
 const DT = 1 / 120;
 const input = { throttle: 1, steer: 0 };
 
+test('Shrike clears the Horizon deck seam and finishes after an early Jump Drive', async (t) => {
+  const world = await createSimulationWorld(createShatterlineLevel());
+  const actors = createSimulationActors(world);
+  t.after(() => {
+    actors.dispose();
+    world.dispose();
+  });
+  const { track, dynamics } = world;
+  const { runtime } = await actors.createPlayer({ equipment: true });
+  const jump = track.jumps.at(-1);
+  const state = {
+    ...createVehicleState('shrike'),
+    distance: jump.takeoff - 0.5,
+    speed: getVehiclePace('shrike', track.pace).boostSpeed,
+    equipment: ['jump'],
+  };
+  const race = createRace(track, { laps: 1 });
+  race.placeScenario(state.distance);
+  race.valid = true;
+  runtime.reset({ state, reason: 'fresh-lap' });
+
+  // This timing seats the nose on two adjacent triangles. A reversed
+  // retry used to debit a crash, land and then stall 48 m short of the line.
+  const events = [];
+  let landedAt;
+  for (let tick = 0; tick < 1080 && !race.complete; tick++) {
+    advanceSession({
+      state,
+      race,
+      runtime,
+      dynamics,
+      dt: DT,
+      presentation: false,
+      input: { ...input, boost: true, equipment1: tick === 241 },
+      emit({ type, payload }) {
+        if (type === 'jump-transfer') {
+          assert.equal(payload.outcome, 'landed');
+          assert.equal(payload.tractionRestored, undefined);
+          assert.ok(track.finishDistance - payload.to > 40);
+          assert.ok(state.energy > 0);
+          landedAt = state.time;
+        }
+        if (
+          [
+            'equipment-activate',
+            'jump-transfer',
+            'jump-miss',
+            'impact',
+            'sprint-complete',
+          ].includes(type)
+        )
+          events.push(type);
+      },
+    });
+  }
+  assert.deepEqual(events, [
+    'equipment-activate',
+    'jump-transfer',
+    'sprint-complete',
+  ]);
+  assert.equal(race.complete, true);
+  assert.equal(race.valid, true);
+  assert.equal(state.resetCount, 0);
+  assert.ok(race.elapsed > landedAt && race.elapsed - landedAt < 0.2);
+});
+
 test('Shatterline finishes above the line after a late Horizon Jump Drive and lands on the runout', async (t) => {
   const world = await createSimulationWorld(createShatterlineLevel());
   const actors = createSimulationActors(world);
@@ -31,81 +98,99 @@ test('Shatterline finishes above the line after a late Horizon Jump Drive and la
   const { runtime } = await actors.createPlayer({ equipment: true });
   const jump = track.jumps.at(-1);
   assert.equal(jump.id, 'horizon-transfer');
-  const state = {
-    ...createVehicleState('kestrel'),
-    distance: jump.takeoff - 0.5,
-    speed: 215,
-    equipment: ['jump'],
-  };
-  const race = createRace(track, { laps: 1 });
-  race.placeScenario(state.distance);
-  race.valid = true;
-  runtime.reset({ state, reason: 'fresh-lap' });
-  const context = { state, runtime, race, dynamics };
-  const step = (input, emit = () => {}) =>
-    advanceSession({ ...context, input, dt: DT, emit, presentation: false });
-  while (state.time < 3) step(input);
-  assert.equal(runtime.pose(1).grounded, false);
-  assert.equal(race.checkpoint, track.checkpoints.length - 3);
-  const saved = captureSimulationCheckpoint(context);
+  // The long powered returns can outlast the old eight-second timer. At
+  // 5.6 seconds, Shrike also lands on the boundary of two collision cells.
+  // Both ships should carry speed into the automatic braking zone.
+  for (const { id } of SHIPS)
+    for (const pressAt of ['kestrel', 'shrike'].includes(id)
+      ? [5.2, 5.6]
+      : [5.2]) {
+      dynamics.reset();
+      const state = {
+        ...createVehicleState(id),
+        distance: jump.takeoff - 0.5,
+        speed: getVehiclePace(id, track.pace).boostSpeed,
+        equipment: ['jump'],
+      };
+      const race = createRace(track, { laps: 1 });
+      race.placeScenario(state.distance);
+      race.valid = true;
+      runtime.reset({ state, reason: 'fresh-lap' });
+      const context = { state, runtime, race, dynamics };
+      const step = (input, emit = () => {}) =>
+        advanceSession({
+          ...context,
+          input,
+          dt: DT,
+          emit,
+          presentation: false,
+        });
+      const powered = { ...input, boost: true };
+      while (state.time < 3) step(powered);
+      assert.equal(runtime.pose(1).grounded, false);
+      assert.equal(race.checkpoint, track.checkpoints.length - 3);
+      const saved = captureSimulationCheckpoint(context);
 
-  function finish() {
-    let pressed = false;
-    const events = [];
-    const finishFrame = track.sample(track.finishDistance);
-    for (let tick = 0; tick < 720; tick++) {
-      const equipment1 = !pressed && state.time >= 3.9;
-      pressed ||= equipment1;
-      step({ ...input, equipment1 }, (event) => {
-        if (event.type === 'sprint-complete') {
-          const pose = runtime.pose(1);
-          assert.equal(pose.grounded, false);
-          assert.equal(state.distance, jump.takeoff);
-          assert.ok(pose.position.y > finishFrame.position.y + 50);
+      function finish() {
+        let pressed = false;
+        const events = [];
+        const finishFrame = track.sample(track.finishDistance);
+        for (let tick = 0; tick < 1080; tick++) {
+          const equipment1 = !pressed && state.time >= pressAt;
+          pressed ||= equipment1;
+          step({ ...powered, equipment1 }, (event) => {
+            if (event.type === 'sprint-complete') {
+              const pose = runtime.pose(1);
+              assert.equal(pose.grounded, false);
+              assert.equal(state.distance, jump.takeoff);
+              assert.ok(pose.position.y > finishFrame.position.y + 50);
+            }
+            if (
+              [
+                'equipment-activate',
+                'impact',
+                'airborne-finish',
+                'sprint-complete',
+                'jump-miss',
+                'jump-transfer',
+              ].includes(event.type)
+            )
+              events.push(event);
+          });
+          if (race.complete && runtime.pose(1).grounded) break;
         }
-        if (
+        assert.equal(race.complete, true);
+        assert.equal(race.valid, true);
+        assert.equal(race.checkpoint, track.checkpoints.length - 1);
+        assert.deepEqual(race.completedTransfers, ['0:horizon-transfer']);
+        assert.deepEqual(
+          events.map(({ type }) => type),
           [
             'equipment-activate',
             'airborne-finish',
             'sprint-complete',
-            'jump-miss',
             'jump-transfer',
-          ].includes(event.type)
-        )
-          events.push(event);
-      });
-      if (race.complete && runtime.pose(1).grounded) break;
-    }
-    assert.equal(race.complete, true);
-    assert.equal(race.valid, true);
-    assert.equal(race.checkpoint, track.checkpoints.length - 1);
-    assert.deepEqual(race.completedTransfers, ['0:horizon-transfer']);
-    assert.deepEqual(
-      events.map(({ type }) => type),
-      [
-        'equipment-activate',
-        'airborne-finish',
-        'sprint-complete',
-        'jump-transfer',
-      ],
-    );
-    assert.equal(events.at(-1).payload.outcome, 'landed');
-    assert.ok(
-      state.distance > track.finishDistance && state.distance < track.length,
-    );
-    assert.ok(Math.abs(race.elapsed - events[1].payload.time) < 1e-10);
-    const landedSpeed = state.speed;
-    for (let tick = 0; tick < 60; tick++) step(input);
-    assert.ok(
-      state.speed < landedSpeed,
-      'finish braking overrides held throttle',
-    );
-    return { events, state: { ...state }, elapsed: race.elapsed };
-  }
+          ],
+        );
+        assert.equal(events.at(-1).payload.outcome, 'landed');
+        assert.ok(
+          state.distance > track.finishDistance &&
+            state.distance < track.length,
+        );
+        assert.ok(Math.abs(race.elapsed - events[1].payload.time) < 1e-10);
+        const landedSpeed = state.speed;
+        for (let tick = 0; tick < 60; tick++) step(input);
+        assert.ok(
+          state.speed < landedSpeed,
+          'finish braking overrides held throttle',
+        );
+        return { events, state: { ...state }, elapsed: race.elapsed };
+      }
 
-  const first = finish();
-  restoreSimulationCheckpoint(saved, context, { presentation: false });
-  assert.deepEqual(finish(), first);
+      const first = finish();
+      restoreSimulationCheckpoint(saved, context, { presentation: false });
+      assert.deepEqual(finish(), first, `${id} Jump Drive at ${pressAt}s`);
+    }
 });
 
 test('powered tube touchdown keeps actual surface coordinates without moving the native or interpolated chassis sideways', async (t) => {

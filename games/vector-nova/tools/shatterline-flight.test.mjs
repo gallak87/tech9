@@ -11,6 +11,7 @@ import { sprintRunoutControl } from '../src/race/course.js';
 import { createRace } from '../src/race/index.js';
 import { advanceSession } from '../src/core/session-runtime.js';
 import {
+  preparedSpeeds,
   inspectJump,
   inspectSprint,
   inspectDescent,
@@ -55,7 +56,7 @@ test('sampled flight can land on the supported runway after an airborne finish',
   const state = {
     ...createVehicleState('kestrel'),
     distance: jump.takeoff - 0.8,
-    speed: 290,
+    speed: 360,
   };
   const race = createRace(track);
   race.placeScenario(state.distance);
@@ -87,7 +88,7 @@ test('the entire supported raceway visibly descends, including every receiving d
   const summit = track.sample(0).position.y;
   const finish = track.sample(track.finishDistance).position.y;
   assert.ok(
-    summit - finish > 2500,
+    summit - finish > 10000,
     'the route descends a mountainside rather than connecting level shelves',
   );
   const minimumDownwardGrade = -Math.sin((2 * Math.PI) / 180);
@@ -371,14 +372,7 @@ test('every ship crosses every mandatory gap without reserve or a pickup, from c
   for (const ship of SHIPS) {
     await t.test(ship.id, () => {
       for (const jump of track.jumps) {
-        const pace = getVehiclePace(ship.id, track.pace);
-        for (const speed of new Set([
-          pace.cruiseSpeed,
-          155,
-          pace.boostSpeed,
-          230,
-          250,
-        ])) {
+        for (const speed of preparedSpeeds(track, ship.id)) {
           const result = inspectJump({ track, jump, shipId: ship.id, speed });
           assert.equal(
             result.outcome,
@@ -403,10 +397,10 @@ test('every ship crosses every mandatory gap without reserve or a pickup, from c
             result.groundedBeforeNext > result.landingRemainder,
             'landings have further supported racing space before the next lip',
           );
-          if (jump.hero && speed === 155)
+          if (jump.hero)
             assert.ok(
-              result.airtime >= 4.5 && result.airtime <= 5.5,
-              `${jump.id} nominal flight is ${result.airtime.toFixed(3)}s`,
+              result.airtime >= 5.5 && result.airtime <= 7,
+              `${jump.id} at ${speed} m/s flight is ${result.airtime.toFixed(3)}s`,
             );
         }
       }
@@ -463,12 +457,7 @@ test('all ships drive the Avalanche Sweep and Scissor Dive with ordinary control
 test('Scissor Transfer catches slow and boosted ships across both outer approach lanes', () => {
   const jump = track.jumps.find((candidate) => candidate.id === 'last-relay');
   for (const ship of SHIPS)
-    for (const speed of [
-      getVehiclePace(ship.id, track.pace).cruiseSpeed,
-      155,
-      230,
-      250,
-    ])
+    for (const speed of preparedSpeeds(track, ship.id))
       for (const lateral of [-10, 10]) {
         const result = inspectJump({
           track,
@@ -495,7 +484,7 @@ test('the long flights use measured ballistic motion with no hidden forward or t
   for (const jump of track.jumps.filter((candidate) => candidate.hero)) {
     const result = inspectJump({ track, jump, retainTrace: true });
     const samples = result.trace.filter((sample) => sample.mode === 'flight');
-    assert.ok(samples.length >= 120 * 4.5);
+    assert.ok(samples.length >= 120 * 5.5);
     for (let index = 1; index < samples.length; index++) {
       const before = samples[index - 1],
         after = samples[index];
@@ -553,7 +542,7 @@ test('midair snapshot restore repeats the long flight, supported transfer and se
   const state = {
     ...createVehicleState(),
     distance: jump.takeoff - 0.1,
-    speed: 166,
+    speed: getVehiclePace('kestrel', track.pace).cruiseSpeed,
   };
   try {
     for (let tick = 0; tick < 240; tick++)
@@ -562,7 +551,7 @@ test('midair snapshot restore repeats the long flight, supported transfer and se
     const saved = clone({ state, motion: runtime.snapshot() });
     const advance = () => {
       const events = [];
-      for (let tick = 0; tick < 500; tick++)
+      for (let tick = 0; tick < 720; tick++)
         events.push(...runtime.advance(state, COAST, FLIGHT_STEP));
       return clone({ state, motion: runtime.snapshot(), events });
     };
@@ -583,11 +572,11 @@ test('midair snapshot restore repeats the long flight, supported transfer and se
 
 test('the supported finish stops every ship above the measured maximum landing speed', () => {
   for (const ship of SHIPS) {
-    // The 250 m/s headroom launch lands below 275 m/s; allow a further margin.
+    // Needle lands near 375 m/s on held boost with Vector. Leave headroom.
     const state = {
       ...createVehicleState(ship.id),
       distance: track.finishDistance,
-      speed: 280,
+      speed: 440,
     };
     const runtime = createShatterlineRuntime({ track, presentation: false });
     try {
@@ -624,7 +613,11 @@ test('the Easy field clears production seams and finishes after any verified mid
     verifyReplay: false,
   });
   for (const racer of result.racers) {
-    assert.equal(racer.launches, track.jumps.length, racer.id);
+    assert.equal(
+      racer.launches,
+      track.jumps.length,
+      `${racer.id} at ${racer.distance}m: ${JSON.stringify(racer.misses)}`,
+    );
     assert.equal(
       racer.landed + racer.recovered,
       track.jumps.length,
@@ -705,7 +698,7 @@ test('all four ships drive the complete sprint with twelve landings, one valid f
         (candidate) => candidate.id === jump.id,
       );
       assert.ok(
-        flight.duration >= 4.5 && flight.duration <= 5.5,
+        flight.duration >= 5.5 && flight.duration <= 7,
         `${ship.id} ${jump.id} gives the promised long flight`,
       );
     }

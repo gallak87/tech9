@@ -2,6 +2,7 @@ import { pathToFileURL } from 'node:url';
 import { createVehicleState, getVehiclePace } from '../src/physics/index.js';
 import createLevel from '../src/levels/shatterline/index.js';
 import { getRacerControl } from '../src/race/racers.js';
+import { withMagneticBoundaries } from '../src/physics/magnetic-boundaries.js';
 import { VEHICLE_HULL } from '../src/physics/hull.js';
 
 const dt = 1 / 120;
@@ -58,7 +59,10 @@ export async function inspectTubeSurfaces({
       'The Overturn verification requires two ordered tubes and its complete district bounds',
     );
   const collisionWorld = level.createCollisionWorld({ track });
-  const dynamics = await level.createDynamics({ track, collisionWorld });
+  const dynamics = await level.createDynamics({
+    track,
+    collisionWorld: withMagneticBoundaries(track, collisionWorld),
+  });
   if (!['surfaces', 'collector-assist'].includes(suite))
     throw new Error('Unknown tube inspection suite: ' + suite);
   const cases =

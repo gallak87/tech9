@@ -3625,6 +3625,121 @@ test('Oriel follows the collector clock, planted edges and accepted catches on b
   assert.ok(context.nodes.every((node) => node.disconnected));
 });
 
+test('Shatterline auditions keep every coil and the passing sled in the low register', () => {
+  checkLowRegister('Shatterline', 4, {
+    'shatterline-bank': 4,
+    'shatterline-sequence': 5,
+  });
+});
+
+test('Shatterline fires each powered bank once and follows the sled while road distance is frozen', async () => {
+  const { PerspectiveCamera, Vector3 } = await import('three');
+  const { default: createLevel } =
+    await import('../levels/shatterline/index.js');
+  const { coilPower, inductionBanks, sledPose } =
+    await import('../levels/shatterline/driver.js');
+  const level = createLevel();
+  const track = level.createTrack();
+  const context = sampleContext();
+  context.sampleRate = 48000;
+  const audio = createAudio({
+    ...level.audio,
+    createContext: () => context,
+    engine: false,
+    fetchAudio,
+  });
+  assert.ok(await audio.unlock());
+  audio.update(state, 0.5, true);
+  const read = audio.getPresentation;
+  const camera = new PerspectiveCamera();
+  function frame(distance, time, position, flight) {
+    context.currentTime += 0.02;
+    audio.setEnvironment({
+      mode: 'racing',
+      state: { time, distance, lateral: 0, speed: 220 },
+      motion: { mode: flight ? 'flight' : 'magnetic', flight },
+      ship: { group: { position } },
+      camera,
+    });
+  }
+  const grid = track.sample(0);
+  frame(0, 0, grid.position);
+  assert.equal(read().sled, 'summit');
+  assert.ok(
+    Math.abs(
+      read().sledRange -
+        sledPose(track, { distance: 0, time: 0 }).position.distanceTo(
+          grid.position,
+        ),
+    ) < 1e-6,
+  );
+  frame(5, 7, grid.position);
+  context.currentTime += 0.4;
+  frame(6, 7.01, grid.position);
+  assert.equal(read().activeVoices, 0);
+  const banks = inductionBanks(track);
+  assert.equal(banks.length, 12);
+  for (const jump of track.jumps.filter((j) => j.hero)) {
+    audio.resetEnvironment();
+    const group = banks.filter((bank) => bank.jumpId === jump.id);
+    assert.equal(group.length, 4);
+    for (const bank of group) {
+      const s = bank.station;
+      assert.equal(coilPower(bank, { distance: s }), 1);
+      assert.equal(coilPower(bank, { distance: jump.takeoff }), 0);
+      assert.equal(track.surfaceCoverage(s), 1);
+      frame(s - 2, (s - 2) / 220);
+      assert.equal(read().discharges, bank.index);
+      frame(s + 2, (s + 2) / 220);
+      frame(s + 2, (s + 2) / 220);
+      assert.equal(read().discharges, bank.index + 1);
+    }
+  }
+  audio.resetEnvironment();
+  const jump = track.jumps.find((j) => j.id === 'severance');
+  const lip = track.sample(jump.takeoff);
+  camera.lookAt(lip.tangent);
+  camera.updateMatrixWorld();
+  const pan = () =>
+    context.nodes.findLast((n) => n.kind === 'panner').pan.value;
+  function cross(elapsed) {
+    const flight = { id: jump.id, elapsed, velocity: [0, -50, 220] };
+    const position = lip.position
+      .clone()
+      .addScaledVector(lip.tangent, 220 * elapsed);
+    frame(jump.takeoff, 30 + elapsed, position, flight);
+    return sledPose(track, {}, { mode: 'flight', flight });
+  }
+  cross(0.4);
+  assert.equal(read().sled, 'severance');
+  assert.ok(pan() < 0);
+  const far = read().sledRange;
+  const over = cross(1.5);
+  assert.ok(read().sledRange < far);
+  const path = over.position.clone().sub(lip.position);
+  assert.ok(Math.abs(path.dot(lip.right)) < 0.001);
+  assert.ok(path.dot(lip.up) < -140);
+  assert.ok(path.dot(lip.tangent) > 620);
+  const forward = new Vector3(0, 0, 1).applyQuaternion(over.quaternion);
+  assert.ok(forward.dot(lip.right) < -0.6);
+  cross(2.6);
+  assert.ok(pan() > 0);
+  assert.equal(read().discharges, 0);
+  assert.ok(read().flight.turbulence > 0);
+  for (const end of ['pause', 'mute', 'retry']) {
+    if (end === 'retry') audio.resetEnvironment();
+    else audio.update(state, end === 'mute' ? 0 : 0.5, end !== 'pause');
+    assert.equal(read().activeVoices, 0, end);
+    audio.update(state, 0.5, true);
+    frame(jump.takeoff - 20, 29);
+    assert.equal(read().discharges, 0, 'no cue replay after reset or seek');
+    cross(0.4);
+    assert.equal(read().activeVoices, 1);
+  }
+  await audio.dispose();
+  assert.ok(context.nodes.every((node) => node.disconnected));
+});
+
 test('Nomad and Last Convoy hear axle travel, the closing receiver and only accepted transfers', async () => {
   const { PerspectiveCamera, Vector3 } = await import('three');
   const { default: procession } = await import('../levels/nomad/index.js');

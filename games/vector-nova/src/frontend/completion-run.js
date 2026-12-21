@@ -74,6 +74,7 @@ export function validateCompletionRun(run, { shipId, track } = {}) {
       [
         anchors.startDistance,
         anchors.weaponDistance,
+        anchors.vectorDistance,
         anchors.takeoffDistance,
         anchors.landingDistance,
         anchors.finishDistance,
@@ -87,7 +88,8 @@ export function validateCompletionRun(run, { shipId, track } = {}) {
   );
   demand(
     anchors.startDistance < anchors.weaponDistance &&
-      anchors.weaponDistance < anchors.takeoffDistance &&
+      anchors.weaponDistance < anchors.vectorDistance &&
+      anchors.vectorDistance < anchors.takeoffDistance &&
       anchors.takeoffDistance < anchors.landingDistance &&
       anchors.landingDistance < anchors.finishDistance &&
       anchors.finishDistance < run.metadata.trackLength,
@@ -147,7 +149,15 @@ export function validateCompletionRun(run, { shipId, track } = {}) {
     Array.isArray(run.events) &&
       run.events.length < 2048 &&
       Array.isArray(run.devices) &&
-      run.devices.length === 4,
+      // The paired Aegis is upstream of the rolling start. Only the
+      // Repulsor and the central launch strip lie in the recorded leg.
+      run.devices.length === 2 &&
+      run.devices[0]?.id === 'horizon-approach-repulsor' &&
+      run.devices[0].type === 'repulsor' &&
+      sameDistance(run.devices[0].distance, anchors.weaponDistance) &&
+      run.devices[1]?.id === 'horizon-transfer-vector' &&
+      run.devices[1].type === 'vector' &&
+      sameDistance(run.devices[1].distance, anchors.vectorDistance),
     'has invalid events or devices',
   );
   demand(finiteTree(run), 'contains invalid numeric data');

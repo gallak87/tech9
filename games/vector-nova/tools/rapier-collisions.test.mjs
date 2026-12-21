@@ -600,3 +600,77 @@ test('model hull sweeps and contact separation reuse native convex geometry', as
     'fixed ticks must not rebuild a native convex mesh',
   );
 });
+
+test('deck orientation is opt-in and keeps the same underside and ordinary approach contacts', async (t) => {
+  const source = createCollisionWorld({
+    id: 'thin-deck',
+    version: 1,
+    geometryId: 'thin-deck-v1',
+    triangles: ground.map((face) => ({
+      ...face,
+      kind: 'deck',
+      start: 0,
+      end: 100,
+    })),
+  });
+  const worlds = [];
+  t.after(() => {
+    for (const world of worlds) world.dispose();
+    source.dispose();
+  });
+  for (const options of [
+    {},
+    { orientDeckContacts: false },
+    { orientDeckContacts: true },
+  ])
+    worlds.push(
+      await createRapierWorld({
+        collisionWorld: source,
+        gravity: 0,
+        ...options,
+      }),
+    );
+  const [ordinary, disabled, oriented] = worlds;
+  assert.equal(ordinary.identity, disabled.identity);
+  assert.notEqual(ordinary.identity, oriented.identity);
+
+  function strike(world, y, pitch, speed) {
+    const actor = world.createActor();
+    actor.setContactShape(getCollisionHull('kestrel'));
+    actor.reset({
+      active: true,
+      pose: {
+        position: vector([0, y, -3]),
+        quaternion: new T.Quaternion().setFromAxisAngle(
+          vector([1, 0, 0]),
+          pitch,
+        ),
+      },
+      velocity: vector([0, speed, 365]),
+    });
+    world.step(DT);
+    const result = values(actor);
+    actor.dispose();
+    return result;
+  }
+
+  // At this angle the leading tip straddles a triangle seam while the
+  // centre is still a metre above the deck. A back normal blocks travel.
+  const strikeTop = (world) => strike(world, 0.99, 0.4, -160);
+  const initial = strikeTop(ordinary);
+  assert.deepEqual(strikeTop(disabled), initial);
+  const recovered = strikeTop(oriented);
+  assert.ok(recovered.contacts[0].normal[1] > 0.99);
+  assert.ok(recovered.position[2] > 0);
+  assert.ok(recovered.velocity[2] > 350);
+
+  for (const args of [
+    [-1.8, -0.4, 160],
+    [1.8, 0.4, -160],
+  ]) {
+    const control = strike(ordinary, ...args);
+    assert.ok(control.contacts.length > 0);
+    assert.equal(Math.sign(control.contacts[0].normal[1]), Math.sign(args[0]));
+    assert.deepEqual(strike(oriented, ...args), control);
+  }
+});

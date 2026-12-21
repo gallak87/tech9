@@ -1,6 +1,7 @@
 import {
   COMPLETION_DURATION,
   COMPLETION_CAPTURE,
+  COMPLETION_SHIPS,
 } from '../src/frontend/completion-config.js';
 import * as T from 'three';
 import {
@@ -16,9 +17,8 @@ import {
   createSimulationActors,
 } from '../src/core/simulation.js';
 
-export const COMPLETION_RUN_STEP = 1 / 120;
+export const COMPLETION_RUN_STEP = COMPLETION_CAPTURE.step;
 export const COMPLETION_RUN_DURATION = COMPLETION_DURATION;
-const HERO_SHIPS = new Set(['kestrel', 'shrike', 'bastion', 'needle']);
 const ACTORS = Object.freeze([
   {
     id: 'hero',
@@ -38,7 +38,7 @@ const ACTORS = Object.freeze([
     // from behind the player instead of entering the jump at full speed.
     offset: -55,
     lateral: -6,
-    speed: 58,
+    speed: 50,
     lane: -6,
     pace: 0.91,
     difficulty: 'medium',
@@ -47,9 +47,11 @@ const ACTORS = Object.freeze([
     id: 'manta',
     combatId: 'manta',
     shipId: 'bastion',
-    offset: 56,
-    lateral: 4,
-    speed: 140,
+    // Manta reaches the Repulsor just ahead of the hero. It can fire back
+    // while the two ships are still within range on the launch straight.
+    offset: 33,
+    lateral: 8,
+    speed: 151,
     lane: 4,
     pace: 0.92,
     difficulty: 'medium',
@@ -273,7 +275,8 @@ export async function generateCompletionRun({
   onProgress,
   duration = COMPLETION_RUN_DURATION,
 } = {}) {
-  if (!HERO_SHIPS.has(shipId)) throw new Error('Unknown completion chassis.');
+  if (!COMPLETION_SHIPS.includes(shipId))
+    throw new Error('Unknown completion chassis.');
   signal?.throwIfAborted();
   const level = createShatterlineLevel({ shape: false });
   track ??= level.createTrack();
@@ -293,14 +296,26 @@ export async function generateCompletionRun({
     simulationActors = createSimulationActors(simulation, { signal });
     // This bounded three-actor capture prepares devices before its custom actors.
     const { devices, combat } = simulationActors.prepareRacing();
-    const jump = track.jumps.find((item) => item.id === 'horizon-transfer');
+    const jump = track.jumps.at(-1);
     const weapon = devices.find(
       (item) => item.id === 'horizon-approach-repulsor',
     );
+    const vector = devices.find(
+      (item) => item.id === 'horizon-transfer-vector',
+    );
+    if (
+      jump?.id !== 'horizon-transfer' ||
+      weapon?.type !== 'repulsor' ||
+      vector?.type !== 'vector' ||
+      !(weapon.distance < vector.distance && vector.distance < jump.takeoff)
+    )
+      throw new Error(
+        'The final transfer needs its Repulsor and launch strip.',
+      );
     const startDistance = weapon.distance - 180;
     // Only these genuine gates can appear in this bounded final leg. Physics
     // still consumes the complete production layout; presentation retains only
-    // its visible device ledgers instead of copying all 21 km into every frame.
+    // its visible device ledgers instead of copying the descent into every frame.
     const visibleDevices = devices.filter(
       (device) => device.distance >= startDistance - 50,
     );
@@ -499,9 +514,7 @@ export async function generateCompletionRun({
       landmarks: {
         startDistance,
         weaponDistance: weapon.distance,
-        vectorDistance: devices.find(
-          (item) => item.id === 'horizon-transfer-vector',
-        ).distance,
+        vectorDistance: vector.distance,
         jumpId: jump.id,
         takeoffDistance: jump.takeoff,
         landingDistance: jump.landingStart,

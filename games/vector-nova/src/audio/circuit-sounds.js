@@ -2,6 +2,7 @@ import { createShutterAudio } from '../levels/helion/audio.js';
 import { createSailAudio } from '../levels/ravel/audio.js';
 import { createConvoyAudio } from '../levels/nomad/audio.js';
 import { createHabitatAudio } from '../levels/oriel/audio.js';
+import { createDriverAudio } from '../levels/shatterline/audio.js';
 import { createCindercoilAudio } from '../levels/cindercoil/audio.js';
 import { createVesperAudio } from '../levels/vesper-forest/audio.js';
 import { createOrbitalAudio } from '../levels/orbital/audio.js';
@@ -130,6 +131,12 @@ export const circuitSounds = [
     ['garden', 'Garden island · leaves and water', 1.45],
     ['return', 'Landing · limestone echo', 0.95],
     ['sequence', 'Habitat · gallery to landing', 3.9],
+  ]),
+  ...group('shatterline', 'Shatterline', createDriverAudio, {}, [
+    ['coil', 'Mass driver · single coil', 1.04],
+    ['bank', 'Mass driver · four discharges', 2.6],
+    ['sled', 'Severance · test sled flyby', 2.9],
+    ['sequence', 'Severance · launch and crossing', 4.5],
   ]),
   ...group('glasswake', 'Glasswake Comet', createGlasswakeAudio, {}, [
     ['surf', 'Current · hull pressure', 1.8],

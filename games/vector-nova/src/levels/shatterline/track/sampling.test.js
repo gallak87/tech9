@@ -3,105 +3,44 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import { SamplingCache } from './sampling-cache.js';
 import { createTubeSurface } from './tube-surface.js';
-import { createWeaveAxis, rotationProgress } from './weave-axis.js';
+import { createShatterlineTrack } from './model.js';
 import {
   magneticFrame,
   projectMagneticBody,
 } from '../../../physics/magnetic-body.js';
 
-// Independent pre-optimization quadrature: completed intervals are evaluated
-// again here so the accelerated curve can be checked against its authoring math.
-function originalAxis(zLength, deltaX) {
-  const breaks = [0, 0.13, 0.5, 0.87, 1],
-    beta = T.MathUtils.degToRad(75);
-  const nodes = [
-    -0.9602898564975363, -0.7966664774136267, -0.525532409916329,
-    -0.1834346424956498, 0.1834346424956498, 0.525532409916329,
-    0.7966664774136267, 0.9602898564975363,
-  ];
-  const weights = [
-    0.1012285362903763, 0.2223810344533745, 0.3137066458778873,
-    0.362683783378362, 0.362683783378362, 0.3137066458778873,
-    0.2223810344533745, 0.1012285362903763,
-  ];
-  function integral(u, alpha) {
-    const angles = [0, alpha, -beta, alpha, 0];
-    let x = 0,
-      z = 0;
-    for (let phase = 0; phase < 4; phase++) {
-      const span = breaks[phase + 1] - breaks[phase];
-      const cuts = [0, 0.15, 0.85, 1].map((v) => breaks[phase] + v * span);
-      for (let part = 0; part < 3; part++) {
-        const low = cuts[part],
-          high = Math.min(u, cuts[part + 1]);
-        if (high <= low) continue;
-        const half = (high - low) / 2,
-          middle = (high + low) / 2;
-        for (let index = 0; index < nodes.length; index++) {
-          const q = middle + half * nodes[index];
-          const angle = T.MathUtils.lerp(
-            angles[phase],
-            angles[phase + 1],
-            rotationProgress((q - breaks[phase]) / span),
-          );
-          x += half * weights[index] * Math.sin(angle);
-          z += half * weights[index] * Math.cos(angle);
-        }
-      }
-    }
-    return { x, z };
-  }
-  let low = 0,
-    high = T.MathUtils.degToRad(85);
-  for (let index = 0; index < 44; index++) {
-    const middle = (low + high) / 2,
-      total = integral(1, middle);
-    if (total.x / total.z < deltaX / zLength) low = middle;
-    else high = middle;
-  }
-  const alpha = (low + high) / 2,
-    total = integral(1, alpha),
-    length = zLength / total.z;
-  return {
-    length,
-    point(u) {
-      const p = integral(u, alpha);
-      return { x: p.x * length, z: p.z * length };
-    },
-  };
-}
-
-test('weave prefixes preserve the authored quadrature at joins and throughout both bends', () => {
-  for (const [zLength, deltaX] of [
-    [1650, 210],
-    [1500, -80],
-    [2500, 0],
-  ]) {
-    const expected = originalAxis(zLength, deltaX),
-      actual = createWeaveAxis(zLength, deltaX);
-    assert.equal(actual.length, expected.length);
-    const probes = Array.from({ length: 501 }, (_, i) => i / 500);
-    for (const low of [0, 0.13, 0.5, 0.87])
-      for (const offset of [-1e-10, 0, 1e-10])
-        probes.push(T.MathUtils.clamp(low + offset, 0, 1));
-    for (const u of probes)
-      assert.deepEqual(actual.point(u), expected.point(u));
+test('the surveyed descent preserves metric distance and its monotonic scenery spine across the fold', () => {
+  const t = createShatterlineTrack();
+  let z = -Infinity;
+  for (let s = 0; s < t.length - 1; s += 3.71) {
+    const h = t.sourceAt(s),
+      spine = t.spineZAt(h);
+    assert.ok(spine > z);
+    assert.ok(Math.abs(t.sourceAtSpineZ(spine) - h) < 1e-7);
+    assert.ok(Math.abs(t.distanceAt(h) - s) < 1e-8);
+    const a = t.sample(s),
+      b = t.sample(s + 1);
+    assert.ok(Math.abs(b.position.distanceTo(a.position) - 1) < 0.0001);
+    assert.ok(a.quaternion.angleTo(b.quaternion) < 0.012);
+    assert.ok(b.position.sub(a.position).normalize().dot(a.tangent) > 0.9999);
+    z = spine;
   }
 });
-
-test('weave sampling evaluates one partial interval even at the second tube', (t) => {
-  const axis = createWeaveAxis(1650, 210),
-    originalSin = Math.sin;
-  let calls = 0;
-  t.mock.method(Math, 'sin', (angle) => {
-    calls++;
-    return originalSin(angle);
-  });
-  for (const u of [0.01, 0.2, 0.55, 0.88, 0.999]) {
-    calls = 0;
-    axis.point(u);
-    assert.equal(calls, 8);
+test('all three accelerators feed progressively longer straight flight corridors', () => {
+  const t = createShatterlineTrack();
+  let reach = 0,
+    fall = 0;
+  for (const j of t.jumps.filter((j) => j.hero)) {
+    const a = t.sample(j.takeoff),
+      b = t.sample(j.landingStart);
+    const offset = b.position.sub(a.position);
+    assert.ok(Math.abs(offset.dot(a.right)) < 0.01);
+    assert.ok(Math.hypot(offset.x, offset.z) > reach);
+    assert.ok(-offset.y > fall);
+    reach = Math.hypot(offset.x, offset.z);
+    fall = -offset.y;
   }
+  assert.ok(reach > 850 && fall > 600);
 });
 
 test('query sharing stays bounded and overwriting a key does not evict a neighbor', () => {

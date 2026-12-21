@@ -173,10 +173,10 @@ test('actual mountain meshes clear the entire two-tube sheet and chase camera co
   assert.equal(obstruction, null, JSON.stringify(obstruction));
 });
 
-test('clearance regression detects the former tangent-aligned canyon wall', () => {
+test('clearance regression detects a tangent-aligned canyon wall cutting through the new route', () => {
   const s = T.MathUtils.lerp(track.overturn.start, track.overturn.end, 0.78);
   const frame = groundFrame(track, s);
-  const position = frame.position.clone().addScaledVector(frame.right, 650);
+  const position = frame.position.clone().addScaledVector(frame.right, 150);
   position.y -= 135;
   const quaternion = new T.Quaternion().setFromAxisAngle(
     new T.Vector3(0, 1, 0),
@@ -205,7 +205,7 @@ test('clearance regression detects the former tangent-aligned canyon wall', () =
   ]);
   assert.ok(
     obstruction,
-    'the original floating canyon transform must fail this audit',
+    'the obstructed canyon transform must fail this audit',
   );
   assert.equal(obstruction.id, 'legacy-overturn-ridge');
 });

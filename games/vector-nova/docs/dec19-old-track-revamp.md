@@ -70,6 +70,7 @@ Before pitching, compare the driving rhythm, key decision, setting and reveal wi
 | 10 Ravel             | 14.4 km | 100–1,300 m | 180°     | 3 · 2.03, 4.74, 2.05 s | Turn up a 66° sheet, dive inverted through a bearing and carve down the last roll.       | Surf diagonal swells, take the crest cut or cross three interwoven ribbons. | A rotating copper reel pays out foil across the Sundiver catch.          |
 | 11 Nomad Procession  | 27.0 km | 50–120 m    | 180°     | 10 · 1.21–6.67 s       | Descend 4,990 m through cargo holds, roll over a roof and dive back under the wheels.    | Lead the moving carrier across four long drops and six short gaps.          | An orange sheave marks the Passing Window above the broken salt rim.     |
 | 12 Oriel             | 13.1 km | 40 m        | 180°     | 2 · 2.14, 2.92 s       | Climb a canal, wind over the gardens, cross the ceiling and dive down the opposite wall. | Aim down the axis and let centrifugal gravity draw you back to the wall.    | Copper sun dials sweep shade across the circuit.                         |
+| 13 Shatterline       | 34.3 km | 50 m        | 180°     | 12 · 1.27–6.45 s       | Drop 10,740 m through two unequal rolls, opposing clear bores and a 417 m underpass.     | Close the pass before the fourth coil fires. Turn into the Crown Shot.      | The sled crosses the Severance. Clouds part over the receiving yard.     |
 
 ### Design for the selected course
 

@@ -1,3 +1,4 @@
+import { replaceShader } from '../../../renderer/shader-patch.js';
 import { disposeShatterlineGeometry } from '../batches.js';
 import {
   bindInductionDeck,
@@ -92,6 +93,31 @@ export function createShatterlineRoad({
     graphite.normalScale.set(0.72, 0.72);
     graphite.envMapIntensity = 0.8;
     bindInductionDeck(graphite, { halfWidth });
+    // A grazing sun can fill the whole width with one white highlight.
+    // Limit the reflected lobe, leaving the spotlit inversion intact.
+    const induction = graphite.onBeforeCompile;
+    graphite.onBeforeCompile = function (shader, renderer) {
+      induction.call(this, shader, renderer);
+      shader.fragmentShader = replaceShader(
+        shader.fragmentShader,
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+      reflectedLight.directSpecular /= 1. + 1.82 * dot(reflectedLight.directSpecular,vec3(.30,.55,.15));
+      reflectedLight.indirectSpecular *= .68;`,
+      );
+      shader.fragmentShader = replaceShader(
+        shader.fragmentShader,
+        '#include <normal_fragment_begin>',
+        `
+      // Worn ceramic alignment keys on either side of the launch lane.
+      float edge=abs(inductionP.x);
+      float stripe=1.-smoothstep(.25,.25+max(.015,fwidth(edge)),abs(edge-16.4));
+      float joint=1.-smoothstep(4.5,4.5+max(.05,fwidth(inductionP.y)),abs(mod(inductionP.y,42.)-21.));
+      float keyPaint=stripe*(1.-smoothstep(.2,1.5,fwidth(edge)))*(.48+.22*wear);
+      diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.55,.45,.32),vec3(.45,.062,.023),joint),keyPaint);
+      #include <normal_fragment_begin>`,
+      );
+    };
   }
   const keel = material('Deep graphite structural spine', {
     color: '#252c32',

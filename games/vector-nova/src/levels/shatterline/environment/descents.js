@@ -306,7 +306,29 @@ export function createShatterlineDescentInfrastructure(
           .clone()
           .addScaledVector(f.right, side * 98)
           .addScaledVector(f.up, -28);
-        beam('metal', root, outer, 2.5);
+        beam('metal', root, outer, 3.1);
+        box('graphite', outer, [12, 11, 14], f.quaternion);
+        box('ceramic', outer, [10, 14, 12], f.quaternion);
+        box(
+          'oxide',
+          outer.clone().addScaledVector(f.tangent, -6.7),
+          [10.7, 5.4, 1.8],
+          f.quaternion,
+        );
+        // Edge-on the open truss shows the depth of the elbow. The two
+        // outer ties continue to the base even when the road is inverted.
+        for (const z of [-5, 5]) {
+          const seat = outer.clone().addScaledVector(f.tangent, z);
+          const anchor = root
+            .clone()
+            .addScaledVector(f.tangent, z)
+            .addScaledVector(f.up, -1.2);
+          beam('edge', anchor, seat, 1.45);
+          for (const k of [0.29, 0.6, 0.89]) {
+            const a = anchor.clone().lerp(seat, k);
+            beam('coil', a.clone().addScaledVector(f.tangent, -z * 2), a, 1.2);
+          }
+        }
         box('graphite', root, [9, 5, 13], f.quaternion);
         const worldSide =
             Math.sign(outer.clone().sub(f.position).dot(right)) || side,
@@ -316,6 +338,14 @@ export function createShatterlineDescentInfrastructure(
             target = p.clone().setY(y);
           beam('metal', outer, target, 3.5);
           box('ceramic', target, [25, 12, 25], yaw);
+          const shoe = target.clone().addScaledVector(worldUp, -10);
+          for (const z of [-5, 5]) {
+            const rib = outer.clone().addScaledVector(f.tangent, z);
+            beam('edge', rib, shoe.clone().addScaledVector(f.tangent, z), 1.7);
+          }
+          const fork = outer.clone().lerp(target, 0.27);
+          beam('ceramic', fork, outer.clone().lerp(target, 0.4), 4.5);
+          beam('oxide', fork, outer.clone().lerp(target, 0.31), 4.7);
         }
       }
       if (section.kind === 'corkscrew') {

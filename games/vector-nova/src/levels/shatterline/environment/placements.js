@@ -144,7 +144,7 @@ export function shatterlinePlacements(track) {
       (j) => s > j.takeoff - margin && s < j.landingStart + margin,
     );
   // Frame the summit plunge with the entire broken aperture visible from the grid.
-  add('crown-severed', at(159), 0, -5, 0.91, -0.07);
+  add('crown-severed', 313, 0, 3, 1.12, -0.13);
   add('crown-broken', at(1000), 330, -150, 1.05, -0.48);
   // Severance: one cut-off accelerator on the lip, then a clear broken valley.
   const [severance, crown, horizon] = track.jumps.filter((j) => j.hero);
@@ -199,6 +199,27 @@ export function shatterlinePlacements(track) {
     [8020, -290, 0.7, 0.52],
   ])
     add('crown-broken', at(z), lateral, lateral ? -95 : -10, scale, yaw);
+  // Partially quarried yokes. Each has its own inclination and burial
+  // line, with individual braced shoes tied to the cut rather than the road.
+  for (const [s, side, height, scale, angle] of [
+    [1800, -1, -79, 0.88, 0.42],
+    [3530, 1, -92, 1.04, -0.07],
+    [3860, 1, -130, 1.44, 0.16],
+    [6250, -1, -137, 1.57, 0.06],
+    [11620, 1, -82, 0.86, 0.2],
+    [12000, 1, -62, 1.2, -0.23],
+    [15050, -1, -89, 1.15, -0.1],
+    [15650, -1, -98, 1.54, -0.02],
+    [21870, -1, -58, 0.96, -0.11],
+    [24890, 1, -103, 1.12, 0.21],
+    [28950, 1, -106, 1.28, 0.49],
+    [31530, -1, -134, 1.43, -0.5],
+    [31860, 1, -200, 1.65, 0.21],
+    [32020, -1, -210, 2.06, -0.14],
+    [32370, 1, -245, 1.43, 0.05],
+    [32560, -1, -263, 1.6, -0.3],
+  ])
+    add('crown-broken', s, side * (153 * scale + 98), height, scale, angle);
   for (const z of [3330, 3410, 3490]) add('service-shelter', at(z), 0, -3, 1);
   for (let i = 0; i < 27; i++) {
     const z = 270 + i * 317,
@@ -312,59 +333,33 @@ export function shatterlinePlacements(track) {
       [scale, 0.82, 1.25],
       Math.PI,
     );
-  for (const [z, lateral, yaw, scale] of [
-    [600, 2200, 0.1, 1.7],
-    [2480, 2900, -0.12, 1.8],
-    [5100, 2400, 0.08, 1.7],
-    [7590, 2500, -0.1, 1.85],
-    [1100, -3800, 3.05, 1.8],
-    [4720, -4700, 3.3, 2.1],
-    [8020, -4000, 3.05, 1.8],
-    [10900, 3000, 0, 1.5],
+  // Far limestone buttresses flank the entire mountain. Drop their cut
+  // skirts into bedrock instead of shearing the terminal skyline over the lake.
+  for (const [source, x, z, yaw, sx, sy, sz] of [
+    [520, 3280, 1100, -0.18, 1.52, 1.09, 1.13],
+    [2380, 3400, 5370, 0.13, 1.23, 0.91, 1.29],
+    [4950, 4430, 10410, -0.24, 1.63, 1.3, 1.09],
+    [7590, 7490, 16600, -0.18, 1.85, 1.1, 1.45],
+    [1100, -3930, 1950, 3.15, 1.8, 1.04, 1.4],
+    [3600, -5010, 8440, 3.4, 1.65, 1.46, 1.2],
+    [5780, -4150, 14300, 2.95, 1.57, 1.17, 1.35],
+    [8620, -3580, 18670, 3.2, 1.55, 1.35, 1.12],
+    [10900, 6260, 21800, -0.14, 1.5, 1.03, 1.17],
   ]) {
-    if (z === 7590 && track.variations?.length) {
-      // This mountain belongs outside the folded district. Following its local
-      // road-right vector swings the whole range across the finish/runout.
-      const frame = groundFrame(track, at(z));
-      const outerEdge = Math.max(
-        ...track.variations.map((section) => section.bounds.max.x),
-      );
-      add(
-        'geology-distant-range',
-        at(z),
-        0,
-        -580,
-        [scale, 1.1, 1.45],
-        yaw - Math.atan2(frame.tangent.x, frame.tangent.z),
-        frame.position.z,
-        outerEdge + 2500,
-      );
-    } else {
-      add(
-        'geology-distant-range',
-        at(z),
-        lateral,
-        -580,
-        [scale, 1.1, 1.45],
-        yaw,
-      );
-    }
-  }
-  // Three distant blue-grey ranges close the basin beyond the race terminus.
-  for (const [z, x, y, scale, yaw] of [
-    [18400, 1000, -470, [1.7, 1.3, 1.5], 1.52],
-    [17000, -3700, -450, [2.4, 1.6, 1.8], 0.18],
-    [18800, 2800, -360, [2.1, 1.35, 1.7], -0.3],
-  ])
+    const s = at(source),
+      frame = groundFrame(track, s);
+    const root = shatterlineGroundHeight(track, x, z);
     add(
       'geology-distant-range',
-      at(11050),
+      s,
+      0,
+      root - frame.position.y - 470,
+      [sx, sy, sz],
+      yaw - Math.atan2(frame.tangent.x, frame.tangent.z),
+      z,
       x,
-      y,
-      scale,
-      yaw,
-      z + (track.spineZAt ? track.spineZAt(track.sourceLength) - 11050 : 0),
     );
+  }
   // One primary receiving mass, offset to driver-left, commands the installation;
   // secondary halls, pump yards and lower command blocks form unequal wings.
   add('receiver-primary', at(10250), 285, 20, [1.15, 1.1, 1.12]);

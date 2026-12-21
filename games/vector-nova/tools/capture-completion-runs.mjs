@@ -157,16 +157,15 @@ function validateSlide(run, track) {
   const basis = track.sample(track.finishDistance);
   const axes = [basis.right, basis.up, basis.tangent];
   const vertex = new T.Vector3(),
+    origin = new T.Vector3(),
     quaternion = new T.Quaternion();
   const bounds = (actor) => {
     const result = axes.map(() => [Infinity, -Infinity]);
     const vertices = getCollisionHull(actor.state.chassisId).vertices;
     quaternion.fromArray(actor.quaternion);
+    origin.fromArray(actor.position);
     for (let i = 0; i < vertices.length; i += 3) {
-      vertex
-        .fromArray(vertices, i)
-        .applyQuaternion(quaternion)
-        .add(new T.Vector3().fromArray(actor.position));
+      vertex.fromArray(vertices, i).applyQuaternion(quaternion).add(origin);
       axes.forEach((axis, index) => {
         const value = vertex.dot(axis);
         result[index][0] = Math.min(result[index][0], value);
@@ -175,7 +174,9 @@ function validateSlide(run, track) {
     }
     return result;
   };
-  for (const frame of frames) {
+  // Three ships can be abreast over the drop. Test the full flight as well
+  // as the drift, using the actual transformed hulls at each recorded tick.
+  for (const frame of run.frames) {
     const hulls = Object.fromEntries(
       run.actors.map(({ id }) => [id, bounds(frame[id])]),
     );
@@ -190,7 +191,7 @@ function validateSlide(run, track) {
             hulls[a][axis][1] < hulls[b][axis][0] ||
             hulls[b][axis][1] < hulls[a][axis][0],
         ),
-        'the choreographed hero and recorded rivals remain separate',
+        `${a} and ${b} need clear separation at ${frame.time}s`,
       );
   }
   return {
@@ -217,6 +218,11 @@ function validateSlide(run, track) {
 
 await mkdir(directory, { recursive: true });
 const track = createLevel().createTrack();
+assert.equal(
+  track.geometryVersion,
+  COMPLETION_CAPTURE.geometryVersion,
+  'Update the course identity in completion-config.js before recording',
+);
 const entries = {};
 const recordings = new Map();
 const compareFinish = refreshFinishRuleId ? omitSprintFinishRuleId : undefined;
@@ -245,6 +251,27 @@ for (const shipId of COMPLETION_SHIPS) {
   );
   assert.equal(run.outcome.winner, 'hero');
   assert.equal(run.outcome.heroPosition, 1);
+  for (const id of ['horizon-approach-repulsor', 'horizon-transfer-vector'])
+    assert.ok(
+      run.events.some(
+        (event) =>
+          event.actor === 'hero' &&
+          event.type === 'pickup-activate' &&
+          event.payload.deviceId === id &&
+          event.time < run.landmarks.launchTime,
+      ),
+      `${shipId} missed ${id} before launch`,
+    );
+  assert.ok(
+    run.events.some(
+      (event) =>
+        event.actor === 'hero' &&
+        event.type === 'combat-confirm' &&
+        event.payload.kind === 'repulsor' &&
+        !event.payload.shielded,
+    ),
+    `${shipId} must land the recorded Repulsor hit`,
+  );
   for (const actor of run.actors) {
     assert.ok(Number.isFinite(run.landmarks.finishTimes[actor.id]));
     assert.ok(
@@ -322,7 +349,7 @@ const manifest = {
     trackId: track.id,
     length: track.length,
     finishDistance: track.finishDistance,
-    jumpId: 'horizon-transfer',
+    jumpId: track.jumps.at(-1).id,
     takeoffDistance: track.jumps.at(-1).takeoff,
     landingDistance: track.jumps.at(-1).landingStart,
   },

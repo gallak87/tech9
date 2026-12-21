@@ -1,4 +1,4 @@
-import { BatchedMesh, Matrix4, Mesh } from 'three';
+import { BatchedMesh, Matrix4, Mesh, Sphere, Vector3 } from 'three';
 
 // The kit exports the same palette in separate GLBs. Share matching finishes
 // across exports, but retain one culling bound per placed part and per camera.
@@ -77,4 +77,42 @@ export function disposeShatterlineGeometry(group, geometries = new Set()) {
   });
   for (const geometry of geometries) geometry.dispose();
   geometries.clear();
+}
+
+// Don't feed the whole 34 km plant to every camera. Cull by the actual
+// transformed casting, so folded branches stay visible from their neighbours.
+// Large silhouettes and mountain beds remain under ordinary frustum culling.
+export function createPlantVisibility(group) {
+  const last = new Vector3(Infinity, Infinity, Infinity),
+    matrix = new Matrix4(),
+    parts = [];
+  group.traverse((object) => {
+    if (!object.isBatchedMesh || object.userData.aoExclude) return;
+    for (let id = 0; id < object.instanceCount; id++) {
+      const sphere = object.getBoundingSphereAt(
+        object.getGeometryIdAt(id),
+        new Sphere(),
+      );
+      sphere.applyMatrix4(object.getMatrixAt(id, matrix));
+      if (sphere.radius > 1700) continue;
+      const limit = Math.min(16500, 7400 + 32 * sphere.radius);
+      parts.push({
+        object,
+        id,
+        center: sphere.center,
+        limit: limit * limit,
+        shown: true,
+      });
+    }
+  });
+  return (camera) => {
+    if (!camera || camera.position.distanceToSquared(last) < 10000) return;
+    last.copy(camera.position);
+    for (const part of parts) {
+      const visible = last.distanceToSquared(part.center) < part.limit;
+      if (visible === part.shown) continue;
+      part.shown = visible;
+      part.object.setVisibleAt(part.id, visible);
+    }
+  };
 }

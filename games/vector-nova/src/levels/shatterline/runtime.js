@@ -1,10 +1,13 @@
+import { installCollector } from './collector.js';
 import { createFlightModel } from '../../physics/flight.js';
 import { brakingEnvelope } from '../../race/ai-course.js';
 import { SHATTERLINE_PACE } from './pace.js';
 
 export const SHATTERLINE_RULES = Object.freeze({
   gravity: 26,
-  timeout: 8,
+  // A late Jump Drive can carry Horizon Transfer past the finish and onto
+  // the physical runout after nine seconds. Geometric misses still end early.
+  timeout: 10,
   missBelow: 70,
   missBeyond: 45,
   missLateral: 85,
@@ -25,6 +28,7 @@ const SERVICE_CUT = Object.freeze({
   entrySpeed: 125,
 });
 const model = createFlightModel(SHATTERLINE_RULES);
+
 export function createShatterlineRuntime(context) {
   const pace = context.track.pace ?? SHATTERLINE_PACE;
   const receiver = context.track.jumps.find(
@@ -32,8 +36,8 @@ export function createShatterlineRuntime(context) {
   );
   const runtime = model.createRuntime(context, {
     id: 'shatterline-ballistic-sprint',
-    version: 4,
-    rulesId: `shatterline-v4:surface-metric-v1:${JSON.stringify({ geometry: context.track.geometryVersion, pace, exitRecovery: EXIT_RECOVERY, rules: model.rules, jumps: context.track.jumps })}`,
+    version: 5,
+    rulesId: `shatterline-v5:surface-metric-v1:collector-contact-v1:${JSON.stringify({ geometry: context.track.geometryVersion, pace, exitRecovery: EXIT_RECOVERY, rules: model.rules, jumps: context.track.jumps })}`,
     groundOptions: ({ state, track }) => {
       const tube = track.tubeAt?.(state.distance);
       return {
@@ -59,6 +63,7 @@ export function createShatterlineRuntime(context) {
       ]),
     ),
   });
+  if (context.dynamics) installCollector(runtime, context.track, EXIT_RECOVERY);
   return {
     ...runtime,
     aiRulesId: JSON.stringify({ serviceCut: SERVICE_CUT }),

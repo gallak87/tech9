@@ -4,6 +4,8 @@ import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import * as T from 'three';
+import { createShatterlineTrack } from '../levels/shatterline/track/model.js';
+import { createDevices } from '../levels/shatterline/devices.js';
 import {
   loadCompletionRun,
   validateCompletionRun,
@@ -35,19 +37,65 @@ for (const shipId of COMPLETION_SHIPS) {
   raw.set(shipId, json);
   records.set(shipId, JSON.parse(json));
 }
-const currentTrack = {
-  id: manifest.route.trackId,
-  geometryVersion: manifest.geometryVersion,
-  length: manifest.route.length,
-  finishDistance: manifest.route.finishDistance,
-  jumps: [
-    {
-      id: manifest.route.jumpId,
-      takeoff: manifest.route.takeoffDistance,
-      landingStart: manifest.route.landingDistance,
-    },
-  ],
-};
+const currentTrack = createShatterlineTrack();
+
+test('the recorded final leg matches the production jump, devices and checker', () => {
+  const jump = currentTrack.jumps.at(-1);
+  assert.equal(jump.id, 'horizon-transfer');
+  assert.deepEqual(manifest.route, {
+    trackId: currentTrack.id,
+    length: currentTrack.length,
+    finishDistance: currentTrack.finishDistance,
+    jumpId: jump.id,
+    takeoffDistance: jump.takeoff,
+    landingDistance: jump.landingStart,
+  });
+  const devices = createDevices(currentTrack);
+  for (const [ship, run] of records) {
+    const { startDistance, weaponDistance, vectorDistance, launchTime } =
+      run.landmarks;
+    assert.deepEqual(
+      run.devices,
+      devices.filter((device) => device.distance >= startDistance - 50),
+      `${ship} uses the current final approach`,
+    );
+    for (const [id, distance] of [
+      ['horizon-approach-repulsor', weaponDistance],
+      ['horizon-transfer-vector', vectorDistance],
+    ]) {
+      assert.equal(
+        devices.find((device) => device.id === id).distance,
+        distance,
+      );
+      assert.ok(
+        run.events.some(
+          (e) =>
+            e.actor === 'hero' &&
+            e.type === 'pickup-activate' &&
+            e.payload.deviceId === id &&
+            e.time < launchTime,
+        ),
+        `${ship} must activate ${id} before the final flight`,
+      );
+    }
+  }
+});
+
+test('a stale launch device cannot be replayed at the current transfer', () => {
+  const run = records.get('needle');
+  const [repulsor, vector] = run.devices;
+  for (const devices of [
+    [repulsor],
+    [repulsor, { ...vector, distance: vector.distance + 1 }],
+    [repulsor, { ...vector, type: 'aegis' }],
+    [vector, repulsor],
+  ])
+    assert.throws(
+      () => validateCompletionRun({ ...run, devices }, { shipId: 'needle' }),
+      /invalid events or devices/,
+    );
+});
+
 function fetchAssets(t, { decoded = false, corrupt = false } = {}) {
   const calls = [];
   t.mock.method(globalThis, 'fetch', async (url) => {

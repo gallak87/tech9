@@ -1,5 +1,12 @@
+import { createCondensation } from './condensation.js';
+import { createIgnitionBanks } from './banks.js';
+import { createTestSled } from './sled.js';
 import { batchStaticWorld } from '../../../renderer/static-batches.js';
-import { placeShatterlineKit, disposeShatterlineGeometry } from '../batches.js';
+import {
+  createPlantVisibility,
+  placeShatterlineKit,
+  disposeShatterlineGeometry,
+} from '../batches.js';
 import {
   createFoldedRange,
   createReservoirMaterial,
@@ -148,6 +155,7 @@ export async function createShatterlineEnvironment({
 
   // The horizon is visible over the lower mountain from the launch deck.
   // Bury the skirts in the far terrain, outside the receiving apron.
+  const outlet = track.sample(track.length).position;
   for (const [seed, x, y, z, width, height, depth, yaw] of [
     [42, 0, 0, 24900, 43300, 4070, 11200, 0.07],
     [65, -2200, -15, 20600, 33300, 2080, 6800, -0.09],
@@ -171,7 +179,7 @@ export async function createShatterlineEnvironment({
     const massif = new T.Mesh(geometry, terrainMaterial);
     massif.name = 'Shatterline / basin divide';
     massif.userData.aoExclude = true;
-    massif.position.set(x, y, z);
+    massif.position.set(outlet.x + x, y, outlet.z + z - 11050);
     massif.rotation.y = yaw;
     massif.scale.set(width, height, depth);
     group.add(massif);
@@ -217,6 +225,11 @@ export async function createShatterlineEnvironment({
   dust.name = 'Shatterline / local mineral shedding';
   dust.userData.aoExclude = true;
   group.add(dust);
+  const visibility = createPlantVisibility(group);
+  const banks = createIgnitionBanks(track, materials);
+  const sled = createTestSled(track, materials);
+  const clouds = createCondensation(track, materials);
+  group.add(banks.group, sled.group, clouds.group);
   let disposed = false;
   return {
     group,
@@ -227,7 +240,19 @@ export async function createShatterlineEnvironment({
       lateral: p.lateral,
       position: p.position.toArray(),
     })),
-    update({ time = 0, settings: current = settings, state } = {}) {
+    update({
+      time = 0,
+      settings: current = settings,
+      state,
+      motion,
+      camera,
+    } = {}) {
+      visibility(camera);
+      clouds.update(time, current.reducedMotion, camera);
+      if (state) {
+        banks.update(state, current.reducedMotion);
+        sled.update(state, motion, current.reducedMotion);
+      }
       poles.update({ state });
       dustMaterial.uniforms.clock.value = current.reducedMotion ? 0 : time;
       dust.visible = current.quality !== 'low';

@@ -146,11 +146,23 @@ export function shatterlineGroundHeight(track, x, z) {
       (broad - 0.5) * 430 +
       (detail - 0.5) * 34 +
       Math.min(450, Math.abs(x) * 0.035);
-    return T.MathUtils.lerp(
+    // A glacial lake in the lee of the last switchback. Raise the banks
+    // before reaching the boundary of the clipped water triangles.
+    const outlet = track.sample(track.length).position;
+    const dz = z - worldEnd;
+    const ridge = T.MathUtils.lerp(
       near,
       mountainHeight(track, x, z),
-      T.MathUtils.smoothstep(z - worldEnd, 0, 1800),
+      T.MathUtils.smoothstep(dz, 0, 2050),
     );
+    const valley = Math.hypot((x - outlet.x + 620) / 3300, (dz - 2960) / 2770);
+    const bed =
+      -220 + (broad - 0.5) * 260 + (detail - 0.5) * 29 + valley * valley * 126;
+    const shore = Math.max(
+      1 - T.MathUtils.smoothstep(dz, 300, 1000),
+      T.MathUtils.smoothstep(valley, 0.84, 1.21),
+    );
+    return T.MathUtils.lerp(bed, Math.max(ridge, -45), shore);
   }
   let y = f.position.y - 210;
   if (ax > 62) {
@@ -214,6 +226,22 @@ export function shatterlineGroundHeight(track, x, z) {
       mountainHeight(track, x, z),
       T.MathUtils.smoothstep(ax, 620, 2600),
     );
+  // Across the transverse switchbacks one physical ravine supports three
+  // different road elevations. Keep the geological dip in world metres,
+  // independent of the compressed address spine through those switchbacks.
+  const fold =
+    T.MathUtils.smoothstep(z, 14200, 16000) *
+    (1 - T.MathUtils.smoothstep(z, 17800, 19000)) *
+    (1 - T.MathUtils.smoothstep(Math.abs(x - 3100), 2200, 4100));
+  if (fold > 0) {
+    const valley =
+      2260 -
+      0.61 * (z - 16500) +
+      0.17 * (x - 3000) +
+      (broad - 0.5) * 815 +
+      (detail - 0.5) * 88;
+    y = T.MathUtils.lerp(y, valley, fold);
+  }
   return shatterlineRouteSpace(track).excavate(
     x,
     z,
@@ -352,6 +380,7 @@ export function createShatterlineTerrainGeometry(
       );
     }
   }
+  const outlet = track.sample(track.length).position;
   for (let i = 0; i < rows.length - 1; i++)
     for (let k = 0; k < offsets.length - 1; k++) {
       const a = i * offsets.length + k,
@@ -362,10 +391,10 @@ export function createShatterlineTerrainGeometry(
       // Bound this drainage by the high ground on both sides of the saddle.
       const target =
         water &&
-        positions[3 * a + 2] >= 12200 &&
-        positions[3 * c + 2] < 17500 &&
-        positions[3 * a] > -5100 &&
-        positions[3 * b] < 3100
+        positions[3 * a + 2] >= outlet.z + 100 &&
+        positions[3 * c + 2] < outlet.z + 7200 &&
+        positions[3 * a] > outlet.x - 5600 &&
+        positions[3 * b] < outlet.x + 4500
           ? basin
           : indices;
       target.push(a, c, b, b, c, d);
@@ -387,23 +416,38 @@ export function createShatterlineTerrainGeometry(
   // shallower set breaks into spits across the mouth of the reservoir.
   // Both the render and collision builds root in the same packed triangles.
   const pieces = [geometry];
-  for (const [i, [x, z, w, h, d, angle]] of [
-    [1692, 9949, 570, 385, 270, -0.3],
-    [1977, 10099, 490, 365, 285, -0.86],
-    [2219, 10548, 410, 530, 238, -0.98],
-    [2175, 10982, 355, 360, 240, -2.2],
-    [2096, 11175, 282, 208, 159, -2.22],
-    [1191, 9868, 412, 309, 233, -0.52],
-    [683, 9466, 349, 485, 176, -0.29],
-    [1120, 13540, 780, 192, 559, -1.4],
-    [-1240, 13860, 645, 105, 775, 1.12],
-    [1150, 14730, 1030, 119, 1250, -1.26],
-    [-1430, 15160, 1010, 153, 895, 1.28],
-    [-230, 15820, 670, 180, 550, 0.5],
-    [440, 16200, 1140, 200, 670, -1.2],
+  for (const [i, [east, north, w, h, d, angle]] of [
+    [5260, 16949, 690, 730, 390, -1.41],
+    [5150, 16520, 680, 870, 380, -1.22],
+    [5380, 17440, 410, 530, 238, -0.98],
+    [4815, 18002, 355, 360, 240, -2.2],
+    [4400, 18408, 282, 208, 159, -2.22],
+    [3420, 18250, 412, 309, 233, -0.52],
+    [2740, 18235, 349, 485, 176, -0.29],
+    [2630, 15920, 466, 498, 282, 0.09],
+    [2150, 16180, 350, 539, 306, 0.28],
+    [1630, 16220, 370, 426, 345, 0.48],
+    [1180, 16685, 448, 650, 295, 1.77],
+    [2290, 17240, 495, 440, 283, -2.81],
+    [2870, 17385, 462, 650, 282, -3.2],
+    [3760, 16475, 397, 378, 242, -0.86],
+    [-1750, 8710, 1340, 1215, 710, 1.53],
+    [650, 10490, 875, 1230, 640, -1.16],
+    [-324, 12120, 670, 980, 505, 1.51],
+    [-104, 12500, 625, 1160, 493, 1.12],
+    [2150, 12780, 650, 1460, 520, -1.38],
+    [2550, 13100, 1010, 1630, 460, -1.31],
+    [1120, -2490, 780, 192, 559, -1.4],
+    [-1240, -2810, 645, 105, 775, 1.12],
+    [1150, -3680, 1030, 119, 1250, -1.26],
+    [-1430, -4110, 1010, 153, 895, 1.28],
+    [-230, -4770, 670, 180, 550, 0.5],
+    [440, -5150, 1140, 200, 670, -1.2],
   ].entries()) {
+    const shore = north < 0;
+    const x = shore ? outlet.x + east : east,
+      z = shore ? outlet.z - north : north;
     const { position } = shatterlineTerrainSurface(track, x, z);
-    const shore = z > 13000;
     const spur = shore
       ? createFoldedRange({ seed: 43 + i, segments: 68, slopes: 14 })
       : createLimestoneSpur({ seed: 43 + i, dip: i % 2 ? 0.32 : -0.27 });

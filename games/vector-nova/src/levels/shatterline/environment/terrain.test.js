@@ -1,8 +1,14 @@
+import { createCollisionWorld } from '../../../physics/collision-world.js';
+import { createShatterlineSceneryTriangles } from './placements.js';
+import { bankTriangles } from './banks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BufferGeometry } from 'three';
 import { createShatterlineTrack } from '../track/model.js';
-import { createShatterlineTerrainGeometry } from './terrain.js';
+import {
+  createShatterlineTerrainGeometry,
+  createShatterlineTerrainTriangles,
+} from './terrain.js';
 
 test('the reservoir has a continuous shoreline on the packed racing mesh', (t) => {
   const water = new BufferGeometry();
@@ -40,4 +46,32 @@ test('the reservoir has a continuous shoreline on the packed racing mesh', (t) =
     }
   }
   assert.equal(boundary.size, 0);
+});
+
+test('mountain spurs and machinery clear the racing deck and the exposed roll exits', (t) => {
+  const track = createShatterlineTrack();
+  const scenery = createCollisionWorld({
+    id: 'shatterline-cross-section',
+    geometryId: track.geometryVersion,
+    version: 1,
+    triangles: [
+      ...createShatterlineTerrainTriangles(track),
+      ...createShatterlineSceneryTriangles(track),
+      ...bankTriangles(track),
+    ],
+  });
+  t.after(() => scenery.dispose());
+  const section = (s) => {
+    const f = track.sample(s);
+    f.position.addScaledVector(f.up, 8);
+    return f;
+  };
+  const volume = { halfWidth: track.width / 2 - 0.2, halfLength: 2, hover: 8 };
+  let pose = section(0);
+  for (let s = 4; s < track.length; s += 4) {
+    const next = section(s);
+    const hit = scenery.sweepHull(pose, next, volume);
+    assert.ok(!hit, `Scenery intrudes at ${s}m: ${hit?.shape.id}`);
+    pose = next;
+  }
 });

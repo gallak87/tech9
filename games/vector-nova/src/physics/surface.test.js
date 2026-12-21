@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {
   createVehicleState,
+  getVehiclePace,
   stepVehicle,
   surfaceHullClearance,
   STEERING_ASSIST,
@@ -10,6 +11,7 @@ import {
 import { createShatterlineTrack } from '../levels/shatterline/track/model.js';
 import { createShatterlineRuntime } from '../levels/shatterline/runtime.js';
 import { createTubeSurface } from '../levels/shatterline/track/tube-surface.js';
+import { SHIPS } from '../ships/catalog.js';
 import { VEHICLE_HULL } from './hull.js';
 import { getRacerControl } from '../race/racers.js';
 
@@ -249,49 +251,67 @@ test('both curved Overturn collectors keep ordinary centre, wall and seam depart
   const track = createShatterlineTrack();
   assert.equal(track.tubes.length, 2);
   for (const [index, descriptor] of track.tubes.entries()) {
-    for (const fraction of [0, 0.5, index ? -0.9999 : 0.9999]) {
-      const state = {
-        ...createVehicleState(),
-        distance: descriptor.exitStart - 10,
-        lateral: fraction * Math.PI * descriptor.radius,
-        speed: 155,
-      };
-      const runtime = createShatterlineRuntime({ track, presentation: false });
-      let previousPosition = null;
-      try {
-        for (
-          let tick = 0;
-          tick < 2400 && state.distance < descriptor.end + 5;
-          tick++
-        ) {
-          runtime.advance(
-            state,
-            getRacerControl(state, track, { runtime, difficulty: 'medium' }),
-            dt,
-          );
-          const pose = runtime.pose(1);
-          if (previousPosition)
+    for (const { id } of SHIPS) {
+      const { cruiseSpeed, boostSpeed } = getVehiclePace(id, track.pace);
+      for (const speed of [155, cruiseSpeed, boostSpeed])
+        for (const fraction of [0, 0.5, index ? -0.9999 : 0.9999]) {
+          const state = {
+            ...createVehicleState(id),
+            distance: descriptor.exitStart - 10,
+            lateral: fraction * Math.PI * descriptor.radius,
+            speed,
+          };
+          const travel = () =>
+            Math.hypot(
+              state.speed * Math.cos(state.heading),
+              state.lateralSpeed,
+            ) * dt;
+          const runtime = createShatterlineRuntime({
+            track,
+            presentation: false,
+          });
+          let previousPosition = null;
+          try {
+            for (
+              let tick = 0;
+              tick < 2400 && state.distance < descriptor.end + 5;
+              tick++
+            ) {
+              const before = travel();
+              runtime.advance(
+                state,
+                getRacerControl(state, track, {
+                  runtime,
+                  difficulty: 'medium',
+                }),
+                dt,
+              );
+              const pose = runtime.pose(1);
+              if (previousPosition)
+                assert.ok(
+                  pose.position.distanceTo(previousPosition) <
+                    Math.max(before, travel()) + VEHICLE_HULL.hover / 4,
+                  descriptor.id + ': no collector position jump',
+                );
+              previousPosition = pose.position;
+              assert.equal(pose.grounded, true);
+            }
             assert.ok(
-              pose.position.distanceTo(previousPosition) < 1.6,
-              descriptor.id + ': no collector position jump',
+              state.distance > descriptor.end,
+              descriptor.id + ': physical collector reaches the ordinary road',
             );
-          previousPosition = pose.position;
-          assert.equal(pose.grounded, true);
+            assert.ok(
+              Math.abs(state.lateral) <
+                track.width / 2 - VEHICLE_HULL.halfWidth,
+            );
+            assert.ok(
+              state.speed > 0,
+              'scraping a collector rail does not teleport or park the craft',
+            );
+          } finally {
+            runtime.dispose();
+          }
         }
-        assert.ok(
-          state.distance > descriptor.end,
-          descriptor.id + ': physical collector reaches the ordinary road',
-        );
-        assert.ok(
-          Math.abs(state.lateral) < track.width / 2 - VEHICLE_HULL.halfWidth,
-        );
-        assert.ok(
-          state.speed > 0,
-          'scraping a collector rail does not teleport or park the craft',
-        );
-      } finally {
-        runtime.dispose();
-      }
     }
   }
 });

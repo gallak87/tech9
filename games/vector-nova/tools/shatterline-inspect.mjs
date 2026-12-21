@@ -4,16 +4,21 @@ import * as THREE from 'three';
 import { createShatterlineTrack } from '../src/levels/shatterline/track/model.js';
 import { createShatterlineRuntime } from '../src/levels/shatterline/runtime.js';
 import { createVehicleState, getVehiclePace } from '../src/physics/index.js';
+import { withMagneticBoundaries } from '../src/physics/magnetic-boundaries.js';
 import { SHIPS } from '../src/ships/catalog.js';
 import { createDevices } from '../src/levels/shatterline/devices.js';
 import { createDeviceRuntime } from '../src/pickups/runtime.js';
-import {
-  createRacers,
-  getRacerControl,
-  RACE_GRID,
-} from '../src/race/racers.js';
+import { getRacerControl, RACE_GRID } from '../src/race/racers.js';
 import { createRace } from '../src/race/index.js';
+import {
+  createSimulationActors,
+  createSimulationWorld,
+} from '../src/core/simulation.js';
 import { advanceSession } from '../src/core/session-runtime.js';
+import {
+  captureSimulationCheckpoint,
+  restoreSimulationCheckpoint,
+} from '../src/core/simulation-checkpoint.js';
 
 export const FLIGHT_STEP = 1 / 120;
 export const COAST = Object.freeze({
@@ -29,7 +34,7 @@ export function inspectJump({
   track,
   jump,
   shipId = 'kestrel',
-  speed = 155,
+  speed = getVehiclePace(shipId, track.pace).cruiseSpeed,
   lateral = 0,
   heading = 0,
   input = COAST,
@@ -113,13 +118,24 @@ export function inspectJump({
   return result;
 }
 
+export function preparedSpeeds(track, shipId) {
+  const { cruiseSpeed, boostSpeed } = getVehiclePace(shipId, track.pace);
+  return new Set([
+    155,
+    cruiseSpeed,
+    (cruiseSpeed + boostSpeed) / 2,
+    boostSpeed,
+    230,
+    250,
+  ]);
+}
+
 export function flightMatrix(track = createShatterlineTrack()) {
   return track.jumps.flatMap((jump) =>
     SHIPS.flatMap((ship) => {
-      const pace = getVehiclePace(ship.id, track.pace) ?? ship.handling;
-      return [
-        ...new Set([55, pace.cruiseSpeed, 155, pace.boostSpeed, 230, 250]),
-      ].map((speed) => inspectJump({ track, jump, shipId: ship.id, speed }));
+      return [55, ...preparedSpeeds(track, ship.id)].map((speed) =>
+        inspectJump({ track, jump, shipId: ship.id, speed }),
+      );
     }),
   );
 }
@@ -129,7 +145,7 @@ export function inspectDescent({
   track,
   descent,
   shipId = 'kestrel',
-  speed = 140,
+  speed = getVehiclePace(shipId, track.pace).cruiseSpeed,
   maxSeconds = 45,
   collisionWorld,
   dynamics,
@@ -219,7 +235,7 @@ export function inspectSprint({
   shipId = 'kestrel',
   collisionWorld,
   dynamics,
-  maxSeconds = 180,
+  maxSeconds = 300,
   control = getRacerControl,
 }) {
   const devices = createDevices(track);
@@ -428,38 +444,23 @@ export function inspectContacts({ track, collisionWorld, dynamics, caseIds }) {
 /** Complete competitive run against production solids, with one shared engine tick. */
 export async function inspectCompetition({
   difficulty = 'medium',
-  maxSeconds = 180,
+  maxSeconds = 300,
   verifyReplay = difficulty === 'medium',
   captureDeparture = null,
   progress = () => {},
 } = {}) {
   const { default: createLevel } =
     await import('../src/levels/shatterline/index.js');
-  const level = createLevel(),
-    track = level.createTrack();
-  const collisionWorld = level.createCollisionWorld({ track });
-  const dynamics = await level.createDynamics({ track, collisionWorld });
-  const devices = level.racing.createDevices(track);
-  const makeRuntime = () =>
-    createDeviceRuntime({
-      track,
-      devices,
-      motion: level.createRuntime({
-        track,
-        collisionWorld,
-        dynamics,
-        presentation: false,
-      }),
-    });
-  const runtime = makeRuntime();
+  const world = await createSimulationWorld(createLevel());
+  const { track, dynamics, collisionWorld } = world;
+  const actors = createSimulationActors(world, {
+    settings: { difficulty, steeringAssist: 0.3 },
+  });
+  const { runtime } = await actors.createPlayer({ equipment: true });
+  const { devices } = actors.prepareRacing();
+  const racers = await actors.createField();
   const state = { ...createVehicleState(), ...RACE_GRID.player };
   const race = createRace(track, { rulesId: runtime.rulesId });
-  const racers = createRacers({
-    track,
-    devices,
-    createRuntime: makeRuntime,
-    dynamics,
-  });
   let departure = null;
   let records = Object.fromEntries(
     [
@@ -555,16 +556,19 @@ export async function inspectCompetition({
   recordRuntime(runtime, 'player');
   for (const opponent of racers.opponents)
     recordRuntime(opponent.runtime, opponent.specification.id);
+  runtime.reset({ state, reason: 'initialize', seed: 7 });
   dynamics.reset();
-  runtime.reset({ state, reason: 'restart' });
   racers.reset({ enabled: true, difficulty });
+  runtime.reset({ state, reason: 'fresh-lap', seed: 7 });
   const tick = () => {
-    const input = getRacerControl(state, track, {
-      runtime,
-      devices,
-      difficulty,
-      nearby: racers.opponents.map((opponent) => opponent.state),
-    });
+    const input = race.complete
+      ? { brake: 1, throttle: 0, steer: 0 }
+      : getRacerControl(state, track, {
+          runtime,
+          devices,
+          difficulty,
+          nearby: racers.opponents.map((opponent) => opponent.state),
+        });
     advanceSession({
       state,
       input,
@@ -577,16 +581,11 @@ export async function inspectCompetition({
     });
     runtime.update({});
   };
-  const copy = (value) => JSON.parse(JSON.stringify(value));
-  const capture = () =>
-    copy({
-      state,
-      race,
-      runtime: runtime.snapshot(),
-      racers: racers.serialize(),
-      dynamics: dynamics.snapshot(),
-      records,
-    });
+  const session = { state, race, runtime, racers, dynamics };
+  const capture = () => ({
+    ...captureSimulationCheckpoint(session),
+    records: structuredClone(records),
+  });
   const digest = (value) =>
     createHash('sha256').update(JSON.stringify(value)).digest('hex');
   let replay = null,
@@ -602,15 +601,13 @@ export async function inspectCompetition({
         state.time - records.player.lastLaunch.time >= 2
       ) {
         const saved = capture();
-        for (let index = 0; index < 420; index++) tick();
+        // Replay Severance through contact and a full second of supported driving.
+        const replayTicks = 720;
+        for (let index = 0; index < replayTicks; index++) tick();
         const expected = capture();
-        Object.assign(state, saved.state);
-        Object.assign(race, saved.race);
-        runtime.restore(saved.runtime);
-        racers.restore(saved.racers);
-        dynamics.restore(saved.dynamics);
-        records = copy(saved.records);
-        for (let index = 0; index < 420; index++) tick();
+        restoreSimulationCheckpoint(saved, session, { presentation: false });
+        records = structuredClone(saved.records);
+        for (let index = 0; index < replayTicks; index++) tick();
         const actual = capture();
         const components = Object.fromEntries(
           Object.keys(expected).map((key) => [
@@ -620,7 +617,7 @@ export async function inspectCompetition({
         );
         replay = {
           at: saved.state.time,
-          duration: 420 * FLIGHT_STEP,
+          duration: replayTicks * FLIGHT_STEP,
           exact: Object.values(components).every(Boolean),
           components,
         };
@@ -705,10 +702,8 @@ export async function inspectCompetition({
         }).results?.standings ?? null,
     };
   } finally {
-    racers.dispose();
-    runtime.dispose();
-    dynamics.dispose();
-    collisionWorld.dispose();
+    actors.dispose();
+    world.dispose();
   }
 }
 
@@ -767,7 +762,10 @@ if (
       await import('../src/levels/shatterline/index.js');
     const level = createLevel();
     const collisionWorld = level.createCollisionWorld({ track });
-    const dynamics = await level.createDynamics({ track, collisionWorld });
+    const dynamics = await level.createDynamics({
+      track,
+      collisionWorld: withMagneticBoundaries(track, collisionWorld),
+    });
     try {
       console.log(
         JSON.stringify(
@@ -810,7 +808,11 @@ if (
     console.table(
       track.jumps.map((jump) => {
         const cases = rows.filter((row) => row.jump === jump.id);
-        const nominal = cases.filter((row) => row.requestedSpeed === 155);
+        const nominal = cases.filter(
+          (row) =>
+            row.requestedSpeed ===
+            getVehiclePace(row.ship, track.pace).cruiseSpeed,
+        );
         const prepared = cases.filter((row) => row.requestedSpeed >= 100);
         const landed = prepared.filter((row) => row.outcome === 'landed');
         const range = (values) =>

@@ -1,33 +1,25 @@
 import * as T from 'three';
-import { createReferenceFrames } from '../../../track/frames.js';
+import { surveyMountain } from './fall-line.js';
 import { SHATTERLINE_PACE } from '../pace.js';
 import { createTubeSurface } from './tube-surface.js';
 import { roadIntervals } from './road-runs.js';
-import { createWeaveAxis, rotationProgress } from './weave-axis.js';
+import { rotationProgress } from './weave-axis.js';
 import { SamplingCache, copySample } from './sampling-cache.js';
 
-const HORIZONTAL_LENGTH = 11050;
+const SOURCE_LENGTH = 11050;
 const WIDTH = 50;
 const OVERTURN = Object.freeze({
-  rollLength: 300,
-  tubeLength: 700,
-  transitionLength: 180,
+  rollLength: 399,
+  tubeLength: 865,
+  transitionLength: 215,
 });
-// The whole installation follows a steep mountain face. Applying the same
-// descent to launch and receiving geometry preserves their relative pitch,
-// while the ordinary raceway keeps falling instead of becoming a staircase
-// of level decks separated by three large drops.
-const DESCENT_GRADE = 0.18;
-// Authored source coordinates keep every established jump and district anchor.
-// Only supported connectors stretch into the three new continuous descents.
-const DESCENTS = [
+const clamp = T.MathUtils.clamp;
+const districts = [
   {
     id: 'summit-chute',
     name: 'Summit Chute',
     start: 80,
     end: 270,
-    length: 600,
-    drop: 480,
     kind: 'sweep',
   },
   {
@@ -35,8 +27,6 @@ const DESCENTS = [
     name: 'Service Corkscrew',
     start: 2810,
     end: 2940,
-    length: 1500,
-    drop: 950,
     kind: 'corkscrew',
     turns: 2,
   },
@@ -45,501 +35,86 @@ const DESCENTS = [
     name: 'Overturn Weave',
     start: 5480,
     end: 5630,
-    length: 1500,
-    drop: 1100,
     kind: 'tube',
   },
 ];
-// A broad S-bend keeps the early overtake line without the old 60 m side
-// step over only 90 m of forward road. Source addresses stay unchanged.
-const CONNECTORS = [
-  {
-    id: 'ridge-approach',
-    start: 830,
-    end: 920,
-    length: 150,
-    drop: 27,
-    kind: 'connector',
-  },
-];
-const VARIATION_DROPS = [
-  { start: 6160, end: 6280, drop: 110 },
-  { start: 6790, end: 6910, drop: 110 },
-  { start: 7420, end: 7540, drop: 230 },
-  { start: 8050, end: 8170, drop: 200 },
-  { start: 8750, end: 8850, drop: 250 },
-];
-const STRETCHES = [...DESCENTS, ...CONNECTORS];
-const HEIGHT_DROPS = [...STRETCHES, ...VARIATION_DROPS];
-const VARIATION_START = 6160;
-const VARIATION_END = 8850;
-const RECEIVING_EXTENSION = 280;
-const HERO_RECEIVING_EXTENSION = 300;
-const SUMMIT_LIFT =
-  1900 +
-  [...DESCENTS, ...CONNECTORS].reduce(
-    (total, section) => total + section.drop,
-    0,
-  ) +
-  VARIATION_DROPS.reduce((total, section) => total + section.drop, 0) +
-  48 +
-  RECEIVING_EXTENSION * DESCENT_GRADE +
-  2 * HERO_RECEIVING_EXTENSION * DESCENT_GRADE;
-const clamp = T.MathUtils.clamp;
-const smooth = (value) => {
-  const t = clamp(value, 0, 1);
-  return t * t * t * (t * (t * 6 - 15) + 10);
-};
-const progress = (section, source) =>
-  smooth((source - section.start) / (section.end - section.start));
 const SOURCE_JUMPS = [
-  ['first-break', 'First Break', 450, 0],
-  ['ridge-skip', 'Ridge Skip', 1050, 60],
-  ['severance', 'The Severance', 1750, 60, true],
-  ['service-transfer', 'Service Transfer', 3100, -130],
-  ['cut-crossing', 'Cut Crossing', 3750, -30],
-  ['crown-shot', 'The Crown Shot', 4400, -30, true],
-  ['coil-break', 'Coil Break', 5780, 180],
-  ['offset-one', 'Avalanche Break', 6410, 90],
-  ['offset-two', 'Avalanche Cut', 7040, -10],
-  ['fracture-leap', 'Fracture Leap', 7670, -120],
-  ['last-relay', 'Scissor Transfer', 8300, -30],
-  ['horizon-transfer', 'Horizon Transfer', 9050, 80, true],
+  ['first-break', 'First Break', 450],
+  ['ridge-skip', 'Ridge Skip', 1050],
+  ['severance', 'The Severance', 1750, true],
+  ['service-transfer', 'Service Transfer', 3100],
+  ['cut-crossing', 'Cut Crossing', 3750],
+  ['crown-shot', 'The Crown Shot', 4400, true],
+  ['coil-break', 'Coil Break', 5780],
+  ['offset-one', 'Avalanche Break', 6410],
+  ['offset-two', 'Avalanche Cut', 7040],
+  ['fracture-leap', 'Fracture Leap', 7670],
+  ['last-relay', 'Scissor Transfer', 8300],
+  ['horizon-transfer', 'Horizon Transfer', 9050, true],
 ];
 
-function hermite(keys, value) {
-  const s = clamp(value, keys[0][0], keys.at(-1)[0]);
-  let lo = 0,
-    hi = keys.length - 1;
-  while (lo + 1 < hi) {
-    const mid = (lo + hi) >> 1;
-    if (keys[mid][0] <= s) lo = mid;
-    else hi = mid;
-  }
-  const [a, ya, ma = 0] = keys[lo],
-    [b, yb, mb = 0] = keys[hi];
-  const t = (s - a) / (b - a);
-  return (
-    (2 * t ** 3 - 3 * t * t + 1) * ya +
-    (t ** 3 - 2 * t * t + t) * (b - a) * ma +
-    (-2 * t ** 3 + 3 * t * t) * yb +
-    (t ** 3 - t * t) * (b - a) * mb
-  );
-}
-
-/** Open arc-length route. Gaps have a guide curve, never a driving surface. */
 export function createShatterlineTrack() {
-  const heights = [[0, 1300, 0]],
-    lateral = [[0, 0, 0]];
-  let drop = 0;
-  const sourceJumps = SOURCE_JUMPS.map(([id, label, h, x, hero = false], i) => {
-    const y = 1292 - i * 16 - drop;
-    const descent = hero ? 250 : id === 'last-relay' ? 60 : 12;
-    const gap = hero ? 470 : id === 'last-relay' ? 170 : 90;
-    const receivingEnd = hero ? 1050 : id === 'last-relay' ? 450 : 380;
-    const lipDegrees = hero ? 4 : id === 'last-relay' ? 3 : 1;
-    heights.push(
-      [h - 150, y - 8, 0],
-      [h, y, Math.tan((lipDegrees * Math.PI) / 180)],
-      [h + gap, y - descent, 0],
-      [h + receivingEnd, y - descent, 0],
-    );
-    lateral.push([h - (hero ? 200 : 130), x, 0], [h + receivingEnd, x, 0]);
-    drop += descent;
-    return { id, label, h, x, hero, gap, receivingEnd, lipDegrees };
-  });
-  heights.push([HORIZONTAL_LENGTH, heights.at(-1)[1] - 12, 0]);
-  lateral.push([HORIZONTAL_LENGTH, 80, 0]);
-  for (const section of DESCENTS.filter((entry) => entry.kind !== 'sweep')) {
-    const before = lateral.findLast((key) => key[0] < section.start);
-    const after = lateral.find((key) => key[0] > section.end);
-    lateral.push([section.start, before[1], 0], [section.end, after[1], 0]);
-    lateral.sort((a, b) => a[0] - b[0]);
-  }
-  // Only the two hero receivers followed by a roll need physical extension.
-  // The final hero already has a long straight approach to the basin finish.
-  const heroExtensionAt = (source) =>
-    sourceJumps.reduce(
-      (total, jump) =>
-        total +
-        (jump.hero && jump.id !== 'horizon-transfer'
-          ? HERO_RECEIVING_EXTENSION *
-            rotationProgress(
-              (source - jump.h - jump.gap) / (jump.receivingEnd - jump.gap),
-            )
-          : 0),
-      0,
-    );
-  const acceleratorZAt = (source) => {
-    const h = clamp(source, 0, HORIZONTAL_LENGTH);
-    return (
-      h +
-      heroExtensionAt(h) +
-      STRETCHES.reduce(
-        (z, section) => z + section.length * progress(section, h),
-        0,
-      )
-    );
-  };
-  const sourceAtAcceleratorZ = (z) => {
-    let low = 0,
-      high = HORIZONTAL_LENGTH;
-    const target = clamp(z, 0, acceleratorZAt(HORIZONTAL_LENGTH));
-    for (let i = 0; i < 40; i++) {
-      const mid = (low + high) / 2;
-      if (acceleratorZAt(mid) < target) low = mid;
-      else high = mid;
-    }
-    return (low + high) / 2;
-  };
-  const legacyHeight = (h) =>
-    hermite(heights, h) + SUMMIT_LIFT - DESCENT_GRADE * h;
-  const baseHeight = (h) =>
-    legacyHeight(h) -
-    heroExtensionAt(h) * DESCENT_GRADE -
-    RECEIVING_EXTENSION * DESCENT_GRADE * rotationProgress((h - 8470) / 280) -
-    HEIGHT_DROPS.reduce(
-      (drop, section) => drop + section.drop * progress(section, h),
-      0,
-    );
-  const makeProfile = (section) => {
-    const zStart = acceleratorZAt(section.start),
-      zEnd = acceleratorZAt(section.end);
-    return {
-      ...section,
-      zStart,
-      zLength: zEnd - zStart,
-      xStart: hermite(lateral, section.start),
-      xEnd: hermite(lateral, section.end),
-      yStart: baseHeight(section.start),
-      yEnd: baseHeight(section.end),
-      startSlope:
-        (legacyHeight(section.start + 0.01) -
-          legacyHeight(section.start - 0.01)) /
-        0.02,
-      endSlope:
-        (legacyHeight(section.end + 0.01) - legacyHeight(section.end - 0.01)) /
-        0.02,
-    };
-  };
-  const profiles = DESCENTS.map((section) => {
-      const profile = makeProfile(section);
-      if (section.kind === 'tube')
-        profile.axis = createWeaveAxis(
-          profile.zLength,
-          profile.xEnd - profile.xStart,
-        );
-      return profile;
-    }),
-    connectorProfiles = CONNECTORS.map(makeProfile);
-  const allProfiles = [...profiles, ...connectorProfiles];
-  for (const section of allProfiles)
-    section.heightKeys = [
-      [
-        0,
-        section.yStart,
-        section.startSlope * (section.axis?.length ?? section.zLength),
-      ],
-      [
-        1,
-        section.yEnd,
-        section.endSlope * (section.axis?.length ?? section.zLength),
-      ],
-    ];
-  // The late descent folds across itself in plan. Ballistic corridors are
-  // rigid straight pieces; wide tangent-matched bends connect those pieces.
-  // Source metres remain stable authoring addresses, not world coordinates.
-  const variationPieces = [];
-  let cursor = new T.Vector3(180, 0, acceleratorZAt(VARIATION_START));
-  let yaw = 0;
-  const direction = (angle) =>
-    new T.Vector3(Math.sin(angle), 0, Math.cos(angle));
-  const appendTurn = (
-    start,
-    end,
-    degrees,
-    radius,
-    straight = 0,
-    continuation = [],
-  ) => {
-    const curve = new T.CurvePath();
-    for (const command of [{ degrees, radius, straight }, ...continuation]) {
-      const nextYaw = T.MathUtils.degToRad(command.degrees),
-        turn = nextYaw - yaw,
-        next = cursor
-          .clone()
-          .add(
-            new T.Vector3(
-              command.radius * (Math.cos(yaw) - Math.cos(nextYaw)),
-              0,
-              command.radius * (Math.sin(nextYaw) - Math.sin(yaw)),
-            ),
-          ),
-        control = (4 / 3) * command.radius * Math.tan(turn / 4);
-      curve.add(
-        new T.CubicBezierCurve3(
-          cursor.clone(),
-          cursor.clone().addScaledVector(direction(yaw), control),
-          next.clone().addScaledVector(direction(nextYaw), -control),
-          next.clone(),
-        ),
+  const {
+    length,
+    positionAt,
+    rawPoint,
+    distanceAt,
+    sourceAt,
+    cantAt,
+    tangentAt,
+    spineZAt,
+    sourceAtSpineZ,
+  } = surveyMountain();
+  const profiles = districts.map((section) => ({
+    ...section,
+    drop: rawPoint(section.start).y - rawPoint(section.end).y,
+  }));
+  const sourceJumps = SOURCE_JUMPS.map(([id, label, h, hero = false]) => ({
+    id,
+    label,
+    h,
+    hero,
+    gap: hero ? 470 : id === 'last-relay' ? 170 : 90,
+    receivingEnd: hero ? 1050 : id === 'last-relay' ? 450 : 380,
+    lipDegrees: T.MathUtils.radToDeg(Math.asin(tangentAt(distanceAt(h)).y)),
+  }));
+  const [serviceStart, serviceEnd, overturnStart, overturnEnd] = [
+    2810, 2940, 5480, 5630,
+  ].map(distanceAt);
+  const rollAt = (s) => {
+    if (s >= serviceStart && s <= serviceEnd) {
+      const u = (s - serviceStart) / (serviceEnd - serviceStart);
+      return (
+        2 *
+        Math.PI *
+        (rotationProgress(u / 0.554) + rotationProgress((u - 0.554) / 0.446))
       );
-      if (command.straight) {
-        const exit = next
-          .clone()
-          .addScaledVector(direction(nextYaw), command.straight);
-        curve.add(new T.LineCurve3(next.clone(), exit));
-        next.copy(exit);
-      }
-      cursor.copy(next);
-      yaw = nextYaw;
     }
-    curve.arcLengthDivisions = 2048;
-    curve.updateArcLengths();
-    variationPieces.push({
-      start,
-      end,
-      kind: 'turn',
-      curve,
-      length: curve.getLength(),
-      yStart: baseHeight(start),
-      yEnd: baseHeight(end),
-      startSlope:
-        (legacyHeight(start + 0.01) - legacyHeight(start - 0.01)) / 0.02,
-      endSlope: (legacyHeight(end + 0.01) - legacyHeight(end - 0.01)) / 0.02,
-    });
-  };
-  const appendRunway = (start, end, extension = 0) => {
-    variationPieces.push({
-      start,
-      end,
-      kind: 'runway',
-      extension,
-      origin: cursor.clone(),
-      direction: direction(yaw),
-    });
-    cursor.addScaledVector(direction(yaw), end - start + extension);
-  };
-  appendTurn(6160, 6280, 55, 500);
-  appendRunway(6280, 6790);
-  appendTurn(6790, 6910, 125, 400);
-  appendRunway(6910, 7420);
-  appendTurn(7420, 7540, 270, 300);
-  appendRunway(7540, 8050);
-  appendTurn(8050, 8170, 450, 280, 150, [
-    { degrees: 600, radius: 250, straight: 350 },
-  ]);
-  const transferRight = new T.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-  appendRunway(8170, 8750, RECEIVING_EXTENSION);
-  cursor.addScaledVector(transferRight, 8);
-  appendTurn(8750, 8850, 720, 180);
-  const exitPosition = cursor.clone(),
-    exitZOffset = exitPosition.z - acceleratorZAt(VARIATION_END);
-  // This monotonic reference axis is solely for the mountainside/accelerator
-  // spine. The physical road reverses Z in Scissor Dive, so scenery nearest
-  // the road must use pointAtSource/nearestSourceAt rather than invert this.
-  const spineZAt = acceleratorZAt;
-  const sourceAtSpineZ = (z) => {
-    let low = 0,
-      high = HORIZONTAL_LENGTH;
-    const target = clamp(z, 0, spineZAt(HORIZONTAL_LENGTH));
-    for (let i = 0; i < 40; i++) {
-      const mid = (low + high) / 2;
-      if (spineZAt(mid) < target) low = mid;
-      else high = mid;
-    }
-    return (low + high) / 2;
-  };
-  const rawPoint = (h) => {
-    const sourceZ = acceleratorZAt(h);
-    const activeProfile = allProfiles.find(
-      (section) => h >= section.start && h <= section.end,
-    );
-    // Supported descent profiles replace both authored height and lateral
-    // coordinates. Avoid evaluating the overwritten source splines there.
-    const point = activeProfile
-      ? new T.Vector3(0, 0, sourceZ)
-      : new T.Vector3(hermite(lateral, h), baseHeight(h), sourceZ);
-    if (activeProfile) {
-      const section = activeProfile;
-      const u = clamp((sourceZ - section.zStart) / section.zLength, 0, 1);
-      point.y = hermite(section.heightKeys, u);
-      point.x = T.MathUtils.lerp(section.xStart, section.xEnd, smooth(u));
-      if (section.kind === 'sweep')
-        point.x += 60 * Math.sin(Math.PI * smooth(u)) ** 2;
-      if (section.kind === 'tube') {
-        const axis = section.axis.point(u);
-        point.x = section.xStart + axis.x;
-        point.z = section.zStart + axis.z;
-      }
-      if (section.kind === 'corkscrew') {
-        // Unequal physical helices bend in opposite lateral directions. The
-        // changing radius and a steeper waist make two distinct plunges.
-        const first = u <= 0.56,
-          phase =
-            2 *
-            Math.PI *
-            rotationProgress(first ? u / 0.56 : (u - 0.56) / 0.44);
-        point.x += (first ? 110 : -75) * Math.sin(phase);
-        point.y += (first ? 35 : 20) * (1 - Math.cos(phase));
-        point.y += 65 * Math.sin(2 * Math.PI * u) * Math.sin(Math.PI * u) ** 2;
-      }
-    }
-    if (h >= VARIATION_START && h <= VARIATION_END) {
-      const piece = variationPieces.find((candidate) => h <= candidate.end),
-        u = clamp((h - piece.start) / (piece.end - piece.start), 0, 1),
-        horizontal =
-          piece.kind === 'turn'
-            ? piece.curve.getPoint(u)
-            : piece.origin
-                .clone()
-                .addScaledVector(
-                  piece.direction,
-                  h -
-                    piece.start +
-                    piece.extension * rotationProgress((h - 8470) / 280),
-                );
-      point.x = horizontal.x;
-      point.z = horizontal.z;
-      if (piece.kind === 'turn')
-        point.y = hermite(
-          [
-            [0, piece.yStart, piece.startSlope * piece.length],
-            [1, piece.yEnd, piece.endSlope * piece.length],
-          ],
-          u,
-        );
-      // This is a real offset shelf. The free-flight solver supplies no
-      // attraction; its 50 m width catches the unchanged launch tangent.
-      if (h >= 8300 && h <= 8750)
-        point.addScaledVector(transferRight, 8 * smooth((h - 8300) / 170));
-    } else if (h > VARIATION_END) {
-      point.x = exitPosition.x;
-      point.z += exitZOffset;
-    }
-    return point;
-  };
-  const sourceStep = 0.025,
-    count = HORIZONTAL_LENGTH / sourceStep;
-  const arcs = new Float64Array(count + 1);
-  let previous = rawPoint(0);
-  for (let i = 1; i <= count; i++) {
-    const p = rawPoint(i * sourceStep);
-    arcs[i] = arcs[i - 1] + p.distanceTo(previous);
-    previous = p;
-  }
-  const length = arcs[count];
-  const distanceAt = (h) => {
-    const f = clamp(h, 0, HORIZONTAL_LENGTH) / sourceStep,
-      i = Math.min(count - 1, Math.floor(f));
-    return T.MathUtils.lerp(arcs[i], arcs[i + 1], f - i);
-  };
-  const sourceAt = (s) => {
-    const d = clamp(s, 0, length);
-    let lo = 0,
-      hi = count;
-    while (lo + 1 < hi) {
-      const mid = (lo + hi) >> 1;
-      if (arcs[mid] <= d) lo = mid;
-      else hi = mid;
-    }
-    return (lo + (d - arcs[lo]) / (arcs[hi] - arcs[lo])) * sourceStep;
-  };
-  const positionCache = new SamplingCache(32768);
-  const referencePositionAt = (s) => {
-    const retained = positionCache.get(s);
-    return retained ?? positionCache.set(s, rawPoint(sourceAt(s)));
-  };
-  const positionAt = (s) => referencePositionAt(s).clone();
-  const tangentAt = (s) =>
-    positionAt(Math.min(length, s + 0.2))
-      .sub(positionAt(Math.max(0, s - 0.2)))
-      .normalize();
-  const frameCount = Math.ceil(length / 2),
-    frameStep = length / frameCount;
-  const references = createReferenceFrames(
-    Array.from({ length: frameCount + 1 }, (_, i) => tangentAt(i * frameStep)),
-    frameStep,
-    false,
-  );
-  const rollAt = (h) => {
-    const sourceZ = acceleratorZAt(h);
-    let angle = 0;
-    for (let i = 0; i < sourceJumps.length - 1; i++) {
-      const a = sourceJumps[i],
-        b = sourceJumps[i + 1];
-      const start = a.h + a.receivingEnd + 8,
-        end = b.h - 155;
-      if (
-        h > start &&
-        h < end &&
-        h < VARIATION_START &&
-        !CONNECTORS.some((section) => h >= section.start && h <= section.end)
-      )
-        angle =
-          Math.sign(b.x - a.x) *
-          0.18 *
-          Math.sin((Math.PI * (h - start)) / (end - start)) ** 2;
-      // Retain the established approach normal, then remove its small
-      // generic bank before the explicitly authored inverted tube entrance.
-      if (a.id === 'crown-shot' && h >= 5480 && h <= 5630)
-        angle *=
-          1 - smooth((distanceAt(h) - distanceAt(5480)) / OVERTURN.rollLength);
-    }
-    for (const section of profiles) {
-      const u = clamp((sourceZ - section.zStart) / section.zLength, 0, 1);
-      if (section.kind === 'sweep')
-        angle -= 0.7 * Math.sin(2 * Math.PI * u) * Math.sin(Math.PI * u);
-      if (section.kind === 'corkscrew')
-        angle +=
+    if (s >= overturnStart && s <= overturnEnd) {
+      const local = s - overturnStart,
+        span = overturnEnd - overturnStart;
+      const weaveStart = OVERTURN.rollLength + OVERTURN.tubeLength;
+      return (
+        Math.PI *
+        (rotationProgress(local / OVERTURN.rollLength) -
           2 *
-          Math.PI *
-          (rotationProgress(u / 0.56) + rotationProgress((u - 0.56) / 0.44));
-      if (section.kind === 'tube') {
-        const local = distanceAt(h) - distanceAt(section.start);
-        const span = distanceAt(section.end) - distanceAt(section.start);
-        const weaveStart = OVERTURN.rollLength + OVERTURN.tubeLength;
-        const weaveLength = span - 2 * weaveStart;
-        angle +=
-          Math.PI * rotationProgress(local / OVERTURN.rollLength) -
-          2 *
-            Math.PI *
-            rotationProgress((local - weaveStart) / weaveLength, 0.1) +
-          Math.PI *
             rotationProgress(
-              (local - span + OVERTURN.rollLength) / OVERTURN.rollLength,
-            );
-      }
+              (local - weaveStart) / (span - 2 * weaveStart),
+              0.12,
+            ) +
+          rotationProgress(
+            (local - span + OVERTURN.rollLength) / OVERTURN.rollLength,
+          ))
+      );
     }
-    for (const section of connectorProfiles) {
-      const u = clamp((sourceZ - section.zStart) / section.zLength, 0, 1);
-      angle -=
-        Math.sign(section.xEnd - section.xStart) *
-        0.28 *
-        Math.sin(2 * Math.PI * u) *
-        Math.sin(Math.PI * u);
-    }
-    for (const piece of variationPieces) {
-      if (piece.kind !== 'turn' || h <= piece.start || h >= piece.end) continue;
-      const u = (h - piece.start) / (piece.end - piece.start);
-      angle -=
-        piece.start === 8050
-          ? (Math.PI / 2) * smooth(u / 0.18) * (1 - smooth((u - 0.75) / 0.25))
-          : (piece.start < 7420 ? 0.85 : 1) * Math.sin(Math.PI * u) ** 2;
-    }
-    return angle;
+    return cantAt(s);
   };
   function computeFrame(s) {
-    const d = clamp(s, 0, length),
-      f = d / frameStep,
-      i = Math.min(frameCount - 1, Math.floor(f));
-    const reference = references[i].clone().slerp(references[i + 1], f - i);
+    const d = clamp(s, 0, length);
     const tangent = tangentAt(d),
-      roll = rollAt(sourceAt(d)),
+      roll = rollAt(d),
       bank = Math.atan2(Math.sin(roll), Math.cos(roll));
-    const right = new T.Vector3(1, 0, 0).applyQuaternion(reference);
-    right
-      .addScaledVector(tangent, -right.dot(tangent))
+    const right = new T.Vector3(tangent.z, 0, -tangent.x)
       .normalize()
       .applyAxisAngle(tangent, roll);
     const up = tangent.clone().cross(right).normalize();
@@ -588,14 +163,12 @@ export function createShatterlineTrack() {
     ),
     recovery: distanceAt(j.h + j.receivingEnd - 65),
     halfWidth: WIDTH / 2,
-    targetSpeed: j.hero || j.id === 'last-relay' ? 155 : 140,
+    targetSpeed: 190,
     lipDegrees: j.lipDegrees,
     sourceTakeoff: j.h,
     sourceLanding: j.h + j.gap,
-    ...(j.hero || j.id === 'last-relay' ? { launchAlignment: 120 } : {}),
+    launchAlignment: j.hero ? 250 : 145,
   }));
-  const overturnStart = distanceAt(5480),
-    overturnEnd = distanceAt(5630);
   const tubeDefinitions = [
     {
       id: 'overturn-tube-1',
@@ -679,16 +252,6 @@ export function createShatterlineTrack() {
           holdEnd: tubes[1].end,
         }
       : {}),
-    ...(section.kind === 'inversion'
-      ? {
-          rollInEnd: distanceAt(
-            sourceAtAcceleratorZ(section.zStart + section.zLength * 0.35),
-          ),
-          holdEnd: distanceAt(
-            sourceAtAcceleratorZ(section.zStart + section.zLength * 0.65),
-          ),
-        }
-      : {}),
   }));
   const inversions = descents.filter(
     (section) =>
@@ -703,7 +266,7 @@ export function createShatterlineTrack() {
       sourceStart: 6160,
       sourceEnd: 7420,
       kind: 'banked-sweep',
-      addedDrop: 220,
+      addedDrop: rawPoint(6160).y - rawPoint(7420).y,
     },
     {
       id: 'scissor-dive',
@@ -711,7 +274,7 @@ export function createShatterlineTrack() {
       sourceStart: 7420,
       sourceEnd: 8850,
       kind: 'underpass',
-      addedDrop: 680,
+      addedDrop: rawPoint(7420).y - rawPoint(8850).y,
     },
   ].map((section) => {
     const start = distanceAt(section.sourceStart),
@@ -724,8 +287,8 @@ export function createShatterlineTrack() {
     return { ...section, start, end, bounds };
   });
   const crossings = [];
-  const firstBend = variationPieces[5],
-    lowerBend = variationPieces[6];
+  const firstBend = { start: 7760, end: 8050 },
+    lowerBend = { start: 8110, end: 8170 };
   const cross2 = (a, b) => a.x * b.z - a.z * b.x;
   for (let upper = firstBend.start; upper < firstBend.end; upper += 0.5) {
     const a = rawPoint(upper),
@@ -849,7 +412,7 @@ export function createShatterlineTrack() {
   for (const jump of jumps) {
     scenarios[`${jump.id}-approach`] = {
       distance: jump.takeoff - 180,
-      speed: jump.hero || jump.id === 'last-relay' ? 130 : 115,
+      speed: 112 * SHATTERLINE_PACE.cruiseScale,
       lateral: 0,
       heading: 0,
     };
@@ -908,7 +471,7 @@ export function createShatterlineTrack() {
     };
     let bestSource = 0,
       bestScore = Infinity;
-    for (let source = 0; source <= HORIZONTAL_LENGTH; source += 5) {
+    for (let source = 0; source <= SOURCE_LENGTH; source += 5) {
       const value = score(source);
       if (
         value < bestScore - 1e-6 ||
@@ -921,7 +484,7 @@ export function createShatterlineTrack() {
       }
     }
     let lo = Math.max(0, bestSource - 5),
-      hi = Math.min(HORIZONTAL_LENGTH, bestSource + 5);
+      hi = Math.min(SOURCE_LENGTH, bestSource + 5);
     for (let i = 0; i < 30; i++) {
       const a = lo + (hi - lo) / 3,
         b = hi - (hi - lo) / 3;
@@ -934,8 +497,10 @@ export function createShatterlineTrack() {
     id: 'shatterline-mass-driver',
     name: 'Shatterline',
     closed: false,
-    geometryVersion: 'shatterline-tube-weave-v2',
-    descentGrade: DESCENT_GRADE,
+    geometryVersion: 'shatterline-ignition-v2',
+    aiScaleWithPace: true,
+    aiCornerLoad: { easy: 20, medium: 37 },
+    descentGrade: (rawPoint(0).y - rawPoint(10420).y) / finishDistance,
     pace: SHATTERLINE_PACE,
     length,
     width: WIDTH,
@@ -965,9 +530,9 @@ export function createShatterlineTrack() {
     // Compatibility aliases: these are spine coordinates, not physical road Z.
     worldZAt: spineZAt,
     sourceAtWorldZ: sourceAtSpineZ,
-    pointAtSource: (source) => rawPoint(clamp(source, 0, HORIZONTAL_LENGTH)),
+    pointAtSource: (source) => rawPoint(clamp(source, 0, SOURCE_LENGTH)),
     nearestSourceAt,
-    sourceLength: HORIZONTAL_LENGTH,
+    sourceLength: SOURCE_LENGTH,
     surfaceCoverage: (s) => (isGap(s) ? 0 : 1),
     showcases: sections.map(({ id, name, showcase }) => ({
       id,
@@ -977,7 +542,7 @@ export function createShatterlineTrack() {
     review: {
       kind: 'bare-track',
       description:
-        'A mountain-scale downhill sprint: asymmetric double corkscrew, two curved transparent tubes joined by an exposed reverse corkscrew, banked Avalanche Sweep and crossing Scissor Dive, twelve physical gaps and three five-second flights.',
+        'A mountain-scale downhill sprint: asymmetric double corkscrew, two curved transparent tubes joined by an exposed reverse corkscrew, banked Avalanche Sweep and crossing Scissor Dive, twelve physical gaps and three cross-valley flights.',
     },
   };
 }

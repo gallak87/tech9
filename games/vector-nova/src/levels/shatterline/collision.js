@@ -1,3 +1,4 @@
+import { bankTriangles } from './environment/banks.js';
 import {
   createCollisionWorld,
   indexedTriangles,
@@ -39,13 +40,14 @@ export function createShatterlineCollisionWorld({ track }) {
   for (const group of [
     createShatterlineSceneryTriangles(track),
     createShatterlineTerrainTriangles(track),
+    bankTriangles(track),
     createShatterlinePoleLightTriangles(track),
   ])
     for (const triangle of group) triangles.push(triangle);
   const world = createCollisionWorld({
     id: 'shatterline-production-solids',
-    version: 11,
-    geometryId: `${track.geometryVersion}:road-v5:environment-v11`,
+    version: 12,
+    geometryId: `${track.geometryVersion}:road-v5:environment-v12`,
     triangles,
   });
   const owner = {

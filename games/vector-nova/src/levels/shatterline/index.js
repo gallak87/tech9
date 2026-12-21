@@ -1,3 +1,4 @@
+import { createShatterlineAudio } from './audio.js';
 import { batchStaticWorld } from '../../renderer/static-batches.js';
 import { fadeSunShadowEdges } from '../../renderer/sun-shadow-edge.js';
 import { createShatterlineTrack } from './track/model.js';
@@ -12,17 +13,18 @@ import {
 import { createShatterlineBackdrop } from './backdrop/index.js';
 
 export default function createLevel({ shape = false } = {}) {
+  let track;
   const heroes = [
     ['severance', 'The Severance'],
     ['crown-shot', 'The Crown Shot'],
     ['horizon-transfer', 'Horizon Transfer'],
   ];
   return {
-    version: '0.7.2-shatterline-exit-nudge',
+    version: '1.0.0-shatterline-ignition',
     renderer: {
       world: 'shatterline',
       background: '#b5c5cb',
-      fog: { color: '#a4b5c7', density: 0.000054 },
+      fog: { color: '#b2c2ce', density: 0.000088 },
       bloomStrength: 0.04,
       bloomThreshold: 1.15,
       reflectionFar: 34500,
@@ -43,7 +45,11 @@ export default function createLevel({ shape = false } = {}) {
       safeFrame: { left: -0.86, right: 0.86, bottom: -0.6, top: 0.8 },
     },
     preloadModels: shatterlineModels,
-    createTrack: createShatterlineTrack,
+    createTrack: () => (track = createShatterlineTrack()),
+    audio: {
+      environment: (context, bus) =>
+        createShatterlineAudio(context, bus, { track }),
+    },
     createRoad: (context) => {
       const road = createShatterlineRoad({ ...context, shape });
       if (!shape && !context.collectSolid)
@@ -63,6 +69,7 @@ export default function createLevel({ shape = false } = {}) {
       return createRapierWorld({
         collisionWorld,
         gravity: SHATTERLINE_RULES.gravity,
+        orientDeckContacts: true,
       });
     },
     createRuntime: createShatterlineRuntime,

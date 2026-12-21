@@ -263,10 +263,17 @@ try {
         }
 
         if (id === 'shatterline') {
-          // Look down the receiving deck into the paired accelerator frames.
-          camera.position.set(-38, 5712, 3050);
-          target.set(55, 5430, 3590);
-          camera.fov = 56;
+          // Follow the Crown Shot through the split ring into Overturn.
+          const shot = track.jumps.find((j) => j.id === 'crown-shot');
+          const lip = track.sample(shot.takeoff);
+          const basin = track.sample(shot.landingStart);
+          camera.position
+            .copy(lip.position)
+            .lerp(basin.position, 0.13)
+            .addScaledVector(lip.right, -85)
+            .addScaledVector(lip.up, 103);
+          target.copy(basin.position).addScaledVector(basin.up, 148);
+          camera.fov = 48;
         }
         if (id === 'worldspire') {
           // The last bank before the ivory road tips into the Heart.

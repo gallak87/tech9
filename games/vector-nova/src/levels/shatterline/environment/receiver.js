@@ -281,6 +281,37 @@ export function createReceivingCampus(track, placements) {
       box('cream', point(z + 24, side * 162, -49), [12, 24, 15]);
     }
   }
+  // The last pair of split timing masts sits on the braking installation.
+  // Open sky between them leaves room for a Jump Drive finish in flight.
+  for (const side of [-1, 1]) {
+    const mast = (dx, y, z) =>
+      point(10420, side * (69 + dx), y).add(new T.Vector3(0, 0, z));
+    box('graphite', mast(0, -39, 0), [28, 62, 69]);
+    for (const z of [-16, 16]) {
+      const base = mast(0, -12, z),
+        tip = mast(13, 66, z);
+      pipe('cream', base, tip, 7.3);
+      pipe('metal', mast(5, -11, z), mast(19, 65, z), 4.1);
+      pipe(
+        'red',
+        base.clone().lerp(tip, 0.6),
+        base.clone().lerp(tip, 0.77),
+        7.9,
+      );
+      pipe('graphite', mast(-1, -10, z), mast(18, 28, -z), 2.2);
+    }
+    box('metal', mast(14, 66, 0), [26, 7, 54]);
+    box('cream', mast(12, 71, 0), [24, 5, 48]);
+    box('graphite', mast(11, 66, -28), [23, 9, 2]);
+    for (const dx of [4, 10, 16])
+      box('amber', mast(dx, 66, -29), [4.5, 5.6, 1.8]);
+    for (let i = 0; i < 6; i++) {
+      const a = mast(i * 1.7, 2 + 8 * i, -19),
+        b = mast(i * 1.7 + 1.7, 10 + 8 * i, 19);
+      pipe('metal', a, b, 1.4);
+      box('red', a, [8, 2, 8]);
+    }
+  }
   // Receiving edges are linked across the underside of each real landing shelf.
   for (const jump of track.jumps.filter((j) => j.hero)) {
     const f = track.sample(jump.landingStart + 18),

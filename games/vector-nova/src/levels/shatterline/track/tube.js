@@ -99,6 +99,12 @@ function rimGeometry(track, chunk, side, { guide = false } = {}) {
 
 function polymerMaterial({ shape = false, outer = false, exit = null } = {}) {
   const material = createStructuralGlass({ outer, solid: shape });
+  if (!shape) {
+    material.specularIntensity = 0.27;
+    material.clearcoat = 0.16;
+    material.clearcoatRoughness = 0.34;
+    material.roughness = 0.31;
+  }
   if (exit)
     material.userData.exitGuidance = {
       color: '#D01818',
@@ -475,7 +481,7 @@ export function createShatterlineTube({
     setReflection(texture) {
       for (const m of materials) {
         m.envMap = texture;
-        m.envMapIntensity = m.transparent ? 0.87 : 0.48;
+        m.envMapIntensity = m.transparent ? 0.53 : 0.48;
         m.needsUpdate = true;
       }
     },

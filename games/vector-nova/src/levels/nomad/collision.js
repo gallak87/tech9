@@ -1,3 +1,4 @@
+import { receiverTriangles, RECEIVER_VERSION } from './receiver-works.js';
 import * as T from 'three';
 import {
   createCollisionWorld,
@@ -29,6 +30,7 @@ import {
 export function createNomadCollisionWorld({ track }) {
   const road = createNomadRoad({ track, collisionOnly: true });
   const triangles = createNomadTerrainTriangles();
+  triangles.push(...receiverTriangles(track));
   try {
     road.group.updateWorldMatrix(true, true);
     road.group.traverse((mesh) => {
@@ -214,7 +216,7 @@ export function createNomadCollisionWorld({ track }) {
   return createCollisionWorld({
     id: 'nomad-physical-convoy',
     version: 1,
-    geometryId: `${track.geometryVersion}:exact-road-and-blender-members-v1:${kitManifest.hashes['carrier-collision.json']}:${supportManifest.hashes['route-supports-collision.json']}:${crownManifest.hashes['receiver-crown-collision.json']}:${interiorManifest.hashes['interior-freight-collision.json']}:${saltwindManifest.hashes['saltwind-gallery-collision.json']}:${wallrideManifest.hashes['wallride-service-collision.json']}:${NOMAD_HALL_GEOMETRY_VERSION}:${NOMAD_TERRAIN_GEOMETRY_VERSION}`,
+    geometryId: `${track.geometryVersion}:exact-road-and-blender-members-v1:${RECEIVER_VERSION}:${kitManifest.hashes['carrier-collision.json']}:${supportManifest.hashes['route-supports-collision.json']}:${crownManifest.hashes['receiver-crown-collision.json']}:${interiorManifest.hashes['interior-freight-collision.json']}:${saltwindManifest.hashes['saltwind-gallery-collision.json']}:${wallrideManifest.hashes['wallride-service-collision.json']}:${NOMAD_HALL_GEOMETRY_VERSION}:${NOMAD_TERRAIN_GEOMETRY_VERSION}`,
     triangles,
   });
 }

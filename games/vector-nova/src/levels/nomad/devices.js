@@ -2,59 +2,57 @@ import { createDeviceLayout } from '../../pickups/layout.js';
 
 // Offsets are metres from the start of each carrier's road. The central
 // Vector strips keep their launch run-ups. Combat gates sit in optional lanes
-// between the receiving zone and the next approach.
+// between the receiving zone and the next approach. Short holds pair a shield
+// with an early pulse on the opposite side. Leave the Portside exit clear
+// so the field can regain speed after crossing the Ion wake.
 const plan = {
   'nomad-tailforge': [
     ['vector', 360, 0],
-    ['aegis', 425, -12],
-    ['arc', 510, 12],
+    ['aegis', 494, -10],
+    ['repulsor', 595, 15],
   ],
   'nomad-shoulder-ascent': [
-    ['aegis', 520, 9],
-    ['repulsor', 600, -8],
-    ['vector', 760, 0],
+    ['aegis', 885, 9],
+    ['repulsor', 1145, -9],
+    ['vector', 1480, 0],
   ],
   'nomad-high-balcony': [
-    ['aegis', 920, -9],
-    ['arc', 944, 8],
+    ['aegis', 1320, -9],
+    ['arc', 1570, 9],
   ],
-  // Portside has a long enough supported deck for the full Ion emission.
   'nomad-portside-dive': [
-    ['aegis', 1050, 8],
-    ['ion', 1110, -9],
-    ['aegis', 1855, -9, 'exit-aegis'],
-    ['repulsor', 1930, 9],
+    ['aegis', 1145, 9],
+    ['ion', 1410, -9],
   ],
   'nomad-freight-cathedral': [
-    ['aegis', 535, 9],
-    ['arc', 620, -8],
+    ['aegis', 550, -9],
+    ['repulsor', 766, 9],
   ],
   'nomad-overtaking-wall': [
-    // This weapon sits just past the receiver. Keep the shield on the exit.
-    ['aegis', 498, -9],
-    ['repulsor', 517, 8],
+    ['aegis', 645, 9],
+    ['repulsor', 924, -9],
   ],
   'nomad-passing-deck': [
-    ['aegis', 1620, 9],
-    ['arc', 1672, -9],
+    ['aegis', 1600, -9],
+    ['arc', 1900, 9],
   ],
   'nomad-lower-hold': [
-    ['aegis', 520, -9],
-    ['repulsor', 600, 8],
-    ['vector', 760, 0],
+    ['aegis', 702, 9],
+    ['repulsor', 982, -9],
+    ['vector', 1650, 0],
   ],
   'nomad-crane-alley': [
-    ['aegis', 540, 9],
-    ['arc', 620, -8],
+    ['aegis', 550, -9],
+    ['repulsor', 738, 9],
   ],
   'nomad-saltwind': [
-    ['vector', 760, 0],
-    ['aegis', 809, -9],
-    ['repulsor', 865, 9],
+    ['aegis', 640, 9],
+    ['repulsor', 928, -9],
+    ['vector', 1870, 0],
   ],
   'nomad-terminus': [
-    ['aegis', 855, 9],
-    ['arc', 885, -8],
+    ['aegis', 1590, -9],
+    ['arc', 1840, 9],
   ],
 };
 
@@ -74,8 +72,8 @@ export function createDevices(track) {
   const devices = [];
   for (const carrier of track.carriers) {
     const placements = plan[carrier.id] ?? [];
-    for (const [type, offset, lateral, suffix = type] of placements) {
-      const id = `${carrier.id}-${suffix}`;
+    for (const [type, offset, lateral] of placements) {
+      const id = `${carrier.id}-${type}`;
       const distance = carrier.start + offset;
       const { length, width } = dimensions[type];
       const start = distance - length / 2;

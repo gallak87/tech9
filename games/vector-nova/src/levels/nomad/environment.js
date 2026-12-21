@@ -1,3 +1,4 @@
+import { fitReceiverWorks } from './receiver-works.js';
 import * as T from 'three';
 import { loadLevelModel } from '../../assets/level-model.js';
 import { beamTransform } from '../../track/geometry.js';
@@ -145,6 +146,7 @@ export function createNomadEnvironment({
     }
   }
   if (!shape && !prototypeOnly) {
+    fitReceiverWorks(track, carrierRoots, geometries, materials, road?.finish);
     const doors = createConvoyPortalMaterial({ finish: road?.finish });
     materials.add(doors);
     for (const { id, portalRole: role, index } of track.carriers) {
@@ -471,8 +473,15 @@ export function createNomadEnvironment({
     releaseSource();
     throw cause;
   });
+  const eyeSpace = new T.Matrix4(),
+    eyePoint = new T.Vector3();
   function update(frame = {}) {
     if (disposed) return;
+    const camera = frame.camera;
+    if (camera) {
+      group.updateWorldMatrix(true, false);
+      eyeSpace.multiplyMatrices(camera.matrixWorldInverse, group.matrixWorld);
+    }
     const time = track.presentationTime;
     clock.value = time * NOMAD_MOTION_RULES.convoySpeed;
     for (const carrier of visualCarriers) {
@@ -480,11 +489,23 @@ export function createNomadEnvironment({
       root.position
         .copy(carrier.origin)
         .add(sampleCarrierMotion(carrier, time).translation);
+      // At 14 km the exponential salt fog leaves less than 1% contrast.
+      // Allow another 2 km for the long bow and outriggers. Use view depth
+      // just like the shader so the edges of the wide-angle view stay intact.
+      root.visible =
+        !camera ||
+        eyePoint.copy(root.position).applyMatrix4(eyeSpace).z > -16000;
+      const run = road?.owners?.get(carrier.id);
+      if (run) run.visible = root.visible;
     }
     for (const [index, c] of visualCarriers.entries()) {
       const p = carrierRoots.get(c.id).position;
       fleetFootprints[index].x = p.x;
       fleetFootprints[index].y = p.z;
+    }
+    for (const district of districts.group.children) {
+      const hull = carrierRoots.get(district.userData.carrierId);
+      if (hull) district.visible = hull.visible;
     }
     fleet?.update(frame);
     const matrix = new T.Matrix4();

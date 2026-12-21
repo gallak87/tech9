@@ -197,8 +197,8 @@ hull_faces = [hull['indices'][i:i + 3] for i in range(0, len(hull['indices']), 3
 tree = BVHTree.FromPolygons(hull_points, hull_faces, all_triangles=True)
 
 # Four heavy paired load stations seat on the original closed roof packets.
-# The shoes are outside full receiving width plus the camera margin; no false
-# supports terminate in air or run across the racing surface.
+# The 120 m receiving apron overhangs the real roof seats. Carry the load
+# outboard under its lip before rising to clear both edge lanes.
 for side in [-1, 1]:
     for index, z in enumerate([-337, -285, -229, -177]):
         point, normal, triangle, distance = tree.ray_cast(Vector((side * 67.5, 220, z)), Vector((0, -1, 0)), 110)
@@ -208,9 +208,13 @@ for side in [-1, 1]:
         box('fitted roof sole %s %s' % (side, index),
             (point.x, point.y + .55, point.z), (7, 1.8, 17), 'alloy', .28)
         top = (side * 106, 155, z)
-        girder('splayed cargo shoulder load leg %s %s' % (side, index), point + Vector((0, 1, 0)), top, 10, 14, 'navy', .5)
+        knee = (side * 96, 132, z)
+        girder('under-apron load arm %s %s' % (side, index),
+            point + Vector((0, 1, 0)), knee, 10, 10, 'navy', .5)
+        girder('splayed cargo shoulder load leg %s %s' % (side, index),
+            knee, top, 10, 14, 'navy', .5)
         girder('longitudinal shoulder triangulation %s %s' % (side, index),
-            point + Vector((0, 1, 0)), (side * 106, 155, z + (21 if index < 3 else -21)), 4.5, 6, 'alloy', .35)
+            knee, (side * 106, 155, z + (21 if index < 3 else -21)), 4.5, 6, 'alloy', .35)
         box('seated upper shoulder load head %s %s' % (side, index), top, (19, 7, 16), 'navy', .6)
         girder('tall anchored canopy load pier %s %s' % (side, index),
             top, (side * 101, canopy(205), z), 10, 13, 'navy', .5)
@@ -328,10 +332,13 @@ for side in [-1, 1]:
         'position': list(point), 'normal': list(normal), 'sourceTriangle': triangle})
     # The descending tail enters the real shoulder mass below roof height;
     # its inner corner clears the later banked racing/camera envelope.
+    knee = Vector((side * 96, 128, -148))
+    girder('aft shoulder tail load arm %s' % side,
+        point, knee, 10, 11, 'navy', .45)
     girder('aft gallery descending connected tail %s' % side,
-        (side * 99, 179, -170), point - Vector((0, 4, 0)), 8, 12, 'navy', .45)
+        (side * 99, 179, -170), knee, 8, 12, 'navy', .45)
     girder('aft tail seated ivory shoulder facing %s' % side,
-        (side * 104, 179, -170), point + Vector((side * 5, -2, 0)), 4, 11, 'ivory', .35)
+        (side * 104, 179, -170), knee + Vector((side * 5, 0, 0)), 4, 11, 'ivory', .35)
 
 # The real interception reaches the receiving carrier diagonally from port.
 # Rake the port mouth aft while retaining the starboard arrival shoulder. The

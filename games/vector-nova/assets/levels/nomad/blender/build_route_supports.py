@@ -233,6 +233,41 @@ def saddle(parent, frame, side, index):
     return centre - u * 14
 
 
+# Carrier-local axle stations at which the hull lies on the *running* side
+# of a bank. Carry these spans back to the nearest seated transverse heads
+# at both ends. Direct legs from the inverted slab would run through traffic.
+BRIDGE_STATIONS = {
+    'nomad-shoulder-ascent': (-190, -20),
+    'nomad-portside-dive': (120, 215),
+    'nomad-overtaking-wall': (-120, -65),
+    'nomad-passing-deck': (70, 270),
+    'nomad-lower-hold': (5, 202),
+}
+
+
+def bridge_roll(parent, frames, heads, stations):
+    start = max(i for i in heads if frames[i]['c'].z <= stations[0])
+    end = min(i for i in heads if frames[i]['c'].z >= stations[1])
+    # Consecutive 32 m guide frames retain the twist even upside down. A
+    # triangulated web ties each swept keel to its deeper return chord.
+    for side in [-1, 1]:
+        for index in range(start, end + 1):
+            frame = frames[index]
+            top = frame['c'] + frame['r'] * (side * frame['half'] * .58) - frame['u'] * 14
+            bottom = top - frame['u'] * 24
+            if index in heads:
+                girder('truss end post %02d %s' % (index, side),
+                       top, bottom, 4, 4, 'navy', parent)
+            if index > start:
+                girder('twisting return chord %02d %s' % (index, side),
+                       prev_bottom, bottom, 5, 5, 'navy', parent)
+                girder('triangulated roll web %02d %s' % (index, side),
+                       prev_top if index % 2 else prev_bottom,
+                       bottom if index % 2 else top, 3, 3, 'alloy', parent)
+            prev_top, prev_bottom = top, bottom
+    return range(start + 1, end)
+
+
 for guide in guide_data['carriers']:
     parent = root(guide['id'])
     frames, to_world = make_frames(guide['samples'], guide.get('scale'))
@@ -240,11 +275,15 @@ for guide in guide_data['carriers']:
     for side in [-1, 1]:
         sweep_spine(parent, frames, side)
     frame_indices = sorted(set([0, len(frames) - 1] + list(range(3, len(frames) - 2, 4))))
+    stations = BRIDGE_STATIONS.get(guide['id'])
+    bridged = bridge_roll(parent, frames, frame_indices, stations) if stations else ()
     for index in frame_indices:
         frame = frames[index]
         supports = [saddle(parent, frame, side, index) for side in [-1, 1]]
         girder('heavy transverse load head %02d' % index, supports[0], supports[1],
                5.5, 6, 'navy', parent)
+        if index in bridged:
+            continue
         for side, support in zip([-1, 1], supports):
             # A direct leg across Saltwind's curved outboard rise can pierce
             # the banked skin even when both ends are seated correctly. Carry

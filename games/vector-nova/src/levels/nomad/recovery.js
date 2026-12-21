@@ -1,8 +1,11 @@
 export const NOMAD_RECOVERY_RULES = Object.freeze({
-  version: 1,
+  version: 2,
   receiverOffset: 120,
   approachDistance: 220,
-  speed: 100,
+  // The approach has only 220 m to rebuild launch speed with an empty
+  // reserve. A banked receiver needs room to steer into the next bend.
+  approachSpeed: 160,
+  receiverSpeed: 100,
   lateProgress: 0.65,
 });
 
@@ -18,11 +21,11 @@ export function createNomadRecovery(track) {
       track.carrierAt(jump.takeoff - 1).start + 20,
       jump.takeoff - NOMAD_RECOVERY_RULES.approachDistance,
     ),
-    speed: NOMAD_RECOVERY_RULES.speed,
+    speed: NOMAD_RECOVERY_RULES.approachSpeed,
   });
   const receiver = (jump) => ({
     distance: jump.recovery,
-    speed: NOMAD_RECOVERY_RULES.speed,
+    speed: NOMAD_RECOVERY_RULES.receiverSpeed,
   });
   function late(jump, position, time) {
     if (!position) return false;

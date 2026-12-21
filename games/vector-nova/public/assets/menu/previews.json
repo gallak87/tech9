@@ -168,9 +168,9 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "18226ad361be5c512fe7aaff7002ac9201092cdf",
+      "sourceRevision": "610fa2ccaa23afbc45eb95e9468f19ce262219e1",
       "sourceDirty": true,
-      "routeSignature": "ba3ac1f7a8a531cc"
+      "routeSignature": "885ed11b2f6b1d52"
     },
     "oriel": {
       "file": "oriel.webp",
@@ -222,9 +222,9 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "18226ad361be5c512fe7aaff7002ac9201092cdf",
+      "sourceRevision": "610fa2ccaa23afbc45eb95e9468f19ce262219e1",
       "sourceDirty": true,
-      "routeSignature": "ba3ac1f7a8a531cc"
+      "routeSignature": "885ed11b2f6b1d52"
     },
     "tornado": {
       "file": "tornado.webp",

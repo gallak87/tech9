@@ -13,6 +13,16 @@ export const NOMAD_MOTION_RULES = Object.freeze({
   passingAmplitude: 28,
 });
 
+// Both the rendered tire and the impact through the axle use distance rolled
+// along the salt grade, including the carrier's own fore/aft displacement.
+export function nomadWheelAngle(track, time, translationZ, radius) {
+  return (
+    ((NOMAD_MOTION_RULES.convoySpeed * time + translationZ) *
+      Math.hypot(1, track.saltPlane.grade)) /
+    radius
+  );
+}
+
 export function carrierMotionRules(carrier, index = carrier.index ?? 0) {
   if (carrier.motion) return carrier.motion;
   const passing = index === 5 || index === 6;

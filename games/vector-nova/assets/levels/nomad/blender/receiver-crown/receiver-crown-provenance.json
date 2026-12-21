@@ -13,12 +13,12 @@
   "prototypes": [
     {
       "name": "nomad_receiver_crown",
-      "triangles": 13076,
-      "collisionTriangles": 13076,
+      "triangles": 13504,
+      "collisionTriangles": 13504,
       "materialBatches": 4,
       "bounds": {
-        "min": [-141.991364, 120.825165, -368.689484],
-        "max": [141.991364, 366.0, -142.016769]
+        "min": [-141.991364, 122.242577, -368.689484],
+        "max": [141.991364, 366.0, -142.2323]
       },
       "actualHullSeats": [
         {
@@ -107,11 +107,11 @@
     "Nomad / oxide freight enamel"
   ],
   "hashes": {
-    "build_receiver_crown.py": "ec1dd122ca4ad8fa30dd067df2fb62350e3c104c92bcc4689c2e9a2b07e6b849",
-    "receiver-crown.blend": "573255d10e6dda93d3dde6c31eba281f8a63a539eb93ca4c2fb33356af75cf70",
-    "receiver-crown.glb.gz": "41f8c964a4da310e8d4ec880d7b0df92c5f336eed6d04c0651d86bbb3f03fe0b",
-    "receiver-crown-collision.json": "9720ce2ad77457cafc419ea31bc1bccb88e262d01b9c71013f1ecc99b8d635ed",
+    "build_receiver_crown.py": "b4a3dcc0bd79f87efbfd8f187783a7c13e82eb954e54d64c2cfcf8c9316ebe48",
+    "receiver-crown.blend": "0ebb4c3343dc6d2d186a43f73bd6deced70719469b24b86566bbc0eaf40b721e",
+    "receiver-crown.glb.gz": "bbbec4fd92817e8c1b0fba453d4af7dc857fa6ca3e74db6fe69951f5cc6ccdd0",
+    "receiver-crown-collision.json": "6682aea7bc185dfb076c1e8c7574a857ba1ab5bbf8f0e30e977903a1adac8664",
     "carrier-collision.json": "0e6cdde22f06822833f63702fbb72a9bdfce8ba26ca244925ec6c5d86d9b81a0",
-    "route-support-guides.json": "fedd63135bfbb28f057712586c2bb23b704e1083aee4b4bd440cd6ba19170f4d"
+    "route-support-guides.json": "4a2bc06cd01bb33db17a48cfa068d2d068d400bf43cc9afb80038ee4ee6b1d4e"
   }
 }

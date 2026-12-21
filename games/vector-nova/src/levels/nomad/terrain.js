@@ -3,6 +3,10 @@ import * as T from 'three';
 import { loadLevelModel } from '../../assets/level-model.js';
 import { assetURL } from '../../assets/url.js';
 import { indexedTriangles } from '../../physics/collision-world.js';
+import {
+  appendShaderPatch,
+  replaceShader,
+} from '../../renderer/shader-patch.js';
 import { NOMAD_MOTION_RULES } from './motion.js';
 import {
   NOMAD_GROUND_GROUP,
@@ -10,6 +14,46 @@ import {
 } from './ground-motion.js';
 import collisionKit from '../../../assets/levels/nomad/blender/salt-escarpments/salt-escarpments-collision.json' with { type: 'json' };
 import manifest from '../../../assets/levels/nomad/blender/salt-escarpments/salt-escarpments-provenance.json' with { type: 'json' };
+
+// Ripple the exposed face in the same graded rest coordinates as the
+// Worldkit mineral wash. The raised mesh already travels with the ground.
+function erodeSaltFace(shader) {
+  shader.fragmentShader = replaceShader(
+    shader.fragmentShader,
+    '#include <normal_fragment_maps>',
+    `#include <normal_fragment_maps>
+    {
+      vec2 cutCoord=vec2(saltP.z+saltTravel,saltP.y+saltGrade*saltP.z);
+      float lens=saltNoise(cutCoord*vec2(.019,.046));
+      float fault=cutCoord.x*.014+cutCoord.y*.006+lens*.48;
+      float blocks=abs(fract(fault)-.5);
+      float notch=(1.-smoothstep(.01,.08+fwidth(fault),blocks))
+        *(1.-smoothstep(.1,.5,fwidth(fault)));
+      float face=saltNoise(cutCoord*vec2(.078,.099)+lens);
+      float chip=saltNoise(cutCoord*vec2(.28,.67)+face);
+      float layer=cutCoord.y*.267+.22*face+.11*chip+.83*lens;
+      float distanceToBed=abs(fract(layer)-.5);
+      float strata=(1.-smoothstep(.03,.15+fwidth(layer),distanceToBed))
+        *(1.-smoothstep(.16,.65,fwidth(layer)));
+      float flake=smoothstep(.33,.61,face+.21*chip);
+      float recess=notch*smoothstep(.38,.76,lens)+strata*(1.-.4*flake);
+      float nearCut=1.-smoothstep(250.,1050.,length(vViewPosition));
+      vec3 patina=mix(vec3(.76,.71,.68),vec3(1.13,1.1,1.06),flake)
+        *(.85+.3*chip)*(1.-.32*recess);
+      diffuseColor.rgb*=mix(vec3(1.),patina,.16+.84*nearCut);
+
+      // Derive the lit relief from the same facets as the albedo. Use the
+      // projected metre scale to filter the sloping faces at grazing angles.
+      float relief=2.2*lens+.57*flake+.18*chip-.38*blocks-.12*distanceToBed;
+      vec3 dx=dFdx(-vViewPosition),dy=dFdy(-vViewPosition);
+      vec3 tx=cross(dy,normal),ty=cross(normal,dx);
+      float area=dot(dx,tx);
+      vec3 slope=dFdx(relief)*tx+dFdy(relief)*ty;
+      float fade=1.-smoothstep(1.5,9.,max(length(dx),length(dy)));
+      normal=normalize(normal-slope*sign(area)*fade*nearCut/max(.0001,abs(area)));
+    }`,
+  );
+}
 
 export const NOMAD_TERRAIN_GEOMETRY_VERSION = `nomad-salt-terraces-v3:${JSON.stringify(
   {
@@ -148,6 +192,7 @@ export function createNomadTerrain({
               travel: placement.motionGroup ? undefined : travel,
               grade: track.saltPlane.grade,
             });
+            appendShaderPatch(skin, '-nomad-eroded-cut', erodeSaltFace);
           }
           // Let opaque hulls and decks fill depth before shading the salt
           // hidden behind them. The cuts occlude the floor at grazing angles.

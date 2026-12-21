@@ -45,7 +45,7 @@ test('major recovery follows current moving receivers, with a real run-up for ea
       const early = policy.manualTarget(state, flight, {
         position: positionAlong(jump, 0.2, time),
       });
-      assert.deepEqual(early, { distance: expectedApproach(jump), speed: 100 });
+      assert.deepEqual(early, { distance: expectedApproach(jump), speed: 160 });
       const late = policy.manualTarget(state, flight, {
         position: positionAlong(jump, 0.9, time),
       });
@@ -212,7 +212,7 @@ test('an actual Native approach edge fall returns with a full run-up and live fo
     );
     assert.ok(Math.abs(recovery - departure - 1.5) <= DT + 1e-9);
     assert.equal(state.distance, expectedApproach(jump));
-    assert.equal(state.speed, 100);
+    assert.equal(state.speed, 160);
     assert.equal(runtime.pose(1).grounded, true);
     const before = state.distance;
     runtime.advance(
@@ -222,12 +222,79 @@ test('an actual Native approach edge fall returns with a full run-up and live fo
     );
     assert.ok(state.distance > before);
     assert.ok(
-      state.speed > 95,
+      state.speed > 155,
       'the actual Native actor retains the recovery momentum',
     );
   } finally {
     runtime.dispose();
   }
+});
+
+test('an empty Bastion can retake every moving roof from early recovery without boost', () => {
+  // The fleet's lowest-thrust hull has no saved boost to bridge a short
+  // reset. Check the player strip and the unassisted easy driver separately.
+  for (const jump of majors)
+    for (const quarter of [0, 2])
+      for (const player of [false, true]) {
+        const context = `${jump.id}/phase${quarter}/${player ? 'player' : 'easy'}`;
+        const runtime = definition.createRuntime({
+          track,
+          collisionWorld,
+          dynamics,
+          launchAssist: player,
+        });
+        try {
+          dynamics.reset();
+          const time =
+            (quarter * track.carrierAt(jump.landingStart).motion.period) / 4;
+          const target = createNomadRecovery(track).manualTarget(
+            { distance: jump.takeoff, time },
+            { flight: { id: jump.id } },
+            { position: positionAlong(jump, 0.2, time) },
+          );
+          const state = {
+            ...createVehicleState('bastion'),
+            ...target,
+            time,
+            energy: 0,
+          };
+          runtime.reset({ reason: 'manual-recover', state });
+          let launch = false,
+            landed = null;
+          for (let tick = 0; tick < 1500 && landed === null; tick++) {
+            const input = player
+              ? { throttle: 1, steer: 0, boost: false }
+              : getRacerControl(state, track, {
+                  difficulty: 'easy',
+                  devices: [],
+                  runtime,
+                });
+            const events = runtime.advance(state, input, DT);
+            assert.equal(state.boosting, false, context);
+            for (const event of events) {
+              assert.ok(
+                ![
+                  'impact',
+                  'jump-miss',
+                  'road-departure',
+                  'road-recovery',
+                ].includes(event.type),
+                `${context}: ${JSON.stringify(event)}`,
+              );
+              if (event.type === 'jump-launch') launch = true;
+              if (event.type === 'jump-transfer') {
+                assert.equal(event.payload.id, jump.id);
+                assert.equal(event.payload.outcome, 'landed', context);
+                landed = state.distance;
+              }
+            }
+          }
+          assert.ok(launch && landed > jump.landingStart + 40, context);
+          assert.equal(runtime.pose(1).grounded, true, context);
+        } finally {
+          runtime.dispose();
+        }
+      }
 });
 
 test('a real moving-deck touchdown banks recovery before the following grounded tick', () => {

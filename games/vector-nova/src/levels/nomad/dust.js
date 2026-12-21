@@ -70,7 +70,7 @@ export function createNomadDust({ track, settings = {} }) {
       );
       frustum.setFromProjectionMatrix(matrix);
     }
-    material.uniforms.dustOpacity.value = low ? 0.64 : 0.68;
+    material.uniforms.dustOpacity.value = low ? 0.77 : 0.81;
     for (const record of records) {
       const { carrier, field, mesh, geometry, data } = record;
       mesh.position

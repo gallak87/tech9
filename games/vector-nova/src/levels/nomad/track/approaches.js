@@ -1,18 +1,17 @@
 import { Curve, MathUtils, Vector3 } from 'three';
 
-// In departure order. Lengths are playable metres. The two cubic grades
-// spread the pitch change out over the low-clearance roof and crane hall.
+// Playable metres. Point each exit at its carrier's moving catch strip.
 export const NOMAD_LAUNCHES = [
-  { length: 210, yawDegrees: 0, pitchDegrees: -8.2 },
-  { cubicGrade: true, length: 120, yawDegrees: 13, pitchDegrees: 4 },
-  { straightCatch: true, length: 120, yawDegrees: 18.5, pitchDegrees: 2 },
-  { length: 155, yawDegrees: 0, pitchDegrees: -7.1 },
-  { length: 165, yawDegrees: 0, pitchDegrees: -6.65 },
-  { length: 232, yawDegrees: 13.5, pitchDegrees: 5.5 },
-  { length: 245, yawDegrees: 0, pitchDegrees: -7.55 },
-  { length: 90, yawDegrees: 0, pitchDegrees: -4.15 },
-  { cubicGrade: true, length: 92, yawDegrees: 0, pitchDegrees: -4.15 },
-  { length: 120, yawDegrees: 14.5, pitchDegrees: 0.5 },
+  { length: 165, yawDegrees: 3, pitchDegrees: -8.5 },
+  { length: 205, yawDegrees: 8.5, pitchDegrees: 0.6 },
+  { length: 194, yawDegrees: 13, pitchDegrees: 0.6 },
+  { length: 154, yawDegrees: -4.5, pitchDegrees: -8.2 },
+  { length: 165, yawDegrees: 1.5, pitchDegrees: -8.4 },
+  { length: 220, yawDegrees: 11.5, pitchDegrees: 0.6 },
+  { length: 175, yawDegrees: 2, pitchDegrees: -7.5 },
+  { length: 145, yawDegrees: -4, pitchDegrees: -8.2 },
+  { length: 160, yawDegrees: 4, pitchDegrees: -8.6 },
+  { length: 220, yawDegrees: 7, pitchDegrees: 1.5 },
 ];
 
 const smooth = (t) => t * t * t * (10 + t * (-15 + 6 * t));
@@ -39,13 +38,10 @@ export function easeNomadApproach(source, scale, launch, sourceBank) {
   const span = a.distanceTo(b);
   const da = source.getTangent(start).multiplyScalar(span);
   const db = direction.clone().multiplyScalar(span);
-  const bank = sourceBank(start);
-  // High Balcony also catches fast flyers from Shoulder Ascent. Leave the
-  // landing lane straight until a single smooth turn into the launch heading.
-  // Integrating smoothstep gives half the final slope on average.
-  const turnLength = launch.straightCatch
-    ? (2 * (b.x - a.x)) / Math.tan(yaw)
-    : 0;
+  const bank = Math.atan2(
+    Math.sin(sourceBank(start)),
+    Math.cos(sourceBank(start)),
+  );
   // Keep the chord sampling density comparable on the old road, the join and
   // the straight. The track builder measures the actual arc after sampling.
   const prefix = source.getLengths(100 * segments)[join * 100];
@@ -65,13 +61,6 @@ export function easeNomadApproach(source, scale, launch, sourceBank) {
       .lerp(b, smooth(t))
       .addScaledVector(da, t * u ** 3 * (1 + 3 * t))
       .addScaledVector(db, -u * t ** 3 * (1 + 3 * u));
-    if (launch.cubicGrade)
-      target.y =
-        a.y + (b.y - a.y) * t * t * (3 - 2 * t) + t * u * (da.y * u - db.y * t);
-    if (turnLength) {
-      const turn = Math.max(0, 1 + (target.z - b.z) / turnLength);
-      target.x = a.x + (b.x - a.x) * turn ** 3 * (2 - turn);
-    }
     return target;
   };
   return {

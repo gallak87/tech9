@@ -1,26 +1,24 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import * as T from 'three';
+import kit from '../assets/levels/nomad/blender/route-supports-collision.json' with { type: 'json' };
+import crown from '../assets/levels/nomad/blender/receiver-crown/receiver-crown-collision.json' with { type: 'json' };
 import { createNomadTrack } from '../src/levels/nomad/track/model.js';
 import {
   createCollisionWorld,
   indexedTriangles,
 } from '../src/physics/collision-world.js';
 
-const kit = JSON.parse(
-  await readFile(
-    new URL(
-      '../assets/levels/nomad/blender/route-supports-collision.json',
-      import.meta.url,
-    ),
-    'utf8',
-  ),
-);
 const track = createNomadTrack();
-for (const prototype of kit.prototypes)
+// The crown shares the Passing Deck transform. Sweep its entire widened
+// apron, including the outboard lanes under the eight shoulder load legs.
+for (const prototype of [...kit.prototypes, ...crown.prototypes])
   test(`${prototype.name}: exact load frames clear the full banked driving skin and 50m chase corridor`, () => {
-    const carrier = track.carriers.find((entry) => entry.id === prototype.name);
+    const carrierId =
+      prototype.name === 'nomad_receiver_crown'
+        ? 'nomad-passing-deck'
+        : prototype.name;
+    const carrier = track.carriers.find((entry) => entry.id === carrierId);
     const matrix = new T.Matrix4().compose(
       carrier.origin,
       carrier.quaternion,

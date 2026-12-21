@@ -301,6 +301,34 @@ test('rejected Nomad native intervals preserve group poses and velocities before
   }
 });
 
+// Read the actual actor on both sides of the frame change. The native step
+// already integrated thrust and gravity. Only the support velocity is added
+// on release and subtracted on capture, once, in the common convoy frame.
+function checkRelativeVelocity(runtime, state, input, jump) {
+  const velocity = () =>
+    new T.Vector3().copy(dynamics.snapshot().world.actors[0].velocity);
+  runtime.beginAdvance(state, input, DT);
+  dynamics.step(DT);
+  const before = velocity();
+  const events = runtime.finishAdvance(state);
+  for (const event of events) {
+    const launch = event.type === 'jump-launch';
+    if (!launch && event.type !== 'jump-transfer') continue;
+    const support = track.motionAt(state.distance, state.time);
+    assert.equal(
+      support.carrierId,
+      launch ? jump.departureCarrierId : jump.receivingCarrierId,
+    );
+    const actual = velocity().sub(before);
+    assert.ok(
+      actual.distanceTo(support.velocity.multiplyScalar(launch ? 1 : -1)) <
+        1e-8,
+      `${jump.id}: incorrect ${event.type} material velocity`,
+    );
+  }
+  return events;
+}
+
 for (let index = 0; index < 10; index++)
   test(`production moving transfer ${index + 1}: four motion phases, fleet cruise and fast speed seeds`, () => {
     const jump = track.jumps[index];
@@ -319,7 +347,7 @@ for (let index = 0; index < 10; index++)
           const pace = getVehiclePace(profile.shipId, track.pace);
           const state = {
             ...createVehicleState(profile.shipId),
-            // The 199 m/s Needle seed needs a real roof run-up before Shoulder
+            // The boosted Needle seed needs a real roof run-up before Shoulder
             // Ascent's last bend. Other profiles retain the closer approach.
             distance:
               jump.takeoff -
@@ -370,7 +398,10 @@ for (let index = 0; index < 10; index++)
                 false,
                 `${context}: technical transfer coasts`,
               );
-            const events = runtime.advance(state, input, DT);
+            const events =
+              profile.mode === 'nominal'
+                ? checkRelativeVelocity(runtime, state, input, jump)
+                : runtime.advance(state, input, DT);
             if (events.some((event) => event.type === 'jump-launch')) {
               launchTime = state.time;
               launchSpeed = state.speed;
@@ -751,17 +782,18 @@ test('sixteen named viable empty-reserve coast lines retain clean catches at fou
   assert.equal(cases, 16);
 });
 
-test('an initially empty 140 m/s final-straight coast catches cleanly at two opposite motion phases', () => {
+test('an initially empty 150 m/s final-straight coast catches cleanly at two opposite motion phases', () => {
   for (const quarter of [0, 2]) {
     const result = transferEncounter({
       jump: track.jumps.at(-1),
       quarter,
       empty: true,
       approach: 60,
-      speed: 140,
+      speed: 150,
     });
     assert.equal(result.airBoostTicks, 0);
-    assert.ok(result.launch.speed > 138 && result.launch.speed < 141);
+    assert.ok(result.launch.speed > 150 && result.launch.speed < 160);
+    assert.ok(result.landed.distance > track.jumps.at(-1).landingStart + 40);
   }
 });
 
@@ -793,7 +825,16 @@ test('a deliberate brief boost pulse physically extends three broad-roof flights
 });
 
 test('four authored player lines accept held airborne boost and leave real supported braking room', (t) => {
-  for (const jump of track.jumps.filter((entry) => entry.bigAir)) {
+  // Lead the moving catch with a short steering input on the final 60 m.
+  // Release steering at the lip and hold boost in free flight.
+  for (const [index, steer] of [
+    [1, 0.38],
+    [2, 0.54],
+    [5, 0.41],
+    [9, 0.18],
+  ]) {
+    const jump = track.jumps[index];
+    assert.ok(jump.bigAir);
     const runtime = makeRuntime();
     const receiver = track.carriers.find(
       (entry) => entry.id === jump.receivingCarrierId,
@@ -821,14 +862,12 @@ test('four authored player lines accept held airborne boost and leave real suppo
         );
       for (let tick = 0; tick < 1500 && landing === null; tick++) {
         const airborne = runtime.pose(1).grounded === false;
-        // The ground line and release tangent are authored. This deliberately
-        // uses no interception target, launch oracle, or midair steering.
         const events = runtime.advance(
           state,
           {
             throttle: 1,
             brake: 0,
-            steer: 0,
+            steer: airborne ? 0 : steer,
             boost: airborne,
             airbrake: false,
           },
@@ -850,7 +889,7 @@ test('four authored player lines accept held airborne boost and leave real suppo
       }
       assert.ok(launch && landing, `${context}: physical moving catch`);
       assert.ok(
-        launch.speed > 170,
+        launch.speed > getVehiclePace('kestrel', track.pace).boostSpeed - 8,
         `${context}: actual boosted approach speed`,
       );
       assert.ok(
@@ -1014,7 +1053,7 @@ function recoveringEmptyCoast({
   jump = track.jumps.at(-1),
   shipId = 'kestrel',
   quarter = 0,
-  entrySpeed = 120,
+  entrySpeed = 99,
 } = {}) {
   const runtime = makeMotion();
   const receiver = track.carriers.find(
@@ -1100,7 +1139,7 @@ function recoveringEmptyCoast({
       `${jump.id}/${shipId}/phase${quarter}: ${miss.progress.toFixed(3)} horizontal progress selects the proper recovery side`,
     );
     assert.equal(runtime.pose(1).grounded, true);
-    assert.equal(state.speed, 100);
+    assert.equal(state.speed, miss.progress < 0.65 ? 160 : 100);
     return { launchSpeed, miss, transfer };
   } finally {
     runtime.dispose();
@@ -1110,37 +1149,30 @@ function recoveringEmptyCoast({
 test('a slow depleted final coast strikes real steel and uses bounded moving-carrier recovery', () => {
   const { launchSpeed } = recoveringEmptyCoast();
   assert.ok(
-    launchSpeed > 100 && launchSpeed < 135,
+    launchSpeed > 140 && launchSpeed < 150,
     'the unpowered climb leaves a genuinely insufficient final launch speed',
   );
 });
 
-test('sixteen named unsafe depleted lines preserve real misses and select a run-up or receiving deck', () => {
+test('sixteen depleted lines strike moving steel and recover on the correct carrier', () => {
   let cases = 0;
-  // Shrike's higher thrust needs lower entry speeds over the same 250 m
-  // run-up to keep the Portside and Terminus hull hits and Passing Window
-  // guard strike. Slower lines can miss the steel and hit only salt.
-  for (const { index, attempts } of [
-    { index: 2, attempts: [{ shipId: 'shrike', entrySpeed: 100 }] },
-    { index: 5, attempts: [{ shipId: 'shrike', entrySpeed: 95 }] },
-    {
-      index: 9,
-      attempts: [
-        { shipId: 'kestrel', entrySpeed: 120 },
-        { shipId: 'shrike', entrySpeed: 115 },
-      ],
-    },
+  // Hold each line just below the receiving lip. The opposing carriers at
+  // the Passing Window open a longer gap in the second half of the cycle.
+  for (const [index, shipId, speeds] of [
+    [2, 'shrike', [75, 77, 82, 77]],
+    [5, 'shrike', [72, 77, 115, 107]],
+    [9, 'shrike', [77, 77, 83, 77]],
+    [9, 'kestrel', [99, 99, 99, 99]],
   ])
-    for (const { shipId, entrySpeed } of attempts)
-      for (const quarter of [0, 1, 2, 3]) {
-        recoveringEmptyCoast({
-          jump: track.jumps[index],
-          shipId,
-          quarter,
-          entrySpeed,
-        });
-        cases++;
-      }
+    for (const [quarter, entrySpeed] of speeds.entries()) {
+      recoveringEmptyCoast({
+        jump: track.jumps[index],
+        shipId,
+        quarter,
+        entrySpeed,
+      });
+      cases++;
+    }
   assert.equal(cases, 16);
 });
 
@@ -1274,7 +1306,7 @@ test('an unaligned unbraked approach hits the moving hull, loses momentum and ph
       // deliberately graze the receiving hull on this overspeed line.
       const events = runtime.advance(
         state,
-        { throttle: 1, brake: 0, steer: 0.138, boost: false, airbrake: false },
+        { throttle: 1, brake: 0, steer: -0.25, boost: false, airbrake: false },
         DT,
       );
       physicalHullHit ||= events.some(

@@ -620,9 +620,9 @@
         "near": 0.5,
         "far": 200000
       },
-      "sha256": "f63bef76a89ddf12123de9c49cabad2153a788ac5be42c2126ca1342db1a3673",
+      "sha256": "24282135ddd443954d978f9d186e15dd5a64e38d641119dfbbb1a3128816a1ad",
       "provenance": "Captured from the actual applied Vector Nova editor environment; no campaign image or generated illustration.",
-      "sourceRevision": "8d8a5440a9d2700a87d79bb4d11ccadb91e13219",
+      "sourceRevision": "610fa2ccaa23afbc45eb95e9468f19ce262219e1",
       "sourceDirty": true
     },
     "nomad/freight-yards-v1": {
@@ -644,9 +644,9 @@
         "near": 0.5,
         "far": 200000
       },
-      "sha256": "814a3926a6b4a2fde48be15bd8d1a39184d7d5d90ffcfa171cc053287528a693",
+      "sha256": "b599af1f2983a431dee2c9f25de596e59f04eb2de9ee3758d255f26ca957dbe0",
       "provenance": "Captured from the actual applied Vector Nova editor environment; no campaign image or generated illustration.",
-      "sourceRevision": "8d8a5440a9d2700a87d79bb4d11ccadb91e13219",
+      "sourceRevision": "610fa2ccaa23afbc45eb95e9468f19ce262219e1",
       "sourceDirty": true
     },
     "oriel/civic-gardens-v1": {

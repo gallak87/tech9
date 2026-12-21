@@ -350,8 +350,16 @@ try {
         if (id === 'nomad') {
           // View Shoulder Ascent from the salt shelf. Frame the lit receiving
           // hold, the wraparound climb and its moving companion together.
-          camera.position.set(234, 475, 757);
-          target.set(12, 365, 1220);
+          const stern = track.sample(track.jumps[0].landingStart);
+          camera.position
+            .copy(stern.position)
+            .addScaledVector(stern.right, 278)
+            .addScaledVector(stern.tangent, -365)
+            .addScaledVector(stern.up, 146);
+          target
+            .copy(stern.position)
+            .addScaledVector(stern.tangent, 195)
+            .addScaledVector(stern.up, 55);
           camera.fov = 52;
         }
         if (id === 'eliminator-nomad') {

@@ -1,5 +1,6 @@
 import { createShutterAudio } from '../levels/helion/audio.js';
 import { createSailAudio } from '../levels/ravel/audio.js';
+import { createConvoyAudio } from '../levels/nomad/audio.js';
 import { createCindercoilAudio } from '../levels/cindercoil/audio.js';
 import { createVesperAudio } from '../levels/vesper-forest/audio.js';
 import { createOrbitalAudio } from '../levels/orbital/audio.js';
@@ -116,6 +117,12 @@ export const circuitSounds = [
     ['strain', 'Sail · cable strain', 1.6],
     ['crest', 'Sail · loaded drum', 0.7],
     ['swell', 'Sail · complete swell', 1.6],
+  ]),
+  ...group('nomad', 'Nomad Procession', createConvoyAudio, {}, [
+    ['wheel', 'Bogie · wheel impact and salt', 1.2],
+    ['draw', 'Receiver · hydraulic intake', 1],
+    ['settle', 'Receiver · deck engagement', 0.75],
+    ['transfer', 'Convoy · complete transfer', 2.82],
   ]),
   ...group('glasswake', 'Glasswake Comet', createGlasswakeAudio, {}, [
     ['surf', 'Current · hull pressure', 1.8],

@@ -3,6 +3,7 @@ export default {
   name: 'Nomad Last Convoy',
   order: 41.3,
   eventType: 'eliminator',
+  cutInterval: 13,
   shape: false,
   review: true,
   ui: {

@@ -4,10 +4,10 @@ import { vehicleHandling } from '../../ships/catalog.js';
 import { forecastNomadPoweredArc, NOMAD_PILOT_RULES } from './pilot.js';
 
 export const NOMAD_AIR_GUIDANCE_RULES = Object.freeze({
-  approachDistance: 1200,
+  approachDistance: 1950,
   airSpacing: 34,
   runwaySpacing: 52,
-  referenceSpeed: 170,
+  referenceSpeed: 199.36,
   railLift: 3,
 });
 

@@ -3486,12 +3486,12 @@ test('Ravel follows the moving sail through its crest and stays quiet off the sw
   assert.ok(context.nodes.every((node) => node.disconnected));
 });
 
-test('Ravel auditions keep the cable and drum in the low register', () => {
+function checkLowRegister(group, count, layers) {
   const context = sampleContext();
   context.sampleRate = 48000;
   context.state = 'running';
-  const entries = soundEffects.filter((s) => s.group === 'Ravel');
-  assert.equal(entries.length, 3);
+  const entries = soundEffects.filter((s) => s.group === group);
+  assert.equal(entries.length, count);
   for (const cue of entries) {
     const start = context.nodes.length;
     const owner = cue.circuit(context, context.destination, {});
@@ -3499,7 +3499,7 @@ test('Ravel auditions keep the cable and drum in the low register', () => {
     const sources = context.nodes
       .slice(start)
       .filter((n) => n.kind === 'buffer');
-    assert.equal(sources.length, cue.id === 'ravel-swell' ? 2 : 1);
+    assert.equal(sources.length, layers[cue.id] ?? 1);
     for (const source of sources) {
       if (!source.loop)
         assert.ok(source.startTimes[0] + source.buffer.duration <= cue.seconds);
@@ -3520,6 +3520,91 @@ test('Ravel auditions keep the cable and drum in the low register', () => {
     }
     owner.dispose();
     assert.ok(sources.every((s) => s.disconnected));
+  }
+}
+
+test('Ravel auditions keep the cable and drum in the low register', () => {
+  checkLowRegister('Ravel', 3, { 'ravel-swell': 2 });
+});
+
+test('Nomad auditions carry the axle load, intake and deck engagement in the low register', () => {
+  checkLowRegister('Nomad Procession', 4, { 'nomad-transfer': 3 });
+});
+
+test('Nomad and Last Convoy hear axle travel, the closing receiver and only accepted transfers', async () => {
+  const { PerspectiveCamera, Vector3 } = await import('three');
+  const { default: procession } = await import('../levels/nomad/index.js');
+  const { default: eliminator } =
+    await import('../levels/eliminator-nomad/index.js');
+  for (const level of [procession(), eliminator()]) {
+    const track = level.createTrack();
+    const motion = level.createRuntime({ track });
+    const context = sampleContext();
+    const camera = new PerspectiveCamera();
+    const audio = createAudio({
+      ...level.audio,
+      createContext: () => context,
+      engine: false,
+      fetchAudio,
+    });
+    assert.ok(await audio.unlock());
+    const read = audio.getPresentation;
+    const jump = track.jumps.find((j) => j.hero);
+    function frame(time, distance, position, flight) {
+      track.presentationTime = context.currentTime = time;
+      audio.setEnvironment({
+        mode: 'racing',
+        state: { time, distance, speed: 200, lateral: 0 },
+        motion: { mode: flight ? 'flight' : 'magnetic', flight },
+        ship: { group: { position } },
+        camera,
+      });
+    }
+    audio.update(state, 0.5, true);
+    // A rolling hull under a stationary craft still carries axle load.
+    for (let tick = 0; tick < 240 && !read().lastCue; tick++) {
+      const time = tick / 60;
+      frame(time, 50, track.pointAtTime(50, 0, time));
+    }
+    assert.equal(read().lastCue, 'wheel');
+    assert.equal(read().triggerCount, 1);
+    audio.update(state, 0.5, false);
+    assert.equal(read().activeVoices, 0);
+    audio.update(state, 0.5, true);
+    const approach = (time, x, closing) => {
+      const point = track.pointAtTime(jump.landingStart, 0, time);
+      const velocity = track.motionAt(jump.landingStart, time).velocity;
+      frame(time, jump.takeoff, point.add(new Vector3(x, 80, -80)), {
+        id: jump.id,
+        elapsed: 2,
+        velocity: velocity.add(new Vector3(0, -closing, closing)).toArray(),
+      });
+    };
+    approach(18, -24, -100);
+    assert.equal(read().lastCue, null, 'moving away');
+    approach(18.02, -24, 150);
+    approach(18.04, -24, 150);
+    assert.equal(read().lastCue, 'draw');
+    assert.equal(read().triggerCount, 2, 'one intake per approach');
+    assert.ok(context.nodes.findLast((n) => n.kind === 'panner').pan.value > 0);
+    const transfer = (id, outcome, to) =>
+      audio.event({ type: 'jump-transfer', payload: { id, outcome, to } });
+    transfer(jump.id, 'recovered', jump.recovery);
+    transfer('equipment-jump', 'landed', jump.landingStart);
+    transfer(jump.id, 'landed', jump.takeoff);
+    assert.equal(read().triggerCount, 2);
+    transfer(jump.id, 'landed', jump.landingStart + 5);
+    assert.equal(read().lastCue, 'settle');
+    audio.update(state, 0, true);
+    assert.equal(read().activeVoices, 0);
+    audio.update(state, 0.5, true);
+    approach(21, 24, 150);
+    assert.ok(context.nodes.findLast((n) => n.kind === 'panner').pan.value < 0);
+    audio.resetEnvironment();
+    assert.equal(read().activeVoices, 0);
+    await audio.dispose();
+    motion.dispose();
+    assert.ok(context.nodes.every((n) => n.disconnected));
   }
 });
 

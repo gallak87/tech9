@@ -68,6 +68,7 @@ Before pitching, compare the driving rhythm, key decision, setting and reveal wi
 | 08 Saffron Leviathan | 11.6 km | 52 m        | 180°     | 2 · 2.40, 1.53 s       | Dive 529 m along the jaw, link two flights, reverse the turn upside down on the climb.  | Wind refills cuts in 3 s. Deep sheltered cuts survive into lap two.         | Ivory mountains resolve into ribs. A grazer breaches beside the return.  |
 | 09 Helion Flare      | 11.8 km | 56 m        | 180°     | 2 · 1.58, 2.08 s       | Pitch over an 853 m rim, turn inverted, climb a 103° wall and pass over rolling crests. | Follow the diagonal eclipse or overtake in permanent shade.                 | Race both faces of a petalled sunshield over a boiling amber star.       |
 | 10 Ravel             | 14.4 km | 100–1,300 m | 180°     | 3 · 2.03, 4.74, 2.05 s | Turn up a 66° sheet, dive inverted through a bearing and carve down the last roll.      | Surf diagonal swells, take the crest cut or cross three interwoven ribbons. | A rotating copper reel pays out foil across the Sundiver catch.          |
+| 11 Nomad Procession  | 27.0 km | 50–120 m    | 180°     | 10 · 1.21–6.67 s       | Descend 4,990 m through cargo holds, roll over a roof and dive back under the wheels.   | Lead the moving carrier across four long drops and six short gaps.          | An orange sheave marks the Passing Window above the broken salt rim.     |
 
 ### Design for the selected course
 

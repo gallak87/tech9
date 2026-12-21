@@ -1081,7 +1081,7 @@ export async function createFrontend(
       mode === 'freestyle'
         ? `<aside class="freestyle-guide" aria-label="Freestyle controls"><p>${key('throttle', 'brake')} drive · ${key('pitchDown', 'pitchUp')} pitch · ${key('rollLeft', 'rollRight')} roll · ${key('spinLeft', 'spinRight')} spin · ${key('airbrake')} brake · ${key('boost')} boost</p><p class="mode-build-status">Stock ship · equipment disabled</p></aside>`
         : mode === 'eliminator'
-          ? `<aside class="event-guide" aria-label="Eliminator rules and controls"><p>Last place is eliminated after <b>22 seconds</b>, then every <b>10 seconds</b>.<span class="eliminator-finish-rule">${isSprint() ? ' First to the lead deck also wins.' : ''}</span></p><p>${key('equipment1')} Equipment 1 · ${key('equipment2')} Equipment 2 · ${key('boost')} Boost</p><p class="mode-build-status">Equipped build · track weapons</p></aside>`
+          ? `<aside class="event-guide" aria-label="Eliminator rules and controls"><p>Last place is eliminated after <b>22 seconds</b>, then every <b class="cut-interval">${level()?.cutInterval ?? 10} seconds</b>.<span class="eliminator-finish-rule">${isSprint() ? ' First to the lead deck also wins.' : ''}</span></p><p>${key('equipment1')} Equipment 1 · ${key('equipment2')} Equipment 2 · ${key('boost')} Boost</p><p class="mode-build-status">Equipped build · track weapons</p></aside>`
           : mode === 'interceptor'
             ? `<aside class="event-guide" aria-label="Interceptor objective and controls"><h3 class="event-boss"><span>Boss:</span> <strong class="event-boss-name">${escape(encounterBoss().name)}</strong></h3><p>Stop the boss within <b>2 laps</b>.</p><p>Hold ${key('equipment1')} Fire Lance · ${key('equipment2')} Refill reserve · ${key('boost')} Boost</p><p class="mode-build-status">Stock ship · issued Lance + Injector</p></aside>`
             : '';
@@ -1984,6 +1984,8 @@ export async function createFrontend(
     node.innerHTML = `<div class="detail-image">${picture(l.fileId ? l : r)}${routeArt(r)}${screen === 'online' ? '' : goalBadges(id)}${trackBadge(id)}<div class="track-caption"><h2>${escape(l.name)}</h2><p>${l.fileId ? escape(l.biome) : trackChallenge(id)}${r ? ' · ' + (r.length / 1000).toFixed(2) + ' km' : ''}</p></div></div>`;
     const bossName = shell.querySelector('.event-boss-name');
     if (bossName) bossName.textContent = encounterBoss(id).name;
+    const cadence = shell.querySelector('.cut-interval');
+    if (cadence) cadence.textContent = `${l.cutInterval ?? 10} seconds`;
     const finishRule = shell.querySelector('.eliminator-finish-rule');
     if (finishRule)
       finishRule.textContent = isSprint(id)

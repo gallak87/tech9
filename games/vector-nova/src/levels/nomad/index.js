@@ -8,10 +8,20 @@ import { createNomadEnvironment } from './environment.js';
 import { createNomadBackdrop } from './backdrop.js';
 import { createDevices } from './devices.js';
 import { NOMAD_CAMERA } from './camera.js';
+import { wheelAnchors } from './fleet-batches.js';
+import { createNomadAudio } from './audio.js';
 
-export default function createNomadLevel({ shape = false } = {}) {
+export default function createNomadLevel({
+  shape = false,
+  createTrack = createNomadTrack,
+} = {}) {
+  let course;
   return {
-    version: '1.7.0-nomad-straight-launches',
+    audio: {
+      environment: (context, bus) =>
+        createNomadAudio(context, bus, course, wheelAnchors),
+    },
+    version: '2.0.0-nomad-five-shelves',
     renderer: {
       world: 'nomad',
       background: '#d8d9d3',
@@ -26,7 +36,9 @@ export default function createNomadLevel({ shape = false } = {}) {
     },
     camera: NOMAD_CAMERA,
     createTrack() {
-      const track = installNomadMotion(createNomadTrack());
+      const track = createTrack();
+      if (!track.frameAtTime) installNomadMotion(track);
+      course = track;
       track.deviceProjection = 'rendered-surface';
       return track;
     },

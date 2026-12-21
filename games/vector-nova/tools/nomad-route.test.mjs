@@ -7,18 +7,18 @@ import { sampleCarrierMotion } from '../src/levels/nomad/motion.js';
 
 const track = createNomadTrack();
 
-test('Nomad is an enlarged 15.6 km descending sprint with a supported 600 m finish runout', () => {
+test('Nomad is an open 27 km descending sprint with a supported 600 m finish runout', () => {
   assert.equal(track.closed, false);
-  assert.ok(track.length >= 15000 && track.length <= 16000);
+  assert.ok(track.finishDistance >= 27000 && track.finishDistance <= 27100);
   assert.equal(track.finishDistance, track.length - 600);
   assert.equal(track.length - track.finishDistance, 600);
   assert.equal(track.mainWidth, 50);
-  assert.equal(track.version, 7);
-  assertTrackContract(track);
+  assert.equal(track.version, 8);
+  assertTrackContract(track, { step: 1.125 });
   const descent =
     track.sample(0).position.y - track.sample(track.finishDistance).position.y;
   assert.ok(
-    descent > 2300,
+    descent > 4950,
     'the race physically descends between high salt shelves and the lower basin',
   );
   assert.ok(
@@ -142,7 +142,10 @@ test('the signature transfer spans separated moving carriers without wheel or hu
   );
   // Use the side opening in the actual hull as the start of the run-up.
   const inverse = departure.quaternion.clone().invert();
-  let outside = 0;
+  let outside = 0,
+    rise = 0,
+    fall = 0,
+    bank = 0;
   for (let s = departure.start; s < jump.takeoff; s += 0.5) {
     const frame = track.sample(s);
     const local = frame.position
@@ -154,16 +157,26 @@ test('the signature transfer spans separated moving carriers without wheel or hu
     if (!outside)
       assert.ok(Math.abs(local.x - 80) < 1, 'uses the express side door');
     outside += 0.5;
-    assert.ok(
-      Math.abs(frame.right.y) < 1e-6,
-      'the full ramp stays level across both rails',
-    );
-    assert.ok(
-      frame.tangent.x > 0 && frame.tangent.y > 0,
-      'one outward climb without dips or switchbacks',
-    );
+    bank = Math.max(bank, Math.abs(frame.bank));
+    rise = Math.max(rise, frame.tangent.y);
+    fall = Math.min(fall, frame.tangent.y);
+    if (jump.takeoff - s < 200) {
+      assert.ok(Math.abs(frame.right.y) < 1e-6);
+      assert.ok(frame.tangent.x > 0 && frame.tangent.y > 0);
+    }
   }
-  assert.ok(outside > 400);
+  assert.ok(outside > 1200);
+  assert.ok(
+    bank > 1.4 && rise > 0.4 && fall < -0.4,
+    'turn up the hull and reverse across the slope',
+  );
+  const roll = track.carriers[6];
+  assert.ok(
+    Array.from({ length: 300 }, (_, i) =>
+      track.sample(roll.start + (i * (roll.end - roll.start)) / 300),
+    ).some((f) => f.up.y < -0.9 && f.tangent.y < -0.2),
+    'the roof must descend inverted',
+  );
 });
 
 test('four substantial unsupported gaps use physical above-grade ramps, settled straights and open roof catches', () => {

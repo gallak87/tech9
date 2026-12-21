@@ -36,7 +36,19 @@ test('ground landmarks advect backward at convoy speed and remain on the actual 
 test('actual retained terrain collides only at its current native ground clock and replays identically', async (t) => {
   const track = createLevel().createTrack();
   const triangles = createNomadTerrainTriangles({ track });
+  const controlTime = 70;
+  const controlOffset = sampleNomadGroundMotion(track, controlTime).translation;
+  const startZ = track.sample(0).position.z;
+  const finishZ = track.sample(track.finishDistance).position.z;
+  const source = createCollisionWorld({
+    id: 'nomad-real-ground-clock',
+    version: 1,
+    geometryId: NOMAD_TERRAIN_GEOMETRY_VERSION,
+    triangles,
+  });
+  t.after(() => source.dispose());
   const wall = triangles
+    .filter((face) => face.motionGroup === NOMAD_GROUND_GROUP)
     .map((face) => {
       const triangle = new Triangle(
         ...face.points.map((point) => new Vector3().fromArray(point)),
@@ -48,25 +60,34 @@ test('actual retained terrain collides only at its current native ground clock a
         area: triangle.getArea(),
       };
     })
-    .filter(({ face, normal, triangle }) => {
+    .filter(({ normal, triangle }) => {
       const centre = triangle.getMidpoint(new Vector3());
+      // Use an exposed crest beside the race at the control clock. The
+      // source extends far beyond the race; its largest face can move behind
+      // the start and put the reset hull inside a different salt outcrop.
+      const controlZ = centre.z + controlOffset.z;
       return (
-        face.motionGroup === NOMAD_GROUND_GROUP &&
+        controlZ >= startZ &&
+        controlZ <= finishZ &&
         Math.abs(normal.y) < 0.3 &&
         centre.y - track.groundHeightAt(centre.x, centre.z) > 8
       );
     })
-    .sort((a, b) => b.area - a.area)[0];
+    .sort((a, b) => b.area - a.area)
+    .find(({ triangle, normal }) => {
+      // Check the old, untransformed mesh independently of native dynamics.
+      // The ship travels 5 m relative to the ground in the 0.1 s sweep.
+      const centre = triangle.getMidpoint(new Vector3()).add(controlOffset);
+      const pose = (offset) => ({
+        position: centre.clone().addScaledVector(normal, offset),
+        quaternion: new Quaternion(),
+      });
+      return !source.sweepHull(pose(4), pose(-1));
+    });
   assert.ok(
     wall?.area > 100,
     'a substantial actual salt wall supplies the native contact',
   );
-  const source = createCollisionWorld({
-    id: 'nomad-real-ground-clock',
-    version: 1,
-    geometryId: NOMAD_TERRAIN_GEOMETRY_VERSION,
-    triangles,
-  });
   const dynamics = await createNomadDynamics({
     track,
     collisionWorld: withMagneticBoundaries(track, source),
@@ -113,7 +134,7 @@ test('actual retained terrain collides only at its current native ground clock a
   };
   try {
     // The Passing Window approach can coincide with a rival hitting the cliff.
-    for (const time of [17, 6355 / 120, 70]) {
+    for (const time of [17, 6355 / 120, controlTime]) {
       dynamics.reset();
       dynamics.setNomadTime(time);
       at(time);
@@ -141,7 +162,7 @@ test('actual retained terrain collides only at its current native ground clock a
       );
     }
     dynamics.reset();
-    at(70);
+    at(controlTime);
     dynamics.step(0.1);
     assert.equal(
       values().contacts.length,
@@ -159,7 +180,6 @@ test('actual retained terrain collides only at its current native ground clock a
     );
   } finally {
     dynamics.dispose();
-    source.dispose();
   }
 });
 

@@ -6,7 +6,7 @@
   "runtimeAsset": "public/assets/levels/nomad/salt-escarpments.glb.gz",
   "collision": "salt-escarpments-collision.json",
   "groundGuides": "salt-ground-guides.json",
-  "geometryVersion": "nomad-convoy-salt-terraces-v7-straight-launches",
+  "geometryVersion": "nomad-five-shelves-v8",
   "coordinates": "+Y up, +Z course; final rest-world metres, identity roots. nomad_salt_terraces stays static. nomad_salt_scarp_details translates only with nomad-ground and retains unanimated scalar materials.",
   "rights": "Project-authored geometry and scalar carbonate finishes. No external models, imagery, scans or baked lighting.",
   "materials": [
@@ -32,13 +32,13 @@
       "name": "nomad_salt_scarp_details",
       "role": "sculpted connected salt brows and eroded interbeds",
       "motion": "nomad-ground",
-      "triangles": 113218,
+      "triangles": 117248,
       "materialBatches": 3,
       "bounds": {
-        "min": [163.588165, -16712.091797, -8000.0],
-        "max": [1586.0, 1959.514771, 93000.0]
+        "min": [163.588165, -18876.019531, -8000.0],
+        "max": [1586.0, 1958.187988, 105000.0]
       },
-      "groundContactVertices": 29737
+      "groundContactVertices": 33519
     }
   ],
   "staticDomain": {
@@ -99,66 +99,66 @@
       "minX": 163.58817167201138,
       "maxX": 196.08700715300049,
       "minZ": -8000,
-      "maxZ": 93000,
-      "centerZ": 42500,
-      "length": 101000,
+      "maxZ": 105000,
+      "centerZ": 48500,
+      "length": 113000,
       "relief": 45,
       "phase": 0,
       "fromBench": "nomad-salt-shelf-1",
       "toBench": "nomad-salt-shelf-2",
-      "encounterDistance": 2229.149879930379,
-      "encounterTime": 15.92249914235985
+      "encounterDistance": 3831.306639280424,
+      "encounterTime": 27.36647599486017
     },
     {
       "id": "salt-riser-2",
       "minX": 428.5,
       "maxX": 504.27068903606244,
       "minZ": -8000,
-      "maxZ": 93000,
-      "centerZ": 42500,
-      "length": 101000,
+      "maxZ": 105000,
+      "centerZ": 48500,
+      "length": 113000,
       "relief": 27,
       "phase": 1.7,
       "fromBench": "nomad-salt-shelf-2",
       "toBench": "nomad-salt-shelf-3",
-      "encounterDistance": 3840.586512096266,
-      "encounterTime": 27.432760800687614
+      "encounterDistance": 6929.985375953791,
+      "encounterTime": 49.49989554252708
     },
     {
       "id": "salt-riser-3",
       "minX": 943.05,
       "maxX": 1020.5,
       "minZ": -8000,
-      "maxZ": 93000,
-      "centerZ": 42500,
-      "length": 101000,
+      "maxZ": 105000,
+      "centerZ": 48500,
+      "length": 113000,
       "relief": 66,
       "phase": 3.4,
       "fromBench": "nomad-salt-shelf-3",
       "toBench": "nomad-salt-shelf-4",
-      "encounterDistance": 8316.258367443257,
-      "encounterTime": 59.40184548173755
+      "encounterDistance": 14528.69224304931,
+      "encounterTime": 103.77637316463793
     },
     {
       "id": "salt-riser-4",
       "minX": 1487.5,
       "maxX": 1586,
       "minZ": -8000,
-      "maxZ": 93000,
-      "centerZ": 42500,
-      "length": 101000,
+      "maxZ": 105000,
+      "centerZ": 48500,
+      "length": 113000,
       "relief": 66,
       "phase": 5.1,
       "fromBench": "nomad-salt-shelf-4",
       "toBench": "nomad-salt-shelf-5",
-      "encounterDistance": 13993.604389722605,
-      "encounterTime": 99.95431706944717
+      "encounterDistance": 24892.5602090766,
+      "encounterTime": 177.8040014934043
     }
   ],
   "detailCoverage": {
     "minZ": -8000,
-    "maxZ": 93000,
-    "courseMaxZ": 15589.757599517976,
+    "maxZ": 105000,
+    "courseMaxZ": 27606.554588011153,
     "forwardDistance": 14000,
     "groundTravel": 62499.99999999999
   },
@@ -177,12 +177,12 @@
     "gullyPeriod": 7200,
     "fadeLength": 1500
   },
-  "totalTriangles": 118030,
+  "totalTriangles": 122060,
   "hashes": {
-    "build_salt_escarpments.py": "f39916ec827c3d22a8254a90427dc5ab9f4d00d307400c695975fe1252b1f018",
-    "salt-escarpments.blend": "d96c1e3b698ca8ee4fcc831e31de158a584961b8f8cc03dfab874a33d6de23f5",
-    "salt-escarpments.glb.gz": "1a95630e5b17e528251cfd4533b82ea5e3259988dc59e2f903942e7eb8085bde",
-    "salt-escarpments-collision.json": "4038ba388f9c3b98dd275c7d5feeeb193daf06ad87b3bb32dea9831bfe61e72f",
-    "salt-ground-guides.json": "28a8434e45f0cbd2bdc2837f3dab0fb98937e77d5d7cc57eeff0196f733a524d"
+    "build_salt_escarpments.py": "871b6d7b7457c1b04c725b1262da4feea5668a4c003c26c06a868a7ca6703fb2",
+    "salt-escarpments.blend": "18eeddef1aea58bfc78b6a739f6fd031a9b0cf239c5a819707e6ab933859e136",
+    "salt-escarpments.glb.gz": "07486203f5186ba0a9158e207ee081e014e9e9ca85b3cf86efdac80c96986614",
+    "salt-escarpments-collision.json": "68fd183440b315c7a3c72559f4dadb3c48693d0343919d6802fab4ac48721580",
+    "salt-ground-guides.json": "bc46b4c5c3bcf2a97f1b5883575c28f24b9aaf0033f81c72f92187f5266c6a5a"
   }
 }

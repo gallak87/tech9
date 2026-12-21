@@ -20,10 +20,8 @@ function shape(particle, age, scale) {
   const fraction = spray ? 1 : age / particle.life;
   const radius = particle.radius * scale;
   return {
-    width:
-      radius *
-      (spray ? 0.2833333333333333 : 0.4583333333333333 + fraction * 1.44),
-    height: radius * (spray ? 1 / 3 : 0.20833333333333334 + fraction * 1.84),
+    width: radius * (spray ? 0.4 : 0.46 + fraction * 1.44),
+    height: radius * (spray ? 0.67 : 0.24 + fraction * 2.02),
     outward:
       radius *
       (spray

@@ -5,14 +5,13 @@ import { NOMAD_RECOVERY_RULES } from '../recovery.js';
 import { easeNomadApproach, NOMAD_LAUNCHES } from './approaches.js';
 
 export const NOMAD_PACE = Object.freeze({
-  cruiseScale: 1.25,
-  boostScale: 1.15,
-  aerodynamicDragScale: 0.55,
-  overspeedDeceleration: 0.4,
+  cruiseScale: 1.78,
+  boostScale: 1.55,
+  aerodynamicDragScale: 0.8,
+  overspeedDeceleration: 0.75,
 });
 
 const AUTHORED_WORLD_SCALE = 0.75;
-const RAW_HULL_Z = 1.4;
 const HULL_LENGTH = 760;
 const ROAD_HALF_WIDTH = 25;
 const SOURCE_STEP = 0.5;
@@ -20,18 +19,15 @@ const SALT_GRADE = 0.18;
 const SHELF_INDEX = [0, 0, 1, 2, 2, 2, 3, 3, 3, 3, 4];
 const SHELF_X = [0, 430, 860, 1290, 1780];
 const SHELF_HEIGHT = [0, -150, -240, -460, -680];
-const HULL_Z = {
-  'high-balcony': 1.8,
-  'portside-dive': 3.6,
-  'passing-deck': 3.2,
-  terminus: 2.8,
-};
-const GAP_Z = [120, 550, 560, 150, 150, 600, 150, 150, 150, 800];
+// Axle pitch varies with each ship's cargo. The wheel diameters stay round.
+const HULL_Z = [2.3, 2.8, 4.1, 5, 2.3, 3.7, 5.7, 3.5, 2.3, 2.8, 4.7];
+const GAP_Z = [185, 875, 760, 215, 210, 1110, 153, 195, 205, 1180];
+const TARGET_SPEEDS = [185, 200, 202, 194, 190, 205, 188, 196, 198, 212];
 const BIG_AIR = {
-  1: { landing: 950, targetSpeed: 150, broad: true, aim: 80 },
-  2: { landing: 1000, halfWidth: 60, targetSpeed: 140, broad: true, aim: 80 },
-  5: { landing: 1600, halfWidth: 60, targetSpeed: 155, broad: true, aim: 120 },
-  9: { landing: 1040, targetSpeed: 160, broad: true, aim: 80 },
+  1: { landing: 1190, halfWidth: 58, aim: 185 },
+  2: { landing: 1080, halfWidth: 60, aim: 185 },
+  5: { landing: 1430, halfWidth: 60, aim: 205 },
+  9: { landing: 1540, halfWidth: 60, aim: 205 },
 };
 const clamp = T.MathUtils.clamp;
 const smooth = (value) => {
@@ -54,97 +50,164 @@ const CARRIERS = [
   ['terminus', 'Nomad Terminus', 'roof', 490],
 ];
 
-// These points are in the retained Blender hull's local metre coordinates.
-// The running skins are supplied by the game, never by the carrier model.
-// Side climbs cross the large lateral portals at local Z=-220; descents return
-// through Z=+220. Roof-height transitions stay outside the 180 m hull beam.
-function authoredKeys(mode, index) {
-  if (index === 9)
-    return [
-      [0, 54, -380, 0],
-      [0, 54, -300, 0],
-      [-20, 64, -140, 0.055],
-      [20, 61, 30, -0.055],
-      [0, 57, 140, 0],
-      [20, 65, 185, 0],
-      [360, 208, 430, 0],
-    ];
-  if (mode === 'climb')
-    return [
-      [0, 54, -380, 0],
-      [0, 54, -315, 0],
-      [20, 62, -280, 0.05],
-      [80, 64, -220, 0.2],
-      [121, 95, -170, 0.85],
-      [121, 142, -80, 1.12],
-      [121, 161, -20, 0.52],
-      [70, 158, 65, 0.25],
-      [80, 185, 380, 0],
-    ];
-  if (index === 2)
-    // The previous jump can carry boosted ships most of the way down this
-    // roof. Keep the catch lane under them before turning into the next lip.
-    return [
-      [0, 142, -380, 0],
-      [0, 142, -300, 0],
-      [12, 152, -140, 0.035],
-      [12, 149, 30, 0],
-      [12, 145, 190, 0],
-      [80, 195, 380, 0],
-    ];
-  if (index === 3)
-    return [
-      [0, 142, -380, 0],
-      [0, 142, -240, 0],
-      [0, 142, -80, 0],
-      [0, 142, 10, 0],
-      [-80, 162, 90, -0.3],
-      [-120, 158, 135, -0.5],
-      [-140, 145, 170, -0.8],
-      [-140, 112, 195, -0.9],
-      [-120, 82, 220, -0.6],
-      [-75, 69, 245, -0.07],
-      [-35, 60, 270, 0],
-      [0, 70, 380, 0],
-    ];
-  if (mode === 'descent')
-    return [
-      [0, 142, -380, 0],
-      [0, 142, -300, 0],
-      [-20, 156, -180, -0.06],
-      [-70, 160, -80, -0.2],
-      [-125, 150, 20, -0.7],
-      [-140, 112, 85, -0.78],
-      [-130, 83, 164, -0.22],
-      [-80, 66, 202, 0],
-      [-20, 55, 250, 0],
-      [0, 70, 380, 0],
-    ];
-  // The express ramp rises out through the side door on a level crossfall.
-  // The old wall roll and counter-turn left very little time to line up.
-  if (mode === 'overtake')
-    return [
-      [0, 54, -380, 0],
-      [0, 54, -325, 0],
-      [20, 64, -280, 0],
-      [80, 88, -220, 0],
-      [136, 150, -170, 0],
-      [230, 270, 140, 0],
-    ];
-  const roof = mode === 'roof';
-  const a = roof ? 0 : 20;
-  const y = roof ? 142 : 54;
-  const start = index === 0 ? -300 : -380;
-  const rise = index === 0 ? 12 : index === 4 ? 15 : index === 10 ? 8 : 20;
-  return [
-    [0, y, start, 0],
-    [0, y, start + 80, 0],
-    [a, y + 10, -140, roof ? 0.12 : 0.055],
-    [-a, y + (index === 8 ? 1 : 7), 30, roof ? -0.12 : -0.025],
-    [a * 0.7, y + 3, 190, roof ? 0.1 : 0.04],
-    ...(roof ? [[0, y + 8, 300, 0]] : []),
-    [0, y + rise, 380, 0],
-  ];
+// Local carrier coordinates, in metres before the longitudinal fit.
+// [port, height, axle station, roll in degrees]. Lateral doors at ±220,
+// freight floor at 54, roof at 130. The last two points guide the blend
+// into the planar departure (approaches.js).
+const decks = [
+  // Tailforge. Cross the first bay high, then thread the opposite rack.
+  [
+    [0, 54, -300, 0],
+    [0, 54, -246, 0],
+    [-24, 72, -161, -22],
+    [14, 63, -54, 10],
+    [18, 67, 31, 11],
+    [-18, 63, 130, -12],
+    [-12, 70, 206, -7],
+    [10, 60, 274, 0],
+    [13, 69, 380, 0],
+  ],
+  // Forward lift. Turn through the loading door, then stand beside the tyres.
+  [
+    [0, 54, -380, 0],
+    [0, 54, -305, 0],
+    [19, 66, -270, 8],
+    [80, 80, -220, 19],
+    [154, 121, -156, 63],
+    [121, 246, -73, 110],
+    [4, 290, 15, 56],
+    [-8, 186, 103, -16],
+    [78, 190, 196, -27],
+    [156, 218, 280, 0],
+    [194, 229, 380, 0],
+  ],
+  // Balcony. The fast catch uses the stern half. A lob around the intakes
+  // opens the view of the next convoy tier under the dropping outer rail.
+  [
+    [0, 142, -380, 0],
+    [0, 142, -165, 0],
+    [0, 142, 5, 0],
+    [-46, 207, 87, -34],
+    [-21, 317, 153, -60],
+    [84, 273, 226, 9],
+    [156, 205, 278, 0],
+    [182, 214, 380, 0],
+  ],
+  // Portside dives below its own wheel arch, behind the armoured belt.
+  [
+    [0, 142, -380, 0],
+    [0, 142, -202, 0],
+    [0, 142, -80, 0],
+    [58, 222, -18, 43],
+    [31, 305, 42, 31],
+    [-104, 247, 91, -44],
+    [-172, 173, 140, -102],
+    [-151, 92, 183, -54],
+    [-80, 76, 220, -20],
+    [-16, 65, 262, 0],
+    [-10, 68, 300, 0],
+    [-18, 73, 380, 0],
+  ],
+  // Suspended freight. The three loads force alternating high and low entries.
+  [
+    [0, 54, -380, 0],
+    [0, 54, -270, 0],
+    [-20, 63, -172, -10],
+    [19, 69, -60, 14],
+    [-21, 61, 44, -8],
+    [11, 68, 150, 12],
+    [19, 68, 217, 10],
+    [3, 61, 278, 0],
+    [0, 72, 380, 0],
+  ],
+  // The Passing Window. Aim across the gap from an external switchback.
+  [
+    [0, 54, -380, 0],
+    [0, 54, -306, 0],
+    [18, 66, -270, 7],
+    [80, 84, -220, 20],
+    [150, 162, -164, 49],
+    [218, 330, -94, 83],
+    [119, 338, -8, -14],
+    [205, 228, 77, -50],
+    [300, 230, 157, 0],
+    [338, 288, 268, 0],
+  ],
+  // Turn over the gantry. Continuous unwrapped bank avoids reversing the
+  // rotation at the crest. The receiving crown stays on the level stern.
+  [
+    [0, 142, -380, 0],
+    [0, 142, -183, 0],
+    [0, 144, -96, 0],
+    [0, 157, -28, 0],
+    [43, 218, 42, 39],
+    [4, 360, 112, 118],
+    [-108, 318, 163, 187],
+    [-82, 204, 224, 288],
+    [12, 165, 278, 360],
+    [20, 149, 316, 360],
+    [14, 161, 380, 360],
+  ],
+  // Lower Hold. Reverse the roll into the starboard door.
+  [
+    [0, 142, -380, 0],
+    [0, 142, -264, 0],
+    [44, 196, -157, 48],
+    [-52, 262, -67, -16],
+    [-144, 241, 19, -103],
+    [-144, 132, 96, -136],
+    [-139, 93, 171, -54],
+    [-80, 73, 220, -15],
+    [-11, 63, 272, 0],
+    [-9, 68, 330, 0],
+    [-17, 73, 380, 0],
+  ],
+  // Winch hall. Stay low at the shaft and bank towards the white shutters.
+  [
+    [0, 54, -380, 0],
+    [0, 54, -247, 0],
+    [18, 72, -130, 21],
+    [0, 62, -38, 2],
+    [-18, 57, 57, -3],
+    [17, 55, 154, 1],
+    [14, 60, 220, 3],
+    [0, 66, 300, 0],
+    [12, 74, 380, 0],
+  ],
+  // Run past Saltwind's recesses before climbing through the last opening.
+  [
+    [0, 54, -380, 0],
+    [0, 54, -261, 0],
+    [-22, 69, -143, -17],
+    [22, 76, -30, 22],
+    [-19, 67, 78, -14],
+    [6, 72, 155, 6],
+    [85, 81, 218, 23],
+    [191, 191, 278, 55],
+    [331, 276, 366, 13],
+    [414, 300, 448, 0],
+    [462, 335, 549, 0],
+  ],
+  // Dispatch. Crest the dispatch tower, break right and brake on the roof.
+  [
+    [0, 142, -380, 0],
+    [0, 142, -165, 0],
+    [0, 149, -30, 0],
+    [0, 153, 49, 0],
+    [-58, 216, 118, -48],
+    [21, 244, 179, 15],
+    [37, 162, 230, 19],
+    [0, 146, 274, 0],
+    [0, 146, 380, 0],
+  ],
+];
+function authoredKeys(index) {
+  return decks[index].map(([x, y, z, roll]) => [
+    x,
+    y,
+    z,
+    T.MathUtils.degToRad(roll),
+  ]);
 }
 
 function bankAt(keys, fraction) {
@@ -162,9 +225,9 @@ export function createNomadTrack() {
   let forward = 600;
   let previousEnd = 0;
   const carriers = CARRIERS.map(([id, name, mode, x], index) => {
-    const hullZ = HULL_Z[id] ?? RAW_HULL_Z;
+    const hullZ = HULL_Z[index];
     if (index) forward += previousEnd + 380 * hullZ + GAP_Z[index - 1];
-    previousEnd = (mode === 'overtake' ? 140 : index === 9 ? 430 : 380) * hullZ;
+    previousEnd = decks[index].at(-1)[2] * hullZ;
     return {
       id: `nomad-${id}`,
       name,
@@ -194,7 +257,7 @@ export function createNomadTrack() {
   });
   const pieces = [];
   for (const carrier of carriers) {
-    const keys = authoredKeys(carrier.mode, carrier.index);
+    const keys = authoredKeys(carrier.index);
     const sourceCurve = new T.CatmullRomCurve3(
       keys.map(([x, y, z]) =>
         carrier.origin
@@ -314,18 +377,16 @@ export function createNomadTrack() {
         index === gaps.length - 1 ? FINISH - 100 : Infinity,
         landingStart + (air ? NOMAD_RECOVERY_RULES.receiverOffset : 485),
       ),
-      halfWidth: air?.halfWidth ?? (air?.broad ? 50 : 40),
-      targetSpeed: air?.targetSpeed ?? ([3, 4].includes(index) ? 145 : 150),
+      halfWidth: air?.halfWidth ?? 40,
+      targetSpeed: TARGET_SPEEDS[index],
       departureCarrierId: piece.from.id,
       receivingCarrierId: piece.to.id,
       hero,
-      ...(hero ? { boostInterceptLateral: 24 } : {}),
+      launchAlignment: air ? 185 : 135,
       bigAir: Boolean(air),
-      broadReceiver: Boolean(air?.broad),
+      broadReceiver: Boolean(air),
       launchStraight: { ...NOMAD_LAUNCHES[index] },
-      ...(air?.aim || [0, 3, 4].includes(index)
-        ? { interceptApproach: air?.aim ?? 80 }
-        : {}),
+      interceptApproach: air?.aim ?? 135,
     };
   });
   const isGap = (distance) =>
@@ -352,14 +413,9 @@ export function createNomadTrack() {
     const incoming = jumps.find(
       (jump) => jump.receivingCarrierId === run.carrierId,
     );
-    // A powered landing on High Balcony can run into the next launch.
-    // Keep the rails parallel through braking instead of pinching the runway.
-    if (run.carrierId === 'nomad-high-balcony') return incoming.halfWidth;
     const broad = incoming?.broadReceiver
-      ? incoming.landingEnd - run.start
-      : ['climb', 'overtake'].includes(run.mode)
-        ? 40
-        : 80;
+      ? incoming.landingEnd - run.start - 90
+      : 165;
     const extra = incoming?.broadReceiver
       ? incoming.halfWidth - ROAD_HALF_WIDTH
       : 15;
@@ -491,31 +547,31 @@ export function createNomadTrack() {
     'cargo-entry': {
       distance: carriers[4].start + 30,
       lateral: 0,
-      speed: 145,
+      speed: 199,
       time: 0,
     },
     'hull-ascent': {
       distance: carriers[1].start + 200,
       lateral: 0,
-      speed: 135,
+      speed: 199,
       time: 0,
     },
     'hull-descent': {
       distance: carriers[3].start + 200,
       lateral: 0,
-      speed: 140,
+      speed: 199,
       time: 0,
     },
     'overtake-approach': {
       distance: jumps.find((jump) => jump.hero).takeoff - 220,
       lateral: 0,
-      speed: 150,
+      speed: 199,
       time: 0,
     },
     'terminus-approach': {
       distance: FINISH - 300,
       lateral: 0,
-      speed: 155,
+      speed: 199,
       time: 0,
     },
   };
@@ -524,7 +580,7 @@ export function createNomadTrack() {
       distance: jump.takeoff - 140,
       lateral: 0,
       speed: jump.targetSpeed,
-      time: 0,
+      time: (jump.takeoff - 140) / jump.targetSpeed,
     };
   const bounds = new T.Box3().setFromPoints(positions);
   bounds.expandByScalar(70);
@@ -554,8 +610,8 @@ export function createNomadTrack() {
   return {
     id: 'nomad-procession',
     name: 'Nomad Procession',
-    version: 7,
-    geometryVersion: 'nomad-convoy-salt-terraces-v7-straight-launches',
+    version: 8,
+    geometryVersion: 'nomad-five-shelves-v8',
     closed: false,
     length: LENGTH,
     finishDistance: FINISH,
@@ -593,6 +649,8 @@ export function createNomadTrack() {
         ? 1
         : 0,
     boundaryIntervals: [],
+    aiScaleWithPace: true,
+    aiCornerLoad: { easy: 28, medium: 48 },
     aiSurfacePreview: true,
     aiLaneSpeedLimit: 24,
   };

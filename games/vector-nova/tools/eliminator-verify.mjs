@@ -18,6 +18,8 @@ assert.ok(
   levelIds.includes(levelId),
   `VN_LEVEL must be one of: ${levelIds.join(', ')}`,
 );
+const interval = levelId === 'eliminator-nomad' ? 13 : 10;
+const finalCut = 22 + 8 * interval;
 function careerSeed({ earned = false } = {}) {
   const storage = createMemoryStorage();
   const careers = createCareerSlots({ storage: () => storage, now: () => 1 });
@@ -50,6 +52,7 @@ const entryURL = (id, options = {}) => {
 };
 const browser = await launchVerificationBrowser();
 const page = await browser.newPage({ viewport: { width: 1440, height: 960 } });
+await page.routeWebSocket('**/*', () => {});
 const faults = [];
 page.on('pageerror', (error) => faults.push(error.message));
 const worldRequests = [];
@@ -205,7 +208,7 @@ async function runContest(label) {
   const cuts = [],
     retired = new Map();
   let result = null;
-  for (let batch = 0; batch < 12 && !result; batch++) {
+  for (let batch = 0; batch <= Math.ceil(finalCut / 10) && !result; batch++) {
     const current = await page.evaluate(() => {
       const game = window.__VN;
       game.stepEvent(1200, window.__eventPilot);
@@ -270,6 +273,11 @@ async function runContest(label) {
     }),
   );
   assert.deepEqual(result.errors, []);
+  // The last physics step precedes the results reveal and any reward toast.
+  // Wait for presentation before reading the heading or the career ledger.
+  await page.waitForFunction(
+    () => window.__VN_FRONTEND.getState().screen === 'results',
+  );
   return result;
 }
 
@@ -359,6 +367,10 @@ try {
     worldRequests,
     [],
     'earned setup also stays lazy until Start',
+  );
+  assert.equal(
+    await page.locator('.cut-interval').textContent(),
+    interval + ' seconds',
   );
   await page.setViewportSize({ width: 1440, height: 960 });
   await pressButton('[data-action="launch"]');
@@ -534,6 +546,8 @@ try {
   );
   assert.equal(result.playerPosition, 1);
   assert.equal(result.playerValid, true);
+  for (const [index, cut] of result.cuts.entries())
+    assert.equal(cut.at, 22 + interval * index);
   const reachedTerminus = result.reason === 'finish-line';
   if (reachedTerminus) {
     assert.equal(levelId, 'eliminator-nomad');
@@ -543,15 +557,15 @@ try {
     assert.ok(Number.isFinite(finishDistance) && finishDistance > 0);
     assert.ok(result.vehicle.distance >= finishDistance);
     assert.equal(result.winnerId, 'player');
-    assert.ok(result.elapsed > 0 && result.elapsed < 102);
+    assert.ok(result.elapsed > 0 && result.elapsed <= finalCut);
     assert.equal(
       result.cuts.length,
-      Math.max(0, Math.floor((result.elapsed - 22) / 10) + 1),
+      Math.max(0, Math.floor((result.elapsed - 22) / interval) + 1),
       'a qualified terminal can end the convoy before the remaining cuts',
     );
   } else {
     assert.equal(result.reason, 'last-survivor');
-    assert.equal(result.elapsed, 102);
+    assert.equal(result.elapsed, finalCut);
     assert.equal(result.cuts.length, 9);
   }
   assert.deepEqual(result.errors, []);

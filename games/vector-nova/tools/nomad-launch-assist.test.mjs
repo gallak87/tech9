@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, test } from 'node:test';
 import createLevel from '../src/levels/nomad/index.js';
-import { createVehicleState } from '../src/physics/index.js';
+import { createVehicleState, getVehiclePace } from '../src/physics/index.js';
 import {
   assistedNomadStep,
   nomadLaunchAssistance,
@@ -150,71 +150,46 @@ test('finite capped controls preserve inputs and use moving forecasts and actual
   );
 });
 
-test('AI interception forecasts retain their numeric baseline on the eased route', () => {
-  // Route v7 resamples the receiving roads while preserving the physical lips.
-  // Powered hero planning also aims inside the actual receiving-crown opening.
-  for (const [index, time, speed, boost, expected] of [
-    [
-      0,
-      0,
-      125,
-      false,
-      [311.1263103369042, 107.43582074578696, 2300.250027392148],
-    ],
-    [
-      1,
-      19,
-      170,
-      true,
-      [655.5768198546003, -278.1842421346819, 4063.3099395310237],
-    ],
-    [
-      2,
-      28.5,
-      155,
-      true,
-      [1175.5687726581375, -1218.626766243387, 8422.1586593486],
-    ],
-    [
-      3,
-      27,
-      130,
-      false,
-      [1709.1860296323998, -2201.466178715441, 12914.531263694942],
-    ],
-  ]) {
-    const jump = majors[index];
-    const state = initial(jump, { distance: jump.takeoff - 20, time, speed });
-    const actual = nomadLaunchTarget(track, state, jump, { boost }).toArray();
-    actual.forEach((value, axis) =>
-      assert.ok(Math.abs(value - expected[axis]) < 1e-9),
-    );
-  }
-});
-
-test('powered hero AI aims inside the crown while coasting and the player field stay centred', () => {
-  const hero = majors.find((jump) => jump.hero);
-  const state = initial(hero, {
-    distance: hero.takeoff - 20,
-    time: 28.5,
-    speed: 155,
-  });
-  const centred = { ...hero, boostInterceptLateral: 0 };
-  assert.equal(hero.boostInterceptLateral, 24);
-  assert.ok(
-    hero.boostInterceptLateral < track.halfWidthAt(hero.landingStart) - 12,
-  );
-  assert.deepEqual(
-    nomadLaunchTarget(track, state, hero, { boost: false }).toArray(),
-    nomadLaunchTarget(track, state, centred, { boost: false }).toArray(),
-  );
-  const powered = nomadLaunchTarget(track, state, hero, { boost: true });
-  const centre = nomadLaunchTarget(track, state, centred, { boost: true });
-  assert.ok(powered.x - centre.x > 20 && powered.x - centre.x < 25);
-  assert.deepEqual(
-    nomadLaunchPlan(track, state, hero, { boost: true }).target.toArray(),
-    centre.toArray(),
-  );
+test('cruise and powered forecasts lead the centre of each moving receiving roof', () => {
+  const pace = getVehiclePace('kestrel', track.pace);
+  for (const jump of majors)
+    for (const boost of [false, true])
+      for (const quarter of [0, 1, 2, 3]) {
+        const carrier = track.carrierAt(jump.landingStart);
+        const speed = boost ? pace.boostSpeed : pace.cruiseSpeed;
+        const state = initial(jump, {
+          distance: jump.takeoff - 20,
+          time: (quarter * carrier.motion.period) / 4,
+          speed,
+        });
+        const plan = nomadLaunchPlan(track, state, jump, { boost });
+        const aim = nomadLaunchTarget(track, state, jump, { boost });
+        assert.deepEqual(aim, plan.target, 'AI and the player field agree');
+        assert.ok(plan.flightTime > 4 && plan.flightTime < 9);
+        // A six-iteration range solve can leave one interval of residual
+        // error. The intercept itself must be on the future roof centreline.
+        assert.ok(
+          Math.abs(plan.rangeError) <
+            (jump.landingEnd - jump.landingStart) / 64,
+          `${jump.id}: forecast error ${plan.rangeError}`,
+        );
+        const launchTime = state.time + 20 / speed;
+        const impactTime = launchTime + plan.flightTime;
+        const departure = track.motionAt(jump.takeoff, launchTime);
+        const impact = aim.addScaledVector(departure.velocity, plan.flightTime);
+        // All four receiving strips travel forward in Z.
+        let low = jump.landingStart,
+          high = jump.landingEnd;
+        for (let i = 0; i < 32; i++) {
+          const mid = (low + high) / 2;
+          if (track.frameAtTime(mid, impactTime).position.z < impact.z)
+            low = mid;
+          else high = mid;
+        }
+        const centre = track.frameAtTime(high, impactTime).position;
+        assert.ok(centre.distanceTo(impact) < 1e-5, jump.id);
+        assert.ok(high > jump.landingStart + 18 && high < jump.landingEnd - 35);
+      }
 });
 
 function encounter(

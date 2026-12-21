@@ -202,19 +202,18 @@ for ix in range(nx - 1):
 mesh(floor, 'exact salt shelf skin, connected risers and closed basin body', points, faces, materials)
 
 scarps = root('nomad_salt_scarp_details', 'sculpted connected salt brows and eroded interbeds', 'nomad-ground')
-US = [0, .01, .025, .04, .055, .075, .10, .13, .16, .20, .26,
-      .35, .45, .535, .55, .61, .70, .76, .775, .86, .94, 1]
-# The substantial crest lives above the upper profile edge. A broad low swell
-# farther down a steep riser remains hidden behind its mathematically straight
-# brow and cannot establish geological form from the racing camera.
-RELIEF = [(0, 0), (.01, .85), (.025, 1), (.075, .98), (.13, .90),
-          (.17, .50), (.25, .24), (.40, .15), (.70, .04), (1, 0)]
+# Concentrate the cross-cut at the cap, its undercut and a pale mineral
+# layer in the talus. More stations along the rim let the drainage run
+# between actual bluffs, leaving the upper salt flats visible through them.
+US = [0, .024, .132, .176, .386, .536, .558, 1]
+RELIEF = [(0, 0), (.024, 1), (.132, .97), (.176, .51), (.386, .44),
+          (.536, .21), (.558, .10), (1, 0)]
 for band in G['detailBands']:
     shape = G['detailShape']
     nx = len(US)
     # A speed-driven domain extension adds rows at the same world-space step;
     # it never stretches existing gullies or resamples the authored cross-cut.
-    step = shape['maxLongitudinalStep']
+    step = min(108, shape['maxLongitudinalStep'])
     rows = [band['minZ'] + iz * step for iz in range(math.ceil(band['length'] / step))]
     rows.append(band['maxZ'])
     nz = len(rows)
@@ -230,12 +229,20 @@ for band in G['detailBands']:
         cell = (z + phase * 850 + shape['gullyPeriod'] / 2) % shape['gullyPeriod'] - shape['gullyPeriod'] / 2
         drainage = sum(depth * math.exp(-((cell - center) / width) ** 2)
             for center, width, depth in [(-2200, 520, .98), (-100, 850, .95), (2200, 430, .995)])
+        # The exposed face retreats irregularly between short resistant
+        # capstones. Fallen fragments still build a skirt below each notch.
+        fracture = math.sin(z * .012 + phase) + .7 * math.sin(z * .0227 - phase)
+        split = smooth(-.05, 1.15, fracture)
+        crest = min(1, (.37 + .67 * crest) * (.025 + 1.24 * split))
+        skirt = .5 + .38 * math.sin(z * .0157 + phase) + .12 * math.sin(z * .009)
         for u in US:
-            retreat = .018 * math.sin(z * math.tau / 3700 + phase) * math.sin(math.pi * u)
+            retreat = (.082 * math.sin(z * .015 + phase) + .049 * math.sin(z * .007)) * math.sin(math.pi * u)
             x = band['minX'] + (u + retreat) * (band['maxX'] - band['minX'])
             base = ground(x, z)
-            lift = band['relief'] * profile(RELIEF, u) * end * crest
-            lift *= 1 - drainage * (.95 + .05 * math.sin(math.pi * u))
+            cap = crest * (1 - .96 * drainage)
+            fan = .16 + .82 * skirt
+            lift = band['relief'] * profile(RELIEF, u) * end
+            lift *= cap + (fan - cap) * smooth(.13, .45, u)
             if iz in [0, nz - 1] or u in [0, 1]:
                 lift = 0
             bottom.append(len(points))
@@ -250,7 +257,7 @@ for band in G['detailBands']:
         for ix in range(nx - 1):
             a, b, c, d = iz * nx + ix, iz * nx + ix + 1, (iz + 1) * nx + ix + 1, (iz + 1) * nx + ix
             u = (US[ix] + US[ix + 1]) / 2
-            mat = 3 if .535 < u < .55 or .76 < u < .775 else (2 if u > .18 else 1)
+            mat = 3 if .536 < u < .558 else (2 if u > .14 else 1)
             faces.extend([(top[a], top[d], top[c], top[b]), (bottom[a], bottom[b], bottom[c], bottom[d])])
             materials.extend([mat, 2])
     for iz in range(nz - 1):

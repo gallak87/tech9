@@ -1,3 +1,4 @@
+import { bindApron, bakeHoldShade } from './apron.js';
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
@@ -188,6 +189,7 @@ export function createNomadRoad({
   const materials = detailed
     ? createConvoyDeckMaterials({ finish })
     : shapeMaterials();
+  if (detailed) bindApron(materials.steel);
   const owners = new Map();
   const sockets = detailed
     ? createConvoyGuardGeometry()
@@ -278,6 +280,7 @@ export function createNomadRoad({
         carrier.scale,
       );
       bakeConvoyWorkLights(deck.geometry, matrix, carrier.portalRole);
+      bakeHoldShade(deck.geometry, matrix);
     }
     const keel = add(
       parent,

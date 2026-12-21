@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {
   carrierMotionRules,
+  nomadWheelAngle,
   sampleCarrierMotion,
   NOMAD_MOTION_RULES,
 } from './motion.js';
@@ -12,7 +13,7 @@ const DETAILS = [
   { suffix: '_mid', distance: 1800 },
   { suffix: '_far', distance: 4500 },
 ];
-const wheelAnchors = kitManifest.prototypes
+export const wheelAnchors = kitManifest.prototypes
   .find((part) => part.name === 'nomad_carrier')
   .anchors.filter((anchor) => anchor.kind === 'wheel');
 
@@ -147,10 +148,12 @@ export function createNomadFleetBatches({
       if (!changed && placement.time === time) continue;
       placement.level = level;
       placement.time = time;
-      const angle =
-        ((NOMAD_MOTION_RULES.convoySpeed * time + motion.translation.z) *
-          Math.hypot(1, track.saltPlane.grade)) /
-        (wheelAnchors[0].rollingRadius * carrier.scale.x);
+      const angle = nomadWheelAngle(
+        track,
+        time,
+        motion.translation.z,
+        wheelAnchors[0].rollingRadius * carrier.scale.x,
+      );
       rotation.makeRotationX(angle);
       for (const slot of placement.slots) {
         const part = slot.parts[level];

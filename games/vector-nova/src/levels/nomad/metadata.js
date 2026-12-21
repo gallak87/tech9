@@ -10,11 +10,11 @@ export default {
     portraitCompactHud: true,
     courseLabel: 'CONVOY → TERMINUS',
     edition: 'NOMAD / THE SALT PROCESSION',
-    subtitle: 'DOWNHILL CONVOY / 15.0 KM SPRINT',
+    subtitle: 'DOWNHILL CONVOY / 27.0 KM SPRINT',
     intro:
-      'Descend the salt escarpments through colossal moving carriers and catch their rolling cargo decks above the lower basin.',
+      'Race eleven land carriers down five salt terraces. Bank out of the cargo holds and roll over the convoy.',
     detail:
-      'Plunge through vast cargo halls and winding hull roads. Follow suspended approach lights across huge downward jumps into broad moving landing decks.',
+      'Lead the moving deck before takeoff. At full boost aim farther along the receiving stripes. The mint launch field ends at the lip.',
     tag: 'NOMAD PROCESSION',
     tagDetail: 'MOVING CARRIERS / CARGO HALLS',
     shape: {

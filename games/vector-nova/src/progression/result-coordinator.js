@@ -98,7 +98,7 @@ export function settleRaceResult(
         ),
       );
     if (cupChampion(saved)) {
-      rewards.push(...profileStore.recordCup(saved.cupId));
+      rewards.push(...profileStore.recordCup(saved.cupId, saved.shipId));
       celebration = {
         fresh: cupCollection.award(saved),
         runId: saved.runId,
@@ -126,12 +126,12 @@ export function settleRaceResult(
         }),
       );
   }
-  const validWin =
+  const classifiedFinish =
     (data.mode === 'cup'
       ? sessionCup && data.final
       : sessionIntent === 'race') &&
     !!player?.finished &&
-    player.position === 1;
+    raceProgressPoints(player.position) > 0;
   const trialWin =
     data.mode === 'time-trial' && data.playerValid && data.improved;
   const championshipWin =
@@ -142,7 +142,7 @@ export function settleRaceResult(
   const completionEligible =
     !IS_DEMO &&
     !!(
-      validWin ||
+      classifiedFinish ||
       trialWin ||
       championshipWin ||
       freestyleComplete ||

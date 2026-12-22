@@ -63,6 +63,7 @@ export function campaignPreview(stage) {
     );
     if (i < rounds - 1) cupStore.next();
   }
-  if (stage === 8) cupStore.abandon();
+  if (stage >= 8) cupStore.abandon();
+  if (stage === 9) profileStore.acknowledgeChampionship();
   return memory;
 }

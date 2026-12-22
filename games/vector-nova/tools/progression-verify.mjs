@@ -2,6 +2,7 @@ import { CAREER_VERSION, PROFILE_KEY } from '../src/progression/profile.js';
 import {
   createVerificationProfile,
   earnFleet,
+  seedTrophies,
 } from './verification-career.mjs';
 import {
   createCareerSlots,
@@ -126,7 +127,9 @@ async function seedFleetUpgrades(page, full = false) {
     ? ['founders', 'frontier', 'horizon', 'apex']
     : ['founders'])
     profile.recordCup(cup);
+  seedTrophies(slots.storageFor(1), profile.snapshot().state);
   if (full) {
+    profile.acknowledgeChampionship();
     profile.recordTrial('orbital', true);
     profile.recordTrial('nacre', true);
     profile.chooseExotic('kestrel');

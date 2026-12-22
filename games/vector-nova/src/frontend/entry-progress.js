@@ -7,7 +7,9 @@ import {
   apexOpen,
   contractsOpen,
   licenseMark,
+  licenseName,
   nextEvent,
+  worldChampion,
 } from '../progression/saga.js';
 import { cupProgressText } from '../progression/view.js';
 import { cupDefinition } from '../race/cup.js';
@@ -24,16 +26,18 @@ export function campaignProgress(profile, cup) {
   const apex = cupDefinition('apex');
   const rounds = apex.tracks.length;
   const qualified = apexOpen(profile);
-  const won = qualified && profile.cups.includes(apex.id);
+  const won = worldChampion(profile);
   // The final race only closes the campaign when Apex is won on points.
   const scored = qualified && cup?.cupId === apex.id ? cup.results.length : 0;
   const chapter =
     nextEvent(profile)?.chapter ??
-    (qualified
-      ? apex.name
-      : contractsOpen(profile)
-        ? CONTRACTS[0].chapter
-        : 'World Tour');
+    (won
+      ? licenseName(profile)
+      : qualified
+        ? apex.name
+        : contractsOpen(profile)
+          ? CONTRACTS[0].chapter
+          : 'World Tour');
   return {
     chapter,
     completed:
@@ -63,7 +67,7 @@ export function entryProgressView(profile, cup) {
   if (!IS_DEMO) {
     const { chapter, completed, total } = campaignProgress(profile, cup);
     const mark = licenseMark(profile);
-    details.unshift(`License ${mark === '10' ? '#' : ''}${mark}`);
+    details.unshift(`License ${['10', '01'].includes(mark) ? '#' : ''}${mark}`);
     campaign = `<div class="entry-campaign">
       <div><strong>${escapeHTML(chapter)}</strong><span>${completed} / ${total} races</span></div>
       <div role="progressbar" aria-label="Campaign progress" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${completed}" aria-valuetext="${completed} of ${total} races" style="--campaign-fill:${(completed / total) * 100}%"></div>

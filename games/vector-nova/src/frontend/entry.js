@@ -675,7 +675,7 @@ export async function startEntry(host) {
   if (
     !import.meta.env.VN_DESKTOP &&
     !IS_DEMO &&
-    /^[1-8]$/.test(campaignStage)
+    /^[1-9]$/.test(campaignStage)
   ) {
     const { campaignPreview } =
       await import('../progression/campaign-preview.js');

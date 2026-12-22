@@ -12,6 +12,7 @@ import {
   careerKey,
   createVerificationProfile,
   earnFleet,
+  seedTrophies,
 } from './verification-career.mjs';
 import { CUP_COLLECTION_KEY } from '../src/progression/cup-collection.js';
 import { getShip, saveShipSelection } from '../src/ships/catalog.js';
@@ -79,7 +80,10 @@ function fixture({
   if (cups)
     for (const id of ['founders', 'frontier', 'horizon', 'apex'])
       store.recordCup(id);
-  if (cups) for (const id of COURSE_IDS) store.recordCourseFinish(id);
+  if (cups) {
+    store.acknowledgeChampionship();
+    for (const id of COURSE_IDS) store.recordCourseFinish(id);
+  }
   for (const id of ['nacre', 'orbital'].slice(0, trials))
     store.recordTrial(id, true);
   if (horizonFinal) {
@@ -94,6 +98,7 @@ function fixture({
       cup.next();
     }
   }
+  seedTrophies(scoped, store.snapshot().state);
   if (pending) assert.equal(store.queueCompletion('needle'), true);
   saveShipSelection(wins ? 'needle' : 'shrike', scoped);
   return Array.from({ length: storage.length }, (_, index) => {

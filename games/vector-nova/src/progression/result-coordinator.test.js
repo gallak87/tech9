@@ -17,12 +17,16 @@ import { careerUnlockProgress } from './completion.js';
 import {
   OPENING,
   INVITATIONS,
+  CONTRACTS,
   nextEvent,
   eventBuild,
   eventReward,
   licenseMark,
+  licenseName,
   medal,
+  pendingChampionship,
   qualifiedCount,
+  worldChampion,
 } from './saga.js';
 
 function stores(storage = createMemoryStorage()) {
@@ -119,7 +123,8 @@ test('race finishes award progression once per attempt and best-score improvemen
     first.rewards.map((reward) => reward.id),
     ['speed-1'],
   );
-  assert.equal(first.completionEligible, false);
+  assert.equal(first.completionEligible, true);
+  assert.equal(s.profileStore.snapshot().state.completion, null);
   assert.equal(first.celebration, null);
   assert.equal(s.profileStore.snapshot().state.points, 2);
   assert.deepEqual(
@@ -480,6 +485,70 @@ test('overall championship completion can queue the finale without winning the f
     shipId: 'bastion',
     acknowledged: false,
   });
+  const restored = stores(s.storage).profileStore;
+  assert.deepEqual(pendingChampionship(restored.snapshot().state), {
+    shipId: 'bastion',
+    acknowledged: false,
+  });
+  assert.equal(restored.acknowledgeChampionship(), true);
+  assert.equal(restored.snapshot().state.completion.acknowledged, false);
+});
+
+test('an early Apex trophy keeps its winning ship and the last contract can earn both ceremonies outside first place', () => {
+  const original = stores();
+  earnFleet(original.profileStore, 'bastion');
+  prepareFinal(original, 'apex');
+  settleRaceResult(
+    original,
+    result(2, { mode: 'cup', shipId: 'shrike' }),
+    cupContext,
+  );
+  const s = stores(original.storage);
+  const profile = () => s.profileStore.snapshot().state;
+  const title = { shipId: 'bastion', acknowledged: false };
+  assert.deepEqual(profile().championship, title);
+  assert.equal(pendingChampionship(profile()), null);
+  assert.equal(s.profileStore.acknowledgeChampionship(), false);
+  assert.equal(licenseMark(profile()), '10');
+  earnFleet(s.profileStore, 'needle');
+  assert.equal(worldChampion(profile()), false);
+  for (let i = 0; i < 24; i++)
+    s.profileStore.recordRace({ id: `earned-${i}`, position: 1 });
+  for (const cup of ['founders', 'frontier', 'horizon'])
+    s.profileStore.recordCup(cup);
+  for (const track of ['orbital', 'nacre'])
+    s.profileStore.recordTrial(track, true);
+  completeCourses(s);
+  assert.equal(careerUnlockProgress(profile()).collected, 36);
+  const contract = CONTRACTS.find(({ id }) => id === 'kestrel');
+  const outcome = settleRaceResult(
+    s,
+    result(5, { mode: 'race', shipId: contract.ship }),
+    raceContext('last-contract', {
+      courseId: contract.track,
+      sagaEvent: contract,
+    }),
+  );
+  assert.equal(outcome.completionEligible, true);
+  assert.equal(careerUnlockProgress(profile()).collected, 37);
+  assert.deepEqual(profile().completion, {
+    shipId: 'kestrel',
+    acknowledged: false,
+  });
+  assert.deepEqual(pendingChampionship(profile()), title);
+  assert.equal(licenseMark(profile()), '01');
+  assert.equal(licenseName(profile()), 'World Champion');
+  assert.equal(s.profileStore.acknowledgeCompletion(), true);
+  const restored = stores(s.storage).profileStore;
+  assert.deepEqual(pendingChampionship(restored.snapshot().state), title);
+  assert.equal(restored.acknowledgeChampionship(), true);
+  assert.equal(restored.acknowledgeChampionship(), false);
+  restored.recordCup('apex', 'needle');
+  restored.completeEvent('kestrel', 1);
+  const defended = stores(s.storage).profileStore.snapshot().state;
+  assert.equal(worldChampion(defended), true);
+  assert.equal(pendingChampionship(defended), null);
+  assert.deepEqual(defended.championship, { ...title, acknowledged: true });
 });
 
 test('cup settlement requires an active final cup callback and malformed classification writes nothing', () => {

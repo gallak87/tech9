@@ -88,6 +88,7 @@ export function unlockedCareerSave({ complete = false } = {}) {
     cupStore.abandon();
   }
   if (complete) {
+    profileStore.acknowledgeChampionship();
     for (const id of COURSE_IDS) profileStore.recordCourseFinish(id);
     for (let i = 0; i < 24; i++)
       profileStore.recordRace({ id: `release-check-${i}`, won: true });

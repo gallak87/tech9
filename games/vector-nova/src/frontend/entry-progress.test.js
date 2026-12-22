@@ -39,6 +39,9 @@ test('only the two furthest invitations count, and only a qualified Apex win fil
   const branches = INVITATIONS.map(({ events }) => ids(events));
   profile.saga.push(...branches.map(([first]) => first));
   assert.equal(campaignProgress(profile).completed, 9);
+  const earlyWin = { ...profile, cups: ['apex'] };
+  assert.equal(campaignProgress(earlyWin).completed, 9);
+  assert.doesNotMatch(entryProgressView(earlyWin), /World Champion|#01/);
   profile.saga.push(branches[2][1], branches[1][1]);
   assert.deepEqual(campaignProgress(profile, apex(2)), {
     chapter: 'Factory contracts',
@@ -59,7 +62,12 @@ test('only the two furthest invitations count, and only a qualified Apex win fil
   });
   assert.equal(campaignProgress(profile, apex(5)).completed, 17);
   profile.cups.push('apex');
-  assert.equal(campaignProgress(profile).completed, 18);
+  assert.deepEqual(campaignProgress(profile), {
+    chapter: 'World Champion',
+    completed: 18,
+    total: 18,
+  });
   assert.equal(campaignProgress(profile, apex(1)).completed, 18);
-  assert.doesNotMatch(entryProgressView(profile), /Unlocks|#01/);
+  assert.match(entryProgressView(profile), /License #01/);
+  assert.doesNotMatch(entryProgressView(profile), /Unlocks/);
 });

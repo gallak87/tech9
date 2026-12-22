@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { earnFleet } from '../../tools/verification-career.mjs';
+import { earnFleet, seedTrophies } from '../../tools/verification-career.mjs';
 import {
   COURSE_IDS,
   MODE_UNLOCKS,
@@ -188,7 +188,10 @@ test('course state is validated and save transfer carries it without changing th
   ])
     assert.equal(validateProfile({ ...freshProfile(), finishedCourses }), null);
   const source = stores();
+  source.profileStore.completeEvent('delivery', 5);
   source.profileStore.recordCup('founders');
+  seedTrophies(source.storage, source.profileStore.snapshot().state);
+  source.cupCollection.reload();
   source.profileStore.recordCourseFinish('zephyr-skywell');
   const transfer = (s) =>
     createSaveTransfer({

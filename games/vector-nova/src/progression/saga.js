@@ -260,6 +260,12 @@ export const contractsOpen = (profile) =>
   qualifiedCount(profile) >= REQUIRED_INVITATIONS;
 export const apexOpen = (profile) =>
   !IS_DEMO && CONTRACTS.every((event) => profile.saga.includes(event.id));
+export const worldChampion = (profile) =>
+  apexOpen(profile) && profile.cups.includes('apex');
+export const pendingChampionship = (profile) =>
+  worldChampion(profile) && profile.championship?.acknowledged === false
+    ? profile.championship
+    : null;
 export const nextInvitationEvent = (branch, profile) =>
   branch.events.find((event) => !profile.saga.includes(event.id));
 
@@ -291,16 +297,15 @@ export const eventObjective = (event) =>
   (event.top ? `Finish in the top ${event.top}` : 'Finish in any position');
 export const medal = (place) =>
   place === 1 ? 'Gold' : place === 2 ? 'Silver' : place === 3 ? 'Bronze' : '';
-export const licenseMark = (profile) =>
-  IS_DEMO
-    ? 'D'
-    : profile.saga.includes('qualify')
-      ? '10'
-      : profile.saga.length
-        ? 'R'
-        : 'EX';
+export function licenseMark(profile) {
+  if (IS_DEMO) return 'D';
+  if (worldChampion(profile)) return '01';
+  if (profile.saga.includes('qualify')) return '10';
+  return profile.saga.length ? 'R' : 'EX';
+}
 export function licenseName(profile) {
   if (IS_DEMO) return 'Demo pilot';
+  if (worldChampion(profile)) return 'World Champion';
   if (apexOpen(profile)) return 'Tour pilot';
   if (contractsOpen(profile)) return 'Factory contracts';
   if (tourOpen(profile)) return 'World Tour';

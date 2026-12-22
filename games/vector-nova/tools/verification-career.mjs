@@ -7,6 +7,8 @@ import {
   createProfileStore,
   shipUnlocked,
 } from '../src/progression/profile.js';
+import { CUP_COLLECTION_KEY } from '../src/progression/cup-collection.js';
+import { CUP_POINTS, cupDefinition } from '../src/race/cup.js';
 import {
   OPENING,
   INVITATIONS,
@@ -38,6 +40,22 @@ export function earnFleet(profile, shipId) {
     profile.completeEvent(event.id, 5);
     if (event.ship === shipId) return;
   }
+}
+
+// Fixtures using recordCup directly bypass the result coordinator's trophy write.
+export function seedTrophies(storage, profile) {
+  if (!profile.cups.length) return;
+  const cups = Object.fromEntries(
+    profile.cups.map((id) => [
+      id,
+      {
+        earnedAt: 1,
+        difficulty: 'hard',
+        points: cupDefinition(id).tracks.length * CUP_POINTS[0],
+      },
+    ]),
+  );
+  storage.setItem(CUP_COLLECTION_KEY, JSON.stringify({ version: 1, cups }));
 }
 
 // Preserve the isolated career on reload so persistence assertions exercise production.

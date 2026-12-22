@@ -1,7 +1,7 @@
 import { createCupCollection, CUP_COLLECTION_KEY } from './cup-collection.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { earnFleet } from '../../tools/verification-career.mjs';
+import { earnFleet, seedTrophies } from '../../tools/verification-career.mjs';
 import {
   createProfileStore,
   sessionBuild,
@@ -329,6 +329,7 @@ test('Quad Core transfers and removes atomically while preserving progress and b
   assert.equal(updates.length, 1, 'already removed is a no-op');
   assert.deepEqual(createProfileStore(() => storage).snapshot().state, removed);
 
+  seedTrophies(storage, removed);
   const transfer = createSaveTransfer({
     profileStore: store,
     cupStore: createCupStore(() => storage),
@@ -366,6 +367,7 @@ test('save transfer validates, backs up and rolls back a failed write', () => {
     cupStore,
     storage: () => storage,
   });
+  profileStore.completeEvent('delivery', 1);
   profileStore.recordRace({ id: 'one', won: true });
   profileStore.setPilotStyle('solar');
   cupStore.start('founders', 'shrike', 'easy');
@@ -377,6 +379,8 @@ test('save transfer validates, backs up and rolls back a failed write', () => {
   assert.equal(profileStore.snapshot().state.wins, 1);
   assert.equal(profileStore.snapshot().state.pilotStyle, 'solar');
   const invalid = JSON.parse(first);
+  invalid.cup.shipId = 'kestrel';
+  assert.throws(() => transfer.parse(JSON.stringify(invalid)), /cup/);
   for (const id of [undefined, 'unknown', ['flux']]) {
     invalid.profile.pilotStyle = id;
     assert.equal(validateProfile(invalid.profile), null);
@@ -498,7 +502,7 @@ test('only current careers are accepted and equipment stays limited to two/four 
   for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
     store.recordCup(cup);
   store.chooseExotic('kestrel');
-  for (const version of [1, 2, 3]) {
+  for (const version of [1, 2, 3, 4]) {
     const old = store.snapshot().state;
     old.version = version;
     assert.equal(validateProfile(old), null);
@@ -525,6 +529,7 @@ test('only current careers are accepted and equipment stays limited to two/four 
   const invalid = store.snapshot().state;
   invalid.loadouts.shrike[2] = 'stabilizer';
   assert.equal(validateProfile(invalid), null);
+  seedTrophies(storage, store.snapshot().state);
   const transfer = createSaveTransfer({
     profileStore: store,
     cupStore: createCupStore(() => storage),
@@ -547,7 +552,10 @@ test('only current careers are accepted and equipment stays limited to two/four 
 test('save transfer carries trophies and rolls trophy writes back', () => {
   const source = memory(),
     destination = memory();
-  const trophy = { earnedAt: 12345, difficulty: 'hard', points: 75 };
+  const sourceProfile = createProfileStore(() => source);
+  sourceProfile.completeEvent('delivery', 5);
+  sourceProfile.recordCup('founders');
+  const trophy = { earnedAt: 12345, difficulty: 'hard', points: 50 };
   source.setItem(
     CUP_COLLECTION_KEY,
     JSON.stringify({ version: 1, cups: { founders: trophy } }),
@@ -584,12 +592,51 @@ test('save transfer carries trophies and rolls trophy writes back', () => {
   };
   const empty = JSON.parse(file);
   empty.trophies.cups = {};
+  assert.throws(() => target.transfer.parse(JSON.stringify(empty)), /trophy/);
+  empty.trophies.cups = { apex: trophy };
+  assert.throws(() => target.transfer.parse(JSON.stringify(empty)), /trophy/);
+  empty.profile = freshProfile();
+  assert.throws(() => target.transfer.parse(JSON.stringify(empty)), /trophy/);
+  empty.trophies.cups = {};
   assert.throws(
     () => target.transfer.replace(target.transfer.parse(JSON.stringify(empty))),
     /could not be saved/,
   );
   assert.equal(destination.getItem(CUP_COLLECTION_KEY), previous);
   assert.deepEqual(target.cupCollection.snapshot().cups, { founders: trophy });
+});
+
+test('ship rewards and first Apex win must match campaign and cup progress', () => {
+  const storage = memory();
+  const store = createProfileStore(() => storage);
+  store.completeEvent('delivery', 5);
+  for (const { id } of REWARDS.filter((reward) => reward.kind === 'ship')) {
+    const forged = store.snapshot().state;
+    forged.claims.push(id);
+    assert.equal(validateProfile(forged), null);
+  }
+  const spare = { shipId: 'shrike', acknowledged: false };
+  const early = store.snapshot().state;
+  assert.equal(validateProfile({ ...early, championship: spare }), null);
+  store.recordCup('apex', 'shrike');
+  const won = store.snapshot().state;
+  assert.deepEqual(validateProfile(won), won);
+  for (const championship of [
+    null,
+    undefined,
+    { ...spare, shipId: 'kestrel' },
+    { ...spare, shipId: 'rival' },
+    { ...spare, acknowledged: true },
+    { ...spare, acknowledged: 1 },
+    { ...spare, title: true },
+  ])
+    assert.equal(validateProfile({ ...won, championship }), null);
+  earnFleet(store);
+  const complete = store.snapshot().state;
+  for (const { id } of REWARDS.filter((reward) => reward.kind === 'ship')) {
+    const claims = complete.claims.filter((claim) => claim !== id);
+    assert.equal(validateProfile({ ...complete, claims }), null);
+  }
 });
 
 test('campaign saves require current results and stage order', () => {

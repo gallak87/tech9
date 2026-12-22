@@ -4,7 +4,9 @@ import {
   eventAvailable,
   eventReward,
   meetsObjective,
+  pendingChampionship,
   tourOpen,
+  worldChampion,
 } from './saga.js';
 import { IS_DEMO, DEMO_LOADOUT, quadCoreWins } from './edition.js';
 import { CUP_IDS } from '../race/cup.js';
@@ -22,7 +24,7 @@ import {
   MAX_EQUIPMENT_SLOTS,
 } from './catalog.js';
 export const PROFILE_KEY = 'vector-nova.career.v1';
-export const CAREER_VERSION = IS_DEMO ? 1 : 4;
+export const CAREER_VERSION = IS_DEMO ? 1 : 5;
 const CAREER_SHIPS = SHIPS.map(({ id }) => id);
 export const raceProgressPoints = (position) =>
   Number.isInteger(position) && position >= 1 && position <= 10
@@ -59,6 +61,7 @@ export function freshProfile() {
     finishedCourses: [],
     claims: [],
     exoticShip: null,
+    ...(!IS_DEMO ? { championship: null } : {}),
     completion: null,
     loadouts: IS_DEMO
       ? { kestrel: [...DEMO_LOADOUT] }
@@ -74,7 +77,14 @@ const strings = (value, max, valid = () => true) =>
   value.every(
     (entry) => typeof entry === 'string' && entry.length <= 160 && valid(entry),
   );
-export function validateProfile(value) {
+const validScene = (scene) =>
+  scene &&
+  typeof scene === 'object' &&
+  !Array.isArray(scene) &&
+  CAREER_SHIPS.includes(scene.shipId) &&
+  typeof scene.acknowledged === 'boolean' &&
+  Object.keys(scene).every((key) => ['shipId', 'acknowledged'].includes(key));
+export function validateProfile(value, { developer = false } = {}) {
   if (
     !value ||
     value.version !== CAREER_VERSION ||
@@ -162,23 +172,31 @@ export function validateProfile(value) {
   next.finishes = value.finishes;
   next.points = value.points;
   next.raceScores = copy(value.raceScores);
-  if (value.completion !== null) {
-    const completion = value.completion;
+  // Only a disposable developer session can loan a hull via a URL override.
+  if (
+    !developer &&
+    REWARDS.some(
+      ({ kind, id, requirement }) =>
+        kind === 'ship' &&
+        next.claims.includes(id) !== next.saga.includes(requirement.eventId),
+    )
+  )
+    return null;
+  if (IS_DEMO) {
+    if (Object.hasOwn(value, 'championship')) return null;
+  } else if (next.cups.includes('apex')) {
+    const scene = value.championship;
     if (
-      IS_DEMO ||
-      typeof completion !== 'object' ||
-      Array.isArray(completion) ||
-      !CAREER_SHIPS.includes(completion.shipId) ||
-      typeof completion.acknowledged !== 'boolean' ||
-      Object.keys(completion).some(
-        (key) => !['shipId', 'acknowledged'].includes(key),
-      )
+      !validScene(scene) ||
+      !shipUnlocked(next, scene.shipId, developer) ||
+      (scene.acknowledged && !worldChampion(next))
     )
       return null;
-    next.completion = {
-      shipId: completion.shipId,
-      acknowledged: completion.acknowledged,
-    };
+    next.championship = copy(scene);
+  } else if (value.championship !== null) return null;
+  if (value.completion !== null) {
+    if (IS_DEMO || !validScene(value.completion)) return null;
+    next.completion = copy(value.completion);
   }
   if (next.exoticShip && !next.claims.includes('exotic-slot')) return null;
   const equipment = availableEquipment(next);
@@ -299,7 +317,7 @@ export function createProfileStore(
   try {
     const raw = storage()?.getItem(PROFILE_KEY);
     if (raw) {
-      const valid = validateProfile(JSON.parse(raw));
+      const valid = validateProfile(JSON.parse(raw), { developer });
       if (valid) state = valid;
       else
         notice = IS_DEMO
@@ -344,7 +362,9 @@ export function createProfileStore(
   return {
     snapshot: () => ({ state: copy(state), saved, notice }),
     reload() {
-      const next = validateProfile(JSON.parse(storage().getItem(PROFILE_KEY)));
+      const next = validateProfile(JSON.parse(storage().getItem(PROFILE_KEY)), {
+        developer,
+      });
       if (!next) throw new Error('Invalid career save.');
       state = next;
       saved = true;
@@ -358,6 +378,13 @@ export function createProfileStore(
     setPilotStyle(id) {
       if (!knownPilotStyle(id) || state.pilotStyle === id) return false;
       persist({ ...state, pilotStyle: id });
+      return true;
+    },
+    acknowledgeChampionship() {
+      if (!pendingChampionship(state)) return false;
+      const next = copy(state);
+      next.championship.acknowledged = true;
+      persist(next);
       return true;
     },
     queueCompletion(shipId) {
@@ -453,10 +480,16 @@ export function createProfileStore(
       });
       return award(next);
     },
-    recordCup(id) {
+    recordCup(id, shipId = starterShip()) {
       if (!CUP_IDS.includes(id) || state.cups.includes(id)) return [];
       const next = copy(state);
       next.cups.push(id);
+      // A Cups win can precede either contract. Retain its ship for the
+      // ceremony and let worldChampion derive eligibility in either order.
+      if (!IS_DEMO && id === 'apex') {
+        if (!shipUnlocked(state, shipId, developer)) return [];
+        next.championship = { shipId, acknowledged: false };
+      }
       return award(next);
     },
     recordTrial(track, valid) {

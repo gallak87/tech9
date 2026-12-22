@@ -9,6 +9,7 @@ import {
   starterShip,
 } from './profile.js';
 import { IS_DEMO } from './edition.js';
+import { SAGA, INVITATIONS } from './saga.js';
 import { REWARDS, AVAILABLE_EQUIPMENT } from './catalog.js';
 import { CUPS, CUP_STORAGE_KEY, createCupStore } from '../race/cup.js';
 import { RACE_OPPONENTS } from '../race/roster.js';
@@ -49,6 +50,10 @@ export function createDeveloperSession(parameters, sourceStorage = null) {
     state.finishes = 24;
     state.points = 120;
     state.cups = CUPS.map((cup) => cup.id);
+    state.saga = SAGA.map(({ id }) => id);
+    state.eventBests = Object.fromEntries(state.saga.map((id) => [id, 5]));
+    state.invitations = INVITATIONS.map(({ id }) => id);
+    state.championship = { shipId, acknowledged: true };
     state.trialTracks = ['orbital', 'nacre'];
     state.claims = REWARDS.map((reward) => reward.id);
     state.finishedCourses = [...COURSE_IDS];

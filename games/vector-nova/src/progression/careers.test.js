@@ -149,6 +149,8 @@ test('career, cup, trophies, ghost, backup, ship and circuit belong to their sel
   const [one, two, three] = [1, 2, 3].map((id) => slots.storageFor(id));
   for (const [index, storage] of [one, two, three].entries()) {
     const profile = createProfileStore(() => storage);
+    profile.completeEvent('delivery', 5);
+    profile.recordCup('founders');
     for (let i = 0; i <= index; i++)
       profile.recordRace({ id: `race-${i}`, won: true });
     createCupStore(() => storage).start(
@@ -161,7 +163,7 @@ test('career, cup, trophies, ghost, backup, ship and circuit belong to their sel
       JSON.stringify({
         version: 1,
         cups: {
-          founders: { earnedAt: index + 1, difficulty: 'easy', points: 75 },
+          founders: { earnedAt: index + 1, difficulty: 'easy', points: 50 },
         },
       }),
     );

@@ -11,6 +11,7 @@ import { PROFILE_KEY } from '../src/progression/profile.js';
 import {
   createVerificationProfile,
   earnFleet,
+  seedTrophies,
 } from './verification-career.mjs';
 import { saveShipSelection } from '../src/ships/catalog.js';
 import {
@@ -52,6 +53,7 @@ earnFleet(fleetProfile);
 const cupSeeds = new Map();
 for (const cup of ['founders', 'frontier', 'horizon']) {
   fleetProfile.recordCup(cup);
+  seedTrophies(careerStorage, fleetProfile.snapshot().state);
   cupSeeds.set(cup, [...careerValues]);
 }
 saveShipSelection('kestrel', careerStorage);
@@ -66,6 +68,8 @@ const completedCourseSeed = [...careerValues];
 for (let i = 0; i < 24; i++)
   fleetProfile.recordRace({ id: `endgame-fixture-${i}`, position: 1 });
 fleetProfile.recordCup('apex');
+fleetProfile.acknowledgeChampionship();
+seedTrophies(careerStorage, fleetProfile.snapshot().state);
 fleetProfile.recordTrial('orbital', true);
 fleetProfile.recordTrial('nacre', true);
 fleetProfile.queueCompletion('shrike');

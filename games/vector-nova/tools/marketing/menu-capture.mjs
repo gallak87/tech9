@@ -18,12 +18,12 @@ import { PROFILE_KEY, validateProfile } from '../../src/progression/profile.js';
 import {
   createVerificationProfile,
   earnFleet,
+  seedTrophies,
 } from '../verification-career.mjs';
 import { QUAD_CORE_CUPS } from '../../src/progression/edition.js';
 import { careerUnlockProgress } from '../../src/progression/completion.js';
 import { BONUS_LEVEL_IDS, levelAvailable } from '../../src/levels/access.js';
 import { CUPS, createCupStore } from '../../src/race/cup.js';
-import { CUP_COLLECTION_KEY } from '../../src/progression/cup-collection.js';
 import { RACE_OPPONENTS } from '../../src/race/roster.js';
 import { readTrialRecords } from '../../src/race/time-trial.js';
 import { captureSize } from './capture-size.mjs';
@@ -109,6 +109,7 @@ function showcaseSeed(id, fixture) {
   earnFleet(store, garage ? garageShip : undefined);
   for (let i = 0; i < 24; i++) store.recordRace({ id: `menu-${i}`, won: true });
   for (const id of QUAD_CORE_CUPS) store.recordCup(id);
+  store.acknowledgeChampionship();
   for (const track of ['orbital', 'nacre']) store.recordTrial(track, true);
   const profile = store.snapshot().state;
   profile.exoticShip = garageShip;
@@ -123,18 +124,7 @@ function showcaseSeed(id, fixture) {
   if (BONUS_LEVEL_IDS.some((id) => levelAvailable(id, { complete: false })))
     throw new Error('Bonus course access changed.');
   selected.setItem(PROFILE_KEY, JSON.stringify(profile));
-  selected.setItem(
-    CUP_COLLECTION_KEY,
-    JSON.stringify({
-      version: 1,
-      cups: Object.fromEntries(
-        CUPS.filter(({ id }) => profile.cups.includes(id)).map((cup) => [
-          cup.id,
-          { earnedAt: 1, difficulty: 'hard', points: cup.tracks.length * 25 },
-        ]),
-      ),
-    }),
-  );
+  seedTrophies(selected, profile);
   selected.setItem('vector-nova.ship', menuShip);
   selected.setItem('vector-nova.circuit', fixture?.level ?? 'nacre');
   if (id === 'menu-trial')

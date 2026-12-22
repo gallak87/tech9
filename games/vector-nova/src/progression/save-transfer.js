@@ -3,8 +3,8 @@ import {
   createCupCollection,
   readCupCollection,
 } from './cup-collection.js';
-import { PROFILE_KEY, validateProfile } from './profile.js';
-import { CUP_STORAGE_KEY, validateCup } from '../race/cup.js';
+import { PROFILE_KEY, shipUnlocked, validateProfile } from './profile.js';
+import { CUP_STORAGE_KEY, cupChampion, validateCup } from '../race/cup.js';
 import {
   exportTrialSaves,
   validateTrialSaves,
@@ -57,7 +57,7 @@ export function createSaveTransfer({
         'This save is incomplete. Export a complete career save.',
       );
     const cup = data.cup === null ? null : validateCup(data.cup);
-    if (data.cup !== null && !cup)
+    if (data.cup !== null && (!cup || !shipUnlocked(profile, cup.shipId)))
       throw new Error('This cup save is damaged or incompatible.');
     const trials = validateTrialSaves(data.trials);
     let trophies;
@@ -69,6 +69,12 @@ export function createSaveTransfer({
     } catch {
       throw new Error('This trophy collection is damaged or incompatible.');
     }
+    if (
+      profile.cups.length !== Object.keys(trophies.cups).length ||
+      profile.cups.some((id) => !Object.hasOwn(trophies.cups, id)) ||
+      (cup && cupChampion(cup) && !profile.cups.includes(cup.cupId))
+    )
+      throw new Error('This trophy collection does not match the career.');
     return { profile, cup, trials, trophies };
   }
   return {

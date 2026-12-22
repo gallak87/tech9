@@ -551,7 +551,9 @@ try {
     ...result(),
     difficulty: final.difficulty,
   });
-  await page.locator('.cup-victory').waitFor();
+  const ceremony = page.getByRole('dialog', { name: 'World Champion' });
+  await ceremony.waitFor();
+  await ceremony.locator('[data-license="01"]').waitFor();
   const awarded = await state();
   const points = leader.points + CUP_POINTS[0];
   assert.equal(awarded.cup.state.runId, final.runId);
@@ -559,8 +561,16 @@ try {
   assert.deepEqual(awarded.career.state.cups, ['apex']);
   assert.equal(awarded.cupCollection.cups.apex.points, points);
   assert.equal(awarded.cupCollection.cups.apex.difficulty, final.difficulty);
-  assert.equal(licenseMark(awarded.career.state), '10');
-  await page.locator('[data-action="cup-standings"]').press('Enter');
+  assert.equal(licenseMark(awarded.career.state), '01');
+  assert.deepEqual(awarded.career.state.championship, {
+    shipId: final.shipId,
+    acknowledged: false,
+  });
+  assert.match(await ceremony.innerText(), /view standings/i);
+  assert.equal(await page.locator('.cup-victory').count(), 0);
+  await pad(0);
+  await ceremony.waitFor({ state: 'detached' });
+  assert.equal((await state()).career.state.championship.acknowledged, true);
   assert.equal(await page.locator('.cup-standings tbody tr').count(), 10);
   const back = page.locator('[data-action="saga-back"]');
   await back.focus();
@@ -571,6 +581,15 @@ try {
   assert.match(await apex.innerText(), /won/i);
   assert.equal((await state()).cup.state, null);
   await page.locator('[data-action="saga-trophies"]').press('Enter');
+  await page.locator('[data-action="saga-ceremony"]').press('Enter');
+  await ceremony.waitFor();
+  await pad(1);
+  await ceremony.waitFor({ state: 'detached' });
+  assert.equal(await focusedAction(), 'saga-ceremony');
+  await page.locator('[data-action="saga-license"]').press('Enter');
+  await page.locator('dialog .pilot-license[data-license="01"]').waitFor();
+  await page.keyboard.press('Escape');
+  assert.equal(await focusedAction(), 'saga-license');
   const trophies = page.locator('.saga-cups article.won');
   assert.equal(await trophies.count(), 1);
   assert.match(await trophies.innerText(), /Apex Cup/i);

@@ -1,0 +1,460 @@
+/* The same document is issued in the ceremony and available from Campaign. */
+.pilot-dialog {
+  padding: 0;
+  margin: auto;
+  width: min(710px, 93vw, 128dvh);
+  max-width: none;
+  max-height: 100dvh;
+  border: none;
+  background: transparent;
+  color: white;
+  font-family: var(--hud-font);
+}
+.pilot-dialog::backdrop {
+  background: #060609cf;
+  backdrop-filter: blur(7px);
+}
+.pilot-dialog[open] {
+  display: grid;
+  justify-items: center;
+  gap: 20px;
+}
+.pilot-dialog button {
+  min-width: 164px;
+  text-align: center;
+  min-height: 44px;
+  border: 1px solid #ff7969;
+  border-radius: 3px;
+  background: linear-gradient(100deg, #dc2825, #831317);
+  padding: 10px 28px;
+  color: #fff;
+  font: italic 800 20px/1 var(--hud-font);
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.pilot-dialog button:is(:focus-visible, :hover, [data-controller-focus]) {
+  outline: 2px solid white;
+  outline-offset: -3px;
+  filter: brightness(1.15);
+}
+.pilot-license {
+  --stripe: #ff282c;
+  container-type: inline-size;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 1.59;
+  overflow: hidden;
+  color: #fff;
+  border-radius: 3% / 4.8%;
+  box-sizing: border-box;
+  background:
+    linear-gradient(
+      110deg,
+      #ffffff18,
+      transparent 32%,
+      #ffffff08 76%,
+      #ffffff1f
+    ),
+    repeating-linear-gradient(128deg, #ffffff07 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(38deg, #0005 0 2px, transparent 2px 5px), #15161b;
+  box-shadow:
+    inset 0 0 0 2px #e2e1dfb8,
+    inset 0 0 0 4px #07080a,
+    inset 0 0 0 5px #dedede30;
+  text-transform: uppercase;
+  text-align: left;
+}
+.pilot-license[data-license='01'] {
+  --stripe: #ebc480;
+  box-shadow:
+    inset 0 0 0 2px #efd59d,
+    inset 0 0 0 4px #141117,
+    inset 0 0 0 5px #f0be6f60;
+}
+.pilot-license svg {
+  position: absolute;
+  width: 100%;
+  inset: 0;
+  fill: none;
+  stroke: #f7f6ff47;
+  stroke-width: 0.46;
+  z-index: -1;
+}
+.pilot-license header {
+  position: absolute;
+  top: 4.5%;
+  left: 4%;
+  font:
+    italic 950 5.1cqw/1 Arial,
+    sans-serif;
+  transform: skewX(-6deg);
+  letter-spacing: -0.4cqw;
+}
+.pilot-license header span {
+  color: #ff272c;
+}
+.pilot-license header small {
+  display: block;
+  font-size: 1.94cqw;
+  letter-spacing: 1.67cqw;
+  margin: 0.6cqw 0.2cqw;
+}
+.pilot-license::before {
+  content: '';
+  position: absolute;
+  inset: 20% 1% 77%;
+  background:
+    linear-gradient(100deg, var(--stripe) 60%, transparent 96%),
+    repeating-linear-gradient(
+      120deg,
+      var(--stripe) 0 1cqw,
+      transparent 1cqw 1.6cqw
+    );
+}
+.pilot-license img {
+  position: absolute;
+  inset: 27% auto auto 4%;
+  width: 29%;
+  height: 65%;
+  object-fit: cover;
+  background: black;
+  border: 1px solid #b7b7ba;
+  clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%, 0 9%);
+}
+.pilot-license dl {
+  position: absolute;
+  inset: 27% 28.5% 24% 36%;
+  margin: 0;
+  display: grid;
+  grid-template-rows: repeat(3, 1fr 2.4fr);
+}
+.pilot-license dt {
+  display: flex;
+  align-items: center;
+  gap: 1.7cqw;
+  font:
+    700 1.65cqw/1 Arial,
+    sans-serif;
+  letter-spacing: 0.35cqw;
+  color: #d8d7de;
+}
+.pilot-license dt::after {
+  content: '';
+  height: 1px;
+  background: #fff5;
+  flex: 1;
+}
+.pilot-license dd {
+  margin: 0;
+  font: italic 800 4.45cqw/1 var(--hud-font);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.pilot-license dd.license-name {
+  font-size: clamp(2.25cqw, calc(57cqw / var(--letters)), 6cqw);
+}
+.pilot-license strong {
+  position: absolute;
+  inset: 28% 4% 26% 73%;
+  display: grid;
+  align-items: center;
+  padding-left: 1cqw;
+  font: italic 800 25cqw/1 var(--hud-font);
+  letter-spacing: -0.9cqw;
+  border-block: 1px solid #ffffff87;
+  border-left: 1px solid #ffffff80;
+}
+.pilot-license footer {
+  position: absolute;
+  inset: 80% 4% 9% 58%;
+  display: flex;
+  gap: 3cqw;
+}
+.pilot-license footer i {
+  display: grid;
+  place-content: center;
+  padding-inline: 3cqw;
+  font:
+    italic 900 4.8cqw/1 Arial,
+    sans-serif;
+  border-radius: 0.8cqw;
+  background: conic-gradient(
+    from 155deg,
+    #ffe5a7,
+    #90f3fb,
+    #e7b2ff,
+    #dcfab0,
+    #c7baff,
+    #ffe5a7
+  );
+  color: #161621;
+}
+.pilot-license footer span {
+  flex: 1;
+  margin-block: 0.8cqw;
+  background: repeating-linear-gradient(
+    90deg,
+    #fff 0 0.18cqw,
+    transparent 0.18cqw 0.51cqw,
+    #fff 0.51cqw 0.88cqw,
+    transparent 0.88cqw 1.4cqw,
+    #fff 1.4cqw 2cqw,
+    transparent 2cqw 2.2cqw
+  );
+}
+#front-shell .saga-id .license-open {
+  flex: none;
+  position: relative;
+  width: clamp(78px, 7.2vw, 100px);
+  aspect-ratio: 1.59;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 8px 2px;
+  border: 1px solid #bebec6;
+  border-radius: 6px;
+  color: white;
+  background: var(--menu-grain), linear-gradient(120deg, #404049, #101016 80%);
+  box-shadow:
+    inset 0 6px #24232a,
+    inset 0 9px var(--stripe, #eb3030);
+}
+#front-shell .saga-id .license-open::before {
+  content: 'License';
+  font: 700 clamp(10px, 0.9vw, 14px)/1 var(--hud-font);
+  text-transform: uppercase;
+  padding-bottom: 10px;
+  background: repeating-linear-gradient(
+      90deg,
+      #d5d5da 0 1px,
+      transparent 1px 3px
+    )
+    bottom left / 100% 6px no-repeat;
+}
+#front-shell .license-open .saga-number {
+  clip-path: none;
+  width: auto;
+  height: auto;
+  font-size: clamp(24px, 2.4vw, 36px);
+  background: transparent;
+}
+#front-shell .saga-id .license-open[data-license='01'] {
+  --stripe: #efc67d;
+  border-color: #efc67d;
+  color: #f2cf91;
+}
+#front-shell
+  .saga-id
+  .license-open:is(:focus-visible, :hover, [data-controller-focus]) {
+  border-color: white;
+  box-shadow:
+    inset 0 6px #24232a,
+    inset 0 9px var(--stripe, #eb3030),
+    0 0 0 2px white;
+}
+.champion-dialog[open] {
+  width: 100vw;
+  height: 100dvh;
+  box-sizing: border-box;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: #100d1b;
+  isolation: isolate;
+  padding: 5vh 6vw 6vh;
+}
+.champion-sky,
+.champion-dialog::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.champion-sky {
+  filter: blur(2px);
+  transform: scale(1.02);
+}
+.champion-dialog::before {
+  content: '';
+  z-index: -1;
+  background:
+    radial-gradient(ellipse closest-side at 72% 36%, #c596ff52, transparent),
+    linear-gradient(100deg, #05050bdf 18%, #0e0c1a4a 80%),
+    linear-gradient(0deg, #09070f 3%, transparent 60%, #17102055);
+}
+.champion-layout {
+  align-self: center;
+  display: grid;
+  grid-template-columns: 42% 58%;
+  width: min(100%, 150dvh, 1420px);
+  text-transform: uppercase;
+}
+.champion-copy {
+  position: relative;
+  z-index: 1;
+}
+.champion-series {
+  font: 700 clamp(14px, 2.45vmin, 25px)/1 var(--hud-font);
+  letter-spacing: 0.15em;
+  color: #f1d9ff;
+}
+.champion-dialog h1 {
+  font: italic 800 min(9vw, 13.6dvh, 135px)/0.82 var(--hud-font);
+  margin: 2.2vh 0 4vh;
+  letter-spacing: -0.025em;
+}
+.champion-license {
+  width: 88%;
+}
+.champion-stage {
+  position: relative;
+}
+.champion-trophy {
+  position: absolute;
+  left: 10%;
+  top: -4%;
+  width: 80%;
+  height: 63%;
+  object-fit: contain;
+  filter: drop-shadow(0 0 45px #dcbeff55);
+}
+.champion-ship {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 54%;
+  bottom: -1%;
+}
+.champion-ship > img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  mix-blend-mode: screen;
+}
+.champion-ship:has([data-state='ready']) > img {
+  display: none;
+}
+.champion-ship .ship-preview {
+  background: none;
+}
+.champion-ship .ship-preview-status {
+  display: none;
+}
+.champion-number {
+  position: absolute;
+  width: 100%;
+  bottom: -5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  font: italic 700 clamp(21px, 3.3vmin, 40px)/1 var(--hud-font);
+  color: #cfbfdc;
+}
+.champion-number b {
+  color: #ffe3ad;
+  font-size: 1.6em;
+}
+.champion-dialog[data-motion='on'] .champion-trophy {
+  animation: lift-trophy 1.4s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.champion-dialog[data-motion='on'] .champion-copy {
+  animation: champion-rise 0.68s 0.42s both;
+}
+.champion-dialog[data-motion='on'] .champion-license {
+  animation: champion-rise 0.72s 1.36s both;
+}
+.champion-dialog[data-motion='on'] .champion-number b {
+  animation: champion-rise 0.5s 1.76s both;
+}
+@keyframes lift-trophy {
+  from {
+    transform: scale(0.64) translateY(14%);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.05);
+  }
+}
+@keyframes champion-rise {
+  from {
+    transform: translateY(16px);
+    opacity: 0;
+  }
+}
+@media (orientation: portrait) {
+  .champion-dialog[open] {
+    padding: 4dvh 5vw;
+    gap: 3dvh;
+  }
+  .champion-layout {
+    grid-template-columns: 1fr;
+    text-align: center;
+    width: min(80vw, 44dvh);
+  }
+  .champion-dialog h1 {
+    font-size: min(12vw, 6.6dvh);
+    margin: 1.3vh 0 2vh;
+  }
+  .champion-dialog h1 br {
+    display: none;
+  }
+  .champion-stage {
+    height: 33dvh;
+    margin-top: 2dvh;
+  }
+  .champion-license {
+    width: 100%;
+  }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .champion-dialog[open] {
+    padding: 4dvh 5vw;
+    gap: 1.8dvh;
+  }
+  .champion-layout {
+    width: min(80vw, 137dvh);
+  }
+  .champion-dialog h1 {
+    font-size: 10dvh;
+    margin: 2vh 0;
+  }
+  .champion-license {
+    width: 74%;
+  }
+  .champion-number {
+    bottom: -10%;
+  }
+}
+#front-shell .champion-replay {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 2vw, 26px);
+  width: 100%;
+  margin-bottom: 14px;
+  padding: 8px clamp(10px, 2vw, 24px);
+  background: linear-gradient(102deg, #372748, #17141e 70%, #302036);
+  color: white;
+  border: 1px solid #dab2ff6e;
+  text-align: left;
+  font: italic 700 clamp(15px, 1.4vw, 21px)/1 var(--hud-font);
+  text-transform: uppercase;
+}
+#front-shell .champion-replay strong {
+  color: #f9d99e;
+  font-size: 1.35em;
+}
+#front-shell .champion-replay img {
+  width: clamp(53px, 6vw, 84px);
+}
+#front-shell .champion-replay span {
+  margin-left: auto;
+}
+#front-shell
+  .champion-replay:is(:hover, :focus-visible, [data-controller-focus]) {
+  border-color: white;
+  filter: brightness(1.2);
+}

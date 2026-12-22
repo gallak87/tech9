@@ -91,6 +91,13 @@ function gridSummary(state, cup, standings) {
   return `<p class="cup-summary cup-grid-progress"><strong>${next ? 'Next grid' : 'Starting grid'}: P${String(position).padStart(2, '0')} / 10</strong> · ${hint}</p>`;
 }
 
+function roundScore(rows) {
+  const score = cupRaceRows(rows).find((row) => row.id === 'player');
+  return score.position
+    ? `P${score.position} · +${score.points} pts`
+    : 'DNF · 0 pts';
+}
+
 function resultsView({
   state,
   cup,
@@ -111,7 +118,7 @@ function resultsView({
   const route = `<ol class="cup-route" style="--cup-events:${cup.tracks.length}">${cup.tracks
     .map((id, i) => {
       const preview = routes.find((entry) => entry.id === id)?.preview;
-      return `<li ${state.eventIndex === i ? 'aria-current="step"' : ''} class="${state.results[i] ? 'scored' : ''}">${preview ? `<img src="${esc(assetURL(preview))}" alt="">` : ''}<span class="cup-event-number">${String(i + 1).padStart(2, '0')}</span><strong>${esc(trackName(id))}</strong><small>${eventFormat(id)} · ${state.results[i] ? 'Scored' : i === state.eventIndex + 1 ? nextLabel : 'Upcoming'}</small></li>`;
+      return `<li ${state.eventIndex === i ? 'aria-current="step"' : ''} class="${state.results[i] ? 'scored' : ''}">${preview ? `<img src="${esc(assetURL(preview))}" alt="">` : ''}<span class="cup-event-number">${String(i + 1).padStart(2, '0')}</span><strong>${esc(trackName(id))}</strong><small>${state.results[i] ? roundScore(state.results[i]) : eventFormat(id) + ' · ' + (i === state.eventIndex + 1 ? nextLabel : 'Upcoming')}</small></li>`;
     })
     .join('')}</ol>`;
   const actions = complete
@@ -186,7 +193,7 @@ export function cupView({
     return resultsView({
       state,
       cup,
-      title,
+      title: complete ? title : esc(trackName(cup.tracks[state.eventIndex])),
       complete,
       standings,
       colors,
@@ -205,10 +212,7 @@ export function cupView({
     const rows = state?.results[i];
     if (apex) {
       if (!rows) return eventFormat(id);
-      const score = cupRaceRows(rows).find((row) => row.id === 'player');
-      return score.position
-        ? `P${score.position} · +${score.points} pts`
-        : 'DNF · 0 pts';
+      return roundScore(rows);
     }
     const status = rows
       ? 'Scored'

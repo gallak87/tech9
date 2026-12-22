@@ -88,8 +88,10 @@ import { readTrialRecords } from '../race/time-trial.js';
 import { formatTime, formatDelta } from '../race/timing.js';
 import { discoverLevels } from '../levels/catalog.js';
 import { sagaView, sagaDebrief } from './saga.js';
+import { openPilotLicense } from './pilot-license.js';
 import {
   nextEvent,
+  pendingChampionship,
   INVITATIONS,
   CONTRACTS,
   contractsOpen,
@@ -296,7 +298,12 @@ export async function createFrontend(
     cupStore.abandon();
   cupCollection.award(cupStore.snapshot().state);
   for (const id of Object.keys(cupCollection.snapshot().cups))
-    profileStore.recordCup(id);
+    profileStore.recordCup(
+      id,
+      cupStore.snapshot().state?.cupId === id
+        ? cupStore.snapshot().state.shipId
+        : undefined,
+    );
   let cupCelebration = null,
     pendingCupCelebration = null;
   let selectedCup = cupStore.snapshot().state?.cupId ?? CUPS[0].id;
@@ -984,6 +991,42 @@ export async function createFrontend(
       shell.querySelector('[data-cup="encore"]') ?? '[data-action="cup-hub"]',
     );
   }
+  let licenseOpen = false;
+  function pilotLicense(celebrate = false) {
+    if (IS_DEMO || licenseOpen) return;
+    const state = profile();
+    const first = celebrate && pendingChampionship(state);
+    const collectionNext =
+      first && state.completion && !state.completion.acknowledged;
+    const standings =
+      first && screen === 'results' && lastResults?.mode === 'cup';
+    music?.close();
+    licenseOpen = true;
+    openPilotLicense({
+      host,
+      profile: state,
+      shipId: fleetAvailable(state) ? shipId : SAGA[0].ship,
+      name: career?.name ?? (playtest ? 'Campaign preview' : 'Campaign'),
+      trophy: cupCollection.snapshot().cups.apex,
+      ceremony: celebrate,
+      reducedMotion: settings.reducedMotion,
+      label: !first
+        ? 'Close'
+        : collectionNext
+          ? 'View Encore →'
+          : standings
+            ? 'View standings →'
+            : 'Continue →',
+      signal: life.signal,
+      onClose() {
+        licenseOpen = false;
+        if (!first || disposed) return;
+        profileStore.acknowledgeChampionship();
+        if (collectionNext) void showCompletion();
+        else if (screen === 'results') focusMenu(resultsFocusSelector());
+      },
+    });
+  }
   function showCompletion() {
     // Keep the full-edition finale and its fleet models out of demo bundles.
     if (import.meta.env?.VN_EDITION === 'demo') return;
@@ -993,11 +1036,17 @@ export async function createFrontend(
       (developer && parameters.get('showcase') !== '1') ||
       completion ||
       completionPending ||
-      !isCareerComplete(profile()) ||
-      !profile().completion ||
-      profile().completion.acknowledged
+      licenseOpen
     )
       return completionPending;
+    const current = profile();
+    if (pendingChampionship(current)) return pilotLicense(true);
+    if (
+      !current.completion ||
+      current.completion.acknowledged ||
+      !isCareerComplete(current)
+    )
+      return;
     const token = ++completionGeneration;
     completionController = new AbortController();
     const signal = completionController.signal;
@@ -2604,15 +2653,22 @@ export async function createFrontend(
             sessionCup &&
             cupStore.snapshot().state?.runId === pendingCupCelebration.runId
           ) {
-            cupCelebration = {
-              fresh: pendingCupCelebration.fresh,
-              delay: game?.celebrateCup() ?? 0.6,
-            };
+            const delay = game?.celebrateCup() ?? 0.6;
+            // The first eligible Apex win gets a single reveal. Defenses
+            // and pre-qualification Cups wins keep the ordinary trophy.
+            cupCelebration =
+              !developer && pendingChampionship(profile())
+                ? null
+                : {
+                    fresh: pendingCupCelebration.fresh,
+                    delay,
+                  };
             pendingCupCelebration = null;
           }
           if (screen === 'race' || screen === 'review') setScreen('results');
           else if (screen === 'results') updateResults(data);
-          if (outcome.completionEligible) void showCompletion();
+          if (outcome.completionEligible || pendingChampionship(profile()))
+            void showCompletion();
         },
       };
       let created;
@@ -3419,6 +3475,12 @@ export async function createFrontend(
     },
     'saga-pilot'() {
       openGarage({ pilots: true });
+    },
+    'saga-license'() {
+      pilotLicense();
+    },
+    'saga-ceremony'() {
+      pilotLicense(true);
     },
     'saga-ship'() {
       openGarage();

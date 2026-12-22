@@ -1,0 +1,119 @@
+import { assetURL } from '../assets/url.js';
+import { licenseMark } from '../progression/saga.js';
+import { getShip } from '../ships/catalog.js';
+import { pilotPortrait } from '../ships/pilot-finishes.js';
+import { escapeHTML as esc } from '../ui/html.js';
+import { cupArt } from './cup-art.js';
+import './pilot-license.css';
+
+const classes = {
+  EX: ['Factory test', 'Asterion Orbital'],
+  R: ['Reserve', 'Asterion Orbital'],
+  10: ['Independent', 'Glasswake Comet'],
+  '01': ['World Champion', 'Apex Cup'],
+};
+
+// Fine interlocking lines under the type, like the print on the credential.
+function engraving() {
+  return `<svg viewBox="0 0 600 380" aria-hidden="true">${Array.from(
+    { length: 24 },
+    (_, i) =>
+      `<path d="M160 ${300 + i} C320 ${410 - 5 * i} 420 ${150 + 8 * i} 620 ${290 - i * 2} M280 ${85 + i} C450 ${-65 + 9 * i} 420 ${200 - i * 8} 635 ${12 + i * 3}"/>`,
+  ).join('')}</svg>`;
+}
+
+export function licenseCard(profile, name, ship) {
+  const mark = licenseMark(profile);
+  const [rank, issued] = classes[mark];
+  const portrait = assetURL(pilotPortrait(profile.pilotStyle, ship));
+  return `<section class="pilot-license" data-license="${mark}" aria-label="Pilot license">
+    ${engraving()}
+    <header>VECTOR<span>//</span>NOVA<small>Pilot license</small></header>
+    <img src="${portrait}" alt="">
+    <dl><dt>Name</dt><dd class="license-name" style="--letters:${Math.max(9, Array.from(name).length)}">${esc(name)}</dd>
+      <dt>Class</dt><dd>${rank}</dd>
+      <dt>Issued at</dt><dd>${issued}</dd></dl>
+    <strong>${mark}</strong>
+    <footer aria-hidden="true"><i>//</i><span></span></footer>
+  </section>`;
+}
+
+function podium(trophy, ship, card) {
+  const points = trophy ? ` · ${trophy.points} pts · ${trophy.difficulty}` : '';
+  return `<img class="champion-sky" src="${assetURL('assets/menu/glasswake.webp')}" alt="">
+    <div class="champion-layout">
+      <section class="champion-copy">
+        <div class="champion-series">Apex Cup${points}</div>
+        <h1>World <br>Champion</h1>
+        <div class="champion-license">${card}</div>
+      </section>
+      <div class="champion-stage">
+        <img class="champion-trophy" src="${cupArt('apex').trophy}" alt="Apex trophy">
+        <div class="champion-ship"><img src="${assetURL('assets/menu/ships/' + ship + '.jpg')}" alt="${esc(getShip(ship).name)}"></div>
+        <div class="champion-number"><s>#10</s> → <b>#01</b></div>
+      </div>
+    </div>`;
+}
+
+// A real modal gives keyboard, touch and controller users the same single
+// exit. Acknowledgement belongs to the owner, never to a timer or disposal.
+export function openPilotLicense({
+  host,
+  profile,
+  name,
+  shipId,
+  trophy,
+  ceremony = false,
+  reducedMotion,
+  label,
+  signal,
+  onClose,
+}) {
+  const ship = ceremony ? profile.championship.shipId : shipId;
+  const card = licenseCard(profile, name, ship);
+  const reduced =
+    reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'pilot-dialog' + (ceremony ? ' champion-dialog' : '');
+  dialog.setAttribute(
+    'aria-label',
+    ceremony ? 'World Champion' : 'Pilot license',
+  );
+  dialog.dataset.motion = reduced ? 'off' : 'on';
+  dialog.innerHTML = `${ceremony ? podium(trophy, ship, card) : card}
+    <button type="button" autofocus>${esc(label)}</button>`;
+  let preview;
+  function dispose() {
+    signal.removeEventListener('abort', dispose);
+    preview?.dispose();
+    dialog.remove();
+  }
+  function close() {
+    if (!dialog.open || !dialog.isConnected) return;
+    dialog.close();
+    dispose();
+    onClose();
+  }
+  dialog.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    close();
+  });
+  dialog.querySelector('button').addEventListener('click', close);
+  signal.addEventListener('abort', dispose, { once: true });
+  host.append(dialog);
+  dialog.showModal();
+  if (ceremony) {
+    // Keep the matching ship still visible during the lazy studio load.
+    void import('./ship-preview.js')
+      .then(({ createShipPreview }) => {
+        if (!dialog.open || !dialog.isConnected) return;
+        preview = createShipPreview({
+          presentation: true,
+          autoRotate: !reduced,
+        });
+        dialog.querySelector('.champion-ship').append(preview.element);
+        return preview.setShip(ship);
+      })
+      .catch(() => preview?.dispose());
+  }
+}

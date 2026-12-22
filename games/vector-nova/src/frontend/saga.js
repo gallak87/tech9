@@ -19,6 +19,7 @@ import {
   eventReward,
   licenseName,
   licenseMark,
+  worldChampion,
   medal,
 } from '../progression/saga.js';
 import { sessionBuild } from '../progression/profile.js';
@@ -80,19 +81,26 @@ function sectionHeading(title, progress = '', controls = '') {
   </header>`;
 }
 
-function trophyRoom(cups, awards) {
+function trophyRoom(cups, awards, profile) {
   const won = cups.filter((cup) => awards[cup.id]).length;
   const heading = sectionHeading(
     'Trophy room',
     won + ' / ' + cups.length + ' won',
   );
-  return `${heading}<div class="saga-cups" style="--cup-count:${cups.length}">${cups
+  const title = worldChampion(profile)
+    ? `<button class="champion-replay" data-action="saga-ceremony">
+        <img src="${cupArt('apex').trophy}" alt="">
+        <strong>#01 &nbsp; World Champion</strong>
+        <span>Replay ceremony →</span>
+      </button>`
+    : '';
+  return `${heading}${title}<div class="saga-cups" style="--cup-count:${cups.length}">${cups
     .map((cup) => {
       const art = cupArt(cup.id),
         record = awards[cup.id];
       return `<article tabindex="0" aria-label="${esc(cup.name)}, ${record ? 'trophy earned' : 'not yet won'}" style="--metal:${art.accent}" class="${record ? 'won' : ''}">
    <img src="${art.trophy}" alt=""><h2>${esc(cup.name)}</h2>
-   ${tag(record ? `${record.points} pts · ${record.difficulty}` : `${cup.tracks.length} races`)}
+   ${tag(record ? `${record.points} pts · ${difficultyLabel(record.difficulty)}` : `${cup.tracks.length} races`)}
    ${record ? `<p>Won ${new Date(record.earnedAt).toLocaleDateString()}</p>` : ''}</article>`;
     })
     .join('')}</div>`;
@@ -141,7 +149,7 @@ function apexEntry(cup, catalog, savedCup, trophy, focus) {
   const won = Boolean(trophy);
   const name = (id) => catalog.find((level) => level.id === id).name;
   let detail = trophy
-    ? `${trophy.points} pts · ${trophy.difficulty} · ${cup.tracks.length} races`
+    ? `${trophy.points} pts · ${difficultyLabel(trophy.difficulty)} · ${cup.tracks.length} races`
     : `${cup.tracks.length} races · ${name(cup.tracks[0])} to ${name(cup.tracks.at(-1))}`;
   let action = won ? 'Defend trophy' : 'Enter cup';
   if (saved?.cupId === cup.id) {
@@ -318,7 +326,8 @@ export function sagaView({
       header,
       content: `<div class="saga-library">${sectionHeading('Collection & saves')}${collection()}</div>`,
     };
-  if (tab === 'trophies') return { header, content: trophyRoom(cups, awards) };
+  if (tab === 'trophies')
+    return { header, content: trophyRoom(cups, awards, profile) };
   const opening = nextEvent(profile, savedCup);
   const event = SAGA[preview] ?? opening;
   if (!event)

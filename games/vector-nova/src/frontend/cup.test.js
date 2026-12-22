@@ -369,6 +369,8 @@ test('Apex shows the Glasswake finale from round four results through saved setu
   const options = { state, catalog: [], routes: [] };
   const results = cupView(options);
   assert.match(results, /Tied for the lead with Rook/);
+  assert.match(results, /P2 · \+18 pts/);
+  assert.match(results, /<h1 tabindex="-1">colossus<\/h1>/);
   assert.match(results, /Circuit · 2 laps · Final round/);
   assert.match(results, /data-action="cup-next" class="primary"/);
   const menu = {

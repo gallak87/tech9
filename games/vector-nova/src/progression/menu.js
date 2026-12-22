@@ -58,7 +58,11 @@ export function createProgressionMenu({
           : `<button type="button" data-career-rename data-controller-skip aria-label="Rename ${title}" title="Rename career · Controller ${buttonName(3, loadSettings())}">${careerNameIcons.pencil}</button>`
         : '';
     const heading = licenseName(state);
-    const badge = `<span class="saga-number" aria-label="${heading}">${licenseMark(state)}</span>`;
+    const mark = licenseMark(state);
+    const number = `<span class="saga-number">${mark}</span>`;
+    const badge = IS_DEMO
+      ? number
+      : `<button class="license-open" data-license="${mark}" data-action="saga-license" aria-label="View pilot license, ${heading}, ${mark}">${number}</button>`;
     const header = `<header class="progression-header"><div class="saga-id">${badge}<div><span class="kicker">${sandbox ? 'PLAYTEST' : 'VECTOR//NOVA'} · ${heading.toUpperCase()}</span><div class="career-name-heading"><h1 id="career-page-title" ${renaming ? 'class="sr-only"' : ''}>${title}</h1>${rename}</div></div></div>${campaign.header}</header>`;
     career.innerHTML = `${header}${ask}<div class="progression-body">${notice}${campaign.content}</div>`;
     career.setAttribute('aria-labelledby', 'career-page-title');

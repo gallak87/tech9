@@ -97,8 +97,11 @@ export function createTidalDust(track) {
       varying float intensity;
       varying vec2 coord;
       void main(){
-        float spark=pow(coord.x,1.5)*(1.-coord.y*coord.y);
-        gl_FragColor=vec4(3.2,1.52,.46,intensity*spark);
+        // Subpixel trails can interpolate just outside the quad. A negative
+        // base raised to 1.5 poisons the bloom chain even at zero intensity.
+        float head=clamp(coord.x,0.,1.);
+        float spark=head*sqrt(head)*max(0.,1.-coord.y*coord.y);
+        gl_FragColor=vec4(3.2,1.52,.46,clamp(intensity,0.,1.)*spark);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,

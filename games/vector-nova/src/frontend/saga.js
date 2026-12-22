@@ -166,20 +166,19 @@ function apexEntry(cup, catalog, savedCup, trophy, focus) {
 function tourHub(profile, catalog, resume, savedCup, trophy, difficulty) {
   const qualified = Math.min(REQUIRED_INVITATIONS, qualifiedCount(profile));
   const open = contractsOpen(profile);
-  const unsigned = CONTRACTS.filter(
-    (event) => !profile.saga.includes(event.id),
-  );
-  const signed = CONTRACTS.length - unsigned.length;
+  const signed = CONTRACTS.filter((event) =>
+    profile.saga.includes(event.id),
+  ).length;
+  const pausedContract = CONTRACTS.includes(resume) ? resume : null;
   const apex = apexOpen(profile) ? cupDefinition('apex') : null;
   const pending = INVITATIONS.filter(
     (branch) => !invitationComplete(branch, profile),
   );
   const accepted = (branch) => profile.invitations.includes(branch.id);
-  // Resume a suspended heat first, then favour the next unsigned contract.
+  // Keep the single contracts entry focused until both ships are earned.
   const target =
     invitationFor(resume) ??
-    (CONTRACTS.includes(resume) ? resume : null) ??
-    (open ? unsigned[0] : null) ??
+    (open && (pausedContract || !apex) ? CONTRACTS : null) ??
     apex ??
     pending.find(accepted) ??
     pending[0] ??
@@ -215,23 +214,12 @@ function tourHub(profile, catalog, resume, savedCup, trophy, difficulty) {
       <span class="saga-link">${label} →</span>
     </button>`;
   }).join('');
-  const contracts = CONTRACTS.map((event) => {
-    const done = profile.saga.includes(event.id);
-    const track = catalog.find((entry) => entry.id === event.track);
-    const status =
-      resume === event
-        ? 'Resume'
-        : done
-          ? '✓ Signed'
-          : !open
-            ? 'Locked'
-            : 'View contract';
-    return `<button class="saga-contract${done ? ' complete' : ''}" data-contract="${event.id}"${focus(event)}${open ? '' : ' disabled'}>
-      ${shipArt(event.ship)}
-      <span>${tag(track.name)}<strong>${esc(shipName(event.ship))}</strong></span>
-      <span class="saga-link">${medalView(profile.eventBests[event.id])}${status}${open ? ' →' : ''}</span>
-    </button>`;
-  }).join('');
+  const ships = pausedContract
+    ? `Resume ${shipName(pausedContract.ship)}`
+    : CONTRACTS.map(
+        ({ ship, id }) =>
+          shipName(ship) + (!apex && profile.saga.includes(id) ? ' ✓' : ''),
+      ).join(' · ');
   const heading = sectionHeading(
     'World Tour',
     qualified + ' / ' + REQUIRED_INVITATIONS + ' qualified',
@@ -242,8 +230,11 @@ function tourHub(profile, catalog, resume, savedCup, trophy, difficulty) {
     ${heading}
     ${apex ? apexEntry(apex, catalog, savedCup, trophy, focus) : ''}
     <div class="saga-invitations">${cards}</div>
-    <div class="saga-contract-title"><h3>Factory contracts</h3>${tag(open ? signed + ' / ' + CONTRACTS.length + ' signed' : 'Complete two invitations to unlock')}</div>
-    <div class="saga-contracts">${contracts}</div>
+    <button class="saga-contracts${apex ? ' complete' : ''}" data-action="saga-contracts"${focus(CONTRACTS)}${open ? '' : ' disabled'}>
+      <span class="saga-contract-ships">${CONTRACTS.map(({ ship }) => shipArt(ship)).join('')}</span>
+      <span><strong>Factory Contracts</strong>${tag(ships)}</span>
+      <span class="saga-link">${open ? `${signed} / ${CONTRACTS.length} signed →` : 'Complete two invitations to unlock'}</span>
+    </button>
   </section>`;
 }
 

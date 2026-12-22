@@ -777,24 +777,18 @@
 }
 
 .saga-heading,
-.saga-contract-title,
-.saga-contract,
 .saga-link {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.saga-heading,
-.saga-contract-title {
+.saga-heading {
   flex-wrap: wrap;
   gap: 8px 16px;
   margin: 4px 0 12px;
-}
-.saga-heading {
   min-height: 42px;
 }
 .saga-heading h2,
-.saga-contract-title h3,
 .saga-tour strong {
   margin: 0;
   color: #fff;
@@ -815,11 +809,7 @@
 .saga-tour strong {
   font-size: clamp(25px, 2.45vw, 37px);
 }
-.saga-contract-title h3 {
-  font-size: clamp(20px, 1.7vw, 28px);
-}
-.saga-heading .saga-tag,
-.saga-contract-title .saga-tag {
+.saga-heading .saga-tag {
   padding-left: 16px;
   border-left: 1px solid #ffffff52;
   font-size: 13px;
@@ -864,13 +854,9 @@
   .saga-tour .saga-invitations {
     margin-bottom: 14px;
   }
-  .saga-contract-title {
-    margin-bottom: 7px;
-  }
 }
 @media (max-width: 760px) {
-  .saga-heading,
-  .saga-contract-title {
+  .saga-heading {
     gap: 6px 10px;
   }
   .saga-heading h2 {
@@ -880,8 +866,7 @@
   .saga-heading h2::before {
     width: 18px;
   }
-  .saga-heading .saga-tag,
-  .saga-contract-title .saga-tag {
+  .saga-heading .saga-tag {
     font-size: 11px;
     padding-left: 9px;
   }
@@ -916,19 +901,13 @@
     min-height: 40px;
   }
 }
-.saga-invitations,
-.saga-contracts {
+.saga-invitations {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: clamp(8px, 1.2vw, 18px);
-}
-.saga-invitations {
   margin-bottom: clamp(20px, 3vh, 32px);
 }
-.saga-contracts {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-#front-shell :is(.saga-invite, .saga-contract, .saga-apex) {
+#front-shell :is(.saga-invite, .saga-contracts, .saga-apex) {
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -1009,10 +988,6 @@
   .saga-tour .saga-invite .saga-link {
     padding-top: 8px;
   }
-  .saga-tour .saga-contract .saga-ship {
-    height: 56px;
-    object-fit: contain;
-  }
   .saga-apex-trophy {
     height: 52px;
   }
@@ -1086,35 +1061,41 @@
   padding-top: 13px;
   border-top: 1px solid #ffffff38;
 }
-#front-shell .saga-contract {
+#front-shell .saga-contracts {
+  display: grid;
+  grid-template-columns: clamp(150px, 19vw, 280px) 1fr auto;
+  gap: 6px clamp(14px, 2vw, 32px);
+  align-items: center;
+  width: 100%;
   background: var(--menu-grain), linear-gradient(105deg, #292b31, #121319);
-  padding-block: 6px;
+  padding-block: 10px;
 }
-.saga-contract strong {
+.saga-contracts strong {
   display: block;
   font-size: clamp(23px, 2.2vw, 32px);
-  margin-top: 3px;
+  margin-bottom: 4px;
 }
-.saga-contract .saga-ship {
-  width: 28%;
-  height: clamp(72px, 10vh, 112px);
+.saga-contract-ships {
+  display: flex;
+  align-items: center;
+}
+.saga-contract-ships .saga-ship {
+  width: 58%;
+  height: clamp(56px, 8vh, 88px);
   mix-blend-mode: lighten;
 }
-.saga-contract .saga-link {
-  margin-left: auto;
-  align-items: flex-end;
-  flex-direction: column;
-  gap: 5px;
+.saga-contract-ships .saga-ship + .saga-ship {
+  margin-left: -16%;
 }
-#front-shell .saga-contract:disabled {
+#front-shell .saga-contracts:disabled {
   cursor: default;
   opacity: 1;
 }
-.saga-contract:disabled :is(.saga-ship, strong) {
+.saga-contracts:disabled :is(.saga-ship, strong) {
   filter: grayscale(1);
   opacity: 0.58;
 }
-.saga-contract:disabled .saga-link {
+.saga-contracts:disabled .saga-link {
   color: #bbbfc9;
 }
 .saga-tour .complete::after {
@@ -1125,7 +1106,7 @@
   background: #8cdfc1;
 }
 .saga-invite.complete > .saga-tag,
-.saga-contract.complete .saga-link {
+.saga-contracts.complete .saga-link {
   color: #96efcf;
 }
 #front-shell .saga-tour button:enabled:hover {
@@ -1139,18 +1120,27 @@
   filter: brightness(1.15);
 }
 @media (max-width: 960px) {
-  .saga-contract .saga-ship {
-    width: 23%;
-    object-fit: contain;
-  }
   .saga-link {
     font-size: 12px;
   }
 }
 @media (max-width: 760px) {
-  .saga-invitations,
-  .saga-contracts {
+  .saga-invitations {
     grid-template-columns: 1fr;
+  }
+  #front-shell .saga-contracts {
+    grid-template-columns: 31% 1fr;
+    gap: 6px 10px;
+    padding: 14px;
+  }
+  .saga-contract-ships {
+    grid-row: span 2;
+  }
+  .saga-contract-ships .saga-ship {
+    height: clamp(36px, 10vw, 64px);
+  }
+  .saga-contracts strong {
+    font-size: clamp(18px, 5.2vw, 23px);
   }
   #front-shell .saga-invite {
     min-height: 0;

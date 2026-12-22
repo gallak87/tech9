@@ -77,7 +77,8 @@ const garage = (page) =>
   );
 const action = (page, id) => page.locator(`[data-action="saga-${id}"]`);
 const invitation = (page, id) => page.locator(`[data-invitation="${id}"]`);
-const contract = (page, id) => page.locator(`[data-contract="${id}"]`);
+const contractsFocus = (page) =>
+  page.locator('[data-action="saga-contracts"]:focus').waitFor();
 const selectedDifficulty = (page, level, focused = false) =>
   page.locator(
     `.saga-heading [data-difficulty="${level}"][aria-pressed="true"]${focused ? ':focus' : ''}`,
@@ -173,7 +174,10 @@ async function heat(page, id, place, retry = false) {
     build: window.__VN.tourBuild(),
   }));
   assert.equal(ship, event.ship ?? setup.shipId);
-  if (!retry && ['qualify', 'bastion', 'alpine', 'needle'].includes(id)) {
+  if (
+    !retry &&
+    ['qualify', 'bastion', 'alpine', 'kestrel', 'needle'].includes(id)
+  ) {
     await page.waitForFunction(
       () => window.__VN.getSnapshot().mode === 'racing',
     );
@@ -196,6 +200,16 @@ async function heat(page, id, place, retry = false) {
     const home = page.locator('#home');
     assert.equal(await home.textContent(), 'Back to Campaign');
     await home.press('Enter');
+    if (id === 'kestrel') {
+      // A paused contract takes priority over the first unsigned one.
+      await pad(page, 1);
+      await contractsFocus(page);
+      await pad(page, 0);
+      assert.match(
+        await page.locator('.saga-brief h2').innerText(),
+        /kestrel/i,
+      );
+    }
     assert.match(await action(page, 'play').innerText(), /resume event/i);
     await action(page, 'play').press('Enter');
     await page.locator('#resume:focus').waitFor();
@@ -250,13 +264,19 @@ async function heat(page, id, place, retry = false) {
   console.log('PASS', id, 'P' + place);
 }
 
-async function hub(page, qualified) {
+async function hub(page, qualified, signed = 0) {
   for (const id of ['flight', 'precision', 'pursuit'])
     await invitation(page, id).waitFor();
   const title = await page.locator('.saga-heading').first().innerText();
   assert.ok(title.toLowerCase().includes(qualified + ' / 2 qualified'), title);
-  for (const id of ['needle', 'kestrel'])
-    assert.equal(await contract(page, id).isEnabled(), qualified === 2, id);
+  const contracts = action(page, 'contracts');
+  assert.equal(await contracts.count(), 1);
+  assert.equal(await page.locator('[data-contract]').count(), 0);
+  assert.equal(await contracts.isEnabled(), qualified === 2);
+  const label = await contracts.innerText();
+  assert.match(label, /factory\s+contracts/i);
+  if (qualified === 2)
+    assert.match(label, new RegExp(signed + ' / 2 signed', 'i'));
 }
 
 async function accept(page, branch) {
@@ -351,37 +371,45 @@ async function campaign(page) {
   await invitation(page, 'precision').click();
   await heat(page, 'momiji', 1);
   await hub(page, 2);
-  await page.locator('[data-contract="needle"]:focus').waitFor();
+  await contractsFocus(page);
   assert.equal(await action(page, 'apex').count(), 0);
   assert.match(await invitation(page, 'precision').innerText(), /gold/i);
   await shot(page, 'contracts-open');
 
-  await contract(page, 'kestrel').click();
-  await action(page, 'play').waitFor();
+  await pad(page, 0);
+  const beats = page.locator('[data-beat]');
+  assert.equal(await beats.count(), 2);
+  assert.match(await page.locator('.saga-brief h2').innerText(), /needle/i);
+  await beats.last().press('Enter');
+  assert.match(await page.locator('.saga-brief h2').innerText(), /kestrel/i);
   await shot(page, 'kestrel');
   await heat(page, 'kestrel', 6);
   await heat(page, 'kestrel', 5, true);
-  await page.locator('[data-contract="needle"]:focus').waitFor();
+  await hub(page, 2, 1);
+  await contractsFocus(page);
   assert.equal(await action(page, 'apex').count(), 0);
   await page.keyboard.press('Enter');
+  assert.match(await page.locator('.saga-brief h2').innerText(), /needle/i);
   await heat(page, 'needle', 4);
-  await hub(page, 2);
+  await hub(page, 2, 2);
   await page.locator('[data-action="saga-apex"]:focus').waitFor();
   assert.match(await action(page, 'apex').innerText(), /5 races/i);
 
+  await action(page, 'contracts').press('Enter');
+  assert.match(await page.locator('.saga-brief h2').innerText(), /needle/i);
+  await action(page, 'tour').press('Enter');
+  await contractsFocus(page);
   await accept(page, 'pursuit');
   await heat(page, 'narrows', 3);
   await heat(page, 'tornado', 3);
-  await hub(page, 2);
+  await hub(page, 2, 2);
   const complete = await profile(page);
   // Garage selection adds a Quick Race deep link. Reopen at the career URL.
   await page.goto(url.href);
-  await hub(page, 2);
+  await hub(page, 2, 2);
   assert.deepEqual(await profile(page), complete);
   assert.deepEqual(await garage(page), setup);
   assert.match(await action(page, 'ship').innerText(), /bastion/i);
-  for (const id of ['kestrel', 'needle'])
-    assert.match(await contract(page, id).innerText(), /signed/i);
   assert.match(await invitation(page, 'pursuit').innerText(), /bronze/i);
   await shot(page, 'world-tour-complete');
   await pad(page, 0);
@@ -436,8 +464,9 @@ async function touch(page, width) {
   await action(page, 'accept').tap();
   await action(page, 'play').waitFor();
   await action(page, 'tour').tap();
-  await contract(page, 'needle').tap();
+  await action(page, 'contracts').tap();
   await action(page, 'play').waitFor();
+  assert.match(await page.locator('.saga-brief h2').innerText(), /needle/i);
   await checkWidth();
   await shot(page, 'needle-' + width);
   await action(page, 'tour').tap();

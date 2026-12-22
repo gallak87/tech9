@@ -92,6 +92,7 @@ import {
   nextEvent,
   INVITATIONS,
   CONTRACTS,
+  contractsOpen,
   apexOpen,
   tourOpen,
   invitationFor,
@@ -754,7 +755,6 @@ export async function createFrontend(
     for (const key of [
       'beat',
       'invitation',
-      'contract',
       'rewardInfo',
       'level',
       'ship',
@@ -3357,12 +3357,22 @@ export async function createFrontend(
       const focus = branch
         ? `[data-invitation="${branch.id}"]`
         : CONTRACTS.includes(event)
-          ? `[data-contract="${event.id}"]`
+          ? '[data-action="saga-contracts"]'
           : '[data-action="saga-opening"]';
       sagaSection('story', null, focus);
     },
     'saga-opening'() {
       sagaSection('story', 0, sagaFocus);
+    },
+    'saga-contracts'() {
+      const state = profile();
+      if (screen !== 'career' || !contractsOpen(state)) return;
+      const event =
+        CONTRACTS.includes(sessionEvent) && sessionNavigation.canResume()
+          ? sessionEvent
+          : (CONTRACTS.find(({ id }) => !state.saga.includes(id)) ??
+            CONTRACTS[0]);
+      sagaSection('story', SAGA.indexOf(event), sagaFocus);
     },
     'saga-apex'() {
       if (screen !== 'career' || !apexOpen(profile())) return;
@@ -3668,14 +3678,6 @@ export async function createFrontend(
             ? sessionEvent
             : (nextInvitationEvent(branch, profile()) ?? branch.events[0]);
         return sagaSection('story', SAGA.indexOf(event), sagaFocus);
-      }
-      if (el.dataset.contract) {
-        const event = CONTRACTS.find(
-          (entry) => entry.id === el.dataset.contract,
-        );
-        if (eventAvailable(event, profile()))
-          sagaSection('story', SAGA.indexOf(event), sagaFocus);
-        return;
       }
       if (el.dataset.beat !== undefined)
         return sagaSection('story', Number(el.dataset.beat));

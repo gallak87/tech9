@@ -32,6 +32,8 @@ Your first completed invitation awards Handling I if still locked. Complete **an
 
 ### Factory contracts
 
+Choose **Factory Contracts** on World Tour. It opens the paused contract or the first unsigned one. Select Needle or Kestrel at the bottom of the screen to switch races or replay a signed contract.
+
 Finish in the top five at **Nightweir** to keep Needle and at **Helion Flare** to keep Kestrel. Each factory supplies the ship and equipment for its race. Your Garage loadouts stay intact. Sign both contracts in either order to open **Apex Cup** on the World Tour screen.
 
 ### Championships and rewards

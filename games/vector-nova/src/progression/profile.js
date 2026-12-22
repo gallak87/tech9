@@ -1,7 +1,6 @@
 import {
   SAGA,
   INVITATIONS,
-  invitationFor,
   eventAvailable,
   eventReward,
   meetsObjective,
@@ -76,10 +75,9 @@ const strings = (value, max, valid = () => true) =>
     (entry) => typeof entry === 'string' && entry.length <= 160 && valid(entry),
   );
 export function validateProfile(value) {
-  const previousTour = !IS_DEMO && value?.version === 3;
   if (
     !value ||
-    (!previousTour && value.version !== CAREER_VERSION) ||
+    value.version !== CAREER_VERSION ||
     (value.pilotStyle !== null && !knownPilotStyle(value.pilotStyle)) ||
     !Number.isSafeInteger(value.wins) ||
     value.wins < 0 ||
@@ -119,20 +117,7 @@ export function validateProfile(value) {
   } else if (Object.hasOwn(value, 'invitations')) return null;
   for (const id of value.saga) {
     const event = SAGA.find((entry) => entry.id === id);
-    if (!event) return null;
-    if (!eventAvailable(event, next)) {
-      // Previously Alpine and Momiji opened their invitations. Preserve
-      // recorded medals and let the current schedule pick the missing race.
-      const branch = invitationFor(event);
-      if (
-        !previousTour ||
-        !['alpine', 'momiji'].includes(id) ||
-        !tourOpen(next) ||
-        !next.invitations.includes(branch.id)
-      )
-        return null;
-      next.version = value.version;
-    }
+    if (!event || !eventAvailable(event, next)) return null;
     const position = value.eventBests[id];
     if (!meetsObjective(event, position)) return null;
     next.saga.push(id);

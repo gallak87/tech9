@@ -321,13 +321,7 @@ export function eventReward(event, profile) {
   if (profile.saga.includes(event.id)) return null;
   // Only the first completed invitation guarantees Handling I.
   const branch = invitationFor(event);
-  if (
-    branch &&
-    branch.events.every(
-      (step) => step === event || profile.saga.includes(step.id),
-    ) &&
-    qualifiedCount(profile) === 0
-  )
+  if (branch && event === branch.events.at(-1) && qualifiedCount(profile) === 0)
     return (
       REWARDS.find(
         (r) => r.id === 'handling-1' && !profile.claims.includes(r.id),

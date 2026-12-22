@@ -488,7 +488,7 @@ test('only current careers are accepted and equipment stays limited to two/four 
   for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
     store.recordCup(cup);
   store.chooseExotic('kestrel');
-  for (const version of [1, 2]) {
+  for (const version of [1, 2, 3]) {
     const old = store.snapshot().state;
     old.version = version;
     assert.equal(validateProfile(old), null);
@@ -654,32 +654,6 @@ test('World Tour invitations start at Bastion and resume independently through s
     invalid.eventBests[id] = 5;
     assert.equal(validateProfile(invalid), null);
   }
-});
-
-test('existing Alpine and Momiji starts keep medals and resume at the remaining race', () => {
-  const { store, storage, read } = startTour();
-  for (const id of ['flight', 'precision']) store.acceptInvitation(id);
-  const old = read();
-  old.version = 3;
-  old.saga.push('alpine', 'momiji');
-  Object.assign(old.eventBests, { alpine: 3, momiji: 5 });
-  assert.equal(validateProfile({ ...old, invitations: [] }), null);
-  storage.setItem(PROFILE_KEY, JSON.stringify(old));
-  const resumed = createProfileStore(() => storage);
-  const profile = () => resumed.snapshot().state;
-  assert.equal(
-    nextInvitationEvent(INVITATIONS[0], profile()).id,
-    'shatterline',
-  );
-  assert.equal(nextInvitationEvent(INVITATIONS[1], profile()).id, 'zephyr');
-  assert.deepEqual(
-    resumed.completeEvent('shatterline', 5).map((r) => r.id),
-    ['handling-1'],
-  );
-  resumed.completeEvent('zephyr', 5);
-  assert.equal(qualifiedCount(profile()), 2);
-  assert.equal(profile().eventBests.alpine, 3);
-  assert.deepEqual(validateProfile(profile()), profile());
 });
 
 test('any two completed invitations open both contracts and leave the third playable', () => {

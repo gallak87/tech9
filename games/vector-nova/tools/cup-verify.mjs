@@ -171,7 +171,8 @@ export function createCupFinish(options) {
       verifyCupStep(ticks) {
         cancelCountdown();
         if (cupFinalResult) return this.getSnapshot();
-        mode = 'racing';
+        // Keep the pause panel and its Escape handler in sync with the simulation.
+        if (mode !== 'racing') resume();
         for (let i = 0; i < ticks; i++) {
           const finished = race.history.length >= (track.closed === false ? 1 : 2);
           if (finished) break;

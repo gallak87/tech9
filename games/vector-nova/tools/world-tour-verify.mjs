@@ -78,6 +78,10 @@ const garage = (page) =>
 const action = (page, id) => page.locator(`[data-action="saga-${id}"]`);
 const invitation = (page, id) => page.locator(`[data-invitation="${id}"]`);
 const contract = (page, id) => page.locator(`[data-contract="${id}"]`);
+const selectedDifficulty = (page, level, focused = false) =>
+  page.locator(
+    `.saga-heading [data-difficulty="${level}"][aria-pressed="true"]${focused ? ':focus' : ''}`,
+  );
 
 async function shot(page, name) {
   if (!process.env.VN_EVIDENCE) return;
@@ -169,6 +173,13 @@ async function heat(page, id, place, retry = false) {
     build: window.__VN.tourBuild(),
   }));
   assert.equal(ship, event.ship ?? setup.shipId);
+  if (id === 'qualify')
+    assert.equal(
+      await page.evaluate(
+        () => window.__VN.getSnapshot().competition.difficulty,
+      ),
+      'medium',
+    );
   if (event.kit) {
     assert.ok(
       !(await profile(page)).claims.includes(event.reward),
@@ -222,9 +233,15 @@ async function accept(page, branch) {
 
 async function campaign(page) {
   await action(page, 'play').waitFor();
+  assert.match(await action(page, 'ship').innerText(), /garage/i);
+  await selectedDifficulty(page, 'easy').press('ArrowRight');
+  await selectedDifficulty(page, 'medium', true).waitFor();
   await heat(page, 'qualify', 5);
   await heat(page, 'bastion', 5);
   await hub(page, 0);
+  await selectedDifficulty(page, 'medium').focus();
+  await pad(page, 14);
+  await selectedDifficulty(page, 'easy', true).waitFor();
   await shot(page, 'world-tour');
   await action(page, 'opening').click();
   assert.equal(await page.locator('[data-beat]').count(), 7);
@@ -250,6 +267,17 @@ async function campaign(page) {
   await page.locator('[data-beat]').last().click();
   await action(page, 'current').press('Enter');
 
+  await action(page, 'garage').press('Enter');
+  await page.locator('.garage-fleet').waitFor();
+  await page
+    .locator('.menu-top-tabs')
+    .getByRole('button', { name: 'Campaign', exact: true })
+    .press('Enter');
+  await page.locator('[data-action="saga-garage"]:focus').waitFor();
+  assert.match(
+    await page.locator('.saga-brief h2').innerText(),
+    /shatterline/i,
+  );
   await heat(page, 'shatterline', 2);
   await action(page, 'tour').click();
   await accept(page, 'precision');
@@ -335,6 +363,8 @@ async function touch(page, width) {
   }
   await hub(page, 2);
   await checkWidth();
+  await page.locator('.saga-heading [data-difficulty="medium"]').tap();
+  await selectedDifficulty(page, 'medium').waitFor();
   await shot(page, 'hub-' + width);
   await invitation(page, 'pursuit').tap();
   await action(page, 'accept').waitFor();

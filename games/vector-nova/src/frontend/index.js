@@ -85,6 +85,7 @@ import { boardPanel, createBoards } from '../online/boards.js';
 import { recordsView } from './records.js';
 import {
   difficultyBonusDescription,
+  difficultyButtons,
   difficultyDescriptionView,
 } from './difficulty.js';
 import { readTrialRecords } from '../race/time-trial.js';
@@ -598,6 +599,10 @@ export async function createFrontend(
         hasShip: fleetAvailable(state),
         canAdjust: !lockedCup(),
         difficulty: settings.difficulty,
+        resumeDifficulty:
+          sessionEvent && sessionNavigation.canResume()
+            ? game.getSnapshot().competition?.difficulty
+            : null,
         binding: (action) => actionLabel(settings, usingPad(), action),
         resume: sessionNavigation.canResume() ? sessionEvent : null,
       }),
@@ -699,7 +704,7 @@ export async function createFrontend(
   const loadedLevel = () =>
     loadedCustom ?? catalog.find((l) => l.id === loadedId) ?? level();
   const difficultyControls = () =>
-    `<fieldset class="race-difficulty"${intent === 'interceptor' ? '' : ' aria-describedby="race-difficulty-description"'}>${intent === 'interceptor' ? '<legend>Encounter difficulty</legend>' : '<legend class="sr-only">Opponent difficulty</legend>'}${['easy', 'medium', 'hard'].map((d) => `<button data-difficulty="${d}" aria-pressed="${settings.difficulty === d}" tabindex="${settings.difficulty === d ? 0 : -1}">${d}</button>`).join('')}</fieldset>${intent === 'interceptor' ? '' : difficultyDescriptionView(settings.difficulty, 'race-difficulty-description')}`;
+    `<fieldset class="race-difficulty"${intent === 'interceptor' ? '' : ' aria-describedby="race-difficulty-description"'}>${intent === 'interceptor' ? '<legend>Encounter difficulty</legend>' : '<legend class="sr-only">Opponent difficulty</legend>'}${difficultyButtons(settings.difficulty)}</fieldset>${intent === 'interceptor' ? '' : difficultyDescriptionView(settings.difficulty, 'race-difficulty-description')}`;
   const facts = () =>
     `<span>${route() ? (route().length / 1000).toFixed(2) + ' KM' : 'CIRCUIT'}</span> <span>${intent === 'freestyle' ? `${transferCount()} TRANSFERS` : intent === 'eliminator' ? 'SURVIVE THE CUT' : intent === 'interceptor' ? '2-LAP PURSUIT' : route()?.closed === false ? 'POINT TO POINT' : intent === 'practice' ? 'OPEN PRACTICE' : intent === 'time-trial' ? 'UNLIMITED LAPS' : '2 LAPS'}</span> <span>${intent === 'interceptor' ? '4 HUNTERS · 1 TARGET' : ['race', 'cup', 'eliminator'].includes(intent) ? `${RACE_FIELD_SIZE} PILOTS` : 'SOLO'}</span>`;
   function remember() {
@@ -3377,6 +3382,8 @@ export async function createFrontend(
       showSaga(branch && nextInvitationEvent(branch, profile()));
     },
     career() {
+      if (showingShip() && garageBack === 'career' && fleetAvailable())
+        return closeGarage();
       if (screen === 'career') return sagaSection('story');
       if (!fleetAvailable()) return showSaga();
       sagaTab = 'story';
@@ -3714,9 +3721,10 @@ export async function createFrontend(
         render();
         focusMenu(`[data-ship="${id}"]`);
       } else if (el.dataset.difficulty) {
-        if (lockedCup()) return;
+        if (screen !== 'career' && lockedCup()) return;
         settings.difficulty = el.dataset.difficulty;
         saveSettings(settings);
+        if (screen === 'career') return el.focus({ preventScroll: true });
         render();
         shell
           .querySelector(`[data-difficulty="${settings.difficulty}"]`)

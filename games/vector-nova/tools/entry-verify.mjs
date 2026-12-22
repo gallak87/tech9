@@ -692,8 +692,10 @@ async function pilotFinishes(page) {
     // Poll the newly connected pad at rest before sending the first edge.
     await frame(page);
     await frame(page);
-    // The Tour also has an opening-series replay button before the cards.
+    // Move past Replay opening series on the Tour and the opponent selector.
     if (tour) await press('ArrowUp');
+    await press('ArrowUp');
+    await focused('[data-difficulty][aria-pressed="true"]');
     for (let i = 0; i < 4; i++) await press('ArrowUp');
     await focused(target);
   }

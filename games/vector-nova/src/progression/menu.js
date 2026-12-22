@@ -167,9 +167,16 @@ export function createProgressionMenu({
       )
         return;
       const root = dialog ?? event.currentTarget;
+      // The shared difficulty picker handles left/right. Up/down treats it as one stop.
+      if (
+        event.target.dataset.difficulty &&
+        ['ArrowLeft', 'ArrowRight'].includes(event.key)
+      )
+        return;
       const buttons = [...root.querySelectorAll('button')].filter(
         (button) =>
           !button.disabled &&
+          button.tabIndex >= 0 &&
           !button.hasAttribute('data-controller-skip') &&
           !button.closest('[inert]'),
       );

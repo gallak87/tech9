@@ -48,6 +48,8 @@ First place in the overall standings earns the trophy. The Trophy Room shows eac
 
 ### Progress displays
 
+Choose **Easy**, **Medium** or **Hard** beside the chapter heading or on World Tour. This sets opponent difficulty for new races across Campaign and Quick Race. A suspended race or saved cup keeps its original difficulty. After the exhibition, the **Garage** card opens your fleet. Return to Campaign to pick up the same event or invitation.
+
 Each of the three [career slots](intro-and-profiles.md) shows the current chapter, license and progress through 18 required races. The count includes the seven opening races, the two furthest invitations, both contracts and five Apex rounds. The last step requires winning Apex. The optional invitation adds no extra requirement.
 
 **Campaign → Collection & saves** tracks 28 rewards and nine specialist course unlocks. Quick Race contributes to this total. **37/37** opens the three bonus courses, Encore Cup and the collection cinematic. This milestone is separate from the campaign ending.

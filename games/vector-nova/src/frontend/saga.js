@@ -218,13 +218,14 @@ function tourHub(profile, catalog, resume, savedCup, trophy, difficulty) {
   const contracts = CONTRACTS.map((event) => {
     const done = profile.saga.includes(event.id);
     const track = catalog.find((entry) => entry.id === event.track);
-    const status = done
-      ? '✓ Signed'
-      : !open
-        ? 'Locked'
-        : resume === event
-          ? 'Resume'
-          : 'View contract';
+    const status =
+      resume === event
+        ? 'Resume'
+        : done
+          ? '✓ Signed'
+          : !open
+            ? 'Locked'
+            : 'View contract';
     return `<button class="saga-contract${done ? ' complete' : ''}" data-contract="${event.id}"${focus(event)}${open ? '' : ' disabled'}>
       ${shipArt(event.ship)}
       <span>${tag(track.name)}<strong>${esc(shipName(event.ship))}</strong></span>
@@ -306,7 +307,7 @@ export function sagaView({
   shipId,
   hasShip,
   difficulty,
-  resumeDifficulty,
+  resumeSnapshot,
   binding,
   resume,
 }) {
@@ -348,8 +349,9 @@ export function sagaView({
       ? savedCup
       : null;
   const blocked = cup && savedCup && !state && !cupComplete(savedCup);
+  const suspended = resume === event ? resumeSnapshot : null;
   const fixedDifficulty =
-    state?.difficulty ?? (resume === event ? resumeDifficulty : null);
+    state?.difficulty ?? suspended?.competition?.difficulty;
   const picker = fixedDifficulty || blocked ? '' : opponentPicker(difficulty);
   const heading = IS_DEMO
     ? picker
@@ -370,9 +372,11 @@ export function sagaView({
   const level = catalog.find((entry) => entry.id === track);
   const done = profile.saga.includes(event.id);
   const locked = !eventAvailable(event, profile);
-  const model = event.ship ?? state?.shipId ?? shipId;
+  const model = suspended?.ship.id ?? event.ship ?? state?.shipId ?? shipId;
   const factory = !!event.kit;
-  const equipment = eventBuild(event, sessionBuild(profile, model)).equipment;
+  const equipment =
+    suspended?.vehicle.equipment ??
+    eventBuild(event, sessionBuild(profile, model)).equipment;
   const [action, label] = offer
     ? ['saga-accept', 'Accept invitation']
     : locked

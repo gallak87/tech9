@@ -799,6 +799,7 @@ export function createUI(
         mapForward = null,
         trial = null,
         cup = null,
+        campaignHeat = false,
       } = {},
     ) {
       if (!suspended) finishFlag.update(settings.reducedMotion);
@@ -940,15 +941,16 @@ export function createUI(
           : r.best
             ? `BEST ${fmt(r.best)}`
             : '';
-      $('home').textContent = metadata.editorTest
+      const destination = metadata.editorTest
         ? 'Back to editor'
-        : 'Race setup';
-      if ($('sprint-home'))
-        $('sprint-home').textContent = metadata.editorTest
-          ? 'Back to editor →'
-          : 'Race setup →';
+        : campaignHeat
+          ? 'Back to Campaign'
+          : cup
+            ? 'Back to Cups'
+            : 'Race setup';
+      $('home').textContent = destination;
+      if ($('sprint-home')) $('sprint-home').textContent = destination + ' →';
       if (cup) {
-        $('home').textContent = 'Back to Cups';
         $('restart').textContent = 'Retry cup race · earlier scores kept';
         root.querySelector('.lap > span').textContent =
           `CUP ${cup.eventIndex + 1}/${cup.eventCount}`;

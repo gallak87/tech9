@@ -239,6 +239,14 @@ try {
     await page.locator('.race-actions [data-action="cup-resume"]').isVisible(),
     true,
   );
+  const heldTick = await page.evaluate(() => window.__VN.getSnapshot().tick);
+  await page.locator('[data-action="cup-resume"]').press('Enter');
+  await page.locator('#resume:focus').waitFor();
+  assert.equal(
+    await page.evaluate(() => window.__VN.getSnapshot().tick),
+    heldTick,
+  );
+  await page.locator('#home').click();
   await page.locator('.menu-top-tabs [data-action="settings"]').click();
   // The compact header abbreviates the visual label to "Resume".
   await page.getByRole('button', { name: /Resume Cup Race/ }).focus();

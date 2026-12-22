@@ -587,8 +587,10 @@ export async function createFrontend(
     sandbox,
     catalog,
     careerName: career?.name ?? (playtest ? 'Campaign preview' : 'Campaign'),
-    renderCareer: (state, collection) =>
-      sagaView({
+    renderCareer(state, collection) {
+      const resume =
+        sessionEvent && sessionNavigation.canResume() ? sessionEvent : null;
+      return sagaView({
         profile: state,
         tab: sagaTab,
         preview: sagaPreview,
@@ -600,13 +602,11 @@ export async function createFrontend(
         shipId,
         hasShip: fleetAvailable(state),
         difficulty: settings.difficulty,
-        resumeDifficulty:
-          sessionEvent && sessionNavigation.canResume()
-            ? game.getSnapshot().competition?.difficulty
-            : null,
+        resume,
+        resumeSnapshot: resume ? game.getSnapshot() : null,
         binding: (action) => actionLabel(settings, usingPad(), action),
-        resume: sessionNavigation.canResume() ? sessionEvent : null,
-      }),
+      });
+    },
     onRenameCareer:
       career && onRenameCareer
         ? (name) => {
@@ -1290,9 +1290,9 @@ export async function createFrontend(
       !hasResumableSession()
     )
       return '';
-    const name =
-      sessionEvent?.name ??
-      (sessionCup
+    const name = sessionEvent
+      ? 'Campaign'
+      : sessionCup
         ? 'Cup Race'
         : sessionIntent === 'freestyle'
           ? 'Freestyle'
@@ -1304,7 +1304,7 @@ export async function createFrontend(
                 ? 'Time Trial'
                 : sessionIntent === 'practice'
                   ? 'Practice'
-                  : 'Quick Race');
+                  : 'Quick Race';
     const course = escape(loadedLevel().name);
     const label = `Resume ${name} · ${course}`;
     return `<button type="button" class="session-return" data-action="resume-session" aria-label="${label}" title="${label}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4-5 5 5 5M4 9h10a6 6 0 0 1 0 12h-2"/></svg><span class="session-return-copy"><strong>Resume ${name}</strong><small>${course}</small></span><span class="session-return-short" aria-hidden="true">Resume</span></button>`;
@@ -3510,7 +3510,7 @@ export async function createFrontend(
     },
     'cup-resume'() {
       if (sessionCup && game?.hasSession()) {
-        sessionNavigation.resume();
+        actions['resume-session']();
       } else launchCup();
     },
     'cup-next'() {

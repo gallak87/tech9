@@ -173,6 +173,39 @@ async function heat(page, id, place, retry = false) {
     build: window.__VN.tourBuild(),
   }));
   assert.equal(ship, event.ship ?? setup.shipId);
+  if (!retry && ['qualify', 'bastion', 'alpine', 'needle'].includes(id)) {
+    await page.waitForFunction(
+      () => window.__VN.getSnapshot().mode === 'racing',
+    );
+    await page.keyboard.press('Escape');
+    const snapshot = () =>
+      page.evaluate(() => {
+        const { mode, tick, vehicle, ship, competition } =
+          window.__VN.getSnapshot();
+        return {
+          mode,
+          tick,
+          distance: vehicle.distance,
+          time: vehicle.time,
+          ship: ship.id,
+          difficulty: competition.difficulty,
+        };
+      });
+    const held = await snapshot();
+    assert.equal(held.mode, 'paused');
+    const home = page.locator('#home');
+    assert.equal(await home.textContent(), 'Back to Campaign');
+    await home.press('Enter');
+    assert.match(await action(page, 'play').innerText(), /resume event/i);
+    await action(page, 'play').press('Enter');
+    await page.locator('#resume:focus').waitFor();
+    assert.deepEqual(await snapshot(), held);
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(
+      (tick) => window.__VN.getSnapshot().tick > tick,
+      held.tick,
+    );
+  }
   if (id === 'qualify')
     assert.equal(
       await page.evaluate(

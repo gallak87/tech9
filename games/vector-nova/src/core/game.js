@@ -2374,6 +2374,7 @@ export async function createGame({
         gamepad: input.usingGamepad,
         trial: trial?.snapshot(),
         cup: cupRace,
+        campaignHeat: singleLap,
         freestylePractice,
       });
       if (mode === 'racing' && eventResultsPending && !rewardToasts.pending)

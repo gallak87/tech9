@@ -2260,6 +2260,7 @@ try {
         async (page) => {
           await page.goto(url('level=orbital&music=0'));
           await page.locator('.race-actions > .primary').waitFor();
+          await page.evaluate(() => document.fonts.ready);
           const anchors = () =>
             page.evaluate(() => ({
               backdrop: !!document.querySelector('.menu-backdrop canvas'),
@@ -2456,6 +2457,7 @@ try {
         async (page) => {
           await page.goto(url('level=orbital&music=0'));
           await page.locator('.race-actions > .primary').waitFor();
+          await page.evaluate(() => document.fonts.ready);
           const anchors = () =>
             page.evaluate(() => ({
               backdrop: !!document.querySelector('.menu-backdrop canvas'),

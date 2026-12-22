@@ -664,8 +664,12 @@
     margin: 10px 0;
   }
   .saga-brief p {
+    max-width: 54ch;
     font-size: 14px;
     line-height: 1.4;
+  }
+  #front-shell .saga-route button {
+    padding-block: 8px;
   }
   #front-shell .saga-nav button {
     padding: 9px 14px;
@@ -917,6 +921,7 @@
 }
 .saga-apex-detail {
   color: #f3eaff;
+  text-wrap: balance;
   font: 500 clamp(15px, 1.3vw, 20px)/1.35 var(--hud-font);
 }
 .saga-apex-detail b {

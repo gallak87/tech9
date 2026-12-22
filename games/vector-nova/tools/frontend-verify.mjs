@@ -2007,7 +2007,7 @@ try {
             .getByRole('dialog', { name: 'Career collection complete' })
             .getByRole('status')
             .textContent(),
-          /37 \/ 37 · CAREER COMPLETE/,
+          /37 \/ 37 · COLLECTION COMPLETE/,
         );
         assert.deepEqual(pending.career.state.completion, {
           shipId: 'shrike',

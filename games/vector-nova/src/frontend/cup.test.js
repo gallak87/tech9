@@ -385,6 +385,7 @@ test('Apex shows the Glasswake finale from round four results through saved setu
   for (const phase of ['results', 'racing']) {
     state.phase = phase;
     state.eventIndex = phase === 'results' ? 3 : 4;
+    assert.equal(cupLaunch(state, 'apex').label, 'Start final race →');
     const html = cupView({ ...options, menu });
     assert.match(html, /data-apex="final"/);
     assert.match(html, /menu\/glasswake\.webp/);

@@ -196,6 +196,12 @@
   font-size: 10px;
   line-height: 1.45;
 }
+.race-actions .cup-blocked {
+  margin: 8px 0 0;
+  color: #efc98d;
+  font-size: 13px;
+  line-height: 1.4;
+}
 .race-actions button.primary:disabled {
   border-color: #ffffff28;
   background: #292323;
@@ -945,14 +951,21 @@
   display: block;
   margin-top: 2px;
 }
-.menu-layout .cups-heading button {
-  margin-left: auto;
+.menu-layout .race-menu > [data-action='return-collection'] {
+  align-self: flex-start;
+  margin-bottom: 12px;
+}
+.menu-layout .cups-heading button,
+.menu-layout .race-menu > [data-action='return-collection'] {
   padding: 8px 10px;
   border: 1px solid #ffffff38;
   border-radius: 3px;
   font: 600 14px/1 var(--menu-display);
   text-transform: uppercase;
   letter-spacing: 0.04em;
+}
+.menu-layout .cups-heading button {
+  margin-left: auto;
 }
 .menu-layout .cup-menu-panel {
   display: flex;

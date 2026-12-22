@@ -143,15 +143,16 @@ export function cupLaunch(state, cupId, live = false) {
       label: 'Choose another cup →',
       detail: cupChampion(state) ? 'Cup champion' : 'Final standings',
     };
+  const finale = apexFinalRound(cup, state);
   if (state.phase === 'results')
     return {
       action: 'cup-next',
-      label: 'Next race →',
+      label: finale ? 'Start final race →' : 'Next race →',
       detail: `Race ${state.eventIndex + 2} / ${cup.tracks.length}`,
     };
   return {
     action: 'cup-resume',
-    label: `${live ? 'Resume' : 'Start'} race →`,
+    label: `${live ? 'Resume' : 'Start'} ${finale ? 'final ' : ''}race →`,
     detail: `Race ${state.eventIndex + 1} / ${cup.tracks.length}`,
   };
 }

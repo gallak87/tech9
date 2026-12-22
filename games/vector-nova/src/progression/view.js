@@ -1,5 +1,5 @@
 import { DEMO_KIT_ICONS, IS_DEMO } from './edition.js';
-import { availableCups } from '../race/cup.js';
+import { availableCups, cupDefinition } from '../race/cup.js';
 import { assetURL } from '../assets/url.js';
 import { SHIPS } from '../ships/catalog.js';
 import {
@@ -20,6 +20,7 @@ import {
 } from '../levels/access.js';
 import { trackChallenge } from '../frontend/track-challenge.js';
 import { careerUnlockProgress, isCareerComplete } from './completion.js';
+import { collectionTarget } from './collection-target.js';
 export { escapeHTML };
 const paths = {
   speed: 'm4 17 8-10 8 10M7 17l5-6 5 6',
@@ -129,6 +130,60 @@ export function cupProgressText(profile) {
   return `${wins} / ${cups.length}`;
 }
 
+function destinationName(target, catalog) {
+  if (target.mode === 'campaign') return target.event?.name ?? 'World Tour';
+  if (target.mode === 'cup') return cupDefinition(target.cupId).name;
+  if (target.mode === 'time-trial') return 'Time Trial';
+  if (target.mode === 'race') return 'Quick Race';
+  return (
+    catalog.find((entry) => entry.id === target.levelId)?.name ?? target.mode
+  );
+}
+
+function collectionAction(profile, id, label, catalog) {
+  const target = collectionTarget(profile, id);
+  if (!target) return `disabled aria-label="${escapeHTML(label)}"`;
+  const action = 'Open ' + escapeHTML(destinationName(target, catalog));
+  return `type="button" data-collection-item="${id}" aria-label="${escapeHTML(label)} · ${action}" title="${action}"`;
+}
+
+function collectionGoal(profile, requirement) {
+  const [value, total] = rewardProgress(profile, requirement);
+  const progress = value + '/' + total;
+  if (requirement.points) {
+    const kind = requirement.freePlay
+      ? 'points outside Campaign'
+      : 'race points';
+    const alternative = requirement.event ? ' or ' + requirement.event : '';
+    return `${progress} ${kind}${alternative}`;
+  }
+  if (requirement.trials) {
+    const previous = REWARDS.find((entry) => entry.id === requirement.after);
+    const prerequisite =
+      previous && !profile.claims.includes(previous.id)
+        ? ' · Requires ' + previous.name
+        : '';
+    return `${progress} clean Time Trial ${total === 1 ? 'track' : 'tracks'}${prerequisite}`;
+  }
+  return requirementText(requirement) + (total > 1 ? ' · ' + progress : '');
+}
+
+function rewardCard(profile, reward, catalog) {
+  const { id, name, requirement } = reward;
+  const owned = profile.claims.includes(id);
+  const tag = owned ? 'article' : 'button';
+  const label = name + (owned ? ' · Unlocked' : ' · Locked');
+  const goal = owned ? '' : collectionGoal(profile, requirement);
+  const attrs = owned
+    ? `aria-label="${escapeHTML(label)}"`
+    : collectionAction(profile, id, label + ' · ' + goal, catalog);
+  const description =
+    !owned && reward.kind === 'ship'
+      ? ''
+      : `<span class="reward-description">${escapeHTML(reward.description)}</span>`;
+  return `<${tag} class="reward-milestone rarity-${reward.rarity} ${owned ? 'earned' : 'locked'}" ${attrs}>${rewardIcon(id)}<span class="reward-copy"><strong>${escapeHTML(name)}</strong>${description}${owned ? '' : `<small>${escapeHTML(goal)}</small>`}</span></${tag}>`;
+}
+
 function collectionMeter(progress) {
   return `<div class="career-progress-bar" role="progressbar" aria-label="Career unlocks" aria-valuemin="0" aria-valuemax="${progress.total}" aria-valuenow="${progress.collected}" aria-valuetext="${progress.collected} of ${progress.total} unlocks collected" style="--reward-count:${progress.total}">${Array.from(
     { length: progress.total },
@@ -156,12 +211,8 @@ export function careerView(profile, { catalog = [] } = {}) {
       const earned = rewards.filter((reward) =>
         profile.claims.includes(reward.id),
       ).length;
-      return `<section class="career-reward-group" tabindex="0" data-reward-group="${id}" aria-label="${label}"><header><h2>${label}</h2><span>${earned} / ${rewards.length}</span></header><div class="reward-roadmap">${rewards
-        .map((reward) => {
-          const owned = profile.claims.includes(reward.id),
-            [progress, total] = rewardProgress(profile, reward.requirement);
-          return `<article class="reward-milestone rarity-${reward.rarity} ${owned ? 'earned' : 'locked'}" aria-label="${escapeHTML(reward.name)} · ${owned ? 'Unlocked' : 'Locked'}">${rewardIcon(reward.id)}<div><strong>${reward.name}</strong><p>${reward.description}</p>${owned ? '' : `<small>${requirementText(reward.requirement)} · ${progress}/${total}</small>`}</div></article>`;
-        })
+      return `<section class="career-reward-group"${earned === rewards.length ? ' tabindex="0"' : ''} data-reward-group="${id}" aria-label="${label}"><header><h2>${label}</h2><span>${earned} / ${rewards.length}</span></header><div class="reward-roadmap">${rewards
+        .map((reward) => rewardCard(profile, reward, catalog))
         .join('')}</div></section>`;
     })
     .join('');
@@ -170,10 +221,14 @@ export function careerView(profile, { catalog = [] } = {}) {
     cupWins: profile.cups,
     finishedCourses: profile.finishedCourses ?? [],
   };
-  const courses = `<section class="career-collection career-courses" aria-label="Course unlocks"><header class="career-collection-heading"><h2>Courses <small>${collection.unlocked} / ${collection.total} unlocked</small></h2><span>${collection.completed} completed</span></header><p class="career-collection-intro">Cup wins open each mode. Finish Freestyle courses or win Eliminator and Interceptor encounters to open the next course.</p>${MODE_UNLOCKS.map(
-    (mode) =>
-      `<section class="career-course-group" tabindex="0" aria-label="${mode.label} courses"><h3>${mode.label}</h3><div class="career-course-grid">${collection.courses
-        .filter((course) => course.mode === mode.mode)
+  const courses = `<section class="career-collection career-courses" aria-label="Course unlocks"><header class="career-collection-heading"><h2>Courses <small>${collection.unlocked} / ${collection.total} unlocked</small></h2><span>${collection.completed} completed</span></header><p class="career-collection-intro">Finish a Freestyle course or win an Eliminator or Interceptor event to open the next course.</p>${MODE_UNLOCKS.map(
+    (mode) => {
+      const entries = collection.courses.filter(
+        (course) => course.mode === mode.mode,
+      );
+      const needsCup = entries[0].requirement?.type === 'cup';
+      const groupGoal = needsCup ? `<span>Win ${mode.cupName}</span>` : '';
+      return `<section class="career-course-group" aria-label="${mode.label} courses"><h3>${mode.label}${groupGoal}</h3><div class="career-course-grid">${entries
         .map((course) => {
           const name =
             catalog.find((entry) => entry.id === course.id)?.name ??
@@ -184,11 +239,22 @@ export function careerView(profile, { catalog = [] } = {}) {
             completed: 'Completed',
           }[course.status];
           const message = courseRequirementText(course.id, access, catalog);
-          return `<article class="career-course-card is-${course.status}" data-course="${course.id}" aria-label="${escapeHTML(name)} · ${status}"><div><span class="career-course-tier">${trackChallenge(course.id)}</span><span class="career-course-status">${status}</span></div><strong>${escapeHTML(name)}</strong><p>${escapeHTML(message || (course.completed ? 'Course complete.' : 'Ready to play.'))}</p></article>`;
+          const attrs = collectionAction(
+            profile,
+            course.id,
+            [name, status, message].filter(Boolean).join(' · '),
+            catalog,
+          );
+          const goal =
+            needsCup || !message
+              ? ''
+              : `<span class="career-course-goal">${escapeHTML(message)}</span>`;
+          return `<button class="career-course-card is-${course.status}" data-course="${course.id}" ${attrs}><span class="career-course-meta"><span class="career-course-tier">${trackChallenge(course.id)}</span><span class="career-course-status">${status}</span></span><strong>${escapeHTML(name)}</strong>${goal}</button>`;
         })
-        .join('')}</div></section>`,
+        .join('')}</div></section>`;
+    },
   ).join('')}</section>`;
-  return `<div class="career-summary menu-card"><strong>${progress.collected}<small> / ${progress.total} unlocks</small></strong><span>${profile.points} race progress</span><span>${profile.finishes} finishes · ${profile.wins} wins</span><span>${cupProgressText(profile)} cup wins</span><span>${Math.min(profile.trialTracks.length, 2)} / 2 Time Trial tracks</span>${collectionMeter(progress)}</div><section class="career-unlocks" aria-label="Career unlock collection"><section class="career-collection career-gear" aria-label="Reward unlocks"><header class="career-collection-heading"><h2>Rewards <small>${progress.rewardCount} / ${REWARDS.length} collected</small></h2></header><details class="career-rules"><summary tabindex="0">How to earn rewards</summary><p class="career-intro">Earn ships in Campaign. Fleet upgrades apply automatically to every ship. Race placements award 1st +5, 2nd +4, 3rd +3, 4th–5th +2, 6th–10th +1; Freestyle medals and Interceptor results also contribute. Win cups, set clean Time Trial records on two different tracks and unlock every mode course to finish your collection.</p></details><div class="career-rewards">${roadmap}</div></section>${courses}</section>`;
+  return `<div class="career-summary menu-card"><strong>${progress.collected}<small> / ${progress.total} unlocks</small></strong><span>${profile.points} race points</span><span>${profile.finishes} finishes · ${profile.wins} wins</span><span>${cupProgressText(profile)} cup wins</span><span>${Math.min(profile.trialTracks.length, 2)} / 2 Time Trial tracks</span>${collectionMeter(progress)}</div><section class="career-unlocks" aria-label="Career unlock collection"><section class="career-collection career-gear" aria-label="Reward unlocks"><header class="career-collection-heading"><h2>Rewards <small>${progress.rewardCount} / ${REWARDS.length} collected</small></h2></header><details class="career-rules"><summary tabindex="0">How to earn rewards</summary><p class="career-intro">Earn ships in Campaign. Fleet upgrades apply automatically to every ship. First place earns 5 points, second earns 4 and third earns 3. Fourth and fifth earn 2 points. Every other finish earns 1. Freestyle medals and Interceptor results also count. Set clean Time Trial records on two different tracks for Boost upgrades. Collect all 37 unlocks to open Encore Cup.</p></details><div class="career-rewards">${roadmap}</div></section>${courses}</section>`;
 }
 export function shipLockText(profile, id) {
   if (!hasFleet(profile)) return 'Finish the factory exhibition.';

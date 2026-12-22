@@ -8,6 +8,8 @@ import {
   performanceView,
 } from './view.js';
 import { freshProfile } from './profile.js';
+import { collectionTarget } from './collection-target.js';
+import { CONTRACTS, INVITATIONS, OPENING } from './saga.js';
 import { getShip } from '../ships/catalog.js';
 import { REWARDS } from './catalog.js';
 import { COURSE_IDS, MODE_UNLOCKS } from '../levels/access.js';
@@ -62,6 +64,87 @@ test('career presents one 37-item unlock collection with all gear and course ite
   );
   assert.equal((view.match(/class="career-progress-notch/g) ?? []).length, 37);
   assert.equal((view.match(/role="progressbar"/g) ?? []).length, 1);
+});
+
+test('collection links use native buttons and leave owned gear out of the tab order', () => {
+  const profile = freshProfile();
+  profile.saga.push('delivery');
+  profile.claims.push('speed-1');
+  const view = careerView(profile, { catalog });
+  const links = [
+    ...view.matchAll(/<button [^>]*data-collection-item="([^"]+)"[^>]*>/g),
+  ];
+  assert.equal(links.length, 36);
+  assert.equal(new Set(links.map(([, id]) => id)).size, links.length);
+  assert.doesNotMatch(view, /data-collection-item="speed-1"/);
+  assert.doesNotMatch(view, /New chassis unlocked/);
+  assert.match(
+    view,
+    /data-collection-item="equipment-stabilizer"[^>]*Open Frontier Cup/,
+  );
+  assert.match(view, /data-collection-item="boost-3"[^>]*Open Time Trial/);
+  assert.match(view, /data-collection-item="speed-3"[^>]*Open Quick Race/);
+  assert.equal(collectionTarget(profile, 'speed-1'), null);
+  assert.equal(collectionTarget(profile, 'unknown'), null);
+});
+
+test('collection follows the exhibition, current heat, tour gate and exact ship contract', () => {
+  const profile = freshProfile();
+  const target = (id) => collectionTarget(profile, id);
+  for (const id of [
+    'equipment-lance',
+    'ship-needle',
+    'boost-2',
+    'zephyr-skywell',
+  ])
+    assert.deepEqual(target(id), { mode: 'campaign', event: OPENING[0] });
+  profile.saga.push('delivery', 'debut');
+  assert.equal(target('equipment-injector').event.id, 'canopy');
+  assert.equal(target('ship-bastion').event.id, 'canopy');
+  profile.saga = OPENING.map(({ id }) => id);
+  profile.invitations = [];
+  assert.deepEqual(target('ship-kestrel'), { mode: 'campaign', event: null });
+  for (const branch of INVITATIONS.slice(0, 2)) {
+    profile.invitations.push(branch.id);
+    profile.saga.push(...branch.events.map(({ id }) => id));
+  }
+  for (const event of CONTRACTS)
+    assert.deepEqual(target(event.reward), { mode: 'campaign', event });
+});
+
+test('point goals, banked trial records and missing Quad Core cups select reachable events', () => {
+  const profile = freshProfile();
+  profile.saga.push('delivery');
+  const target = (id) => collectionTarget(profile, id);
+  assert.deepEqual(target('equipment-jump'), { mode: 'race' });
+  assert.deepEqual(target('equipment-lance'), { mode: 'cup', cupId: 'apex' });
+  profile.cups.push('high-stakes', 'velocity', 'founders', 'apex');
+  assert.deepEqual(target('exotic-slot'), { mode: 'cup', cupId: 'frontier' });
+  profile.cups.push('frontier');
+  assert.deepEqual(target('exotic-slot'), { mode: 'cup', cupId: 'horizon' });
+  profile.trialTracks.push('orbital');
+  assert.deepEqual(target('boost-2'), { mode: 'race' });
+  assert.deepEqual(target('boost-3'), { mode: 'time-trial' });
+  profile.trialTracks.push('costa');
+  assert.deepEqual(target('boost-3'), { mode: 'race' });
+});
+
+test('specialist links lead to their cup, each playable prerequisite, then the selected course', () => {
+  const profile = freshProfile();
+  profile.saga.push('delivery');
+  for (const { mode, cupId, levelIds } of MODE_UNLOCKS) {
+    for (const id of levelIds)
+      assert.deepEqual(collectionTarget(profile, id), { mode: 'cup', cupId });
+    profile.cups.push(cupId);
+    for (const levelId of levelIds) {
+      assert.deepEqual(collectionTarget(profile, levelIds.at(-1)), {
+        mode,
+        levelId,
+      });
+      profile.finishedCourses.push(levelId);
+      assert.deepEqual(collectionTarget(profile, levelId), { mode, levelId });
+    }
+  }
 });
 
 test('the static bar fills continuously from the left when gear and courses unlock out of order', () => {

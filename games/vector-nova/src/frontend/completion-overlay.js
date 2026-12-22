@@ -41,7 +41,7 @@ export function createCompletionOverlay({
     <div class="completion-wordmark menu-wordmark" aria-hidden="true">VECTOR<span>//</span>NOVA</div>
     <button type="button" class="completion-skip" data-completion-skip>Skip cinematic <span aria-hidden="true">↗</span></button>
     <div class="completion-loading menu-card" role="status" aria-live="polite">
-      <span class="kicker">37 / 37 · CAREER COMPLETE</span>
+      <span class="kicker">37 / 37 · COLLECTION COMPLETE</span>
       <h1>Loading…</h1>
       <div class="transfer-status"><progress max="1" value="0" aria-label="Loading"></progress></div>
       <span class="completion-progress" aria-hidden="true">0%</span>
@@ -49,12 +49,12 @@ export function createCompletionOverlay({
     <div class="completion-credits" hidden>
       <div class="completion-card menu-card">
         <div class="completion-medal" aria-hidden="true"><i></i><b>V</b><i></i></div>
-        <span class="kicker">THE NEXT CHAPTER</span>
-        <h1 id="completion-thanks">Thx for playing, 3 Encore courses unlocked!</h1>
-        <p class="completion-next">Oriel <span>·</span> Ravel <span>·</span> Nomad</p>
+        <span class="kicker">37 / 37 · COLLECTION COMPLETE</span>
+        <h1 id="completion-thanks">Encore Cup unlocked</h1>
+        <p class="completion-next">Oriel <span>·</span> Ravel <span>·</span> Nomad Procession</p>
         <div class="completion-credit-lines">
-          <p><span class="kicker">DEV</span><strong>George Allakhverdyan</strong><small>Studio name TBD</small></p>
-          <p><span class="kicker">HOMIES WHO HELPED TEST THE GAME</span><strong>Noyan Gunday</strong></p>
+          <p><span class="kicker">DEVELOPMENT</span><strong>George Allakhverdyan</strong></p>
+          <p><span class="kicker">PLAYTESTING</span><strong>Noyan Gunday</strong></p>
         </div>
         <p class="completion-error" role="alert" hidden>The cinematic couldn’t load. Your unlocks are still available.</p>
         <button type="button" class="completion-retry" data-completion-retry hidden>Reload and retry</button>

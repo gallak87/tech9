@@ -273,7 +273,7 @@ async function checkFinaleOffline() {
   );
   assert.equal(
     await evaluate(`document.querySelector('#completion-thanks').textContent`),
-    'Thx for playing, 3 Encore courses unlocked!',
+    'Encore Cup unlocked',
   );
   await press('Enter');
   await wait(`!document.querySelector('.completion-cinematic')`);

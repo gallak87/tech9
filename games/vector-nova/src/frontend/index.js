@@ -35,6 +35,8 @@ import {
   raceProgressView,
 } from '../progression/goals.js';
 import { createProgressionMenu } from '../progression/menu.js';
+import { equipmentById } from '../progression/catalog.js';
+import { collectionTarget } from '../progression/collection-target.js';
 import {
   isCareerComplete,
   remainingModeUnlocks,
@@ -309,7 +311,8 @@ export async function createFrontend(
   let selectedCup = cupStore.snapshot().state?.cupId ?? CUPS[0].id;
   const currentCup = () =>
     cupDefinition(cupStore.snapshot().state?.cupId ?? selectedCup);
-  let cupFromTour = false,
+  let collectionLink = null,
+    cupFromTour = false,
     sessionCup = false,
     cupConfirm = null,
     cupResultsKey = null;
@@ -762,6 +765,7 @@ export async function createFrontend(
     for (const key of [
       'beat',
       'invitation',
+      'collectionItem',
       'rewardInfo',
       'level',
       'ship',
@@ -876,6 +880,7 @@ export async function createFrontend(
     if (['home', 'cup', 'circuits', 'setup', 'loading'].includes(next))
       clearCompletedCup();
     const navigating = screen !== next;
+    if (['race', 'online', 'editor'].includes(next)) collectionLink = null;
     if (screen === 'online' && navigating) lobby.hide();
     const loadingWorkshop = next === 'loading' && workshopLoad;
     if (workshop && next !== 'editor' && !loadingWorkshop) workshop.suspend();
@@ -1313,6 +1318,11 @@ export async function createFrontend(
   const raceActions = () => {
     if (intent === 'cup') {
       const state = cupStore.snapshot().state;
+      const requested = collectionLink?.cupId ?? (cupFromTour ? 'apex' : null);
+      const blocked = requested && state && state.cupId !== requested;
+      const message = blocked
+        ? `<p class="cup-blocked" role="status">Finish or abandon ${currentCup().name} to enter ${cupDefinition(requested).name}.</p>`
+        : '';
       const next = cupFinishPending()
         ? {
             action: 'cup-finish',
@@ -1320,7 +1330,7 @@ export async function createFrontend(
             detail: 'Finalizing standings',
           }
         : cupLaunch(state, selectedCup, sessionCup && game?.hasSession());
-      return `<div class="race-actions"><button class="primary" data-action="${next.action}" ${cupConfirm ? 'disabled' : ''}><strong>${next.label}</strong><small>${next.detail}</small></button>${state ? '' : difficultyControls()}</div>`;
+      return `<div class="race-actions"><button class="primary" data-action="${next.action}" ${cupConfirm ? 'disabled' : ''}><strong>${next.label}</strong><small>${next.detail}</small></button>${message}${state ? '' : difficultyControls()}</div>`;
     }
     if (customSource && !hasCustomSelection()) return '';
     const locked = !circuitAvailable(selected);
@@ -1424,6 +1434,13 @@ export async function createFrontend(
       ? SHIPS.find((entry) => entry.id === savedCup.shipId)
       : selectedShip();
     const custom = customSource && !cup;
+    let shipDetail = lockedCup() ? 'Locked for this cup' : selectedCraft.role;
+    if (cup?.id === 'apex' && !savedCup) {
+      const fitted = equippedItems(profile(), selectedCraft.id).filter(Boolean);
+      shipDetail =
+        fitted.map((id) => equipmentById(id).name).join(' · ') ||
+        'No equipment fitted';
+    }
     const selectionName = cup
       ? cup.name
       : custom && !hasCustomSelection()
@@ -1449,7 +1466,7 @@ export async function createFrontend(
         'ship-step',
         'Ship',
         selectedCraft.name,
-        lockedCup() ? 'Locked for this cup' : selectedCraft.role,
+        shipDetail,
         false,
         lockedCup() ? '—' : '›',
       ) +
@@ -1459,6 +1476,9 @@ export async function createFrontend(
   const homeMenu = () => {
     const savedCup = cupStore.snapshot().state;
     const cup = intent === 'cup' && screen !== 'online' ? currentCup() : null;
+    const back = collectionLink
+      ? button('return-collection', '← Collection')
+      : '';
     const trophyNotice = cupCollection.snapshot().notice;
     const notice = trophyNotice
       ? `<p class="cup-save" role="status">${escape(trophyNotice)}</p>`
@@ -1469,11 +1489,11 @@ export async function createFrontend(
       const wins = available.filter(({ id }) => awards[id]).length;
       const remaining = remainingModeUnlocks(profile()).cup;
       return `<section class="race-menu cups-setup" aria-label="Cup setup">
-        <header class="cups-heading"><h1>Cups</h1><span>${wins} / ${available.length} won${remaining ? `<small>${remaining} unlock${remaining === 1 ? '' : 's'} left</small>` : ''}</span>${cupFromTour ? button('return-tour', '← World Tour') : ''}</header>
+        <header class="cups-heading"><h1>Cups</h1><span>${wins} / ${available.length} won${remaining ? `<small>${remaining} unlock${remaining === 1 ? '' : 's'} left</small>` : ''}</span>${back || (cupFromTour ? button('return-tour', '← World Tour') : '')}</header>
         ${setupControls(savedCup, cup)}${notice}
       </section>`;
     }
-    return `<section class="race-menu" aria-label="Session setup">${import.meta.env?.VN_EDITION === 'demo' ? '<p class="demo-edition">DEMO · Kestrel · 2 courses · Unlimited play</p>' : ''}${toolMenu()}${modePicker()}${setupControls(null, null)}<div class="menu-extras"><button data-action="records" aria-pressed="${screen === 'records'}">Time Trial records</button>${developer ? button('inspect', 'Ship inspector') : ''}</div>${notice}${import.meta.env?.VN_DESKTOP === true ? `<nav class="menu-links" aria-label="Application">${button('desktop-quit', 'Quit game')}</nav>` : ''}<div class="transfer-slot menu-transfer"></div></section>`;
+    return `<section class="race-menu" aria-label="Session setup">${back}${import.meta.env?.VN_EDITION === 'demo' ? '<p class="demo-edition">DEMO · Kestrel · 2 courses · Unlimited play</p>' : ''}${toolMenu()}${modePicker()}${setupControls(null, null)}<div class="menu-extras"><button data-action="records" aria-pressed="${screen === 'records'}">Time Trial records</button>${developer ? button('inspect', 'Ship inspector') : ''}</div>${notice}${import.meta.env?.VN_DESKTOP === true ? `<nav class="menu-links" aria-label="Application">${button('desktop-quit', 'Quit game')}</nav>` : ''}<div class="transfer-slot menu-transfer"></div></section>`;
   };
   function cupPanel(withActions) {
     const cup = currentCup();
@@ -3190,7 +3210,7 @@ export async function createFrontend(
     lastResults = null;
     cupConfirm = null;
   }
-  function chooseMode(mode) {
+  function chooseMode(mode, preferred) {
     if (!supportsCustomLevels(mode)) useGameTracks();
     else if (customCourses.has(selected)) customSource = true;
     if (eventTypeFor(selected))
@@ -3201,7 +3221,7 @@ export async function createFrontend(
       );
       if (!available.length) return;
       if (!eventTypeFor(selected)) racingTrack = selected;
-      const remembered = eventSelections.get(mode);
+      const remembered = preferred ?? eventSelections.get(mode);
       const rememberedPreview = available.find(
         (entry) => entry.id === remembered,
       );
@@ -3211,7 +3231,8 @@ export async function createFrontend(
           : (available.find((entry) => circuitAvailable(entry.id))?.id ??
             rememberedPreview?.id ??
             available[0].id);
-    } else if (eventTypeFor(selected))
+    } else if (preferred) selected = preferred;
+    else if (eventTypeFor(selected))
       selected = circuitAvailable(racingTrack)
         ? racingTrack
         : circuits().find((entry) => !eventTypeFor(entry.id)).id;
@@ -3224,6 +3245,7 @@ export async function createFrontend(
     focusMenu(`[data-action="${mode === 'race' ? 'quick-race' : mode}"]`);
   }
   function careerBack() {
+    if (collectionLink) return returnToCollection();
     if (sagaTab === 'story' && sagaPreview !== null && tourOpen(profile()))
       return actions['saga-tour']();
     actions['settings-back']();
@@ -3241,6 +3263,7 @@ export async function createFrontend(
       shell.querySelector('.saga-heading')?.scrollIntoView({ block: 'start' });
   }
   function showSaga(event) {
+    collectionLink = null;
     settingsBack = 'home';
     settingsFocus = '[data-action="career"]';
     sagaTab = 'story';
@@ -3249,6 +3272,7 @@ export async function createFrontend(
     focusCampaign();
   }
   function sagaSection(tab, preview = null, focus) {
+    collectionLink = null;
     sagaTab = tab;
     sagaPreview = preview;
     render();
@@ -3259,6 +3283,51 @@ export async function createFrontend(
           ? sagaFocus
           : `[data-action="saga-${tab}"]`;
     focusCampaign(focus ?? target);
+  }
+  function returnToCollection() {
+    const item = collectionLink?.id;
+    collectionLink = null;
+    sagaTab = 'collection';
+    sagaPreview = null;
+    setScreen('career');
+    focusMenu(
+      shell.querySelector(`[data-collection-item="${item}"]`) ??
+        '[data-action="saga-collection"]',
+    );
+  }
+  function openLinkedCup(id, fromTour) {
+    clearCompletedCup();
+    // Shortcuts must never replace an active series.
+    selectedCup = cupStore.snapshot().state?.cupId ?? id;
+    openCup(fromTour);
+    if (selectedCup !== id && !wideMenu.matches) setScreen('cup');
+    focusMenu('.race-actions > .primary');
+  }
+  function openCollectionGoal(id) {
+    const state = profile();
+    const target = collectionTarget(state, id);
+    if (!target) return;
+    if (target.mode === 'campaign') {
+      sagaSection(
+        'story',
+        target.event ? SAGA.indexOf(target.event) : null,
+        sagaFocus,
+      );
+      collectionLink = { id };
+      return;
+    }
+    collectionLink = { id, cupId: target.cupId };
+    if (target.mode === 'cup') return openLinkedCup(target.cupId, false);
+    useGameTracks();
+    let preferred = target.levelId;
+    if (
+      target.mode === 'time-trial' &&
+      (eventTypeFor(selected) || state.trialTracks.includes(selected))
+    )
+      preferred = circuits().find(
+        ({ id }) => !eventTypeFor(id) && !state.trialTracks.includes(id),
+      )?.id;
+    chooseMode(target.mode, preferred);
   }
   function playEvent() {
     if (screen !== 'career' || launching) return;
@@ -3359,6 +3428,7 @@ export async function createFrontend(
       openGarage();
     },
     'race-tab'() {
+      collectionLink = null;
       if (intent === 'cup') chooseMode('race');
       else if (showingShip() && garageBack === 'career') setScreen('home');
       else if (showingShip()) closeGarage();
@@ -3438,17 +3508,8 @@ export async function createFrontend(
     },
     'saga-apex'() {
       if (screen !== 'career' || !apexOpen(profile())) return;
-      clearCompletedCup();
-      // The same saved run owns both entry points. Another series must be
-      // finished or explicitly abandoned in the existing cup controls.
-      selectedCup = cupStore.snapshot().state?.cupId ?? 'apex';
-      openCup(true);
-      if (selectedCup !== 'apex' && !wideMenu.matches) setScreen('cup');
-      focusMenu(
-        selectedCup === 'apex'
-          ? '.race-actions > .primary'
-          : '.cup-management [data-action="cup-abandon"]',
-      );
+      collectionLink = null;
+      openLinkedCup('apex', true);
     },
     'return-tour'() {
       showSaga();
@@ -3468,8 +3529,10 @@ export async function createFrontend(
       sagaSection('story');
     },
     'saga-collection'() {
+      if (collectionLink) return returnToCollection();
       sagaSection('collection');
     },
+    'return-collection': returnToCollection,
     'saga-trophies'() {
       sagaSection('trophies');
     },
@@ -3501,6 +3564,7 @@ export async function createFrontend(
       showSaga(branch && nextInvitationEvent(branch, profile()));
     },
     career() {
+      if (collectionLink) return returnToCollection();
       if (showingShip() && garageBack === 'career' && fleetAvailable())
         return closeGarage();
       if (screen === 'career') return sagaSection('story');
@@ -3570,7 +3634,10 @@ export async function createFrontend(
       if (recordsBack === 'results') game?.showResults();
     },
     home: goHome,
-    'cup-hub': openCup,
+    'cup-hub'() {
+      collectionLink = null;
+      openCup();
+    },
     'cup-standings'() {
       cupCelebration = null;
       render();
@@ -3633,7 +3700,8 @@ export async function createFrontend(
         launchCup();
       } else {
         abandonCup(state);
-        if (cupFromTour) selectedCup = 'apex';
+        if (collectionLink?.cupId) selectedCup = collectionLink.cupId;
+        else if (cupFromTour) selectedCup = 'apex';
         setScreen('cup');
       }
     },
@@ -3737,6 +3805,8 @@ export async function createFrontend(
         if (el.dataset.action === 'circuits') return lobby.click('select');
         if (el.dataset.action === 'ship-step') return lobby.click('ships');
       }
+      if (el.dataset.collectionItem)
+        return openCollectionGoal(el.dataset.collectionItem);
       if (el.dataset.invitation) {
         const branch = INVITATIONS.find(
           (entry) => entry.id === el.dataset.invitation,
@@ -4403,11 +4473,11 @@ export async function createFrontend(
           else if (lastResults?.mode === 'cup') openCup();
           else actions.change();
         } else if (
-          intent === 'cup' &&
-          cupFromTour &&
+          (collectionLink || (intent === 'cup' && cupFromTour)) &&
           (screen === 'home' || (screen === 'cup' && wideMenu.matches))
         ) {
-          actions['return-tour']();
+          if (collectionLink) returnToCollection();
+          else actions['return-tour']();
         } else if (
           screen === 'cup' ||
           screen === 'setup' ||

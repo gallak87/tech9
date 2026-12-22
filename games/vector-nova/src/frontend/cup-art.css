@@ -562,7 +562,12 @@
 }
 .cup-art-hero:has(.apex-crew) .cup-hero-caption {
   position: relative;
+  grid-template-rows: auto auto auto 0;
   text-shadow: 0 2px 5px #000;
+}
+.cup-art-hero:has(.apex-crew) .reward-badges-label {
+  display: block;
+  margin-bottom: 4px;
 }
 .cup-menu-panel[data-apex] .cup-event-art img {
   opacity: 1;

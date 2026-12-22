@@ -1617,7 +1617,7 @@ try {
             'credits fit horizontally',
           );
           const thanks = await page.locator('#completion-thanks').textContent();
-          assert.match(thanks, /Thx for playing, 3 Encore courses unlocked!/);
+          assert.match(thanks, /Encore Cup unlocked/);
           await page
             .getByRole('button', { name: /^Close/ })
             .scrollIntoViewIfNeeded();

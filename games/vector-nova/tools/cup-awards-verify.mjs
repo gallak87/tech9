@@ -598,6 +598,16 @@ try {
     (await state()).cupCollection.cups,
     awarded.cupCollection.cups,
   );
+  await page.locator('[data-action="saga-collection"]').press('Enter');
+  const boost = page.locator('[data-collection-item="boost-3"]');
+  await boost.focus();
+  await settle();
+  await pad(0);
+  assert.equal((await state()).intent, 'time-trial');
+  await pad(1);
+  assert.ok(
+    await boost.evaluate((element) => document.activeElement === element),
+  );
   assert.deepEqual(await durableSaves(), before);
   assert.deepEqual(faults, []);
   console.log(

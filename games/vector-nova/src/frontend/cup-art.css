@@ -90,7 +90,7 @@
   border-color: #c79c6e55;
 }
 :is(.menu-layout .cup-picker, .cup-picker)
-  .cup-card:not(:hover, :focus-visible, [aria-pressed='true']) {
+  .cup-card:not([data-preview], :focus-visible, [aria-pressed='true']) {
   border-color: transparent;
   background:
     linear-gradient(#101114, #101114) padding-box,
@@ -120,7 +120,7 @@
 .menu-layout .cup-picker .cup-card[aria-pressed='true'] {
   border-color: #ffffff70;
 }
-.menu-layout .cup-picker .cup-card:hover {
+.menu-layout .cup-picker .cup-card[data-preview] {
   border-color: var(--cup-accent);
 }
 .menu-layout .cup-picker .cup-card:focus-visible {
@@ -129,7 +129,7 @@
 }
 .menu-layout
   .cup-picker
-  .cup-card:is(:hover, :focus-visible, [aria-pressed='true'])::after {
+  .cup-card:is([data-preview], :focus-visible, [aria-pressed='true'])::after {
   content: '';
   position: absolute;
   inset: 0 auto 0 0;

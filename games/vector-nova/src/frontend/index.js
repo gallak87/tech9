@@ -2112,9 +2112,16 @@ export async function createFrontend(
         : '';
   }
   function showCupDetail(id) {
+    const preview = shell.querySelector('.cup-card[data-preview]');
+    if ((preview?.dataset.cup ?? selectedCup) === id) return;
     const cup = cupDefinition(id),
       node = shell.querySelector('.cup-menu-panel .cup-hero');
     if (!cup || !cupAvailable(id) || !node || cupStore.snapshot().state) return;
+    preview?.removeAttribute('data-preview');
+    if (id !== selectedCup)
+      shell
+        .querySelector(`.cup-card[data-cup="${id}"]`)
+        ?.setAttribute('data-preview', '');
     node.outerHTML = cupHero(
       cup,
       escape(cup.name),
@@ -3925,12 +3932,22 @@ export async function createFrontend(
         );
       if (e.pointerType !== 'touch')
         showGarageEquipment(shell, e.target.closest('[data-equip]'));
-      const card = e.target.closest('[data-level]');
-      if (card && e.pointerType !== 'touch') showDetail(card.dataset.level);
-      const cup = e.target.closest('button[data-cup]');
-      if (cup && e.pointerType !== 'touch') showCupDetail(cup.dataset.cup);
       const chassis = e.target.closest('button[data-ship]');
       if (chassis && e.pointerType !== 'touch') showShip(chassis.dataset.ship);
+    },
+    { signal: life.signal },
+  );
+  // Opening setup can put a different card under the stationary cursor.
+  // Only intentional movement should replace the chosen cup or track.
+  shell.addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType === 'touch') return;
+      const card = e.target.closest('button[data-level], button[data-cup]');
+      if (!card) return;
+      if (card.dataset.cup) showCupDetail(card.dataset.cup);
+      else if (card.dataset.level !== previewLevelId)
+        showDetail(card.dataset.level);
     },
     { signal: life.signal },
   );

@@ -168,6 +168,17 @@ async function collectionShortcuts(page) {
   await item('equipment-jump').press('Enter');
   assert.equal((await state(page)).intent, 'race');
 
+  await page.goto(new URL('?campaign=6&music=0', url).href);
+  await page.locator('[data-action="saga-apex"]').click();
+  const heading = page.locator('.cup-hero .cup-title');
+  await page.locator('[data-cup="apex"][aria-pressed="true"]').waitFor();
+  assert.equal(await heading.textContent(), 'Apex Cup');
+  await page.locator('[data-cup="frontier"]').hover();
+  assert.equal(await heading.textContent(), 'Frontier Cup');
+  await page.mouse.move(0, 0);
+  assert.equal(await heading.textContent(), 'Apex Cup');
+  assert.equal((await state(page)).selectedCup, 'apex');
+
   await preview(7);
   const saved = (await state(page)).cup.state;
   await item('equipment-stabilizer').press('Enter');

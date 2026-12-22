@@ -22,6 +22,15 @@ import { difficultyDescriptionView } from './difficulty.js';
 const button = (action, label, primary = false) =>
   `<button data-action="${action}" class="${primary ? 'primary' : ''}">${label}</button>`;
 const time = (ms) => formatTime(ms == null ? null : ms / 1000);
+
+export function cupPositionText(state) {
+  const standings = cupStandings(state);
+  const player = standings.find((row) => row.id === 'player');
+  const tied = standings.some(
+    (row) => row !== player && row.position === player.position,
+  );
+  return `${tied ? 'Joint ' : ''}P${player.position} · ${player.points} pts`;
+}
 // Preserve the actual ranks when showing the player's part of the field.
 function nearby(rows, complete = false) {
   const player = rows.findIndex((row) => row.id === 'player');
@@ -87,11 +96,11 @@ function resultsView({
     })
     .join('')}</ol>`;
   const actions = complete
-    ? `<div class="cup-result-actions front-actions">${button('cup-hub', 'Choose another cup →', true)}${button('home', 'Back to setup')}</div>`
+    ? `<div class="cup-result-actions front-actions">${button('cup-hub', 'Choose another cup →', true)}${button('race-tab', 'Quick Race')}</div>`
     : confirm
       ? confirmation(confirm)
-      : `<div class="cup-result-actions"><div class="front-actions">${button('cup-next', 'Next race →', true)}${button('cup-retry', 'Retry race')}${button('home', 'Back to setup')}</div><details class="cup-options"><summary>Cup options</summary><div class="front-actions">${button('cup-restart', 'Restart cup')}${button('cup-abandon', 'Abandon cup')}</div></details></div>`;
-  return `<section class="cup-panel cup-results-panel" aria-label="${esc(cup.name)}"><div class="cup-result-heading"><div class="front-heading"><span class="kicker">${complete ? esc(cup.name.toUpperCase()) + ' / FINAL' : `CHAMPIONSHIP / RACE ${state.eventIndex + 1} OF ${cup.tracks.length}`}</span><h1 tabindex="-1">${title}</h1></div><dl class="cup-personal"><div><dt>Race finish</dt><dd>${player.position ? `<span class="cup-place-prefix">P</span>${String(player.position).padStart(2, '0')}` : 'DNF'}</dd></div><div><dt>Points</dt><dd>+${player.points}</dd></div><div><dt>Race time</dt><dd class="cup-personal-time">${player.status === 'finished' ? time(player.timeMs) : '—'}</dd></div></dl></div>${actions}${gridSummary(state, cup)}${route}${notice ? `<p class="cup-save" role="status">${esc(notice)}</p>` : ''}${standingsTable(standings, complete, colors)}<details class="cup-race-details"><summary>Race results</summary>${state.results.map((rows, i) => `<section><h2>Race ${i + 1} · ${esc(trackName(cup.tracks[i]))}</h2>${raceTable(rows, complete, colors)}</section>`).join('')}</details></section>`;
+      : `<div class="cup-result-actions"><div class="front-actions">${button('cup-next', 'Next race →', true)}${button('cup-retry', 'Retry race')}${button('home', 'Back to Cups')}</div><details class="cup-options"><summary>Cup options</summary><div class="front-actions">${button('cup-restart', 'Restart cup')}${button('cup-abandon', 'Abandon cup')}</div></details></div>`;
+  return `<section class="cup-panel cup-results-panel" aria-label="${esc(cup.name)}"><div class="cup-result-heading"><div class="front-heading"><span class="kicker">${complete ? esc(cup.name.toUpperCase()) + ' / FINAL' : `${esc(cup.name.toUpperCase())} / RACE ${state.eventIndex + 1} OF ${cup.tracks.length}`}</span><h1 tabindex="-1">${title}</h1></div><dl class="cup-personal"><div><dt>Race finish</dt><dd>${player.position ? `<span class="cup-place-prefix">P</span>${String(player.position).padStart(2, '0')}` : 'DNF'}</dd></div><div><dt>Points</dt><dd>+${player.points}</dd></div><div><dt>Race time</dt><dd class="cup-personal-time">${player.status === 'finished' ? time(player.timeMs) : '—'}</dd></div></dl></div>${actions}${gridSummary(state, cup)}${route}${notice ? `<p class="cup-save" role="status">${esc(notice)}</p>` : ''}${standingsTable(standings, complete, colors)}<details class="cup-race-details"><summary>Race results</summary>${state.results.map((rows, i) => `<section><h2>Race ${i + 1} · ${esc(trackName(cup.tracks[i]))}</h2>${raceTable(rows, complete, colors)}</section>`).join('')}</details></section>`;
 }
 // The primary action follows the saved championship phase.
 export function cupLaunch(state, cupId, live = false) {
@@ -173,9 +182,9 @@ export function cupView({
   if (confirm && !complete) {
     actions = confirmation(confirm);
   } else if (!state) {
-    actions = `<div class="front-actions">${button('cup-start', `Start ${esc(cup.name)} →`, true)}${button('home', 'Back to setup')}</div>`;
+    actions = `<div class="front-actions">${button('cup-start', `Start ${esc(cup.name)} →`, true)}${button('home', 'Back to Cups')}</div>`;
   } else if (complete) {
-    actions = `<div class="front-actions">${button('cup-hub', 'Choose another cup →', true)}${button('home', 'Back to setup')}</div>`;
+    actions = `<div class="front-actions">${button('cup-hub', 'Choose another cup →', true)}${button('race-tab', 'Quick Race')}</div>`;
   } else {
     const next = state.phase === 'results';
     actions = `<div class="front-actions cup-actions">${next ? button('cup-next', `Continue → ${esc(trackName(cup.tracks[state.eventIndex + 1]))}`, true) : button('cup-resume', `${live ? 'Resume' : 'Start'} race ${state.eventIndex + 1} →`, true)}${button('cup-retry', `Retry race ${state.eventIndex + 1}`)}${button('cup-restart', 'Restart cup')}${button('cup-abandon', 'Abandon cup')}${button('home', 'Save & return to setup')}</div>`;
@@ -185,7 +194,7 @@ export function cupView({
     : '';
   if (menu) {
     const picker = !state
-      ? `<fieldset class="cup-picker" aria-label="Choose a championship">${cups.map((entry) => cupCard(entry, cup.id, collection)).join('')}</fieldset>`
+      ? `<fieldset class="cup-picker" aria-label="Choose a cup">${cups.map((entry) => cupCard(entry, cup.id, collection)).join('')}</fieldset>`
       : '';
     const management =
       confirm && !complete
@@ -195,7 +204,7 @@ export function cupView({
           : '';
     return `<section class="cup-panel cup-menu-panel" aria-label="${esc(cup.name)}">${menu.hero(title)}${picker}${route}${gridSummary(state, cup)}${notice ? `<p class="cup-save" role="status">${esc(notice)}</p>` : ''}${management}${scores ? `<details class="cup-scores"><summary>Standings & race results · ${state.results.length}/${cup.tracks.length} scored</summary>${scores}</details>` : ''}${menu.actions ?? ''}</section>`;
   }
-  return `<section class="cup-panel"><div class="front-heading"><span class="kicker">CHAMPIONSHIP / ${esc(cup.name.toUpperCase())}</span><h1 tabindex="-1">${title}</h1></div>${!state ? `<fieldset class="cup-picker"><legend>Choose a championship</legend>${cups.map((entry) => cupCard(entry, cup.id, collection)).join('')}</fieldset>` : ''}${route}${gridSummary(state, cup)}<p class="cup-summary">${state ? `${esc(SHIPS.find((s) => s.id === state.shipId).name)} · ${state.difficulty} · locked for this cup · ${state.results.length}/${cup.tracks.length} races scored${complete ? ` · ${player.points} points` : ''}` : `${cup.tracks.length} races · 10 pilots`}</p>${modeUnlock ? `<p class="cup-mode-unlock">${modeUnlock}</p>` : ''}${notice ? `<p class="cup-save" role="status">${esc(notice)}</p>` : ''}${!state ? `<section class="cup-setup" aria-label="Cup setup"><fieldset><legend>Ship for all ${cup.tracks.length} races</legend>${SHIPS.map((s) => `<button data-ship="${s.id}" aria-pressed="${shipId === s.id}">${s.name}</button>`).join('')}</fieldset><fieldset aria-describedby="cup-difficulty-description"><legend>Opponent difficulty</legend>${['easy', 'medium', 'hard'].map((d) => `<button data-difficulty="${d}" aria-pressed="${difficulty === d}">${d}</button>`).join('')}</fieldset>${difficultyDescriptionView(difficulty, 'cup-difficulty-description')}</section>` : ''}${actions}${scores}</section>`;
+  return `<section class="cup-panel"><div class="front-heading"><span class="kicker">CUPS / ${esc(cup.name.toUpperCase())}</span><h1 tabindex="-1">${title}</h1></div>${!state ? `<fieldset class="cup-picker"><legend>Choose a cup</legend>${cups.map((entry) => cupCard(entry, cup.id, collection)).join('')}</fieldset>` : ''}${route}${gridSummary(state, cup)}<p class="cup-summary">${state ? `${esc(SHIPS.find((s) => s.id === state.shipId).name)} · ${state.difficulty} · locked for this cup · ${state.results.length}/${cup.tracks.length} races scored${complete ? ` · ${player.points} points` : ''}` : `${cup.tracks.length} races · 10 pilots`}</p>${modeUnlock ? `<p class="cup-mode-unlock">${modeUnlock}</p>` : ''}${notice ? `<p class="cup-save" role="status">${esc(notice)}</p>` : ''}${!state ? `<section class="cup-setup" aria-label="Cup setup"><fieldset><legend>Ship for all ${cup.tracks.length} races</legend>${SHIPS.map((s) => `<button data-ship="${s.id}" aria-pressed="${shipId === s.id}">${s.name}</button>`).join('')}</fieldset><fieldset aria-describedby="cup-difficulty-description"><legend>Opponent difficulty</legend>${['easy', 'medium', 'hard'].map((d) => `<button data-difficulty="${d}" aria-pressed="${difficulty === d}">${d}</button>`).join('')}</fieldset>${difficultyDescriptionView(difficulty, 'cup-difficulty-description')}</section>` : ''}${actions}${scores}</section>`;
 }
 
 function waitingRows(data, shipId) {
@@ -208,7 +217,7 @@ function waitingRows(data, shipId) {
     .join('');
 }
 export function cupWaitingView(data, shipId = data.shipId) {
-  return `<section class="result-panel cup-waiting"><div class="front-heading"><span class="kicker">CUP / ${data.courseFormat === 'sprint' ? 'SPRINT' : 'RACE'} FINISH</span><h1 tabindex="-1">Race finished.</h1></div><p>Your time: ${formatTime(data.playerTotalTime)}</p><ol class="results-list" aria-label="Live race classification">${waitingRows(data, shipId)}</ol><p class="results-note" role="status">Finalizing race standings…</p><div class="front-actions">${button('cup-hub', 'Cup hub', true)}${button('cup-retry', 'Retry this race')}</div></section>`;
+  return `<section class="result-panel cup-waiting"><div class="front-heading"><span class="kicker">CUP / ${data.courseFormat === 'sprint' ? 'SPRINT' : 'RACE'} FINISH</span><h1 tabindex="-1">Race finished.</h1></div><p>Your time: ${formatTime(data.playerTotalTime)}</p><ol class="results-list" aria-label="Live race classification">${waitingRows(data, shipId)}</ol><p class="results-note" role="status">Finalizing race standings…</p><div class="front-actions">${button('cup-hub', 'Back to Cups', true)}${button('cup-retry', 'Retry this race')}</div></section>`;
 }
 export function updateCupWaitingView(panel, data, shipId = data.shipId) {
   // Keep the animated panel and focused controls mounted as rivals finish.

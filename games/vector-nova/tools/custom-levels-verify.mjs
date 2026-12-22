@@ -99,6 +99,7 @@ try {
   }
   await action('cup-hub').click();
   assert.equal(await action('custom-levels').count(), 0);
+  await action('race-tab').click();
   await action('quick-race').click();
   await action('custom-levels').click();
   await level.waitFor();

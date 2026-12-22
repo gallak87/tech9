@@ -1,67 +1,3 @@
-/* The collection is deliberately quiet until a championship is won. */
-.cup-cabinet {
-  width: min(100%, 370px);
-  margin: 18px 0 6px;
-  padding-top: 12px;
-  border-top: 1px solid #ffffff24;
-}
-.cup-cabinet-heading {
-  display: flex;
-  justify-content: space-between;
-  color: #c8c8c8;
-  font-size: 10px;
-  letter-spacing: 1.8px;
-  text-transform: uppercase;
-}
-.cup-cabinet-total {
-  color: #777;
-}
-.cup-cabinet ul {
-  display: grid;
-  grid-template-columns: repeat(var(--cup-count), minmax(0, 1fr));
-  gap: 6px;
-  padding: 0;
-  margin: 8px 0 0;
-  list-style: none;
-}
-.cup-cabinet li {
-  display: grid;
-  justify-items: center;
-  text-align: center;
-  gap: 3px;
-  color: #858585;
-  font-size: 10px;
-}
-.cup-cabinet img {
-  width: min(100%, 52px);
-  height: 52px;
-  object-fit: contain;
-  opacity: 0.22;
-  filter: grayscale(1);
-}
-.cup-cabinet small {
-  color: #656565;
-  font-size: 9px;
-}
-.cup-cabinet .is-earned {
-  color: #eee;
-}
-.cup-cabinet .is-earned img {
-  opacity: 1;
-  filter: drop-shadow(0 0 8px #ffffff12);
-}
-.cup-cabinet .is-earned small {
-  color: var(--cup-accent);
-}
-.cup-cabinet .is-bonus:not(.is-earned) small {
-  color: var(--cup-accent);
-  letter-spacing: 1px;
-}
-.cup-cabinet .cup-save {
-  font-size: 11px;
-  line-height: 1.4;
-}
-
 .cup-menu-panel {
   container: cup-menu / inline-size;
 }
@@ -541,6 +477,12 @@
   .menu-wide .cup-menu-panel .cup-picker {
     margin-top: 8px;
     gap: 6px;
+  }
+}
+@container cup-menu (480px <= width < 555px) {
+  .cup-menu-panel:has(.cup-picker) .cup-route {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
   }
 }
 @container cup-menu (min-width: 555px) {

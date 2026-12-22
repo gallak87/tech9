@@ -354,6 +354,23 @@ async function campaign(page) {
   await pad(page, 0);
   await page.locator('[data-action="cup-start"]:focus').waitFor();
   await page.locator('[data-cup="apex"][aria-pressed="true"]').waitFor();
+  assert.deepEqual(await page.locator('.cup-route strong').allTextContents(), [
+    'Helion Flare',
+    'Worldspire',
+    'Umbra Fold',
+    'Colossus Works',
+    'Glasswake Comet',
+  ]);
+  await page
+    .locator('.menu-top-tabs [data-action="cup-hub"][aria-pressed="true"]')
+    .waitFor();
+  assert.equal(
+    await page.locator('.mode-picker, .cup-cabinet, .saved-cup').count(),
+    0,
+  );
+  await page.locator('[data-action="return-tour"]').press('Enter');
+  await page.locator('[data-action="saga-apex"]:focus').waitFor();
+  assert.deepEqual(await profile(page), complete);
 }
 
 async function touch(page, width) {

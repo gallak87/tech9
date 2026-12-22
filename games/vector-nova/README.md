@@ -6,10 +6,10 @@ An anti-gravity racer built with Three.js and Vite, playable in the browser or a
 
 Choose one of three career slots to open Campaign. Each full-game slot shows your chapter, license and campaign progress. New pilots borrow a Kestrel for the Asterion Orbital exhibition. Finishing in any position earns a Shrike and opens **Quick Race** and **Editor**.
 
-Go straight from Glasswake to Cindercoil to earn Bastion. Finish any two [World Tour invitations](docs/campaign.md#invitations-in-campaign) to open the Needle and Kestrel contracts. Each requires a top-five finish. All four ships are campaign rewards. Completing both contracts opens Apex Cup on the World Tour. You can also enter Apex directly from Quick Race. Both routes share the same five races, saved standings and trophy.
+Go straight from Glasswake to Cindercoil to earn Bastion. Finish any two [World Tour invitations](docs/campaign.md#invitations-in-campaign) to open the Needle and Kestrel contracts. Each requires a top-five finish. All four ships are campaign rewards. Completing both contracts opens Apex Cup on the World Tour. World Tour opens Apex in the **Cups** tab. You can also enter directly from Cups. Both routes share the same five races, saved standings and trophy.
 
 - 22 racing courses, including 19 available when Quick Race opens and three collection rewards. Freestyle, Eliminator and Interceptor each add three specialist courses. Choose from four ships as you earn them and race against nine AI rivals.
-- Quick Race, six regular [championships](docs/campaign.md#championships-and-rewards) and the unlockable Encore Cup, Time Trial and Practice. Time Trials use stock ships, manual boost and local standing/flying records with personal ghosts.
+- Quick Race includes Time Trial and Practice. The **Cups** tab offers six regular [championships](docs/campaign.md#championships-and-rewards) and the unlockable Encore Cup. Time Trials use stock ships, manual boost and local standing/flying records with personal ghosts.
 - **Campaign → Collection & saves** tracks 28 rewards and nine specialist course unlocks. Full-game careers support export, import and a local backup of the previous save.
 - [Track Workshop](docs/TRACK_EDITOR.md): click and drag roads in 3D, generate Circuit or Downhill courses through 20 km with starter jumps, choose seeded Nightweir world presets, add connected rotation/straight sections, fill pickups and test drive. Track files save separately from careers. Planned biome/prop/hazard expansion is in the [editor roadmap](track-editor-roadmap.md).
 

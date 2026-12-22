@@ -191,7 +191,7 @@ async function enterCareer({ first = false, finale = false } = {}) {
     else {
       assert.equal(
         await evaluate(
-          `document.querySelectorAll('[data-action="race-tab"], [data-action="track-editor"]').length`,
+          `document.querySelectorAll('[data-action="race-tab"], [data-action="cup-hub"], [data-action="track-editor"]').length`,
         ),
         0,
       );
@@ -507,7 +507,7 @@ async function run() {
       ),
       ['founders', 'frontier', 'horizon', 'high-stakes', 'velocity', 'apex'],
     );
-    await click('[data-action="quick-race"]');
+    await click('[data-action="race-tab"]');
     await unlockFullFleet();
     await checkFinaleOffline();
   }
@@ -726,9 +726,9 @@ async function run() {
     );
     assert.equal(
       await evaluate(
-        `document.querySelectorAll('.cup-cabinet .is-bonus.is-earned').length`,
+        `document.querySelectorAll('[data-cup="encore"].is-bonus:not(.is-earned)').length`,
       ),
-      0,
+      1,
     );
   }
   assert(

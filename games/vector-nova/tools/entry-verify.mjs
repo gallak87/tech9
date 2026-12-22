@@ -419,7 +419,7 @@ async function profiles(page, { empty = 3 } = {}) {
   await fits(page);
 }
 async function fleetTabs(page, available) {
-  for (const action of ['race-tab', 'track-editor']) {
+  for (const action of ['race-tab', 'cup-hub', 'track-editor']) {
     const tab = page.locator(`.menu-top-tabs [data-action="${action}"]`);
     if (available) assert.ok(await tab.isVisible(), `visible ${action}`);
     else assert.equal(await tab.count(), 0, `no ${action} before delivery`);

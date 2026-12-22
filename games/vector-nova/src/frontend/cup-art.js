@@ -1,4 +1,4 @@
-import { availableCups, cupDefinition, cupChampion } from '../race/cup.js';
+import { cupDefinition, cupChampion } from '../race/cup.js';
 import { assetURL } from '../assets/url.js';
 import { encoreBackground } from './encore-art.js';
 import { MODE_UNLOCKS } from '../levels/access.js';
@@ -36,26 +36,11 @@ export function cupCard(cup, selected, collection) {
     unlock = cupModeUnlock(cup.id, won);
   return `<button class="cup-card ${cup.bonus ? 'is-bonus' : ''} ${won ? 'is-earned' : ''}" data-cup="${cup.id}" aria-pressed="${selected === cup.id}" aria-label="${cup.name}, ${cup.tracks.length} races, ${won ? 'trophy earned' : 'not yet won'}${unlock ? `, ${unlock}` : ''}" style="--cup-accent:${art.accent}"><img class="cup-card-background" src="${art.background}" alt=""><img class="cup-card-trophy" src="${art.trophy}" alt=""><span class="cup-card-label"><strong>${cup.name}</strong><small>${cup.bonus ? 'Career complete · ' : ''}${cup.tracks.length} races${unlock ? `<span class="cup-card-unlock">${unlock}</span>` : ''}</small></span>${cup.bonus && !won ? '<span class="cup-bonus-badge" aria-label="New cup to complete">NEW CUP</span>' : ''}${won ? '<span class="cup-earned-mark" aria-hidden="true">✓</span>' : ''}</button>`;
 }
-export function cupCabinet(
-  { cups = {}, notice = '' } = {},
-  available = availableCups(),
-) {
-  const count = available.filter((cup) => cups[cup.id]).length;
-  return `<section class="cup-cabinet" aria-label="Earned cups"><div class="cup-cabinet-heading"><span>Trophy cabinet</span><span>${count}<span class="cup-cabinet-total"> / ${available.length}</span></span></div><ul style="--cup-count:${available.length}">${available
-    .map((cup) => {
-      const won = !!cups[cup.id],
-        art = cupArt(cup.id);
-      return `<li class="${cup.bonus ? 'is-bonus' : ''} ${won ? 'is-earned' : ''}" style="--cup-accent:${art.accent}" aria-label="${cup.name}: ${won ? 'trophy earned' : 'not yet won'}"><img src="${art.trophy}" alt=""><span>${cup.name.replace(' Cup', '')}</span><small>${won ? '✓ Won' : cup.bonus ? 'NEW' : '—'}</small></li>`;
-    })
-    .join(
-      '',
-    )}</ul>${notice ? `<p class="cup-save" role="status">${notice}</p>` : ''}</section>`;
-}
 export function cupHero(cup, title, collection, rewards = '') {
   const art = cupArt(cup.id),
     won = !!collection[cup.id],
     unlock = cupModeUnlock(cup.id, won);
-  return `<div class="cup-hero cup-art-hero ${won ? 'is-earned' : ''}" style="--cup-accent:${art.accent}"><img class="cup-card-background" src="${art.background}" alt=""><img class="cup-hero-trophy" src="${art.trophy}" alt=""><div class="cup-hero-caption"><span class="kicker">${won ? '✓ TROPHY EARNED' : 'CHAMPIONSHIP'}</span><h2 class="cup-title">${title}</h2><p>${cup.tracks.length} races · 9 rivals</p>${unlock ? `<p class="cup-mode-unlock">${unlock}</p>` : ''}${rewards}</div></div>`;
+  return `<div class="cup-hero cup-art-hero ${won ? 'is-earned' : ''}" style="--cup-accent:${art.accent}"><img class="cup-card-background" src="${art.background}" alt=""><img class="cup-hero-trophy" src="${art.trophy}" alt=""><div class="cup-hero-caption"><span class="kicker">${won ? '✓ TROPHY EARNED' : 'CUP SERIES'}</span><h2 class="cup-title">${title}</h2><p>${cup.tracks.length} races · 9 rivals</p>${unlock ? `<p class="cup-mode-unlock">${unlock}</p>` : ''}${rewards}</div></div>`;
 }
 export function cupVictoryView(
   state,

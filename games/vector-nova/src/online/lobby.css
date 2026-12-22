@@ -337,7 +337,6 @@
     --race-control-width: 100%;
   }
   .online-layout .career-progress,
-  .online-layout .cup-cabinet,
   .online-layout .race-menu > .menu-extras {
     display: none;
   }

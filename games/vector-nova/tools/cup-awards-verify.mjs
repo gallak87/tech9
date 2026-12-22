@@ -115,8 +115,32 @@ try {
     }
   };
   const state = () => page.evaluate(() => window.__VN_FRONTEND.getState());
+  const cupsTab = page.locator('.menu-top-tabs [data-action="cup-hub"]');
+  const assertCups = async () => {
+    assert.equal(await cupsTab.getAttribute('aria-pressed'), 'true');
+    assert.equal(
+      await page
+        .locator(
+          '.mode-picker, .cup-cabinet, .saved-cup, [data-action="records"]',
+        )
+        .count(),
+      0,
+    );
+  };
+  const assertQuickRace = async () => {
+    await page.locator('.mode-picker [data-action="quick-race"]').waitFor();
+    assert.equal(
+      await page
+        .locator(
+          '.cup-cabinet, .saved-cup, .mode-cup-trophy, .mode-picker [data-action="cup-hub"]',
+        )
+        .count(),
+      0,
+    );
+  };
   const openCup = async () => {
-    await page.locator('[data-action="cup-hub"]').click();
+    await cupsTab.click();
+    await assertCups();
     if (width < 900) await page.locator('[data-action="circuits"]').click();
   };
   const fits = async () => {
@@ -180,7 +204,7 @@ try {
   await page
     .locator('.cup-card img')
     .evaluateAll((nodes) => Promise.all(nodes.map((node) => node.decode())));
-  assert.equal(await page.locator('.cup-cabinet .is-earned').count(), 0);
+  assert.equal(await page.locator('.cup-card.is-earned').count(), 0);
   await fits();
   await capture('unearned-menu');
 
@@ -208,7 +232,9 @@ try {
     { timeout: 120000 },
   );
   await page.evaluate(() => window.__VN.pause());
+  assert.equal(await page.locator('#home').textContent(), 'Back to Cups');
   await page.locator('#home').click();
+  await assertCups();
   assert.equal(
     await page.locator('.race-actions [data-action="cup-resume"]').isVisible(),
     true,
@@ -230,6 +256,7 @@ try {
   const nonfinalCup = (await state()).cup.state;
   assert.equal(nonfinalCup.results.length, 1);
   await page.locator('.cup-result-actions [data-action="home"]').click();
+  await assertCups();
   assert.equal(
     await page.locator('.race-actions [data-action="cup-next"]').isVisible(),
     true,
@@ -385,8 +412,11 @@ try {
   await fits();
   await capture('earned-menu');
   await page.reload();
-  await page.locator('.cup-cabinet').waitFor();
-  assert.equal(await page.locator('.cup-cabinet .is-earned').count(), 1);
+  await assertQuickRace();
+  assert.equal(
+    (await state()).cupCollection.cups.founders.points,
+    perfectScore,
+  );
   assert.equal((await state()).cupCelebration, false);
 
   // Completed saved wins keep their trophy while the active cup is cleared.
@@ -402,7 +432,7 @@ try {
     },
   );
   await page.reload();
-  await page.locator('.cup-cabinet').waitFor();
+  await assertQuickRace();
   assert.equal(
     (await state()).cupCollection.cups.founders.points,
     perfectScore,
@@ -421,11 +451,10 @@ try {
     },
   );
   await page.reload();
-  await page.locator('.cup-cabinet').waitFor();
+  await assertQuickRace();
   assert.deepEqual((await state()).cupCollection.cups, {});
-  assert.equal(await page.locator('.cup-cabinet .is-earned').count(), 0);
 
-  // The playtest starts with a tied Apex run. Campaign and Quick Race must
+  // The playtest starts with a tied Apex run. Campaign and Cups must
   // resolve that same run, without writing to the real slot exercised above.
   const durableSaves = () =>
     page.evaluate(
@@ -439,8 +468,30 @@ try {
     );
   const before = await durableSaves();
   assert.ok(before[CAREER_SLOTS_KEY]);
-  await page.goto(base + '?campaign=7&music=0');
+  // An existing run must survive visiting the Apex invitation. Only the
+  // player's explicit confirmation frees its slot for Apex.
+  await page.goto(base + '?campaign=6&music=0');
+  await cupsTab.click();
+  await page.locator('[data-action="cup-start"]').evaluate((start) => {
+    start.click();
+    document.querySelector('[data-action="cancel"]').click();
+  });
+  const foundersRun = (await state()).cup.state;
+  assert.equal(foundersRun.cupId, 'founders');
+  await page.locator('[data-action="career"]').click();
   const apex = page.locator('[data-action="saga-apex"]');
+  assert.match(await apex.innerText(), /Manage saved cup/i);
+  await apex.press('Enter');
+  await assertCups();
+  assert.deepEqual((await state()).cup.state, foundersRun);
+  await page.locator('[data-action="cup-abandon"]').press('Enter');
+  await page.locator('[data-action="cup-cancel"]').press('Enter');
+  assert.deepEqual((await state()).cup.state, foundersRun);
+  await page.locator('[data-action="cup-abandon"]').press('Enter');
+  await page.locator('[data-action="cup-confirm"]').press('Enter');
+  assert.equal((await state()).cup.state, null);
+  await page.locator('[data-cup="apex"][aria-pressed="true"]').waitFor();
+  await page.goto(base + '?campaign=7&music=0');
   const focusedAction = () =>
     page.evaluate(() => document.activeElement.dataset.action);
   await apex.waitFor();
@@ -454,8 +505,24 @@ try {
   await apex.press('Enter');
   const resume = page.locator('[data-action="cup-resume"]');
   await resume.waitFor();
+  await assertCups();
+  assert.match(
+    await page.locator('.cups-setup [data-action="circuits"]').innerText(),
+    /Joint P1 · 86 pts/i,
+  );
   assert.equal(await focusedAction(), 'cup-resume');
   assert.equal((await state()).intent, 'cup');
+  assert.deepEqual((await state()).cup.state, final);
+  await page.locator('[data-action="return-tour"]').press('Enter');
+  assert.equal(await focusedAction(), 'saga-apex');
+  await pad(0);
+  await assertCups();
+  await pad(1);
+  assert.equal(await focusedAction(), 'saga-apex');
+  await page.locator('[data-action="race-tab"]').click();
+  await assertQuickRace();
+  await cupsTab.click();
+  await assertCups();
   assert.deepEqual((await state()).cup.state, final);
   await page.locator('[data-action="career"]').press('Enter');
   await settle();

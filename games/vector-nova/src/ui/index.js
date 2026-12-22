@@ -948,6 +948,7 @@ export function createUI(
           ? 'Back to editor →'
           : 'Race setup →';
       if (cup) {
+        $('home').textContent = 'Back to Cups';
         $('restart').textContent = 'Retry cup race · earlier scores kept';
         root.querySelector('.lap > span').textContent =
           `CUP ${cup.eventIndex + 1}/${cup.eventCount}`;

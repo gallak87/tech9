@@ -35,6 +35,8 @@ const context = await browser.newContext({
 });
 await (async () => {
   try {
+    // Keep each multi-race probe on its loaded revision during local edits.
+    await context.routeWebSocket('**/*', () => {});
     await seedVerificationCareer(context);
     await context.addInitScript(() =>
       localStorage.setItem(
@@ -47,8 +49,14 @@ await (async () => {
       '      verifyCupResults(data) { onResults?.(data); },',
     );
     const page = await context.newPage();
+    const cupsTab = page.locator('.menu-top-tabs [data-action="cup-hub"]');
     const openCup = async () => {
-      await page.locator('[data-action="cup-hub"]').click();
+      await cupsTab.click();
+      assert.equal(await cupsTab.getAttribute('aria-pressed'), 'true');
+      assert.equal(
+        await page.locator('.mode-picker, [data-action="records"]').count(),
+        0,
+      );
       if (width < 900) await page.locator('[data-action="circuits"]').click();
       // Keep stationary pointer hover from competing with keyboard previews.
       await page.mouse.move(0, 0);
@@ -230,17 +238,12 @@ await (async () => {
         assert.equal(
           await page
             .locator(
-              '.mode-cup-trophy, .cup-confirm, [data-action="resume-session"], [data-action="cup-resume"]',
+              '.cup-confirm, [data-action="resume-session"], [data-action="cup-resume"]',
             )
             .count(),
           0,
         );
-        assert.equal(
-          await page
-            .locator('.mode-picker [data-action="cup-hub"]')
-            .getAttribute('aria-describedby'),
-          null,
-        );
+        assert.equal(await cupsTab.getAttribute('aria-describedby'), null);
         assert.equal(
           await page
             .locator('.race-actions > .primary')
@@ -256,10 +259,16 @@ await (async () => {
       await page.goto(base + '?intro=0&music=0&tab=race');
       await resumeFinal();
       await page.locator('#home').click();
+      assert.equal((await state()).screen, width < 900 ? 'home' : 'cup');
+      assert.equal((await state()).intent, 'cup');
+      assert.equal(await cupsTab.getAttribute('aria-pressed'), 'true');
       assert.equal(
-        (await state()).screen,
-        'home',
-        'cup Back returns to race setup',
+        await cupsTab.getAttribute('aria-describedby'),
+        'active-cup-description',
+      );
+      assert.equal(
+        await page.locator('#active-cup-description').textContent(),
+        `${cup.name} in progress`,
       );
       const retained = await page.evaluate(() => window.__VN.getSnapshot());
       for (const action of [
@@ -286,7 +295,7 @@ await (async () => {
           `${action} preserves simulation ticks`,
         );
       }
-      await page.locator('.menu-top-tabs [data-action="race-tab"]').click();
+      await cupsTab.click();
       await settingsRoundTrip('Cup Race');
       await settingsRoundTrip('Cup Race', true);
       await page.locator('[data-action="cup-resume"]').click();
@@ -346,7 +355,7 @@ await (async () => {
       );
       await page.keyboard.press('Escape');
 
-      // B reveals the standings after a win. Returning to Race Setup should show
+      // B reveals the standings after a win. Returning to Quick Race should show
       // the track picker immediately and keep the earned rewards and trophy.
       await page.evaluate(
         ({ key, state }) => localStorage.setItem(key, JSON.stringify(state)),
@@ -373,7 +382,9 @@ await (async () => {
       const awarded = await state();
       assert.ok(awarded.career.state.cups.includes(cup.id));
       assert.ok(awarded.cupCollection.cups[cup.id]);
-      await page.locator('.cup-result-actions [data-action="home"]').focus();
+      await page
+        .locator('.cup-result-actions [data-action="race-tab"]')
+        .focus();
       await pad(0);
       assert.equal((await state()).screen, 'home');
       assert.equal((await state()).intent, 'race');
@@ -388,7 +399,7 @@ await (async () => {
       );
       assert.equal(
         await page.evaluate(() => document.activeElement.dataset.action),
-        'quick-race',
+        'race-tab',
       );
       await assertCleared();
       assert.deepEqual(
@@ -448,10 +459,10 @@ await (async () => {
       await page.locator('[data-action="garage-tab"]').click();
       const lock = page.locator('.garage-cup-lock');
       const abandon = lock.getByRole('button', {
-        name: 'Abandon championship',
+        name: 'Abandon cup',
       });
       const dialog = page.getByRole('dialog', {
-        name: 'Abandon this championship?',
+        name: 'Abandon this cup?',
       });
       const fleet = page.locator('.garage-fleet');
       const alternate = fleet
@@ -459,7 +470,7 @@ await (async () => {
         .first();
       assert.equal(
         await lock.locator('strong').textContent(),
-        'Locked for this championship',
+        'Locked for this cup',
       );
       if (await alternate.count()) {
         await alternate.click();
@@ -491,7 +502,7 @@ await (async () => {
       await pad(15);
       assert.ok(
         await dialog
-          .getByRole('button', { name: 'Abandon championship' })
+          .getByRole('button', { name: 'Abandon cup' })
           .evaluate((el) => el === document.activeElement),
       );
       await pad(0);
@@ -906,7 +917,7 @@ await (async () => {
       (await page.evaluate(() => window.__VN_FRONTEND.getState())).shipId,
       saved.shipId,
     );
-    await page.locator('[data-action="race-tab"]').click();
+    await cupsTab.click();
     assert.equal(await page.locator('[data-difficulty]').count(), 0);
     if (width < 900) await page.locator('[data-action="circuits"]').click();
     await page.locator('.cup-scores > summary').click();
@@ -925,6 +936,7 @@ await (async () => {
     );
     await page.locator('.cup-scores > summary').click();
     if (width < 900) await page.locator('[data-action="home"]').first().click();
+    await page.locator('.menu-top-tabs [data-action="race-tab"]').click();
     await page.locator('[data-action="time-trial"]').click();
     await openCup();
     assert.deepEqual(
@@ -1043,9 +1055,7 @@ await (async () => {
     );
     assert.equal(
       await page
-        .locator(
-          '.cup-confirm, .mode-cup-trophy, [data-action="resume-session"]',
-        )
+        .locator('.cup-confirm, [data-action="resume-session"]')
         .count(),
       0,
     );

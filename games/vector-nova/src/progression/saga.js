@@ -26,7 +26,7 @@ export const OPENING = IS_DEMO
       },
       {
         id: 'demo-cup',
-        chapter: 'Championship',
+        chapter: 'Cups',
         name: 'Demo Cup',
         cup: 'demo',
         story:

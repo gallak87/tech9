@@ -349,7 +349,13 @@ async function campaign(page) {
   });
   await page.keyboard.press('Escape');
   await page.locator('#home').click();
-  await action(page, 'cup-hub').press('Enter');
+  const cups = page.locator('.menu-top-tabs [data-action="cup-hub"]');
+  await cups.press('Enter');
+  assert.equal(await cups.getAttribute('aria-pressed'), 'true');
+  assert.equal(
+    await page.locator('.mode-picker, [data-action="records"]').count(),
+    0,
+  );
   await shot(page, 'cup-hub');
   await page.locator('.race-actions > .primary').press('Enter');
   await finish(page, 'nacre', 1);

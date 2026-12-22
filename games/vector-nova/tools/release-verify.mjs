@@ -9,9 +9,11 @@ import {
   CAREER_SLOTS_KEY,
 } from '../src/progression/careers.js';
 import {
+  careerKey,
   createVerificationProfile,
   earnFleet,
 } from './verification-career.mjs';
+import { CUP_COLLECTION_KEY } from '../src/progression/cup-collection.js';
 import { getShip, saveShipSelection } from '../src/ships/catalog.js';
 import { createCupStore, cupRewardRaceId } from '../src/race/cup.js';
 import { RACE_ORDER } from '../src/race/roster.js';
@@ -20,7 +22,10 @@ import {
   MODE_UNLOCKS,
   filterAvailableLevels,
 } from '../src/levels/access.js';
-import { careerUnlockProgress } from '../src/progression/completion.js';
+import {
+  careerUnlockProgress,
+  remainingModeUnlocks,
+} from '../src/progression/completion.js';
 import { createEliminatorEvent } from '../src/events/eliminator.js';
 import { createInterceptorEvent } from '../src/events/interceptor.js';
 
@@ -113,6 +118,8 @@ const url = (query = '') => {
   return target.href;
 };
 const state = (page) => page.evaluate(() => window.__VN_FRONTEND.getState());
+const cupsTab = (page) =>
+  page.locator('.menu-top-tabs').getByRole('button', { name: /^Cups\b/ });
 async function checkTrackCards(page, complete) {
   const routes = await page.evaluate(() => window.__VN_FRONTEND.routes);
   const expected = filterAvailableLevels(routes, { complete });
@@ -460,7 +467,19 @@ const settleBrowser = (page) =>
 async function launchHorizonFinal(page) {
   await page.goto(url());
   await ready(page);
-  await page.getByRole('button', { name: /^Championships/ }).click();
+  assert.equal(
+    await cupsTab(page).getAttribute('aria-describedby'),
+    'active-cup-description',
+  );
+  assert.equal(
+    await page.locator('#active-cup-description').textContent(),
+    'Horizon Cup in progress',
+  );
+  await cupsTab(page).click();
+  assert.match(
+    await page.locator('.menu-selection[data-action="circuits"]').textContent(),
+    /2 scored/,
+  );
   await page.locator('.race-actions [data-action="cup-resume"]').click();
   await page.waitForFunction(
     () =>
@@ -674,7 +693,11 @@ try {
         await page.goto(url());
         await ready(page);
         await checkTrackCards(page, false);
-        await page.getByRole('button', { name: /^Championships/ }).click();
+        await cupsTab(page).click();
+        assert.equal(
+          await page.locator('.cups-heading small').textContent(),
+          `${remainingModeUnlocks((await state(page)).career.state).cup} unlocks left`,
+        );
         assert.equal(await page.locator('[data-cup]').count(), 6);
         assert.equal(await page.locator('.cup-bonus-badge').count(), 0);
         await page.goto(url('level=oriel&artPass=1'));
@@ -943,12 +966,9 @@ try {
             .textContent(),
           '2',
         );
-        assert.equal(
-          await page
-            .locator('[data-action="cup-hub"] .mode-unlock-badge')
-            .count(),
-          0,
-        );
+        await cupsTab(page).click();
+        assert.equal(await page.locator('.cups-heading small').count(), 0);
+        await page.locator('.menu-top-tabs [data-action="race-tab"]').click();
         assert.equal(
           await page
             .locator('[data-action="quick-race"] .mode-unlock-badge')
@@ -958,13 +978,25 @@ try {
       },
     );
     await check(
+      'Quick Race still reports unavailable trophy storage',
+      [...fresh, [careerKey(CUP_COLLECTION_KEY), '{}']],
+      async (page) => {
+        await page.goto(url());
+        await ready(page);
+        const notice = page.locator('.race-menu .cup-save[role="status"]');
+        assert.match(await notice.innerText(), /Trophy collection unavailable/);
+        await cupsTab(page).click();
+        assert.ok(await notice.isVisible());
+      },
+    );
+    await check(
       'complete career exposes the spanning seventh cup and dimmed, uniquely badged trophy',
       complete,
       async (page) => {
         await page.goto(url());
         await ready(page);
         await checkTrackCards(page, true);
-        await page.getByRole('button', { name: /^Championships/ }).click();
+        await cupsTab(page).click();
         const encore = page.locator('[data-cup="encore"]');
         assert.equal(await page.locator('[data-cup]').count(), 7);
         assert.equal(await page.locator('.cup-bonus-badge').count(), 1);
@@ -980,21 +1012,12 @@ try {
           box.width > founders.width * 1.9,
           'Encore spans both columns',
         );
+        assert.match(await encore.getAttribute('aria-label'), /not yet won/);
         assert.equal(
-          await page.locator('.cup-cabinet .is-bonus.is-earned').count(),
-          0,
-        );
-        assert.equal(
-          await page
-            .locator('.cup-cabinet .is-bonus img')
+          await encore
+            .locator('.cup-card-trophy')
             .evaluate((el) => getComputedStyle(el).opacity),
-          '0.22',
-        );
-        assert.ok(
-          await page
-            .locator('.cup-cabinet .is-bonus img')
-            .evaluate((el) => el.complete && el.naturalWidth > 0),
-          'custom trophy asset decodes',
+          '0.62',
         );
         await page.locator('[data-cup="apex"]').focus();
         await page.keyboard.press('ArrowDown');
@@ -1024,7 +1047,6 @@ try {
         await encore.click();
         for (const selector of [
           '[data-cup="encore"] .cup-card-trophy',
-          '.cup-cabinet .is-bonus img',
           '.cup-hero-trophy',
         ]) {
           const image = page.locator(selector);
@@ -1073,17 +1095,13 @@ try {
           'time-trial',
           'the current menu control retains keyboard focus',
         );
-        assert.match(
-          await page
-            .locator('.menu-selection[data-action="circuits"]')
-            .textContent(),
-          /3 scored/,
+        assert.equal(
+          await cupsTab(page).getAttribute('aria-describedby'),
+          null,
         );
         assert.equal(
-          await page
-            .locator('.cup-cabinet [aria-label="Horizon Cup: trophy earned"]')
-            .count(),
-          1,
+          await page.locator('.race-menu img[src$="-trophy.webp"]').count(),
+          0,
         );
         await page.evaluate(() => window.__releaseRace.cupFinish(false));
         horizonAward(await state(page));
@@ -1092,8 +1110,12 @@ try {
           0,
           'saving results does not play the celebration',
         );
-        await page.getByRole('button', { name: /^Championships/ }).click();
+        await cupsTab(page).click();
         horizonAward(await state(page));
+        assert.equal(
+          await page.locator('[data-cup="horizon"].is-earned').count(),
+          1,
+        );
         await page.reload();
         await ready(page);
         const restored = await state(page);
@@ -1104,6 +1126,14 @@ try {
           'navigation and reload do not award the trophy again',
         );
         assert.equal(restored.cup.state, null);
+        await page.locator('[data-action="career"]').click();
+        await page.locator('[data-action="saga-trophies"]').click();
+        assert.equal(
+          await page
+            .getByRole('article', { name: 'Horizon Cup, trophy earned' })
+            .count(),
+          1,
+        );
       },
       { game: true },
     );
@@ -1180,7 +1210,7 @@ try {
         await page.waitForFunction(() => !!window.__releaseRace);
         await page.evaluate(() => window.__releaseRace.home());
         await page.locator('[data-action="ship-step"]').click();
-        await page.locator('[data-ship="shrike"]').click();
+        await page.locator('button[data-ship="shrike"]').click();
         await page.locator('[data-action="race-tab"]').click();
         assert.equal((await state(page)).shipId, 'shrike');
         await page.locator('[data-action="resume-session"]').click();
@@ -1558,7 +1588,7 @@ try {
         await page.reload();
         await ready(page);
         assert.equal((await state(page)).completion, null);
-        await page.getByRole('button', { name: /^Championships/ }).click();
+        await cupsTab(page).click();
         assert.equal(await page.locator('[data-cup="encore"]').count(), 1);
       },
       { failImport: true },
@@ -1587,7 +1617,7 @@ try {
             .getByRole('button', { name: /^Close/ })
             .scrollIntoViewIfNeeded();
           await creditsClose(page);
-          await page.getByRole('button', { name: /^Championships/ }).click();
+          await cupsTab(page).click();
           const encore = page.locator('[data-cup="encore"]');
           if (!(await encore.isVisible()))
             await page.locator('[data-action="circuits"]').click();

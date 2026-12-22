@@ -800,13 +800,26 @@ try {
       await open(page, 'dev=2');
       const bounds = () => page.locator('.mode-picker').boundingBox();
       const original = await bounds();
-      for (const mode of [
-        'cup-hub',
-        'time-trial',
-        'practice',
-        'quick-race',
-        'records',
-      ]) {
+      const tabs = page.locator('.menu-top-tabs');
+      const race = tabs.locator('[data-action="race-tab"]');
+      const cups = tabs.locator('[data-action="cup-hub"]');
+      await race.focus();
+      await key(page, 'ArrowRight');
+      assert.ok(await cups.evaluate((el) => document.activeElement === el));
+      await key(page, 'Enter');
+      assert.equal(await cups.getAttribute('aria-pressed'), 'true');
+      assert.equal(
+        await page.locator('.mode-picker, [data-action="records"]').count(),
+        0,
+      );
+      assert.ok(await page.locator('[data-action="cup-start"]').isVisible());
+      await cups.focus();
+      await pad(page, 14);
+      assert.ok(await race.evaluate((el) => document.activeElement === el));
+      await pad(page, 0);
+      assert.equal(await race.getAttribute('aria-pressed'), 'true');
+      assert.deepEqual(await bounds(), original);
+      for (const mode of ['time-trial', 'practice', 'quick-race', 'records']) {
         await action(page, mode);
         const current = await bounds();
         assert.deepEqual(
@@ -1134,7 +1147,7 @@ try {
         else await key(page, 'ArrowUp');
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.action),
-          'race-tab',
+          'cup-hub',
         );
       }
     },
@@ -1162,6 +1175,7 @@ try {
           await page.locator('.cup-hero .reward-badges').innerText(),
         ),
       );
+      await action(page, 'race-tab');
       await page.locator('[data-action="time-trial"]').focus();
       await pad(page, 0);
       await page.locator('.detail-image .reward-chip').first().focus();
@@ -1393,12 +1407,18 @@ try {
         true,
         'cup rewards stay visible while scrolling the standings',
       );
-      await page.locator('.cup-result-actions [data-action="home"]').focus();
+      await page
+        .locator('.cup-result-actions [data-action="race-tab"]')
+        .focus();
       await pad(page, 0);
       assert.equal(
         (await state(page)).screen,
         'home',
-        'controller returns from completed-cup standings to setup',
+        'controller returns from completed-cup standings to Quick Race',
+      );
+      assert.equal(
+        await page.evaluate(() => document.activeElement.dataset.action),
+        'race-tab',
       );
       await page.locator('[data-action="garage-tab"]').focus();
       await pad(page, 0);
@@ -1712,15 +1732,25 @@ try {
         'ship-step',
       );
       await key(page, 'Enter');
-      await page.locator('[data-ship="needle"]').focus();
+      await page.locator('button[data-ship="needle"]').focus();
       await pad(page, 0);
       await page.locator('[data-action="race-tab"]').focus();
       await pad(page, 0);
       assert.equal((await state(page)).shipId, 'needle');
       await page.locator('[data-action="race-tab"]').focus();
       await key(page, 'ArrowRight');
+      assert.equal(
+        await page.evaluate(() => document.activeElement.dataset.action),
+        'cup-hub',
+      );
+      await key(page, 'ArrowRight');
       await key(page, 'Enter');
       assert.equal((await state(page)).screen, 'setup');
+      await pad(page, 14);
+      assert.equal(
+        await page.evaluate(() => document.activeElement.dataset.action),
+        'cup-hub',
+      );
       await pad(page, 14);
       await pad(page, 0);
       assert.equal((await state(page)).screen, 'home');
@@ -1854,7 +1884,7 @@ try {
           await coreState(true);
           await matchesProfile();
         };
-        await activate('[data-ship="shrike"]');
+        await activate('button[data-ship="shrike"]');
         await coreState(false);
         await page.locator('[data-equip="jump"]').focus();
         const move = async (up) => {
@@ -1908,7 +1938,7 @@ try {
             style.opacity,
           ];
         });
-        await page.locator('[data-ship="kestrel"]').hover();
+        await page.locator('button[data-ship="kestrel"]').hover();
         await coreState(false);
         assert.match(
           await core.getAttribute('title'),
@@ -1934,11 +1964,11 @@ try {
           inactiveTone,
           'the fitted hull has a brighter toggle',
         );
-        await page.locator('[data-ship="shrike"]').hover();
+        await page.locator('button[data-ship="shrike"]').hover();
         await coreState(true);
         await matchesProfile();
         await page.mouse.move(10, 10);
-        await activate('[data-ship="kestrel"]');
+        await activate('button[data-ship="kestrel"]');
         await coreState(false);
         assert.match(
           await page.locator('.garage-equipment-count').innerText(),
@@ -2155,7 +2185,7 @@ try {
       await open(page, 'dev=2&ship=shrike&cup=founders&event=final');
       await action(page, 'cup-hub');
       await action(page, 'ship-step');
-      await page.locator('[data-ship="needle"]').click();
+      await page.locator('button[data-ship="needle"]').click();
       assert.equal((await state(page)).shipId, 'shrike');
       assert.equal(
         await page.locator('[data-action="toggle-exotic"]:disabled').count(),
@@ -2169,14 +2199,14 @@ try {
         await page.locator('.garage-equipment-card:enabled').count(),
         0,
       );
-      await page.locator('[data-ship="shrike"]').click();
+      await page.locator('button[data-ship="shrike"]').click();
       assert.equal(
         await page.locator('[data-action="toggle-exotic"]:enabled').count(),
         1,
       );
       await page.locator('[data-equip="lance"]').click();
       await page.locator('[data-equip="stabilizer"]').click();
-      await action(page, 'race-tab');
+      await action(page, 'cup-hub');
       assert.equal((await state(page)).shipId, 'shrike');
       await page.locator('.race-actions .primary').click();
       await page.waitForFunction(
@@ -2471,7 +2501,7 @@ try {
         };
         await fitsScreen();
         assert.equal(await core.getAttribute('aria-pressed'), 'true');
-        await page.locator('[data-ship="shrike"]').tap();
+        await page.locator('button[data-ship="shrike"]').tap();
         await fitsScreen();
         assert.equal(await core.getAttribute('aria-pressed'), 'false');
         await core.tap();

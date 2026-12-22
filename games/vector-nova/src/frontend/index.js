@@ -60,18 +60,13 @@ import {
   cupComplete,
 } from '../race/cup.js';
 import { createCupCollection } from '../progression/cup-collection.js';
-import {
-  cupArt,
-  cupCabinet,
-  cupHero,
-  cupModeUnlock,
-  cupVictoryView,
-} from './cup-art.js';
+import { cupArt, cupHero, cupModeUnlock, cupVictoryView } from './cup-art.js';
 import {
   cupView,
   cupWaitingView,
   updateCupWaitingView,
   cupLaunch,
+  cupPositionText,
 } from './cup.js';
 import {
   courseSources,
@@ -86,6 +81,7 @@ import { recordsView } from './records.js';
 import {
   difficultyBonusDescription,
   difficultyButtons,
+  difficultyLabel,
   difficultyDescriptionView,
 } from './difficulty.js';
 import { readTrialRecords } from '../race/time-trial.js';
@@ -305,7 +301,8 @@ export async function createFrontend(
   let selectedCup = cupStore.snapshot().state?.cupId ?? CUPS[0].id;
   const currentCup = () =>
     cupDefinition(cupStore.snapshot().state?.cupId ?? selectedCup);
-  let sessionCup = false,
+  let cupFromTour = false,
+    sessionCup = false,
     cupConfirm = null,
     cupResultsKey = null;
   const artPass =
@@ -527,7 +524,12 @@ export async function createFrontend(
   const menuVisible = () =>
     choosingSession() || utilityPage() || screen === 'loading';
   const showingShip = () => screen === 'setup';
-  const lockedCup = () => (intent === 'cup' ? cupStore.snapshot().state : null);
+  const lockedCup = () =>
+    intent === 'cup' &&
+    screen !== 'career' &&
+    !(showingShip() && garageBack === 'career')
+      ? cupStore.snapshot().state
+      : null;
   host.innerHTML =
     '<div id="game-host"></div><div id="front-shell"></div><aside class="transfer-status" aria-label="Loading status"><span role="status"></span><progress max="1" value="0"></progress><button type="button" class="retry-fleet" hidden>Retry fleet preload</button></aside>';
   const transfer = host.querySelector('.transfer-status');
@@ -819,7 +821,7 @@ export async function createFrontend(
     if (!utilityPage()) {
       focusMenu(
         shell.querySelector(
-          '.mode-picker button[aria-pressed="true"], .picker-header button, .picker-tabs button',
+          '.mode-picker button[aria-pressed="true"], .cups-setup [data-action="circuits"], .picker-header button, .picker-tabs button',
         ) ?? shell.querySelector('.mode-picker button'),
       );
       return;
@@ -848,7 +850,7 @@ export async function createFrontend(
     focusMenu(
       shell.querySelector('.course-sources [aria-pressed="true"]') ??
         shell.querySelector('.picker-header button:last-child') ??
-        shell.querySelector('[data-action="race-tab"]'),
+        shell.querySelector('.menu-top-tabs [aria-pressed="true"]'),
     );
   }
   function setScreen(next) {
@@ -974,6 +976,7 @@ export async function createFrontend(
     clearCompletedCup();
     if (!cupStore.snapshot().state) {
       selectedCup = 'encore';
+      cupFromTour = false;
       intent = 'cup';
     }
     setScreen(wideMenu.matches && intent === 'cup' ? 'cup' : 'home');
@@ -1217,13 +1220,8 @@ export async function createFrontend(
   const modePicker = () => {
     const access = contentAccess();
     const remaining = remainingModeUnlocks(profile());
-    const saved = cupStore.snapshot().state;
-    const activeCup =
-      saved && !cupComplete(saved) ? cupDefinition(saved.cupId) : null;
-    const cupStatus = activeCup ? `${escape(activeCup.name)} in progress` : '';
     return `<nav class="mode-picker" aria-label="Game mode">${[
       ['quick-race', 'race', 'Quick Race'],
-      ['cup-hub', 'cup', 'Championships'],
       ['time-trial', 'time-trial', 'Time Trial'],
       ['practice', 'practice', 'Practice'],
       ...(lobby ? [['online', 'online', 'Online']] : []),
@@ -1240,11 +1238,9 @@ export async function createFrontend(
             ? `${remaining[mode]} course${remaining[mode] === 1 ? '' : 's'} left to unlock`
             : `${remaining[mode]} unlocks remaining`
           : '';
-        return `<button data-action="${action}" aria-pressed="${(screen === 'online' ? 'online' : intent) === mode}" aria-label="${label}${badgeText ? `, ${badgeText}` : ''}"${mode === 'cup' && activeCup ? ` aria-describedby="active-cup-description" title="${cupStatus}"` : requirement && badgeText ? ` title="${badgeText}"` : ''}><span class="mode-label">${label}</span><span class="mode-status">${mode === 'cup' && activeCup ? `<img class="mode-cup-trophy" src="${cupArt(activeCup.id).trophy}" alt="" aria-hidden="true">` : ''}${remaining[mode] ? `<span class="mode-unlock-badge" aria-hidden="true">${remaining[mode]}</span>` : ''}</span></button>`;
+        return `<button data-action="${action}" aria-pressed="${(screen === 'online' ? 'online' : intent) === mode}" aria-label="${label}${badgeText ? `, ${badgeText}` : ''}"${requirement && badgeText ? ` title="${badgeText}"` : ''}><span class="mode-label">${label}</span>${remaining[mode] ? `<span class="mode-unlock-badge" aria-hidden="true">${remaining[mode]}</span>` : ''}</button>`;
       })
-      .join(
-        '',
-      )}${activeCup ? `<span id="active-cup-description" class="sr-only">${cupStatus}</span>` : ''}</nav>`;
+      .join('')}</nav>`;
   };
   const launchLabel = () =>
     intent === 'freestyle'
@@ -1385,7 +1381,9 @@ export async function createFrontend(
         ? 'Custom levels'
         : level().name;
     const selectionDetail = cup
-      ? `${cup.tracks.length} races · ${savedCup ? `${savedCup.results.length} scored` : 'Championship'}`
+      ? savedCup
+        ? `${savedCup.results.length ? cupPositionText(savedCup) : 'Race 1'} · ${difficultyLabel(savedCup.difficulty)}`
+        : `Starts at ${catalog.find((entry) => entry.id === cup.tracks[0]).name}`
       : custom
         ? hasCustomSelection()
           ? `${customCourses.get(selected).biome} · ${isSprint() ? 'Downhill' : 'Custom circuit'}`
@@ -1412,7 +1410,21 @@ export async function createFrontend(
   const homeMenu = () => {
     const savedCup = cupStore.snapshot().state;
     const cup = intent === 'cup' && screen !== 'online' ? currentCup() : null;
-    return `<section class="race-menu" aria-label="Session setup">${import.meta.env?.VN_EDITION === 'demo' ? '<p class="demo-edition">DEMO · Kestrel · 2 courses · Unlimited play</p>' : ''}${toolMenu()}${modePicker()}${setupControls(savedCup, cup)}<div class="menu-extras"><button data-action="records" aria-pressed="${screen === 'records'}">Time Trial records</button>${developer ? button('inspect', 'Ship inspector') : ''}</div>${cupCabinet(cupCollection.snapshot(), cups())}${savedCup && !cup ? `<aside class="saved-cup">${button('saved-cup', `${cupDefinition(savedCup.cupId).name} · ${savedCup.results.length}/${cupDefinition(savedCup.cupId).tracks.length} scored`)}</aside>` : ''}${import.meta.env?.VN_DESKTOP === true ? `<nav class="menu-links" aria-label="Application">${button('desktop-quit', 'Quit game')}</nav>` : ''}<div class="transfer-slot menu-transfer"></div></section>`;
+    const trophyNotice = cupCollection.snapshot().notice;
+    const notice = trophyNotice
+      ? `<p class="cup-save" role="status">${escape(trophyNotice)}</p>`
+      : '';
+    if (cup) {
+      const available = cups();
+      const awards = cupCollection.snapshot().cups;
+      const wins = available.filter(({ id }) => awards[id]).length;
+      const remaining = remainingModeUnlocks(profile()).cup;
+      return `<section class="race-menu cups-setup" aria-label="Cup setup">
+        <header class="cups-heading"><h1>Cups</h1><span>${wins} / ${available.length} won${remaining ? `<small>${remaining} unlock${remaining === 1 ? '' : 's'} left</small>` : ''}</span>${cupFromTour ? button('return-tour', '← World Tour') : ''}</header>
+        ${setupControls(savedCup, cup)}${notice}
+      </section>`;
+    }
+    return `<section class="race-menu" aria-label="Session setup">${import.meta.env?.VN_EDITION === 'demo' ? '<p class="demo-edition">DEMO · Kestrel · 2 courses · Unlimited play</p>' : ''}${toolMenu()}${modePicker()}${setupControls(null, null)}<div class="menu-extras"><button data-action="records" aria-pressed="${screen === 'records'}">Time Trial records</button>${developer ? button('inspect', 'Ship inspector') : ''}</div>${notice}${import.meta.env?.VN_DESKTOP === true ? `<nav class="menu-links" aria-label="Application">${button('desktop-quit', 'Quit game')}</nav>` : ''}<div class="transfer-slot menu-transfer"></div></section>`;
   };
   function cupPanel(withActions) {
     const cup = currentCup();
@@ -1444,10 +1456,22 @@ export async function createFrontend(
       ? 'garage-tab'
       : utilityPage()
         ? screen
-        : 'race-tab';
+        : intent === 'cup' && screen !== 'online'
+          ? 'cup-hub'
+          : 'race-tab';
+    const saved = cupStore.snapshot().state;
+    const status =
+      saved && !cupComplete(saved)
+        ? `${escape(cupDefinition(saved.cupId).name)} in progress`
+        : '';
     const tabs = [
       ['career', 'Campaign'],
-      ...(unlocked ? [['race-tab', 'Quick Race']] : []),
+      ...(unlocked
+        ? [
+            ['race-tab', 'Quick Race'],
+            ['cup-hub', 'Cups'],
+          ]
+        : []),
       ['garage-tab', 'Garage'],
       ...(unlocked && import.meta.env?.VN_EDITION !== 'demo'
         ? [['track-editor', 'Editor']]
@@ -1459,7 +1483,20 @@ export async function createFrontend(
       career && onSwitchCareer
         ? '<button class="menu-switch-career" data-action="switch-career" aria-label="Switch career"><span>Switch<span class="menu-switch-career-suffix"> career</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 14-5-5 5-5M4 9h10a6 6 0 0 1 6 6v5"/></svg></button>'
         : '';
-    return `<header class="menu-topbar">${wordmark}${sessionReturn()}<nav class="menu-top-tabs" aria-label="Main navigation">${tabs.map(([action, label]) => `<button data-action="${action}" ${action === 'tunes' ? 'aria-expanded="false" aria-controls="music-panel"' : `aria-pressed="${active === action}"`}>${label}${action === 'garage-tab' ? '<span class="garage-loading-line" aria-hidden="true" hidden></span>' : ''}</button>`).join('')}${switchCareer}</nav></header>`;
+    const navigation = tabs
+      .map(([action, label]) => {
+        const pressed =
+          action === 'tunes'
+            ? 'aria-expanded="false" aria-controls="music-panel"'
+            : `aria-pressed="${active === action}"`;
+        const description =
+          action === 'cup-hub' && status
+            ? ` aria-describedby="active-cup-description" title="${status}"`
+            : '';
+        return `<button data-action="${action}" ${pressed}${description}>${label}${action === 'garage-tab' ? '<span class="garage-loading-line" aria-hidden="true" hidden></span>' : ''}</button>`;
+      })
+      .join('');
+    return `<header class="menu-topbar">${wordmark}${sessionReturn()}<nav class="menu-top-tabs" aria-label="Main navigation">${navigation}${switchCareer}${unlocked && status ? `<span id="active-cup-description" class="sr-only">${status}</span>` : ''}</nav></header>`;
   };
   const headerObserver = new ResizeObserver(updateHeaderClearance);
   life.signal.addEventListener('abort', () => headerObserver.disconnect(), {
@@ -1580,7 +1617,7 @@ export async function createFrontend(
       );
     }
     shell.className = 'cinematic-menu';
-    shell.innerHTML = `${topNavigation()}<main class="front-content menu-layout ${wide ? 'menu-wide' : 'menu-narrow'}${online ? ' online-layout' : ''}" data-page="${screen}">${wide || !picking || online ? homeMenu() : ''}${picking ? `<section class="menu-picker ${records ? 'menu-records-picker' : cup ? 'menu-cup-picker' : 'menu-track-picker'}" aria-label="${online ? 'Online racing' : records ? 'Time Trial records' : cup ? 'Championship selection' : 'Track selection'}">${pickerHeader}${pickerContent}</section>` : ''}</main>`;
+    shell.innerHTML = `${topNavigation()}<main class="front-content menu-layout ${wide ? 'menu-wide' : 'menu-narrow'}${online ? ' online-layout' : ''}" data-page="${screen}">${wide || !picking || online ? homeMenu() : ''}${picking ? `<section class="menu-picker ${records ? 'menu-records-picker' : cup ? 'menu-cup-picker' : 'menu-track-picker'}" aria-label="${online ? 'Online racing' : records ? 'Time Trial records' : cup ? 'Cup selection' : 'Track selection'}">${pickerHeader}${pickerContent}</section>` : ''}</main>`;
     menuBackdrop.mount(shell);
     mountMenuHeader();
     if (records && hasBoards())
@@ -1658,7 +1695,7 @@ export async function createFrontend(
           : 'PREPARING SESSION',
       settings: 'SETTINGS',
       results: 'SESSION COMPLETE',
-      cup: 'CHAMPIONSHIP',
+      cup: 'CUP',
       records: 'TIME TRIAL RECORDS',
     }[screen];
     const headerAction =
@@ -1753,7 +1790,7 @@ export async function createFrontend(
         finishButton.dataset.action = 'saga-back';
         finishButton.textContent = IS_DEMO
           ? 'Continue campaign →'
-          : 'Back to campaign →';
+          : 'Back to World Tour →';
       }
     } else if (screen === 'results' && sessionEvent) {
       const passed = eventPassed(sessionEvent, lastResults);
@@ -2393,7 +2430,11 @@ export async function createFrontend(
             if (fromInspector && game && !game.hasSession())
               shipId = game.getSnapshot().ship.id;
             if (screen !== 'inspection' || inspectShip) leaveReview();
-            setScreen(destination);
+            setScreen(
+              destination === 'home' && intent === 'cup' && wideMenu.matches
+                ? 'cup'
+                : destination,
+            );
             if (fromInspector)
               shell
                 .querySelector('[data-action="inspect"]')
@@ -2501,15 +2542,11 @@ export async function createFrontend(
             notices.unshift({
               id: `${won ? 'trophy' : 'championship'}-${cup.id}`,
               kind: 'trophy',
-              label: fresh
-                ? 'Trophy earned'
-                : won
-                  ? 'Championship won'
-                  : 'Championship complete',
+              label: fresh ? 'Trophy earned' : won ? 'Cup won' : 'Cup complete',
               rarity: won ? 3 : 1,
               name: cup.name,
               description: fresh
-                ? cupModeUnlock(cup.id, true) || 'Added to your trophy cabinet.'
+                ? cupModeUnlock(cup.id, true) || 'Added to your Trophy Room.'
                 : 'Final standings are ready.',
               iconURL: won ? cupArt(cup.id).trophy : undefined,
             });
@@ -3044,10 +3081,7 @@ export async function createFrontend(
       cancel('home');
       return;
     }
-    if (intent === 'cup' && cupComplete(cupStore.snapshot().state)) {
-      chooseMode('race');
-      return;
-    }
+    if (previous === 'results' && lastResults?.mode === 'cup') return openCup();
     if (game) game.returnToSetup();
     else leaveReview();
     setScreen('home');
@@ -3056,7 +3090,9 @@ export async function createFrontend(
         `.menu-selection[data-action="${previous === 'setup' ? 'ship-step' : 'circuits'}"]`,
       );
   }
-  function openCup() {
+  function openCup(fromTour = false) {
+    if (fromTour || intent !== 'cup' || screen === 'career')
+      cupFromTour = fromTour;
     useGameTracks();
     intent = 'cup';
     if (game?.hasSession()) game.returnToSetup();
@@ -3261,7 +3297,8 @@ export async function createFrontend(
       openGarage();
     },
     'race-tab'() {
-      if (showingShip() && garageBack === 'career') setScreen('home');
+      if (intent === 'cup') chooseMode('race');
+      else if (showingShip() && garageBack === 'career') setScreen('home');
       else if (showingShip()) closeGarage();
       else if (utilityPage() || screen !== 'home') goHome();
       focusMenu('[data-action="race-tab"]');
@@ -3296,7 +3333,7 @@ export async function createFrontend(
       const previewed = ship().id;
       abandonCup(state);
       garageShipId = shipId;
-      garageNotice = 'Championship abandoned.';
+      garageNotice = 'Cup abandoned.';
       render();
       focusMenu(`.garage-fleet [data-ship="${previewed}"]`);
     },
@@ -3333,8 +3370,17 @@ export async function createFrontend(
       // The same saved run owns both entry points. Another series must be
       // finished or explicitly abandoned in the existing cup controls.
       selectedCup = cupStore.snapshot().state?.cupId ?? 'apex';
-      openCup();
-      focusMenu('.race-actions > .primary');
+      openCup(true);
+      if (selectedCup !== 'apex' && !wideMenu.matches) setScreen('cup');
+      focusMenu(
+        selectedCup === 'apex'
+          ? '.race-actions > .primary'
+          : '.cup-management [data-action="cup-abandon"]',
+      );
+    },
+    'return-tour'() {
+      showSaga();
+      focusCampaign('[data-action="saga-apex"]');
     },
     'saga-current'() {
       const branch = invitationFor(selectedEvent());
@@ -3452,7 +3498,6 @@ export async function createFrontend(
       render();
       focusMenu(resultsFocusSelector());
     },
-    'saved-cup': openCup,
     'cup-start'() {
       if (cupStore.snapshot().state || !cupAvailable(selectedCup)) return;
       cupStore.start(selectedCup, shipId, settings.difficulty);
@@ -3510,6 +3555,7 @@ export async function createFrontend(
         launchCup();
       } else {
         abandonCup(state);
+        if (cupFromTour) selectedCup = 'apex';
         setScreen('cup');
       }
     },
@@ -4029,6 +4075,12 @@ export async function createFrontend(
             item.tabIndex >= 0 &&
             item.getClientRects().length,
         );
+        if (
+          menu.classList.contains('cups-setup') &&
+          e.code === 'ArrowUp' &&
+          control === items[0]
+        )
+          return focusMenu('[data-action="cup-hub"]');
         const index =
           e.code === 'Home'
             ? 0
@@ -4280,6 +4332,12 @@ export async function createFrontend(
           if (cupCelebration) actions['cup-standings']();
           else if (lastResults?.mode === 'cup') openCup();
           else actions.change();
+        } else if (
+          intent === 'cup' &&
+          cupFromTour &&
+          (screen === 'home' || (screen === 'cup' && wideMenu.matches))
+        ) {
+          actions['return-tour']();
         } else if (
           screen === 'cup' ||
           screen === 'setup' ||

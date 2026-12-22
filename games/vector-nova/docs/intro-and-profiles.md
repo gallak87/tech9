@@ -16,7 +16,7 @@ The title and menu use the same backdrop canvas. One music player lives outside 
 
 ## The Tenth Seat
 
-New careers in either edition first open the pilot picker. **Finish** commits the checked helmet and opens [Campaign](campaign.md) at the factory exhibition. Leaving before confirmation keeps the picker pending. In the full game, finishing in any position earns the Shrike, starts fleet warmup and opens Quick Race, Editor and their direct links for this career. Both developer modes skip these requirements. The [demo campaign](campaign.md#demo-campaign) starts with Kestrel, Garage and Quick Race available. The exhibition is optional.
+New careers in either edition first open the pilot picker. **Finish** commits the checked helmet and opens [Campaign](campaign.md) at the factory exhibition. Leaving before confirmation keeps the picker pending. In the full game, finishing in any position earns the Shrike, starts fleet warmup and opens Quick Race, Cups and Editor for this career. Both developer modes skip these requirements. The [demo campaign](campaign.md#demo-campaign) starts with Kestrel, Garage, Quick Race and Cups available. The exhibition is optional.
 
 ## Storage contract
 

@@ -294,7 +294,6 @@ async function snapshot(page) {
       };
     const framing = Object.fromEntries(
       [
-        ['cabinet', '.cup-cabinet'],
         ['preview', '.ship-preview'],
         ['stats', '.garage-performance'],
         ['capacity', '.garage-equipment-count'],
@@ -643,7 +642,7 @@ async function flow(page, id, mark, pointer, fixture) {
     await page.waitForTimeout(2800);
     await mark('founders-unlock-hold-end');
   } else if (id === 'menu-horizon') {
-    await click('[data-action="cup-hub"]');
+    await click('.menu-top-tabs [data-action="cup-hub"]');
     await mark('cup-browse-start');
     await mark('cup-horizon-approach');
     await glide(page, '[data-cup="horizon"]', pointer);
@@ -976,8 +975,8 @@ export async function captureMenus({
           throw new Error(
             'Quick Race unexpectedly shows the unlock collection.',
           );
-        if (!(await snapshot(page)).framing.cabinet?.inFrame)
-          throw new Error('Trophy cabinet is outside the recording viewport.');
+        if (await page.locator('.race-menu img[src$="-trophy.webp"]').count())
+          throw new Error('Quick Race unexpectedly shows trophies.');
       }
       await assertSpoilerSafe(page);
       const pointer = { x: 1540, y: 850 };

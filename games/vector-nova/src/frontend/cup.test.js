@@ -2,13 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { cupView, cupWaitingView, cupLaunch } from './cup.js';
 import { createCupStore, availableCups, cupDefinition } from '../race/cup.js';
-import {
-  cupCabinet,
-  cupCard,
-  cupArt,
-  cupHero,
-  cupVictoryView,
-} from './cup-art.js';
+import { cupCard, cupArt, cupHero, cupVictoryView } from './cup-art.js';
 import { assetURL } from '../assets/url.js';
 import { raceHudColors, RACE_OPPONENTS } from '../race/roster.js';
 import { getShip } from '../ships/catalog.js';
@@ -73,15 +67,14 @@ test('new cup difficulty controls describe the selected rival rules without addi
   }
   assert.doesNotMatch(resultAt(1), /rival-difficulty-note|data-difficulty=/);
 });
-test('the bonus cup only enters the picker and trophy cabinet after career completion', () => {
+test('the bonus cup enters the picker after career completion and tracks its win', () => {
   const options = { catalog: [], routes: [], collection: {} };
   assert.doesNotMatch(cupView(options), /data-cup="encore"/);
-  assert.doesNotMatch(cupCabinet(), /Encore/);
   const unlocked = availableCups({ complete: true });
   const html = cupView({ ...options, cups: unlocked });
   assert.match(html, /class="cup-card is-bonus[^>]*data-cup="encore"/);
   assert.equal((html.match(/class="cup-bonus-badge"/g) ?? []).length, 1);
-  assert.match(cupCabinet({}, unlocked), /Encore Cup: not yet won/);
+  assert.match(html, /Encore Cup, 3 races, not yet won/);
   assert.equal(
     cupArt('encore').trophy,
     assetURL('/assets/menu/cups/encore-trophy.webp'),
@@ -89,13 +82,12 @@ test('the bonus cup only enters the picker and trophy cabinet after career compl
   assert.notEqual(cupArt('encore').accent, cupArt('apex').accent);
   const won = { encore: { earnedAt: 1, points: 75, difficulty: 'hard' } };
   const encore = unlocked.at(-1);
-  assert.doesNotMatch(cupCard(encore, encore.id, won), /cup-bonus-badge/);
-  assert.match(
-    cupCabinet({ cups: won }, unlocked),
-    /Encore Cup: trophy earned/,
-  );
+  const earned = cupCard(encore, encore.id, won);
+  assert.doesNotMatch(earned, /cup-bonus-badge/);
+  assert.match(earned, /Encore Cup, 3 races, trophy earned/);
+  assert.match(earned, /cup-earned-mark/);
 });
-test('Encore uses the same runtime trophy export in cards, cabinet, hero and victory', () => {
+test('Encore uses the same runtime trophy export in cards, hero and victory', () => {
   const encore = availableCups({ complete: true }).find(
     ({ id }) => id === 'encore',
   );
@@ -117,11 +109,6 @@ test('Encore uses the same runtime trophy export in cards, cabinet, hero and vic
   }
   for (const [surface, html] of [
     ['card', cupCard(encore, encore.id, {})],
-    ['unearned cabinet', cupCabinet({}, [encore])],
-    [
-      'earned cabinet',
-      cupCabinet({ cups: { encore: { earnedAt: 1 } } }, [encore]),
-    ],
     ['hero', cupHero(encore, encore.name, {})],
     ['victory', cupVictoryView(store.snapshot().state)],
   ])
@@ -180,7 +167,6 @@ for (const cupId of ['high-stakes', 'velocity'])
     for (const view of [
       cupCard(cup, cupId, {}),
       cupHero(cup, cup.name, cups),
-      cupCabinet({ cups }),
       cupVictoryView(state, { fresh: true }),
     ]) {
       assert.ok(view.includes(art.trophy));
@@ -250,7 +236,7 @@ test('cup results keep the next race primary until the championship is complete'
     }
   }
 });
-test('waiting for cup classification offers the cup hub before a secondary retry', () => {
+test('waiting for cup classification offers a return to Cups before a secondary retry', () => {
   for (const playerValid of [false, true]) {
     const html = cupWaitingView({
       playerValid,
@@ -268,7 +254,7 @@ test('waiting for cup classification offers the cup hub before a secondary retry
     });
     assert.match(
       html,
-      /<div class="front-actions"><button data-action="cup-hub" class="primary">Cup hub<\/button>/,
+      /<div class="front-actions"><button data-action="cup-hub" class="primary">Back to Cups<\/button>/,
     );
     assert.match(html, /role="status">Finalizing race standings…<\/p>/);
     assert.match(html, /Race finished\./);

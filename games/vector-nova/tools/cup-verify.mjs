@@ -648,8 +648,10 @@ export function createCupFinish(options) {
     await fits();
     if (touch) await click('home');
     await click('ship-step');
-    await page.locator(`[data-ship="${shipId}"]`)[touch ? 'tap' : 'click']();
-    await click('race-tab');
+    await page
+      .locator(`button[data-ship="${shipId}"]`)
+      [touch ? 'tap' : 'click']();
+    await click('cup-hub');
     await click('cup-start');
     await ready(cup.tracks[0]);
     if (touch) {
@@ -692,7 +694,7 @@ export function createCupFinish(options) {
       await session.detach();
     }
     await page.locator('#home')[touch ? 'tap' : 'click']();
-    assert.equal((await state()).screen, 'cup');
+    assert.equal((await state()).screen, touch ? 'home' : 'cup');
     await click('cup-resume');
     await page.evaluate(() => window.__VN.pause());
     await finish();

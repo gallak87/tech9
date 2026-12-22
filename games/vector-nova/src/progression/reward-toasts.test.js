@@ -62,7 +62,7 @@ test('a real trophy can share the toast batch with fleet upgrades', () => {
     name: 'Founders Cup',
     rarity: 3,
     iconURL: '/assets/menu/cups/founders-trophy.webp',
-    description: 'Added to your trophy cabinet.',
+    description: 'Added to your Trophy Room.',
   };
   assert.match(rewardToastMarkup(trophy), /founders-trophy.webp/);
   assert.match(rewardToastMarkup(trophy), /Trophy earned/);

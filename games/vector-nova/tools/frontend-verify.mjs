@@ -362,6 +362,107 @@ async function menuFits(page) {
     element.scrollTop = 0;
   });
 }
+
+const cupsTab = (page) =>
+  page.locator('.menu-top-tabs [data-action="cup-hub"]');
+const raceTab = (page) =>
+  page.locator('.menu-top-tabs [data-action="race-tab"]');
+
+async function assertTopTabs(page) {
+  const cups = await cupsTab(page).textContent();
+  assert.ok(cups.startsWith('Cups'));
+  assert.deepEqual(
+    (await page.locator('.menu-top-tabs button').allTextContents()).map(
+      (text) => text.trim(),
+    ),
+    [
+      'Campaign',
+      'Quick Race',
+      cups,
+      'Garage',
+      'Editor',
+      'Settings',
+      'Tunes',
+      'Switch career',
+    ],
+  );
+}
+
+async function assertCupsSetup(page) {
+  assert.equal((await front(page)).intent, 'cup');
+  assert.equal(await cupsTab(page).getAttribute('aria-pressed'), 'true');
+  const setup = page.locator('.race-menu.cups-setup');
+  for (const selector of [
+    '.menu-selection[data-action="circuits"]',
+    '.menu-selection[data-action="ship-step"]',
+    '.race-actions > .primary',
+  ])
+    assert.ok(await setup.locator(selector).isVisible(), selector);
+  assert.equal(
+    await page
+      .locator(
+        '.mode-picker, .saved-cup, .cup-cabinet, [data-action="records"], [data-action="quick-race"]',
+      )
+      .count(),
+    0,
+    'Cups has its own setup without Quick Race modes or records',
+  );
+}
+
+const setupAnchors = (page, panel) =>
+  page.evaluate((panel) => {
+    function bounds(selector) {
+      const { x, y, width, height } = document
+        .querySelector(selector)
+        .getBoundingClientRect();
+      return { selector, x, y, width, height };
+    }
+    return {
+      backdrop: !!document.querySelector('.menu-backdrop canvas'),
+      header: ['.menu-wordmark', '.menu-top-tabs'].map(bounds),
+      controls: [
+        panel,
+        '.menu-selection[data-action="circuits"]',
+        '.menu-selection[data-action="ship-step"]',
+        '.race-actions > .primary',
+      ].map(bounds),
+    };
+  }, panel);
+
+async function checkCupsLayout(page, quickRace) {
+  await cupsTab(page).click();
+  await assertCupsSetup(page);
+  await menuFits(page);
+  const anchors = () => setupAnchors(page, '.race-menu.cups-setup');
+  const cups = await anchors();
+  assert.deepEqual(cups.header, quickRace.header);
+  assert.ok(cups.backdrop);
+  await page.locator('[data-cup="apex"]').click();
+  assert.deepEqual(await anchors(), cups, 'cup selection moved the Cups setup');
+  assert.equal(
+    await page.locator('.cup-route li').count(),
+    cupDefinition('apex').tracks.length,
+  );
+  await menuFits(page);
+  await page.locator('.race-menu [data-action="ship-step"]').click();
+  await page.locator('button[data-ship="shrike"]').click();
+  assert.equal((await front(page)).intent, 'cup');
+  await cupsTab(page).click();
+  await assertCupsSetup(page);
+  assert.deepEqual(await anchors(), cups, 'changing ship moved the Cups setup');
+  await page.locator('.menu-selection[data-action="circuits"]').click();
+  assert.equal(
+    await page.locator('[data-cup="apex"]').getAttribute('aria-pressed'),
+    'true',
+  );
+  assert.equal((await front(page)).shipId, 'shrike');
+  await raceTab(page).click();
+  assert.equal((await front(page)).intent, 'race');
+  assert.deepEqual(await setupAnchors(page, '.mode-picker'), quickRace);
+  assert.equal((await front(page)).loadedId, null);
+  assert.equal(await page.evaluate(() => !!window.__VN), false);
+}
+
 async function finishInputs(difficulty, initial, fieldBuild) {
   const definition = createOrbitalLevel({ shape: false });
   const track = definition.createTrack();
@@ -936,6 +1037,11 @@ try {
         async (page) => {
           await page.goto(url('level=orbital'));
           await fleetReady(page);
+          assert.equal(
+            await page.locator('.race-menu img[src$="-trophy.webp"]').count(),
+            0,
+            'Quick Race setup leaves trophies in the campaign Trophy Room',
+          );
           const measure = () =>
             page.evaluate(async () => {
               await new Promise((resolve) =>
@@ -951,8 +1057,6 @@ try {
                 '.race-actions',
                 '.race-actions > .primary',
                 '.menu-extras button',
-                '.cup-cabinet',
-                '.cup-cabinet img',
                 '.circuit-hero',
                 '.circuit-grid',
                 '.circuit-card',
@@ -1509,7 +1613,26 @@ try {
         };
         const expectModes = async (wins) => {
           const picker = page.locator('.mode-picker');
-          assert.equal(await picker.locator('button').count(), 4 + wins.length);
+          assert.deepEqual(
+            await picker
+              .locator('button')
+              .evaluateAll((buttons) =>
+                buttons.map((button) => button.dataset.action),
+              ),
+            [
+              'quick-race',
+              'time-trial',
+              'practice',
+              ...MODE_UNLOCKS.filter(({ cupId }) => wins.includes(cupId)).map(
+                ({ mode }) => mode,
+              ),
+            ],
+          );
+          assert.equal(await cupsTab(page).textContent(), 'Cups');
+          assert.equal(
+            await page.locator('.saved-cup, .cup-cabinet').count(),
+            0,
+          );
           for (const { mode, cupId, label } of MODE_UNLOCKS) {
             const control = picker.locator(`[data-action="${mode}"]`);
             const earned = wins.includes(cupId);
@@ -1606,7 +1729,11 @@ try {
         await ready();
         await expectModes([]);
         await page.locator('[data-action="quick-race"]').focus();
-        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('ArrowRight');
+        assert.equal(
+          await page.evaluate(() => document.activeElement.dataset.action),
+          'time-trial',
+        );
         await page.keyboard.press('ArrowDown');
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.action),
@@ -1635,7 +1762,7 @@ try {
           });
         });
         await page.waitForFunction(() => window.__lockedModePadReads > 0);
-        await page.locator('[data-action="time-trial"]').focus();
+        await page.locator('[data-action="practice"]').focus();
         await tapMenuPad(page, '__lockedModePad', 13);
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.action),
@@ -1917,6 +2044,9 @@ try {
           (await front(page)).career.state.completion.acknowledged,
           true,
         );
+        await assertCupsSetup(page);
+        assert.ok(await page.locator('[data-cup="encore"]:focus').isVisible());
+        await raceTab(page).click();
         for (const { mode: action } of MODE_UNLOCKS)
           assert.equal(
             await page.locator(`[data-action="${action}"]`).isVisible(),
@@ -1930,7 +2060,7 @@ try {
           true,
         );
         assert.equal(await page.locator('.completion-cinematic').count(), 0);
-        assert.equal(await page.locator('.mode-picker button').count(), 7);
+        assert.equal(await page.locator('.mode-picker button').count(), 6);
         for (const { mode: action } of MODE_UNLOCKS)
           assert.equal(
             await page.locator(`[data-action="${action}"]`).isVisible(),
@@ -2068,7 +2198,13 @@ try {
           originalPreview,
           'the selected track still updates its preview',
         );
-        for (const action of ['cup-hub', 'records', 'garage-tab', 'race-tab']) {
+        for (const action of [
+          'cup-hub',
+          'race-tab',
+          'records',
+          'garage-tab',
+          'race-tab',
+        ]) {
           await page.locator(`[data-action="${action}"]`).click();
           assert.ok(
             await page.evaluate(
@@ -2151,21 +2287,19 @@ try {
             assert.equal(await focusedAction(), expected, `Pad ${index} focus`);
         };
         await page.locator('[data-action="quick-race"]').focus();
-        await key('ArrowDown', 'time-trial');
-        await key('ArrowDown', 'freestyle');
-        await key('ArrowRight', 'eliminator');
+        await key('ArrowDown', 'practice');
+        await key('ArrowDown', 'eliminator');
         await key('ArrowRight', 'interceptor');
-        await key('ArrowUp', 'practice');
-        await key('ArrowUp', 'cup-hub');
+        await key('ArrowUp', 'freestyle');
+        await key('ArrowUp', 'time-trial');
         await key('ArrowUp', 'race-tab');
         await key('ArrowDown', 'quick-race');
         await key('End', 'interceptor');
         await key('ArrowDown', 'circuits');
 
         await page.locator('[data-action="quick-race"]').focus();
-        await tap(13, 'time-trial');
-        await tap(13, 'freestyle');
-        await tap(15, 'eliminator');
+        await tap(13, 'practice');
+        await tap(13, 'eliminator');
         await tap(15, 'interceptor');
         await tap(0, 'interceptor');
         assert.equal((await front(page)).intent, 'interceptor');
@@ -2180,8 +2314,8 @@ try {
         await tap(1, 'circuits');
         assert.equal((await front(page)).screen, 'home');
         await tap(12, 'interceptor');
-        await tap(12, 'practice');
-        await tap(12, 'cup-hub');
+        await tap(12, 'freestyle');
+        await tap(12, 'time-trial');
         await tap(12, 'race-tab');
 
         await page.locator('[data-action="time-trial"]').click();
@@ -2230,19 +2364,27 @@ try {
         );
         await page.locator('[data-action="practice"]').click();
         assert.equal((await front(page)).selected, 'nacre');
-        await page.locator('[data-action="cup-hub"]').click();
-        assert.equal((await front(page)).intent, 'cup');
+        await raceTab(page).focus();
+        await key('ArrowRight', 'cup-hub');
+        await tap(0);
+        await assertCupsSetup(page);
         assert.equal(await page.locator('[data-cup]').count(), 7);
-        await page.locator('[data-action="cup-hub"]').focus();
-        await key('ArrowDown', 'practice');
-        await key('ArrowDown', 'interceptor');
+        assert.equal(await page.locator('.cups-heading small').count(), 0);
+        const cupFocus = page.locator(
+          '.menu-selection[data-action="circuits"]:focus',
+        );
+        await cupsTab(page).focus();
+        await tap(13, 'circuits');
+        assert.ok(await cupFocus.isVisible());
+        await cupsTab(page).focus();
         await key('ArrowDown', 'circuits');
+        assert.ok(await cupFocus.isVisible());
         await page.keyboard.press('ArrowRight');
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.cup),
           'founders',
         );
-        await page.locator('[data-action="quick-race"]').click();
+        await raceTab(page).click();
         assert.equal((await front(page)).intent, 'race');
         assert.equal(await page.locator('[data-difficulty]').count(), 3);
         assert.equal((await front(page)).loadedId, null);
@@ -2261,33 +2403,15 @@ try {
           await page.goto(url('level=orbital&music=0'));
           await page.locator('.race-actions > .primary').waitFor();
           await page.evaluate(() => document.fonts.ready);
-          const anchors = () =>
-            page.evaluate(() => ({
-              backdrop: !!document.querySelector('.menu-backdrop canvas'),
-              bounds: [
-                '.menu-wordmark',
-                '.mode-picker',
-                '.menu-selection[data-action="circuits"]',
-                '.menu-selection[data-action="ship-step"]',
-                '.race-actions > .primary',
-                '.menu-top-tabs',
-              ].map((selector) => {
-                const { x, y, width, height } = document
-                  .querySelector(selector)
-                  .getBoundingClientRect();
-                return { selector, x, y, width, height };
-              }),
-            }));
+          const anchors = () => setupAnchors(page, '.mode-picker');
           const original = await anchors();
           for (const action of [
-            'cup-hub',
             'time-trial',
             'practice',
             'freestyle',
             'eliminator',
             'interceptor',
             'quick-race',
-            'cup-hub',
           ]) {
             await page.locator(`[data-action="${action}"]`).click();
             assert.deepEqual(
@@ -2321,35 +2445,7 @@ try {
               'returning from records moved the menu',
             );
           }
-          await page.locator('[data-cup="apex"]').click();
-          assert.deepEqual(
-            await anchors(),
-            original,
-            'cup selection moved the shared menu',
-          );
-          assert.equal(
-            await page.locator('.cup-route li').count(),
-            cupDefinition('apex').tracks.length,
-          );
-          await page.locator('.race-menu [data-action="ship-step"]').click();
-          await page.locator('button[data-ship="shrike"]').click();
-          assert.equal((await front(page)).intent, 'cup');
-          await page.locator('[data-action="race-tab"]').click();
-          assert.deepEqual(
-            await anchors(),
-            original,
-            'cup ship selection moved the shared menu',
-          );
-          await page.locator('.menu-selection[data-action="circuits"]').click();
-          assert.equal(
-            await page
-              .locator('[data-cup="apex"]')
-              .getAttribute('aria-pressed'),
-            'true',
-          );
-          assert.equal((await front(page)).shipId, 'shrike');
-          assert.equal((await front(page)).loadedId, null);
-          assert.equal(await page.evaluate(() => !!window.__VN), false);
+          await checkCupsLayout(page, original);
         },
         viewport,
       );
@@ -2360,7 +2456,7 @@ try {
       async (page) => {
         await page.goto(url('level=orbital&music=0'));
         await page.locator('.mode-picker').waitFor();
-        assert.equal(await page.locator('.mode-picker button').count(), 7);
+        assert.equal(await page.locator('.mode-picker button').count(), 6);
         for (const action of ['freestyle', 'eliminator', 'interceptor'])
           assert.equal(
             await page
@@ -2373,12 +2469,12 @@ try {
         await page.keyboard.press('ArrowDown');
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.action),
-          'time-trial',
+          'practice',
         );
         await page.keyboard.press('ArrowDown');
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.action),
-          'freestyle',
+          'eliminator',
         );
         await page.keyboard.press('ArrowDown');
         assert.equal(
@@ -2422,13 +2518,11 @@ try {
         );
         assert.equal(await page.locator('[data-difficulty]').count(), 0);
         assert.equal(await page.locator('.rival-difficulty-note').count(), 0);
-        await page.locator('[data-action="cup-hub"]').click();
-        assert.equal((await front(page)).intent, 'cup');
+        await cupsTab(page).click();
+        await assertCupsSetup(page);
         assert.equal(await page.locator('.rival-difficulty-note').count(), 1);
         assert.equal(await page.locator('[data-cup]').count(), 6);
-        await page.locator('[data-action="cup-hub"]').focus();
-        await page.keyboard.press('ArrowDown');
-        await page.keyboard.press('ArrowDown');
+        await cupsTab(page).focus();
         await page.keyboard.press('ArrowDown');
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.action),
@@ -2439,7 +2533,7 @@ try {
           await page.evaluate(() => document.activeElement.dataset.cup),
           'founders',
         );
-        await page.locator('[data-action="quick-race"]').click();
+        await raceTab(page).click();
         assert.equal((await front(page)).intent, 'race');
         assert.equal(await page.locator('[data-difficulty]').count(), 3);
         assert.equal((await front(page)).loadedId, null);
@@ -2458,31 +2552,9 @@ try {
           await page.goto(url('level=orbital&music=0'));
           await page.locator('.race-actions > .primary').waitFor();
           await page.evaluate(() => document.fonts.ready);
-          const anchors = () =>
-            page.evaluate(() => ({
-              backdrop: !!document.querySelector('.menu-backdrop canvas'),
-              bounds: [
-                '.menu-wordmark',
-                '.mode-picker',
-                '.menu-selection[data-action="circuits"]',
-                '.menu-selection[data-action="ship-step"]',
-                '.race-actions > .primary',
-                '.menu-top-tabs',
-              ].map((selector) => {
-                const { x, y, width, height } = document
-                  .querySelector(selector)
-                  .getBoundingClientRect();
-                return { selector, x, y, width, height };
-              }),
-            }));
+          const anchors = () => setupAnchors(page, '.mode-picker');
           const original = await anchors();
-          for (const action of [
-            'cup-hub',
-            'time-trial',
-            'practice',
-            'quick-race',
-            'cup-hub',
-          ]) {
+          for (const action of ['time-trial', 'practice', 'quick-race']) {
             await page.locator(`[data-action="${action}"]`).click();
             assert.deepEqual(
               await anchors(),
@@ -2514,35 +2586,7 @@ try {
               'returning from records moved the menu',
             );
           }
-          await page.locator('[data-cup="apex"]').click();
-          assert.deepEqual(
-            await anchors(),
-            original,
-            'cup selection moved the shared menu',
-          );
-          assert.equal(
-            await page.locator('.cup-route li').count(),
-            cupDefinition('apex').tracks.length,
-          );
-          await page.locator('.race-menu [data-action="ship-step"]').click();
-          await page.locator('button[data-ship="shrike"]').click();
-          assert.equal((await front(page)).intent, 'cup');
-          await page.locator('[data-action="race-tab"]').click();
-          assert.deepEqual(
-            await anchors(),
-            original,
-            'cup ship selection moved the shared menu',
-          );
-          await page.locator('.menu-selection[data-action="circuits"]').click();
-          assert.equal(
-            await page
-              .locator('[data-cup="apex"]')
-              .getAttribute('aria-pressed'),
-            'true',
-          );
-          assert.equal((await front(page)).shipId, 'shrike');
-          assert.equal((await front(page)).loadedId, null);
-          assert.equal(await page.evaluate(() => !!window.__VN), false);
+          await checkCupsLayout(page, original);
         },
         viewport,
       );
@@ -2691,6 +2735,7 @@ try {
         await press('ArrowDown', '[data-action="records"]');
         await press('Home', '[data-action="quick-race"]');
         await press('ArrowUp', '[data-action="race-tab"]');
+        await press('ArrowRight', '[data-action="cup-hub"]');
         await press('ArrowRight', '[data-action="garage-tab"]');
         await press('ArrowRight', '[data-action="track-editor"]');
         await press('ArrowRight', '[data-action="settings"]');
@@ -4427,7 +4472,7 @@ try {
       'active cup race stays suspended across menus and resumes through the shared action',
       async (page) => {
         await page.goto(url('level=orbital'));
-        await page.locator('[data-action="cup-hub"]').click();
+        await cupsTab(page).click();
         await page.locator('[data-cup="founders"]').click();
         await page.locator('[data-action="cup-start"]').click();
         await page.waitForFunction(
@@ -4614,10 +4659,13 @@ try {
           }
           await retained();
         }
-        await page.locator('[data-action="quick-race"]').click();
+        await raceTab(page).click();
         assert.equal((await front(page)).intent, 'race');
-        await page.locator('[data-action="cup-hub"]').click();
-        assert.equal((await front(page)).intent, 'cup');
+        assert.equal(await page.locator('.saved-cup, .cup-cabinet').count(), 0);
+        assert.equal((await front(page)).cup.state.cupId, 'founders');
+        await cupsTab(page).click();
+        await assertCupsSetup(page);
+        assert.equal((await front(page)).cup.state.cupId, 'founders');
         await retained();
         await page.locator('[data-action="resume-session"]').focus();
         await page.keyboard.press('Enter');
@@ -5026,24 +5074,22 @@ try {
       { width: 320, height: 700 },
     ]) {
       await check(
-        `championship uses the same compact menu ${viewport.width}×${viewport.height}`,
+        `championship uses the compact Cups tab ${viewport.width}×${viewport.height}`,
         async (page) => {
           await page.goto(url('level=orbital&music=0'));
           await page.locator('.mode-picker').waitFor();
           const navigation = () => page.locator('.mode-picker').boundingBox();
           const original = await navigation();
-          for (const action of [
-            'cup-hub',
-            'time-trial',
-            'practice',
-            'quick-race',
-            'cup-hub',
-          ]) {
+          for (const action of ['time-trial', 'practice', 'quick-race']) {
             await page.locator(`[data-action="${action}"]`).click();
             assert.equal((await front(page)).screen, 'home');
             assert.deepEqual(await navigation(), original);
           }
-          await page.locator('.menu-selection[data-action="circuits"]').click();
+          await cupsTab(page).tap();
+          await assertCupsSetup(page);
+          assert.equal(await page.locator('[data-cup]').count(), 0);
+          await compactWidthFits(page);
+          await page.locator('.menu-selection[data-action="circuits"]').tap();
           const apex = page.locator('[data-cup="apex"]');
           if (viewport.width < 760) await apex.tap();
           else await apex.click();
@@ -5065,7 +5111,7 @@ try {
           );
           await compactWidthFits(page);
           await page.locator('.picker-header [data-action="home"]').click();
-          assert.equal((await front(page)).intent, 'cup');
+          await assertCupsSetup(page);
           assert.match(
             await page
               .locator('.menu-selection[data-action="circuits"]')
@@ -5076,8 +5122,9 @@ try {
           await page.locator('.ship-preview[data-state="ready"]').waitFor();
           assert.equal((await front(page)).shipId, 'shrike');
           await compactWidthFits(page);
-          await page.locator('[data-action="race-tab"]').click();
-          assert.equal((await front(page)).intent, 'cup');
+          await cupsTab(page).tap();
+          await assertCupsSetup(page);
+          assert.equal((await front(page)).selectedCup, 'apex');
           assert.equal(
             await page.locator('[data-action="cup-start"]').count(),
             1,
@@ -5087,6 +5134,9 @@ try {
             null,
             'browsing must not start a cup',
           );
+          await raceTab(page).tap();
+          assert.equal((await front(page)).intent, 'race');
+          assert.deepEqual(await navigation(), original);
           assert.equal(await page.evaluate(() => !!window.__VN), false);
         },
         viewport,
@@ -5182,20 +5232,7 @@ try {
               '[data-music-player]',
             );
           });
-          assert.deepEqual(
-            (await page.locator('.menu-top-tabs button').allTextContents()).map(
-              (text) => text.trim(),
-            ),
-            [
-              'Campaign',
-              'Quick Race',
-              'Garage',
-              'Editor',
-              'Settings',
-              'Tunes',
-              'Switch career',
-            ],
-          );
+          await assertTopTabs(page);
           assert.equal(
             await page
               .locator(
@@ -5380,20 +5417,7 @@ try {
             'tabs must retain the same Tunes player and audio element',
           );
         };
-        assert.deepEqual(
-          (await page.locator('.menu-top-tabs button').allTextContents()).map(
-            (text) => text.trim(),
-          ),
-          [
-            'Campaign',
-            'Quick Race',
-            'Garage',
-            'Editor',
-            'Settings',
-            'Tunes',
-            'Switch career',
-          ],
-        );
+        await assertTopTabs(page);
         await page.evaluate(() => {
           window.retainedMusic = document.querySelector('[data-music-player]');
           window.retainedAudio = window.retainedMusic.querySelector('audio');
@@ -5404,6 +5428,10 @@ try {
         await page.locator('[data-tab="audio"]').click();
         await page.locator('[data-setting="quality"]').press('End');
         await fits();
+        await activate('cup-hub');
+        await assertCupsSetup(page);
+        await fits();
+        await samePlayer();
         await activate('race-tab');
         await activate('career');
         assert.equal((await front(page)).screen, 'career');
@@ -5599,6 +5627,10 @@ try {
         await page.keyboard.press('ArrowRight');
         assert.ok(
           await tab('race-tab').evaluate((el) => el === document.activeElement),
+        );
+        await page.keyboard.press('ArrowRight');
+        assert.ok(
+          await tab('cup-hub').evaluate((el) => el === document.activeElement),
         );
         await page.keyboard.press('ArrowRight');
         assert.equal(

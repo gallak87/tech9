@@ -25,9 +25,10 @@ import { sessionBuild } from '../progression/profile.js';
 import { IS_DEMO } from '../progression/edition.js';
 import { equipmentById } from '../progression/catalog.js';
 import { rewardIcon } from '../progression/view.js';
-import { cupDefinition, cupComplete, cupStandings } from '../race/cup.js';
+import { cupDefinition, cupComplete } from '../race/cup.js';
+import { cupPositionText } from './cup.js';
 import { cupArt } from './cup-art.js';
-import { difficultyButtons } from './difficulty.js';
+import { difficultyButtons, difficultyLabel } from './difficulty.js';
 import { escapeHTML as esc } from '../ui/html.js';
 import { assetURL } from '../assets/url.js';
 import { SHIPS } from '../ships/catalog.js';
@@ -142,18 +143,12 @@ function apexEntry(cup, catalog, savedCup, trophy, focus) {
   let detail = trophy
     ? `${trophy.points} pts · ${trophy.difficulty} · ${cup.tracks.length} races`
     : `${cup.tracks.length} races · ${name(cup.tracks[0])} to ${name(cup.tracks.at(-1))}`;
-  let action = won ? 'Defend trophy' : 'Enter championship';
+  let action = won ? 'Defend trophy' : 'Enter cup';
   if (saved?.cupId === cup.id) {
-    const standings = cupStandings(saved);
-    const place = standings.find((row) => row.id === 'player');
-    const tied = standings.some(
-      (row) => row !== place && row.position === place.position,
-    );
     const index = saved.results.length;
     detail = `Round ${index + 1} / ${cup.tracks.length} · ${name(cup.tracks[index])}`;
-    if (index)
-      detail += ` · ${tied ? 'Joint ' : ''}P${place.position} · ${place.points} pts`;
-    detail += ` · ${saved.difficulty} (locked)`;
+    if (index) detail += ` · ${cupPositionText(saved)}`;
+    detail += ` · ${difficultyLabel(saved.difficulty)} (locked)`;
     action = 'Continue cup';
   } else if (saved) {
     detail = `Finish or abandon your ${cupDefinition(saved.cupId).name} run to enter Apex.`;
@@ -397,7 +392,7 @@ export function sagaView({
                     : 'Start heat',
               ];
   const note = blocked
-    ? `Finish or abandon your saved ${cupDefinition(savedCup.cupId).name} before entering this championship.`
+    ? `Finish or abandon your saved ${cupDefinition(savedCup.cupId).name} before entering this cup.`
     : event.story;
   const facts = [
     cup ? `Round ${index + 1} / ${cup.tracks.length}` : heatLength(event),

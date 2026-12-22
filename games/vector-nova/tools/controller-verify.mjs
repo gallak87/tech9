@@ -892,20 +892,15 @@ try {
         assert.equal(await opener.getAttribute('aria-expanded'), 'false');
     };
     const moveFromTunesTab = async () => {
-      await tap(15);
-      assert.ok(
-        await page
-          .locator('.menu-top-tabs [data-action="switch-career"]')
-          .evaluate((element) => element === document.activeElement),
-        'next D-pad input reaches Switch career in the underlying navigation',
-      );
-      await tap(15);
-      assert.ok(
-        await page
-          .locator('.menu-top-tabs [data-action="race-tab"]')
-          .evaluate((element) => element === document.activeElement),
-        'next D-pad input reaches the underlying menu',
-      );
+      for (const tab of ['switch-career', 'career', 'race-tab', 'cup-hub']) {
+        await tap(15);
+        assert.ok(
+          await page
+            .locator(`.menu-top-tabs [data-action="${tab}"]`)
+            .evaluate((element) => element === document.activeElement),
+          `D-pad right reaches ${tab} after closing Tunes`,
+        );
+      }
     };
     await page.goto(new URL('?intro=0&level=orbital', process.env.VN_URL).href);
     await page.locator('[data-action="tunes"]').waitFor();
@@ -1473,17 +1468,12 @@ try {
       for (const [action, resume] of [
         ['quick-race', 'Quick Race'],
         ['time-trial', 'Time Trial'],
-        ['championships', 'Cup Race'],
+        ['cup-hub', 'Cup Race'],
       ]) {
         await page.keyboard.press('Escape');
-        const mode = page.locator(`[data-action="${action}"]`);
-        if (action === 'championships') {
-          await page.locator('[data-action="cup-hub"]').click();
-          await page.locator('[data-action="cup-start"]').click();
-        } else {
-          await mode.click();
-          await page.locator('[data-action="launch"]').click();
-        }
+        await page.locator(`[data-action="${action}"]`).click();
+        const launch = action === 'cup-hub' ? 'cup-start' : 'launch';
+        await page.locator(`[data-action="${launch}"]`).click();
         await waitMode('racing');
         await tap(9);
         await navigate('#pause-settings');

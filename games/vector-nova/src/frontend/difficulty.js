@@ -1,6 +1,10 @@
 import { RIVAL_BONUS_SCALES } from '../race/rival-build.js';
 import { escapeHTML } from '../ui/html.js';
 
+export function difficultyLabel(value) {
+  return value[0].toUpperCase() + value.slice(1);
+}
+
 export function difficultyButtons(difficulty) {
   return ['easy', 'medium', 'hard']
     .map(

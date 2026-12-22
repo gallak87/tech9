@@ -6,15 +6,15 @@ Test a new factory Kestrel, earn your own ship and qualify for the tenth seat on
 
 ### Opening series
 
-| Race              | Objective                                | Reward                                         |
-| ----------------- | ---------------------------------------- | ---------------------------------------------- |
-| Asterion Orbital  | Finish the one-lap Kestrel systems check | Shrike, reserve entry, Quick Race and Editor   |
-| Costa Aurea       | Finish                                   | Top speed I                                    |
-| Vesper Forest     | Finish                                   | Reserve Injector                               |
-| Jackpot Boulevard | Top seven                                | Slipstream Drive                               |
-| Nacre Tempest     | Finish                                   | Deflector                                      |
-| Glasswake Comet   | Top five                                 | Independent license **#10** and Acceleration I |
-| Cindercoil        | Top five in the factory Bastion          | Bastion and World Tour                         |
+| Race              | Objective                                | Reward                                             |
+| ----------------- | ---------------------------------------- | -------------------------------------------------- |
+| Asterion Orbital  | Finish the one-lap Kestrel systems check | Shrike, reserve entry, Quick Race, Cups and Editor |
+| Costa Aurea       | Finish                                   | Top speed I                                        |
+| Vesper Forest     | Finish                                   | Reserve Injector                                   |
+| Jackpot Boulevard | Top seven                                | Slipstream Drive                                   |
+| Nacre Tempest     | Finish                                   | Deflector                                          |
+| Glasswake Comet   | Top five                                 | Independent license **#10** and Acceleration I     |
+| Cindercoil        | Top five in the factory Bastion          | Bastion and World Tour                             |
 
 The factory Bastion carries Deflector and Jump Drive. Use Jump Drive to clear the lava spills at Cindercoil.
 
@@ -36,7 +36,9 @@ Finish in the top five at **Nightweir** to keep Needle and at **Helion Flare** t
 
 ### Championships and rewards
 
-Quick Race offers six regular [championships](../src/race/cup.js) after the exhibition. **Apex is the only championship required for the campaign.** World Tour and Quick Race share one Apex run, including the ship, difficulty, results, standings and trophy. If you already won Apex in Quick Race, that win counts as soon as you sign both contracts. If another cup is underway, finish it or confirm abandonment before starting Apex.
+The **Cups** tab sits between Quick Race and Garage. It offers six regular [cups](../src/race/cup.js) after the exhibition. **Apex is the only cup required for the campaign.** You can win it directly in Cups and receive campaign credit as soon as you sign both contracts.
+
+Choosing **Apex Cup** on World Tour opens Cups with Apex selected. Both routes share the same ship, difficulty, results, standings and trophy. **← World Tour** returns to the Apex card. If another cup is underway, finish it or confirm abandonment before starting Apex. Switching tabs preserves the saved run.
 
 | Cup         | Race order                                                                | First win                                       |
 | ----------- | ------------------------------------------------------------------------- | ----------------------------------------------- |
@@ -48,11 +50,11 @@ Quick Race offers six regular [championships](../src/race/cup.js) after the exhi
 | Apex        | Helion Flare → Worldspire → Umbra Fold → Colossus Works → Glasswake Comet | Trophy and Lance                                |
 | Encore      | Oriel → Ravel → Nomad Procession                                          | Trophy                                          |
 
-First place in the overall standings earns the trophy. The Trophy Room shows each win in color with its points, difficulty and date. Winning Founders, Frontier, Horizon and Apex also earns Quad Core. [Ship rewards](../src/progression/catalog.js) come from the exhibition, Cindercoil and the contracts.
+First place in the overall standings earns the trophy. **Campaign → Trophy room** shows each win in color with its points, difficulty and date. Cups marks each win on its selection card. Quick Race has no trophy display. Winning Founders, Frontier, Horizon and Apex also earns Quad Core. [Ship rewards](../src/progression/catalog.js) come from the exhibition, Cindercoil and the contracts.
 
 ### Progress displays
 
-Choose **Easy**, **Medium** or **Hard** beside the chapter heading or on World Tour. This sets opponent difficulty for new races across Campaign and Quick Race. A suspended race or saved cup keeps its original difficulty. After the exhibition, the **Garage** card opens your fleet. Return to Campaign to pick up the same event or invitation.
+Choose **Easy**, **Medium** or **Hard** beside the chapter heading or on World Tour. This sets opponent difficulty for new races across Campaign, Quick Race and Cups. A suspended race or saved cup keeps its original difficulty. After the exhibition, the **Garage** card opens your fleet. Return to Campaign to pick up the same event or invitation.
 
 Each of the three [career slots](intro-and-profiles.md) shows the current chapter, license and progress through 18 required races. The count includes the seven opening races, the two furthest invitations, both contracts and five Apex rounds. The last step requires winning Apex. The optional invitation adds no extra requirement.
 
@@ -71,11 +73,11 @@ Append one of these query strings to the full browser game's URL. Each opens Cam
 | `?campaign=5` | Flight and Precision complete, both factory contracts open       |
 | `?campaign=6` | Both contracts signed, ready to start Apex                       |
 | `?campaign=7` | Glasswake Comet, round five of Apex, tied for first on 86 points |
-| `?campaign=8` | Apex won, trophy in the cabinet, license still #10               |
+| `?campaign=8` | Apex won, trophy in the Trophy room, license still #10           |
 
 ### Demo campaign
 
-The demo has three separate saves, helmet selection and a sponsored Kestrel with four rank I upgrades, Jump Drive, Slipstream Drive and optional Deflector. The Asterion exhibition is optional. Campaign and Quick Race share a Demo Cup run across **Nacre Tempest → Jackpot Boulevard**. Finish both races for the full-game preview. Win on points for the trophy.
+The demo has three separate saves, helmet selection and a sponsored Kestrel with four rank I upgrades, Jump Drive, Slipstream Drive and optional Deflector. The Asterion exhibition is optional. Campaign and Cups share a Demo Cup run across **Nacre Tempest → Jackpot Boulevard**. Finish both races for the full-game preview. Win on points for the trophy.
 
 ### Exhibition cues
 

@@ -114,9 +114,9 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "8b2a385348f9da6445a7e092df858a8d3f7a0675",
+      "sourceRevision": "b2faf2903a6cee31b3bf72c750b784dd6b69f809",
       "sourceDirty": true,
-      "routeSignature": "465f763b58be5b17"
+      "routeSignature": "c8c6664ea5211434"
     },
     "zephyr-skywell": {
       "file": "zephyr-skywell.webp",

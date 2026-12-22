@@ -38,12 +38,13 @@ export function createColossusPaint(track) {
 }
 
 /** Closed, presentation-only machine casing swept outside the driving envelope. */
-export function housingGeometry(track, start, end, profile) {
+export function housingGeometry(track, start, end, profile, mapProfile = null) {
   const area = profile.reduce((sum, a, i) => {
     const b = profile[(i + 1) % profile.length];
     return sum + a[0] * b[1] - b[0] * a[1];
   }, 0);
   if (area < 0) profile = [...profile].reverse();
+  const uv = mapProfile ? [] : null;
   const positions = [],
     indices = [],
     rows = Math.ceil((end - start) / 8),
@@ -52,8 +53,10 @@ export function housingGeometry(track, start, end, profile) {
   for (let face = 0; face < n; face++) {
     const base = positions.length / 3;
     for (let row = 0; row <= rows; row++) {
-      const frame = track.sample(T.MathUtils.lerp(start, end, row / rows));
-      for (const [x, y] of [profile[face], profile[(face + 1) % n]])
+      const distance = T.MathUtils.lerp(start, end, row / rows);
+      const frame = track.sample(distance);
+      for (const [x, y] of [profile[face], profile[(face + 1) % n]]) {
+        if (uv) uv.push(...mapProfile(distance, x, y));
         positions.push(
           ...frame.position
             .clone()
@@ -61,6 +64,7 @@ export function housingGeometry(track, start, end, profile) {
             .addScaledVector(frame.up, y)
             .toArray(),
         );
+      }
       if (row < rows) {
         const a = base + row * 2;
         indices.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
@@ -77,7 +81,8 @@ export function housingGeometry(track, start, end, profile) {
   ]) {
     const frame = track.sample(distance),
       base = positions.length / 3;
-    for (const [x, y] of profile)
+    for (const [x, y] of profile) {
+      if (uv) uv.push(...mapProfile(distance, x, y));
       positions.push(
         ...frame.position
           .clone()
@@ -85,6 +90,7 @@ export function housingGeometry(track, start, end, profile) {
           .addScaledVector(frame.up, y)
           .toArray(),
       );
+    }
     for (const triangle of caps)
       indices.push(
         ...(reverse ? [...triangle].reverse() : triangle).map((i) => i + base),
@@ -92,6 +98,7 @@ export function housingGeometry(track, start, end, profile) {
   }
   const geometry = new T.BufferGeometry();
   geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3));
+  if (uv) geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   geometry.computeBoundingSphere();

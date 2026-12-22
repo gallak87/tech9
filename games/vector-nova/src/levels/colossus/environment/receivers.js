@@ -1,9 +1,57 @@
 import * as T from 'three';
+import { fabricate } from './works-fabrication.js';
+
+// Bolt-on covers on the forward faces of the cast cheeks. The underlying
+// structural shells remain the contact surfaces on a missed transfer.
+function dieCovers(materials, side) {
+  return fabricate(materials, 'Clamping station', ({ box, pin, plate }) => {
+    const x = 137 * side;
+    box('dark', [38, 74, 6], [x, 74, 0], 2);
+    for (const u of [-1, 1]) box('steel', [5, 81, 9], [x + u * 19, 74, 0], 1);
+    for (const y of [38, 110]) {
+      box('cast', [47, 9, 15], [x, y, 1], 2);
+      box('shell', [34, 4, 5], [x, y, -7], 1);
+    }
+    pin('steel', 24, 10, [x, 74, -5], 'z', 24);
+    pin('dark', 19, 9, [x, 74, -8], 'z', 24);
+    pin('machined', 12, 15, [x, 74, -9], 'z', 24);
+    pin('amber', 8, 5, [x, 74, -17], 'z', 16);
+    pin('cast', 6, 5, [x, 74, -18], 'z', 6);
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4;
+      pin(
+        'shell',
+        1.7,
+        4,
+        [x + 21 * Math.cos(a), 74 + 21 * Math.sin(a), -10],
+        'z',
+        6,
+      );
+    }
+    plate(
+      'steel',
+      [
+        [67, 134],
+        [82, 115],
+        [124, 115],
+        [140, 131],
+        [141, 144],
+        [67, 144],
+      ].map(([u, y]) => [side * u, y]),
+      12,
+      [0, 0, 1],
+    );
+    box('dark', [59, 9, 7], [side * 105, 131, -5], 1.5);
+    box('amber', [29, 3, 6], [side * 95, 131, -7], 0.7);
+    for (const x of [80, 130]) pin('shell', 4, 5, [side * x, 140, -6], 'z', 8);
+  });
+}
 
 // Different load paths distinguish the forging receiver from the open crane dock.
 // Both remain outside the authored road and jump corridors.
 export function buildColossusReceivingHalls({
   track,
+  detailed,
   kit,
   uprightMatrix,
   bodyClear,
@@ -175,6 +223,16 @@ export function buildColossusReceivingHalls({
           m,
           tag + ' lower clamp tie',
         );
+      }
+      if (detailed) {
+        for (const z of [-66, 66])
+          for (const side of [-1, 1]) {
+            const covers = dieCovers(kit.materials, side);
+            for (const part of covers.children) {
+              part.geometry.translate(0, 0, z - 47);
+              emit(part.geometry, part.material, m, part.name);
+            }
+          }
       }
       const crosshead = [
         [-155, 132],

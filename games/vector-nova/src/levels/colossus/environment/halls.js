@@ -32,6 +32,11 @@ export function buildColossusHalls({
     coreTop,
     length,
   ] of plantWingRecipes) {
+    if (
+      track.id === 'colossus-circuit' &&
+      ['cooling', 'headstock', 'gantry'].includes(id)
+    )
+      continue;
     const zone = section(anchor),
       target = T.MathUtils.lerp(zone.start, zone.end, fraction),
       finish =

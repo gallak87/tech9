@@ -72,6 +72,7 @@ Before pitching, compare the driving rhythm, key decision, setting and reveal wi
 | 12 Oriel             | 13.1 km  | 40 m        | 180°     | 2 · 2.14, 2.92 s       | Climb a canal, wind over the gardens, cross the ceiling and dive down the opposite wall. | Aim down the axis and let centrifugal gravity draw you back to the wall.    | Copper sun dials sweep shade across the circuit.                         |
 | 13 Shatterline       | 34.3 km  | 50 m        | 180°     | 12 · 1.27–6.45 s       | Drop 10,740 m through two unequal rolls, opposing clear bores and a 417 m underpass.     | Close the pass before the fourth coil fires. Turn into the Crown Shot.      | The sled crosses the Severance. Clouds part over the receiving yard.     |
 | 14 Umbra Fold        | 12.55 km | 48 m        | 180°     | 2 · 1.70, 2.79 s       | Steer through the reversal, dive 790 m through inversion and climb the 105° return wall. | Ride the pull or swap blue rails as the Bearing rolls through vertical.     | Three towers bend around the disk, then stand beside the far landing.    |
+| 15 Colossus Works    | 9.90 km  | 72 m        | 110°     | 2 · 1.60, 2.68 s       | Reverse two augers, dive 60° between presses and climb beneath the bucket wheel.         | Time the falling rock and crossfeed or take the fixed apron on lap two.     | A crane delivers the gear that starts a 1.2 km excavator.                |
 
 ### Design for the selected course
 

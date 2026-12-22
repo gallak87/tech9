@@ -1,4 +1,5 @@
 import { createDeviceLayout } from '../../pickups/layout.js';
+
 export function createDevices(track) {
   const devices = track.jumps.map((jump) => ({
     id: jump.id + '-vector',
@@ -7,44 +8,35 @@ export function createDevices(track) {
     lateral: 0,
     width: 26,
     length: 45,
+    lowChevronSpacing: 9,
+    lowChevronWidth: 1.85,
     label: jump.label + ' induction',
   }));
-  const placements = [
-    ['intake', 'aegis', 160, 14],
-    ['intake', 'arc', 280, -14],
-    ['screw', 'aegis', -10, -12],
-    ['screw', 'ion', 60, 12],
-    ['press', 'aegis', 30, -18],
-    ['dive', 'aegis', 70, -13],
-    ['dive', 'repulsor', 160, 13],
-    ['crossfeed', 'aegis', 30, -17],
-    // Give drivers the choice on the flat deck beyond the second belt.
-    ['auger', 'aegis', -50, -12],
-    ['auger', 'arc', 40, 12],
-    ['gantry', 'aegis', -10, 0],
-    ['return', 'aegis', 85, 14],
-    ['return', 'repulsor', 170, -14],
-    ['dispatch', 'aegis', -45, 14],
-    ['rise', 'vector', 180, 0],
-    ['counterweight', 'aegis', 60, 18],
-    ['counterweight-exit', 'aegis', 395, 14, 'counterweight'],
-    ['counterweight', 'arc', 430, -14],
-    ['cooling', 'aegis', -40, 18],
-    ['cooling', 'ion', 60, -18],
-    ['crown', 'vector', 180, 0],
-    ['crown', 'aegis', 355, 14],
-    ['headstock', 'arc', 80, -14],
-  ];
-  for (const [id, type, offset, lateral, section = id] of placements)
-    devices.push({
-      id: id + '-' + type,
-      type,
-      distance: track.sections.find((s) => s.id === section).start + offset,
-      lateral,
-      width: type === 'vector' ? 26 : 7,
-      length: type === 'vector' ? 45 : 10,
-      label: id + ' ' + type,
-    });
+  // Cross the clear middle once per pair. Avoid the moving tools, grinder
+  // aprons and the rockfall exits where the road itself needs the whole lane.
+  for (const [id, type, start, end, lateral] of [
+    ['intake', 'arc', 160, 455, 10],
+    ['screw', 'ion', 910, 1230, -10],
+    ['dive', 'repulsor', 2960, 3300, 10],
+    ['crossfeed', 'arc', 4435, 4750, -10],
+    ['auger', 'ion', 5410, 5730, 10],
+    ['return', 'repulsor', 7870, 8180, -10],
+    ['crown', 'arc', 8780, 9090, 10],
+  ]) {
+    for (const [kind, distance, x] of [
+      ['aegis', start, lateral],
+      [type, end, -lateral],
+    ])
+      devices.push({
+        id: id + '-' + kind,
+        type: kind,
+        distance,
+        lateral: x,
+        width: 7,
+        length: 10,
+        label: id + ' ' + kind,
+      });
+  }
   return createDeviceLayout(track, devices).sort(
     (a, b) => a.distance - b.distance,
   );

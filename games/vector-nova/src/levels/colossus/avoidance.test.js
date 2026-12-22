@@ -52,22 +52,18 @@ test('hazard anticipation grows with the real lane transition time and approach 
   );
 });
 
-test('Discharge Dive sets up the turn before crossing for the first belt on either lap', () => {
+test('the last approach leads the moving boulders only after the excavator starts', () => {
   const track = createColossusTrack();
-  const dive = track.sections.find((section) => section.id === 'dive');
   const plan = createColossusHazardPlanner(track);
-  for (const lap of [0, track.length]) {
-    const entry = vehicle({ distance: lap + dive.start + 10, speed: 240 });
-    const approach = plan({ ...entry, distance: entry.distance - 80 });
-    const setup = plan(entry);
-    assert.ok(setup.lane > entry.lateral);
-    assert.equal(approach.lane, setup.lane);
-    assert.ok(
-      setup.speedLimit < approach.speedLimit &&
-        approach.speedLimit < entry.speed,
-    );
-    const exit = vehicle({ distance: lap + dive.end, speed: 110 });
-    assert.ok(plan(exit).lane < 0, 'move outside before the first conveyor');
+  const first = vehicle({ distance: 7600, lateral: -5, speed: 115 });
+  assert.equal(plan(first), null);
+  const second = { ...first, distance: first.distance + track.length };
+  assert.ok(plan(second).lane > 0);
+  assert.ok(isColossusEquipmentJumpSafe(track, first, { reach: 280 }));
+  assert.ok(!isColossusEquipmentJumpSafe(track, second, { reach: 280 }));
+  for (const station of [8330, 9260, 9370]) {
+    const steer = plan({ ...second, distance: track.length + station });
+    assert.ok(steer.lane > 14);
   }
 });
 

@@ -3716,6 +3716,132 @@ test('Umbra moves only the shimmer on both laps and fires only the visible fract
   assert.ok(context.nodes.every((node) => node.disconnected));
 });
 
+test('Colossus previews three short, unclipped one-shots without fetching recordings', async () => {
+  const cues = soundEffects.filter((s) => s.group === 'Colossus Works');
+  assert.equal(cues.length, 3);
+  for (const cue of cues) {
+    const context = sampleContext();
+    context.state = 'running';
+    context.sampleRate = 48000;
+    const owner = cue.circuit(context, context.destination, {
+      fetchAudio: () => assert.fail('no dedicated samples'),
+    });
+    assert.ok(await owner.prepare());
+    assert.ok(owner.trigger(cue.event));
+    const voices = context.nodes.filter((n) => n.kind === 'buffer');
+    assert.equal(voices.length, 1);
+    const [{ buffer }] = voices;
+    assert.ok(buffer.duration <= cue.seconds);
+    const samples = buffer.getChannelData(0);
+    const peak = samples.reduce((a, v) => Math.max(a, Math.abs(v)), 0);
+    assert.ok(peak > 0.1 && peak < 1, cue.id);
+    assert.equal(Math.abs(samples.at(-1)), 0);
+    owner.dispose();
+    assert.ok(context.nodes.every((n) => n.disconnected));
+    assert.equal(owner.trigger(cue.event), false);
+  }
+});
+
+test('Colossus warns with the lamps, engages once, then cues the actual lap-two falls', async (t) => {
+  const { default: createLevel } = await import('../levels/colossus/index.js');
+  const { GEAR_ENGAGE } =
+    await import('../levels/colossus/environment/works-cycle.js');
+  const { ROCKFALLS } = await import('../levels/colossus/rockfall.js');
+  const { PRESS_RULES, EJECTOR_RULES } =
+    await import('../levels/colossus/mechanics.js');
+  const level = createLevel();
+  const track = level.createTrack();
+  const context = sampleContext();
+  const audio = createAudio({
+    ...level.audio,
+    createContext: () => context,
+    engine: false,
+    fetchAudio,
+  });
+  t.after(() => audio.dispose());
+  assert.ok(await audio.unlock());
+  audio.update(state, 0.5, true);
+  const read = audio.getPresentation;
+  const shot = () =>
+    context.nodes.findLast((n) => n.kind === 'buffer' && !n.loop);
+  function frame(distance, time, jump, position) {
+    context.currentTime += 0.02;
+    audio.setEnvironment({
+      mode: 'racing',
+      state: { distance, time, speed: 200, lateral: 0 },
+      ship: { group: { position } },
+      motion: jump
+        ? {
+            mode: 'flight',
+            flight: { id: jump.id, velocity: [0, -60, 220], elapsed: 2 },
+          }
+        : { mode: 'magnetic' },
+    });
+  }
+  const valve = [];
+  for (const [machine, rules, side] of [
+    [track.presses[0], PRESS_RULES, -Math.sign(track.presses[0].lateral)],
+    [track.ejectors[0], EJECTOR_RULES, track.ejectors[0].side],
+  ]) {
+    const at = rules.period - machine.phaseOffset;
+    for (const ahead of [-50, 1100, rules.warning * 200]) {
+      frame(machine.distance - ahead - 4, at - 0.02);
+      frame(machine.distance - ahead, at);
+      frame(machine.distance - ahead + 4, at + 0.02);
+      assert.equal(read().activeVoices, ahead === rules.warning * 200 ? 1 : 0);
+    }
+    assert.equal(read().lastCue, 'valve');
+    valve.push(shot());
+    assert.equal(Math.sign(shot().destination.destination.pan.value), side);
+    audio.resetEnvironment();
+  }
+  assert.equal(valve[0].buffer, valve[1].buffer);
+  assert.ok(valve[0].playbackRate.value < valve[1].playbackRate.value);
+  for (const d of [-2, 2, -2, 2]) frame(GEAR_ENGAGE + d, context.currentTime);
+  assert.equal(read().lastCue, 'gear');
+  assert.equal(read().activeVoices, 1);
+  audio.resetEnvironment();
+  frame(track.length + GEAR_ENGAGE - 1, 94);
+  frame(track.length + GEAR_ENGAGE + 1, 94.01);
+  assert.equal(read().activeVoices, 0);
+  const stones = new Set();
+  const jump = track.jumps.at(-1);
+  for (const [i, area] of ROCKFALLS.entries()) {
+    audio.resetEnvironment();
+    const entry = track.length + area.cue;
+    if (i === 0) {
+      const lip = track.sample(jump.takeoff - 1);
+      for (const offset of [-2, 2]) {
+        const position = lip.position
+          .clone()
+          .addScaledVector(lip.tangent, area.cue - jump.takeoff + 1 + offset);
+        frame(track.length + jump.takeoff, 70 + offset * 0.005, jump, position);
+      }
+      assert.equal(read().lastCue, 'rockfall', 'warn in flight');
+    } else {
+      frame(entry - 2, 70);
+      frame(entry + 2, 70.02);
+    }
+    frame(entry + 6, 70.04);
+    assert.equal(read().lastCue, 'rockfall');
+    assert.equal(read().activeVoices, 1);
+    stones.add(shot().buffer);
+    assert.equal(
+      Math.sign(shot().destination.destination.pan.value),
+      -area.side,
+    );
+    if (i === 0) audio.update(state, 0.5, false);
+    if (i === 1) audio.update(state, 0, true);
+    if (i === 2) audio.resetEnvironment();
+    assert.equal(read().activeVoices, 0);
+    assert.ok(shot().disconnected);
+    audio.update(state, 0.5, true);
+    frame(entry + 10, 70.06);
+    assert.equal(read().activeVoices, 0, 'no replay on resume');
+  }
+  assert.equal(stones.size, 1);
+});
+
 test('Shatterline fires each powered bank once and follows the sled while road distance is frozen', async () => {
   const { PerspectiveCamera, Vector3 } = await import('three');
   const { default: createLevel } =

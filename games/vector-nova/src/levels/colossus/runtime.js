@@ -11,6 +11,9 @@ import {
   EJECTOR_RULES,
   CROSSFEED_RULES,
 } from './mechanics.js';
+import { ROCK_RULES, gravelSurface } from './rockfall.js';
+import { createRockContacts } from './rockfall-contact.js';
+
 export const COLOSSUS_FLIGHT_RULES = Object.freeze({
   gravity: 26,
   timeout: 8,
@@ -24,6 +27,7 @@ export const COLOSSUS_FLIGHT_RULES = Object.freeze({
 const model = createFlightModel(COLOSSUS_FLIGHT_RULES);
 export function createColossusRuntime(context) {
   const { track } = context;
+  const rocks = createRockContacts(track, context.dynamics);
   const aiHazardPlan = createColossusHazardPlanner(track);
   let contact = null;
   let lastContactTime = -Infinity;
@@ -32,19 +36,21 @@ export function createColossusRuntime(context) {
     id: 'colossus-industrial-flight',
     version: 1,
     rulesId:
-      'colossus-flat-hazards-v8-grinders:' +
+      'colossus-hazards-v10-boulders:' +
       JSON.stringify({
         geometry: track.geometryVersion,
         pace: track.pace,
         jumps: track.jumps,
         presses: track.presses,
         belts: track.belts,
+        rocks: ROCK_RULES,
         crossfeedRules: CROSSFEED_RULES,
         pressRules: PRESS_RULES,
         ejectors: track.ejectors,
         ejectorRules: EJECTOR_RULES,
         flight: model.rules,
       }),
+    airAcceleration: (args) => rocks.airAcceleration(runtime, args),
     groundOptions: ({ state }) => {
       const belt = sampleCrossfeed(
         track,
@@ -55,7 +61,9 @@ export function createColossusRuntime(context) {
       );
       return {
         pace: track.pace,
-        surface: belt ? { ...belt, hazard: true } : {},
+        surface: belt
+          ? { ...belt, hazard: true }
+          : (gravelSurface(track, state) ?? {}),
       };
     },
     forgivingContacts: true,
@@ -63,23 +71,34 @@ export function createColossusRuntime(context) {
     testLaunch: Boolean(context.playtest),
     scenarios: createScenarioDescriptors(track.scenarios),
   });
-  // Read the solved grounded pose, so flying over a belt never shakes the
-  // camera. The tread phase comes from the same clock as the moving plates.
-  function conveyorContact(state, events) {
+  // The grounded pose gates both sources of rattle. A powered hop still
+  // checks the moving blocks, but clears loose gravel and the belt.
+  function surfaceContact(state, events, dt) {
+    rocks.finish(runtime, state, events, dt);
     const belt =
       runtime.pose(1)?.grounded === false
         ? null
-        : sampleCrossfeed(
+        : (sampleCrossfeed(
             track,
             state.distance,
             state.lateral,
             state.time,
             state.speed,
-          );
+          ) ??
+          (gravelSurface(track, state) && {
+            id: 'gravel',
+            side: -1,
+            envelope: 1,
+            treadCell: 0,
+            intensity: 0.44,
+          }));
     if (!belt || belt.envelope < CROSSFEED_RULES.contactEnvelope) {
       if (contact)
         events.push({
-          type: 'colossus-conveyor-exit',
+          type:
+            contact.id === 'gravel'
+              ? 'colossus-gravel-exit'
+              : 'colossus-conveyor-exit',
           payload: { id: contact.id },
         });
       contact = null;
@@ -90,7 +109,10 @@ export function createColossusRuntime(context) {
     if (state.time - lastContactTime >= CROSSFEED_RULES.contactInterval) {
       lastContactTime = state.time;
       events.push({
-        type: 'colossus-conveyor-contact',
+        type:
+          belt.id === 'gravel'
+            ? 'colossus-gravel-contact'
+            : 'colossus-conveyor-contact',
         payload: {
           id: belt.id,
           side: belt.side,
@@ -114,23 +136,27 @@ export function createColossusRuntime(context) {
   const finishAdvance = runtime.finishAdvance;
   if (finishAdvance)
     runtime.finishAdvance = (state) =>
-      conveyorContact(state, finishAdvance(state));
+      surfaceContact(state, finishAdvance(state), 1 / 120);
   return {
     ...runtime,
     advance(state, input, dt, modifiers) {
       if (disposed || !Number.isFinite(dt) || dt <= 0) return [];
       const events = runtime.advance(state, input, dt, modifiers);
-      return finishAdvance ? events : conveyorContact(state, events);
+      return finishAdvance
+        ? events
+        : surfaceContact(state, events, Math.min(0.1, dt));
     },
     readFrame() {
       return {
         ...runtime.readFrame(),
+        rockfall: rocks.readFrame(),
         crossfeedContact: readCrossfeedContact(),
       };
     },
     snapshot() {
       return {
         ...runtime.snapshot(),
+        rockfall: rocks.snapshot(),
         crossfeedContact: readCrossfeedContact(),
       };
     },
@@ -141,11 +167,13 @@ export function createColossusRuntime(context) {
         !(saved.lastTime === null || Number.isFinite(saved.lastTime)) ||
         !(
           saved.contact === null ||
-          (track.belts.some((belt) => belt.id === saved.contact?.id) &&
+          ((saved.contact?.id === 'gravel' ||
+            track.belts.some((belt) => belt.id === saved.contact?.id)) &&
             Number.isInteger(saved.contact?.cell))
         )
       )
         throw new Error('Invalid Colossus conveyor contact');
+      rocks.restore(data.rockfall);
       runtime.restore(data);
       contact = saved.contact && { ...saved.contact };
       lastContactTime = saved.lastTime ?? -Infinity;
@@ -154,6 +182,7 @@ export function createColossusRuntime(context) {
       contact = null;
       lastContactTime = -Infinity;
       context.dynamics?.setMachineTime?.(args.state.time ?? 0);
+      rocks.reset();
       runtime.reset(args);
     },
     dispose() {

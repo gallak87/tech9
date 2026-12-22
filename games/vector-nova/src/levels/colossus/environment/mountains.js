@@ -187,7 +187,7 @@ export function createColossusLandform(track) {
 }
 
 /** A stitched outer landscape; its inner boundary exactly matches the quarry. */
-export function createColossusMountains(track, quarry) {
+export function createColossusMountains(track, quarry, tilesPerStrip = 1) {
   const group = new T.Group();
   group.name = 'Colossus / connected mountain ranges';
   const { bounds, axes } = quarry,
@@ -213,7 +213,7 @@ export function createColossusMountains(track, quarry) {
   };
   const xs = extend(axes.x, center.x - reach, center.x + reach),
     zs = extend(axes.z, center.z - reach, center.z + reach),
-    regions = Array.from({ length: 4 }, () => ({
+    regions = Array.from({ length: 4 * tilesPerStrip }, () => ({
       lookup: new Map(),
       positions: [],
       normals: [],
@@ -222,7 +222,7 @@ export function createColossusMountains(track, quarry) {
     }));
   const geometries = [];
   // Each elevation also feeds adjacent normals. Cache it once so the broken
-  // crest silhouette costs no extra samples for the four watershed batches.
+  // crest silhouette costs no extra samples for the watershed batches.
   const heights = new Float64Array(xs.length * zs.length).fill(NaN);
   const sample = (ix, iz) => {
     const key = iz * xs.length + ix;
@@ -297,8 +297,8 @@ export function createColossusMountains(track, quarry) {
     }
     return lookup.get(key);
   };
-  // The four connected strips cull independently. Their shared vertex heights
-  // and normals use the same world field; no repeated mountain mesh is used.
+  // Tile each strip along its long axis to cull ridges behind the camera.
+  // Shared edge normals and exposure still use the complete height field.
   for (let iz = 0; iz < zs.length - 1; iz++)
     for (let ix = 0; ix < xs.length - 1; ix++) {
       const x0 = xs[ix],
@@ -316,7 +316,12 @@ export function createColossusMountains(track, quarry) {
                 ? 3
                 : -1;
       if (region < 0) continue;
-      const batch = regions[region],
+      const along =
+        region < 2
+          ? ix / (xs.length - 1)
+          : (z0 - bounds.min.z) / (bounds.max.z - bounds.min.z);
+      const tile = Math.floor(along * tilesPerStrip);
+      const batch = regions[region * tilesPerStrip + tile],
         a = vertex(batch, ix, iz),
         b = vertex(batch, ix, iz + 1),
         c = vertex(batch, ix + 1, iz),
@@ -327,6 +332,7 @@ export function createColossusMountains(track, quarry) {
     i,
     { positions, normals, exposure, indices },
   ] of regions.entries()) {
+    if (!indices.length) continue;
     const geometry = new T.BufferGeometry();
     geometry.setAttribute(
       'position',

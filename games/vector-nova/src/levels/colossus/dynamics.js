@@ -7,6 +7,8 @@ import {
   EJECTOR_RULES,
 } from './mechanics.js';
 
+import { createRockLedger } from './rockfall-contact.js';
+
 /** Level-owned massive press actors use the same swept hull queries as the field. */
 export async function createColossusDynamics({ track, collisionWorld }) {
   const world = await createRapierWorld({ collisionWorld, gravity: 26 });
@@ -27,9 +29,11 @@ export async function createColossusDynamics({ track, collisionWorld }) {
       contactSpeedLimit: spec.id.startsWith('press') ? 180 : 600,
     }),
   }));
+  const rockLedger = createRockLedger();
   let time = 0;
   return {
     ...world,
+    rockLedger,
     id: 'colossus-press-query-world',
     rulesId:
       world.rulesId +
@@ -57,18 +61,25 @@ export async function createColossusDynamics({ track, collisionWorld }) {
       }
       world.step(dt);
       time += dt;
+      rockLedger.prune(time);
     },
     snapshot() {
-      return { world: world.snapshot(), machineTime: time };
+      return {
+        world: world.snapshot(),
+        machineTime: time,
+        broken: rockLedger.snapshot(),
+      };
     },
     restore(data) {
       if (!Number.isFinite(data?.machineTime))
         throw new Error('Invalid Colossus machine clock');
+      rockLedger.restore(data.broken);
       world.restore(data.world);
       time = data.machineTime;
     },
     reset() {
       world.reset();
+      rockLedger.reset();
       time = 0;
     },
     // The base world owns every actor and releases them together.

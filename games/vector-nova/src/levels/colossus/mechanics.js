@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { smooth } from './track/model.js';
+const smooth = (v) => T.MathUtils.smootherstep(v, 0, 1);
 
 export const PRESS_RULES = Object.freeze({
   period: 6.4,

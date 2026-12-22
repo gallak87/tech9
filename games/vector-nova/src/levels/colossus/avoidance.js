@@ -1,13 +1,15 @@
 import { getCollisionHull } from '../../ships/collision-hulls.js';
 import { samplePress, sampleEjector, EJECTOR_RULES } from './mechanics.js';
 
+import { ROCKFALLS, secondLap } from './rockfall.js';
+
 // Driver policy only: these values never alter the machine or vehicle physics.
 export const COLOSSUS_AI_RULES = Object.freeze({
-  policy: 'earliest-grounded-hazard:tail-clear:press-height:swept-ejector',
+  policy:
+    'earliest-grounded-hazard:tail-clear:press-height:swept-ejector:rock-apron-v1',
   laneSettleSeconds: 0.75,
   racingLane: 4,
-  diveLane: 10,
-  diveSpeed: 95,
+  gravelLane: 6,
   pressLane: 16,
   beltLane: 19,
   ejectorLane: 22,
@@ -38,11 +40,19 @@ export function isColossusEquipmentJumpSafe(track, state, { reach }) {
   const distance = wrap(state.distance, track.length);
   return (
     !machineInJumpReach(track, track.presses, distance, reach) &&
-    !machineInJumpReach(track, track.ejectors, distance, reach)
+    !machineInJumpReach(track, track.ejectors, distance, reach) &&
+    !(
+      secondLap(track, state.distance) &&
+      ROCKFALLS.some(
+        (area) =>
+          area.start < distance + reach &&
+          area.end + COLOSSUS_AI_RULES.equipmentJumpBehind > distance,
+      )
+    )
   );
 }
 
-/** Nine authored intervals, built once. Queries use scalar clocks, not geometry. */
+/** Both schedules are built once. The apron stays clear throughout the continuous pour. */
 export function createColossusHazardPlanner(track) {
   const hazards = [
     ...track.presses.map((spec) => ({
@@ -64,7 +74,15 @@ export function createColossusHazardPlanner(track) {
       end: spec.end,
     })),
   ].sort((a, b) => a.start - b.start);
-  const dive = track.sections?.find((section) => section.id === 'dive');
+  const cutting = [
+    ...hazards,
+    ...ROCKFALLS.map((spec) => ({
+      type: 'rock',
+      spec,
+      start: spec.start,
+      end: spec.end,
+    })),
+  ].sort((a, b) => a.start - b.start);
   const shapes = new Map();
   const rules = COLOSSUS_AI_RULES;
 
@@ -73,6 +91,10 @@ export function createColossusHazardPlanner(track) {
       state.time + Math.max(0, hazard.start - halfLength - distance) / speed;
     const to =
       state.time + Math.max(0, hazard.end + halfLength - distance) / speed;
+    if (hazard.type === 'rock')
+      return {
+        lane: hazard.spec.id === 'gravel' ? rules.gravelLane : rules.beltLane,
+      };
     if (hazard.type === 'belt')
       return { lane: -hazard.spec.side * rules.beltLane };
     if (hazard.type === 'press') {
@@ -175,7 +197,7 @@ export function createColossusHazardPlanner(track) {
     let first = null,
       firstChoice = null,
       limit = Infinity;
-    for (const hazard of hazards) {
+    for (const hazard of secondLap(track, state.distance) ? cutting : hazards) {
       if (first && first.type !== 'belt') break;
       if (hazard.end + halfLength + rules.clearance < distance) continue;
       if (hazard.end + halfLength >= groundEnd) break;
@@ -260,23 +282,6 @@ export function createColossusHazardPlanner(track) {
         }
         break;
       }
-    }
-    // The first crossfeed's clear lane is on the outside of Discharge
-    // Dive. Hold the inside through the opening hook and shed speed before
-    // crossing the bed on the reversing half of the bend.
-    if (
-      first?.type === 'belt' &&
-      dive &&
-      distance < (dive.start + dive.end) / 2
-    ) {
-      const approach = Math.max(0, dive.start - distance);
-      const entrySpeed = Math.sqrt(
-        rules.diveSpeed ** 2 + 2 * braking * rules.brakingFraction * approach,
-      );
-      return {
-        lane: rules.diveLane,
-        speedLimit: Math.min(limit, entrySpeed),
-      };
     }
     return first
       ? {

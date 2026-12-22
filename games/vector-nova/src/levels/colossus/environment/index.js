@@ -1,3 +1,6 @@
+import { buildPressurePlant } from './pressure.js';
+import { createColossusRockfall } from './rockfall.js';
+import { createWorksProcess } from './works.js';
 import { replaceShader } from '../../../renderer/shader-patch.js';
 import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import { createColossusFoundationBuilder } from './foundations.js';
@@ -6,7 +9,7 @@ import * as T from 'three';
 import { createQuarry } from './quarry.js';
 import { buildColossusHalls } from './halls.js';
 import { createProcessStencils } from './stencils.js';
-import { emitIntakeOpenLoadBed, emitOpenPayloadCover } from './casing.js';
+import { emitIntakeOpenLoadBed, formChutes, hasLiner } from './casing.js';
 import { createColossusMountains } from './mountains.js';
 import { createColossusGrinders } from './grinders.js';
 import {
@@ -61,7 +64,7 @@ export function createColossusEnvironment({
     : createQuarry(track, shape ? null : view?.renderer);
   const mountains = collisionOnly
     ? null
-    : createColossusMountains(track, quarry);
+    : createColossusMountains(track, quarry, 4);
   if (!collisionOnly) group.add(quarry.mesh, mountains.group);
   const warning = new T.MeshStandardMaterial({
     color: '#f1b54c',
@@ -582,6 +585,15 @@ export function createColossusEnvironment({
       }
     }
   }
+  if (detailed)
+    formChutes({
+      finish: road?.finish,
+      owned: materials,
+      track,
+      housingGeometry,
+      staticPart,
+      materials: kit.materials,
+    });
   // Shared walls, bearing floors and roof wings turn the beds into factory spaces.
   // Upright architecture follows the ground plan without inheriting racing banks.
   const uprightTrack = {
@@ -647,6 +659,7 @@ export function createColossusEnvironment({
       const b = Math.min(a + 154, zone.end - 24);
       if (openBay((a + b) / 2, 180)) continue;
       for (const side of [-1, 1]) {
+        if (id === 'intake' && side === 1) continue;
         const curvature = Math.max(
           ...[a, (a + b) / 2, b].map((d) =>
             Math.abs(track.sample(d).curvature),
@@ -742,7 +755,7 @@ export function createColossusEnvironment({
             kit.materials.steel,
             'Factory / continuous load spine',
           );
-        const inner = id === 'press' ? 114 : 68;
+        const inner = id === 'press' ? 114 : 124;
         sweepBuilding(
           a + steelInset,
           b - steelInset,
@@ -820,24 +833,15 @@ export function createColossusEnvironment({
       taskLamp(m, [side * 99, 103, 0], '#c9e6ff', 0.32);
     }
   }
-  // Intake is an exposed feed mill: the road is the work bed beneath its rolls.
-  const intake = track.sections.find((s) => s.id === 'intake');
-  for (const offset of [110, 230]) assembly('feedRoll', intake.start + offset);
-  // Room-size assemblies make the chutes read as machine beds within a factory.
-  for (const id of ['press', 'return']) {
-    const zone = track.sections.find((s) => s.id === id);
-    for (
-      let d = zone.start + 55;
-      d < zone.end - 40;
-      d += id === 'press' ? 125 : id === 'return' ? 380 : 290
-    ) {
-      if (openBay(d, 100)) continue;
-      assembly('factoryBay', d);
-      for (const side of [-1, 1]) {
-        serviceWalk(uprightMatrix(d), side, 51, 14);
-        putBox(fixture, [1.4, 8, 2], [side * 56, 25, -20], trackMatrix(d));
-        if (id !== 'press') assembly('rollerBank', d, side * 91, -18);
-      }
+  // Keep the grid open toward the buckets. The rollers run above the
+  // straight exit of the die hall before the discharge dive.
+  const feedStations = [2720, 2810];
+  for (const station of feedStations) assembly('feedRoll', station);
+  for (let d = pressZone.start + 55; d < pressZone.end - 40; d += 155) {
+    assembly('factoryBay', d);
+    for (const side of [-1, 1]) {
+      serviceWalk(uprightMatrix(d), side, 51, 14);
+      putBox(fixture, [1.4, 8, 2], [side * 56, 25, -20], trackMatrix(d));
     }
   }
   for (const id of ['screw', 'auger']) {
@@ -943,8 +947,15 @@ export function createColossusEnvironment({
   for (const station of bearingStations) {
     const m = trackMatrix(station.distance);
     for (const side of [-1, 1]) {
-      putBox(kit.materials.steel, [28, 36, 8], [side * 56, -7, 0], m);
-      putBox(kit.materials.cast, [8, 30, 18], [side * 44, -7, 0], m);
+      // Set the flange and end of the bearing behind the raised wear plate.
+      const offset = hasLiner(station.distance, side) ? 8 : 0;
+      putBox(
+        kit.materials.steel,
+        [28, 36, 8],
+        [side * (56 + offset), -7, 0],
+        m,
+      );
+      putBox(kit.materials.cast, [8, 30, 18], [side * (44 + offset), -7, 0], m);
       putBox(kit.materials.dark, [34, 10, 26], [side * 55, -30, 0], m);
       if (['die', 'dive', 'gantry', 'crown'].includes(station.section))
         assembly(
@@ -977,8 +988,8 @@ export function createColossusEnvironment({
       s < section.end - 80;
       s += 230, i++
     ) {
-      if (openBay(s, 110) || track.isGap(s)) continue;
-      const side = i % 2 ? -1 : 1,
+      if (openBay(s, 110) || track.isGap(s) || section.id === 'crown') continue;
+      const side = section.id === 'press' && i % 2 === 0 ? 1 : -1,
         m = trackMatrix(s);
       assembly('serviceTower', s, side * 105, -48);
       putBox(kit.materials.shell, [90, 38, 110], [side * 105, -37, 5], m);
@@ -1224,23 +1235,32 @@ export function createColossusEnvironment({
     ejectorRecords.push({ e, head, shaft, lamps, gland });
   }
   const hero = track.jumps.find((j) => j.hero);
-  for (const s of [hero.takeoff - 90, hero.landingStart + 100])
-    assembly('gantry', s);
-  const loadMatrix = trackMatrix(hero.landingStart + 130, 0, 170);
-  emitOpenPayloadCover({
-    putBox,
-    staticPart,
-    materials: kit.materials,
-    loadMatrix,
-  });
-  for (const side of [-1, 1])
-    putBox(kit.materials.dark, [12, 25, 90], [side * 48, -19.5, 0], loadMatrix);
-  const hoistFrame = trackMatrix(hero.landingStart + 100);
-  if (rigging) {
-    const die = track.jumps.find((j) => j.id === 'die-transfer');
-    installParts(rigging.clamp, uprightMatrix(die.landingStart + 180));
-    installParts(rigging.crane, hoistFrame);
+  // The receiving edge sits below the lip. Extend the two guide columns
+  // above the launch horizon so even a cockpit pilot can gauge its width.
+  for (const jump of track.jumps) {
+    const frame = trackMatrix(jump.landingStart + 12);
+    for (const side of [-1, 1]) {
+      const x = side * 48,
+        top = jump.drop + 38;
+      const post = (material, size, y, z = 0, offset = 0) =>
+        putBox(
+          material,
+          size,
+          [x + offset * side, y, z],
+          frame,
+          'Receiving / alignment column',
+        );
+      post(kit.materials.cast, [18, 24, 32], -10);
+      post(kit.materials.steel, [12, top, 15], top / 2);
+      post(kit.materials.shell, [6, top - 8, 17], top / 2, 0, 4);
+      post(kit.materials.dark, [9, top, 5], top / 2, -8, -2);
+      post(kit.materials.amber, [14, 6, 18], top - 2);
+      post(fixture, [2.4, top - 6, 1.4], top / 2, -10.7, -5);
+      for (let y = top - 10; y > 3; y -= 10)
+        post(fixture, [3.6, 3.8, 1.4], y, -10.7, -0.4);
+    }
   }
+
   // Inset core of each lamp tower on the outside of the folded rim.
   for (const jump of track.jumps)
     for (const dz of [8, 36, 64])
@@ -1261,40 +1281,6 @@ export function createColossusEnvironment({
           geometry.dispose();
         }
       }
-  for (const x of [-38, 38])
-    for (const z of [-30, 30]) {
-      const a = new T.Vector3(x, 207, z * 0.6).applyMatrix4(hoistFrame);
-      const b = new T.Vector3(x, 8, z).applyMatrix4(loadMatrix);
-      const line = new T.LineCurve3(a, b);
-      staticPart(
-        new T.TubeGeometry(line, 1, 0.85, 6, false),
-        kit.materials.dark,
-        'Gantry / tensioned load suspension',
-      );
-      putBox(
-        kit.materials.steel,
-        [12, 6, 12],
-        [x, 9, z],
-        loadMatrix,
-        'Gantry / lifting lug',
-      );
-    }
-  for (const z of [-30, 30]) {
-    putBox(
-      kit.materials.amber,
-      [100, 10, 16],
-      [0, 196, z * 0.6],
-      hoistFrame,
-      'Gantry / spreader crosshead',
-    );
-    putBox(
-      kit.materials.steel,
-      [105, 4, 20],
-      [0, -8, z],
-      loadMatrix,
-      'Gantry / payload flange',
-    );
-  }
   // Broad return-leg landmarks: exposed counterweight guides, cooling shells
   // and the massive crown bed. They are readable from the driving surface.
   const section = (id) => track.sections.find((entry) => entry.id === id);
@@ -1365,6 +1351,7 @@ export function createColossusEnvironment({
     }
   }
   buildColossusReceivingHalls({
+    detailed,
     track,
     kit,
     uprightMatrix,
@@ -1373,132 +1360,6 @@ export function createColossusEnvironment({
     staticPart,
     foundation,
   });
-  // Low dispatch workshop beyond the final jump.
-  for (const jump of track.jumps.filter(
-    (j) => j.id !== 'die-transfer' && !j.hero,
-  )) {
-    const distance = jump.landingStart + 180,
-      m = uprightMatrix(distance),
-      length = 210,
-      height = 70;
-    for (const side of [-1, 1]) {
-      solidBody(
-        kit.materials.dark,
-        [98, 54, length + 35],
-        [side * 126, -53, 0],
-        m,
-        'District / receiving plinth',
-      );
-      solidBody(
-        kit.materials.shell,
-        [106, 16, length + 45],
-        [side * 126, -20, 0],
-        m,
-        'District / bearing deck',
-      );
-      for (const z of [-length / 2 + 28, length / 2 - 28]) {
-        if (
-          !bodyClear([82, height + 3, 59], [side * 126, height / 2 - 14, z], m)
-        )
-          continue;
-        const frame = new T.Shape(
-          [
-            [-39, -14],
-            [39, -14],
-            [39, 18],
-            [31, 28],
-            [31, height - 58],
-            [22, height - 14],
-            [-22, height - 14],
-            [-31, height - 58],
-            [-31, 28],
-            [-39, 18],
-          ].map(([x, y]) => new T.Vector2(x, y)),
-        );
-        const body = new T.ExtrudeGeometry(frame, {
-          depth: 18,
-          bevelEnabled: true,
-          bevelThickness: 1.5,
-          bevelSize: 1.5,
-          bevelSegments: 1,
-          steps: 1,
-        });
-        body.translate(side * 126, 0, z - 9);
-        body.applyMatrix4(m);
-        staticPart(
-          body,
-          kit.materials.steel,
-          'District / fabricated receiving web',
-        );
-        for (const edge of [-29, 29])
-          solidBody(
-            kit.materials.shell,
-            [9, height - 62, 62],
-            [side * 126 + edge, (height - 62) / 2 + 14, z],
-            m,
-            'District / column flange',
-          );
-        for (const y of [-8, height - 17])
-          solidBody(
-            kit.materials.dark,
-            [86, 12, 68],
-            [side * 126, y, z],
-            m,
-            'District / bolted bearing seat',
-          );
-      }
-      solidBody(
-        cladding,
-        [14, 24, length - 12],
-        [side * 155, height - 32, 0],
-        m,
-        'District / deep upper body',
-      );
-      solidBody(
-        kit.materials.shell,
-        [86, 7, length + 20],
-        [side * 107, height + 1, 0],
-        m,
-        'District / supported roof return',
-      );
-      for (const z of [-86, -43, 0, 43, 86]) {
-        solidBody(
-          kit.materials.dark,
-          [68, 4, 5],
-          [side * 123, 55, z],
-          m,
-          'Dispatch / open roof rib',
-        );
-        solidBody(
-          kit.materials.steel,
-          [5, 49, 8],
-          [side * 155, 30, z],
-          m,
-          'Dispatch / rib root',
-        );
-      }
-      for (const z of [-65, 0, 65]) {
-        placeAssembly(
-          'driveGearbox',
-          m
-            .clone()
-            .multiply(new T.Matrix4().makeTranslation(side * 126, 25, z)),
-        );
-        solidBody(
-          kit.materials.steel,
-          [74, 7, 12],
-          [side * 126, 1, z],
-          m,
-          'Dispatch / exposed drive mounting',
-        );
-      }
-      foundation(
-        new T.Vector3(side * 126, -74, 0).applyMatrix4(m),
-        88,
-        length * 0.72,
-      );
-    }
-  }
   for (const press of track.presses) {
     const matrix = uprightMatrix(press.distance),
       supplyDistance = press.distance + 55,
@@ -1537,10 +1398,7 @@ export function createColossusEnvironment({
       taskLamp(supplyMatrix, [side * 64, 71, -38], '#ffe1b3', 0.4);
     }
   }
-  for (const d of [
-    section('intake').start + 110,
-    section('intake').start + 230,
-  ])
+  for (const d of feedStations)
     for (const side of [-1, 1])
       taskLamp(uprightMatrix(d), [side * 70, 61, -33], '#ffe1b3', 0.28);
 
@@ -1564,8 +1422,7 @@ export function createColossusEnvironment({
   }
   const dieJump = track.jumps.find((j) => j.id === 'die-transfer');
   for (const d of [dieJump.takeoff - 110, dieJump.landingStart + 180])
-    for (const side of [-1, 1])
-      assembly('dieJaw', d, side * 110, 0, side < 0 ? Math.PI : 0);
+    assembly('dieJaw', d, -110, 0, Math.PI);
   const returnZone = section('return'),
     returnDistance = returnZone.end + 110,
     returnFrame = track.sample(returnDistance),
@@ -1667,11 +1524,17 @@ export function createColossusEnvironment({
     120,
     200,
   );
-  // One exposed headstock flywheel replaces the generic portal sequence.
-  // Its outboard mounting reads from the last hairpin and never enters a reach.
-  const headDistance = section('headstock').start + 210,
+  if (detailed)
+    buildPressurePlant({
+      materials: kit.materials,
+      staticPart,
+      returnMatrix,
+      outboard,
+    });
+  // The indexed flywheel faces the approach to the first ejector.
+  const headDistance = section('crossfeed').start + 370,
     headFrame = track.sample(headDistance),
-    headApproach = track.sample(section('headstock').start + 10).position;
+    headApproach = track.sample(section('crossfeed').start + 90).position;
   const flywheel = createWorksFlywheel();
   const headWheel = toolGroup(flywheel.rotor, 'Headstock / toothed rotor');
   const headMount = new T.Group();
@@ -1735,33 +1598,29 @@ export function createColossusEnvironment({
     foundation(new T.Vector3(0, -160, 0).applyMatrix4(headMatrix), 110, 235);
     break;
   }
-  for (const d of [section('headstock').start + 500])
-    for (const side of [-1, 1]) {
-      const m = trackMatrix(d, side * 101, 42),
-        drive = new T.Group();
-      drive.applyMatrix4(m);
-      const wheel = kit.createAssembly('driveWheel');
-      wheel.scale.setScalar(1.7);
-      drive.add(wheel);
-      for (const x of [-23, 23]) mountDrive('driveBearing', m, [x, -5, 0], 1.7);
-      mountDrive('driveGearbox', m, [side * 55, -5, 0], 1.4);
-      group.add(drive);
-      moving.push({ object: wheel, axis: 'x', speed: side * 0.12 });
-      solidBody(
-        kit.materials.dark,
-        [110, 18, 100],
-        [side * 22, -48, 0],
-        m,
-        'Headstock / exposed drive bed',
-      );
-      taskLamp(m, [side * 35, 55, -35], '#c9e6ff', 0.45);
-    }
+  const driveStation = section('crossfeed').start + 600;
+  for (const side of [-1, 1]) {
+    const m = trackMatrix(driveStation, side * 101, 42),
+      drive = new T.Group();
+    drive.applyMatrix4(m);
+    const wheel = kit.createAssembly('driveWheel');
+    wheel.scale.setScalar(1.7);
+    drive.add(wheel);
+    for (const x of [-23, 23]) mountDrive('driveBearing', m, [x, -5, 0], 1.7);
+    mountDrive('driveGearbox', m, [side * 55, -5, 0], 1.4);
+    group.add(drive);
+    moving.push({ object: wheel, axis: 'x', speed: side * 0.12 });
+    solidBody(
+      kit.materials.dark,
+      [110, 18, 100],
+      [side * 22, -48, 0],
+      m,
+      'Headstock / exposed drive bed',
+    );
+    taskLamp(m, [side * 35, 55, -35], '#c9e6ff', 0.45);
+  }
   // One station owns guides, sheaves, weights and taut ropes on the same plumb frame.
-  for (const d of [
-    rise.start + 100,
-    rise.start + 330,
-    section('counterweight').start + 360,
-  ]) {
+  for (const d of [rise.start + 220, rise.start + 360]) {
     const m = uprightMatrix(d),
       up = new T.Vector3(0, 1, 0);
     for (const side of [-1, 1]) {
@@ -1812,23 +1671,6 @@ export function createColossusEnvironment({
       'Climb / winch crosshead',
     );
   }
-  // Distant transfer bridges and cranes tie separate sections into one works.
-  for (const id of ['die', 'gantry', 'crown']) {
-    const d = section(id).start + 120;
-    const m = trackMatrix(d, 0, 190);
-    for (const side of [-1, 1]) {
-      putBox(kit.materials.dark, [10, 300, 16], [side * 180, -140, 0], m);
-      putBox(kit.materials.shell, [23, 300, 10], [side * 180, -140, 10], m);
-    }
-    putBox(kit.materials.shell, [390, 14, 32], [0, 10, 0], m);
-    putBox(kit.materials.dark, [390, 5, 38], [0, -9, 0], m);
-    for (let x = -170; x <= 170; x += 35)
-      putBox(kit.materials.steel, [3, 28, 4], [x, 6, 0], m);
-    putBox(kit.materials.amber, [45, 19, 48], [-80, -20, 0], m);
-    for (const x of [-92, -68])
-      putBox(kit.materials.steel, [1, 70, 1], [x, -60, 0], m);
-    putBox(kit.materials.shell, [85, 22, 45], [-80, -105, 0], m);
-  }
   for (const d of [hero.takeoff - 90, hero.landingStart + 100]) {
     for (const side of [-1, 1]) {
       const f = track.sample(d),
@@ -1850,12 +1692,6 @@ export function createColossusEnvironment({
         trackMatrix(d),
       );
     }
-  }
-  for (const id of ['die', 'gantry', 'crown']) {
-    const d = section(id).start + 120,
-      m = trackMatrix(d, 0, 190);
-    for (const side of [-1, 1])
-      foundation(new T.Vector3(side * 180, -290, 0).applyMatrix4(m), 48, 64);
   }
   buildColossusHalls({
     track,
@@ -1953,6 +1789,7 @@ export function createColossusEnvironment({
     );
     const batch = new T.BatchedMesh(count, vertices, 0, material);
     batch.name = 'Colossus / culled machinery batch';
+    batch.sortObjects = material.transparent;
     batch.userData.geometryNames = [];
     for (const { geometry, matrices } of entries) {
       const id = batch.addGeometry(geometry);
@@ -1965,6 +1802,10 @@ export function createColossusEnvironment({
     group.add(batch);
     machineBatches.push(batch);
   }
+  const rocks = createColossusRockfall({ track, kit, shape, quarry });
+  group.add(rocks.group);
+  const processLine = shape ? null : createWorksProcess({ track, kit, quarry });
+  if (processLine) group.add(processLine.group);
   if (!shape) fadeSunShadowEdges(group);
   paint.dispose();
   let disposed = false;
@@ -1972,6 +1813,7 @@ export function createColossusEnvironment({
     group,
     ready: quarry.ready,
     setReflection(texture) {
+      processLine?.setReflection(texture);
       conveyors.setReflection(texture);
       for (const m of [...materials, ...Object.values(kit.materials)])
         if (m.isMeshStandardMaterial) {
@@ -2104,6 +1946,8 @@ export function createColossusEnvironment({
           dust.material.uniforms.age.value = age;
         }
       }
+      processLine?.update(frame);
+      rocks.update(frame);
       conveyors.update(frame);
     },
     dispose() {
@@ -2111,6 +1955,8 @@ export function createColossusEnvironment({
       disposed = true;
       group.clear();
       machineBatches.forEach((b) => b.dispose());
+      processLine?.dispose();
+      rocks.dispose();
       kit.dispose();
       noise?.dispose();
       conveyors.dispose();

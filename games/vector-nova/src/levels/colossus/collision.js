@@ -11,13 +11,13 @@ import { DEFAULT_FLIGHT_RULES } from '../../physics/flight.js';
 import { landingZoneEnd } from '../../physics/landing-zone.js';
 
 const worlds = new WeakMap();
-const STRUCTURE_VERSION = 'jump-machinery-quarry-v2';
+const STRUCTURE_VERSION = 'jump-machinery-quarry-v3';
 
 // A missed hull coasts past the receiving road while the recovery clock
 // runs. Follow the launch heading even where the road itself turns away.
 function collectQuarry(track, triangles, targets) {
   // Leave room for boosted forward travel and a 75 m/s lateral deflection.
-  const coast = 220 * DEFAULT_FLIGHT_RULES.recoveryDelay;
+  const coast = 330 * DEFAULT_FLIGHT_RULES.recoveryDelay;
   const width =
     COLOSSUS_FLIGHT_RULES.missLateral + 75 * DEFAULT_FLIGHT_RULES.recoveryDelay;
   const spans = track.jumps.map((jump) => {

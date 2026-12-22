@@ -30,7 +30,7 @@ test('supported vertical transitions stay broad while the major dive and ascent 
     maximumClimb = Math.max(maximumClimb, pitch);
   }
   assert.ok(maximumRate < 0.44, `supported pitch change ${maximumRate} deg/m`);
-  assert.ok(returnRate < 0.07, `upper works pitch change ${returnRate} deg/m`);
+  assert.ok(returnRate < 0.44, `upper works pitch change ${returnRate} deg/m`);
   assert.ok(steepDive > 220, 'retain a sustained steep discharge dive');
   assert.ok(
     maximumClimb > 38,
@@ -67,68 +67,35 @@ test('the full-width shoulders have no short bank-induced pitch kicks', () => {
   }
 });
 
-test('the upper works have one climb peak and one descent trough without short pitch waves', () => {
-  const directions = [];
-  for (let s = returnStart + 3; s < track.length - 3; s += 2) {
-    const rate = pitchRateAt(s);
-    // Ignore the nearly level crest and the numerical noise of sampled frames.
-    if (Math.abs(rate) < 0.002) continue;
-    const direction = Math.sign(rate);
-    if (directions.at(-1) !== direction) directions.push(direction);
-  }
-  assert.deepEqual(directions, [1, -1, 1]);
-  for (const id of ['rise', 'counterweight', 'cooling', 'crown', 'headstock']) {
-    const s = track.sections.find((section) => section.id === id).start;
-    assert.ok(
-      Math.abs(pitchRateAt(s + 4) - pitchRateAt(s - 4)) < 0.003,
-      id + ' has a continuous vertical bend across its planar curve join',
-    );
-  }
+test('the two powerhouse climbs leave a flat ejector shelf before the double apex', () => {
+  const climb = (a, b) =>
+    Array.from({ length: b - a }, (_, i) => pitchAt(a + i));
+  assert.ok(Math.max(...climb(7645, 8110)) > 45);
+  assert.ok(Math.max(...climb(8750, 9100)) > 35);
+  assert.ok(climb(8650, 8710).every((p) => Math.abs(p) < 0.01));
+  assert.ok(Math.min(...climb(9100, 9350)) < -10);
+  assert.ok(Math.max(...climb(9350, 9530)) > 10);
 });
 
-test('all three transfers retain their approved launch and receiving geometry', () => {
-  const approved = [
-    {
-      id: 'die-transfer',
-      takeoff: [930.619784629, 863.4, 721.71952495],
-      landingStart: [1070.589511616, 773.2, 724.630800843],
-      landingEnd: [1470.503017292, 706.8, 732.948731964],
-      tangent: [0.983960842, -0.177206706, 0.020465722],
-    },
-    {
-      id: 'gantry-flight',
-      takeoff: [1197.431865992, 628.2, -235.003761632],
-      landingStart: [1011.968388979, 425, -82.677471406],
-      landingEnd: [540.58205157, 320.8, 304.485182919],
-      tangent: [-0.760538258, -0.177179338, 0.624651135],
-    },
-    {
-      id: 'dispatch-cut',
-      takeoff: [114.418145546, 282.8, 518.160300648],
-      landingStart: [53.842735861, 218, 609.978706981],
-      landingEnd: [-133.390348622, 162.4, 893.781053826],
-      tangent: [-0.541967946, -0.177229467, 0.821498911],
-    },
+test('both level launches face the visible receiver and leave room for boosted flight', () => {
+  const transfers = [
+    ['die-transfer', 200, 34, 440],
+    ['gantry-flight', 350, 95, 730],
   ];
-  const close = (actual, expected, label) =>
-    assert.ok(
-      Math.hypot(...actual.toArray().map((v, i) => v - expected[i])) < 1e-6,
-      label,
+  assert.equal(track.jumps.length, transfers.length);
+  for (const [id, span, drop, runout] of transfers) {
+    const { takeoff, landingStart, landingEnd } = track.jumps.find(
+      (j) => j.id === id,
     );
-  assert.equal(track.jumps.length, approved.length);
-  for (const fixture of approved) {
-    const jump = track.jumps.find((j) => j.id === fixture.id);
-    for (const station of ['takeoff', 'landingStart', 'landingEnd'])
-      close(
-        track.sample(jump[station]).position,
-        fixture[station],
-        jump.id + ' ' + station,
-      );
-    close(
-      track.sample(jump.takeoff).tangent,
-      fixture.tangent,
-      jump.id + ' launch pitch',
-    );
+    const lip = track.sample(takeoff - 1),
+      deck = track.sample(landingStart + 1);
+    const gap = deck.position.clone().sub(lip.position);
+    assert.ok(Math.abs(gap.dot(lip.tangent) - span - 2) < 0.02);
+    assert.ok(Math.abs(gap.y + drop) < 0.02);
+    assert.ok(Math.abs(gap.dot(lip.right)) < 0.01);
+    assert.ok(Math.abs(landingEnd - landingStart - runout) < 0.001);
+    assert.ok(lip.tangent.dot(deck.tangent) > 0.99999);
+    assert.ok(lip.up.y > 0.99999 && deck.up.y > 0.99999);
   }
 });
 

@@ -49,4 +49,4 @@ Eight independent reviews covered the rose and belfry, woven road, falls, struct
 
 ## December 2026 Colossus Works revision
 
-Eight independent reviews covered the steel bed, press hall, quarry, receiving halls, ejectors, cooling galleries and crown wheel. [Worldkit industrial](../../../../worldkit/modules/industrial/README.md) supplies the machinery, coatings and rock finish. Crucible Dispatch shares the quarry. Colossus owns the assembly locations, hazard clocks and contacts. Jump collision uses the same clipped rock faces as the visible quarry. Only gaps break the receiving deck. The [current score](../ART_SCORES.json) covers the full course on High.
+The [factory circuit](colossus.md) follows one casting from the rollers to the excavator. Check the receiving columns against the crane, the rising drive gear above the left rail and the gap beside the final rockfall from both race cameras. [Worldkit industrial](../../../../worldkit/modules/industrial/README.md) supplies the machine finishes. Crucible Dispatch shares the quarry. The [current score](../ART_SCORES.json) covers the whole course on High.

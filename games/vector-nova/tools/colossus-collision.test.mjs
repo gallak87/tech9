@@ -14,7 +14,7 @@ const ships = ['kestrel', 'shrike', 'bastion', 'needle'];
 
 test.after(() => world.dispose());
 
-test('all three jump neighbourhoods use bounded authored machinery and quarry contacts', () => {
+test('both jump neighbourhoods use bounded authored machinery and quarry contacts', () => {
   for (const jump of track.jumps)
     assert.ok(
       world.targets.some(
@@ -23,7 +23,7 @@ test('all three jump neighbourhoods use bounded authored machinery and quarry co
       jump.id,
     );
   assert.ok(
-    world.targets.some((t) => t.name === 'District / receiving plinth'),
+    world.targets.some((t) => t.name.endsWith('receiver carrying plinth')),
   );
   assert.ok(
     world.targets.some((t) => t.name.includes('open transfer receiver')),
@@ -43,8 +43,8 @@ test('all three jump neighbourhoods use bounded authored machinery and quarry co
   assert.ok(bodies.length < 600, 'keep static machinery selection bounded');
   assert.ok(count(bodies) < 60000);
   assert.ok(count(steel) > 0 && count(steel) < 11000);
-  assert.equal(beacons.length, 18);
-  assert.equal(count(beacons), 18 * 12);
+  assert.equal(beacons.length, 12);
+  assert.equal(count(beacons), 12 * 12);
   assert.ok(
     bodies.some((t) => t.name === 'Worldkit / channelCassette / shell'),
   );

@@ -14,6 +14,9 @@ function workingCycle(track) {
     track.sections.map((zone) => [zone.id, zone]),
   );
   const smooth = T.MathUtils.smoothstep;
+  const stampingLip = track.jumps.find(
+    (jump) => jump.id === 'die-transfer',
+  ).takeoff;
   const cooling = [];
   for (let d = zones.cooling.start + 85; d < zones.cooling.end - 80; d += 190) {
     const frame = track.sample(d);
@@ -40,7 +43,7 @@ function workingCycle(track) {
           1 -
           smooth(d, zones.screw.end - 38, zones.screw.end) +
           zone('crossfeed', 'auger');
-        forge = zone('press', 'die');
+        forge = zone('die', 'press');
         head = smooth(d, zones.crown.start, zones.crown.start + 38);
         bank = zone('cooling');
         returned = zone('return');
@@ -70,7 +73,11 @@ function workingCycle(track) {
         (0.39 + 0.5 * mill + 0.19 * returned + 0.16 * head - 0.13 * forge);
       const oxide =
         0.05 + margin * (0.34 + 0.38 * forge + 0.19 * mill) + 0.1 * forge;
-      const spill = task * light((side - 22) / 13, 0) + wash * 0.28 * margin;
+      // The hearth and die cast a low amber wash onto the near shoulder.
+      // Bake it with the existing work light, clear of the induction plate.
+      const glow = forge * light((d - stampingLip + 56) / 115, (x - 31) / 13);
+      const spill =
+        task * light((side - 22) / 13, 0) + wash * 0.28 * margin + glow;
       values[i * 4] = Math.round(polish * 255);
       values[i * 4 + 1] = Math.round(oxide * 255);
       values[i * 4 + 2] = Math.round(wash * bank * 255);
@@ -141,6 +148,12 @@ export function createColossusRoad({
   if (bake) {
     bindWorksDeck(steel, finish, { halfWidth: track.width / 2 });
     bindWorksDeck(rim, finish, { rim: true });
+    // Keep the specular streak off the live arrows on both flat launch beds.
+    group.userData.finishDevice = (device, materials) => {
+      if (device.type !== 'vector') return;
+      materials.case.roughness = 0.66;
+      materials.case.metalness = 0.32;
+    };
   }
   materials.add(rim);
   const amber = new T.MeshStandardMaterial({
@@ -263,6 +276,23 @@ export function createColossusRoad({
           amber,
         );
       }
+    // Continue the sightline between the two columns as the ship drops
+    // below them. Keep the landing target clear through full-width contact.
+    for (const jump of track.jumps)
+      for (const side of [-1, 1])
+        for (const offset of [4, 24, 44, 64]) {
+          const start = jump.landingStart + offset;
+          const edge = side * 32;
+          add(
+            'receiver-edge',
+            paint.rectangle(start, start + 13, {
+              min: edge - 1.7,
+              max: edge + 1.7,
+              lift: 0.04,
+            }),
+            amber,
+          );
+        }
     paint.dispose();
   }
   if (bake) fadeSunShadowEdges(group);

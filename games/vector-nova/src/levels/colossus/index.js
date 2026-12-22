@@ -1,3 +1,4 @@
+import { createColossusAudio } from './audio.js';
 import { createColossusTrack } from './track/model.js';
 import { createColossusRoad } from './track/road.js';
 import { createColossusEnvironment } from './environment/index.js';
@@ -7,8 +8,9 @@ import { createColossusDynamics } from './dynamics.js';
 import { createColossusRuntime } from './runtime.js';
 import { createDevices } from './devices.js';
 export default function createLevel({ shape = false } = {}) {
+  let track;
   return {
-    version: '1.1.0-colossus-v8',
+    version: '2.0.0-colossus-wheel',
     renderer: {
       world: 'colossus',
       background: '#a7b3b9',
@@ -31,7 +33,11 @@ export default function createLevel({ shape = false } = {}) {
       flightChaseBlend: 0.65,
       safeFrame: { left: -0.86, right: 0.86, bottom: -0.62, top: 0.8 },
     },
-    createTrack: createColossusTrack,
+    createTrack: () => (track = createColossusTrack()),
+    audio: {
+      environment: (context, bus) =>
+        createColossusAudio(context, bus, { track }),
+    },
     createRoad: (c) => createColossusRoad({ ...c, shape }),
     createEnvironment: (c) => createColossusEnvironment({ ...c, shape }),
     createBackdrop: (context) => createWorksBackdrop({ ...context, shape }),
@@ -50,9 +56,8 @@ export default function createLevel({ shape = false } = {}) {
         description:
           'W / Shift drive. A/D steer. R repeats. Normal Practice retains automatic recovery.',
         cases: [
-          ['die-transfer', 'Broken Die Transfer'],
-          ['gantry-flight', 'Gantry Flight'],
-          ['dispatch-cut', 'Dispatch Cut'],
+          ['die-transfer', 'Stamping Pit'],
+          ['gantry-flight', 'The Great Lift'],
           ['ejector', 'Horizontal ejector'],
           ['ejector-two', 'Reverse ejector'],
           ['press', 'Working presses'],
@@ -65,6 +70,10 @@ export default function createLevel({ shape = false } = {}) {
           ['rise', 'Counterweight ascent'],
           ['cooling', 'Cooling drum reversals'],
           ['headstock', 'Headstock hairpin'],
+          ['gravel', 'First bucket'],
+          ['rockslide', 'Slipping rock face'],
+          ['breaker', 'Last bucket'],
+          ['breaker-impact', 'Deliberate boulder collision'],
           ['finish', 'Lap seam'],
         ].map(([id, label]) => ({
           id,

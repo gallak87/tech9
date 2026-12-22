@@ -11,7 +11,7 @@ const level = createLevel();
 const world = await createSimulationWorld(level);
 const { track, collisionWorld, dynamics } = world;
 const quarry = createQuarry(track);
-const dispatch = track.jumps.find((jump) => jump.id === 'dispatch-cut');
+const gantry = track.jumps.find((jump) => jump.id === 'gantry-flight');
 const dt = 1 / 120;
 const drive = { throttle: 1, boost: true, steer: 0, brake: 0, airbrake: false };
 
@@ -51,7 +51,7 @@ test('quarry contacts follow the rendered benches under both shoulders and boost
   }
 });
 
-test('a falling Dispatch hull hits quarry rock without road grip or a playtest reset', (t) => {
+test('a falling Gantry hull hits quarry rock without road grip or a playtest reset', (t) => {
   dynamics.reset();
   const runtime = level.createRuntime({
     ...world,
@@ -62,14 +62,14 @@ test('a falling Dispatch hull hits quarry rock without road grip or a playtest r
   const state = createVehicleState('kestrel');
   // Recreate the terminal fall after a boosted right-side bearing strike,
   // independently of intervening machinery that can now deflect it earlier.
-  const frame = track.sample(dispatch.landingStart);
+  const frame = track.sample(gantry.landingStart);
   const position = frame.position
     .clone()
     .addScaledVector(frame.tangent, 507)
-    .addScaledVector(frame.right, 64)
-    .addScaledVector(frame.up, -93);
+    .addScaledVector(frame.right, 64);
+  position.y = quarry.heightAt(position.x, position.z) + 18;
   runtime.launch(state, {
-    jump: dispatch.id,
+    jump: gantry.id,
     position: position.toArray(),
     quaternion: frame.quaternion.toArray(),
     velocity: frame.tangent
@@ -95,14 +95,14 @@ test('a falling Dispatch hull hits quarry rock without road grip or a playtest r
   assert.ok(!events.some(({ type }) => type === 'jump-transfer'));
 });
 
-test('a boosted miss on either side of Dispatch stays above the quarry until normal recovery', () => {
+test('a boosted miss on either side of Gantry stays above the quarry until normal recovery', () => {
   for (const side of [-1, 1]) {
     dynamics.reset();
     const runtime = level.createRuntime({ ...world, presentation: false });
     try {
       const state = {
         ...createVehicleState('kestrel'),
-        distance: dispatch.takeoff - 0.1,
+        distance: gantry.takeoff - 0.1,
         speed: getVehiclePace('kestrel', track.pace).boostSpeed,
         lateral: side * 16,
         heading: side * 0.16,
@@ -137,7 +137,7 @@ test('a boosted miss on either side of Dispatch stays above the quarry until nor
         ),
       );
       assert.ok(events.some(({ type }) => type === 'jump-miss'));
-      assert.ok(recoveryTick > 0 && state.distance > dispatch.recovery);
+      assert.ok(recoveryTick > 0 && state.distance > gantry.recovery);
     } finally {
       runtime.dispose();
     }

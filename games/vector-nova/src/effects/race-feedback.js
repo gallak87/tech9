@@ -44,7 +44,11 @@ export function createRaceFeedback() {
       if (type === 'polarity-land') magneticLock = time;
       if (type === 'road-recovery' || type === 'road-departure')
         magneticLock = null;
-      if (type === 'colossus-conveyor-exit' || type === 'jump-launch') {
+      if (
+        type === 'colossus-conveyor-exit' ||
+        type === 'colossus-gravel-exit' ||
+        type === 'jump-launch'
+      ) {
         grinder = null;
         pulses = pulses.filter((pulse) => !pulse.grinder);
       }
@@ -76,9 +80,12 @@ export function createRaceFeedback() {
         if (!payload.shielded)
           disruption = combatDisruption(disruption, payload.kind, time, 0);
       }
-      // A level-owned moving surface produces a mechanical engagement, without
-      // pretending to be weapon damage or consuming a shield.
-      if (type === 'colossus-conveyor-contact') {
+      // Loose stones and crossfeed teeth rattle the hull on contact.
+      // Neither surface consumes a shield.
+      const grinding =
+        type === 'colossus-conveyor-contact' ||
+        type === 'colossus-gravel-contact';
+      if (grinding) {
         const intensity = clamp(payload.intensity ?? 1, 0, 1);
         grinder = { time, intensity, side: Math.sign(payload.side ?? 1) };
         strength = (payload.contact === 'engage' ? 0.43 : 0.18) * intensity;
@@ -105,7 +112,7 @@ export function createRaceFeedback() {
         strength,
         duration,
         surge,
-        grinder: type === 'colossus-conveyor-contact',
+        grinder: grinding,
         side: Math.sign(payload.side ?? 0),
       });
       if (pulses.length > 8) pulses.shift();

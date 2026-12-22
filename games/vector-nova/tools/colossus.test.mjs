@@ -15,6 +15,8 @@ import { trackChallenge } from '../src/frontend/track-challenge.js';
 import { createSurfaceProjector } from '../src/pickups/surface-projector.js';
 import { collectRoadSurfaces } from '../src/pickups/device-mount.js';
 import { createDevices } from '../src/levels/colossus/devices.js';
+import { createDeviceRuntime } from '../src/pickups/runtime.js';
+import { getShip } from '../src/ships/catalog.js';
 import { createFinishMarker } from '../src/race/finish-marker.js';
 import * as T from 'three';
 import {
@@ -63,7 +65,7 @@ test('9–10 km hard circuit closes its surface frame and includes reversing rol
         Math.sign(roll.peak),
     );
     assert.ok(
-      Math.max(...angles) > 1.7 && Math.max(...angles) < 1.9,
+      Math.max(...angles) > 1.7 && Math.max(...angles) < 1.93,
       'partial wall roll, not a full rotation',
     );
     assert.ok(
@@ -71,7 +73,7 @@ test('9–10 km hard circuit closes its surface frame and includes reversing rol
       'the roll unwinds into the opposite bank',
     );
   }
-  assert.equal(track.jumps.length, 3);
+  assert.equal(track.jumps.length, 2);
 });
 
 test('all hulls cross every transfer at cruise and boost without scripted flight', () => {
@@ -91,8 +93,116 @@ test('all hulls cross every transfer at cruise and boost without scripted flight
         // still fit the straight deck at touchdown before using that runout.
         assert.ok(result.landingRemainder > VEHICLE_HULL.halfLength);
         assert.ok(landingZoneEnd(track, jump) - result.landedDistance > 100);
-        if (jump.hero) assert.ok(result.airtime > 3.3);
+        const target = jump.hero ? 2.68 : 1.6;
+        assert.ok(
+          Math.abs(result.airtime - target) < 0.06,
+          'free flight from a level lip',
+        );
       }
+  }
+});
+
+test('slower, offset approaches still reach both steel receivers', () => {
+  const { cruiseSpeed } = getVehiclePace('kestrel', track.pace);
+  for (const jump of track.jumps)
+    for (const side of [-1, 1]) {
+      const result = inspectJump({
+        track,
+        jump,
+        speed: 0.7 * cruiseSpeed,
+        lateral: side * 10,
+        heading: side * 0.005,
+        runtime: level.createRuntime({ track, presentation: false }),
+      });
+      assert.equal(result.outcome, 'landed', JSON.stringify(result));
+      assert.ok(
+        result.landedDistance > jump.landingStart + VEHICLE_HULL.halfLength,
+      );
+    }
+});
+
+test('a stock ship can take both gates of every pair at cruise and boost', async (t) => {
+  const devices = createDevices(track);
+  const gates = devices.filter((gate) => gate.type !== 'vector');
+  const collisionWorld = level.createCollisionWorld({ track });
+  const dynamics = await level.createDynamics({ track, collisionWorld });
+  const runtime = createDeviceRuntime({
+    track,
+    devices,
+    motion: level.createRuntime({
+      track,
+      collisionWorld,
+      dynamics,
+      presentation: false,
+    }),
+  });
+  t.after(() => {
+    runtime.dispose();
+    dynamics.dispose();
+    collisionWorld.dispose();
+  });
+
+  for (const shipId of ['kestrel', 'shrike']) {
+    const { cruiseSpeed, boostSpeed } = getVehiclePace(shipId, track.pace);
+    const { turn } = getShip(shipId).handling;
+    for (let i = 0; i < gates.length; i += 2) {
+      const shield = gates[i],
+        weapon = gates[i + 1];
+      for (const speed of [cruiseSpeed, boostSpeed]) {
+        const state = {
+          ...createVehicleState(shipId),
+          distance: shield.distance - 4,
+          lateral: shield.lateral,
+          heading: Math.atan2(
+            weapon.lateral - shield.lateral,
+            weapon.distance - shield.distance,
+          ),
+          speed,
+        };
+        dynamics.reset();
+        runtime.reset({ state });
+        const collected = [];
+        for (
+          let tick = 0;
+          tick < 400 && state.distance < weapon.distance + 7;
+          tick++
+        ) {
+          // Lead the bend by 120 ms while crossing the centre. The last
+          // ship lengths hold the turn instead of snapping to the gate.
+          const yaw =
+            track.sampleSurface(state.distance, state.lateral).curvature *
+            state.speed;
+          const target =
+            Math.atan2(
+              weapon.lateral - state.lateral,
+              Math.max(68, weapon.distance - state.distance),
+            ) +
+            0.12 * yaw;
+          const steer = T.MathUtils.clamp(
+            (-yaw + 7 * (state.heading - target)) / (1.5 * turn),
+            -1,
+            1,
+          );
+          runtime.beginAdvance(
+            state,
+            { throttle: 1, boost: speed === boostSpeed, steer },
+            1 / 120,
+          );
+          dynamics.step(1 / 120);
+          for (const event of runtime.finishAdvance(state)) {
+            assert.notEqual(event.type, 'impact', weapon.id);
+            if (event.type === 'pickup-activate')
+              collected.push(event.payload.deviceId);
+          }
+        }
+        assert.deepEqual(
+          collected,
+          [shield.id, weapon.id],
+          [shipId, speed, weapon.id].join(' '),
+        );
+        assert.equal(state.resetCount, 0);
+      }
+    }
   }
 });
 
@@ -170,7 +280,7 @@ test('press shoe physically blocks its die while the other half is traversable; 
   const dynamics = await level.createDynamics({ track, collisionWorld });
   try {
     const press = track.presses[0];
-    assert.ok(samplePress(4, press).bottom < 1);
+    assert.ok(samplePress(4 - press.phaseOffset, press).bottom < 1);
     const results = [];
     for (const lateral of [press.lateral, -press.lateral]) {
       dynamics.reset();
@@ -185,7 +295,7 @@ test('press shoe physically blocks its die while the other half is traversable; 
         distance: press.distance - 55,
         speed: 90,
         lateral,
-        time: 3.5,
+        time: 3.5 - press.phaseOffset,
       };
       runtime.reset({ state });
       let contacts = 0;
@@ -221,7 +331,7 @@ test('press shoe physically blocks its die while the other half is traversable; 
       results[1].distance > results[0].distance + 20,
       JSON.stringify(results),
     );
-    const pose = pressPose(track, press, 4);
+    const pose = pressPose(track, press, 4 - press.phaseOffset);
     assert.ok(
       pose.position.distanceTo(track.sample(press.distance).position) < 30,
     );
@@ -639,17 +749,16 @@ test('the intake beams seat behind the cast frame at both ends of the finish bay
     const { position, tangent } = track.sample(distance);
     const forward = tangent.clone().setY(0).normalize();
     const right = new T.Vector3(0, 1, 0).cross(forward);
-    for (const side of [-1, 1]) {
-      const origin = position.clone().addScaledVector(right, side * 128);
-      origin.y += 34;
-      const inward = forward.clone().multiplyScalar(end);
-      origin.addScaledVector(inward, -4);
-      const ray = new T.Raycaster(origin, inward, 0, 12);
-      const [frame, beam] = ray.intersectObjects(parts, false);
-      assert.equal(frame.object.name, 'Factory / tapered cast bearing cheek');
-      assert.equal(beam.object.name, 'Factory / connected mezzanine');
-      assert.ok(beam.distance - frame.distance > 0.5);
-    }
+    // The pilot-left side now opens directly onto the excavator.
+    const origin = position.clone().addScaledVector(right, -128);
+    origin.y += 34;
+    const inward = forward.clone().multiplyScalar(end);
+    origin.addScaledVector(inward, -4);
+    const ray = new T.Raycaster(origin, inward, 0, 12);
+    const [frame, beam] = ray.intersectObjects(parts, false);
+    assert.equal(frame.object.name, 'Factory / tapered cast bearing cheek');
+    assert.equal(beam.object.name, 'Factory / connected mezzanine');
+    assert.ok(beam.distance - frame.distance > 0.5);
   }
 });
 

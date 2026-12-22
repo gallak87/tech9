@@ -11,11 +11,11 @@ export default {
     courseLabel: 'THE FACTORY CIRCUIT',
     stackedReview: true,
     edition: 'COLOSSUS / THE WORKING GIANT',
-    subtitle: 'THE FORGE CYCLE',
+    subtitle: 'THE BUCKET WHEEL',
     intro:
       'Race through working chutes, bank through reversing augers and dive past the closing presses.',
     detail:
-      'Hard factory circuit. Two reversing wall rolls, three jumps, physical presses, ejector rams, sideways belts and a climbing return.',
+      'Hard factory circuit. Two reversing wall rolls, two jumps, working presses, rams, sideways belts and rockfall on lap two.',
     tag: 'COLOSSUS WORKS',
     tagDetail: 'HARD / FACTORY CIRCUIT',
     shape: {

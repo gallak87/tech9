@@ -102,12 +102,11 @@ try {
           game.loadScenario('__curtainPreview');
         }
         if (id === 'colossus') {
-          // Hold the first stroke just after contact so the alternating
-          // openings read through both press frames.
+          // Frame the new pinion over the receiving lights during the first lift.
           track.scenarios.__forgePreview = {
-            distance: track.presses[0].distance - 70,
+            distance: track.jumps[1].takeoff - 105,
             speed: 0,
-            time: 2.18,
+            time: 33,
           };
           game.loadScenario('__forgePreview');
         }
@@ -314,12 +313,12 @@ try {
           const frame = track.sample(track.scenarios.__forgePreview.distance);
           camera.position
             .copy(frame.position)
-            .addScaledVector(frame.right, -24)
-            .addScaledVector(frame.up, 15);
+            .addScaledVector(frame.right, -18)
+            .addScaledVector(frame.up, 8);
           target
-            .copy(track.sample(track.presses[0].distance).position)
-            .addScaledVector(frame.up, 12);
-          camera.fov = 57;
+            .copy(track.sample(track.jumps[1].takeoff + 245).position)
+            .addScaledVector(frame.up, 118);
+          camera.fov = 52;
         }
         if (
           id === 'interceptor' ||

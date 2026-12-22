@@ -4,6 +4,7 @@ import { createConvoyAudio } from '../levels/nomad/audio.js';
 import { createHabitatAudio } from '../levels/oriel/audio.js';
 import { createDriverAudio } from '../levels/shatterline/audio.js';
 import { createTidalAudio, umbraSamples } from '../levels/umbra/audio.js';
+import { createWorksAudio } from '../levels/colossus/audio.js';
 import { createCindercoilAudio } from '../levels/cindercoil/audio.js';
 import { createVesperAudio } from '../levels/vesper-forest/audio.js';
 import { createOrbitalAudio } from '../levels/orbital/audio.js';
@@ -144,6 +145,11 @@ export const circuitSounds = [
     ['collapse', 'Telescope · full collapse', 14.1],
     ['snap', 'Telescope · rib fracture', 1.4],
     ['rumble', 'Telescope · receding rumble', 6.1],
+  ]),
+  ...group('colossus', 'Colossus Works', createWorksAudio, {}, [
+    ['valve', 'Hydraulics · stroke warning', 0.8],
+    ['gear', 'Excavator · gear engagement', 1.8],
+    ['rockfall', 'Rockfall · loose stones', 1.1],
   ]),
   ...group('glasswake', 'Glasswake Comet', createGlasswakeAudio, {}, [
     ['surf', 'Current · hull pressure', 1.8],

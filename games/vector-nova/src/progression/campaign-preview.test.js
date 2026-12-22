@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { campaignPreview } from './campaign-preview.js';
+import { createProfileStore } from './profile.js';
+import { apexOpen, contractsOpen, tourOpen, licenseMark } from './saga.js';
+import { createCupStore, cupStandings } from '../race/cup.js';
+import { createCupCollection } from './cup-collection.js';
+
+test('campaign shortcuts use distinct valid temporary careers with real unlocks and Apex standings', () => {
+  for (const [index, count] of [0, 1, 6, 7, 11, 13, 13, 13].entries()) {
+    const stage = index + 1;
+    const memory = campaignPreview(stage);
+    const storage = () => memory;
+    const { state, notice } = createProfileStore(storage).snapshot();
+    assert.equal(notice, '');
+    assert.equal(state.saga.length, count);
+    assert.equal(tourOpen(state), stage >= 4);
+    assert.equal(contractsOpen(state), stage >= 5);
+    assert.equal(apexOpen(state), stage >= 6);
+    assert.equal(state.claims.includes('ship-kestrel'), stage >= 6);
+    assert.equal(state.cups.includes('apex'), stage === 8);
+    const cup = createCupStore(storage).snapshot().state;
+    if (stage === 7) {
+      assert.equal(cup.eventIndex, 4);
+      assert.equal(cupStandings(cup)[0].points, cupStandings(cup)[1].points);
+    } else assert.equal(cup, null);
+    const { cups } = createCupCollection(storage).snapshot();
+    assert.equal(!!cups.apex, stage === 8);
+    if (stage === 8) assert.equal(licenseMark(state), '10');
+    memory.setItem('test', 'changed');
+    assert.equal(campaignPreview(stage).getItem('test'), null);
+  }
+});

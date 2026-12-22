@@ -263,6 +263,8 @@ export const qualifiedCount = (profile) =>
 export const REQUIRED_INVITATIONS = 2;
 export const contractsOpen = (profile) =>
   qualifiedCount(profile) >= REQUIRED_INVITATIONS;
+export const apexOpen = (profile) =>
+  !IS_DEMO && CONTRACTS.every((event) => profile.saga.includes(event.id));
 export const nextInvitationEvent = (branch, profile) =>
   branch.events.find((event) => !profile.saga.includes(event.id));
 
@@ -304,8 +306,7 @@ export const licenseMark = (profile) =>
         : 'EX';
 export function licenseName(profile) {
   if (IS_DEMO) return 'Demo pilot';
-  if (CONTRACTS.every((event) => profile.saga.includes(event.id)))
-    return 'Tour pilot';
+  if (apexOpen(profile)) return 'Tour pilot';
   if (contractsOpen(profile)) return 'Factory contracts';
   if (tourOpen(profile)) return 'World Tour';
   if (profile.saga.includes('qualify')) return 'Independent';

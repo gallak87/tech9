@@ -402,17 +402,34 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.entry-careers .entry-profile-row .career-progress {
+.entry-campaign {
   max-width: 420px;
-  width: 100%;
-  margin-top: 6px;
+  margin-top: 8px;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+  color: #bbb;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
-.entry-profile-row .career-progress-heading {
-  font-size: 10px;
+.entry-campaign > :first-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 8px;
 }
-.entry-careers .entry-profile-row .career-progress-bar {
-  height: 8px;
-  margin-top: 4px;
+.entry-campaign strong {
+  color: #e8e8e8;
+}
+.entry-campaign [role='progressbar'] {
+  height: 4px;
+  margin-block: 5px 6px;
+  background: linear-gradient(
+    to right,
+    #d01818 var(--campaign-fill),
+    #474747 var(--campaign-fill)
+  );
 }
 .entry-careers .entry-career-detail {
   display: block;

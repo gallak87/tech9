@@ -8,12 +8,9 @@ import {
 import { PROFILE_KEY, validateProfile } from '../progression/profile.js';
 import { IS_DEMO } from '../progression/edition.js';
 import { careerNameIcons } from '../progression/career-name.js';
-import {
-  careerProgressView,
-  cupProgressText,
-  escapeHTML,
-} from '../progression/view.js';
-import { CUP_STORAGE_KEY, cupDefinition, validateCup } from '../race/cup.js';
+import { escapeHTML } from '../ui/html.js';
+import { entryProgressView } from './entry-progress.js';
+import { CUP_STORAGE_KEY, validateCup } from '../race/cup.js';
 import { bindMenuGamepad } from '../input/menu-gamepad.js';
 import { createMusicPlayer } from '../audio/player.js';
 import { settingsView, bindSettingsPanel } from './settings-panel.js';
@@ -135,13 +132,12 @@ export async function startEntry(host) {
   function slotView(slot) {
     const active = careers.active()?.id === slot.id;
     const { profile, cup } = readCareerSlot(careers, slot);
-    const championship = cup && cupDefinition(cup.cupId);
     const detail = slot.unavailable
       ? '<span class="entry-career-detail">Storage unavailable</span>'
       : slot.empty
         ? '<span class="entry-career-detail">Start a new career</span>'
         : profile
-          ? `${careerProgressView(profile)}<span class="entry-career-detail">${profile.wins} wins <span>·</span> ${cupProgressText(profile)} cups${championship ? ` <span>·</span> ${escapeHTML(championship.name)} ${Math.min(cup.eventIndex + 1, championship.tracks.length)}/${championship.tracks.length}` : ''}</span>`
+          ? entryProgressView(profile, cup)
           : '<span class="entry-career-detail">Progress unavailable</span>';
     const editing = renaming === slot.id;
     const titleId = `entry-career-title-${slot.id}`;
@@ -584,7 +580,7 @@ export async function startEntry(host) {
     if (next === 'intro') void showIntro();
     else showPage(next);
   }
-  async function launchCareer(career, storage) {
+  async function launchCareer(career, storage, playtest = false) {
     transitioning = true;
     shell?.setAttribute('aria-busy', 'true');
     try {
@@ -594,6 +590,7 @@ export async function startEntry(host) {
       frontend = await createFrontend(uiHost, {
         backdrop,
         storage,
+        playtest,
         music,
         career,
         onSwitchCareer: returnToCareers,
@@ -674,7 +671,16 @@ export async function startEntry(host) {
 
   const special = specialKeys.some((key) => parameters.has(key));
   const direct = parameters.get('intro') === '0' || special;
-  if (special) {
+  const campaignStage = parameters.get('campaign');
+  if (
+    !import.meta.env.VN_DESKTOP &&
+    !IS_DEMO &&
+    /^[1-8]$/.test(campaignStage)
+  ) {
+    const { campaignPreview } =
+      await import('../progression/campaign-preview.js');
+    await launchCareer(null, campaignPreview(Number(campaignStage)), true);
+  } else if (special) {
     const career = careers.active();
     await launchCareer(
       career,

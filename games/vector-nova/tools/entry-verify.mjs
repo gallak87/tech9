@@ -11,6 +11,7 @@ import {
   starterShip,
 } from '../src/progression/profile.js';
 import { createCupStore } from '../src/race/cup.js';
+import { earnFleet } from './verification-career.mjs';
 import { CUP_COLLECTION_KEY } from '../src/progression/cup-collection.js';
 import {
   createMemoryStorage,
@@ -49,6 +50,7 @@ function fixture() {
   const profile = createProfileStore(() => storage);
   profile.setPilotStyle('carbon');
   profile.completeEvent('delivery', 1);
+  earnFleet(profile, 'bastion');
   profile.recordRace({ id: 'first', won: true });
   profile.recordRace({ id: 'second', won: true });
   profile.recordCup('founders');
@@ -453,11 +455,11 @@ async function home(page, id, touch = false) {
         .then((text) => text.toLowerCase()),
       'campaign',
     );
-    assert.equal(await page.locator('[data-beat]').count(), 7);
-    await fleetTabs(
-      page,
-      (await front(page)).career.state.saga.includes('delivery'),
-    );
+    const { saga } = (await front(page)).career.state;
+    if (saga.includes('bastion'))
+      assert.equal(await page.locator('[data-invitation]').count(), 3);
+    else assert.equal(await page.locator('[data-beat]').count(), 7);
+    await fleetTabs(page, saga.includes('delivery'));
   }
   await page.waitForFunction(
     () => {
@@ -591,18 +593,19 @@ async function setCircuit(page, id) {
 
 // Stage the post-exhibition branch on an isolated browser slot through the
 // profile API. Reload to exercise normal startup with the awarded ship.
-async function completeExhibition(page, id, cup) {
+async function completeExhibition(page, id, ship = 'shrike') {
   await page.evaluate(
-    async ({ id, cup }) => {
+    async ({ id, ship }) => {
       const { createCareerSlots } = await import('/src/progression/careers.js');
       const { createProfileStore } =
         await import('/src/progression/profile.js');
+      const { earnFleet } = await import('/tools/verification-career.mjs');
       const slots = createCareerSlots();
       const store = createProfileStore(() => slots.storageFor(id));
       store.completeEvent('delivery', 1);
-      if (cup) store.recordCup(cup);
+      if (ship !== 'shrike') earnFleet(store, ship);
     },
-    { id, cup },
+    { id, ship },
   );
 }
 
@@ -680,11 +683,17 @@ async function pilotFinishes(page) {
     );
   }
   async function reachHeader(press, target) {
-    await page.locator('[data-action="saga-play"]:focus').waitFor();
+    const tour = target === ship;
+    await page
+      .locator(
+        tour ? '[data-tour-focus]:focus' : '[data-action="saga-play"]:focus',
+      )
+      .waitFor();
     // Poll the newly connected pad at rest before sending the first edge.
     await frame(page);
     await frame(page);
-    // Walk up from the event action through the three Campaign tabs.
+    // The Tour also has an opening-series replay button before the cards.
+    if (tour) await press('ArrowUp');
     for (let i = 0; i < 4; i++) await press('ArrowUp');
     await focused(target);
   }
@@ -785,7 +794,7 @@ async function pilotFinishes(page) {
   assert.deepEqual(hulls, [], 'no ship warmups before the exhibition');
 
   // Complete the exhibition and unlock a second hull in the isolated slot.
-  await completeExhibition(page, 2, 'founders');
+  await completeExhibition(page, 2, 'bastion');
   await page.reload();
   await reachHeader(keyboard, ship);
   await fleetTabs(page, true);
@@ -2420,17 +2429,17 @@ try {
         await setCircuit(page, 'glasswake');
         await switchCareer(page);
         await profiles(page, { empty: 2 });
-        assert.equal(
-          await page
-            .locator('[data-career-id="1"] [role="progressbar"]')
-            .getAttribute('aria-valuenow'),
-          // The Founders trophy also opens the first Freestyle course.
-          String(saved.profile.claims.length + 1),
-        );
+        const slot = page.locator('[data-career-id="1"]');
+        const progress = slot.getByRole('progressbar', {
+          name: 'Campaign progress',
+        });
+        assert.equal(await progress.getAttribute('aria-valuenow'), '7');
+        assert.equal(await progress.getAttribute('aria-valuemax'), '18');
         assert.match(
-          await page.locator('[data-career-id="1"]').textContent(),
-          /Frontier Cup/,
+          await slot.textContent(),
+          /World Tour.*License #10.*Frontier Cup 1\/3/s,
         );
+        assert.equal(await slot.locator('.career-progress').count(), 0);
         const first = (await slotData(page)).slots[0].entries;
         assert.deepEqual(JSON.parse(first[PROFILE_KEY]), saved.profile);
         assert.ok(first[SAVE_BACKUP_KEY]);

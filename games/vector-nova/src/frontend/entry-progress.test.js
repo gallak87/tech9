@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { freshProfile } from '../progression/profile.js';
+import { CONTRACTS, INVITATIONS, OPENING } from '../progression/saga.js';
+import { campaignProgress, entryProgressView } from './entry-progress.js';
+
+const ids = (events) => events.map(({ id }) => id);
+const apex = (scored) => ({
+  cupId: 'apex',
+  results: Array(scored),
+  eventIndex: Math.min(scored, 4),
+});
+
+test('career cards follow the next chapter and license, independently of collection and cup wins', () => {
+  const profile = freshProfile();
+  assert.deepEqual(campaignProgress(profile), {
+    chapter: 'Prologue',
+    completed: 0,
+    total: 18,
+  });
+  assert.match(entryProgressView(profile), /License EX/);
+  profile.saga.push('delivery');
+  profile.cups.push('frontier');
+  profile.claims.push('speed-1');
+  assert.deepEqual(campaignProgress(profile), {
+    chapter: 'Reserve',
+    completed: 1,
+    total: 18,
+  });
+  assert.match(entryProgressView(profile), /License R/);
+  profile.saga = ids(OPENING).slice(0, -1);
+  assert.equal(campaignProgress(profile).chapter, 'World Tour');
+  assert.match(entryProgressView(profile), /License #10/);
+});
+
+test('only the two furthest invitations count, and only a qualified Apex win fills the meter', () => {
+  const profile = freshProfile();
+  profile.saga = ids(OPENING);
+  const branches = INVITATIONS.map(({ events }) => ids(events));
+  profile.saga.push(...branches.map(([first]) => first));
+  assert.equal(campaignProgress(profile).completed, 9);
+  profile.saga.push(branches[2][1], branches[1][1]);
+  assert.deepEqual(campaignProgress(profile, apex(2)), {
+    chapter: 'Factory contracts',
+    completed: 11,
+    total: 18,
+  });
+  profile.saga.push(branches[0][1]);
+  assert.equal(campaignProgress(profile).completed, 11);
+  profile.saga.push(...ids(CONTRACTS));
+  assert.equal(
+    campaignProgress(profile, { cupId: 'frontier', results: [{}] }).completed,
+    13,
+  );
+  assert.deepEqual(campaignProgress(profile, apex(2)), {
+    chapter: 'Apex Cup',
+    completed: 15,
+    total: 18,
+  });
+  assert.equal(campaignProgress(profile, apex(5)).completed, 17);
+  profile.cups.push('apex');
+  assert.equal(campaignProgress(profile).completed, 18);
+  assert.equal(campaignProgress(profile, apex(1)).completed, 18);
+  assert.doesNotMatch(entryProgressView(profile), /Unlocks|#01/);
+});

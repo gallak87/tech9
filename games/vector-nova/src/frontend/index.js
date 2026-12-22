@@ -172,6 +172,7 @@ export async function createFrontend(
     storage,
     music: sharedMusic = null,
     career = null,
+    playtest = false,
     onSwitchCareer = null,
     onRenameCareer = null,
     configureMusicNavigation = () => {},
@@ -191,6 +192,7 @@ export async function createFrontend(
           storage,
         )
       : null;
+  const sandbox = !!developer || playtest;
   const local =
     import.meta.env.DEV && parameters.has('online')
       ? (await import('../online/local.js')).localPlatform(
@@ -579,9 +581,9 @@ export async function createFrontend(
       : profileStore,
     maxSaveBytes: transfers?.MAX_SAVE_BYTES,
     signal: life.signal,
-    sandbox: !!developer,
+    sandbox,
     catalog,
-    careerName: career?.name ?? 'Campaign',
+    careerName: career?.name ?? (playtest ? 'Campaign preview' : 'Campaign'),
     renderCareer: (state, collection) =>
       sagaView({
         profile: state,
@@ -701,6 +703,7 @@ export async function createFrontend(
   const facts = () =>
     `<span>${route() ? (route().length / 1000).toFixed(2) + ' KM' : 'CIRCUIT'}</span> <span>${intent === 'freestyle' ? `${transferCount()} TRANSFERS` : intent === 'eliminator' ? 'SURVIVE THE CUT' : intent === 'interceptor' ? '2-LAP PURSUIT' : route()?.closed === false ? 'POINT TO POINT' : intent === 'practice' ? 'OPEN PRACTICE' : intent === 'time-trial' ? 'UNLIMITED LAPS' : '2 LAPS'}</span> <span>${intent === 'interceptor' ? '4 HUNTERS · 1 TARGET' : ['race', 'cup', 'eliminator'].includes(intent) ? `${RACE_FIELD_SIZE} PILOTS` : 'SOLO'}</span>`;
   function remember() {
+    if (playtest) return;
     // A device-local file is never a campaign deep link.
     if (customCourses.has(selected)) return;
     try {
@@ -2315,7 +2318,7 @@ export async function createFrontend(
         onTrialFinish(data) {
           if (
             !custom &&
-            !developer &&
+            !sandbox &&
             !special &&
             !tool &&
             !disposed &&
@@ -2457,7 +2460,7 @@ export async function createFrontend(
             !cupComplete(cupStore.snapshot().state);
           if (
             !custom &&
-            !developer &&
+            !sandbox &&
             !special &&
             !tool &&
             ['race', 'cup'].includes(sessionIntent) &&
@@ -2487,7 +2490,7 @@ export async function createFrontend(
             const cup = cupDefinition(championship.cupId);
             const fresh = outcome.celebration?.fresh;
             const won = Boolean(outcome.celebration);
-            if (won && !developer && !special && !tool)
+            if (won && !sandbox && !special && !tool)
               void boards.award('VN_CUP');
             notices.unshift({
               id: `${won ? 'trophy' : 'championship'}-${cup.id}`,

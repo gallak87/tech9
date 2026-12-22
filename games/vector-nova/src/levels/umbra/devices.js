@@ -1,60 +1,48 @@
 import { createDeviceLayout } from '../../pickups/layout.js';
 
-// Catapults occupy recovery/ordinary shelves, clear of the deliberately slower
-// curved launch envelopes. Aegis precedes the tide instruments and attacks.
 export function createDevices(track) {
-  const vectors = [
-    ['meridian', 70],
-    ['lens-recovery', 1715],
-    ['quiet', 4745],
-  ];
-  const shields = [
-    ['lensward', 780, 7],
-    ['lens-recovery', 1755, -7],
-    ['knot', 3035, -3],
-    ['fold', 4355, 7],
-    ['return', 4860, 3],
-    ['meridian', 5171, -7],
-  ];
-  // The Stacks pulse starts before the tide warning. Arc uses the settled
-  // Lensward recovery and lower Fold shelf, never a curved launch or inversion.
-  // Ion waits until the return tide has ended, leaving a full grounded chase
-  // through the start before the next offensive gate.
-  const combat = [
-    ['stacks-repulsor', 'repulsor', 850, -6],
-    ['lens-recovery-arc', 'arc', 1800, 6],
-    ['fold-arc', 'arc', 4500, -6],
-    ['meridian-ion', 'ion', 5200, 6],
-  ].map(([id, type, distance, lateral]) => ({
-    id,
-    type,
-    distance,
-    lateral,
-    width: 5,
-    length: 10,
-    label: id.replaceAll('-', ' '),
-  }));
-  const plan = [
-    ...vectors.map(([id, distance]) => ({
-      id: `${id}-vector`,
-      type: 'vector',
-      distance,
-      lateral: 0,
-      width: 14,
-      length: 54,
-      label: `${id} Vector`,
-    })),
-    ...shields.map(([id, distance, lateral]) => ({
-      id: `${id}-aegis`,
-      type: 'aegis',
+  const plan = [];
+  function add(name, type, distance, lateral, width = 8, length = 10) {
+    const id = name + '-' + type;
+    const glyphs =
+      type === 'vector' ? { lowChevronSpacing: 8, lowChevronWidth: 1.48 } : {};
+    plan.push({
+      id,
+      type,
       distance,
       lateral,
-      width: 8,
-      length: 8,
-      label: `${id} Aegis`,
-    })),
-    ...combat,
-  ];
+      width,
+      length,
+      ...glyphs,
+      label: id.replaceAll('-', ' '),
+    });
+  }
+  // Geometric +X is pilot-left. The fast line at the last crest commits
+  // to the inside of the right-hander and gives up the wide lap-two entry.
+  for (const [id, s, x] of [
+    ['grid', 80, 0],
+    ['lensward', 1640, 0],
+    ['bearing', 4480, -12],
+    ['meridian', 6660, 10],
+    ['far-image', 7730, 0],
+    ['wall', 9890, 3],
+    ['home', 12220, -13],
+  ])
+    add(id, 'vector', s, x, x ? 13 : 19, 54);
+  for (const [id, s, x, weapon, offset] of [
+    ['first', 280, 8, 'repulsor', 162],
+    ['rise', 1100, -8, 'arc', 155],
+    ['stacks', 2890, -8, 'ion', 165],
+    ['vault', 3830, 8, 'arc', 158],
+    ['shadow', 5780, 8, 'repulsor', 167],
+    ['fork', 6900, -8, 'arc', 160],
+    ['fold', 9360, 8, 'ion', 172],
+    ['towers', 10820, -8, 'repulsor', 174],
+    ['return', 11600, 8, 'arc', 170],
+  ]) {
+    add(id, 'aegis', s, x);
+    add(id, weapon, s + offset, -x);
+  }
   return createDeviceLayout(
     track,
     plan.sort((a, b) => a.distance - b.distance),

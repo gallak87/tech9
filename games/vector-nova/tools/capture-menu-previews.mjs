@@ -169,10 +169,18 @@ try {
           camera.fov = 42;
         }
         if (id === 'umbra') {
-          // Frame the Lensward bend below the intact instrument and disk.
-          camera.position.set(488, 208, -108);
-          target.set(102, 242, -354);
-          camera.fov = 54;
+          // Look over the outside of the opening climb. The return and
+          // its three towers bend around the rim above the real road.
+          const crest = track.sample(395);
+          camera.position
+            .copy(crest.position)
+            .addScaledVector(crest.up, 38)
+            .addScaledVector(crest.right, -14);
+          target.copy(track.accretionCenter);
+          target.x -= 380;
+          target.y -= 150;
+          target.z -= 260;
+          camera.fov = 60;
         }
         if (id === 'zephyr') {
           // Catch the belfry tipping beside the silver veil and broken rose.
@@ -505,6 +513,7 @@ try {
         if (
           ![
             'nightweir',
+            'umbra',
             'zephyr',
             'worldspire',
             'shatterline',

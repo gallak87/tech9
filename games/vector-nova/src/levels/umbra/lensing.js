@@ -15,7 +15,7 @@ export function sampleUmbraLens(track, frame, width, height) {
   const tide = tidalResponse(track, state.distance, state.lateral);
   const force = road.right.clone().multiplyScalar(tide.lateralAcceleration);
   let source = tide.zone;
-  let magnitude = Math.abs(tide.lateralAcceleration) / 5;
+  let magnitude = Math.abs(tide.lateralAcceleration) / 35;
   if (movement?.mode === 'flight') {
     const jump = track.jumps.find((entry) => entry.id === movement.flight?.id);
     if (!jump) return hidden;
@@ -34,7 +34,7 @@ export function sampleUmbraLens(track, frame, width, height) {
   // into the open area of the windscreen instead of behind the pilot.
   const inCabin = camera.userData.cockpit;
   const centerWorld = inCabin
-    ? new T.Vector3(0, -2, -12).applyMatrix4(camera.matrixWorld)
+    ? new T.Vector3(0, 2, -12).applyMatrix4(camera.matrixWorld)
     : minimum
         .clone()
         .add(maximum)
@@ -52,7 +52,7 @@ export function sampleUmbraLens(track, frame, width, height) {
   );
   if (direction.lengthSq() < 0.001) return hidden;
   direction.normalize();
-  let extent = inCabin ? height * 0.11 : 0;
+  let extent = inCabin ? height * 0.082 : 0;
   if (!inCabin)
     for (const x of [minimum.x, maximum.x])
       for (const y of [minimum.y, maximum.y])
@@ -74,16 +74,18 @@ export function sampleUmbraLens(track, frame, width, height) {
     active: intensity > 0.008,
     source,
     intensity,
-    center: [(center.x + 1) * 0.5, (center.y + 1) * 0.5],
+    center: inCabin
+      ? [0.5 + direction.x * 0.165, 0.66]
+      : [(center.x + 1) * 0.5, (center.y + 1) * 0.5],
     direction: direction.toArray(),
     radius,
     force: force.toArray(),
     animationTime: frame.settings.reducedMotion ? 0 : frame.time,
-    distortion: frame.settings.reducedMotion ? 0 : intensity,
+    distortion: frame.settings.reducedMotion || inCabin ? 0 : intensity,
   };
 }
 
-export function createUmbraLensing(view) {
+export function createUmbraLensing(view, settings = {}) {
   const pass = new ShaderPass({
     uniforms: {
       tDiffuse: { value: null },
@@ -102,8 +104,10 @@ export function createUmbraLensing(view) {
       uniform vec2 resolution,shipCenter,pull;
       uniform float radius,intensity,distortion,time;
       varying vec2 lensUv;
+      float square(float x){ return x*x; }
       void main(){
         vec4 original=texture2D(tDiffuse,lensUv);
+        if(intensity<=0.){gl_FragColor=original;return;}
         vec2 fromShip=(lensUv-shipCenter)*resolution;
         vec2 q=fromShip-pull*radius*.70;
         float sphere=length(q)/radius;
@@ -124,26 +128,29 @@ export function createUmbraLensing(view) {
           smear+=texture2D(tDiffuse,clamp(sampleUv-stride*stepSize,vec2(0.),vec2(1.)));
         }
         vec3 color=mix(refracted.rgb,smear.rgb/8.,.47*volume*distortion);
-        float rim=exp(-pow((sphere-.955)/.012,2.));
-        float outer=exp(-pow((sphere-.973)/.032,2.));
+        float rim=exp(-square((sphere-.955)/.012));
+        float outer=exp(-square((sphere-.973)/.032));
         float facing=.35+.65*max(0.,dot(q/max(length(q),.001),pull));
         vec3 amber=vec3(1.25,.69,.24);
         color+=amber*(rim*.40+outer*.065)*intensity*halfHull*facing;
         vec2 axes=vec2(dot(q,pull),dot(q,vec2(-pull.y,pull.x)))/radius;
         float lane=floor(axes.y*9.);
-        float line=exp(-pow(fract(axes.y*9.)-.5,2.)*450.);
+        float line=exp(-square(fract(axes.y*9.)-.5)*450.);
         float flow=fract(axes.x*.65-time*.85+sin(lane*7.3)*3.1);
         float tail=smoothstep(.70,.91,flow)*(1.-smoothstep(.91,1.,flow));
         color+=amber*line*tail*.11*volume*distortion;
         gl_FragColor=vec4(color,original.a);
       }`,
   });
-  pass.enabled = false;
+  // Low otherwise recompiles the entire scene for HDR at the first tide
+  // and reallocates its targets on every field boundary. Warm the pipeline
+  // once at load and use an inert copy between fields.
+  pass.enabled = settings.quality === 'low';
   const detach = view.attachWorldPass(pass);
   let disposed = false;
   return {
-    update(sample, width, height) {
-      pass.enabled = sample.active;
+    update(sample, width, height, current = settings) {
+      pass.enabled = current.quality === 'low' || sample.active;
       if (!sample.active) {
         pass.uniforms.intensity.value = pass.uniforms.distortion.value = 0;
         return;
@@ -156,7 +163,7 @@ export function createUmbraLensing(view) {
       pass.uniforms.time.value = sample.animationTime;
     },
     reset() {
-      pass.enabled = false;
+      pass.enabled = settings.quality === 'low';
       pass.uniforms.intensity.value = pass.uniforms.distortion.value = 0;
       pass.uniforms.time.value = 0;
     },

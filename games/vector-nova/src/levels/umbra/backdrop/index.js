@@ -3,7 +3,9 @@ import { assetURL } from '../../../assets/url.js';
 import { RING_CENTER } from '../environment/constants.js';
 import { leaseUmbraSurfaceNoise } from '../environment/surface-noise.js';
 
-const horizonRadius = 262;
+import { secondaryImage } from './secondary.js';
+import { createAmbientClock } from '../../../presentation/ambient-clock.js';
+
 const vertex = `varying vec3 vDirection; varying vec3 vEye;
 void main(){
   vDirection=position;
@@ -82,10 +84,13 @@ void main(){
 
 /** Localized composed lensing: never samples/distorts the rendered road or HUD. */
 export async function createUmbraBackdrop({
+  track,
   settings = {},
   distant = false,
   loadTexture = (url) => new T.TextureLoader().loadAsync(url),
 } = {}) {
+  const race = Boolean(track?.accretionCenter) && !distant;
+  const horizonRadius = race ? 292 : 262;
   const texture = await loadTexture(
     assetURL('assets/levels/umbra/umbra-sky-v2.png'),
   );
@@ -125,7 +130,7 @@ export async function createUmbraBackdrop({
         vec3 pole=(textureLod(stellarSky,vec2(.125,pv),3.).rgb+textureLod(stellarSky,vec2(.375,pv),3.).rgb+textureLod(stellarSky,vec2(.625,pv),3.).rgb+textureLod(stellarSky,vec2(.875,pv),3.).rgb)*.25;
         color=mix(color,pole,smoothstep(.965,.998,abs(n.y)));
         // Lift the painted dust without enlarging the baked stellar cores.
-        color=color*.26/(1.+color*12.)+vec3(.0011,.00155,.0025);
+        color=color*${race ? '.4/(1.+color*11.)' : '.26/(1.+color*12.)'}+vec3(.0011,.00155,.0025);
         gl_FragColor=vec4(color,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -187,7 +192,8 @@ export async function createUmbraBackdrop({
   sky.add(stars);
   const hole = new T.Group();
   hole.name = 'Umbra / localized black hole and accretion disk';
-  hole.position.set(...RING_CENTER);
+  if (race) hole.position.copy(track.accretionCenter);
+  else hole.position.set(...RING_CENTER);
   const observationPoint = new T.Vector3(0, 130, 0);
   hole.lookAt(observationPoint);
   if (distant) {
@@ -203,12 +209,13 @@ export async function createUmbraBackdrop({
     new T.MeshBasicMaterial({ color: '#010103' }),
   );
   hole.add(voidMesh);
+  const outer = race ? 730 : 810;
   const diskMaterial = new T.ShaderMaterial({
     uniforms: {
       time: { value: 0 },
-      outerRadius: { value: 810 },
+      outerRadius: { value: outer },
       innerRadius: { value: horizonRadius },
-      radiance: { value: 1.12 },
+      radiance: { value: race ? 1.8 : 1.12 },
     },
     vertexShader: vertex,
     fragmentShader: diskFragment,
@@ -220,7 +227,10 @@ export async function createUmbraBackdrop({
   diskMaterial.uniforms.plasmaNoise = {
     value: leaseUmbraSurfaceNoise(diskMaterial),
   };
-  const disk = new T.Mesh(new T.PlaneGeometry(1620, 1620), diskMaterial);
+  const disk = new T.Mesh(
+    new T.PlaneGeometry(outer * 2, outer * 2),
+    diskMaterial,
+  );
   disk.rotation.set(1.73, 0.1, -0.22);
   disk.name = 'Layered incandescent orbital accretion';
   hole.add(disk);
@@ -246,6 +256,12 @@ export async function createUmbraBackdrop({
   );
   lensHalo.renderOrder = -980;
   hole.add(lensHalo);
+  const image = race ? secondaryImage(horizonRadius) : null;
+  if (image) {
+    image.position.copy(hole.position);
+    group.add(image);
+  }
+  const clock = createAmbientClock();
   let simulationTime = 0;
   let disposed = false;
   return {
@@ -261,16 +277,27 @@ export async function createUmbraBackdrop({
     environmentIntensity: 0.65,
     far: distant ? 200000 : 22000,
     ownedTextures: [texture],
-    assets: { ringCenter: distant ? hole.position.toArray() : RING_CENTER },
+    assets: { ringCenter: hole.position.toArray() },
     update({
       camera,
       settings: current = settings,
       dt = 0,
       time = 0,
       reset = false,
+      mode,
+      state,
     }) {
       if (camera) sky.position.copy(camera.position);
-      if (reset || dt > 0) simulationTime = Math.max(0, time);
+      if (image && camera) {
+        image.lookAt(camera.position);
+        const range = camera.position.distanceTo(hole.position);
+        image.material.opacity =
+          0.82 * T.MathUtils.smoothstep(range, 850, 1260);
+        image.visible = image.material.opacity > 0;
+      }
+      if (race && (mode === 'title' || mode === 'countdown' || reset || dt > 0))
+        simulationTime = clock({ mode, state, reset, time });
+      else if (reset || dt > 0) simulationTime = Math.max(0, time);
       diskMaterial.uniforms.time.value = current.reducedMotion
         ? 0
         : simulationTime;

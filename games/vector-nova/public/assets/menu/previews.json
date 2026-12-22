@@ -60,9 +60,9 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "d97b5b61da70913838f63682f16a294b5e61ec91",
+      "sourceRevision": "ec1a36c77177a175d506770d617072729ca3774e",
       "sourceDirty": true,
-      "routeSignature": "5cab1f1f99b9673d"
+      "routeSignature": "7622d6730ce42158"
     },
     "zephyr": {
       "file": "zephyr.webp",

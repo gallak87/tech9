@@ -18,7 +18,7 @@ const createRuntime = () =>
   });
 
 for (const difficulty of ['easy', 'medium', 'hard'])
-  test(`Umbra ${difficulty}: all three physical rivals land both gaps and finish two valid laps`, () => {
+  test(`Umbra ${difficulty}: all nine physical rivals land both gaps and finish two valid laps`, () => {
     const racers = createRacers({ track, devices, createRuntime });
     const landings = {};
     try {
@@ -28,8 +28,10 @@ for (const difficulty of ['easy', 'medium', 'hard'])
         const advance = o.runtime.advance.bind(o.runtime);
         o.runtime.advance = (...args) => {
           const events = advance(...args);
+          // Count only the two scored laps. The leaders keep moving
+          // through runout while the rest of the field finishes.
           for (const e of events)
-            if (e.type === 'jump-transfer')
+            if (e.type === 'jump-transfer' && !o.finish)
               landings[o.specification.id].push(e.payload);
           return events;
         };

@@ -1,5 +1,6 @@
 import { createUmbraCollisionWorld } from './collision.js';
 import * as T from 'three';
+import { createUmbraAudio } from './audio.js';
 import { createDevices } from './devices.js';
 import { createUmbraTrack, buildUmbraRoad } from './track/index.js';
 import { createUmbraRuntime } from './track/runtime.js';
@@ -9,8 +10,13 @@ import { createUmbraOverlay } from './overlay.js';
 import { loadUmbraSurface } from './environment/surfaces.js';
 
 export default function createLevel({ shape = false } = {}) {
+  let track;
   return {
-    version: '0.5.1-umbra-v2',
+    version: '0.6.0-umbra-bearing',
+    audio: {
+      environment: (context, bus, { fetchAudio }) =>
+        createUmbraAudio(context, bus, { track, fetchAudio }),
+    },
     playtests: {
       jump: {
         scenario: 'jump1-success',
@@ -31,7 +37,7 @@ export default function createLevel({ shape = false } = {}) {
       // Retained member-contact shading supplies recess depth without another
       // full architecture normal pass. Bound the nearby dynamic shadow field.
       ambientOcclusion: { enabled: false },
-      sunShadowSize: 2048,
+      sunShadowSize: 1536,
     },
     camera: {
       preserveFlightView: true,
@@ -39,7 +45,12 @@ export default function createLevel({ shape = false } = {}) {
       flightChaseBlend: 0.78,
       chaseHeight: 6,
       lookAhead: 52,
-      jumpPreview: { distance: 280, height: 27, back: 36 },
+      jumpPreview: {
+        repeatEachLap: true,
+        distance: 395,
+        height: (_track, _state, jump) => (jump?.id === 'knot-leap' ? 46 : 35),
+        back: 34,
+      },
       safeFrame: { left: -0.68, right: 0.68, bottom: -0.66, top: 0.55 },
       portraitAspect: 0.64,
       maxPortraitScale: 1.5,
@@ -47,11 +58,11 @@ export default function createLevel({ shape = false } = {}) {
     practiceSectionsUntimed: true,
     railContactSparks: true,
     createTrack() {
-      const track = createUmbraTrack();
+      track = createUmbraTrack();
       for (const zone of track.tidalZones) {
         track.scenarios[`${zone.id}-test`] = {
-          distance: (zone.start + zone.end) / 2 - 25,
-          speed: 65,
+          distance: zone.start - 80,
+          speed: 201.6,
           lateral: 0,
           heading: 0,
         };
@@ -63,7 +74,7 @@ export default function createLevel({ shape = false } = {}) {
         ['consume', 50],
       ]) {
         track.scenarios[`accretion-${phase}`] = {
-          distance: 1740,
+          distance: 7830,
           speed: 0,
           lateral: 0,
           heading: 0,
@@ -73,11 +84,13 @@ export default function createLevel({ shape = false } = {}) {
       track.featureZones = track.tidalZones;
       return track;
     },
-    async createRoad({ track, settings }) {
+    async createRoad({ track, settings, view }) {
       if (shape) return buildUmbraRoad(track, { shape, settings });
       const surfaceTexture = await loadUmbraSurface();
       try {
-        return buildUmbraRoad(track, { shape, settings, surfaceTexture });
+        const road = buildUmbraRoad(track, { shape, settings, surfaceTexture });
+        view?.registerStaticShadowCasters?.(road.group);
+        return road;
       } catch (error) {
         surfaceTexture.dispose();
         throw error;
@@ -95,7 +108,7 @@ export default function createLevel({ shape = false } = {}) {
             ambientIntensity: 1.4,
             dispose() {},
           }
-        : createUmbraBackdrop(context).then((sky) => ({
+        : createUmbraBackdrop({ ...context, track }).then((sky) => ({
             ...sky,
             // Keep the strongest glancing reflection off the first Aegis pad.
             sunDirection: new T.Vector3(-0.51, 0.4, -0.78).normalize(),

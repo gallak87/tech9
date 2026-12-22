@@ -21,20 +21,28 @@ export function tidalResponse(track, distance, lateral = 0) {
       zone: null,
     };
   const edge = zone.ramp ?? Math.min(65, (zone.end - zone.start) / 3);
-  const strength =
+  const envelope =
     (zone.strength ?? 4) *
     smooth((s - zone.start) / edge) *
     smooth((zone.end - s) / edge);
-  const frame = track.sample(distance);
-  const direction = new T.Vector3(...RING_CENTER)
+  const frame = track.sample(s);
+  const direction = track.accretionCenter
+    .clone()
     .sub(frame.position)
     .addScaledVector(frame.right, -lateral)
     .normalize();
+  const projected = direction.dot(frame.right);
+  // Blue stabilizers line the outboard shoulder. The force goes smoothly
+  // through zero as the bearing rolls past the radial direction.
+  const shelter =
+    smooth((-lateral * Math.sign(projected) - 5) / 11) *
+    smooth(Math.abs(projected) / 0.25);
+  const strength = envelope * (1 - 0.78 * shelter);
   return {
     active: strength > 0.001,
     zone: zone.id,
     strength,
-    lateralAcceleration: direction.dot(frame.right) * strength,
+    lateralAcceleration: projected * strength,
     forwardAcceleration: direction.dot(frame.tangent) * strength * 0.25,
   };
 }

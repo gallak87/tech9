@@ -1,5 +1,6 @@
 import { createAlpineAudio } from '../levels/alpine/audio.js';
 import { createMomijiAudio } from '../levels/momiji/audio.js';
+import { umbraSamples } from '../levels/umbra/audio.js';
 import { createNarrowsTrack } from '../levels/narrows/track/model.js';
 import { narrowsAudio, narrowsSamples } from '../levels/narrows/audio.js';
 import { panelLead } from '../levels/narrows/panels.js';
@@ -3569,6 +3570,150 @@ test('Shatterline auditions include all four discharges and the passing sled', (
     'shatterline-bank': 4,
     'shatterline-sequence': 5,
   });
+});
+
+test('Umbra auditions use one live lensing cue and keep the telescope independent', async () => {
+  const cues = soundEffects.filter((s) => s.group === 'Umbra Fold');
+  assert.equal(cues.length, 4);
+  for (const cue of cues) {
+    const tidal = cue.id === 'umbra-reversal';
+    const context = sampleContext({ [umbraSamples.lensing]: 4 });
+    context.state = 'running';
+    const owner = cue.circuit(context, context.destination, { fetchAudio });
+    assert.equal(
+      owner.trigger(cue.event),
+      !tidal,
+      'no substitute while loading',
+    );
+    owner.stop();
+    const start = context.nodes.length;
+    assert.ok(await owner.prepare());
+    assert.ok(owner.trigger(cue.event));
+    const voices = context.nodes
+      .slice(start)
+      .filter((n) => n.kind === 'buffer');
+    if (tidal) {
+      assert.equal(voices.length, 2);
+      assert.equal(voices[0].buffer, voices[1].buffer);
+      for (const voice of voices) {
+        assert.equal(voice.buffer.sampleUrl, umbraSamples.lensing);
+        assert.ok(voice.loop && voice.loopStart < voice.buffer.duration);
+        assert.ok(voice.stops[0] <= cue.seconds);
+        assert.equal(voice.destination.gain.automation.at(-1).value, 0);
+      }
+    } else {
+      assert.equal(voices.length, cue.id === 'umbra-collapse' ? 6 : 1);
+      for (const voice of voices)
+        assert.ok(voice.startTimes[0] + voice.buffer.duration <= cue.seconds);
+    }
+    owner.dispose();
+    assert.ok(context.nodes.every((n) => n.disconnected));
+  }
+});
+
+test('Umbra moves only the shimmer on both laps and fires only the visible fractures', async () => {
+  const { PerspectiveCamera, Vector3 } = await import('three');
+  const { default: createLevel } = await import('../levels/umbra/index.js');
+  const { tidalResponse, airborneGravity } =
+    await import('../levels/umbra/track/forces.js');
+  const { UMBRA_FRACTURES, UMBRA_INFALL_START } =
+    await import('../levels/umbra/environment/constants.js');
+  const level = createLevel();
+  const track = level.createTrack();
+  const context = sampleContext({ [umbraSamples.lensing]: 4 });
+  const audio = createAudio({
+    ...level.audio,
+    createContext: () => context,
+    engine: false,
+    fetchAudio,
+  });
+  assert.ok(await audio.unlock());
+  audio.update(state, 0.5, true);
+  const camera = new PerspectiveCamera();
+  const read = audio.getPresentation;
+  function frame(distance, time, lateral = 0, jump) {
+    context.currentTime += 0.02;
+    audio.setEnvironment({
+      mode: 'racing',
+      state: { time, distance, lateral, speed: 212 },
+      motion: jump
+        ? {
+            mode: 'flight',
+            flight: { id: jump.id, velocity: [0, -30, 210], elapsed: 1 },
+          }
+        : { mode: 'magnetic' },
+      ship: { group: { position: track.sample(distance).position } },
+      camera,
+    });
+  }
+  const lens = () =>
+    context.nodes.findLast(
+      (n) => n.buffer?.sampleUrl === umbraSamples.lensing && !n.disconnected,
+    ).destination;
+  const pan = () => {
+    const edge = lens().destination;
+    assert.equal(edge.type, 'highpass');
+    const value = edge.destination.destination.pan.value;
+    assert.ok(Math.abs(value) < 0.2);
+    return value;
+  };
+  const bearing = track.tidalZones.find((z) => z.id === 'bearing-tide');
+  for (const lap of [0, 1]) {
+    audio.resetEnvironment();
+    const sides = new Set();
+    for (let s = bearing.start; s < bearing.end; s += 5) {
+      const d = lap * track.length + s;
+      const force = tidalResponse(track, d).lateralAcceleration;
+      frame(d, 65 * lap + (s - bearing.start) / 212);
+      assert.equal(read().pull, -force);
+      if (Math.abs(force) < 0.5) continue;
+      assert.ok(pan() * force < 0);
+      sides.add(Math.sign(force));
+    }
+    assert.equal(sides.size, 2);
+    const entry = lap * track.length + bearing.start + bearing.ramp;
+    frame(entry, 65 * lap + 10);
+    const exposed = lens().gain.value;
+    assert.ok(exposed > 0);
+    frame(entry, 65 * lap + 10.1, 16);
+    assert.ok(lens().gain.value < exposed, 'shelter quiets the pull');
+    for (const jump of track.jumps) {
+      const d = lap * track.length + jump.takeoff;
+      const position = track.sample(d).position;
+      const field = airborneGravity({ jump, position });
+      camera.quaternion.setFromUnitVectors(
+        new Vector3(1, 0, 0),
+        field.normalize(),
+      );
+      audio.resetEnvironment();
+      frame(d, 0, 0, jump);
+      assert.ok(pan() > 0 && read().pull > 0);
+      camera.rotateZ(Math.PI);
+      frame(d, 0.1, 0, jump);
+      assert.ok(pan() < 0 && read().pull < 0);
+    }
+  }
+  audio.resetEnvironment();
+  for (let i = 0; i < UMBRA_FRACTURES.length; i++) {
+    const at = UMBRA_FRACTURES[i];
+    for (let t = UMBRA_FRACTURES[i - 1] ?? at - 0.1; t < at; t += 0.1)
+      frame(0, t);
+    assert.equal(read().fractures, i);
+    frame(0, at);
+    frame(0, at);
+    assert.equal(read().fractures, i + 1);
+  }
+  for (const end of ['pause', 'mute', 'retry']) {
+    frame(0, UMBRA_INFALL_START + 0.1);
+    assert.equal(read().fractures, 0, 'seeking never replays a fracture');
+    assert.equal(read().activeVoices, 1, 'only the rumble continues');
+    if (end === 'retry') audio.resetEnvironment();
+    else audio.update(state, end === 'mute' ? 0 : 0.5, end !== 'pause');
+    assert.equal(read().activeVoices, 0, end);
+    audio.update(state, 0.5, true);
+  }
+  await audio.dispose();
+  assert.ok(context.nodes.every((node) => node.disconnected));
 });
 
 test('Shatterline fires each powered bank once and follows the sled while road distance is frozen', async () => {

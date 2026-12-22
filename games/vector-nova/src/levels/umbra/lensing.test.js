@@ -162,3 +162,66 @@ test('Umbra lens detaches and releases its pass once without disposing the borro
   assert.equal(imageReleased, 0);
   image.dispose();
 });
+
+test('Low warms the tide pipeline once and leaves it optically neutral between fields', () => {
+  let pass;
+  const lens = createUmbraLensing(
+    {
+      attachWorldPass(value) {
+        pass = value;
+        return () => {};
+      },
+    },
+    { quality: 'low' },
+  );
+  assert.equal(pass.enabled, true);
+  const sample = sampleUmbraLens(track, context(4450), 1600, 900);
+  lens.update(sample, 1600, 900);
+  assert.ok(pass.uniforms.intensity.value > 0);
+  lens.update({ active: false }, 1600, 900);
+  assert.equal(pass.enabled, true);
+  assert.equal(pass.uniforms.intensity.value, 0);
+  lens.update({ active: false }, 1600, 900, { quality: 'high' });
+  assert.equal(pass.enabled, false);
+  lens.reset();
+  assert.equal(pass.enabled, true);
+  lens.dispose();
+});
+
+test('Both hands of the tidal arc agree with launch, flight and catch on either lap', () => {
+  for (const base of [0, track.length]) {
+    for (const [i, jump] of track.jumps.entries()) {
+      const sign = i ? -1 : 1;
+      for (const [distance, flight] of [
+        [jump.takeoff - 1, false],
+        [jump.takeoff, true],
+        [jump.landingStart + 100, false],
+      ]) {
+        const frame = context(base + distance);
+        if (flight) frame.motion = { mode: 'flight', flight: { id: jump.id } };
+        for (const cockpit of [false, true]) {
+          frame.camera.userData.cockpit = cockpit;
+          const sample = sampleUmbraLens(track, frame, 1600, 900);
+          assert.ok(sample.active);
+          assert.ok(sign * sample.direction[0] > 0.95);
+          if (cockpit) assert.equal(sample.distortion, 0);
+          else assert.ok(sample.distortion > 0);
+          frame.settings.reducedMotion = true;
+          const quiet = sampleUmbraLens(track, frame, 1600, 900);
+          assert.equal(quiet.distortion, 0);
+          assert.deepEqual(quiet.direction, sample.direction);
+          frame.settings.reducedMotion = false;
+        }
+      }
+    }
+    for (const [distance, side] of [
+      [4490, 1],
+      [4840, -1],
+    ]) {
+      const frame = context(base + distance);
+      assert.ok(
+        side * sampleUmbraLens(track, frame, 1600, 900).direction[0] > 0.95,
+      );
+    }
+  }
+});

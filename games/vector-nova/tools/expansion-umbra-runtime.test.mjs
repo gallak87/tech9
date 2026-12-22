@@ -50,7 +50,7 @@ test('Umbra preserves ordinary magnetic handling outside declared tidal interval
   const adapter = runtime();
   for (let tick = 0; tick < 120; tick++) {
     const keys = { ...input, steer: tick > 40 && tick < 80 ? 0.1 : 0 };
-    stepVehicle(baseline, keys, track, dt);
+    stepVehicle(baseline, keys, track, dt, { pace: track.pace });
     adapter.advance(actual, keys, dt);
   }
   assert.deepEqual(actual, baseline);

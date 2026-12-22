@@ -11,7 +11,7 @@ import { getCollisionHull } from '../src/ships/collision-hulls.js';
 const DT = 1 / 120;
 const up = new T.Vector3(0, 1, 0);
 
-// Real tilted touchdown on Umbra's authored first receiving road, including
+// Real tilted touchdown on Umbra's deeper second receiving road, including
 // its tidal force. Steering starts on the tick immediately after touchdown.
 test('Umbra Fold landing restores traction immediately and smooths only presentation', async (t) => {
   const { createLevel } = await loadLevel('umbra');
@@ -25,7 +25,7 @@ test('Umbra Fold landing restores traction immediately and smooths only presenta
     dynamics.dispose();
     collisionWorld.dispose();
   });
-  for (const scenario of ['jump1-success', 'jump1-imperfect']) {
+  for (const scenario of ['jump2-success', 'jump2-imperfect']) {
     const headings = new Map();
     for (const steer of [-1, 0, 1]) {
       let actor;

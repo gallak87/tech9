@@ -1813,12 +1813,25 @@
       ]
     },
     {
+      "id": "umbra-lensing-sfx",
+      "source": "tools/render_umbra_sfx.py",
+      "creator": "VECTOR//NOVA project contributors",
+      "provenance": "Seeded synthesis of a bending harmonic swell and slowing time-dilation ripples. Races and Sounds share one mono 44.1 kHz 16-bit PCM master with a crossfaded sustain.",
+      "rights": "Project-authored synthesis and audio.",
+      "runtimeAssets": ["assets/audio/sfx/circuits/umbra-lensing.wav"],
+      "provenanceRecord": "docs/audio/sfx.md"
+    },
+    {
       "id": "umbra-observatory",
       "source": "assets/levels/umbra/ and src/levels/umbra/",
       "creator": "VECTOR//NOVA project contributors and built-in imagegen",
-      "provenance": "The original Blender observatory kit supplies the fractured architecture, deforming instrument and simplified distant instruments. Worldkit’s industrial module supplies meridian galleries and an open optical bearing. Procedural finishes give the graphite deck its wear and fittings. The disk and its lensed image share a view-dependent plasma shader. The original scene, native selected sky, exact prompts, generator and editable source are retained.",
+      "provenance": "The original Blender observatory kit supplies the fractured architecture, deforming instrument and simplified distant instruments. Worldkit’s industrial module supplies meridian galleries and an open optical bearing. Procedural finishes give the graphite deck its wear and fittings. The disk and its lensed image share a view-dependent plasma shader. Level code builds the three towers, their secondary image, the bronze quadrant, tidal dust and structural repairs. The lensing cue uses the shared Umbra master. Telescope fractures and infall use procedural audio. The original scene, native selected sky, exact prompts, generator and editable source are retained.",
       "rights": "Project-authored/generated; no third-party artwork or meshes",
-      "runtimeDependencies": ["three", "@worldkit/environment/industrial"],
+      "runtimeDependencies": [
+        "three",
+        "@worldkit/environment/industrial",
+        "umbra-lensing-sfx"
+      ],
       "runtimeAssets": [
         "public/assets/levels/umbra/umbra-observatory.glb.gz",
         "public/assets/levels/umbra/umbra-sky-v2.png",

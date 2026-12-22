@@ -1,10 +1,7 @@
 import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import * as THREE from 'three';
 import { finishUmbraMaterial } from '../environment/materials.js';
-import {
-  mergeGeometries,
-  mergeVertices,
-} from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   sweepGeometry,
   boxProfile,
@@ -19,24 +16,9 @@ function panelGeometry(track, runs = track.solidRuns) {
   const normals = [];
   const colors = [];
   const uvs = [];
-  const roadCoord = [];
+  const indices = [],
+    roadCoord = [];
   const cassetteUvs = [];
-  const triangle = (vertices, color, coordinates, panel, surfaceNormals) => {
-    const normal = new THREE.Vector3()
-      .crossVectors(
-        vertices[1].clone().sub(vertices[0]),
-        vertices[2].clone().sub(vertices[0]),
-      )
-      .normalize();
-    for (const [index, vertex] of vertices.entries()) {
-      positions.push(...vertex.toArray());
-      normals.push(...(surfaceNormals?.[index] ?? normal).toArray());
-      colors.push(color.r, color.g, color.b);
-      uvs.push(...coordinates[index]);
-      roadCoord.push(coordinates[index][1], coordinates[index][0]);
-      cassetteUvs.push(...panel[index]);
-    }
-  };
   for (const [start, end] of runs) {
     for (let from = start; from < end; from += 18) {
       const to = Math.min(end, from + 18);
@@ -78,58 +60,32 @@ function panelGeometry(track, runs = track.solidRuns) {
         const across = Math.ceil(
           (bounds[column + 1] - bounds[column]) / (twisting ? 1 : 2),
         );
-        for (let row = 0; row < stations.length - 1; row++) {
-          const a = stations[row],
-            b = stations[row + 1];
-          const fa = track.sample(a),
-            fb = track.sample(b);
-          for (let band = 0; band < across; band++) {
-            const left = THREE.MathUtils.lerp(
+        // An indexed grid per cassette preserves separate UVs at the gasket,
+        // avoiding a hash of every corner of every triangle during loading.
+        for (let row = 0; row < stations.length; row++) {
+          const distance = stations[row],
+            frame = track.sample(distance);
+          for (let band = 0; band <= across; band++) {
+            const x = THREE.MathUtils.lerp(
               bounds[column],
               bounds[column + 1],
               band / across,
             );
-            const right = THREE.MathUtils.lerp(
-              bounds[column],
-              bounds[column + 1],
-              (band + 1) / across,
-            );
-            const p = [
-              framePoint(fa, left, 0),
-              framePoint(fb, left, 0),
-              framePoint(fa, right, 0),
-              framePoint(fb, right, 0),
-            ];
-            const panel = (x, z) => [
+            const k = positions.length / 3,
+              next = k + across + 1;
+            positions.push(...framePoint(frame, x, 0).toArray());
+            normals.push(...frame.up.toArray());
+            colors.push(color.r, color.g, color.b);
+            uvs.push(x, distance);
+            roadCoord.push(distance, x);
+            cassetteUvs.push(
               (x - x0) / (x1 - x0),
-              (z - from) / (to - from),
+              (distance - from) / (to - from),
               x1 - x0,
               to - from,
-            ];
-            // Gaskets and bevels stay in the existing finish shader. Thin
-            // physical strips multiply costly helper fragments at a distance.
-            triangle(
-              [p[0], p[1], p[2]],
-              color,
-              [
-                [left, a],
-                [left, b],
-                [right, a],
-              ],
-              [panel(left, a), panel(left, b), panel(right, a)],
-              [fa.up, fb.up, fa.up],
             );
-            triangle(
-              [p[2], p[1], p[3]],
-              color,
-              [
-                [right, a],
-                [left, b],
-                [right, b],
-              ],
-              [panel(right, a), panel(left, b), panel(right, b)],
-              [fa.up, fb.up, fb.up],
-            );
+            if (row < along && band < across)
+              indices.push(k, next, k + 1, k + 1, next, next + 1);
           }
         }
       }
@@ -143,6 +99,7 @@ function panelGeometry(track, runs = track.solidRuns) {
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
   geometry.setAttribute(
     'roadCoord',
     new THREE.Float32BufferAttribute(roadCoord, 2),
@@ -152,11 +109,7 @@ function panelGeometry(track, runs = track.solidRuns) {
     new THREE.Float32BufferAttribute(cassetteUvs, 4),
   );
   geometry.computeBoundingSphere();
-  // Share identical panel vertices; keep distinct cassette finishes.
-  // Fine running cells need no duplicate buffers for each triangle corner.
-  const indexed = mergeVertices(geometry, 1e-6);
-  geometry.dispose();
-  return indexed;
+  return geometry;
 }
 
 // The deck is an engineered graphite ribbon: continuous curb, broad faceted
@@ -229,6 +182,12 @@ export function buildUmbraRoad(
     emissiveIntensity: shape ? 0 : 1.85,
     roughness: 0.43,
   });
+  const arrival = makeMaterial({
+    color: 0x86ffed,
+    emissive: 0x34ffdb,
+    emissiveIntensity: shape ? 0 : 2.9,
+    roughness: 0.46,
+  });
   const repair = makeMaterial({
     color: 0x746256,
     roughness: 0.72,
@@ -247,7 +206,8 @@ export function buildUmbraRoad(
     const result = new THREE.Mesh(geometry, material);
     result.name = name;
     result.receiveShadow = true;
-    result.castShadow = true;
+    result.castShadow =
+      material !== guide && material !== amber && material !== metal;
     group.add(result);
     return result;
   };
@@ -388,10 +348,26 @@ export function buildUmbraRoad(
   geometries.add(leaf);
   const fixtures = [];
   const instances = new Map();
-  const instance = (material, position, quaternion, scale, geometry = box) => {
-    const key = geometry.uuid + material.uuid;
+  let detailStation;
+  const instance = (
+    material,
+    position,
+    quaternion,
+    scale,
+    geometry = box,
+    inlay = false,
+  ) => {
+    const groupKey =
+      detailStation === undefined ? -1 : Math.floor(detailStation / 480);
+    const key = geometry.uuid + material.uuid + groupKey + inlay;
     if (!instances.has(key))
-      instances.set(key, { material, geometry, transforms: [] });
+      instances.set(key, {
+        material,
+        geometry,
+        transforms: [],
+        groupKey,
+        inlay,
+      });
     instances
       .get(key)
       .transforms.push(
@@ -537,6 +513,7 @@ export function buildUmbraRoad(
           );
           // Formed perimeter, recessed cassettes and bolted repair patches make
           // the large leaf a manufactured part at ordinary racing distance.
+          detailStation = distance;
           const faceX = x - side * 0.29;
           for (const dy of [-height * 0.45, height * 0.44]) {
             housingBox(
@@ -630,6 +607,7 @@ export function buildUmbraRoad(
                 0.28,
                 0.55,
               );
+          detailStation = undefined;
         }
       }
       if (!shape) {
@@ -678,11 +656,11 @@ export function buildUmbraRoad(
   // The original grid remains a recognizable depth landmark below Event Fold.
   const grid = track.sample(0);
   for (const side of [-1, 1]) {
-    localBox(pale, grid, side * 21, 5.8, 0, 2.6, 11.6, 3.2);
-    localBox(amber, grid, side * 21, 11.9, 0, 3.4, 0.5, 4);
+    localBox(pale, grid, side * (half + 2.7), 5.8, 0, 2.6, 11.6, 3.2);
+    localBox(amber, grid, side * (half + 2.7), 11.9, 0, 3.4, 0.5, 4);
     beam(
       metal,
-      framePoint(grid, side * 21, -5),
+      framePoint(grid, side * (half + 2.7), -5),
       framePoint(grid, side * 9, -6),
       1.4,
       2.3,
@@ -730,7 +708,7 @@ export function buildUmbraRoad(
     for (
       let distance = zone.start + 6;
       distance < zone.end - 5;
-      distance += 24
+      distance += 37
     ) {
       if ([-4, 0, 4].some((offset) => track.isGap(distance + offset))) continue;
       const frame = track.sample(distance);
@@ -740,10 +718,11 @@ export function buildUmbraRoad(
         ) || 1;
       const response = tidalResponse(track, distance);
       const fraction = THREE.MathUtils.clamp(
-        response.strength / maximumTide,
+        Math.abs(response.lateralAcceleration) / maximumTide,
         0,
         1,
       );
+      if (fraction < 0.055) continue;
       const bars = 1 + Math.floor(fraction * 2.999);
       tideCues.push({
         distance,
@@ -762,7 +741,13 @@ export function buildUmbraRoad(
           paintStroke(distance, [tail, z - 0.83], [tip, z]);
           paintStroke(distance, [tail, z + 0.83], [tip, z]);
         }
-        if (!shape) {
+        if (!shape && side === -direction) {
+          const x = side * (half + 2.15);
+          localBox(underside, frame, x, 1.4, 0, 1.55, 1.45, 18);
+          for (const y of [1.2, 1.85])
+            localBox(guide, frame, x - side * 0.82, y, 0, 0.26, 0.22, 17);
+        }
+        if (!shape && side === direction) {
           const x = side * (half + 2.2);
           // A graphite instrument badge sits wholly beyond the usable road;
           // its head-on face makes the lateral arrow readable from chase view.
@@ -850,7 +835,57 @@ export function buildUmbraRoad(
     );
   }
   group.userData.tideCues = tideCues;
-  // Amber landing ribs and stacked runway arrows remain visible on both presets.
+  // Flush paint follows the supporting deck and never creates a second
+  // collision face. Keep the uprights and their seats solid.
+  function inlayBox(material, frame, x, y, z, width, height, length) {
+    instance(
+      material,
+      framePoint(frame, x, y, z),
+      frame.quaternion,
+      new THREE.Vector3(width, height, length),
+      box,
+      true,
+    );
+  }
+  // The two mint range markers stand above the takeoff horizon even from
+  // the cockpit. The actual receiving surface is bracketed by the same mint.
+  for (const jump of track.jumps) {
+    const frame = track.sample(jump.landingStart + 12);
+    // The outside beacon is set back along the catch. At the near edge a
+    // boosted arc is still offset and would pass through an upright.
+    const markers = track.sample(jump.landingStart + jump.gap * 0.53);
+    for (const side of [-1, 1]) {
+      const x = side * (half + 24);
+      const h = jump.drop + 23;
+      localBox(graphite, markers, x, h / 2 - 4, 0, 4.8, h + 8, 7);
+      localBox(metal, markers, x - side * 2.4, h / 2, 0, 1.5, h, 3.6);
+      localBox(repair, markers, side * (half + 8), -5, 0, 40, 5, 12);
+      for (let y = 8; y < h - 16; y += 16) {
+        localBox(metal, markers, x, y, 0, 6, 1.8, 9);
+        localBox(arrival, markers, x, y, -4.6, 4, 0.9, 0.42);
+      }
+      for (const y of [h - 10, h]) {
+        localBox(graphite, markers, x, y, 0, 9, 8, 8);
+        localBox(arrival, markers, x, y, -4, 8, 5, 1.2);
+        localBox(arrival, markers, x - side * 4.45, y, 0, 0.4, 5, 7);
+      }
+      localBox(arrival, markers, x, h * 0.44, -3.53, 1.2, h * 0.86, 0.46);
+      inlayBox(arrival, frame, side * (half - 1.7), 0.13, 47, 1.4, 0.12, 116);
+      for (let k = 0; k < 10; k++) {
+        inlayBox(
+          k % 2 ? pale : arrival,
+          frame,
+          side * (1.2 + k * 2.4),
+          0.12,
+          -8,
+          2.2,
+          0.09,
+          3.1,
+        );
+      }
+    }
+  }
+  // The shorter amber lamps pick out the lip.
   for (const jump of track.jumps) {
     for (const distance of [
       jump.takeoff - 90,
@@ -864,7 +899,7 @@ export function buildUmbraRoad(
       const frame = track.sample(distance);
       const incoming = distance < jump.takeoff;
       for (const side of [-1, 1]) {
-        localBox(
+        inlayBox(
           incoming ? amber : guide,
           frame,
           side * (half - 2.4),
@@ -907,7 +942,8 @@ export function buildUmbraRoad(
       const velocity = launch.tangent.clone().multiplyScalar(jump.targetSpeed);
       const acceleration = new THREE.Vector3(...jump.airAcceleration);
       acceleration.y = -26;
-      for (const time of [0.42, 0.84, 1.26, 1.65]) {
+      for (const fraction of [0.2, 0.4, 0.6, 0.8]) {
+        const time = (fraction * jump.gap) / jump.targetSpeed;
         const centre = launch.position
           .clone()
           .addScaledVector(velocity, time)
@@ -972,20 +1008,31 @@ export function buildUmbraRoad(
         surface,
       );
     }
-  for (const { material, geometry, transforms } of instances.values()) {
+  const fittings = [];
+  for (const {
+    material,
+    geometry,
+    transforms,
+    groupKey,
+    inlay,
+  } of instances.values()) {
     const result = new THREE.InstancedMesh(
       geometry,
       material,
       transforms.length,
     );
-    result.name =
-      'Umbra structural modules / suspended leaves, offset struts and repair nodes';
+    result.name = inlay
+      ? 'Umbra / flush inlaid runway markings'
+      : 'Umbra structural modules / suspended leaves, offset struts and repair nodes';
     transforms.forEach((transform, index) =>
       result.setMatrixAt(index, transform),
     );
     result.computeBoundingSphere();
     result.receiveShadow = true;
-    result.castShadow = true;
+    result.castShadow =
+      geometry === leaf || material === graphite || material === pale;
+    if (groupKey >= 0)
+      fittings.push({ mesh: result, station: groupKey * 480 + 240 });
     group.add(result);
   }
   // The three nearest existing leaf optics cast a continuous grazing pool.
@@ -1000,8 +1047,14 @@ export function buildUmbraRoad(
         return light;
       });
   const assignments = Array(practicals.length).fill(-1);
-  function update({ state } = {}) {
+  function update({ state, mode } = {}) {
     if (disposed || !practicals.length || !state) return;
+    const local = THREE.MathUtils.euclideanModulo(state.distance, track.length);
+    for (const { mesh, station } of fittings) {
+      const separation = Math.abs(station - local);
+      mesh.visible =
+        mode === 'fly' || Math.min(separation, track.length - separation) < 790;
+    }
     const selected = selectPracticalFixtures(
       fixtures,
       track.length,

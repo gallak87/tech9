@@ -90,6 +90,8 @@ The magnetic catch, confirmed Miss and points tally keep their Small-SFX recordi
 
 ## Circuit recordings
 
+Umbra Fold uses one lensing master for races and **Sounds → Tidal pull · lensing and time dilation**. Run `python3.12 tools/render_umbra_sfx.py` with NumPy 2.5.2 and SciPy 1.18.1 to rebuild it. The [renderer](../../tools/render_umbra_sfx.py) synthesizes a descending swell and slowing ripples. The 4 s mono master loops back to 1 s after a 160 ms crossfade. In play the pull sets gain and pitch, and a change of side starts a new swell. Only the filtered upper layer pans. The telescope has its own procedural cues.
+
 Run `node tools/render-narrows-sfx.mjs` to rebuild the four Neon Narrows stereo masters from the registered Jump Drive catch, magnetic touchdown and Slipstream Drive WAVs. The [renderer](../../tools/render-narrows-sfx.mjs) synthesizes the relay strikes and pressure layers. It takes the steady airflow from 1.03 s into Slipstream Drive and crossfades the loop across 20 ms. In Sounds, **Polarity · transfer and draft** previews the four masters together.
 
 Tornado Alley uses the funnel, diesel engine, roof and pole takes. Jackpot Boulevard uses the fountain recording in three spatial mixes. All five came from local Small-SFX with the pinned MLX runtime and no reference audio. Each [configuration](../../assets/audio/sfx/circuits/) records its prompt, seed and generation settings. Keep the raw renders separate from the game masters.

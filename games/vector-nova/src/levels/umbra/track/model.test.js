@@ -11,19 +11,24 @@ test('Umbra closes its physical distance and transported frames through the full
     arcTolerance: 0.002,
     maxFrameTurnPerMetre: 0.045,
   });
-  assert.ok(Math.abs(track.length - 5400) < 0.001);
-  assert.equal(track.width, 35);
+  assert.ok(Math.abs(track.length - 12548.736) < 0.001);
+  assert.equal(track.width, 48);
   assert.ok(report.maxArcError < 0.002);
   const heights = [];
   for (let s = 0; s < track.length; s += 3)
     heights.push(track.sample(s).position.y);
-  assert.ok(Math.max(...heights) - Math.min(...heights) >= 319);
-  assert.ok(Math.max(...heights) - Math.min(...heights) < 321);
+  assert.ok(Math.max(...heights) - Math.min(...heights) >= 879);
+  assert.ok(Math.max(...heights) - Math.min(...heights) < 881);
+  const y = (s) => track.sample(s).position.y;
+  assert.ok(Math.abs(y(track.inversion.end) + 245) < 0.01);
+  assert.ok(
+    Math.abs(Math.min(...heights) - y(track.inversion.end) + 90) < 0.01,
+  );
   assert.ok(track.inversion.holdEnd - track.inversion.holdStart > 430);
   for (let s = track.inversion.holdStart; s < track.inversion.holdEnd; s += 4) {
     const frame = track.sample(s);
     assert.ok(
-      frame.up.y < -0.94,
+      frame.up.y < -0.36,
       `The vault holds an actual inversion at ${s}`,
     );
     assert.ok(Math.abs(frame.roll - Math.PI) < 0.001);
@@ -46,7 +51,7 @@ test('separate stacked crossings and fold keep conservative vehicle/camera envel
         a.frame.position.x - b.frame.position.x,
         a.frame.position.z - b.frame.position.z,
       );
-      if (horizontal >= 35) continue;
+      if (horizontal >= track.width) continue;
       const extent = (frame) =>
         Math.abs(frame.right.y) * (track.width / 2 + 2) +
         Math.abs(frame.up.y) * 12;
@@ -63,23 +68,21 @@ test('separate stacked crossings and fold keep conservative vehicle/camera envel
       if (horizontal < 10)
         regions.add(`${Math.floor(a.s / 300)}:${Math.floor(b.s / 300)}`);
     }
-  assert.ok(minimum < 50 && minimum > 12);
-  assert.ok(
-    regions.size >= 3,
-    'Two separated stacks and final fold must be real crossings',
-  );
+  assert.ok(minimum < 86 && minimum > 20);
+  assert.ok(regions.size >= 2, 'Grid and lower fold must be real crossings');
   for (let s = track.fold.start; s < track.fold.end; s += 4)
     assert.equal(track.isGap(s), false);
   const top = track.sample(track.fold.start).position.y;
   const bottom = track.sample(track.fold.end).position.y;
   assert.ok(
-    top - bottom > 225,
+    top - bottom > 210,
     'The folded descent must remain strongly three-dimensional',
   );
-  assert.ok(
-    track.sample(track.fold.overGrid).position.y >
-      track.sample(0).position.y + 55,
-  );
+  const crossing = track
+    .sample(track.fold.overGrid)
+    .position.sub(track.sample(62).position);
+  assert.ok(Math.hypot(crossing.x, crossing.z) < 1);
+  assert.ok(Math.abs(crossing.y - 86) < 0.01);
 });
 
 test('both curved gaps have visible lower decks and exactly one ordered transfer checkpoint', () => {
@@ -88,9 +91,11 @@ test('both curved gaps have visible lower decks and exactly one ordered transfer
     const launch = track.sample(jump.takeoff);
     const landing = track.sample(jump.landingStart);
     assert.ok(launch.position.y - landing.position.y > 34.9);
-    assert.ok(launch.tangent.y > 0.068 && launch.tangent.y < 0.071);
+    assert.ok(Math.abs(launch.tangent.y) < 0.001);
     assert.ok(
-      launch.tangent.angleTo(landing.tangent) > 0.35,
+      Math.abs(
+        landing.position.clone().sub(launch.position).dot(launch.right),
+      ) > 31,
       'Flight path is deliberately curved',
     );
     assert.ok(jump.landingEnd - jump.landingStart >= 200);
@@ -181,10 +186,10 @@ test('shape and production are finite, share true gap boundaries, and release ow
       ]),
     );
     assert.equal(surfaces.length, batches.length);
-    assert.equal(meshes - surfaces.length, shape ? 13 : 16);
+    assert.equal(meshes - surfaces.length, shape ? 19 : 131);
     assert.equal(
       triangles,
-      shape ? 127964 : 280552,
+      shape ? 314436 : 669212,
       'Approved shape and production geometry retain their exact triangle cost',
     );
     for (const [batchIndex, surface] of surfaces.entries()) {
@@ -215,12 +220,12 @@ test('shape and production are finite, share true gap boundaries, and release ow
         const expected = frame.position
           .clone()
           .addScaledVector(frame.right, lateral);
-        // The stored Float32 distance can round by 0.00025 m near 5.4 km;
+        // The stored Float32 distance can round by 0.00049 m near 12.55 km;
         // reconstructing from it also includes the corresponding frame turn.
         assert.ok(
           new THREE.Vector3()
             .fromBufferAttribute(positions, index)
-            .distanceTo(expected) < 0.0005,
+            .distanceTo(expected) < 0.001,
           'Panel positions agree with their road-coordinate attributes',
         );
       }
@@ -249,7 +254,7 @@ test('shape and production are finite, share true gap boundaries, and release ow
           assert.ok(
             new THREE.Vector3()
               .fromBufferAttribute(positions, boundary)
-              .distanceTo(expected) < 0.0001,
+              .distanceTo(expected) < 0.0003,
             'Each rendered deck ends exactly at its declared gap or batch seam',
           );
         }
@@ -286,8 +291,11 @@ test('Umbra practicals light the driving side through inversion and restore by d
   assert.ok(lights.some((light) => light.intensity > 0));
   for (const light of lights) {
     assert.ok(
-      light.target.position.y > light.position.y,
-      'inverted optic aims upward toward the driving surface',
+      light.target.position
+        .clone()
+        .sub(light.position)
+        .dot(track.sample(distance).up) < -2,
+      'inverted optic aims into the pitched driving surface',
     );
   }
   road.update({ state: { distance }, dt: 0, time: 1000 });

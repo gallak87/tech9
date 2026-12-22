@@ -3,6 +3,7 @@ import { createSailAudio } from '../levels/ravel/audio.js';
 import { createConvoyAudio } from '../levels/nomad/audio.js';
 import { createHabitatAudio } from '../levels/oriel/audio.js';
 import { createDriverAudio } from '../levels/shatterline/audio.js';
+import { createTidalAudio, umbraSamples } from '../levels/umbra/audio.js';
 import { createCindercoilAudio } from '../levels/cindercoil/audio.js';
 import { createVesperAudio } from '../levels/vesper-forest/audio.js';
 import { createOrbitalAudio } from '../levels/orbital/audio.js';
@@ -137,6 +138,12 @@ export const circuitSounds = [
     ['bank', 'Mass driver · four discharges', 2.6],
     ['sled', 'Severance · test sled flyby', 2.9],
     ['sequence', 'Severance · launch and crossing', 4.5],
+  ]),
+  ...group('umbra', 'Umbra Fold', createTidalAudio, umbraSamples, [
+    ['reversal', 'Tidal pull · lensing and time dilation', 6.3, 'lensing'],
+    ['collapse', 'Telescope · full collapse', 14.1],
+    ['snap', 'Telescope · rib fracture', 1.4],
+    ['rumble', 'Telescope · receding rumble', 6.1],
   ]),
   ...group('glasswake', 'Glasswake Comet', createGlasswakeAudio, {}, [
     ['surf', 'Current · hull pressure', 1.8],

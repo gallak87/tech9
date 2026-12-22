@@ -1,8 +1,14 @@
 import { tidalResponse } from './track/forces.js';
 import { createUmbraLensing, sampleUmbraLens } from './lensing.js';
 
-export function createUmbraOverlay({ host, track, view, shape = false }) {
-  const lens = shape ? null : createUmbraLensing(view);
+export function createUmbraOverlay({
+  host,
+  track,
+  view,
+  settings,
+  shape = false,
+}) {
+  const lens = shape ? null : createUmbraLensing(view, settings);
   host.classList.add('umbra-layout');
   const style = document.createElement('style');
   style.textContent = `
@@ -12,7 +18,7 @@ export function createUmbraOverlay({ host, track, view, shape = false }) {
     .umbra-pull path { fill:none; stroke:currentColor; stroke-linecap:round; stroke-linejoin:round; }
     .umbra-pull .orbit { stroke-width:1; opacity:.22; }
     .umbra-pull .pressure { stroke-width:2.3; }
-    .umbra-pull .arrows { stroke-width:2.4; }
+    .umbra-pull .load { stroke-width:3; }
     @media(max-height:450px) {
       .umbra-layout #interface.driving .timing small { max-width:none; white-space:nowrap; font-size:7px; }
     }
@@ -31,7 +37,7 @@ export function createUmbraOverlay({ host, track, view, shape = false }) {
   const field = document.createElement('div');
   field.className = 'umbra-pull';
   field.setAttribute('role', 'img');
-  field.innerHTML = `<svg viewBox="0 0 184 184" aria-hidden="true"><path class="orbit" d="M128 27 A74 74 0 0 1 128 157"/><path class="pressure" pathLength="1" d="M128 27 A74 74 0 0 1 128 157"/><path class="arrows" d="m159 84 9 8-9 8m10-16 9 8-9 8"/></svg>`;
+  field.innerHTML = `<svg viewBox="0 0 184 184" aria-hidden="true"><path class="orbit" d="M128 27 A74 74 0 0 1 128 157"/><path class="pressure" pathLength="1" d="M128 27 A74 74 0 0 1 128 157"/><path class="load" d="M159 79 Q162 92 159 105 M166 85 Q167 92 166 99"/></svg>`;
   const pressure = field.querySelector('.pressure');
   const orbit = field.querySelector('.orbit');
   let compactArc = null;
@@ -47,7 +53,7 @@ export function createUmbraOverlay({ host, track, view, shape = false }) {
       lensing = shape
         ? { active: false, intensity: 0 }
         : sampleUmbraLens(track, frame, width, height);
-      lens?.update(lensing, width, height);
+      lens?.update(lensing, width, height, frame.settings);
       field.hidden = !lensing.active;
       if (!lensing.active) return;
       const compact = height <= 450;

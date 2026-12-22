@@ -145,26 +145,116 @@ export function assetGroup(parts, name) {
   return group;
 }
 
-export function createAssetInstances(parts, matrices, name) {
+// Far masonry occupies a fraction of the view. Collapse bevels and the
+// contact-light subdivisions on a common grid, retaining hard-edge normals,
+// the atlas coordinates, and the original light strips at both resolutions.
+function distantMasonry(source, step) {
+  const { position } = source.attributes;
+  const snapped = new Int32Array(position.count * 3);
+  const ids = new Int32Array(position.count);
+  for (let i = 0; i < snapped.length; i++)
+    snapped[i] = Math.round(position.array[i] / step);
+  for (let i = 0; i < ids.length; i++)
+    ids[i] =
+      snapped[i * 3] * 65536 + snapped[i * 3 + 1] * 256 + snapped[i * 3 + 2];
+  const faces = source.index.array;
+  const remap = new Int32Array(position.count).fill(-1);
+  const indices = [];
+  let count = 0;
+  for (let i = 0; i < faces.length; i += 3) {
+    const a = ids[faces[i]],
+      b = ids[faces[i + 1]],
+      c = ids[faces[i + 2]];
+    if (a === b || b === c || c === a) continue;
+    for (let k = i; k < i + 3; k++) {
+      const v = faces[k];
+      if (remap[v] < 0) remap[v] = count++;
+      indices.push(remap[v]);
+    }
+  }
+  const geometry = new T.BufferGeometry();
+  for (const [name, attr] of Object.entries(source.attributes)) {
+    const size = attr.itemSize;
+    const compact = new attr.array.constructor(count * size);
+    for (let i = 0; i < remap.length; i++) {
+      if (remap[i] < 0) continue;
+      for (let k = 0; k < size; k++) {
+        const j = i * size + k;
+        compact[remap[i] * size + k] =
+          name === 'position' ? snapped[j] * step : attr.array[j];
+      }
+    }
+    geometry.setAttribute(
+      name,
+      new T.BufferAttribute(compact, size, attr.normalized),
+    );
+  }
+  geometry.setIndex(indices);
+  return geometry;
+}
+
+export function createAssetInstances(templates, layout) {
   const group = new T.Group();
-  group.name = name;
-  for (const { geometry, material } of parts) {
-    // One huge instanced bound submitted every ruin, including those behind
-    // the camera. Per-instance bounds cull beauty and shadow draws separately.
-    const mesh = new T.BatchedMesh(
-      matrices.length,
-      geometry.attributes.position.count,
-      geometry.index?.count ?? 0,
-      material,
-    );
-    const id = mesh.addGeometry(geometry);
-    matrices.forEach((matrix) =>
-      mesh.setMatrixAt(mesh.addInstance(id), matrix),
-    );
-    mesh.receiveShadow = true;
-    mesh.castShadow = true;
+  group.name = 'Umbra / masonry and fractured galleries';
+  const batches = new Map();
+  const buildings = layout.map(({ matrix, scale }) => ({
+    matrix,
+    scale,
+    center: new T.Vector3().setFromMatrixPosition(matrix),
+    members: [],
+    distant: false,
+  }));
+  for (const type of new Set(layout.map((entry) => entry.type))) {
+    const instances = buildings.filter((_, i) => layout[i].type === type);
+    for (const { geometry, material } of templates[type]) {
+      const batch = batches.get(material) ?? [];
+      batch.push({ geometry, instances });
+      batches.set(material, batch);
+    }
+  }
+  for (const [material, batch] of batches) {
+    let vertices = 0,
+      indices = 0,
+      count = 0;
+    for (const entry of batch) {
+      const { geometry, instances } = entry;
+      if (geometry.index.count > 5000)
+        entry.coarse = distantMasonry(geometry, 2.4);
+      vertices +=
+        geometry.attributes.position.count +
+        (entry.coarse?.attributes.position.count ?? 0);
+      indices += geometry.index.count + (entry.coarse?.index.count ?? 0);
+      count += instances.length;
+    }
+    const mesh = new T.BatchedMesh(count, vertices, indices, material);
+    mesh.name = 'Observatory / ' + material.name;
+    mesh.receiveShadow = mesh.castShadow = material.emissive.getHex() === 0;
+    mesh.sortObjects = false;
+    for (const { geometry, coarse, instances } of batch) {
+      const nearId = mesh.addGeometry(geometry);
+      const farId = coarse ? mesh.addGeometry(coarse) : nearId;
+      for (const building of instances) {
+        const id = mesh.addInstance(nearId);
+        mesh.setMatrixAt(id, building.matrix);
+        if (coarse) building.members.push({ mesh, id, nearId, farId });
+      }
+      coarse?.dispose();
+    }
     mesh.computeBoundingSphere();
     group.add(mesh);
   }
-  return group;
+  return {
+    group,
+    update(eye, low) {
+      for (const building of buildings) {
+        const range =
+          (low ? 485 : 580) * building.scale * (building.distant ? 0.91 : 1);
+        const distant = eye.distanceToSquared(building.center) > range * range;
+        if (distant === building.distant) continue;
+        building.distant = distant;
+        for (const { mesh, id, nearId, farId } of building.members)
+          mesh.setGeometryIdAt(id, distant ? farId : nearId);
+      }
+    },
+  };
 }

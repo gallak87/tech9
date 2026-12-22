@@ -3,6 +3,9 @@ import {
   RING_CENTER,
   UMBRA_EVENT_START,
   UMBRA_EVENT_END,
+  UMBRA_FRACTURE_START,
+  UMBRA_INFALL_START,
+  UMBRA_FRACTURES,
 } from './constants.js';
 import { assetGroup } from './assets.js';
 import { createStreamGeometry } from './stream-geometry.js';
@@ -14,15 +17,22 @@ const smooth = (value) => {
 };
 export function sampleUmbraAccretion(time) {
   const elapsed = Math.max(0, Number.isFinite(time) ? time : 0);
-  const stretch = smooth((elapsed - UMBRA_EVENT_START) / 15);
-  const fracture = smooth((elapsed - 29) / 10);
-  const infall = smooth((elapsed - 37) / 17);
+  const stretch = smooth(
+    (elapsed - UMBRA_EVENT_START) / (UMBRA_FRACTURE_START - UMBRA_EVENT_START),
+  );
+  const fracture = smooth(
+    (elapsed - UMBRA_FRACTURE_START) /
+      (UMBRA_INFALL_START - UMBRA_FRACTURE_START),
+  );
+  const infall = smooth(
+    (elapsed - UMBRA_INFALL_START) / (UMBRA_EVENT_END - UMBRA_INFALL_START),
+  );
   const phase =
     elapsed < UMBRA_EVENT_START
       ? 'intact'
-      : elapsed < 29
+      : elapsed < UMBRA_FRACTURE_START
         ? 'stretching'
-        : elapsed < 37
+        : elapsed < UMBRA_INFALL_START
           ? 'fragmenting'
           : elapsed < UMBRA_EVENT_END
             ? 'spiralling'
@@ -42,11 +52,21 @@ export function sampleUmbraAccretion(time) {
 /** A coherent ribbed architecture stretches first, then separates into its actual
  * modeled structural members. Absolute simulation-time sampling makes replay,
  * pause, recovery and fresh-session reset independent of the display frame rate. */
-export function createUmbraAccretion(assets) {
+export function instrumentSeat(track) {
+  const frame = track.sample(track.jumps[1].landingStart + 536);
+  return frame.position
+    .clone()
+    .addScaledVector(frame.right, 427)
+    .add(new T.Vector3(0, 76, 0));
+}
+
+export function createUmbraAccretion(assets, track) {
   const group = new T.Group();
   group.name = 'Umbra / architecture consumption';
-  const center = new T.Vector3(...RING_CENTER);
-  const origin = new T.Vector3(-300, 220, -1050);
+  const center = track ? track.accretionCenter : new T.Vector3(...RING_CENTER);
+  const origin = track
+    ? instrumentSeat(track)
+    : new T.Vector3(-300, 330, -1050);
   const direction = center.clone().sub(origin).normalize();
   const lean = new T.Quaternion().setFromUnitVectors(
     new T.Vector3(0, 1, 0),
@@ -120,10 +140,13 @@ export function createUmbraAccretion(assets) {
     decorativeTime = 0;
   const worldStart = new T.Vector3(),
     worldEnd = new T.Vector3();
-  function update(time = 0, { reducedMotion = false, quality = 'high' } = {}) {
+  function update(
+    time = 0,
+    { reducedMotion = false, quality = 'high', ambientTime = time } = {},
+  ) {
     last = sampleUmbraAccretion(time);
-    decorativeTime = reducedMotion ? 0 : last.elapsed;
-    const { stretch, fracture, infall } = last;
+    decorativeTime = reducedMotion ? 0 : ambientTime;
+    const { stretch, infall } = last;
     event.visible = infall < 0.998;
     const orbit = new T.Quaternion().setFromAxisAngle(
       new T.Vector3(0, 1, 0),
@@ -139,12 +162,15 @@ export function createUmbraAccretion(assets) {
       .copy(identity)
       .slerp(lean, stretch * 0.91)
       .premultiply(orbit);
-    event.position.y += (110 * (1 - stretch) + stretch * 200) * (1 - infall);
+    event.position.y += stretch * 90 * (1 - infall);
     const size = (1.6 / (1 + stretch * 0.6)) * (1 - infall * 0.93);
     event.scale.setScalar(size);
     for (let i = 0; i < pieces.length; i++) {
       const { object, center: p } = pieces[i],
         angle = i * 2.399 + infall * 7.3;
+      // Each structural snap starts a different group of actual members.
+      const start = UMBRA_FRACTURES[i % UMBRA_FRACTURES.length];
+      const fracture = smooth((last.elapsed - start) / 1.5);
       const separation = fracture * (52 + i * 7) * (1 - infall * 0.72);
       object.position.set(
         p.x / (1 + stretch * 0.56) + Math.cos(angle) * separation,
@@ -195,7 +221,7 @@ export function createUmbraAccretion(assets) {
       const cycle = (decorativeTime / (46 + index * 3) + index / 6) % 1;
       const stretchPhase = smooth((cycle - 0.23) / 0.34);
       const breakPhase = smooth((cycle - 0.58) / 0.26);
-      const radius = 1100 - cycle * 815;
+      const radius = 655 - cycle * 365;
       const angle = index * 1.13 + cycle * 1.65;
       root.position.set(
         center.x + Math.cos(angle) * radius,

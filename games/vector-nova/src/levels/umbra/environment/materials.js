@@ -165,7 +165,7 @@ export function finishUmbraMaterial(
         float trackGrain=umNoise(vec3(umbraDeck.x*11.,umbraDeck.y*.32,2.));
         float scuff=(longitudinal-.5)*.48+(trackGrain-.5)*.16;
         float shoulder=abs(umbraDeck.x);
-        float edging=(1.-smoothstep(.045-pixel.x,.045+pixel.x,abs(shoulder-15.3)))
+        float edging=(1.-smoothstep(.045-pixel.x,.045+pixel.x,abs(shoulder-21.8)))
                      *(1.-smoothstep(.055,.23,pixel.x));
         float brass=edging*(1.-smoothstep(6.-pixel.y,6.+pixel.y,alongEdge));
         diffuseColor.rgb*=1.+scuff+abrasion*.27-dirt*.15+wear*.065+polished*.16;
@@ -217,14 +217,14 @@ export function finishUmbraMaterial(
          vec3 solar=reflectedLight.directSpecular;
          reflectedLight.directSpecular=solar/(1.+max(solar.r,max(solar.g,solar.b))*1.28);
          // Spill from the continuous guide falls away toward the racing line.
-         float rimDistance=max(0.,17.32-shoulder);
+         float rimDistance=max(0.,23.82-shoulder);
          totalEmissiveRadiance+=vec3(.018,.085,.145)*exp(-rimDistance*.86)*(1.-seal*.7);
         `,
       );
     }
   };
   material.customProgramCacheKey = () =>
-    `${kind === 'deck' ? 'umbra-deck-sheen-v4' : 'umbra-surface-v8'}-${kind}-${!!surfaceTexture}-${bakedLight}`;
+    `${kind === 'deck' ? 'umbra-deck-sheen-v5' : 'umbra-surface-v8'}-${kind}-${!!surfaceTexture}-${bakedLight}`;
   return material;
 }
 

@@ -83,7 +83,7 @@ Before pitching, compare the driving rhythm, key decision, setting and reveal wi
 - **Keep early races compact.** Aim for **up to 9 km** for the opening circuits through Cindercoil. Give later circuits and downhill sprints the length their driving rhythm earns. Report racing length and post-finish runout separately.
 - **Raise both speeds locally.** Start with at least **1.4×** base cruise and boost in `track.pace` (`cruiseScale` and `boostScale`). Apply the scales to base speeds only once. Tune for the intended ship, corner spacing and visibility. Report measured speeds and explain any departure from these targets.
 - **Fit jumps to the drive.** Choose the number and duration of flights for the course’s role. Asterion’s short jumps teach the controls. Cindercoil’s single vent jump gives the pilot time to fly through the eruption, line up the landing and prepare for the next bend. Measure airtime at unboosted course cruise from loss of support to first landing contact with the real flight solver. Show the landing early from chase and cockpit. Prove boost, slower entries and offsets.
-- **Give the course a recognizable sound.** Draw on how its materials and surroundings would sound in motion. Keep warnings and rewards distinct at speed. Use high-pitched cues and ringing accents sparingly.
+- **Give the course a recognizable sound.** [Make the action clear at speed](audio/sfx.md#sound-design). Match what the pilot sees and feels, exaggerating motion or weight when needed. Keep warnings and rewards distinct. Use high-pitched cues and ringing accents sparingly.
 
 ### First deliverable
 

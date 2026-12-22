@@ -4,7 +4,9 @@ For model-generated effects, keep the current prompt/settings JSON and WAV toget
 
 ## Sound design
 
-Start with what the pilot hears at speed. For environmental sounds, draw on how the materials, machinery and wildlife of that place would actually sound. Let the listener hear what moved, what it touched and how the space around it responded. Keep the details that distinguish one source from another, even over propulsion and music.
+Start from the pilot’s view at racing speed. What change should the player notice, and what would they expect it to sound like? Match the sound’s timing, movement and weight to what they see and feel. Draw on the materials and surroundings for character. If a realistic sound gets buried under propulsion and music or leaves the action unclear, exaggerate the change in pitch, rhythm or texture.
+
+In Umbra Fold, a low hull rumble disappeared under the engine. A rising swell with slowing ripples made the visible stretch audible. The sound dips as the pull crosses zero, so the player can hear the reversal even with very little stereo movement.
 
 Give warnings and rewards a distinct rhythm or texture the pilot can recognize instantly. Use high-pitched cues and ringing accents sparingly, especially for events that repeat.
 

@@ -476,20 +476,24 @@ def build_carrier():
                 (.6, min(2, (outer - inner) * .65), 8), 'amber', parent, .1)
             lamp.rotation_euler.x = math.pi / 2 - angle
 
-    # Two asymmetric outboard cargo cranes: the load path remains legible.
-    for side, station in [(-1, -289), (1, 278)]:
+    # A level starboard boom clears the descending High Balcony and Shoulder
+    # Ascent decks. Keep the pedestal, sheave and suspended load in place.
+    for side, station, elbow_y in [(-1, -289, 177), (1, 278, 165)]:
         box('crane seated pedestal', (side * 84, 133, station), (11, 20, 18), 'navy', parent, .7)
         box('crane foot formed collar', (side * 84, 125, station), (10.8, 5, 24), 'alloy', parent, .55)
         for dz in [-5, 5]:
-            girder('crane rising main spar', (side * 84, 143, station + dz), (side * 108, 177, station + dz), 4.8, 5.2, 'ivory', parent, .6)
-            girder('crane outboard upper spar', (side * 108, 177, station + dz), (side * 154, 165, station + dz), 4.8, 4.8, 'ivory', parent, .5)
+            elbow = (side * 108, elbow_y, station + dz)
+            girder('crane rising main spar', (side * 84, 143, station + dz), elbow, 4.8, 5.2, 'ivory', parent, .6)
+            girder('crane outboard upper spar', elbow, (side * 154, 165, station + dz), 4.8, 4.8, 'ivory', parent, .5)
             girder('crane open lower chord', (side * 88, 144, station + dz), (side * 154, 160, station + dz), 3, 3, 'navy', parent, .35)
         for fraction in [.25, .5, .75]:
             x = side * (108 + 46 * fraction)
-            box('crane seated crosshead', (x, 177 - 12 * fraction, station), (4, 4, 14), 'alloy', parent, .3)
+            y = elbow_y + (165 - elbow_y) * fraction
+            box('crane seated crosshead', (x, y, station), (4, 4, 14), 'alloy', parent, .3)
         beam('crane sheave axle', (side * 154, 163, station - 8), (side * 154, 163, station + 8), 3.9, 'navy', parent, 24)
         anchor(parent, 'freight_hook_%s' % ('port' if side < 0 else 'starboard'), (side * 154, 158, station), 'freight-hook', safeLoadCentre=[side * 154, 118, station])
-        anchor(parent, 'crane_lamp_%s' % ('port' if side < 0 else 'starboard'), (side * 103, 170, station), 'lamp')
+        lamp_y = round(143 + (elbow_y - 143) * (103 - 84) / (108 - 84))
+        anchor(parent, 'crane_lamp_%s' % ('port' if side < 0 else 'starboard'), (side * 103, lamp_y, station), 'lamp')
 
     # Purposeful bridge glazing, caged cable trunks and mounted fixtures.
     for side in [-1, 1]:

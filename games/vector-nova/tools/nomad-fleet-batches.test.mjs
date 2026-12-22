@@ -296,6 +296,38 @@ test('1500 km/h wheel rotation covers exact relative ground travel along the slo
   }
 });
 
+test('the starboard crane clears both departure ramps at every hull detail level', () => {
+  // The crane is visual only. Check the rendered kit, including the spars
+  // and crossheads omitted from the structural collision export.
+  const track = createLevel().createTrack();
+  const ray = new T.Raycaster();
+  for (const id of ['nomad-shoulder-ascent', 'nomad-high-balcony']) {
+    const carrier = track.carriers.find((c) => c.id === id);
+    for (const suffix of details) {
+      const hull = new T.Group();
+      hull.add(source.getObjectByName('nomad_carrier' + suffix).clone());
+      hull.position.copy(carrier.origin);
+      hull.quaternion.copy(carrier.quaternion);
+      hull.scale.copy(carrier.scale);
+      hull.updateMatrixWorld(true);
+      for (let s = carrier.end - 400; s < carrier.end; s += 2) {
+        const frame = track.nominalSample(s);
+        const half = track.halfWidthAt(s);
+        ray.set(
+          frame.position.addScaledVector(frame.right, -half),
+          frame.right,
+        );
+        ray.far = 2 * half;
+        const [hit] = ray.intersectObject(hull);
+        assert.ok(
+          !hit,
+          `${id}${suffix}: ${hit?.object.name} breaks the deck at ${s}m`,
+        );
+      }
+    }
+  }
+});
+
 test('fleet batches retain all authored LOD vertices, normals, finish coordinates, indices and materials', () => {
   const track = createLevel().createTrack(),
     fleet = createNomadFleetBatches({ track, source });

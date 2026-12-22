@@ -177,7 +177,7 @@
         },
         {
           "name": "crane_lamp_starboard",
-          "position": [103, 170, 278],
+          "position": [103, 160, 278],
           "kind": "lamp"
         },
         {
@@ -517,9 +517,9 @@
     ]
   },
   "hashes": {
-    "build_nomad_carrier.py": "15a89eeb011d844ad2d4ff790a083ac60d2fbb7515d10506255dfb95e178f7bf",
-    "nomad-carrier-kit.blend": "f5ca5cdd416cd0850f58e648b4ee4393080ed1af64fd884000abbcd7deb38b6d",
-    "carrier-kit.glb.gz": "357fca6e669c6af6e12e5314089bffe17b5272c28ff1b3019e263e09ec8946c0",
+    "build_nomad_carrier.py": "99ae7171ccbd6295202e494290ed36a4eed78cf93571eae75815e6b62c98a9c0",
+    "nomad-carrier-kit.blend": "ba6d37f44d9cadb2b4c679062f03ef6376c7782e19a194cd0468d39775e23545",
+    "carrier-kit.glb.gz": "d4dd1cc3052ec03edd7fcae768f27dec79422c9005f9bdad35c78b951edac1d0",
     "carrier-collision.json": "0e6cdde22f06822833f63702fbb72a9bdfce8ba26ca244925ec6c5d86d9b81a0"
   }
 }

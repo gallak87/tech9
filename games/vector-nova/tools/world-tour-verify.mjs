@@ -40,7 +40,7 @@ function seed() {
     complete('bastion');
     profile.acceptInvitation('flight');
     profile.acceptInvitation('precision');
-    for (const id of ['alpine', 'shatterline', 'momiji', 'zephyr'])
+    for (const id of ['shatterline', 'alpine', 'zephyr', 'momiji'])
       complete(id);
   }
   storage.setItem(
@@ -250,10 +250,10 @@ async function campaign(page) {
   await page.locator('[data-beat]').last().click();
   await action(page, 'current').press('Enter');
 
-  await heat(page, 'alpine', 2);
+  await heat(page, 'shatterline', 2);
   await action(page, 'tour').click();
   await accept(page, 'precision');
-  await heat(page, 'momiji', 1);
+  await heat(page, 'zephyr', 1);
   await action(page, 'tour').click();
   await hub(page, 0);
   const partial = await profile(page);
@@ -271,11 +271,11 @@ async function campaign(page) {
   assert.equal(setup.savedCircuit, setup.selected);
   assert.equal((await profile(page)).loadouts.bastion[0], 'deflector');
   await invitation(page, 'flight').click();
-  await heat(page, 'shatterline', 2);
+  await heat(page, 'alpine', 2);
   await hub(page, 1);
   assert.match(await invitation(page, 'flight').innerText(), /silver/i);
   await invitation(page, 'precision').click();
-  await heat(page, 'zephyr', 1);
+  await heat(page, 'momiji', 1);
   await hub(page, 2);
   await page.locator('[data-contract="needle"]:focus').waitFor();
   assert.match(await invitation(page, 'precision').innerText(), /gold/i);

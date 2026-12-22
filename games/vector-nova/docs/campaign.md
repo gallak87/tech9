@@ -16,8 +16,8 @@
 ### Invitations in Campaign
 
 - [x] Preview and accept invitations, switch branches and resume with your selected ship.
-- [x] **Flight** — Alpine Rush → Shatterline.
-- [x] **Precision** — Momiji Pass → Zephyr Basilica.
+- [x] **Flight** — Shatterline → Alpine Rush.
+- [x] **Precision** — Zephyr Basilica → Momiji Pass.
 - [x] **Pursuit** — Neon Narrows → Tornado Alley.
 - [x] Finish both races in any position to complete an invitation. The first completed invitation grants Handling I if still locked.
 - [x] Any two completed invitations open both contracts. The third stays available. Replay earlier races for medals.

@@ -626,11 +626,11 @@ test('World Tour invitations start at Bastion and resume independently through s
   assert.equal(store.acceptInvitation('flight'), true);
   assert.equal(store.acceptInvitation('flight'), false);
   assert.equal(eventAvailable(flight.events[1], read()), false);
-  store.completeEvent('shatterline', 4);
+  store.completeEvent('alpine', 4);
   store.completeEvent('narrows', 4);
-  store.completeEvent('momiji', 4);
+  store.completeEvent('zephyr', 4);
   store.completeEvent('bastion', 4);
-  assert.deepEqual(read().saga.slice(OPENING.length), ['momiji']);
+  assert.deepEqual(read().saga.slice(OPENING.length), ['zephyr']);
   const transfer = createSaveTransfer({
     storage: () => storage,
     profileStore: store,
@@ -639,8 +639,8 @@ test('World Tour invitations start at Bastion and resume independently through s
   const restored = transfer.parse(transfer.export()).profile;
   assert.deepEqual(restored, read());
   assert.deepEqual(restored.invitations, ['precision', 'flight']);
-  assert.equal(nextInvitationEvent(flight, restored).id, 'alpine');
-  assert.equal(nextInvitationEvent(precision, restored).id, 'zephyr');
+  assert.equal(nextInvitationEvent(flight, restored).id, 'shatterline');
+  assert.equal(nextInvitationEvent(precision, restored).id, 'momiji');
   for (const invitations of [
     undefined,
     ['precision', 'precision'],
@@ -648,12 +648,38 @@ test('World Tour invitations start at Bastion and resume independently through s
     ['flight'],
   ])
     assert.equal(validateProfile({ ...restored, invitations }), null);
-  for (const id of ['shatterline', 'needle', 'license']) {
+  for (const id of ['alpine', 'needle', 'license']) {
     const invalid = structuredClone(restored);
     invalid.saga.push(id);
     invalid.eventBests[id] = 5;
     assert.equal(validateProfile(invalid), null);
   }
+});
+
+test('existing Alpine and Momiji starts keep medals and resume at the remaining race', () => {
+  const { store, storage, read } = startTour();
+  for (const id of ['flight', 'precision']) store.acceptInvitation(id);
+  const old = read();
+  old.version = 3;
+  old.saga.push('alpine', 'momiji');
+  Object.assign(old.eventBests, { alpine: 3, momiji: 5 });
+  assert.equal(validateProfile({ ...old, invitations: [] }), null);
+  storage.setItem(PROFILE_KEY, JSON.stringify(old));
+  const resumed = createProfileStore(() => storage);
+  const profile = () => resumed.snapshot().state;
+  assert.equal(
+    nextInvitationEvent(INVITATIONS[0], profile()).id,
+    'shatterline',
+  );
+  assert.equal(nextInvitationEvent(INVITATIONS[1], profile()).id, 'zephyr');
+  assert.deepEqual(
+    resumed.completeEvent('shatterline', 5).map((r) => r.id),
+    ['handling-1'],
+  );
+  resumed.completeEvent('zephyr', 5);
+  assert.equal(qualifiedCount(profile()), 2);
+  assert.equal(profile().eventBests.alpine, 3);
+  assert.deepEqual(validateProfile(profile()), profile());
 });
 
 test('any two completed invitations open both contracts and leave the third playable', () => {
@@ -662,8 +688,8 @@ test('any two completed invitations open both contracts and leave the third play
     ...events.map((event) => event.track),
   ]);
   assert.deepEqual(routes, [
-    ['flight', 'alpine', 'shatterline'],
-    ['precision', 'momiji', 'zephyr'],
+    ['flight', 'shatterline', 'alpine'],
+    ['precision', 'zephyr', 'momiji'],
     ['pursuit', 'narrows', 'tornado'],
   ]);
   assert.deepEqual(

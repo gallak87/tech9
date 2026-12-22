@@ -139,26 +139,26 @@ export const INVITATIONS = IS_DEMO
         name: 'Flight',
         events: [
           {
-            id: 'alpine',
-            chapter: 'Flight',
-            name: 'Alpine Rush',
-            track: 'alpine',
-            sprint: true,
-            grid: 7,
-            story:
-              'Drop from Summit Station to the Winter Arena. Hold the airbrake over each ski jump and release on green to boost on landing.',
-            result:
-              'You cleared the Alps. Shatterline has twelve gaps waiting for you.',
-          },
-          {
             id: 'shatterline',
             chapter: 'Flight',
             name: 'Shatterline',
             track: 'shatterline',
             sprint: true,
-            grid: 8,
+            grid: 7,
             story:
               'Race down the ruins of a planetary launch array. Line up early for the three long flights and save boost for the broken decks.',
+            result:
+              'Launch array cleared. Head to Summit Station for the ski jumps of Alpine Rush.',
+          },
+          {
+            id: 'alpine',
+            chapter: 'Flight',
+            name: 'Alpine Rush',
+            track: 'alpine',
+            sprint: true,
+            grid: 8,
+            story:
+              'Drop from Summit Station to the Winter Arena. Hold the airbrake over each ski jump and release on green to boost on landing.',
           },
         ],
       },
@@ -167,24 +167,24 @@ export const INVITATIONS = IS_DEMO
         name: 'Precision',
         events: [
           {
-            id: 'momiji',
-            chapter: 'Precision',
-            name: 'Momiji Pass',
-            track: 'momiji',
-            grid: 7,
-            story:
-              'Take the temple bells at speed. Hold the airbrake in gold to hook a bell and release at the mint markers to sling out of the turn.',
-            result:
-              'The bells are behind you. Head for the cathedral gates at Zephyr.',
-          },
-          {
             id: 'zephyr',
             chapter: 'Precision',
             name: 'Zephyr Basilica',
             track: 'zephyr',
-            grid: 8,
+            grid: 7,
             story:
               'Climb the nave wall and turn left upside down. At the second leap, aim between the bronze vanes or take the dry arch on the left. Cruise clears both gaps.',
+            result:
+              'The cathedral gates are behind you. Three temple bells mark the turns at Momiji Pass.',
+          },
+          {
+            id: 'momiji',
+            chapter: 'Precision',
+            name: 'Momiji Pass',
+            track: 'momiji',
+            grid: 8,
+            story:
+              'Take the temple bells at speed. Hold the airbrake in gold to hook a bell and release at the mint markers to sling out of the turn.',
           },
         ],
       },
@@ -321,7 +321,13 @@ export function eventReward(event, profile) {
   if (profile.saga.includes(event.id)) return null;
   // Only the first completed invitation guarantees Handling I.
   const branch = invitationFor(event);
-  if (branch && event === branch.events.at(-1) && qualifiedCount(profile) === 0)
+  if (
+    branch &&
+    branch.events.every(
+      (step) => step === event || profile.saga.includes(step.id),
+    ) &&
+    qualifiedCount(profile) === 0
+  )
     return (
       REWARDS.find(
         (r) => r.id === 'handling-1' && !profile.claims.includes(r.id),

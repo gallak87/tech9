@@ -119,7 +119,7 @@ function objective(event, profile, done) {
     ? best === 1
       ? 'Gold secured'
       : 'Improve your finish'
-    : (prize?.name ?? event.prize ?? invitationGoal(event));
+    : (prize?.name ?? event.prize ?? invitationGoal(event, profile));
   return `<div class="saga-goal">
   ${prize ? rewardIcon(prize.id) : !IS_DEMO && !done && event.tutorial ? shipArt('shrike') : ''}
   <div>${tag(label)}<strong>${esc(title)}</strong>
@@ -150,7 +150,7 @@ function tourHub(profile, catalog, resume) {
     const done = !pending.includes(branch);
     const status = done
       ? '✓ Qualified'
-      : profile.saga.includes(branch.events[0].id)
+      : branch.events.some((step) => profile.saga.includes(step.id))
         ? '1 / 2 complete'
         : accepted(branch)
           ? 'Accepted · 2 events'
@@ -382,12 +382,13 @@ export function sagaView({
   };
 }
 
-function invitationGoal(event) {
+function invitationGoal(event, profile) {
   const branch = invitationFor(event);
   if (!branch) return 'Advance the campaign';
-  return branch.events[0] === event
-    ? 'Advance to ' + branch.events[1].name
-    : 'Complete ' + branch.name;
+  const next = branch.events.find(
+    (step) => step !== event && !profile.saga.includes(step.id),
+  );
+  return next ? 'Advance to ' + next.name : 'Complete ' + branch.name;
 }
 
 function invitationResult(branch, after, reward) {

@@ -713,7 +713,7 @@ test('Flight sprints resume after a finish and replays improve medals without re
   for (const event of OPENING)
     context.profileStore.completeEvent(event.id, event.top ?? 10);
   context.profileStore.acceptInvitation('flight');
-  const [alpine, shatterline] = INVITATIONS.find(
+  const [shatterline, alpine] = INVITATIONS.find(
     (branch) => branch.id === 'flight',
   ).events;
   const sprint = (event, attempt, position, options) =>
@@ -726,27 +726,27 @@ test('Flight sprints resume after a finish and replays improve medals without re
   settleRaceResult(
     context,
     result(1),
-    raceContext('quick', { courseId: 'alpine' }),
+    raceContext('quick', { courseId: 'shatterline' }),
   );
-  sprint(alpine, 'abandoned', 8, { finished: false });
-  assert.equal(read().eventBests.alpine, undefined);
-  sprint(alpine, 'first', 10, { valid: false });
+  sprint(shatterline, 'abandoned', 8, { finished: false });
+  assert.equal(read().eventBests.shatterline, undefined);
+  sprint(shatterline, 'first', 10, { valid: false });
   const saved = read();
-  assert.equal(saved.eventBests.alpine, 10);
+  assert.equal(saved.eventBests.shatterline, 10);
   context = stores(context.storage);
-  sprint(alpine, 'first', 10);
+  sprint(shatterline, 'first', 10);
   assert.deepEqual(read(), saved);
   assert.equal(qualifiedCount(read()), 0);
 
-  sprint(shatterline, 'second', 10);
+  sprint(alpine, 'second', 10);
   assert.equal(qualifiedCount(read()), 1);
   const { points, saga } = read();
-  sprint(shatterline, 'podium', 2);
-  assert.equal(medal(read().eventBests.shatterline), 'Silver');
+  sprint(alpine, 'podium', 2);
+  assert.equal(medal(read().eventBests.alpine), 'Silver');
   assert.equal(read().points, points + 4 + 2); // Finish and first podium.
-  sprint(shatterline, 'win', 1);
-  sprint(shatterline, 'third', 3);
-  assert.equal(medal(read().eventBests.shatterline), 'Gold');
+  sprint(alpine, 'win', 1);
+  sprint(alpine, 'third', 3);
+  assert.equal(medal(read().eventBests.alpine), 'Gold');
   assert.equal(read().points, points + 4 + 2 + 5 + 3);
   assert.deepEqual(read().saga, saga);
   assert.equal(qualifiedCount(read()), 1);

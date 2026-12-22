@@ -1,6 +1,7 @@
 import {
   SAGA,
   INVITATIONS,
+  invitationFor,
   eventAvailable,
   eventReward,
   meetsObjective,
@@ -22,7 +23,7 @@ import {
   MAX_EQUIPMENT_SLOTS,
 } from './catalog.js';
 export const PROFILE_KEY = 'vector-nova.career.v1';
-export const CAREER_VERSION = IS_DEMO ? 1 : 3;
+export const CAREER_VERSION = IS_DEMO ? 1 : 4;
 const CAREER_SHIPS = SHIPS.map(({ id }) => id);
 export const raceProgressPoints = (position) =>
   Number.isInteger(position) && position >= 1 && position <= 10
@@ -75,9 +76,10 @@ const strings = (value, max, valid = () => true) =>
     (entry) => typeof entry === 'string' && entry.length <= 160 && valid(entry),
   );
 export function validateProfile(value) {
+  const previousTour = !IS_DEMO && value?.version === 3;
   if (
     !value ||
-    value.version !== CAREER_VERSION ||
+    (!previousTour && value.version !== CAREER_VERSION) ||
     (value.pilotStyle !== null && !knownPilotStyle(value.pilotStyle)) ||
     !Number.isSafeInteger(value.wins) ||
     value.wins < 0 ||
@@ -117,7 +119,20 @@ export function validateProfile(value) {
   } else if (Object.hasOwn(value, 'invitations')) return null;
   for (const id of value.saga) {
     const event = SAGA.find((entry) => entry.id === id);
-    if (!event || !eventAvailable(event, next)) return null;
+    if (!event) return null;
+    if (!eventAvailable(event, next)) {
+      // Previously Alpine and Momiji opened their invitations. Preserve
+      // recorded medals and let the current schedule pick the missing race.
+      const branch = invitationFor(event);
+      if (
+        !previousTour ||
+        !['alpine', 'momiji'].includes(id) ||
+        !tourOpen(next) ||
+        !next.invitations.includes(branch.id)
+      )
+        return null;
+      next.version = value.version;
+    }
     const position = value.eventBests[id];
     if (!meetsObjective(event, position)) return null;
     next.saga.push(id);

@@ -7,7 +7,9 @@
 
 ## Revamp Workshop presets
 
-Refresh the biome presets to reflect the rebuilt courses. Revisit retired presets where the new art fits player-made roads. Check scenery, road finishes and skies in the editor and Practice, and keep [saved tracks and recovery drafts](docs/TRACK_EDITOR.md#around-your-road) playable.
+Refresh the biome presets to reflect the rebuilt courses. Revisit retired presets where the new art fits player-made roads. Check scenery, road finishes and skies in the editor and Practice.
+
+Review older assets that only Workshop still uses. If a preset is retired, give [saved tracks and recovery drafts](docs/TRACK_EDITOR.md#around-your-road) a tested fallback before removing its assets. Update the [asset manifest](docs/ASSET_MANIFEST.json) when the last consumer is gone.
 
 ## Authoring gaps
 

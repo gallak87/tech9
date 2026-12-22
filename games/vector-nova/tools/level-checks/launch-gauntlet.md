@@ -28,4 +28,4 @@ Improve the assigned level's jump collisions using production physics and the la
 
 ## Finish
 
-Run focused regressions, a representative replay, and a production build. Respect the assigned brief's viewport scope; the [track revamp campaign](../../docs/dec19-old-track-revamp.md) is desktop-only and excludes all mobile/portrait checks, including a final pass. Stop when representative cases pass or the launch cap is reached. Report launch count, verified outcomes, and remaining failures briefly in chat; keep raw evidence under ignored `.experiments/`. Reaching the cap does not make unresolved cases pass.
+Run focused regressions, a representative replay and a production build. Stop when representative cases pass or the launch cap is reached. Report the launch count, verified outcomes and remaining failures briefly in chat. Keep raw evidence under ignored `.experiments/`. Reaching the cap does not make unresolved cases pass.

@@ -79,6 +79,8 @@ Use `npm run trace:jump -- <slug> --list` to discover cases for fixed-input comp
 
 Optional `track.mapPaths` supplies `{ points, color?, closed? }` paths of world-space Vector3 points for the racing minimap. Their combined bounds frame the map; opted-in courses use `sampleSurface` for rival map positions. Omission preserves the ordinary single-axis circuit map.
 
+### Rival pace and cornering
+
 For branching course prototypes, optional `track.aiLaneSpeedLimit` bounds the CPU driver's requested lateral speed (4–30 m/s; omitted retains 9 m/s). `track.aiSurfacePreview: true` samples the selected ribbon in the hard driver's extended braking preview. These options affect CPU planning only; player controls and steering assistance retain their shared values. Ravel uses them to traverse its widening fork before the ribbons separate.
 
 With `track.aiScaleWithPace: true`, all difficulties multiply corner speed limits by the resolved cruise scale. Drivers look farther ahead for bends, launches and pickups as speed rises, and use relative velocity to forecast traffic. Each mandatory jump keeps its own `targetSpeed` up to the ship's boost speed. This option takes precedence over `aiHardSpeedScale` and participates in competitive replay identity. Asterion Orbital opts in.

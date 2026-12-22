@@ -29,9 +29,9 @@ Next, run the [two-machine test](docs/steam/desktop.md#two-machine-steam-test) a
 
 ## Next
 
-### Original track revamps
+### Course audio
 
-- [ ] Check [completed revamps](docs/dec19-old-track-revamp.md#completed-revamps) and take the next unfinished course in a fresh chat. Keep [Nacre’s breach and underwater return](docs/dec19-old-track-revamp.md#04-nacre-tempest) in its redesign.
+- [ ] Revisit effects one course at a time as playtesting reveals issues. Use [Sounds](docs/audio/sounds.md#circuit-auditions) to isolate the cue and check how it reads at racing speed over propulsion and music. Follow the [sound design guide](docs/audio/sfx.md#sound-design) for coded effects and proposed model work.
 
 ### First race and demo proposals
 
@@ -48,14 +48,12 @@ Next, run the [two-machine test](docs/steam/desktop.md#two-machine-steam-test) a
 - [ ] Refactor pickup placement on the remaining built-in courses, using Nacre Tempest as the reference. Pace combat around launch traffic, jumps and track landmarks. Pair offensive gates with readable Aegis routes where appropriate, preserve useful boost strips and mode-specific mechanics, and playtest each layout before committing it.
 - [ ] Broaden static collision coverage where driving reveals missing scenery contacts outside current deck/jump corridors. Add sparks for actual contacts and consider bounded scrape marks; the shared physical racer-contact system already exists.
 - [ ] **Worldkit weather/VFX unification:** consolidate the reusable parts of [Glasswake's local snow/gust layers](src/levels/glasswake/weather/index.js) and [Nomad's wheel-salt wakes](src/levels/nomad/dust.js) with the public [Worldkit weather package](../../worldkit/modules/weather/README.md). Share seeded GPU particles, wind/turbulence, fading/culling, quality budgets and resource ownership through public APIs; keep wheel-contact history, moving/stacked surfaces and racing exclusions level-owned. Match High/Low appearance, pause/seek behavior and frame cost before migrating either consumer; the current static precipitation/cover field is not a direct moving-wheel emitter.
-- [ ] **Colossus:** after human review, subordinate the gantry's tall support forest, strengthen the return district's dominant machinery and develop enamel/foundation form shading. The completed broad pass did not earn AAA approval; small machinery detail remains later work.
 - [ ] Fit Arc attachments, projectile origins and surrounding pickup effects to every fleet/rival hull. Review offsets, spread and scale in the desktop developer inspector and gameplay without changing shared timing or combat rules.
-- [ ] Reassess optional Zephyr waterfall/island/masonry polish and Saffron bone erosion, creature armor, sandfall and ordinary scenery. These are retained directions, not permission to resume completed critic loops.
-- [ ] Capture a landmark-focused menu still for Cindercoil’s lava, following the Nacre breach capture. Save poses and event timing using the existing [preview workflow](ARCHITECTURE.md#circuit-preview-refresh); ordinary ship-free previews exist.
 - [ ] Plan actual 3D hull enhancements and mounted equipment with user art direction. Start from the [attachment concepts](assets/rewards/icons-v2/), define per-hull hardpoints, scale and clearance, and preserve fleet silhouettes; current icons/notches/effects are prototypes for this model work.
 
 ### Asset storage and packaging
 
+- [ ] **Clean up unused course assets.** Trace old sources and exports through races, specialist modes, previews, desktop builds and Workshop. Remove files with no remaining consumers or build dependencies and update the [asset manifest](docs/ASSET_MANIFEST.json). Handle assets still used only by Workshop during the [preset refresh](track-editor-roadmap.md#revamp-workshop-presets).
 - [ ] **Reduce the asset footprint.** The 2026-12-01 audit measured 1.26 GiB of tracked game files.
   - Review archival storage for the [High Stakes review movie](marketing/rc7/README.md). Retain its edit plan and provenance.
   - Review archival storage for Blender projects (170.0 MiB), the shared asphalt source PNGs (48.4 MiB), and reward-icon originals (40.6 MiB). Keep required export inputs and provenance available. [Asset manifest](docs/ASSET_MANIFEST.json)
@@ -67,12 +65,11 @@ See the track editor roadmap for the [Workshop preset revamp](track-editor-roadm
 
 ### Optional systems and content
 
-Story, open-world and manual-aiming directions remain separate proposals.
+See [The Tenth Seat](docs/campaign.md#remaining-work) for campaign plans. Open-world and manual-aiming ideas remain separate proposals.
 
 - [ ] Consider briefings and a dedicated podium presentation.
 - [ ] Consider badges, cosmetics, titles, difficulty milestones and build/loadout codes. Further offensive devices, side attacks, destructive ship damage, procedural campaign tracks and a consumable economy each need separate scope.
 - [ ] Consider bronze/silver/gold mastery targets and clearer sector improvement. Prototype perceived speed through camera/FOV, nearby geometry, audio and frame pacing before propulsion changes; preserve approved handling and 0.3 assistance outside an assigned experiment.
-- [ ] Revisit the Umbra gravity-lens arrow that can imply steering toward the pull when the player must counter-steer.
 
 ### Tornado Alley and Jackpot Boulevard audio
 

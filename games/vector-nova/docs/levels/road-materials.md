@@ -38,4 +38,4 @@ Compare frame intervals and spikes, draw calls, passes, triangles, texture memor
 
 Follow the [level lifecycle](../LEVEL_API.md), register changed resources in the [asset manifest](../ASSET_MANIFEST.json), await new assets, support failure/retry and dispose only owned resources. Verify color/data color spaces and normal conventions. Run a production build and relevant [level checks](../../tools/level-checks/README.md), including the maintained level smoke check. Refresh menu stills through the [preview workflow](../../ARCHITECTURE.md#circuit-preview-refresh), including consumers of shared art.
 
-Follow the viewport and test scope in [the game rules](../../AGENTS.md). For a [full track revamp](../dec19-old-track-revamp.md), use the agreed new geometry as the baseline for material work.
+Follow the viewport and test scope in [the game rules](../../AGENTS.md). When rebuilding a course, use the agreed new geometry as the baseline for material work.

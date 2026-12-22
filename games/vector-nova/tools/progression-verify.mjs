@@ -1,5 +1,8 @@
 import { CAREER_VERSION, PROFILE_KEY } from '../src/progression/profile.js';
-import { createVerificationProfile } from './verification-career.mjs';
+import {
+  createVerificationProfile,
+  earnFleet,
+} from './verification-career.mjs';
 import {
   createCareerSlots,
   createMemoryStorage,
@@ -116,6 +119,7 @@ async function seedFleetUpgrades(page, full = false) {
   const slots = createCareerSlots({ storage: () => storage, now: () => 1 });
   slots.create(1);
   const profile = createVerificationProfile(slots.storageFor(1));
+  earnFleet(profile, full ? undefined : 'bastion');
   for (let index = 0; index < (full ? 24 : 2); index++)
     profile.recordRace({ id: `fleet-upgrade-${index}`, position: 1 });
   for (const cup of full
@@ -1022,8 +1026,8 @@ try {
         });
       const foundersLayout = await cupPreviewLayout();
       for (const [id, name, label, icon] of [
-        ['frontier', 'Frontier Cup', /Cup: Ship \+ equipment/, 'ship-needle'],
-        ['horizon', 'Horizon Cup', /Ship: New hull/, 'ship-kestrel'],
+        ['frontier', 'Frontier Cup', /Cup: Equipment/, 'equipment-stabilizer'],
+        ['horizon', 'Horizon Cup', /Fleet: Speed I/, 'speed-1'],
         ['apex', 'Apex Cup', /Weapon: Lance/, 'equipment-lance'],
       ]) {
         await page.locator(`[data-cup="${id}"]`).hover();
@@ -1037,7 +1041,7 @@ try {
             .locator('.cup-hero .reward-chip')
             .first()
             .getAttribute('data-reward-info'),
-          `cup-${id}`,
+          id === 'horizon' ? icon : `cup-${id}`,
         );
         assert.match(
           await page.locator('.cup-hero .reward-badges').innerText(),
@@ -1151,7 +1155,7 @@ try {
       await key(page, 'Enter');
       assert.match(
         await page.locator('.cup-hero .reward-badges').innerText(),
-        /Cup: Ship \+ equipment/,
+        /Cup: Equipment/,
       );
       assert.ok(
         !/Bastion|Deflector/.test(
@@ -1312,7 +1316,7 @@ try {
     );
   });
   await check(
-    'final cup event awards ship and equipment through normal results',
+    'final cup event awards equipment and a trophy while Bastion stays locked',
     async (page) => {
       await open(page, 'dev=1&cup=founders&event=final&finish=1');
       await action(page, 'cup-hub');
@@ -1338,7 +1342,7 @@ try {
       );
       await page.locator('.cup-victory').waitFor({ timeout: 90000 });
       const saved = (await state(page)).career.state;
-      assert.ok(saved.claims.includes('ship-bastion'));
+      assert.ok(!saved.claims.includes('ship-bastion'));
       assert.ok(saved.claims.includes('equipment-deflector'));
       assert.equal(saved.cups.length, 1);
       assert.ok((await state(page)).cupCollection.cups.founders);

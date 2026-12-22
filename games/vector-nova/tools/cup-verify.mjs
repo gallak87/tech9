@@ -17,11 +17,11 @@ import {
 } from '../src/race/cup.js';
 import { createRaceGrid, RACE_ORDER } from '../src/race/roster.js';
 import { createMemoryStorage } from '../src/progression/careers.js';
-import { REWARDS } from '../src/progression/catalog.js';
 import { SHIPS } from '../src/ships/catalog.js';
 import {
   careerKey,
   createVerificationProfile,
+  earnFleet,
   seedVerificationCareer,
 } from './verification-career.mjs';
 // Final-only checks stage earlier scores, then drive the actual finale.
@@ -51,9 +51,7 @@ try {
   await seedVerificationCareer(context);
   const fixture = createMemoryStorage();
   const profile = createVerificationProfile(fixture);
-  const shipReward = REWARDS.find((reward) => reward.ship === shipId);
-  if (shipReward?.requirement.cup)
-    profile.recordCup(shipReward.requirement.cup);
+  earnFleet(profile, shipId);
   if (finalOnly) {
     const store = createCupStore(() => fixture);
     store.start(cup.id, shipId, 'easy');
@@ -753,8 +751,12 @@ export function createCupFinish(options) {
     const champion = cupChampion(completed.cup.state);
     assert.ok(champion, 'the actual final race earns the championship');
     assert.ok(completed.career.state.cups.includes(cup.id));
-    if (cup.id === 'horizon')
-      assert.ok(completed.career.state.claims.includes('ship-kestrel'));
+    const ships = (state) =>
+      state.claims.filter((id) => id.startsWith('ship-'));
+    assert.deepEqual(
+      ships(completed.career.state),
+      ships(profile.snapshot().state),
+    );
     assert.equal(completed.cupCollection.cups[cup.id].points, champion.points);
   }
   const assertCompleted = async () => {

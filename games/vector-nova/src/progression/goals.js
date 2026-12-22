@@ -5,21 +5,15 @@ import { rewardIcon, escapeHTML } from './view.js';
 import { freestyleProgressPosition } from './result-coordinator.js';
 
 const undiscovered = (reward) =>
-  reward.kind === 'ship'
-    ? 'New ship'
-    : reward.kind === 'equipment'
-      ? 'New equipment'
-      : reward.name;
+  reward.kind === 'equipment' ? 'New equipment' : reward.name;
 const category = (reward) =>
   reward.kind === 'enhancement'
     ? 'Fleet'
-    : reward.kind === 'ship'
-      ? 'Ship'
-      : reward.kind === 'equipment'
-        ? reward.equipment === 'lance'
-          ? 'Weapon'
-          : 'Equipment'
-        : 'Exotic';
+    : reward.kind === 'equipment'
+      ? reward.equipment === 'lance'
+        ? 'Weapon'
+        : 'Equipment'
+      : 'Exotic';
 const unit = (requirement) =>
   requirement.points
     ? 'progress'
@@ -37,12 +31,9 @@ const goal = (reward, detail) => ({
   title: undiscovered(reward),
   icon: reward.id,
   category: category(reward),
-  label:
-    reward.kind === 'ship'
-      ? 'New hull'
-      : reward.name
-          .replace('Top speed', 'Speed')
-          .replace('Boost duration', 'Boost'),
+  label: reward.name
+    .replace('Top speed', 'Speed')
+    .replace('Boost duration', 'Boost'),
   rarity: reward.rarity,
   requirement: reward.requirement,
   benefit:
@@ -107,19 +98,15 @@ export function rewardGoals(profile, { mode = 'race', trackId, cupId } = {}) {
       ),
     );
   if (mode !== 'cup') return raceGoals;
-  const cupRewards = remaining.filter(
-    (reward) => reward.requirement.cup === cupId,
+  const cupReward = remaining.find(
+    (reward) => reward.requirement.cup && reward.requirement.cup === cupId,
   );
-  const cupGoal = cupRewards.length
+  const cupGoal = cupReward
     ? {
-        ...goal(cupRewards[0], requirementText({ cup: cupId })),
+        ...goal(cupReward, requirementText({ cup: cupId })),
         id: `cup-${cupId}`,
-        ...(cupRewards.length > 1
-          ? {
-              category: 'Cup',
-              label: 'Ship + equipment',
-              title: 'New ship + equipment',
-            }
+        ...(cupReward.equipment !== 'lance'
+          ? { category: 'Cup', label: 'Equipment' }
           : {}),
       }
     : null;

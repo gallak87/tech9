@@ -8,7 +8,10 @@ import {
   createMemoryStorage,
   CAREER_SLOTS_KEY,
 } from '../src/progression/careers.js';
-import { createVerificationProfile } from './verification-career.mjs';
+import {
+  createVerificationProfile,
+  earnFleet,
+} from './verification-career.mjs';
 import { getShip, saveShipSelection } from '../src/ships/catalog.js';
 import { createCupStore, cupRewardRaceId } from '../src/race/cup.js';
 import { RACE_ORDER } from '../src/race/roster.js';
@@ -64,6 +67,7 @@ function fixture({
   careers.create(1);
   const scoped = careers.storageFor(1);
   const store = createVerificationProfile(scoped);
+  if (cups) earnFleet(store);
   for (const id of starterCups) store.recordCup(id);
   for (let i = 0; i < wins; i++)
     store.recordRace({ id: `release-race-${i}`, won: true });
@@ -472,7 +476,7 @@ function horizonAward(current) {
   assert.equal(current.career.state.wins, 3);
   assert.equal(current.career.state.points, 15);
   assert.ok(current.career.state.cups.includes('horizon'));
-  assert.ok(current.career.state.claims.includes('ship-kestrel'));
+  assert.ok(!current.career.state.claims.includes('ship-kestrel'));
   assert.equal(current.cupCollection.cups.horizon.points, 75);
   assert.equal(current.cupCollection.cups.horizon.difficulty, 'hard');
 }
@@ -1124,10 +1128,9 @@ try {
           1,
         );
         await page.locator('[data-action="cup-standings"]').click();
-        assert.match(
-          await page.locator('.result-rewards').textContent(),
-          /Kestrel/,
-        );
+        const rewards = await page.locator('.result-rewards').textContent();
+        assert.match(rewards, /New course unlocked/);
+        assert.doesNotMatch(rewards, /Kestrel/);
         await page.evaluate(() => window.__releaseRace.cupFinish());
         horizonAward(await state(page));
         assert.equal(

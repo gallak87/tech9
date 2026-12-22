@@ -1,6 +1,7 @@
 import { createCupCollection, CUP_COLLECTION_KEY } from './cup-collection.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { earnFleet } from '../../tools/verification-career.mjs';
 import {
   createProfileStore,
   sessionBuild,
@@ -9,6 +10,7 @@ import {
   validateProfile,
   freshProfile,
   PROFILE_KEY,
+  rewardProgress,
 } from './profile.js';
 import { ENHANCEMENTS, REWARDS, AVAILABLE_EQUIPMENT } from './catalog.js';
 import {
@@ -27,7 +29,7 @@ import {
   trialIdentity,
   readTrialBest,
 } from '../race/time-trial.js';
-import { createCupStore } from '../race/cup.js';
+import { CUP_IDS, createCupStore } from '../race/cup.js';
 import { createCareerSlots } from './careers.js';
 import { createSaveTransfer, SAVE_BACKUP_KEY } from './save-transfer.js';
 import { MODE_UNLOCKS } from '../levels/access.js';
@@ -94,7 +96,7 @@ test('only a completed exhibition grants the starter ship to a new career', () =
   assert.equal(restored.pilotStyle, 'blaze');
 });
 
-test('wins award each milestone once, starter and ordered cup unlocks persist', () => {
+test('cup wins and race milestones persist without unlocking ships', () => {
   const storage = memory(),
     store = createProfileStore(() => storage);
   store.completeEvent('delivery', 10);
@@ -110,13 +112,21 @@ test('wins award each milestone once, starter and ordered cup unlocks persist', 
     store.recordRace({ id: 'two', won: true }).map((r) => r.id),
     ['speed-2', 'acceleration-1', 'boost-1', 'equipment-jump'],
   );
-  for (const [cup, ship] of [
-    ['founders', 'bastion'],
-    ['frontier', 'needle'],
-    ['horizon', 'kestrel'],
-  ]) {
-    store.recordCup(cup);
-    assert.ok(shipUnlocked(store.snapshot().state, ship));
+  for (const cup of CUP_IDS)
+    assert.ok(store.recordCup(cup).every((reward) => reward.kind !== 'ship'));
+  const profile = store.snapshot().state;
+  assert.ok(profile.claims.includes('equipment-deflector'));
+  assert.ok(profile.claims.includes('equipment-stabilizer'));
+  assert.ok(profile.claims.includes('equipment-lance'));
+  for (const reward of REWARDS.filter((reward) => reward.kind === 'ship')) {
+    assert.equal(shipUnlocked(profile, reward.ship), false);
+    assert.deepEqual(rewardProgress(profile, reward.requirement), [0, 1]);
+  }
+  earnFleet(store);
+  const fleet = store.snapshot().state;
+  for (const reward of REWARDS.filter((reward) => reward.kind === 'ship')) {
+    assert.equal(shipUnlocked(fleet, reward.ship), true);
+    assert.deepEqual(rewardProgress(fleet, reward.requirement), [1, 1]);
   }
   assert.deepEqual(
     createProfileStore(() => storage).snapshot().state,
@@ -125,7 +135,7 @@ test('wins award each milestone once, starter and ordered cup unlocks persist', 
 });
 test('full collection requires distinct valid Time Trial maps and Quad Core expands one loadout', () => {
   const store = createProfileStore(() => memory());
-  store.completeEvent('delivery', 10);
+  earnFleet(store);
   for (let i = 0; i < 24; i++) store.recordRace({ id: `${i}`, won: true });
   for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
     store.recordCup(cup);
@@ -189,7 +199,7 @@ test('rival setup uses every unlocked eligible item independently of the equippe
 test('Quad Core requires the original four cups, excluding High Stakes, Encore and demo', () => {
   const storage = memory(),
     store = createProfileStore(() => storage);
-  store.completeEvent('delivery', 10);
+  earnFleet(store);
   assert.equal(store.chooseExotic('shrike'), false);
   assert.equal(store.removeExotic(), false);
   for (const cup of [
@@ -226,7 +236,7 @@ test('Quad Core requires the original four cups, excluding High Stakes, Encore a
 test('Quad Core transfers and removes atomically while preserving progress and base loadouts', () => {
   const storage = memory(),
     store = createProfileStore(() => storage);
-  store.completeEvent('delivery', 10);
+  earnFleet(store);
   for (let i = 0; i < 24; i++) store.recordRace({ id: `quad-${i}`, won: true });
   for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
     store.recordCup(cup);
@@ -482,7 +492,7 @@ test('early Time Trial milestones wait for the preceding boost tier and are not 
 test('only current careers are accepted and equipment stays limited to two/four items', () => {
   const storage = memory(),
     store = createProfileStore(() => storage);
-  store.completeEvent('delivery', 10);
+  earnFleet(store);
   for (let i = 0; i < 24; i++)
     store.recordRace({ id: `equipment-${i}`, won: true });
   for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
@@ -728,12 +738,12 @@ test('any two completed invitations open both contracts and leave the third play
   }
 });
 
-test('earning ships through cups does not skip contracts or award the ship twice', () => {
+test('contracts still award each ship once after winning the corresponding cups', () => {
   const { store, read } = startTour();
   store.recordCup('frontier');
   store.recordCup('horizon');
   for (const contract of CONTRACTS) {
-    assert.equal(shipUnlocked(read(), contract.ship), true);
+    assert.equal(shipUnlocked(read(), contract.ship), false);
     assert.equal(eventAvailable(contract, read()), false);
   }
   for (const { id, events } of INVITATIONS.slice(0, 2)) {
@@ -743,8 +753,8 @@ test('earning ships through cups does not skip contracts or award the ship twice
   for (const contract of CONTRACTS) {
     const rewards = store.completeEvent(contract.id, 5);
     assert.deepEqual(
-      rewards.map((reward) => reward.kind),
-      ['enhancement'],
+      rewards.map((reward) => reward.id),
+      [contract.reward],
     );
     assert.deepEqual(store.completeEvent(contract.id, 4), []);
     assert.equal(read().eventBests[contract.id], 4);

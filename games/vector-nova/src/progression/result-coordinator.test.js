@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { earnFleet } from '../../tools/verification-career.mjs';
 import { createMemoryStorage } from './careers.js';
 import { createProfileStore, shipUnlocked } from './profile.js';
 import {
@@ -101,6 +102,7 @@ function nearComplete(
   s,
   { missingCup = null, missingTrial = null, missingCourse = null } = {},
 ) {
+  earnFleet(s.profileStore);
   for (let i = 0; i < 24; i++)
     s.profileStore.recordRace({ id: `earned-${i}`, position: 1 });
   for (const id of ['founders', 'frontier', 'horizon', 'apex'])
@@ -216,6 +218,7 @@ test('Freestyle settlement rejects invalid, incomplete, inconsistent, reordered 
 
 test('a valid Freestyle finish can earn the final existing reward and queue the career finale once', () => {
   const s = stores();
+  earnFleet(s.profileStore);
   for (let i = 0; i < 22; i++)
     s.profileStore.recordRace({ id: `earned-${i}`, position: 1 });
   for (let i = 0; i < 2; i++)
@@ -291,6 +294,7 @@ for (const [mode, position, won] of [
 ]) {
   test(`a valid ${won ? 'won' : 'lost'} ${mode} result can earn the 28th reward and queue the finale`, () => {
     const s = stores();
+    earnFleet(s.profileStore);
     for (let i = 0; i < 23; i++)
       s.profileStore.recordRace({ id: `earned-${i}`, position: 1 });
     s.profileStore.recordRace({ id: 'silver', position: 2 });
@@ -413,7 +417,8 @@ test('a cup result persists scores, unlocks and trophy before presentation and r
   assert.equal(s.cupStore.snapshot().state.phase, 'results');
   assert.equal(profile.points, 15);
   assert.equal(profile.finishes, 3);
-  assert.ok(profile.claims.includes('ship-kestrel'));
+  assert.ok(profile.cups.includes('horizon'));
+  assert.ok(!profile.claims.includes('ship-kestrel'));
   assert.deepEqual(first.celebration, { fresh: true, runId: before.runId });
   assert.equal(first.completionEligible, true);
   assert.deepEqual(s.cupCollection.snapshot().cups.horizon, {
@@ -704,7 +709,7 @@ test('competitive openings keep equipment distinct and grant a podium bonus only
   assert.ok(read().claims.includes('equipment-jump'));
   store.recordCup('founders');
   assert.notEqual(eventReward(OPENING[4], read()).id, 'equipment-deflector');
-  assert.notEqual(eventReward(OPENING.at(-1), read()).id, 'ship-bastion');
+  assert.equal(eventReward(OPENING.at(-1), read()).id, 'ship-bastion');
 });
 
 test('Flight sprints resume after a finish and replays improve medals without repeating qualification', () => {

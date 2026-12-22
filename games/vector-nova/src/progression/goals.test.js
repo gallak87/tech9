@@ -7,7 +7,8 @@ import {
   PROFILE_KEY,
 } from './profile.js';
 import { rewardGoals, rewardBadgesView, raceProgressView } from './goals.js';
-import { REWARDS } from './catalog.js';
+import { REWARDS, requirementText } from './catalog.js';
+import { remainingModeUnlocks } from './completion.js';
 
 const memory = () => {
   const m = new Map();
@@ -110,7 +111,16 @@ test('mode goals hide undiscovered identities and omit practice and completed co
   );
   assert.equal(rewardGoals(fresh, { mode: 'practice' }).length, 0);
   const cup = rewardGoals(fresh, { mode: 'cup', cupId: 'founders' });
-  assert.equal(cup[0].title, 'New ship + equipment');
+  assert.equal(cup[0].title, 'New equipment');
+  assert.equal(cup[0].icon, 'equipment-deflector');
+  assert.equal(
+    rewardGoals(fresh, { mode: 'cup', cupId: 'frontier' })[0].icon,
+    'equipment-stabilizer',
+  );
+  assert.deepEqual(
+    rewardGoals(fresh, { mode: 'cup', cupId: 'horizon' }),
+    rewardGoals(fresh),
+  );
   const markup = rewardBadgesView(cup, fresh);
   assert.ok(!/Bastion|Deflector/.test(markup));
   fresh.claims = REWARDS.map((r) => r.id);
@@ -119,6 +129,19 @@ test('mode goals hide undiscovered identities and omit practice and completed co
     rewardGoals(fresh, { mode: 'time-trial', trackId: 'nacre' }),
     [],
   );
+});
+test('campaign ship goals never count as remaining Quick Race unlocks', () => {
+  const profile = freshProfile();
+  const ships = REWARDS.filter((reward) => reward.kind === 'ship');
+  const before = remainingModeUnlocks(profile);
+  for (const ship of ships) {
+    assert.equal(
+      requirementText(ship.requirement),
+      `Campaign · ${ship.requirement.event}`,
+    );
+    profile.claims.push(ship.id);
+  }
+  assert.deepEqual(remainingModeUnlocks(profile), before);
 });
 test('Time Trial goals respect distinct maps and the first boost prerequisite', () => {
   const profile = freshProfile();

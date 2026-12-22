@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { earnFleet } from '../../tools/verification-career.mjs';
 import { ALL_REWARDS } from './catalog.js';
 import { createMemoryStorage } from './careers.js';
 import {
@@ -14,6 +15,7 @@ import { MODE_UNLOCKS, levelAvailable } from '../levels/access.js';
 
 function completedStore(storage) {
   const store = createProfileStore(() => storage);
+  earnFleet(store);
   for (let i = 0; i < 24; i++) store.recordRace({ id: `race-${i}`, won: true });
   for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
     store.recordCup(cup);

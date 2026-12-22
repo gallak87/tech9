@@ -117,9 +117,9 @@ const pointMilestones = {
   toughness: [20, 70, 120],
 };
 const shipRewards = [
-  ['founders', 'bastion', 'Bastion', 'Trial by fire'],
-  ['frontier', 'needle', 'Needle', 'Needle contract'],
-  ['horizon', 'kestrel', 'Kestrel', 'Kestrel contract'],
+  ['bastion', 'Bastion', 'Trial by fire'],
+  ['needle', 'Needle', 'Needle contract'],
+  ['kestrel', 'Kestrel', 'Kestrel contract'],
 ];
 const gearMilestones = {
   jump: { points: 8, freePlay: true },
@@ -147,14 +147,14 @@ export const ALL_REWARDS = Object.freeze([
             : { points: pointMilestones[stat.id][i] },
     })),
   ),
-  ...shipRewards.map(([cup, ship, name, event]) => ({
+  ...shipRewards.map(([ship, name, event]) => ({
     id: `ship-${ship}`,
     kind: 'ship',
     ship,
     name,
     rarity: 3,
     description: 'New chassis unlocked',
-    requirement: { cup, event },
+    requirement: { eventId: ship, event },
   })),
   ...EQUIPMENT.map((item) => ({
     ...item,
@@ -178,6 +178,7 @@ export const AVAILABLE_EQUIPMENT = IS_DEMO
   ? Object.freeze(EQUIPMENT.filter((item) => DEMO_EQUIPMENT.includes(item.id)))
   : EQUIPMENT;
 export function requirementText(requirement) {
+  if (requirement.eventId) return `Campaign · ${requirement.event}`;
   if (requirement.event)
     return `Campaign · ${requirement.event} or ${requirementText({ ...requirement, event: null })}`;
   if (requirement.freePlay)

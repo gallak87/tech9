@@ -255,6 +255,7 @@ export function buildIdentity(build) {
 export const progressPoints = (profile, requirement) =>
   profile.points - (requirement.freePlay ? (profile.heatPoints ?? 0) : 0);
 function earned(profile, requirement) {
+  if (requirement.eventId) return profile.saga.includes(requirement.eventId);
   if (requirement.after && !profile.claims.includes(requirement.after))
     return false;
   if (requirement.finishes) return profile.finishes >= requirement.finishes;
@@ -266,6 +267,8 @@ function earned(profile, requirement) {
   return quadCoreWins(profile) >= requirement.cups;
 }
 export function rewardProgress(profile, requirement) {
+  if (requirement.eventId)
+    return [Number(profile.saga.includes(requirement.eventId)), 1];
   if (requirement.finishes)
     return [
       Math.min(profile.finishes, requirement.finishes),

@@ -8,7 +8,10 @@ import {
   CAREER_SLOTS_KEY,
 } from '../src/progression/careers.js';
 import { PROFILE_KEY } from '../src/progression/profile.js';
-import { createVerificationProfile } from './verification-career.mjs';
+import {
+  createVerificationProfile,
+  earnFleet,
+} from './verification-career.mjs';
 import { saveShipSelection } from '../src/ships/catalog.js';
 import {
   COURSE_IDS,
@@ -44,8 +47,8 @@ careers.create(1);
 const careerStorage = careers.storageFor(1);
 const fleetProfile = createVerificationProfile(careerStorage);
 const careerSeed = [...careerValues];
-// Earned chassis also unlock defensive gear; the player equips none and has no
-// stat upgrades. Rival races still receive the actual unlocked equipment pool.
+// Keep the starter fixture separate from the fleet earned through Campaign.
+earnFleet(fleetProfile);
 const cupSeeds = new Map();
 for (const cup of ['founders', 'frontier', 'horizon']) {
   fleetProfile.recordCup(cup);

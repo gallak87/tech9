@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { earnFleet } from '../../tools/verification-career.mjs';
 import {
   COURSE_IDS,
   MODE_UNLOCKS,
@@ -14,6 +15,7 @@ import {
   createProfileStore,
   freshProfile,
   PROFILE_KEY,
+  CAREER_VERSION,
   validateProfile,
 } from './profile.js';
 import { settleRaceResult } from './result-coordinator.js';
@@ -200,7 +202,7 @@ test('course state is validated and save transfer carries it without changing th
   assert.deepEqual(target.profileStore.snapshot().state.finishedCourses, [
     'zephyr-skywell',
   ]);
-  assert.equal(target.profileStore.snapshot().state.version, 3);
+  assert.equal(target.profileStore.snapshot().state.version, CAREER_VERSION);
 });
 
 test('saved and imported courses must use current course IDs', () => {
@@ -239,6 +241,7 @@ test('storage failure retains completed course state for the session and export'
 
 test('the original twenty-eight rewards remain twenty-eight items while the nine derived courses complete the unified collection', () => {
   const s = stores();
+  earnFleet(s.profileStore);
   for (let i = 0; i < 24; i++)
     s.profileStore.recordRace({ id: `race-${i}`, won: true });
   for (const id of ['founders', 'frontier', 'horizon', 'apex'])

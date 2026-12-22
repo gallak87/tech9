@@ -3,7 +3,10 @@ import {
   createMemoryStorage,
 } from '../../src/progression/careers.js';
 import { DEMO_CAREER_SLOTS_KEY } from '../../src/progression/edition.js';
-import { createVerificationProfile } from '../verification-career.mjs';
+import {
+  createVerificationProfile,
+  earnFleet,
+} from '../verification-career.mjs';
 import { COURSE_IDS } from '../../src/levels/access.js';
 import {
   createCupStore,
@@ -61,6 +64,7 @@ export function starterCareerSave() {
 export function unlockedCareerSave({ complete = false } = {}) {
   const storage = createMemoryStorage();
   const profileStore = createVerificationProfile(storage);
+  earnFleet(profileStore);
   const cupStore = createCupStore(() => storage);
   const cupCollection = createCupCollection(() => storage);
   for (const id of complete

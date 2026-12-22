@@ -374,9 +374,9 @@ export function sagaView({
   const locked = !eventAvailable(event, profile);
   const model = suspended?.ship.id ?? event.ship ?? state?.shipId ?? shipId;
   const factory = !!event.kit;
-  const equipment =
-    suspended?.vehicle.equipment ??
-    eventBuild(event, sessionBuild(profile, model)).equipment;
+  const equipment = suspended
+    ? (suspended.vehicle.equipment ?? [])
+    : eventBuild(event, sessionBuild(profile, model)).equipment;
   const [action, label] = offer
     ? ['saga-accept', 'Accept invitation']
     : locked

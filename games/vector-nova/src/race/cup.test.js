@@ -33,7 +33,7 @@ test('Founders uses two circuits and Encore remains an additional gated champion
     'narrows',
   ]);
   assert.deepEqual(cupDefinition('apex').tracks, [
-    'alpine',
+    'helion',
     'worldspire',
     'umbra',
     'colossus',

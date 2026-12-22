@@ -38,15 +38,15 @@ Finish in the top five at **Nightweir** to keep Needle and at **Helion Flare** t
 
 Quick Race offers six regular [championships](../src/race/cup.js) after the exhibition. **Apex is the only championship required for the campaign.** World Tour and Quick Race share one Apex run, including the ship, difficulty, results, standings and trophy. If you already won Apex in Quick Race, that win counts as soon as you sign both contracts. If another cup is underway, finish it or confirm abandonment before starting Apex.
 
-| Cup         | Race order                                                               | First win                                       |
-| ----------- | ------------------------------------------------------------------------ | ----------------------------------------------- |
-| Founders    | Asterion Orbital → Nacre Tempest                                         | Trophy, Freestyle and Deflector if still locked |
-| Frontier    | Vesper Forest → Glasswake Comet → Cindercoil                             | Trophy, Eliminator and Magnetic Stabilizer      |
-| Horizon     | Saffron Leviathan → Zephyr Basilica → Shatterline                        | Trophy and Interceptor                          |
-| High Stakes | Costa Aurea → Jackpot Boulevard → Tornado Alley                          | Trophy                                          |
-| Velocity    | Alpine Rush → Momiji Pass → Neon Narrows                                 | Trophy                                          |
-| Apex        | Alpine Rush → Worldspire → Umbra Fold → Colossus Works → Glasswake Comet | Trophy and Lance                                |
-| Encore      | Oriel → Ravel → Nomad Procession                                         | Trophy                                          |
+| Cup         | Race order                                                                | First win                                       |
+| ----------- | ------------------------------------------------------------------------- | ----------------------------------------------- |
+| Founders    | Asterion Orbital → Nacre Tempest                                          | Trophy, Freestyle and Deflector if still locked |
+| Frontier    | Vesper Forest → Glasswake Comet → Cindercoil                              | Trophy, Eliminator and Magnetic Stabilizer      |
+| Horizon     | Saffron Leviathan → Zephyr Basilica → Shatterline                         | Trophy and Interceptor                          |
+| High Stakes | Costa Aurea → Jackpot Boulevard → Tornado Alley                           | Trophy                                          |
+| Velocity    | Alpine Rush → Momiji Pass → Neon Narrows                                  | Trophy                                          |
+| Apex        | Helion Flare → Worldspire → Umbra Fold → Colossus Works → Glasswake Comet | Trophy and Lance                                |
+| Encore      | Oriel → Ravel → Nomad Procession                                          | Trophy                                          |
 
 First place in the overall standings earns the trophy. The Trophy Room shows each win in color with its points, difficulty and date. Winning Founders, Frontier, Horizon and Apex also earns Quad Core. [Ship rewards](../src/progression/catalog.js) come from the exhibition, Cindercoil and the contracts.
 

@@ -33,7 +33,7 @@ export const ALL_CUPS = Object.freeze(
     {
       id: 'apex',
       name: 'Apex Cup',
-      tracks: ['alpine', 'worldspire', 'umbra', 'colossus', 'glasswake'],
+      tracks: ['helion', 'worldspire', 'umbra', 'colossus', 'glasswake'],
     },
     {
       id: 'encore',

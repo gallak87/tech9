@@ -184,17 +184,22 @@ test('the full desktop catalogue and every championship resolve to the active wo
   const fullCups = ALL_CUPS.filter((cup) => cup.id !== 'demo');
   assert.deepEqual(
     fullCups.map((cup) => cup.id),
-    ['founders', 'frontier', 'horizon', 'high-stakes', 'apex', 'encore'],
+    [
+      'founders',
+      'frontier',
+      'horizon',
+      'high-stakes',
+      'velocity',
+      'apex',
+      'encore',
+    ],
   );
   assert.deepEqual(
     new Set(fullCups.flatMap((cup) => cup.tracks)),
     new Set(
       policy.levels.filter(
         (id) =>
-          id !== 'momiji' &&
-          id !== 'alpine' &&
-          id !== 'narrows' &&
-          !COURSE_IDS.includes(id),
+          id !== 'helion' && id !== 'nightweir' && !COURSE_IDS.includes(id),
       ),
     ),
   );
@@ -241,8 +246,8 @@ test('shipped bonus courses and Encore remain gated by career completion or deve
   assert.equal(ALL_REWARDS.length, 28);
   const claims = ALL_REWARDS.map((reward) => reward.id);
   for (const [profile, developer, courseCount, cupCount] of [
-    [{ claims: claims.slice(0, -1) }, false, 19, 5],
-    [{ claims }, false, 19, 5],
+    [{ claims: claims.slice(0, -1) }, false, 19, 6],
+    [{ claims }, false, 19, 6],
     [
       {
         claims,
@@ -251,9 +256,9 @@ test('shipped bonus courses and Encore remain gated by career completion or deve
       },
       false,
       31,
-      6,
+      7,
     ],
-    [{ claims: [] }, true, 31, 6],
+    [{ claims: [] }, true, 31, 7],
   ]) {
     const access = {
       complete: isCareerComplete(profile),
@@ -268,11 +273,11 @@ test('shipped bonus courses and Encore remain gated by career completion or deve
     for (const id of BONUS_LEVEL_IDS)
       assert.equal(
         available.some((route) => route.id === id),
-        cupCount === 6,
+        cupCount === 7,
       );
     assert.equal(
       cups.some((cup) => cup.id === 'encore'),
-      cupCount === 6,
+      cupCount === 7,
     );
   }
 });

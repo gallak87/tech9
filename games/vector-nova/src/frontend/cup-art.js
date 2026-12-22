@@ -13,6 +13,7 @@ const accents = {
   frontier: '#e0d08b',
   horizon: '#de9191',
   'high-stakes': '#56dedc',
+  velocity: '#77b7ff',
   apex: '#b38ae8',
 };
 export function cupArt(id) {

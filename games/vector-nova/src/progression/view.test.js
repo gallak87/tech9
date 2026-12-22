@@ -27,14 +27,21 @@ const access = (profile) => ({
 test('High Stakes counts toward championship wins separately from Quad Core progress', () => {
   const profile = freshProfile();
   profile.cups = ['high-stakes', 'demo'];
-  assert.equal(cupProgressText(profile), '1 / 5');
+  assert.equal(cupProgressText(profile), '1 / 6');
   const view = careerView(profile, { catalog });
-  assert.match(view, /1 \/ 5 cup wins/);
+  assert.match(view, /1 \/ 6 cup wins/);
   assert.match(view, /Win Founders, Frontier, Horizon and Apex/);
   profile.claims = REWARDS.map(({ id }) => id);
-  profile.cups.push('founders', 'frontier', 'horizon', 'apex', 'encore');
+  profile.cups.push(
+    'founders',
+    'frontier',
+    'horizon',
+    'velocity',
+    'apex',
+    'encore',
+  );
   profile.finishedCourses = [...COURSE_IDS];
-  assert.equal(cupProgressText(profile), '6 / 6');
+  assert.equal(cupProgressText(profile), '7 / 7');
 });
 
 test('career presents one 37-item unlock collection with all gear and course items', () => {

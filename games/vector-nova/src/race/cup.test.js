@@ -19,9 +19,26 @@ const ids = ['player', ...RACE_OPPONENTS.map((r) => r.id)];
 test('Founders uses two circuits and Encore remains an additional gated championship', () => {
   assert.deepEqual(
     availableCups().map(({ id }) => id),
-    ['founders', 'frontier', 'horizon', 'high-stakes', 'apex'],
+    ['founders', 'frontier', 'horizon', 'high-stakes', 'velocity', 'apex'],
   );
   assert.deepEqual(cupDefinition('founders').tracks, ['orbital', 'nacre']);
+  assert.deepEqual(cupDefinition('horizon').tracks, [
+    'saffron',
+    'zephyr',
+    'shatterline',
+  ]);
+  assert.deepEqual(cupDefinition('velocity').tracks, [
+    'alpine',
+    'momiji',
+    'narrows',
+  ]);
+  assert.deepEqual(cupDefinition('apex').tracks, [
+    'alpine',
+    'worldspire',
+    'umbra',
+    'colossus',
+    'glasswake',
+  ]);
   assert.deepEqual(cupDefinition('frontier').tracks, [
     'vesper-forest',
     'glasswake',
@@ -72,6 +89,7 @@ test('a different edition or schedule version cannot resume a cup', () => {
   );
   for (const saved of [
     { ...current, version: 1 },
+    { ...current, cupId: 'apex', version: 1 },
     { ...current, cupId: 'demo' },
   ]) {
     storage.setItem(CUP_STORAGE_KEY, JSON.stringify(saved));
@@ -196,6 +214,7 @@ for (const [cupId, positions] of [
   ['frontier', [10, 5, 1]],
   ['horizon', [10, 7, 3]],
   ['high-stakes', [10, 7, 4]],
+  ['velocity', [10, 7, 4]],
   ['apex', [10, 8, 5, 3, 1]],
 ]) {
   test(`${cupId}: consecutive wins earn progressively harder grid promotion`, () => {

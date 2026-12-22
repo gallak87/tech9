@@ -26,9 +26,14 @@ export const ALL_CUPS = Object.freeze(
       tracks: ['costa', 'jackpot', 'tornado'],
     },
     {
+      id: 'velocity',
+      name: 'Velocity Cup',
+      tracks: ['alpine', 'momiji', 'narrows'],
+    },
+    {
       id: 'apex',
       name: 'Apex Cup',
-      tracks: ['worldspire', 'helion', 'nightweir', 'umbra', 'colossus'],
+      tracks: ['alpine', 'worldspire', 'umbra', 'colossus', 'glasswake'],
     },
     {
       id: 'encore',
@@ -47,7 +52,7 @@ export const availableCups = ({ complete = false, developer = false } = {}) =>
 export const CUP_POINTS = Object.freeze([25, 18, 15, 12, 10, 8, 6, 4, 2, 1]);
 export const CUP_FINISH_GRACE = 30;
 export const CUP_STORAGE_KEY = 'vector-nova.cup.v1';
-const cupVersion = (id) => (id === 'demo' || id === 'founders' ? 2 : 1);
+const cupVersion = (id) => (['demo', 'founders', 'apex'].includes(id) ? 2 : 1);
 const field = ['player', ...RACE_OPPONENTS.map(({ id }) => id)];
 const names = Object.fromEntries([
   ['player', 'YOU'],
@@ -71,6 +76,7 @@ const GRID_PROGRESSION = Object.freeze({
   frontier: { advance: 5, setback: 1.25 },
   horizon: { advance: 3.5, setback: 1.5 },
   'high-stakes': { advance: 3, setback: 1.75 },
+  velocity: { advance: 3, setback: 1.75 },
   apex: { advance: 2.5, setback: 2 },
   encore: { advance: 2.5, setback: 2 },
 });

@@ -157,7 +157,7 @@ export function includePublic(path, edition) {
     );
   if (path === 'assets/menu/cups/encore-trophy.webp') return edition === 'full';
   if (
-    /^assets\/menu\/cups\/(founders|frontier|horizon|high-stakes|apex)-(trophy|background)\.webp$/.test(
+    /^assets\/menu\/cups\/(founders|frontier|horizon|high-stakes|velocity|apex)-(trophy|background)\.webp$/.test(
       path,
     )
   )

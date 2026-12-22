@@ -22,22 +22,22 @@ try {
   const page = await browser.newPage();
   for (const { cupId, kind, file: sourceFile } of selected) {
     const source = `assets/ui/cups/${sourceFile}`;
-    const width = kind === 'trophy' ? 512 : 960;
+    const [width, height] = kind === 'trophy' ? [512, 512] : [960, 320];
     const input = (await readFile(new URL(source, root))).toString('base64');
     const output = await page.evaluate(
-      async ({ input, width }) => {
+      async ({ input, width, height }) => {
         const img = new Image();
         img.src = `data:image/png;base64,${input}`;
         await img.decode();
         const canvas = document.createElement('canvas');
         canvas.width = width;
-        canvas.height = Math.round((width * img.height) / img.width);
+        canvas.height = height;
         const context = canvas.getContext('2d');
         context.imageSmoothingQuality = 'high';
         context.drawImage(img, 0, 0, canvas.width, canvas.height);
         return canvas.toDataURL('image/webp', 0.86).split(',')[1];
       },
-      { input, width },
+      { input, width, height },
     );
     const bytes = Buffer.from(output, 'base64');
     const file = `public/assets/menu/cups/${cupId}-${kind}.webp`;

@@ -50,6 +50,18 @@
       "sha256": "11cc1ba1c8d134921841ffdb334d45bd4dd471ec88d8ed9e59752a24e47ba1f9"
     },
     {
+      "source": "assets/ui/cups/velocity-trophy.png",
+      "file": "public/assets/menu/cups/velocity-trophy.webp",
+      "bytes": 48038,
+      "sha256": "b339effc5f22590b1cacaea7d8ff81a7df9f4f27e16e2fac090277143409325f"
+    },
+    {
+      "source": "assets/ui/cups/velocity-background.png",
+      "file": "public/assets/menu/cups/velocity-background.webp",
+      "bytes": 46140,
+      "sha256": "33e9ad9db6c82d80108ab93e732f7b6902578881e8ac033f37844f48484adf8d"
+    },
+    {
       "source": "assets/ui/cups/apex-trophy.png",
       "file": "public/assets/menu/cups/apex-trophy.webp",
       "bytes": 79718,

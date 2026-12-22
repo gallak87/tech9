@@ -1,7 +1,7 @@
 {
   "generator": "Built-in image_gen",
   "rights": "Generated for VECTOR//NOVA with built-in imagegen; no third-party reference artwork supplied.",
-  "usage": "Current source artwork for cup selection, the trophy cabinet and championship reveals. Six transparent trophies and five opaque backgrounds; Encore retains its code-native background. Runtime WebP exports and source mappings are recorded in runtime-exports.json.",
+  "usage": "Current source artwork for cup selection, the trophy cabinet and championship reveals. Seven transparent trophies and six opaque backgrounds. Encore retains its code-native background. Runtime WebP exports and source mappings are recorded in runtime-exports.json.",
   "images": [
     {
       "cupId": "founders",
@@ -102,6 +102,30 @@
       "size": [2172, 724],
       "mode": "RGB",
       "sha256": "1b59d6d9ad1214ab67e7acbe0bc57d9bf10210dcb88f92866886a5d1d06fad76"
+    },
+    {
+      "cupId": "velocity",
+      "kind": "trophy",
+      "concept": "Slipstream",
+      "complexityTier": 4,
+      "file": "velocity-trophy.png",
+      "accentReference": "#77B7FF",
+      "originalOutput": "/Users/g/.codex/generated_images/01a29fa1-42ef-7792-8846-0498d7e6494b/exec-df5e45a3-1246-496c-a5eb-340ced46400c.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: one transparent collectible championship trophy for VECTOR//NOVA, a premium futuristic anti-gravity racing game. Create the VELOCITY CUP, concept name “Slipstream”. Physical high-end sports prize, full 3D studio product render, not a logo.\nSubject: Three broad sculpted parallel aerodynamic foils, one for each race, root together in a low wide chamfered graphite-and-titanium podium base. They sweep up and curve sharply to the upper right into a bold asymmetric, raked windswept crest. A single elegant gesture. Stagger the three tips in length with a long dominant central blade; cut generous negative spaces between the foils. They should evoke the contrails of a high-speed mountain dive frozen in metal, like three elegantly banked racing lines. The object must look like a beautiful prestigious motorsport award with a solid pedestal. Clear large shapes and a strong recognizable silhouette at 64 pixels. Avoid feathers, angel or bird wings, trident, flames, sails, stars, circles, wings on both sides, bowl, generic two handled cup and jewelry.\nMaterials: brilliant satin titanium with crisp polished bevels framing broad rich cobalt-blue anodized planes. Inset streaks of translucent glacial-blue enamel along the three sweeps, around #77B7FF. One slim line of glowing ice blue on the bevelled graphite base. A few tiny machined details. A very small recessed vermilion accent at the root of the fastest foil. Clean neutral studio lighting picks up metallic edges and creates sharp dimensional reflections for contrast on a very dark UI. High quality manufacturing, a real tangible object.\nComposition: square 1:1 canvas. One complete trophy including the plinth centered precisely, occupying about 95% of the canvas height, small clear margin on every side. Near-front three-quarter view just above the object, very shallow perspective.\nStrict isolation: genuinely transparent background including ALL spaces between the foils, empty pixels fully transparent, sharp antialiased edges. No floor, halo, cast shadows on ground, pedestal beyond the trophy's own base, particles, smoke, haze, scenery, illustration backdrop, diagrams, typography, text, letters, numbers, logos, UI or watermark.",
+      "size": [1254, 1254],
+      "mode": "RGBA",
+      "sha256": "a3ed677701f2030928cd10b9c7e7fb36ff7afb8a3cebbfc81e6b50a3983d612a"
+    },
+    {
+      "cupId": "velocity",
+      "kind": "background",
+      "file": "velocity-background.png",
+      "accentReference": "#77B7FF",
+      "originalOutput": "/Users/g/.codex/generated_images/01a29fa1-42ef-7792-8846-0498d7e6494b/exec-e8bc0332-f974-4af6-963d-409a4c4b4bc9.png",
+      "prompt": "Use case: stylized-concept.\nAsset type: one full bleed panoramic championship menu background for VELOCITY CUP, an original premium futuristic anti-gravity racing game. Ultra wide 3:1 landscape, approximately 2172 by 724 pixels, one continuous opaque image edge to edge.\nScene: the approach to a mountain megacity at night from a high banking curve. A pair of fast, sleek, elevated expressway decks traced by long-exposure ribbons of ice blue light sweep dramatically from the lower right, curving in an S-bend into the middle distance, skirting a group of slender futuristic towers on the right. Luminous snow ridges and a heroic snowy peak behind the city, moonlit through blue alpine mist. At the extreme right edge, frame a small area with a few recognizable clusters of deep scarlet Japanese maple leaves catching light on dark branches. Suggest incredible speed with leading lines, an airy drop and a few receding glints. Layered, atmospheric, grounded, cinematic high-end sci-fi concept painting with realistic light and convincing detail. One coherent city in an alpine valley, no montage.\nComposition for a very wide, very short banner: the decisive S bend, peak and lit skyline must be on the right two thirds, centered vertically so they stay in frame when cropped. The left third is naturally much darker and quiet, an almost entirely shadowed blue-black forested cliff fading into blue mist to take separate menu graphics later. Keep the lower-left and lower-middle quiet and dark too, no black mask. A few bright precise streaks should read clearly at thumbnail scale.\nPalette: deep navy blue shadows, dominant crystalline glacial blue light streaks and skyline edges inspired by #77B7FF. A few restrained ruby red highlights. Subtle satin reflections, restrained contrast in the environment, no excessive bloom, no white washout, no dominant cyan or purple.\nStrictly scenic background art only. No vehicles, people, trophies, portals, foreground graphics, flags, signs, symbols, numbers, lettering, words, typography, logos, UI, icons, borders, contact sheet or watermark.",
+      "size": [2170, 725],
+      "mode": "RGB",
+      "sha256": "3f6b2e02efc37dabd4014f663445b339153c0c5931c88142ee70cbbc542ff300"
     },
     {
       "cupId": "apex",

@@ -163,31 +163,31 @@ for (const [cupId, mode] of [
   });
 }
 
-test('High Stakes carries its own trophy from selection through a championship win', () => {
-  const cupId = 'high-stakes';
-  const cup = cupDefinition(cupId);
-  const state = stateAt(1, { cupId, complete: true });
-  const cups = { [cupId]: { earnedAt: 1 } };
-  const art = cupArt(cupId);
-  assert.equal(
-    art.trophy,
-    assetURL('/assets/menu/cups/high-stakes-trophy.webp'),
-  );
-  assert.equal(
-    art.background,
-    assetURL('/assets/menu/cups/high-stakes-background.webp'),
-  );
-  for (const view of [
-    cupCard(cup, cupId, {}),
-    cupHero(cup, cup.name, cups),
-    cupCabinet({ cups }),
-    cupVictoryView(state, { fresh: true }),
-  ]) {
-    assert.ok(view.includes(art.trophy));
-    assert.ok(view.includes(art.accent));
-    assert.doesNotMatch(view, /cup-bonus-badge|cup-victory-unlock/);
-  }
-});
+for (const cupId of ['high-stakes', 'velocity'])
+  test(`${cupId} carries its own trophy from selection through a championship win`, () => {
+    const cup = cupDefinition(cupId);
+    const state = stateAt(1, { cupId, complete: true });
+    const cups = { [cupId]: { earnedAt: 1 } };
+    const art = cupArt(cupId);
+    assert.equal(
+      art.trophy,
+      assetURL(`/assets/menu/cups/${cupId}-trophy.webp`),
+    );
+    assert.equal(
+      art.background,
+      assetURL(`/assets/menu/cups/${cupId}-background.webp`),
+    );
+    for (const view of [
+      cupCard(cup, cupId, {}),
+      cupHero(cup, cup.name, cups),
+      cupCabinet({ cups }),
+      cupVictoryView(state, { fresh: true }),
+    ]) {
+      assert.ok(view.includes(art.trophy));
+      assert.ok(view.includes(art.accent));
+      assert.doesNotMatch(view, /cup-bonus-badge|cup-victory-unlock/);
+    }
+  });
 test('High Stakes, Apex and Encore presentation does not promise another event mode', () => {
   for (const cupId of ['high-stakes', 'apex', 'encore']) {
     const cup = cupDefinition(cupId);

@@ -504,7 +504,7 @@
   }
 }
 
-/* Five initial championships fill three rows. Keep room for Encore's
+/* Six initial championships fill three rows. Keep room for Encore's
    separate banner and the selected course strip on desktop. */
 .menu-wide .cup-picker:has([data-cup='high-stakes']) .cup-card {
   width: 100%;

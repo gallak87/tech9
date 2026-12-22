@@ -302,7 +302,14 @@ test('custom protocol confines requests to the renderer root', () => {
 });
 
 test('cup art ships only approved runtime exports for each edition', () => {
-  for (const cup of ['founders', 'frontier', 'horizon', 'high-stakes', 'apex'])
+  for (const cup of [
+    'founders',
+    'frontier',
+    'horizon',
+    'high-stakes',
+    'velocity',
+    'apex',
+  ])
     for (const kind of ['trophy', 'background']) {
       const path = `assets/menu/cups/${cup}-${kind}.webp`;
       assert.equal(includePublic(path, 'full'), true);

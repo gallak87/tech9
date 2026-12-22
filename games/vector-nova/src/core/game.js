@@ -488,8 +488,9 @@ export async function createGame({
       )
         freestylePractice.outcome = freestylePracticeOutcome(e);
       try {
-        if (e.type === 'lap' && competition && !singleLap) {
-          if (!eliminator && race.history.length === 1)
+        if (e.type === 'lap' && competition) {
+          // A one-lap heat goes straight to the player-race-complete cue.
+          if (!singleLap && !eliminator && race.history.length === 1)
             audio.event({ type: 'final-lap' });
         } else if (e.type === 'eliminator-warning') {
           audio.event({ type: 'countdown-beep', payload: e.payload });

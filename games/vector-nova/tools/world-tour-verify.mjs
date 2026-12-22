@@ -124,6 +124,15 @@ async function instrument(context) {
       tourBuild() { return structuredClone(playerBuild); },
       finishTourHeat(place) {
         cancelCountdown();
+        // Observe the cues sent to the muted audio engine at the real crossing.
+        window.finishCues = [];
+        const play = audio.event;
+        audio.event = function (event) {
+          if (['lap', 'final-lap', 'player-race-complete'].includes(event.type))
+            window.finishCues.push(event.type);
+          if (event.type === 'player-race-complete') audio.event = play;
+          return play.call(this, event);
+        };
         (${setupDeveloperRace})(
           { track, state, race, runtime, racers, timeTrial, singleLap },
           { finish: true, place },
@@ -174,6 +183,11 @@ async function heat(page, id, place, retry = false) {
     place,
   );
   await action(page, 'back').waitFor();
+  assert.deepEqual(
+    await page.evaluate(() => window.finishCues),
+    ['player-race-complete'],
+    `${id} should play only the finish cue on its single lap`,
+  );
   const after = await profile(page);
   const passed = place <= (event.top ?? 10);
   assert.equal(after.eventBests[id], passed ? place : undefined, id);

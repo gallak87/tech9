@@ -355,8 +355,15 @@ export function createAudio({
         const go = event.type === 'countdown-go';
         const duration = go ? 0.76 : 0.27;
         const peak = go ? 0.095 : 0.075;
-        source.type = 'sine';
-        source.frequency.setValueAtTime(go ? 960 : 480, time);
+        // The Apex grid plays an ascending D major arpeggio on the lights.
+        const apex = event.payload?.apex;
+        source.type = apex ? 'triangle' : 'sine';
+        const pitch = apex
+          ? [1174.66, 880, 739.99, 587.33][event.payload.step]
+          : go
+            ? 960
+            : 480;
+        source.frequency.setValueAtTime(pitch, time);
         envelope.gain.linearRampToValueAtTime(peak, time + 0.012);
         envelope.gain.setValueAtTime(peak, time + (go ? 0.54 : 0.16));
         envelope.gain.exponentialRampToValueAtTime(0.0001, time + duration);

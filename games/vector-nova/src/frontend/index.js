@@ -1442,7 +1442,11 @@ export async function createFrontend(
       menu: {
         eventArt: (id) => picture(route(id)) + routeArt(route(id)),
         hero: (title) =>
-          cupHero(cup, title, cupCollection.snapshot().cups, goalBadges()),
+          cupHero(cup, title, cupCollection.snapshot().cups, goalBadges(), {
+            shipId,
+            pilotStyle: profile().pilotStyle,
+            state: cupStore.snapshot().state,
+          }),
         actions: withActions ? raceActions() : '',
       },
     });
@@ -2047,6 +2051,7 @@ export async function createFrontend(
       escape(cup.name),
       cupCollection.snapshot().cups,
       goalBadges(selected, cup.id),
+      { shipId, pilotStyle: profile().pilotStyle },
     );
   }
   async function checkSelection(course) {
@@ -2961,6 +2966,7 @@ export async function createFrontend(
         const cup = cupDefinition(state.cupId);
         sessionCup = true;
         current.startCup({
+          cupId: cup.id,
           difficulty: state.difficulty,
           eventIndex: state.eventIndex,
           eventCount: cup.tracks.length,

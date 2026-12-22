@@ -2143,6 +2143,26 @@ test('collision samples keep their attack, share the voice budget and release on
   assert.ok(context.nodes.every((node) => node.disconnected));
 });
 
+test('Apex lights play a rising four-note cue on the existing countdown bus', async () => {
+  const context = new Context();
+  const audio = createAudio({ createContext: () => context });
+  await audio.unlock();
+  audio.update(state, 0.35, false, { countdown: true });
+  const notes = [3, 2, 1, 0].map((step) => {
+    const before = context.nodes.length;
+    audio.event({
+      type: step ? 'countdown-beep' : 'countdown-go',
+      payload: { apex: true, step },
+    });
+    const voice = context.nodes[before];
+    assert.equal(voice.type, 'triangle');
+    voice.onended();
+    return voice.frequency.automation[0].value;
+  });
+  assert.deepEqual(notes, [587.33, 739.99, 880, 1174.66]);
+  await audio.dispose();
+});
+
 test('countdown has three distinct beats and a sustained higher GO tone without propulsion, and obeys pause/mute', async () => {
   const context = new Context();
   const audio = createAudio({ createContext: () => context });

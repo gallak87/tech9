@@ -81,6 +81,7 @@ export function createCameraRig(
         catapulting = false,
         subject = null,
         paused = false,
+        gridReveal = 0,
         finish = 0,
         feedback = null,
       } = {},
@@ -412,7 +413,24 @@ export function createCameraRig(
       camera.quaternion.slerp(desiredRotation, k);
       // Moving subjects can cross the boundary before the damped aim catches up.
       if (framing) fitSubject(camera, subject);
-      if (feedback && !reducedMotion && mode === 'chase') {
+      if (gridReveal > 0 && !reducedMotion) {
+        // Sweep in across the staggered grid, landing on the normal view
+        // before GO. Keep the rig's damping independent of the dolly.
+        cleanPosition.copy(camera.position);
+        cleanRotation.copy(camera.quaternion);
+        const side = state.lateral < 0 ? 1 : -1;
+        camera.position
+          .addScaledVector(f.tangent, -15 * gridReveal)
+          .addScaledVector(f.up, 9 * gridReveal)
+          .addScaledVector(f.right, side * 13 * gridReveal ** 2);
+        offset.copy(craftAnchor).addScaledVector(f.tangent, 10);
+        lookMatrix.lookAt(camera.position, offset, f.up);
+        camera.quaternion.slerp(
+          desiredRotation.setFromRotationMatrix(lookMatrix),
+          gridReveal,
+        );
+        feedbackApplied = true;
+      } else if (feedback && !reducedMotion && mode === 'chase') {
         cleanPosition.copy(camera.position);
         cleanRotation.copy(camera.quaternion);
         camera.position.add(

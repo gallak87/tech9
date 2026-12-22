@@ -2539,6 +2539,23 @@ body {
   text-align: center;
   pointer-events: none;
 }
+:where(#app) #start-lights[data-apex]::before {
+  content: attr(data-apex);
+  position: absolute;
+  bottom: calc(100% + 7px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 14px;
+  background: linear-gradient(110deg, #352043ed, #100a18ed);
+  border-block: 1px solid #e0bcff;
+  color: white;
+  text-transform: uppercase;
+  white-space: nowrap;
+  letter-spacing: 0.09em;
+  font:
+    italic 800 clamp(12px, 2vmin, 18px) 'Barlow Condensed',
+    sans-serif;
+}
 :where(#app) .start-light-housing {
   position: relative;
   isolation: isolate;

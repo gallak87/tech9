@@ -1085,7 +1085,14 @@ export function createUI(
       ctx.stroke();
       ctx.restore();
     },
-    setCountdown(step) {
+    setCountdown(step, cup) {
+      if (cup?.cupId === 'apex' && step > 0) {
+        const round = cup.eventIndex + 1;
+        lights.dataset.apex =
+          round === cup.eventCount
+            ? 'Apex · Final round'
+            : `Apex · Round ${round} / ${cup.eventCount}`;
+      } else delete lights.dataset.apex;
       lights.classList.toggle('hidden', step === null);
       lights.dataset.step = String(step);
       lights.classList.toggle('go', step === 0);

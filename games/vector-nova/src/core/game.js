@@ -1224,7 +1224,7 @@ export async function createGame({
       if (!resuming) countdown.begin();
       countdown.pause();
       ui.setMode(mode);
-      ui.setCountdown(countdown.snapshot().step ?? 3);
+      ui.setCountdown(countdown.snapshot().step ?? 3, cupRace);
       void audio.unlock().catch(() => {});
       // Safari may leave resume() pending until another user gesture after a
       // long load/retry. Sound must not gate driving. The first rendered frame
@@ -2030,10 +2030,10 @@ export async function createGame({
           online ? -(beat ?? 3) : -countdown.snapshot().remaining,
         );
         if (step !== null) {
-          ui.setCountdown(step);
+          ui.setCountdown(step, cupRace);
           audio.event({
             type: step === 0 ? 'countdown-go' : 'countdown-beep',
-            payload: { step },
+            payload: { step, apex: cupRace?.cupId === 'apex' },
           });
           if (step === 0) {
             mode = 'racing';
@@ -2193,6 +2193,14 @@ export async function createGame({
             roadFrame,
             catapulting,
             subject: ship.group,
+            gridReveal:
+              mode === 'countdown' && cupRace?.cupId === 'apex'
+                ? T.MathUtils.smoothstep(
+                    countdown.snapshot().remaining,
+                    0.85,
+                    3,
+                  )
+                : 0,
             paused: mode === 'paused',
             feedback,
             finish: finishing

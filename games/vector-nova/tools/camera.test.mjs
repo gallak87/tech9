@@ -7,6 +7,28 @@ import { createLevel2Track as createTrack } from '../src/levels/orbital/track/mo
 import { createVesperTrack } from '../src/levels/vesper-forest/track/model.js';
 import { createGlasswakeTrack } from '../src/levels/glasswake/track/model.js';
 
+test('the Apex dolly leaves the driving pose intact and respects reduced motion', () => {
+  const track = createGlasswakeTrack();
+  const state = { distance: -48, lateral: -4, speed: 0 };
+  const cameras = [0, 1, 2].map(
+    () => new THREE.PerspectiveCamera(64, 16 / 9, 0.2, 14000),
+  );
+  const rigs = cameras.map((camera) => createCameraRig(camera));
+  const [normal, moving, reduced] = cameras;
+  for (const gridReveal of [1, 1, 0.6, 0.15, 0]) {
+    rigs[0].update(track, state, 1 / 60);
+    rigs[1].update(track, state, 1 / 60, { gridReveal });
+    rigs[2].update(track, state, 1 / 60, { gridReveal, reducedMotion: true });
+    assert.equal(
+      moving.position.distanceTo(normal.position) > 1,
+      gridReveal > 0,
+    );
+    assert.ok(normal.position.distanceTo(reduced.position) < 1e-9);
+  }
+  assert.ok(moving.position.distanceTo(normal.position) < 1e-9);
+  assert.ok(moving.quaternion.angleTo(normal.quaternion) < 1e-7);
+});
+
 test('repeated feedback does not drift the chase rig and clears cleanly', () => {
   const track = createTrack();
   const cameras = [0, 1].map(

@@ -672,3 +672,34 @@
     max-width: 55%;
   }
 }
+
+.menu-layout .cup-overview {
+  margin-top: 18px;
+}
+.cup-overview .cup-art-hero {
+  min-height: 114px;
+}
+.cup-overview .apex-crew {
+  height: 100%;
+}
+.cup-overview[data-apex] .cup-grid-progress {
+  margin: 10px 0 0;
+  font-size: 12px;
+}
+@container cup-menu (width < 500px) {
+  .cup-overview .cup-route li {
+    min-height: 40px;
+    padding-block: 4px;
+  }
+  .cup-overview .cup-event-art {
+    height: 32px;
+  }
+}
+@media (min-width: 740px) {
+  .front-content.menu-narrow:has(> .cup-overview) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: start;
+  }
+}

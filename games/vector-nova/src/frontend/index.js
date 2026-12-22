@@ -1491,11 +1491,11 @@ export async function createFrontend(
       return `<section class="race-menu cups-setup" aria-label="Cup setup">
         <header class="cups-heading"><h1>Cups</h1><span>${wins} / ${available.length} won${remaining ? `<small>${remaining} unlock${remaining === 1 ? '' : 's'} left</small>` : ''}</span>${back || (cupFromTour ? button('return-tour', '← World Tour') : '')}</header>
         ${setupControls(savedCup, cup)}${notice}
-      </section>`;
+      </section>${!wideMenu.matches && cup.id === 'apex' ? cupPanel({ overview: true }) : ''}`;
     }
     return `<section class="race-menu" aria-label="Session setup">${back}${import.meta.env?.VN_EDITION === 'demo' ? '<p class="demo-edition">DEMO · Kestrel · 2 courses · Unlimited play</p>' : ''}${toolMenu()}${modePicker()}${setupControls(null, null)}<div class="menu-extras"><button data-action="records" aria-pressed="${screen === 'records'}">Time Trial records</button>${developer ? button('inspect', 'Ship inspector') : ''}</div>${notice}${import.meta.env?.VN_DESKTOP === true ? `<nav class="menu-links" aria-label="Application">${button('desktop-quit', 'Quit game')}</nav>` : ''}<div class="transfer-slot menu-transfer"></div></section>`;
   };
-  function cupPanel(withActions) {
+  function cupPanel({ withActions = false, overview = false }) {
     const cup = currentCup();
     return cupView({
       ...cupStore.snapshot(),
@@ -1509,13 +1509,20 @@ export async function createFrontend(
       live: sessionCup && game?.hasSession(),
       confirm: cupConfirm,
       menu: {
+        overview,
         eventArt: (id) => picture(route(id)) + routeArt(route(id)),
         hero: (title) =>
-          cupHero(cup, title, cupCollection.snapshot().cups, goalBadges(), {
-            shipId,
-            pilotStyle: profile().pilotStyle,
-            state: cupStore.snapshot().state,
-          }),
+          cupHero(
+            cup,
+            title,
+            cupCollection.snapshot().cups,
+            overview ? '' : goalBadges(),
+            {
+              shipId,
+              pilotStyle: profile().pilotStyle,
+              state: cupStore.snapshot().state,
+            },
+          ),
         actions: withActions ? raceActions() : '',
       },
     });
@@ -1657,7 +1664,7 @@ export async function createFrontend(
         : online
           ? circuitPanel(true)
           : cup
-            ? cupPanel(!wide)
+            ? cupPanel({ withActions: !wide })
             : (libraryEnabled() ? courseSources(customSource) : '') +
               (customSource
                 ? customLevelPanel({

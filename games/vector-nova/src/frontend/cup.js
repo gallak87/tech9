@@ -206,6 +206,7 @@ export function cupView({
     });
   const apex = cup.id === 'apex';
   const finale = apexFinalRound(cup, state);
+  const stage = finale ? 'final' : state ? 'active' : 'start';
   // The previous score can still be open. Highlight the first unscored
   // round, which is what the saved cup's launch button will start.
   const current = state?.results.length;
@@ -233,6 +234,11 @@ export function cupView({
       </li>`,
     )
     .join('')}</ol>`;
+  // Narrow setup and the cup picker are separate pages. Keep the five
+  // rounds visible on setup without duplicating the picker's controls.
+  if (apex && menu?.overview) {
+    return `<section class="cup-panel cup-menu-panel cup-overview" data-apex="${stage}" aria-label="${esc(cup.name)}">${menu.hero(title)}${gridSummary(state, cup, standings)}${route}</section>`;
+  }
   let actions;
   if (confirm && !complete) {
     actions = confirmation(confirm);
@@ -257,7 +263,6 @@ export function cupView({
         : state && !complete
           ? `<div class="cup-management">${button('cup-retry', `Retry race ${state.eventIndex + 1}`)}${button('cup-restart', 'Restart cup')}${button('cup-abandon', 'Abandon cup')}</div>`
           : '';
-    const stage = finale ? 'final' : state ? 'active' : 'start';
     return `<section class="cup-panel cup-menu-panel" ${apex ? `data-apex="${stage}"` : ''} aria-label="${esc(cup.name)}">${menu.hero(title)}${picker}${route}${gridSummary(state, cup, standings)}${notice ? `<p class="cup-save" role="status">${esc(notice)}</p>` : ''}${management}${scores ? `<details class="cup-scores"><summary>Standings & race results · ${state.results.length}/${cup.tracks.length} scored</summary>${scores}</details>` : ''}${menu.actions ?? ''}</section>`;
   }
   return `<section class="cup-panel"><div class="front-heading"><span class="kicker">CUPS / ${esc(cup.name.toUpperCase())}</span><h1 tabindex="-1">${title}</h1></div>${!state ? `<fieldset class="cup-picker"><legend>Choose a cup</legend>${cups.map((entry) => cupCard(entry, cup.id, collection)).join('')}</fieldset>` : ''}${route}${gridSummary(state, cup, standings)}<p class="cup-summary">${state ? `${esc(SHIPS.find((s) => s.id === state.shipId).name)} · ${state.difficulty} · locked for this cup · ${state.results.length}/${cup.tracks.length} races scored${complete ? ` · ${player.points} points` : ''}` : `${cup.tracks.length} races · 10 pilots`}</p>${modeUnlock ? `<p class="cup-mode-unlock">${modeUnlock}</p>` : ''}${notice ? `<p class="cup-save" role="status">${esc(notice)}</p>` : ''}${!state ? `<section class="cup-setup" aria-label="Cup setup"><fieldset><legend>Ship for all ${cup.tracks.length} races</legend>${SHIPS.map((s) => `<button data-ship="${s.id}" aria-pressed="${shipId === s.id}">${s.name}</button>`).join('')}</fieldset><fieldset aria-describedby="cup-difficulty-description"><legend>Opponent difficulty</legend>${['easy', 'medium', 'hard'].map((d) => `<button data-difficulty="${d}" aria-pressed="${difficulty === d}">${d}</button>`).join('')}</fieldset>${difficultyDescriptionView(difficulty, 'cup-difficulty-description')}</section>` : ''}${actions}${scores}</section>`;

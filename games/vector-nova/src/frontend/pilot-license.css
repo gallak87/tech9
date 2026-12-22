@@ -274,7 +274,6 @@
 }
 .champion-sky {
   filter: blur(2px);
-  transform: scale(1.02);
 }
 .champion-dialog::before {
   content: '';
@@ -452,6 +451,20 @@
 }
 #front-shell .champion-replay span {
   margin-left: auto;
+  white-space: nowrap;
+}
+@media (max-width: 520px) {
+  #front-shell .champion-replay {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 12px;
+  }
+  #front-shell .champion-replay img {
+    grid-row: span 2;
+  }
+  #front-shell .champion-replay span {
+    margin-left: 0;
+  }
 }
 #front-shell
   .champion-replay:is(:hover, :focus-visible, [data-controller-focus]) {

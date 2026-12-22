@@ -388,6 +388,10 @@ test('Apex shows the Glasswake finale from round four results through saved setu
     assert.equal(cupLaunch(state, 'apex').label, 'Start final race →');
     const html = cupView({ ...options, menu });
     assert.match(html, /data-apex="final"/);
+    const overview = cupView({ ...options, menu: { ...menu, overview: true } });
+    assert.match(overview, /<strong>glasswake<\/strong>/);
+    assert.match(overview, /Tied for the lead with Rook/);
+    assert.doesNotMatch(overview, /<button/);
     assert.match(html, /menu\/glasswake\.webp/);
     assert.match(html, /FINAL ROUND/);
     assert.match(html, /menu\/pilots\/solar-kestrel\.webp/);

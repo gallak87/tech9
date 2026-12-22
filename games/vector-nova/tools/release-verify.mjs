@@ -668,7 +668,7 @@ try {
       { game: true },
     );
     await check(
-      'fresh career hides three bonus tracks and sixth cup, including copied art URLs',
+      'fresh career hides three bonus tracks and seventh cup, including copied art URLs',
       fresh,
       async (page) => {
         await page.goto(url());

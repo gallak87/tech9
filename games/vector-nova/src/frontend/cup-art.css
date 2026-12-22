@@ -511,11 +511,36 @@
   max-height: clamp(84px, 10vh, 120px);
 }
 @media (max-height: 870px) {
-  .menu-wide .menu-cup-picker:has([data-cup='high-stakes']) {
+  .menu-wide .menu-cup-picker {
     padding-top: 8px;
   }
-  .menu-wide .cup-menu-panel:has(.is-bonus) .cup-art-hero {
+  .menu-wide .cup-menu-panel .cup-art-hero {
     min-height: 150px;
+  }
+  .menu-wide .cup-hero-caption {
+    padding-block: 9px;
+  }
+  .menu-wide .cup-hero-caption .cup-title {
+    margin-block: 4px;
+  }
+  .menu-wide .cup-hero-caption:not(:has(.cup-mode-unlock)) {
+    grid-template-rows: auto auto auto 0;
+  }
+  .menu-wide .cup-menu-panel .cup-route {
+    margin-block: 6px;
+  }
+}
+@media (max-height: 780px) {
+  .menu-wide .cup-picker:has([data-cup='velocity']) .cup-card {
+    max-height: 76px;
+    padding-block: 6px;
+  }
+  .menu-wide .cup-card-trophy {
+    height: 92%;
+  }
+  .menu-wide .cup-menu-panel .cup-picker {
+    margin-top: 8px;
+    gap: 6px;
   }
 }
 @container cup-menu (min-width: 555px) {

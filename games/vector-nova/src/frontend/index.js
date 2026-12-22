@@ -95,6 +95,7 @@ import {
   nextEvent,
   INVITATIONS,
   CONTRACTS,
+  apexOpen,
   tourOpen,
   invitationFor,
   nextInvitationEvent,
@@ -1743,10 +1744,12 @@ export async function createFrontend(
         finishButton &&
         cupComplete(cupStore.snapshot().state) &&
         rewardStart &&
-        IS_DEMO
+        (IS_DEMO || (currentCup().id === 'apex' && apexOpen(profile())))
       ) {
         finishButton.dataset.action = 'saga-back';
-        finishButton.textContent = 'Continue campaign →';
+        finishButton.textContent = IS_DEMO
+          ? 'Continue campaign →'
+          : 'Back to campaign →';
       }
     } else if (screen === 'results' && sessionEvent) {
       const passed = eventPassed(sessionEvent, lastResults);
@@ -3319,6 +3322,15 @@ export async function createFrontend(
     },
     'saga-opening'() {
       sagaSection('story', 0, sagaFocus);
+    },
+    'saga-apex'() {
+      if (screen !== 'career' || !apexOpen(profile())) return;
+      clearCompletedCup();
+      // The same saved run owns both entry points. Another series must be
+      // finished or explicitly abandoned in the existing cup controls.
+      selectedCup = cupStore.snapshot().state?.cupId ?? 'apex';
+      openCup();
+      focusMenu('.race-actions > .primary');
     },
     'saga-current'() {
       const branch = invitationFor(selectedEvent());

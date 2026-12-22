@@ -278,6 +278,7 @@ async function campaign(page) {
   await heat(page, 'momiji', 1);
   await hub(page, 2);
   await page.locator('[data-contract="needle"]:focus').waitFor();
+  assert.equal(await action(page, 'apex').count(), 0);
   assert.match(await invitation(page, 'precision').innerText(), /gold/i);
   await shot(page, 'contracts-open');
 
@@ -287,9 +288,12 @@ async function campaign(page) {
   await heat(page, 'kestrel', 6);
   await heat(page, 'kestrel', 5, true);
   await page.locator('[data-contract="needle"]:focus').waitFor();
+  assert.equal(await action(page, 'apex').count(), 0);
   await page.keyboard.press('Enter');
   await heat(page, 'needle', 4);
   await hub(page, 2);
+  await page.locator('[data-action="saga-apex"]:focus').waitFor();
+  assert.match(await action(page, 'apex').innerText(), /5 races/i);
 
   await accept(page, 'pursuit');
   await heat(page, 'narrows', 3);
@@ -306,6 +310,9 @@ async function campaign(page) {
     assert.match(await contract(page, id).innerText(), /signed/i);
   assert.match(await invitation(page, 'pursuit').innerText(), /bronze/i);
   await shot(page, 'world-tour-complete');
+  await pad(page, 0);
+  await page.locator('[data-action="cup-start"]:focus').waitFor();
+  await page.locator('[data-cup="apex"][aria-pressed="true"]').waitFor();
 }
 
 async function touch(page, width) {

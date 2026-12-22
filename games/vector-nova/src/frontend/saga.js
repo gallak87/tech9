@@ -9,6 +9,7 @@ import {
   invitationComplete,
   nextInvitationEvent,
   contractsOpen,
+  apexOpen,
   qualifiedCount,
   heatLength,
   nextEvent,
@@ -24,7 +25,7 @@ import { sessionBuild } from '../progression/profile.js';
 import { IS_DEMO } from '../progression/edition.js';
 import { equipmentById } from '../progression/catalog.js';
 import { rewardIcon } from '../progression/view.js';
-import { cupDefinition, cupComplete } from '../race/cup.js';
+import { cupDefinition, cupComplete, cupStandings } from '../race/cup.js';
 import { cupArt } from './cup-art.js';
 import { escapeHTML as esc } from '../ui/html.js';
 import { assetURL } from '../assets/url.js';
@@ -77,14 +78,14 @@ function trophyRoom(cups, awards) {
     'Trophy room',
     won + ' / ' + cups.length + ' won',
   );
-  return `${heading}<div class="saga-cups">${cups
+  return `${heading}<div class="saga-cups" style="--cup-count:${cups.length}">${cups
     .map((cup) => {
       const art = cupArt(cup.id),
         record = awards[cup.id];
-      return `<article style="--metal:${art.accent}" class="${record ? 'won' : ''}">
+      return `<article tabindex="0" aria-label="${esc(cup.name)}, ${record ? 'trophy earned' : 'not yet won'}" style="--metal:${art.accent}" class="${record ? 'won' : ''}">
    <img src="${art.trophy}" alt=""><h2>${esc(cup.name)}</h2>
    ${tag(record ? `${record.points} pts · ${record.difficulty}` : `${cup.tracks.length} races`)}
-   <p>${record ? 'Won ' + new Date(record.earnedAt).toLocaleDateString() : 'Win the championship'}</p></article>`;
+   ${record ? `<p>Won ${new Date(record.earnedAt).toLocaleDateString()}</p>` : ''}</article>`;
     })
     .join('')}</div>`;
 }
@@ -126,13 +127,47 @@ function objective(event, profile, done) {
   ${bonus ? '<small>Optional · First podium +2 XP</small>' : medalView(best)}</div></div>`;
 }
 
-function tourHub(profile, catalog, resume) {
+function apexEntry(cup, catalog, savedCup, trophy, focus) {
+  const art = cupArt(cup.id);
+  const saved = cupComplete(savedCup) ? null : savedCup;
+  const won = Boolean(trophy);
+  const name = (id) => catalog.find((level) => level.id === id).name;
+  let detail = trophy
+    ? `${trophy.points} pts · ${trophy.difficulty} · ${cup.tracks.length} races`
+    : `${cup.tracks.length} races · ${name(cup.tracks[0])} to ${name(cup.tracks.at(-1))}`;
+  let action = won ? 'Defend trophy' : 'Enter championship';
+  if (saved?.cupId === cup.id) {
+    const standings = cupStandings(saved);
+    const place = standings.find((row) => row.id === 'player');
+    const tied = standings.some(
+      (row) => row !== place && row.position === place.position,
+    );
+    const index = saved.results.length;
+    detail = `Round ${index + 1} / ${cup.tracks.length} · ${name(cup.tracks[index])}`;
+    if (index)
+      detail += ` · ${tied ? 'Joint ' : ''}P${place.position} · ${place.points} pts`;
+    action = 'Continue cup';
+  } else if (saved) {
+    detail = `Finish or abandon your ${cupDefinition(saved.cupId).name} run to enter Apex.`;
+    action = 'Manage saved cup';
+  }
+  return `<button class="saga-apex${won ? ' complete' : ''}" data-action="saga-apex"${focus(cup)}>
+    <img class="saga-apex-art" src="${art.background}" alt="">
+    <img class="saga-apex-trophy" src="${art.trophy}" alt="">
+    <strong>${cup.name}</strong>
+    <span class="saga-apex-detail">${won ? '<b>✓ Trophy won</b> ' : ''}${esc(detail)}</span>
+    <span class="saga-link">${action} →</span>
+  </button>`;
+}
+
+function tourHub(profile, catalog, resume, savedCup, trophy) {
   const qualified = Math.min(REQUIRED_INVITATIONS, qualifiedCount(profile));
   const open = contractsOpen(profile);
   const unsigned = CONTRACTS.filter(
     (event) => !profile.saga.includes(event.id),
   );
   const signed = CONTRACTS.length - unsigned.length;
+  const apex = apexOpen(profile) ? cupDefinition('apex') : null;
   const pending = INVITATIONS.filter(
     (branch) => !invitationComplete(branch, profile),
   );
@@ -142,6 +177,7 @@ function tourHub(profile, catalog, resume) {
     invitationFor(resume) ??
     (CONTRACTS.includes(resume) ? resume : null) ??
     (open ? unsigned[0] : null) ??
+    apex ??
     pending.find(accepted) ??
     pending[0] ??
     INVITATIONS[0];
@@ -199,6 +235,7 @@ function tourHub(profile, catalog, resume) {
   );
   return `<section class="saga-tour" aria-label="World Tour">
     ${heading}
+    ${apex ? apexEntry(apex, catalog, savedCup, trophy, focus) : ''}
     <div class="saga-invitations">${cards}</div>
     <div class="saga-contract-title"><h3>Factory contracts</h3>${tag(open ? signed + ' / ' + CONTRACTS.length + ' signed' : 'Complete two invitations to unlock')}</div>
     <div class="saga-contracts">${contracts}</div>
@@ -293,7 +330,7 @@ export function sagaView({
       header,
       content: IS_DEMO
         ? demoFinale(profile)
-        : tourHub(profile, catalog, resume),
+        : tourHub(profile, catalog, resume, savedCup, awards.apex),
     };
   const branch = invitationFor(event);
   const current = branch ? nextInvitationEvent(branch, profile) : opening;

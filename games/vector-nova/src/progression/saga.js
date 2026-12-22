@@ -40,10 +40,10 @@ export const OPENING = IS_DEMO
         ...exhibition,
         chapter: 'Prologue',
         story:
-          'Asterion Dockyard needs a stand-in. Take the factory Kestrel through the pack for one lap. The ship goes back at the flag.',
+          'A new Kestrel just arrived at Asterion Dockyard. The factory crew wants you to take it out for a one-lap systems check. Finish the lap and they’ll give you a Shrike of your own.',
         prize: 'Reserve entry · Shrike',
         result:
-          'Kestrel returned. You have a reserve entry at Costa Aurea and a stock Shrike of your own.',
+          'The Kestrel passed its systems check. Your Shrike is ready for your first race at Costa Aurea.',
       },
       {
         id: 'debut',

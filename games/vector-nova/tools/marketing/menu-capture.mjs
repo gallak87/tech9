@@ -15,8 +15,11 @@ import {
   createMemoryStorage,
 } from '../../src/progression/careers.js';
 import { PROFILE_KEY, validateProfile } from '../../src/progression/profile.js';
-import { createVerificationProfile } from '../verification-career.mjs';
-import { REWARDS } from '../../src/progression/catalog.js';
+import {
+  createVerificationProfile,
+  earnFleet,
+} from '../verification-career.mjs';
+import { QUAD_CORE_CUPS } from '../../src/progression/edition.js';
 import { careerUnlockProgress } from '../../src/progression/completion.js';
 import { BONUS_LEVEL_IDS, levelAvailable } from '../../src/levels/access.js';
 import { CUPS, createCupStore } from '../../src/race/cup.js';
@@ -102,15 +105,12 @@ function showcaseSeed(id, fixture) {
   const garage = id === 'menu-garage';
   // A staged, valid production career: all gear is earned, while the mode-course
   // chains remain unfinished. Launch permissions must never expose bonus worlds.
-  const profile = createVerificationProfile(selected).snapshot().state;
-  profile.wins = 24;
-  profile.finishes = 24;
-  profile.points = 120;
-  profile.cups = ['founders', 'frontier', 'horizon', 'apex'];
-  profile.trialTracks = ['orbital', 'nacre'];
-  profile.claims = REWARDS.map(({ id }) => id).filter(
-    (claim) => !garage || claim !== 'ship-kestrel',
-  );
+  const store = createVerificationProfile(selected);
+  earnFleet(store, garage ? garageShip : undefined);
+  for (let i = 0; i < 24; i++) store.recordRace({ id: `menu-${i}`, won: true });
+  for (const id of QUAD_CORE_CUPS) store.recordCup(id);
+  for (const track of ['orbital', 'nacre']) store.recordTrial(track, true);
+  const profile = store.snapshot().state;
   profile.exoticShip = garageShip;
   for (const ship of garageFleet)
     profile.loadouts[ship] = ['jump', 'injector', null, null];
@@ -128,7 +128,7 @@ function showcaseSeed(id, fixture) {
     JSON.stringify({
       version: 1,
       cups: Object.fromEntries(
-        CUPS.filter(({ bonus }) => !bonus).map((cup) => [
+        CUPS.filter(({ id }) => profile.cups.includes(id)).map((cup) => [
           cup.id,
           { earnedAt: 1, difficulty: 'hard', points: cup.tracks.length * 25 },
         ]),
@@ -294,7 +294,7 @@ async function snapshot(page) {
       };
     const framing = Object.fromEntries(
       [
-        ['progress', '.career-progress'],
+        ['cabinet', '.cup-cabinet'],
         ['preview', '.ship-preview'],
         ['stats', '.garage-performance'],
         ['capacity', '.garage-equipment-count'],
@@ -340,13 +340,7 @@ async function snapshot(page) {
         document
           .querySelector('.course-sources [aria-pressed="true"]')
           ?.getAttribute('data-action') ?? null,
-      progress:
-        document.querySelector('.career-progress')?.textContent.trim() ?? null,
-      rewards: Number(
-        document
-          .querySelector('.career-progress-bar')
-          ?.getAttribute('aria-valuenow') ?? NaN,
-      ),
+      trophies: Object.keys(state.cupCollection.cups),
       ship: document.querySelector('.ship-details h1')?.textContent ?? null,
       garageFleet: [
         ...document.querySelectorAll('.garage-fleet [data-ship]'),
@@ -594,7 +588,7 @@ async function flow(page, id, mark, pointer, fixture) {
     await settledImages(page);
   };
   if (id === 'menu-circuits') {
-    await mark('main-progress');
+    await mark('quick-race');
     await page.waitForTimeout(500);
     await click('[data-action="circuits"]');
     // The merged Editor adds a production library switch. Always browse the
@@ -808,7 +802,7 @@ export async function captureMenus({
     titlePresentation:
       'Native Start background, timing, animation and Kestrel ship preview.',
     profile:
-      'Isolated staged production-access Career 1. The circuit menu shows 31/37 and the four original cup wins. The Garage uses 30/37 with Kestrel locked, and Quad Core Needle has Jump/Injector/Deflector/Lance. The trial entries are imported unchanged from the recorded laps.',
+      'Isolated staged Career 1 with 31/37 unlocks. Quick Race shows the four Quad Core trophies. The Garage uses 30/37 with Kestrel locked, and Quad Core Needle has Jump/Injector/Deflector/Lance. The trial entries are imported unchanged from the recorded laps.',
     spoilerPolicy:
       'Exclude Oriel, Ravel, Nomad Procession, their revealing mode variants, Encore Cup and completion presentation from every menu source, including thumbnails.',
     foundersPresentation:
@@ -969,27 +963,21 @@ export async function captureMenus({
           '.sound-panel,.dev-tools,[data-action="inspect"]{display:none!important}html,body,body *{cursor:none!important}',
       });
       if (id !== 'intro') {
-        await page.waitForFunction(
-          (count) =>
-            document
-              .querySelector('.career-progress-bar')
-              ?.getAttribute('aria-valuenow') === count &&
-            document
-              .querySelector('.career-progress-bar')
-              ?.getAttribute('aria-valuemax') === '37',
-          id === 'menu-garage' ? '30' : '31',
+        const profile = await page.evaluate(
+          () => window.__VN_FRONTEND.getState().career.state,
         );
-        const progressBox = await page
-          .locator('.career-progress')
-          .boundingBox();
+        const collection = careerUnlockProgress(profile);
         if (
-          !progressBox ||
-          progressBox.y < 0 ||
-          progressBox.y + progressBox.height > 900
+          collection.collected !== (id === 'menu-garage' ? 30 : 31) ||
+          collection.total !== 37
         )
+          throw new Error('Unexpected live trailer unlock count.');
+        if (await page.locator('.race-menu .career-progress-bar').count())
           throw new Error(
-            'Career progress bar is outside the recording viewport.',
+            'Quick Race unexpectedly shows the unlock collection.',
           );
+        if (!(await snapshot(page)).framing.cabinet?.inFrame)
+          throw new Error('Trophy cabinet is outside the recording viewport.');
       }
       await assertSpoilerSafe(page);
       const pointer = { x: 1540, y: 850 };

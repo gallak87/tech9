@@ -9,9 +9,12 @@ import {
   CUP_POINTS,
   CUP_STORAGE_KEY,
   cupDefinition,
+  cupStandings,
 } from '../src/race/cup.js';
 import { RACE_OPPONENTS } from '../src/race/roster.js';
+import { CAREER_SLOTS_KEY } from '../src/progression/careers.js';
 import { CUP_COLLECTION_KEY } from '../src/progression/cup-collection.js';
+import { licenseMark } from '../src/progression/saga.js';
 import { careerKey, seedVerificationCareer } from './verification-career.mjs';
 
 const base = process.env.VN_URL;
@@ -64,6 +67,8 @@ const context = await browser.newContext({
   hasTouch: width < 900,
 });
 try {
+  // Keep live editing on the dev server from resetting a multi-race run.
+  await context.routeWebSocket('**/*', () => {});
   await seedVerificationCareer(context);
   await context.addInitScript(() => {
     if (!localStorage.getItem('vector-nova.settings'))
@@ -209,11 +214,8 @@ try {
     true,
   );
   await page.locator('.menu-top-tabs [data-action="settings"]').click();
-  assert.match(
-    await page.locator('[data-action="resume-session"]').innerText(),
-    /Resume Cup Race/,
-  );
-  await page.locator('[data-action="resume-session"]').focus();
+  // The compact header abbreviates the visual label to "Resume".
+  await page.getByRole('button', { name: /Resume Cup Race/ }).focus();
   await settle();
   await pad(0);
   await page.waitForFunction(
@@ -422,9 +424,90 @@ try {
   await page.locator('.cup-cabinet').waitFor();
   assert.deepEqual((await state()).cupCollection.cups, {});
   assert.equal(await page.locator('.cup-cabinet .is-earned').count(), 0);
+
+  // The playtest starts with a tied Apex run. Campaign and Quick Race must
+  // resolve that same run, without writing to the real slot exercised above.
+  const durableSaves = () =>
+    page.evaluate(
+      (key) =>
+        Object.fromEntries(
+          Object.entries(localStorage).filter(
+            ([name]) => name === key || name.startsWith(key + '.'),
+          ),
+        ),
+      CAREER_SLOTS_KEY,
+    );
+  const before = await durableSaves();
+  assert.ok(before[CAREER_SLOTS_KEY]);
+  await page.goto(base + '?campaign=7&music=0');
+  const apex = page.locator('[data-action="saga-apex"]');
+  const focusedAction = () =>
+    page.evaluate(() => document.activeElement.dataset.action);
+  await apex.waitFor();
+  assert.match(await apex.innerText(), /Round 5 \/ 5 · Glasswake Comet/i);
+  const final = (await state()).cup.state;
+  assert.equal(final.cupId, 'apex');
+  assert.equal(final.eventIndex, 4);
+  const [leader, second] = cupStandings(final);
+  assert.equal(leader.points, second.points);
+  assert.equal((await state()).careerSlot, null);
+  await apex.press('Enter');
+  const resume = page.locator('[data-action="cup-resume"]');
+  await resume.waitFor();
+  assert.equal(await focusedAction(), 'cup-resume');
+  assert.equal((await state()).intent, 'cup');
+  assert.deepEqual((await state()).cup.state, final);
+  await page.locator('[data-action="career"]').press('Enter');
+  await settle();
+  assert.equal(await focusedAction(), 'saga-apex');
+  await pad(0);
+  assert.equal(await focusedAction(), 'cup-resume');
+  await pad(0);
+  await page.waitForFunction(
+    () =>
+      window.__VN?.ready && window.__VN_FRONTEND.getState().screen === 'race',
+    null,
+    { timeout: 120000 },
+  );
+  const underway = await state();
+  assert.equal(underway.loadedId, 'glasswake');
+  assert.deepEqual(underway.cup.state, final);
+  await page.evaluate((data) => window.__VN.verifyCupResults(data), {
+    ...result(),
+    difficulty: final.difficulty,
+  });
+  await page.locator('.cup-victory').waitFor();
+  const awarded = await state();
+  const points = leader.points + CUP_POINTS[0];
+  assert.equal(awarded.cup.state.runId, final.runId);
+  assert.equal(awarded.cup.state.results.length, 5);
+  assert.deepEqual(awarded.career.state.cups, ['apex']);
+  assert.equal(awarded.cupCollection.cups.apex.points, points);
+  assert.equal(awarded.cupCollection.cups.apex.difficulty, final.difficulty);
+  assert.equal(licenseMark(awarded.career.state), '10');
+  await page.locator('[data-action="cup-standings"]').press('Enter');
+  assert.equal(await page.locator('.cup-standings tbody tr').count(), 10);
+  const back = page.locator('[data-action="saga-back"]');
+  await back.focus();
+  await settle();
+  await pad(0);
+  await apex.waitFor();
+  assert.equal(await focusedAction(), 'saga-apex');
+  assert.match(await apex.innerText(), /won/i);
+  assert.equal((await state()).cup.state, null);
+  await page.locator('[data-action="saga-trophies"]').press('Enter');
+  const trophies = page.locator('.saga-cups article.won');
+  assert.equal(await trophies.count(), 1);
+  assert.match(await trophies.innerText(), /Apex Cup/i);
+  assert.match(await trophies.innerText(), new RegExp(points + ' pts', 'i'));
+  assert.deepEqual(
+    (await state()).cupCollection.cups,
+    awarded.cupCollection.cups,
+  );
+  assert.deepEqual(await durableSaves(), before);
   assert.deepEqual(faults, []);
   console.log(
-    `PASS cup awards ${width}x${height}: active/between-event/completed returns, controller/keyboard, first-place collection, reveal, reduced motion, persistence and completed-save cleanup`,
+    `PASS cup awards ${width}x${height}: active/between-event/completed returns, controller/keyboard, first-place collection, reveal, reduced motion, persistence, completed-save cleanup and isolated Campaign Apex finale`,
   );
 } finally {
   await context.close();

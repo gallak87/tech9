@@ -156,7 +156,7 @@ export function careerView(profile, { catalog = [] } = {}) {
       const earned = rewards.filter((reward) =>
         profile.claims.includes(reward.id),
       ).length;
-      return `<section class="career-reward-group" data-reward-group="${id}" aria-label="${label}"><header><h2>${label}</h2><span>${earned} / ${rewards.length}</span></header><div class="reward-roadmap">${rewards
+      return `<section class="career-reward-group" tabindex="0" data-reward-group="${id}" aria-label="${label}"><header><h2>${label}</h2><span>${earned} / ${rewards.length}</span></header><div class="reward-roadmap">${rewards
         .map((reward) => {
           const owned = profile.claims.includes(reward.id),
             [progress, total] = rewardProgress(profile, reward.requirement);
@@ -172,7 +172,7 @@ export function careerView(profile, { catalog = [] } = {}) {
   };
   const courses = `<section class="career-collection career-courses" aria-label="Course unlocks"><header class="career-collection-heading"><h2>Courses <small>${collection.unlocked} / ${collection.total} unlocked</small></h2><span>${collection.completed} completed</span></header><p class="career-collection-intro">Cup wins open each mode. Finish Freestyle courses or win Eliminator and Interceptor encounters to open the next course.</p>${MODE_UNLOCKS.map(
     (mode) =>
-      `<section class="career-course-group" aria-label="${mode.label} courses"><h3>${mode.label}</h3><div class="career-course-grid">${collection.courses
+      `<section class="career-course-group" tabindex="0" aria-label="${mode.label} courses"><h3>${mode.label}</h3><div class="career-course-grid">${collection.courses
         .filter((course) => course.mode === mode.mode)
         .map((course) => {
           const name =

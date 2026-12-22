@@ -238,8 +238,10 @@ async function unlockFullFleet() {
   });
   await checkExport(true);
   const profile = JSON.parse(await readCareer('vector-nova.career.v1'));
-  for (const ship of ['bastion', 'needle', 'kestrel'])
+  for (const ship of ['bastion', 'needle', 'kestrel']) {
+    assert(profile.saga.includes(ship));
     assert(profile.claims.includes(`ship-${ship}`));
+  }
   await click('[data-action="race-tab"]');
   await wait(menu);
   // Reloading during GLTF decoding revokes the previous page's texture URLs.
@@ -327,13 +329,19 @@ async function checkClassificationWorkerOffline() {
   );
 }
 async function checkCollection() {
-  if (demo) {
-    assert.equal(
-      await evaluate(`!!document.querySelector('.career-progress-bar')`),
-      false,
-    );
-    return;
-  }
+  assert.equal(
+    await evaluate(
+      `!!document.querySelector('.race-menu .career-progress-bar')`,
+    ),
+    false,
+    'Quick Race leaves the unlock collection in Campaign',
+  );
+  if (demo) return;
+  await click('.menu-top-tabs [data-action="career"]');
+  await click('[data-action="saga-collection"]');
+  await wait(
+    `!!document.querySelector('.career-summary .career-progress-bar')`,
+  );
   const profile = JSON.parse(await readCareer('vector-nova.career.v1'));
   const total = 37;
   const saved = (
@@ -354,6 +362,8 @@ async function checkCollection() {
   assert.equal(progress.collected, saved);
   assert.equal(progress.active, saved);
   assert.equal(progress.styled, true, 'collection styles ship in Electron');
+  await click('.menu-top-tabs [data-action="race-tab"]');
+  await wait(menu);
 }
 async function run() {
   await app.whenReady();
@@ -491,9 +501,11 @@ async function run() {
     assert.equal(await selectedLevel(), defaultLevel, 'fresh demo selection');
   if (!demo) {
     await click('[data-action="cup-hub"]');
-    assert.equal(
-      await evaluate(`document.querySelectorAll('[data-cup]').length`),
-      5,
+    assert.deepEqual(
+      await evaluate(
+        `[...document.querySelectorAll('[data-cup]')].map(card => card.dataset.cup)`,
+      ),
+      ['founders', 'frontier', 'horizon', 'high-stakes', 'velocity', 'apex'],
     );
     await click('[data-action="quick-race"]');
     await unlockFullFleet();
@@ -726,7 +738,7 @@ async function run() {
   );
   assert.equal(
     await evaluate(`document.querySelectorAll('[data-cup]').length`),
-    demo ? 1 : 6,
+    demo ? 1 : 7,
   );
   if (demo)
     assert.deepEqual(

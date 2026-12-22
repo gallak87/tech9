@@ -2,7 +2,7 @@
 
 ## Current build
 
-Test a new factory Kestrel, earn your own ship and qualify for the tenth seat on the grid. The route to the Apex trophy takes **18 races** if you win on your first attempt, or **20** if you race all three invitations. [Campaign](../src/progression/saga.js) is the only way to earn ships in the full game.
+Test a factory Kestrel, qualify for the tenth seat on the grid and become **World Champion**. The shortest route takes **18 races**, or **20** if you complete all three invitations. You earn all four ships along the way. Only [Campaign](../src/progression/saga.js) awards ships in the full game.
 
 ### Opening series
 
@@ -16,7 +16,7 @@ Test a new factory Kestrel, earn your own ship and qualify for the tenth seat on
 | Glasswake Comet   | Top five                                 | Independent license **#10** and Acceleration I     |
 | Cindercoil        | Top five in the factory Bastion          | Bastion and World Tour                             |
 
-The factory Bastion carries Deflector and Jump Drive. Use Jump Drive to clear the lava spills at Cindercoil.
+The factory Bastion carries Deflector and a loaned Jump Drive for the lava spills. Earn **8 points outside Campaign heats** to unlock your own Jump Drive. Cup races count, including Apex entered from World Tour. New [equipment rewards](../src/progression/catalog.js) stay unequipped until you fit them in the Garage. Factory kits and suggested gear for a heat leave your saved loadout intact.
 
 After Cindercoil, choose **Replay opening series** on World Tour. Races 2–6 use the ship selected in the Garage. Asterion Orbital and Cindercoil always provide the factory Kestrel and Bastion respectively. You can improve your medals without losing World Tour progress.
 
@@ -52,7 +52,15 @@ Choosing **Apex Cup** on World Tour opens Cups with Apex selected. Both routes s
 | Apex        | Helion Flare → Worldspire → Umbra Fold → Colossus Works → Glasswake Comet | Trophy and Lance                                |
 | Encore      | Oriel → Ravel → Nomad Procession                                          | Trophy                                          |
 
-First place in the overall standings earns the trophy. **Campaign → Trophy room** shows each win in color with its points, difficulty and date. Cups marks each win on its selection card. Quick Race has no trophy display. Winning Founders, Frontier, Horizon and Apex also earns Quad Core. [Ship rewards](../src/progression/catalog.js) come from the exhibition, Cindercoil and the contracts.
+First place overall earns the trophy, even if you finish lower in the last race. **Campaign → Trophy room** shows each win in color with its points, difficulty and date. Cups marks wins on the selection cards. Winning Founders, Frontier, Horizon and Apex earns Quad Core. High Stakes and Velocity award trophies and normal race points only.
+
+### World Champion
+
+Apex setup shows your pilot, ship, starting grid and five circuits. After each round, check your finish, points and gap to the leading rival. Glasswake Comet gets the **Final round** banner. Each countdown brings the camera in over the grid as the start lights play four rising notes. Reduced motion keeps the driving view steady.
+
+Sign both contracts and win Apex overall, in either order, to advance from **#10** to **#01 World Champion**. If you won in Cups first, the last contract triggers the ceremony with the ship from that first win. Defending the trophy keeps the original title and winning ship.
+
+In Campaign, select the badge beside your name to view your pilot license. The ceremony runs automatically once. If interrupted, it returns when you reopen the career. Choose **Campaign → Trophy room → Replay ceremony** to see it again.
 
 ### Progress displays
 
@@ -62,7 +70,9 @@ During a heat, pause and choose **Back to Campaign**. A cup race offers **Back t
 
 Each of the three [career slots](intro-and-profiles.md) shows the current chapter, license and progress through 18 required races. The count includes the seven opening races, the two furthest invitations, both contracts and five Apex rounds. The last step requires winning Apex. The optional invitation adds no extra requirement.
 
-**Campaign → Collection & saves** tracks 28 rewards and nine specialist course unlocks. Quick Race contributes to this total. **37/37** opens the three bonus courses, Encore Cup and the collection cinematic. This milestone is separate from the campaign ending.
+**Campaign → Collection & saves** tracks 28 rewards and nine specialist course unlocks. Select a locked reward or a course to open setup for the next playable requirement. For example, after the exhibition a locked Freestyle course leads to Founders Cup until you win it. Return to Collection from setup without starting a race.
+
+**Collection Complete** at **37/37** opens Oriel, Ravel, Nomad Procession and Encore Cup. Any qualifying finish can earn the last unlock. If you earn both milestones together, the World Champion ceremony comes first, followed by the separate collection cinematic and credits.
 
 ### Browser playtests
 
@@ -77,7 +87,8 @@ Append one of these query strings to the full browser game's URL. Each opens Cam
 | `?campaign=5` | Flight and Precision complete, both factory contracts open       |
 | `?campaign=6` | Both contracts signed, ready to start Apex                       |
 | `?campaign=7` | Glasswake Comet, round five of Apex, tied for first on 86 points |
-| `?campaign=8` | Apex won, trophy in the Trophy room, license still #10           |
+| `?campaign=8` | First World Champion ceremony with the #01 license               |
+| `?campaign=9` | After the ceremony, ready to replay it from the Trophy room      |
 
 ### Demo campaign
 
@@ -89,5 +100,4 @@ Both editions use the [flight lesson](../src/core/flight-lesson.js) with Pike an
 
 ## Remaining work
 
-- Design the championship ending and promote the pilot from **#10** to **#01** after an eligible Apex win. The current game awards the trophy and returns to World Tour.
-- Best overall finishes for each cup are on hold.
+Tracking each pilot’s best overall finish per cup remains on hold.

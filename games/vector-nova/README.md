@@ -4,13 +4,15 @@ An anti-gravity racer built with Three.js and Vite, playable in the browser or a
 
 ## Current game
 
-Choose one of three career slots to open Campaign. Each full-game slot shows your chapter, license and campaign progress. New pilots borrow a Kestrel for the Asterion Orbital exhibition. Finishing in any position earns a Shrike and opens **Quick Race** and **Editor**.
+Choose one of three career slots to open Campaign. Each full-game slot shows your chapter, license and campaign progress. New pilots borrow a Kestrel for the Asterion Orbital exhibition. Finishing in any position earns a Shrike and opens **Quick Race**, **Cups** and **Editor**.
 
-Go straight from Glasswake to Cindercoil to earn Bastion. Finish any two [World Tour invitations](docs/campaign.md#invitations-in-campaign) to open the Needle and Kestrel contracts. Each requires a top-five finish. All four ships are campaign rewards. Completing both contracts opens Apex Cup on the World Tour. World Tour opens Apex in the **Cups** tab. You can also enter directly from Cups. Both routes share the same five races, saved standings and trophy.
+Earn Bastion at Cindercoil. Finish any two [World Tour invitations](docs/campaign.md#invitations-in-campaign) to open the Needle and Kestrel contracts. Each requires a top-five finish. All four ships are campaign rewards.
+
+Sign both contracts and win Apex Cup in either order to become [#01 World Champion](docs/campaign.md#world-champion). Enter Apex directly from Cups or through World Tour after both contracts. Both routes share five races, saved standings and one trophy. View your license beside your name in Campaign or replay the ceremony in the Trophy room.
 
 - 22 racing courses, including 19 available when Quick Race opens and three collection rewards. Freestyle, Eliminator and Interceptor each add three specialist courses. Choose from four ships as you earn them and race against nine AI rivals.
 - Quick Race includes Time Trial and Practice. The **Cups** tab offers six regular [championships](docs/campaign.md#championships-and-rewards) and the unlockable Encore Cup. Time Trials use stock ships, manual boost and local standing/flying records with personal ghosts.
-- **Campaign → Collection & saves** tracks 28 rewards and nine specialist course unlocks. Full-game careers support export, import and a local backup of the previous save.
+- **Campaign → Collection & saves** tracks 28 rewards and nine specialist course unlocks. Select a missing reward to open setup for the next requirement. Full-game careers support export, import and a local backup of the previous save.
 - [Track Workshop](docs/TRACK_EDITOR.md): click and drag roads in 3D, generate Circuit or Downhill courses through 20 km with starter jumps, choose seeded Nightweir world presets, add connected rotation/straight sections, fill pickups and test drive. Track files save separately from careers. Planned biome/prop/hazard expansion is in the [editor roadmap](track-editor-roadmap.md).
 
 Browsing courses and ships does not load a world. Escape pauses a race. Returning to setup retains it until you resume or start another run. Road devices add automatic boost, shields and combat during races and practice.
@@ -19,7 +21,7 @@ Blue Hour is the startup track. Pausing music on the startup screens is remember
 
 Winning Founders Cup, Frontier Cup or Horizon Cup opens Freestyle, Eliminator or Interceptor respectively in Quick Race. Each win opens the first course in that mode. A valid full Freestyle finish opens its next course. Eliminator and Interceptor require wins. You can preview locked courses. See the [mode rules](ARCHITECTURE.md#session-devices-and-replay) and the [roadmap](ROADMAP.md).
 
-Campaign progress and collection progress are separate. Collecting all 37 unlocks opens Oriel, Ravel and Nomad Procession, their Encore Cup and a cinematic starring the last-used racer. The specialist variants count separately, so you can reach 37/37 before racing the bonus courses. Encore has its own trophy.
+**Collection Complete** is a separate milestone. At 37/37 you unlock Oriel, Ravel and Nomad Procession, their Encore Cup and a cinematic starring the ship that earned the last unlock. If you also earn the world title, the championship ceremony plays first. Encore has its own trophy.
 
 The bonus set includes the playable [Ravel solar-sail circuit](docs/levels/ravel.md): a 13.5 km closed circuit with moving sail waves, three interwoven routes and a giant transfer. Development previews support direct section practice, free-camera inspection and art review.
 
@@ -37,7 +39,7 @@ npm run preview   # http://127.0.0.1:5180
 npm test
 ```
 
-For [browser playtests](docs/campaign.md#browser-playtests), use `?campaign=1` through `?campaign=8` to try a campaign stage without changing a saved career. Stage 7 starts with a points tie before the Apex finale at Glasswake Comet.
+For [browser playtests](docs/campaign.md#browser-playtests), use `?campaign=1` through `?campaign=9` without changing a saved career. Stage 7 starts with a tie before the Apex finale at Glasswake Comet. Stage 8 opens the ceremony and stage 9 starts after it.
 
 `VN_URL=<server-url> npm run verify` runs the maintained hidden-browser player-flow check. Use `-- --desktop` during iteration and `-- --responsive` for the final production UI pass. Browser selection, scoped career checks and level-specific coverage are documented in [tools/README.md](tools/README.md). Follow the task-specific viewport restrictions in [AGENTS.md](AGENTS.md).
 

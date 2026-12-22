@@ -119,9 +119,9 @@ export const OPENING = IS_DEMO
         grid: 8,
         top: 5,
         reward: 'ship-bastion',
-        kit: ['deflector', 'injector'],
+        kit: ['deflector', 'jump'],
         story:
-          'Test a factory Bastion through the furnace at Cindercoil. The yard has fitted reinforced armour and a Deflector for the run.',
+          'The factory crew wants you to test the Bastion at Cindercoil. Use the Jump Drive to clear the lava spills. Finish in the top five and the ship is yours.',
         result:
           'Bastion is yours. Three World Tour invitations have arrived. Complete any two to qualify for factory contracts.',
       },

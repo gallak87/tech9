@@ -625,6 +625,13 @@ function startTour() {
 test('opening replays use the selected ship except for the two factory loans', () => {
   const { read } = startTour();
   const profile = read();
+  const bastion = sessionBuild(profile, 'bastion');
+  const fitted = [...bastion.equipment];
+  assert.deepEqual(eventBuild(OPENING.at(-1), bastion).equipment, [
+    'deflector',
+    'jump',
+  ]);
+  assert.deepEqual(bastion.equipment, fitted);
   assert.deepEqual(
     OPENING.filter((event) => event.ship).map((event) => [
       event.track,

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { CAREER_SLOTS_KEY } from '../progression/careers.js';
 import { createDocument } from './document.js';
 import { createDraftRecovery, EDITOR_DRAFT_KEY } from './draft-recovery.js';
 
@@ -15,7 +16,7 @@ function memoryStorage() {
 test('recovery preserves the applied road and environment without touching saved library or career', () => {
   const storage = memoryStorage();
   storage.setItem('vector-nova.tracks.v1.track-existing', 'saved');
-  storage.setItem('vector-nova.careers.v1', 'career');
+  storage.setItem(CAREER_SLOTS_KEY, 'career');
   const recovery = createDraftRecovery({ storage, now: () => 1700 });
   assert.equal(recovery.read(), null);
   const doc = createDocument({ seed: 42, blank: true });
@@ -32,7 +33,7 @@ test('recovery preserves the applied road and environment without touching saved
     storage.getItem('vector-nova.tracks.v1.track-existing'),
     'saved',
   );
-  assert.equal(storage.getItem('vector-nova.careers.v1'), 'career');
+  assert.equal(storage.getItem(CAREER_SLOTS_KEY), 'career');
 });
 
 test('damaged recovery and quota failures preserve existing stored content', () => {

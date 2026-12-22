@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { CAREER_SLOTS_KEY } from '../progression/careers.js';
 import { createDocument } from './document.js';
 import { createDraftRecovery, EDITOR_DRAFT_KEY } from './draft-recovery.js';
 import { parseTrackFile, serializeTrack } from './track-file.js';
@@ -21,7 +22,7 @@ function memoryStorage() {
 test('browser track library saves blank drafts independently of career saves', async () => {
   const storage = memoryStorage(),
     library = createTrackLibrary({ storage });
-  storage.setItem('vector-nova.careers.v1', 'career');
+  storage.setItem(CAREER_SLOTS_KEY, 'career');
   const draft = createDocument({ seed: 7, blank: true });
   const saved = await library.save(draft);
   assert.deepEqual(saved, draft);
@@ -35,7 +36,7 @@ test('browser track library saves blank drafts independently of career saves', a
   assert.equal(await library.remove(draft.id), true);
   assert.equal(await library.remove(draft.id), false);
   assert.equal(await library.read(draft.id), null);
-  assert.equal(storage.getItem('vector-nova.careers.v1'), 'career');
+  assert.equal(storage.getItem(CAREER_SLOTS_KEY), 'career');
 });
 
 test('retired Glasswake saves, drafts and imports keep the road without rewriting storage', async () => {

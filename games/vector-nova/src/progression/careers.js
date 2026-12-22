@@ -1,10 +1,12 @@
 import { IS_DEMO, DEMO_CAREER_SLOTS_KEY } from './edition.js';
-import { PROFILE_KEY, freshProfile } from './profile.js';
+import { CAREER_VERSION, PROFILE_KEY, freshProfile } from './profile.js';
 import { clearTrialMemory } from '../race/time-trial.js';
 
+// Keep the run, trophies and selected ship in the same generation as the
+// profile. A fresh career must never inherit another generation's Apex win.
 export const CAREER_SLOTS_KEY = IS_DEMO
   ? DEMO_CAREER_SLOTS_KEY
-  : 'vector-nova.careers.v1';
+  : `vector-nova.careers.v${CAREER_VERSION}`;
 const VERSION = 1;
 const ids = [1, 2, 3];
 const slotPrefix = (id) => `${CAREER_SLOTS_KEY}.slot.${id}.`;

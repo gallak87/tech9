@@ -20,7 +20,7 @@ New careers in either edition first open the pilot picker. **Finish** commits th
 
 ## Storage contract
 
-[src/progression/careers.js](../src/progression/careers.js) uses independent three-slot registries for full (`vector-nova.careers.v1`) and demo (`vector-nova.demo.careers.v1`) with localStorage-compatible adapters. Each slot's data is prefixed under that registry's namespace; adapter `key()` and `length` expose only that slot's logical keys. Every adapter has `isolated: true` to keep Time Trial fallback memory separate.
+[src/progression/careers.js](../src/progression/careers.js) uses independent three-slot registries for full (`vector-nova.careers.v5`) and demo (`vector-nova.demo.careers.v1`) with localStorage-compatible adapters. The full registry follows the profile version so incompatible careers, trophies and cup runs stay together in their original storage. Each slot has its own prefix. Adapter `key()` and `length` expose only that slot's logical keys. Every adapter has `isolated: true` to keep Time Trial fallback memory separate.
 
 Each career owns:
 

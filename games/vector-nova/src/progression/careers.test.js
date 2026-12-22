@@ -94,6 +94,11 @@ test('three empty careers use only the new registry and never read unscoped save
   source.setItem(PROFILE_KEY, 'old career');
   source.setItem(CUP_STORAGE_KEY, 'old cup');
   source.setItem(SAVE_BACKUP_KEY, 'old backup');
+  source.setItem('vector-nova.careers.v1', 'other generation');
+  source.setItem(
+    'vector-nova.careers.v1.slot.1.' + CUP_COLLECTION_KEY,
+    'other trophies',
+  );
   const before = entries(source),
     reads = [];
   const get = source.getItem;
@@ -109,6 +114,12 @@ test('three empty careers use only the new registry and never read unscoped save
   assert.equal(slots.active(), null);
   assert.ok(reads.every((key) => key === CAREER_SLOTS_KEY));
   assert.deepEqual(entries(source), before);
+  slots.create(1);
+  assert.equal(slots.storageFor(1).getItem(CUP_COLLECTION_KEY), null);
+  assert.equal(
+    source.getItem('vector-nova.careers.v1.slot.1.' + CUP_COLLECTION_KEY),
+    'other trophies',
+  );
 });
 
 test('create, select and rename persist three fixed careers with stable isolated adapters', () => {

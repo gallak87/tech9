@@ -2,60 +2,80 @@
 
 ## Current build
 
+Test a new factory Kestrel, earn your own ship and qualify for the tenth seat on the grid. The route to the Apex trophy takes **18 races** if you win on your first attempt, or **20** if you race all three invitations. [Campaign](../src/progression/saga.js) is the only way to earn ships in the full game.
+
 ### Opening series
 
-- [x] Three career slots, helmet selection, Garage and full-game save export/import.
-- [x] **Asterion Orbital** — Finish the Kestrel exhibition to earn Shrike and open Quick Race and Editor.
-- [x] **Costa Aurea** — Top speed I.
-- [x] **Vesper Forest** — Reserve Injector.
-- [x] **Jackpot Boulevard** — Top seven for Slipstream Drive.
-- [x] **Nacre Tempest** — Combat introduction and Deflector.
-- [x] **Glasswake Comet** — Top five for an independent license, **#10** and Acceleration I.
-- [x] **Cindercoil** — Directly after Glasswake. Top five to keep Bastion and open World Tour.
+| Race              | Objective                                | Reward                                         |
+| ----------------- | ---------------------------------------- | ---------------------------------------------- |
+| Asterion Orbital  | Finish the one-lap Kestrel systems check | Shrike, reserve entry, Quick Race and Editor   |
+| Costa Aurea       | Finish                                   | Top speed I                                    |
+| Vesper Forest     | Finish                                   | Reserve Injector                               |
+| Jackpot Boulevard | Top seven                                | Slipstream Drive                               |
+| Nacre Tempest     | Finish                                   | Deflector                                      |
+| Glasswake Comet   | Top five                                 | Independent license **#10** and Acceleration I |
+| Cindercoil        | Top five in the factory Bastion          | Bastion and World Tour                         |
 
 ### Invitations in Campaign
 
-- [x] Preview and accept invitations, switch branches and resume with your selected ship.
-- [x] **Flight** — Shatterline → Alpine Rush.
-- [x] **Precision** — Zephyr Basilica → Momiji Pass.
-- [x] **Pursuit** — Neon Narrows → Tornado Alley.
-- [x] Finish both races in any position to complete an invitation. The first completed invitation grants Handling I if still locked.
-- [x] Any two completed invitations open both contracts. The third stays available. Replay earlier races for medals.
+Preview any invitation, accept it and race with your own ship. You can switch between invitations, resume a series later and replay races for medals. Finish both races in any position to qualify.
+
+- **Flight** — Shatterline → Alpine Rush
+- **Precision** — Zephyr Basilica → Momiji Pass
+- **Pursuit** — Neon Narrows → Tornado Alley
+
+Your first completed invitation awards Handling I if still locked. Complete **any two** to open both factory contracts. The third remains available.
 
 ### Factory contracts
 
-- [x] **Nightweir** — Earn Needle.
-- [x] **Helion Flare** — Earn Kestrel.
-- [x] Top five in each loan ship, in either order. Garage loadouts stay intact. **The story currently ends here.**
-
-### Championships and collection
-
-- [x] Quick Race championships, saved standings and Trophy Room.
-- [x] Founders opens Freestyle, Frontier opens Eliminator and Horizon opens Interceptor.
-- [x] **37/37** — Collect 28 rewards and unlock nine specialist courses to open Encore Cup (Oriel → Ravel → Nomad Procession) and the collection cinematic.
-
-### Demo campaign
-
-- [x] Three isolated saves, helmet selection and a sponsored Kestrel with four rank I upgrades, Jump Drive, Slipstream Drive and optional Deflector.
-- [x] Optional Asterion exhibition and a shared Demo Cup run across Campaign and Quick Race.
-- [x] **Nacre Tempest → Jackpot Boulevard** — Finish both for the full-game preview. Win on points for the trophy.
-
-### Exhibition cues
-
-- [x] Shared [flight lesson](../src/core/flight-lesson.js) with Pike. Optional Jump Drive → Slipstream → Boost prompts.
-
-## Remaining work
-
-### Apex and the ending
-
-After both contracts, open **Worldspire → Umbra Fold → Colossus Works**. Apex will be the only required championship. Winning on overall points changes **#10** to **#01** and ends the story after **16 races**, or **18** with all three invitations. The ending sequence is undecided. The title is independent of 37/37.
+Finish in the top five at **Nightweir** to keep Needle and at **Helion Flare** to keep Kestrel. Each factory supplies the ship and equipment for its race. Your Garage loadouts stay intact. Sign both contracts in either order to open **Apex Cup** on the World Tour screen.
 
 ### Championships and rewards
 
-Share one Apex run, result and trophy between Campaign and Quick Race. Track best overall finishes without repeating first-win rewards. Remove the [ship rewards](../src/progression/catalog.js) from Founders, Frontier and Horizon so only campaign events award ships.
+Quick Race offers six regular [championships](../src/race/cup.js) after the exhibition. **Apex is the only championship required for the campaign.** World Tour and Quick Race share one Apex run, including the ship, difficulty, results, standings and trophy. If you already won Apex in Quick Race, that win counts as soon as you sign both contracts. If another cup is underway, finish it or confirm abandonment before starting Apex.
 
-For the [optional cups](../src/race/cup.js), add a new easy circuit after Asterion Orbital and Nacre Tempest in Founders. Reorder Horizon to Shatterline → Zephyr Basilica → Saffron Leviathan. Add Velocity with Alpine Rush → Momiji Pass → Neon Narrows. Keep Frontier, High Stakes and Encore in their current order.
+| Cup         | Race order                                                               | First win                                       |
+| ----------- | ------------------------------------------------------------------------ | ----------------------------------------------- |
+| Founders    | Asterion Orbital → Nacre Tempest                                         | Trophy, Freestyle and Deflector if still locked |
+| Frontier    | Vesper Forest → Glasswake Comet → Cindercoil                             | Trophy, Eliminator and Magnetic Stabilizer      |
+| Horizon     | Saffron Leviathan → Zephyr Basilica → Shatterline                        | Trophy and Interceptor                          |
+| High Stakes | Costa Aurea → Jackpot Boulevard → Tornado Alley                          | Trophy                                          |
+| Velocity    | Alpine Rush → Momiji Pass → Neon Narrows                                 | Trophy                                          |
+| Apex        | Alpine Rush → Worldspire → Umbra Fold → Colossus Works → Glasswake Comet | Trophy and Lance                                |
+| Encore      | Oriel → Ravel → Nomad Procession                                         | Trophy                                          |
+
+First place in the overall standings earns the trophy. The Trophy Room shows each win in color with its points, difficulty and date. Winning Founders, Frontier, Horizon and Apex also earns Quad Core. [Ship rewards](../src/progression/catalog.js) come from the exhibition, Cindercoil and the contracts.
 
 ### Progress displays
 
-Show chapter, license and campaign progress on career slots. Remove the collection bar from Quick Race and keep it in Collection & saves. Quick Race still contributes to the collection.
+Each of the three [career slots](intro-and-profiles.md) shows the current chapter, license and progress through 18 required races. The count includes the seven opening races, the two furthest invitations, both contracts and five Apex rounds. The last step requires winning Apex. The optional invitation adds no extra requirement.
+
+**Campaign → Collection & saves** tracks 28 rewards and nine specialist course unlocks. Quick Race contributes to this total. **37/37** opens the three bonus courses, Encore Cup and the collection cinematic. This milestone is separate from the campaign ending.
+
+### Browser playtests
+
+Append one of these query strings to the full browser game's URL. Each opens Campaign with a temporary pilot. Reload to reset the preview or remove the parameter to use your saved careers. No `dev` flag is needed.
+
+| Query         | Starting point                                                   |
+| ------------- | ---------------------------------------------------------------- |
+| `?campaign=1` | Kestrel test flight at Asterion Orbital                          |
+| `?campaign=2` | First reserve race at Costa Aurea with your Shrike               |
+| `?campaign=3` | License #10 earned, Bastion trial at Cindercoil                  |
+| `?campaign=4` | World Tour with all three invitations available                  |
+| `?campaign=5` | Flight and Precision complete, both factory contracts open       |
+| `?campaign=6` | Both contracts signed, ready to start Apex                       |
+| `?campaign=7` | Glasswake Comet, round five of Apex, tied for first on 86 points |
+| `?campaign=8` | Apex won, trophy in the cabinet, license still #10               |
+
+### Demo campaign
+
+The demo has three separate saves, helmet selection and a sponsored Kestrel with four rank I upgrades, Jump Drive, Slipstream Drive and optional Deflector. The Asterion exhibition is optional. Campaign and Quick Race share a Demo Cup run across **Nacre Tempest → Jackpot Boulevard**. Finish both races for the full-game preview. Win on points for the trophy.
+
+### Exhibition cues
+
+Both editions use the [flight lesson](../src/core/flight-lesson.js) with Pike and optional prompts for Jump Drive, Slipstream and Boost.
+
+## Remaining work
+
+- Design the championship ending and promote the pilot from **#10** to **#01** after an eligible Apex win. The current game awards the trophy and returns to World Tour.
+- Best overall finishes for each cup are on hold.

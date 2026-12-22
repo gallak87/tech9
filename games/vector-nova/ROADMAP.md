@@ -2,7 +2,7 @@
 
 ## Current baseline
 
-- Four ships with live cockpits, 20 racing courses, six championships, nine mode courses and ten-racer grids. Quick Race, Practice, Time Trial, personal ghosts, Freestyle, Eliminator and Interceptor share the [game runtime](ARCHITECTURE.md).
+- Four ships with live cockpits, 22 racing courses, [six regular championships plus Encore](docs/campaign.md#championships-and-rewards), nine specialist courses and ten-racer grids. Quick Race, Practice, Time Trial, personal ghosts, Freestyle, Eliminator and Interceptor share the [game runtime](ARCHITECTURE.md).
 - [Three careers](docs/intro-and-profiles.md), 37 unlocks, the Garage and the Shatterline completion cinematic. [Track Workshop](docs/TRACK_EDITOR.md) supports 3D editing and custom races, practice and local trials. Eight [songs](docs/audio/README.md) ship with browser and [offline desktop builds](docs/steam/desktop.md).
 - Completed art and critic campaigns stay closed.
 

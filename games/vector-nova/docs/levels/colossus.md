@@ -1,6 +1,6 @@
 # Colossus Works
 
-The Apex Cup finale runs two laps of a 9,898 m circuit cut into a mountain quarry. Its 72 m steel bed spans 540 m of elevation. Cruise and boost run at 1.8× base speed, giving a stock Kestrel 201.6 and 282.6 m/s. Shared steering and assistance stay unchanged.
+The fourth round of the Apex Cup runs two laps of a 9,898 m circuit cut into a mountain quarry. Its 72 m steel bed spans 540 m of elevation. Cruise and boost run at 1.8× base speed, giving a stock Kestrel 201.6 and 282.6 m/s. Shared steering and assistance stay unchanged.
 
 ## Drive the works
 

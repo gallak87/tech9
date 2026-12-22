@@ -1,6 +1,6 @@
 # Nightweir — Blackstart
 
-A single [Apex sprint](../../src/levels/nightweir/) descends 4,850 m from the reservoir to the working harbor. The race is 21.50 km. Another 650 m of supported road ends at a freight apron. The Needle contract starts eighth with Slipstream and Reserve Injector and requires fifth or better.
+The [Nightweir sprint](../../src/levels/nightweir/) descends 4,850 m from the reservoir to the working harbor. The race is 21.50 km. Another 650 m of supported road ends at a freight apron. The Needle contract starts eighth with Slipstream and Reserve Injector and requires fifth or better.
 
 ## Driving the descent
 

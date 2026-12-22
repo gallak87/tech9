@@ -60,7 +60,9 @@ Apex setup shows your pilot, ship, starting grid and five circuits. After each r
 
 Sign both contracts and win Apex overall, in either order, to advance from **#10** to **#01 World Champion**. If you won in Cups first, the last contract triggers the ceremony with the ship from that first win. Defending the trophy keeps the original title and winning ship.
 
-In Campaign, select the badge beside your name to view your pilot license. The ceremony runs automatically once. If interrupted, it returns when you reopen the career. Choose **Campaign → Trophy room → Replay ceremony** to see it again.
+In Campaign, select the badge beside your name to view your pilot license. The license, promotion and career slot share five colors. Factory test starts in translucent white, Reserve is green, Independent is purple, World Tour through Apex is blue and World Champion is gold. You keep #10 when the tour opens.
+
+The ceremony runs automatically once. If interrupted, it returns when you reopen the career. Choose **Campaign → Trophy room → Replay ceremony** to see it again.
 
 ### Progress displays
 

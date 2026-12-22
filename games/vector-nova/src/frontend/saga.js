@@ -19,6 +19,7 @@ import {
   eventReward,
   licenseName,
   licenseMark,
+  licenseTier,
   worldChampion,
   medal,
 } from '../progression/saga.js';
@@ -473,7 +474,7 @@ export function sagaDebrief(event, before, after, place) {
   }
   const next = branch ? nextInvitationEvent(branch, after) : nextEvent(after);
   return `<div class="saga-debrief">
-    ${promoted ? `<strong class="saga-promotion">${licenseMark(after)} &nbsp; / &nbsp; ${esc(licenseName(after))}</strong>` : ''}
+    ${promoted ? `<strong class="saga-promotion" data-license-tier="${licenseTier(after)}">${licenseMark(after)} &nbsp; / &nbsp; ${esc(licenseName(after))}</strong>` : ''}
     ${medalView(place)}${bonus ? tag('First podium · +2 XP') : ''}
     <p>${esc(message)}</p>
     ${next ? tag('Next  /  ' + (next.cup ? cupDefinition(next.cup).name : next.name)) : ''}

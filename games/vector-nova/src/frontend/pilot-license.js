@@ -1,5 +1,5 @@
 import { assetURL } from '../assets/url.js';
-import { licenseMark } from '../progression/saga.js';
+import { licenseMark, licenseTier } from '../progression/saga.js';
 import { getShip } from '../ships/catalog.js';
 import { pilotPortrait } from '../ships/pilot-finishes.js';
 import { escapeHTML as esc } from '../ui/html.js';
@@ -7,10 +7,11 @@ import { cupArt } from './cup-art.js';
 import './pilot-license.css';
 
 const classes = {
-  EX: ['Factory test', 'Asterion Orbital'],
-  R: ['Reserve', 'Asterion Orbital'],
-  10: ['Independent', 'Glasswake Comet'],
-  '01': ['World Champion', 'Apex Cup'],
+  factory: ['Factory test', 'Asterion Orbital'],
+  reserve: ['Reserve', 'Asterion Orbital'],
+  independent: ['Independent', 'Glasswake Comet'],
+  tour: ['World Tour', 'Glasswake Comet'],
+  champion: ['World Champion', 'Apex Cup'],
 };
 
 // Fine interlocking lines under the type, like the print on the credential.
@@ -24,9 +25,10 @@ function engraving() {
 
 export function licenseCard(profile, name, ship) {
   const mark = licenseMark(profile);
-  const [rank, issued] = classes[mark];
+  const tier = licenseTier(profile);
+  const [rank, issued] = classes[tier];
   const portrait = assetURL(pilotPortrait(profile.pilotStyle, ship));
-  return `<section class="pilot-license" data-license="${mark}" aria-label="Pilot license">
+  return `<section class="pilot-license" data-license="${mark}" data-license-tier="${tier}" aria-label="Pilot license">
     ${engraving()}
     <header>VECTOR<span>//</span>NOVA<small>Pilot license</small></header>
     <img src="${portrait}" alt="">

@@ -420,14 +420,14 @@
   gap: 2px 8px;
 }
 .entry-campaign strong {
-  color: #e8e8e8;
+  color: var(--license-accent);
 }
 .entry-campaign [role='progressbar'] {
   height: 4px;
   margin-block: 5px 6px;
   background: linear-gradient(
     to right,
-    #d01818 var(--campaign-fill),
+    var(--license-accent) var(--campaign-fill),
     #474747 var(--campaign-fill)
   );
 }

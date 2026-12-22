@@ -297,12 +297,23 @@ export const eventObjective = (event) =>
   (event.top ? `Finish in the top ${event.top}` : 'Finish in any position');
 export const medal = (place) =>
   place === 1 ? 'Gold' : place === 2 ? 'Silver' : place === 3 ? 'Bronze' : '';
-export function licenseMark(profile) {
-  if (IS_DEMO) return 'D';
-  if (worldChampion(profile)) return '01';
-  if (profile.saga.includes('qualify')) return '10';
-  return profile.saga.length ? 'R' : 'EX';
+export function licenseTier(profile) {
+  if (IS_DEMO) return 'demo';
+  if (worldChampion(profile)) return 'champion';
+  if (tourOpen(profile)) return 'tour';
+  if (profile.saga.includes('qualify')) return 'independent';
+  return profile.saga.length ? 'reserve' : 'factory';
 }
+// Joining the tour changes the credential but keeps the tenth seat.
+const licenseMarks = {
+  demo: 'D',
+  factory: 'EX',
+  reserve: 'R',
+  independent: '10',
+  tour: '10',
+  champion: '01',
+};
+export const licenseMark = (profile) => licenseMarks[licenseTier(profile)];
 export function licenseName(profile) {
   if (IS_DEMO) return 'Demo pilot';
   if (worldChampion(profile)) return 'World Champion';

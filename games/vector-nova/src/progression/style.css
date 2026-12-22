@@ -5,6 +5,22 @@
   --reward-3: #c39bff;
   --reward-4: #ffcb69;
 }
+/* License colors follow campaign milestones independently of equipment. */
+[data-license-tier] {
+  --license-accent: #f4f6ffbc;
+}
+[data-license-tier='reserve'] {
+  --license-accent: #76edab;
+}
+[data-license-tier='independent'] {
+  --license-accent: #c099ff;
+}
+[data-license-tier='tour'] {
+  --license-accent: #65bbff;
+}
+[data-license-tier='champion'] {
+  --license-accent: #ffcf66;
+}
 .rarity-0 {
   --rarity: #ddd;
 }

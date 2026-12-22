@@ -42,6 +42,7 @@ test('only the two furthest invitations count, and only a qualified Apex win fil
   const earlyWin = { ...profile, cups: ['apex'] };
   assert.equal(campaignProgress(earlyWin).completed, 9);
   assert.doesNotMatch(entryProgressView(earlyWin), /World Champion|#01/);
+  assert.match(entryProgressView(earlyWin), /data-license-tier="tour"/);
   profile.saga.push(branches[2][1], branches[1][1]);
   assert.deepEqual(campaignProgress(profile, apex(2)), {
     chapter: 'Factory contracts',

@@ -506,8 +506,8 @@
   flex: none;
   width: 1.9em;
   height: 1.45em;
-  background: linear-gradient(115deg, #f43332, #af1916);
-  color: #fff;
+  background: var(--license-accent);
+  color: #121217;
   font: italic 800 clamp(23px, 2.3vw, 36px)/1 var(--hud-font);
   clip-path: polygon(13% 0, 100% 0, 87% 100%, 0 100%);
 }
@@ -598,7 +598,8 @@
 }
 .saga-promotion {
   display: inline-block;
-  background: #bd2423;
+  background: var(--license-accent);
+  color: #121217;
   font: italic 800 19px/1 var(--hud-font);
   text-transform: uppercase;
   padding: 7px 12px;

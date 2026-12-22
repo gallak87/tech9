@@ -7,6 +7,7 @@ import {
   contractsOpen,
   tourOpen,
   licenseMark,
+  licenseTier,
   pendingChampionship,
   worldChampion,
 } from './saga.js';
@@ -14,6 +15,17 @@ import { createCupStore, cupStandings } from '../race/cup.js';
 import { createCupCollection } from './cup-collection.js';
 
 test('campaign shortcuts use distinct valid temporary careers with real unlocks and Apex standings', () => {
+  const tiers = [
+    'factory',
+    'reserve',
+    'independent',
+    'tour',
+    'tour',
+    'tour',
+    'tour',
+    'champion',
+    'champion',
+  ];
   for (const [index, count] of [0, 1, 6, 7, 11, 13, 13, 13, 13].entries()) {
     const stage = index + 1;
     const memory = campaignPreview(stage);
@@ -21,6 +33,8 @@ test('campaign shortcuts use distinct valid temporary careers with real unlocks 
     const { state, notice } = createProfileStore(storage).snapshot();
     assert.equal(notice, '');
     assert.equal(state.saga.length, count);
+    assert.equal(licenseTier(state), tiers[index]);
+    if (stage >= 3 && stage <= 7) assert.equal(licenseMark(state), '10');
     assert.equal(tourOpen(state), stage >= 4);
     assert.equal(contractsOpen(state), stage >= 5);
     assert.equal(apexOpen(state), stage >= 6);

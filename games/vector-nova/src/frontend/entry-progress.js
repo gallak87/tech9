@@ -7,6 +7,7 @@ import {
   apexOpen,
   contractsOpen,
   licenseMark,
+  licenseTier,
   licenseName,
   nextEvent,
   worldChampion,
@@ -68,7 +69,7 @@ export function entryProgressView(profile, cup) {
     const { chapter, completed, total } = campaignProgress(profile, cup);
     const mark = licenseMark(profile);
     details.unshift(`License ${['10', '01'].includes(mark) ? '#' : ''}${mark}`);
-    campaign = `<div class="entry-campaign">
+    campaign = `<div class="entry-campaign" data-license-tier="${licenseTier(profile)}">
       <div><strong>${escapeHTML(chapter)}</strong><span>${completed} / ${total} races</span></div>
       <div role="progressbar" aria-label="Campaign progress" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${completed}" aria-valuetext="${completed} of ${total} races" style="--campaign-fill:${(completed / total) * 100}%"></div>
     </div>`;

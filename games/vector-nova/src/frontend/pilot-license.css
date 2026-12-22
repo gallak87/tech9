@@ -38,7 +38,6 @@
   filter: brightness(1.15);
 }
 .pilot-license {
-  --stripe: #ff282c;
   container-type: inline-size;
   position: relative;
   isolation: isolate;
@@ -51,6 +50,11 @@
   background:
     linear-gradient(
       110deg,
+      transparent 46%,
+      color-mix(in srgb, var(--license-accent) 23%, transparent)
+    ),
+    linear-gradient(
+      110deg,
       #ffffff18,
       transparent 32%,
       #ffffff08 76%,
@@ -59,18 +63,11 @@
     repeating-linear-gradient(128deg, #ffffff07 0 1px, transparent 1px 3px),
     repeating-linear-gradient(38deg, #0005 0 2px, transparent 2px 5px), #15161b;
   box-shadow:
-    inset 0 0 0 2px #e2e1dfb8,
+    inset 0 0 0 2px var(--license-accent),
     inset 0 0 0 4px #07080a,
     inset 0 0 0 5px #dedede30;
   text-transform: uppercase;
   text-align: left;
-}
-.pilot-license[data-license='01'] {
-  --stripe: #ebc480;
-  box-shadow:
-    inset 0 0 0 2px #efd59d,
-    inset 0 0 0 4px #141117,
-    inset 0 0 0 5px #f0be6f60;
 }
 .pilot-license svg {
   position: absolute;
@@ -92,7 +89,7 @@
   letter-spacing: -0.4cqw;
 }
 .pilot-license header span {
-  color: #ff272c;
+  color: var(--license-accent);
 }
 .pilot-license header small {
   display: block;
@@ -105,10 +102,10 @@
   position: absolute;
   inset: 20% 1% 77%;
   background:
-    linear-gradient(100deg, var(--stripe) 60%, transparent 96%),
+    linear-gradient(100deg, var(--license-accent) 60%, transparent 96%),
     repeating-linear-gradient(
       120deg,
-      var(--stripe) 0 1cqw,
+      var(--license-accent) 0 1cqw,
       transparent 1cqw 1.6cqw
     );
 }
@@ -155,6 +152,7 @@
   font-size: clamp(2.25cqw, calc(57cqw / var(--letters)), 6cqw);
 }
 .pilot-license strong {
+  color: var(--license-accent);
   position: absolute;
   inset: 28% 4% 26% 73%;
   display: grid;
@@ -213,13 +211,19 @@
   align-items: center;
   justify-content: space-between;
   padding: 7px 8px 2px;
-  border: 1px solid #bebec6;
+  border: 1px solid var(--license-accent);
   border-radius: 6px;
-  color: white;
-  background: var(--menu-grain), linear-gradient(120deg, #404049, #101016 80%);
+  color: var(--license-accent);
+  background:
+    var(--menu-grain),
+    linear-gradient(
+      120deg,
+      color-mix(in srgb, var(--license-accent) 20%, #16161b),
+      #101016 80%
+    );
   box-shadow:
     inset 0 6px #24232a,
-    inset 0 9px var(--stripe, #eb3030);
+    inset 0 9px var(--license-accent);
 }
 #front-shell .saga-id .license-open::before {
   content: 'License';
@@ -234,16 +238,12 @@
     bottom left / 100% 6px no-repeat;
 }
 #front-shell .license-open .saga-number {
+  color: inherit;
   clip-path: none;
   width: auto;
   height: auto;
   font-size: clamp(24px, 2.4vw, 36px);
   background: transparent;
-}
-#front-shell .saga-id .license-open[data-license='01'] {
-  --stripe: #efc67d;
-  border-color: #efc67d;
-  color: #f2cf91;
 }
 #front-shell
   .saga-id
@@ -251,7 +251,7 @@
   border-color: white;
   box-shadow:
     inset 0 6px #24232a,
-    inset 0 9px var(--stripe, #eb3030),
+    inset 0 9px var(--license-accent),
     0 0 0 2px white;
 }
 .champion-dialog[open] {

@@ -451,7 +451,7 @@
     padding-top: 8px;
   }
   .menu-wide .cup-menu-panel .cup-art-hero {
-    min-height: 150px;
+    min-height: 164px;
   }
   .menu-wide .cup-hero-caption {
     padding-block: 9px;
@@ -524,4 +524,146 @@
   width: fit-content;
   max-width: 100%;
   margin-top: 8px;
+}
+
+/* Apex uses the existing hero footprint so previewing another cup never
+   moves the selector under the pointer. Keep reward chips above the crew. */
+.apex-crew {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  background: linear-gradient(130deg, transparent 35%, #030409bd);
+}
+.apex-pilot {
+  position: absolute;
+  top: 0;
+  right: -6%;
+  width: 68%;
+  height: 108%;
+  object-fit: cover;
+}
+.apex-ship {
+  position: absolute;
+  width: 88%;
+  height: 84%;
+  object-fit: contain;
+  top: -10%;
+  right: 29%;
+  filter: contrast(1.16);
+  mix-blend-mode: screen;
+}
+.cup-art-hero:has(.apex-crew) .cup-hero-trophy {
+  opacity: 1;
+}
+.cup-art-hero:has(.apex-crew)::before {
+  background: linear-gradient(90deg, #05060922, #060613b5 38%, transparent 83%);
+}
+.cup-art-hero:has(.apex-crew) .cup-hero-caption {
+  position: relative;
+  text-shadow: 0 2px 5px #000;
+}
+.cup-menu-panel[data-apex] .cup-event-art img {
+  opacity: 1;
+}
+.cup-menu-panel[data-apex] .cup-event-art svg {
+  display: none;
+}
+.cup-points-gap {
+  color: #fff;
+  font-weight: 600;
+}
+.cup-menu-panel[data-apex] .cup-grid-progress {
+  margin-bottom: 12px;
+}
+.cup-menu-panel[data-apex='final'] .cup-hero-caption .kicker,
+.cup-panel[data-apex='final'] .cup-points-gap {
+  color: #98e5ff;
+}
+.cup-panel[data-apex='final'] .cup-route li:last-child {
+  border-color: #80cdf6;
+  box-shadow: inset 0 -2px #80cdf6;
+}
+.cup-results-panel[data-apex='final'] .cup-route li:last-child img {
+  opacity: 0.82;
+}
+@container cup-menu (min-width: 500px) {
+  .cup-menu-panel[data-apex] .cup-route {
+    grid-template-columns: repeat(var(--cup-events), minmax(0, 1fr));
+    gap: 4px;
+    min-height: clamp(94px, 12vh, 130px);
+  }
+  .cup-menu-panel[data-apex] .cup-route > li {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 2px;
+    padding: 8px;
+    border: 0;
+    background: #111;
+    text-shadow: 0 1px 3px #000;
+  }
+  .cup-menu-panel[data-apex] .cup-event-art {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    z-index: -1;
+  }
+  .cup-menu-panel[data-apex] .cup-event-art::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(transparent 18%, #09090bea 96%);
+  }
+  .cup-menu-panel[data-apex] .cup-route li > span:first-child {
+    margin-bottom: auto;
+    font: italic 700 15px/1 var(--menu-display);
+    color: #fff;
+    padding: 3px 5px;
+    background: #08080bbf;
+  }
+  .cup-menu-panel[data-apex] .cup-route strong {
+    font: 600 clamp(12px, 2.35cqw, 19px)/1.1 var(--menu-display);
+    text-transform: uppercase;
+  }
+  .cup-menu-panel[data-apex] .cup-route small {
+    color: #dadade;
+    font-size: 10px;
+  }
+  .cup-menu-panel[data-apex]:not([data-apex='start']) .cup-route li {
+    min-height: clamp(116px, 20vh, 190px);
+  }
+  .cup-menu-panel[data-apex]
+    .cup-route
+    li:not([aria-current]):has(~ [aria-current])
+    .cup-event-art {
+    opacity: 0.68;
+  }
+  .cup-menu-panel[data-apex='active'] .cup-route [aria-current] {
+    box-shadow: inset 0 -2px var(--menu-red);
+  }
+}
+
+@container cup-menu (width < 500px) {
+  .apex-crew {
+    height: 55%;
+    width: 39%;
+  }
+  .apex-pilot {
+    width: 84%;
+    height: 86%;
+    object-position: center top;
+  }
+  .apex-ship {
+    width: 145%;
+    top: 33%;
+    right: -10%;
+  }
+  .cup-art-hero:has(.apex-crew) .cup-hero-caption > :is(.kicker, p) {
+    max-width: 55%;
+  }
 }

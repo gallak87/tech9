@@ -1,6 +1,8 @@
 import { cupDefinition, cupChampion } from '../race/cup.js';
 import { assetURL } from '../assets/url.js';
 import { encoreBackground } from './encore-art.js';
+import { SHIPS } from '../ships/catalog.js';
+import { PILOT_FINISHES, pilotPortrait } from '../ships/pilot-finishes.js';
 import { MODE_UNLOCKS } from '../levels/access.js';
 
 export function cupModeUnlock(cupId, won = false) {
@@ -34,13 +36,47 @@ export function cupCard(cup, selected, collection) {
   const art = cupArt(cup.id),
     won = !!collection[cup.id],
     unlock = cupModeUnlock(cup.id, won);
-  return `<button class="cup-card ${cup.bonus ? 'is-bonus' : ''} ${won ? 'is-earned' : ''}" data-cup="${cup.id}" aria-pressed="${selected === cup.id}" aria-label="${cup.name}, ${cup.tracks.length} races, ${won ? 'trophy earned' : 'not yet won'}${unlock ? `, ${unlock}` : ''}" style="--cup-accent:${art.accent}"><img class="cup-card-background" src="${art.background}" alt=""><img class="cup-card-trophy" src="${art.trophy}" alt=""><span class="cup-card-label"><strong>${cup.name}</strong><small>${cup.bonus ? 'Career complete · ' : ''}${cup.tracks.length} races${unlock ? `<span class="cup-card-unlock">${unlock}</span>` : ''}</small></span>${cup.bonus && !won ? '<span class="cup-bonus-badge" aria-label="New cup to complete">NEW CUP</span>' : ''}${won ? '<span class="cup-earned-mark" aria-hidden="true">✓</span>' : ''}</button>`;
+  return `<button class="cup-card ${cup.bonus ? 'is-bonus' : ''} ${won ? 'is-earned' : ''}" data-cup="${cup.id}" aria-pressed="${selected === cup.id}" aria-label="${cup.name}, ${cup.tracks.length} races, ${won ? 'trophy earned' : 'not yet won'}${unlock ? `, ${unlock}` : ''}" style="--cup-accent:${art.accent}"><img class="cup-card-background" src="${art.background}" alt=""><img class="cup-card-trophy" src="${art.trophy}" alt=""><span class="cup-card-label"><strong>${cup.name}</strong><small>${cup.bonus ? 'Collection complete · ' : ''}${cup.tracks.length} races${unlock ? `<span class="cup-card-unlock">${unlock}</span>` : ''}</small></span>${cup.bonus && !won ? '<span class="cup-bonus-badge" aria-label="New cup to complete">NEW CUP</span>' : ''}${won ? '<span class="cup-earned-mark" aria-hidden="true">✓</span>' : ''}</button>`;
 }
-export function cupHero(cup, title, collection, rewards = '') {
+export function apexFinalRound(cup, state) {
+  return cup.id === 'apex' && state?.results.length === cup.tracks.length - 1;
+}
+
+export function cupHero(
+  cup,
+  title,
+  collection,
+  rewards = '',
+  { shipId, pilotStyle, state } = {},
+) {
   const art = cupArt(cup.id),
     won = !!collection[cup.id],
     unlock = cupModeUnlock(cup.id, won);
-  return `<div class="cup-hero cup-art-hero ${won ? 'is-earned' : ''}" style="--cup-accent:${art.accent}"><img class="cup-card-background" src="${art.background}" alt=""><img class="cup-hero-trophy" src="${art.trophy}" alt=""><div class="cup-hero-caption"><span class="kicker">${won ? '✓ TROPHY EARNED' : 'CUP SERIES'}</span><h2 class="cup-title">${title}</h2><p>${cup.tracks.length} races · 9 rivals</p>${unlock ? `<p class="cup-mode-unlock">${unlock}</p>` : ''}${rewards}</div></div>`;
+  let background = art.background;
+  let kicker = won ? '✓ TROPHY EARNED' : 'CUP SERIES';
+  let detail = `${cup.tracks.length} races · 9 rivals`;
+  let crew = '';
+  if (cup.id === 'apex') {
+    const ship = SHIPS.find(({ id }) => id === (state?.shipId ?? shipId));
+    const helmet = PILOT_FINISHES.find(({ id }) => id === pilotStyle);
+    if (ship && helmet) {
+      detail = `${ship.name} · ${helmet.name} helmet`;
+      crew = `<div class="apex-crew" aria-hidden="true">
+        <img class="apex-pilot" src="${assetURL(pilotPortrait(helmet.id, ship.id))}" alt="">
+        <img class="apex-ship" src="${assetURL(`assets/menu/ships/${ship.id}.jpg`)}" alt="">
+      </div>`;
+    }
+    if (apexFinalRound(cup, state)) {
+      kicker = 'FINAL ROUND';
+      background = assetURL(`assets/menu/${cup.tracks.at(-1)}.webp`);
+    } else if (!won) kicker = 'CHAMPIONSHIP';
+  }
+  return `<div class="cup-hero cup-art-hero ${won ? 'is-earned' : ''}" style="--cup-accent:${art.accent}">
+    <img class="cup-card-background" src="${background}" alt="">
+    <img class="cup-hero-trophy" src="${art.trophy}" alt="">
+    ${crew}
+    <div class="cup-hero-caption"><span class="kicker">${kicker}</span><h2 class="cup-title">${title}</h2><p>${detail}</p>${unlock ? `<p class="cup-mode-unlock">${unlock}</p>` : ''}${rewards}</div>
+  </div>`;
 }
 export function cupVictoryView(
   state,

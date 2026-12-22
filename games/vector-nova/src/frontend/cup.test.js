@@ -67,7 +67,7 @@ test('new cup difficulty controls describe the selected rival rules without addi
   }
   assert.doesNotMatch(resultAt(1), /rival-difficulty-note|data-difficulty=/);
 });
-test('the bonus cup enters the picker after career completion and tracks its win', () => {
+test('the bonus cup enters the picker after collection completion and tracks its win', () => {
   const options = { catalog: [], routes: [], collection: {} };
   assert.doesNotMatch(cupView(options), /data-cup="encore"/);
   const unlocked = availableCups({ complete: true });
@@ -75,6 +75,7 @@ test('the bonus cup enters the picker after career completion and tracks its win
   assert.match(html, /class="cup-card is-bonus[^>]*data-cup="encore"/);
   assert.equal((html.match(/class="cup-bonus-badge"/g) ?? []).length, 1);
   assert.match(html, /Encore Cup, 3 races, not yet won/);
+  assert.match(html, /Collection complete · 3 races/);
   assert.equal(
     cupArt('encore').trophy,
     assetURL('/assets/menu/cups/encore-trophy.webp'),
@@ -308,4 +309,93 @@ test('waiting classification keeps rival names as text', () => {
   );
   assert.doesNotMatch(html, /<"Nova">/);
   assert.match(html, /ON TRACK/);
+});
+
+test('Apex shows the chosen hull, pilot, rewards and all five rounds before launch', () => {
+  const cup = cupDefinition('apex');
+  const hero = (title) =>
+    cupHero(cup, title, {}, '<mark>Lance</mark>', {
+      shipId: 'needle',
+      pilotStyle: 'flux',
+    });
+  const html = cupView({
+    cupId: cup.id,
+    catalog: [],
+    routes: [],
+    menu: { hero, eventArt: (id) => `<img src="${id}.webp">` },
+  });
+  assert.match(html, /data-apex="start"/);
+  assert.match(html, /menu\/pilots\/flux-needle\.webp/);
+  assert.match(html, /menu\/ships\/needle\.jpg/);
+  assert.match(html, /Needle · Flux helmet/);
+  assert.match(html, /<mark>Lance<\/mark>/);
+  assert.match(html, /Starting grid: P10 \/ 10/);
+  assert.deepEqual(
+    [
+      ...html.matchAll(/<span class="cup-event-art"><img src="(.*?)\.webp">/g),
+    ].map((match) => match[1]),
+    cup.tracks,
+  );
+  assert.doesNotMatch(
+    cupHero(cupDefinition('founders'), 'Founders Cup', {}, '', {
+      shipId: 'needle',
+      pilotStyle: 'flux',
+    }),
+    /apex-crew/,
+  );
+});
+
+test('intermediate points compare the player to the best rival, even outside the nearby standings', () => {
+  assert.match(resultAt(1), /7 points ahead of Rook/);
+  assert.match(resultAt(10), /24 points behind Rook/);
+  assert.match(resultAt(4, { finished: false }), /25 points behind Rook/);
+  assert.doesNotMatch(resultAt(1, { complete: true }), /cup-points-gap/);
+});
+
+test('Apex shows the Glasswake finale from round four results through saved setup', () => {
+  const cup = cupDefinition('apex');
+  const first = stateAt(1, { cupId: cup.id });
+  const second = stateAt(2, { cupId: cup.id });
+  const state = {
+    ...first,
+    eventIndex: 3,
+    results: [
+      ...first.results,
+      ...second.results,
+      ...structuredClone(first.results),
+      ...structuredClone(second.results),
+    ],
+  };
+  const options = { state, catalog: [], routes: [] };
+  const results = cupView(options);
+  assert.match(results, /Tied for the lead with Rook/);
+  assert.match(results, /Circuit · 2 laps · Final round/);
+  assert.match(results, /data-action="cup-next" class="primary"/);
+  const menu = {
+    hero: (title) =>
+      cupHero(cup, title, {}, '', {
+        state,
+        shipId: 'needle',
+        pilotStyle: 'solar',
+      }),
+    eventArt: (id) => id,
+  };
+  for (const phase of ['results', 'racing']) {
+    state.phase = phase;
+    state.eventIndex = phase === 'results' ? 3 : 4;
+    const html = cupView({ ...options, menu });
+    assert.match(html, /data-apex="final"/);
+    assert.match(html, /menu\/glasswake\.webp/);
+    assert.match(html, /FINAL ROUND/);
+    assert.match(html, /menu\/pilots\/solar-kestrel\.webp/);
+    assert.match(html, /aria-current="step">\s*<span>05<\/span>/);
+    assert.match(html, /P2 · \+18 pts/);
+    assert.match(html, /Tied for the lead with Rook/);
+  }
+  // Same wins and points, but one millisecond slower on aggregate.
+  state.results[0].find((row) => row.id === 'player').timeMs++;
+  assert.match(
+    cupView({ ...options, menu }),
+    /Level on points with Rook · P2 on tiebreak/,
+  );
 });

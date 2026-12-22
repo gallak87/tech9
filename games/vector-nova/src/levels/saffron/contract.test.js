@@ -6,7 +6,7 @@ import {
   createSimulationActors,
   createSimulationWorld,
 } from '../../core/simulation.js';
-import { createVehicleState, getVehiclePace } from '../../physics/index.js';
+import { createVehicleState } from '../../physics/index.js';
 import {
   createProfileStore,
   sessionBuild,
@@ -26,13 +26,13 @@ import { createRaceGrid } from '../../race/roster.js';
 import { getRacerControl } from '../../race/ai-driver.js';
 import { createRace } from '../../race/index.js';
 import createLevel from './index.js';
-import { sampleHelionThermal } from './thermal.js';
+import { sampleSaffronDeposits } from './track/sand.js';
 
 const dt = 1 / 120;
 const settings = { difficulty: 'medium', steeringAssist: 0.3 };
 
 async function setup(t) {
-  const world = await createSimulationWorld(createLevel());
+  const world = await createSimulationWorld(createLevel({}));
   const actors = createSimulationActors(world, { settings });
   t.after(() => {
     actors.dispose();
@@ -65,8 +65,9 @@ function qualify() {
   return store;
 }
 
-test('the factory Kestrel can progress from P8 to a top-five finish in one lap of traffic', async (t) => {
-  const event = CONTRACTS.find((e) => e.track === 'helion');
+test('the factory Kestrel can progress from P8 to a top-five finish in one lap of Saffron', async (t) => {
+  const event = CONTRACTS.find((e) => e.ship === 'kestrel');
+  assert.equal(event.track, 'saffron');
   const gridOrder = eventGrid(event);
   const store = qualify();
   const profile = store.snapshot().state;
@@ -119,19 +120,12 @@ test('the factory Kestrel can progress from P8 to a top-five finish in one lap o
     presentation: false,
     emit: (e) => events.push(e),
   };
-  const furnace = track.thermalZones.find((z) => z.id === 'furnace-coronal');
-  const prominence = track.jumps[1];
+  const lastRib = sampleSaffronDeposits(track).find((d) => d.id === 'last-rib');
   for (let i = 0; i < 120 * 115 && !race.history.length; i++) {
     const input = getRacerControl(state, track, pilot);
-    // Bank reserve as the wall unwinds. Boost off the end of the Vector
-    // strip to carry speed over Prominence and into the receiving straight.
-    if (
-      state.distance > track.wallRide.end &&
-      state.distance < prominence.landingStart
-    )
-      input.boost = state.distance > prominence.takeoff - 120;
+    // Jump the sheltered drift under the final rib on the run to the line.
     input.equipment1 =
-      state.distance > furnace.start - 25 && state.distance < furnace.start;
+      state.distance > lastRib.start - 25 && state.distance < lastRib.start;
     input.equipment2 = state.distance > 220 && state.distance < 260;
     advanceSession({ ...session, input });
   }
@@ -157,8 +151,10 @@ test('the factory Kestrel can progress from P8 to a top-five finish in one lap o
       .map((e) => e.payload.kind),
     ['deflector', 'jump'],
   );
-  assert.ok(landed.includes(prominence.id));
-  assert.ok(landed.includes('equipment-jump'));
+  assert.deepEqual(landed, [
+    ...track.jumps.map((jump) => jump.id),
+    'equipment-jump',
+  ]);
   assert.ok(
     !events.some((e) => ['jump-miss', 'road-recovery'].includes(e.type)),
   );
@@ -167,63 +163,4 @@ test('the factory Kestrel can progress from P8 to a top-five finish in one lap o
   const after = store.snapshot().state;
   assert.ok(shipUnlocked(after, event.ship));
   assert.deepEqual(after.loadouts, profile.loadouts);
-});
-
-test('a stock Kestrel can cross from every Aegis to its weapon at cruise and boost', async (t) => {
-  const { runtime, devices, track, dynamics } = await setup(t);
-  const gates = devices.filter((d) => d.type !== 'vector');
-  const { cruiseSpeed, boostSpeed } = getVehiclePace('kestrel', track.pace);
-  assert.equal(gates.length, 10);
-  for (let i = 0; i < gates.length; i += 2) {
-    const shield = gates[i],
-      weapon = gates[i + 1];
-    assert.equal(shield.type, 'aegis');
-    assert.ok(weapon.lateral * shield.lateral < 0);
-    const slope =
-      (weapon.lateral - shield.lateral) / (weapon.distance - shield.distance);
-    for (const boost of [false, true]) {
-      const speed = boost ? boostSpeed : cruiseSpeed;
-      const state = {
-        ...createVehicleState('kestrel'),
-        distance: shield.distance - 4,
-        lateral: shield.lateral,
-        heading: slope * 1.55,
-        speed,
-      };
-      runtime.reset({ state });
-      dynamics.reset();
-      const collected = [];
-      for (let j = 0; j < 220 && state.distance < weapon.distance + 6; j++) {
-        const thermal = sampleHelionThermal(
-          track,
-          state.distance,
-          state.lateral,
-          state.time,
-        );
-        assert.equal(thermal.exposure, 0, weapon.id);
-        const lane = track.sampleSurface(state.distance, state.lateral);
-        const line =
-          shield.lateral + (state.distance - shield.distance) * slope;
-        const desired = slope + (line - state.lateral) / 28;
-        const yaw =
-          lane.curvature * state.speed + 13 * (desired - state.heading);
-        const steer = Math.max(-1, Math.min(1, -yaw / 1.5));
-        runtime.beginAdvance(state, { throttle: 1, boost, steer }, dt);
-        dynamics.step(dt);
-        for (const e of [
-          ...runtime.finishAdvance(state),
-          ...runtime.advanceInteractions(dt),
-        ]) {
-          assert.notEqual(e.type, 'impact', weapon.id);
-          if (e.type === 'pickup-activate') collected.push(e.payload.deviceId);
-        }
-      }
-      assert.deepEqual(
-        collected,
-        [shield.id, weapon.id],
-        weapon.id + ' at ' + speed + ' m/s',
-      );
-      assert.equal(state.resetCount, 0);
-    }
-  }
 });

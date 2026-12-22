@@ -709,7 +709,7 @@ test('any two completed invitations open both contracts and leave the third play
     CONTRACTS.map(({ ship, track }) => [ship, track]),
     [
       ['needle', 'nightweir'],
-      ['kestrel', 'helion'],
+      ['kestrel', 'saffron'],
     ],
   );
   for (const optional of INVITATIONS) {

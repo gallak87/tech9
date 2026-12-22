@@ -382,6 +382,10 @@ async function campaign(page) {
   assert.match(await page.locator('.saga-brief h2').innerText(), /needle/i);
   await beats.last().press('Enter');
   assert.match(await page.locator('.saga-brief h2').innerText(), /kestrel/i);
+  assert.match(
+    await page.locator('.saga-brief').innerText(),
+    /Saffron Leviathan/i,
+  );
   await shot(page, 'kestrel');
   await heat(page, 'kestrel', 6);
   await heat(page, 'kestrel', 5, true);
@@ -469,6 +473,13 @@ async function touch(page, width) {
   assert.match(await page.locator('.saga-brief h2').innerText(), /needle/i);
   await checkWidth();
   await shot(page, 'needle-' + width);
+  await page.locator('[data-beat]').last().tap();
+  assert.match(
+    await page.locator('.saga-brief').innerText(),
+    /Saffron Leviathan/i,
+  );
+  await checkWidth();
+  await shot(page, 'kestrel-' + width);
   await action(page, 'tour').tap();
   await hub(page, 2);
   assert.ok((await profile(page)).invitations.includes('pursuit'));

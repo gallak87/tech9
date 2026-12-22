@@ -231,14 +231,14 @@ export const CONTRACTS = IS_DEMO
         id: 'kestrel',
         chapter: 'Factory contracts',
         name: 'Kestrel contract',
-        track: 'helion',
+        track: 'saffron',
         ship: 'kestrel',
         grid: 8,
         top: 5,
         reward: 'ship-kestrel',
         kit: ['jump', 'deflector'],
         story:
-          'The factory that gave you your first flight has one more test. Keep the Kestrel cool in the shelter lanes and clear the sweeping fire at Helion.',
+          'The crew at Asterion wants you back in the Kestrel. Follow the tracks your rivals cut through the sand before the wind fills them in.',
         result: 'Contract signed. This time you keep the Kestrel.',
       },
     ];

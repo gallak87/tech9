@@ -314,7 +314,6 @@ export function sagaView({
   resumeDifficulty,
   binding,
   resume,
-  canAdjust,
 }) {
   const nav = `<nav class="saga-nav" aria-label="Campaign pages">${[
     ['story', IS_DEMO ? 'Factory series' : 'The tenth seat'],
@@ -409,8 +408,6 @@ export function sagaView({
   const chapter = branch
     ? `World Tour  /  Event ${steps.indexOf(event) + 1} of ${steps.length}`
     : `${contract ? 'Factory loan' : event.chapter}  /  ${level.name}`;
-  const adjust =
-    !locked && !factory && !blocked && canAdjust && !state && resume !== event;
   return {
     header,
     content:
@@ -423,8 +420,7 @@ export function sagaView({
  <div class="saga-facts">${facts.map((f) => `<span>${esc(f)}</span>`).join('')}</div>
  <p>${esc(note)}</p>
  ${!blocked ? objective(event, profile, done) : ''}
- <div class="saga-cta"><button class="primary" data-action="${action}">${label} →</button>
- ${adjust ? '<button data-action="saga-garage">Garage</button>' : ''}</div>
+ <div class="saga-cta"><button class="primary" data-action="${action}">${label} →</button></div>
  </div>
  ${cup ? `<img class="saga-metal" src="${cupArt(cup.id).trophy}" alt="">` : ''}
  ${!blocked ? loadout(model, equipment, factory, binding) : ''}

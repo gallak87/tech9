@@ -7,8 +7,8 @@ import {
   createMemoryStorage,
 } from '../src/progression/careers.js';
 import { setupDeveloperRace } from '../src/progression/developer-runtime.js';
-import { PROFILE_KEY } from '../src/progression/profile.js';
-import { SAGA } from '../src/progression/saga.js';
+import { PROFILE_KEY, sessionBuild } from '../src/progression/profile.js';
+import { SAGA, eventBuild } from '../src/progression/saga.js';
 import { routeRuntimeProbe } from './runtime-probe.mjs';
 import {
   collectPageErrors,
@@ -186,8 +186,11 @@ async function heat(page, id, place, retry = false) {
       'ship still on loan',
     );
     assert.deepEqual(build.equipment, event.kit);
-  } else if (!event.ship) {
-    assert.deepEqual(build.equipment, before.loadouts[ship].slice(0, 2));
+  } else {
+    assert.deepEqual(
+      build.equipment,
+      eventBuild(event, sessionBuild(before, ship)).equipment,
+    );
   }
   await page.evaluate(
     (position) => window.__VN.finishTourHeat(position),
@@ -202,7 +205,10 @@ async function heat(page, id, place, retry = false) {
   const after = await profile(page);
   const passed = place <= (event.top ?? 10);
   assert.equal(after.eventBests[id], passed ? place : undefined, id);
-  assert.deepEqual(after.saga, passed ? [...before.saga, id] : before.saga);
+  assert.deepEqual(
+    after.saga,
+    passed && !before.saga.includes(id) ? [...before.saga, id] : before.saga,
+  );
   assert.deepEqual(after.cups, []);
   assert.deepEqual(after.loadouts, before.loadouts);
   assert.deepEqual(await garage(page), setup);
@@ -267,13 +273,14 @@ async function campaign(page) {
   await page.locator('[data-beat]').last().click();
   await action(page, 'current').press('Enter');
 
-  await action(page, 'garage').press('Enter');
+  assert.equal(await page.locator('.saga-cta button').count(), 1);
+  await action(page, 'ship').press('Enter');
   await page.locator('.garage-fleet').waitFor();
   await page
     .locator('.menu-top-tabs')
     .getByRole('button', { name: 'Campaign', exact: true })
     .press('Enter');
-  await page.locator('[data-action="saga-garage"]:focus').waitFor();
+  await page.locator('[data-action="saga-ship"]:focus').waitFor();
   assert.match(
     await page.locator('.saga-brief h2').innerText(),
     /shatterline/i,
@@ -298,6 +305,12 @@ async function campaign(page) {
   assert.equal(setup.savedShip, setup.shipId);
   assert.equal(setup.savedCircuit, setup.selected);
   assert.equal((await profile(page)).loadouts.bastion[0], 'deflector');
+  await action(page, 'opening').click();
+  await page.locator('[data-beat="1"]').click();
+  assert.match(await page.locator('.saga-loadout').innerText(), /bastion/i);
+  await heat(page, 'debut', 2);
+  await hub(page, 0);
+  assert.deepEqual((await profile(page)).invitations, partial.invitations);
   await invitation(page, 'flight').click();
   await heat(page, 'alpine', 2);
   await hub(page, 1);

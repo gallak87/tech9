@@ -16,6 +16,8 @@ Test a new factory Kestrel, earn your own ship and qualify for the tenth seat on
 | Glasswake Comet   | Top five                                 | Independent license **#10** and Acceleration I |
 | Cindercoil        | Top five in the factory Bastion          | Bastion and World Tour                         |
 
+After Cindercoil, choose **Replay opening series** on World Tour. Races 2–6 use the ship selected in the Garage. Asterion Orbital and Cindercoil always provide the factory Kestrel and Bastion respectively. You can improve your medals without losing World Tour progress.
+
 ### Invitations in Campaign
 
 Preview any invitation, accept it and race with your own ship. You can switch between invitations, resume a series later and replay races for medals. Finish both races in any position to qualify.

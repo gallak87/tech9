@@ -597,7 +597,6 @@ export async function createFrontend(
         catalog,
         shipId,
         hasShip: fleetAvailable(state),
-        canAdjust: !lockedCup(),
         difficulty: settings.difficulty,
         resumeDifficulty:
           sessionEvent && sessionNavigation.canResume()
@@ -3361,10 +3360,6 @@ export async function createFrontend(
     },
     'saga-ship'() {
       openGarage();
-    },
-    'saga-garage'() {
-      if (screen !== 'career' || lockedCup()) return;
-      openGarage({ id: selectedEvent()?.ship ?? shipId });
     },
     'saga-play': playEvent,
     'saga-replay'() {

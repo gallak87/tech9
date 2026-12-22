@@ -622,6 +622,28 @@ function startTour() {
   return { storage, store, read };
 }
 
+test('opening replays use the selected ship except for the two factory loans', () => {
+  const { read } = startTour();
+  const profile = read();
+  assert.deepEqual(
+    OPENING.filter((event) => event.ship).map((event) => [
+      event.track,
+      event.ship,
+    ]),
+    [
+      ['orbital', 'kestrel'],
+      ['cindercoil', 'bastion'],
+    ],
+  );
+  for (const event of OPENING.slice(1, -1)) {
+    assert.ok(eventAvailable(event, profile));
+    assert.equal(event.kit, undefined);
+    const build = sessionBuild(profile, 'bastion');
+    build.equipment[0] = 'deflector';
+    assert.equal(eventBuild(event, build).equipment[0], 'deflector');
+  }
+});
+
 test('World Tour invitations start at Bastion and resume independently through save transfer', () => {
   const rookieStorage = memory();
   const rookie = createProfileStore(() => rookieStorage);

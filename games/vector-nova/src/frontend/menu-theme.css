@@ -216,7 +216,7 @@
   text-transform: uppercase;
 }
 
-:where(#app) .career-page .career-summary > span:not(.career-summary-meter) {
+:where(#app) .career-page .career-summary > span {
   flex: auto;
   padding-inline: 15px;
   border-left: 1px solid #ffffff4a;
@@ -233,20 +233,35 @@
     gap: 10px 14px;
   }
 
-  :where(#app) .career-page .career-summary > span:not(.career-summary-meter) {
+  :where(#app) .career-page .career-summary > span {
     padding: 0;
     border: 0;
   }
 }
 
-:where(#app) .career-summary-meter {
+.career-progress-bar {
+  display: grid;
+  grid-template-columns: repeat(var(--reward-count), minmax(0, 1fr));
+  gap: 2px;
+  box-sizing: border-box;
   flex: 0 0 100%;
-  height: 5px;
-  background:
-    repeating-linear-gradient(112deg, transparent 0 8px, #1d1e20 8px 10px),
-    linear-gradient(90deg, var(--menu-red), #ac2429) 0 0 /
-      var(--career-complete) 100% no-repeat,
-    #44464a;
+  height: 14px;
+  padding-block: 2px;
+  background: linear-gradient(180deg, #09090920, #09090990);
+  box-shadow: 0 1px 0 #ffffff0c;
+}
+.career-progress-notch {
+  background: linear-gradient(180deg, #363636, #232323);
+  box-shadow:
+    inset 0 1px 0 #ffffff20,
+    inset 0 -1px 0 #0009;
+  clip-path: polygon(4px 0, 100% 0, calc(100% - 4px) 100%, 0 100%);
+}
+.career-progress-notch.is-earned {
+  background: linear-gradient(180deg, #df3939, #bc1c1c 44%, #8d1010);
+  box-shadow:
+    inset 0 1px 0 #ffaaaa70,
+    inset 0 -1px 0 #500606;
 }
 
 :where(#app) .career-page .career-collection-heading h2 {

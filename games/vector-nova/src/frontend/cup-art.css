@@ -142,16 +142,13 @@
   color: var(--cup-accent);
   font-size: 10px;
 }
-.menu-layout .cup-picker .cup-card:is(.is-bonus, [data-cup='apex']),
-.cup-picker .cup-card:is(.is-bonus, [data-cup='apex']) {
+.menu-layout .cup-picker .cup-card.is-bonus,
+.cup-picker .cup-card.is-bonus {
   grid-column: 1 / -1;
   width: 100%;
   max-width: 100%;
   aspect-ratio: 6 / 1;
   min-height: 84px;
-}
-.menu-layout .cup-picker .cup-card.is-bonus,
-.cup-picker .cup-card.is-bonus {
   --cup-card-edge: #896b50;
   padding-inline-end: 84px;
   border-color: #c79c6e55;

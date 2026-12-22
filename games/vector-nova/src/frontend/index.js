@@ -25,7 +25,6 @@ import {
 } from '../progression/profile.js';
 import {
   rewardsView,
-  careerProgressView,
   courseRequirementText,
   courseResultsView,
 } from '../progression/view.js';
@@ -1408,7 +1407,7 @@ export async function createFrontend(
   const homeMenu = () => {
     const savedCup = cupStore.snapshot().state;
     const cup = intent === 'cup' && screen !== 'online' ? currentCup() : null;
-    return `<section class="race-menu" aria-label="Session setup">${import.meta.env?.VN_EDITION === 'demo' ? '<p class="demo-edition">DEMO · Kestrel · 2 courses · Unlimited play</p>' : ''}${toolMenu()}${modePicker()}${setupControls(savedCup, cup)}<div class="menu-extras"><button data-action="records" aria-pressed="${screen === 'records'}">Time Trial records</button>${developer ? button('inspect', 'Ship inspector') : ''}</div>${careerProgressView(profile())}${cupCabinet(cupCollection.snapshot(), cups())}${savedCup && !cup ? `<aside class="saved-cup">${button('saved-cup', `${cupDefinition(savedCup.cupId).name} · ${savedCup.results.length}/${cupDefinition(savedCup.cupId).tracks.length} scored`)}</aside>` : ''}${import.meta.env?.VN_DESKTOP === true ? `<nav class="menu-links" aria-label="Application">${button('desktop-quit', 'Quit game')}</nav>` : ''}<div class="transfer-slot menu-transfer"></div></section>`;
+    return `<section class="race-menu" aria-label="Session setup">${import.meta.env?.VN_EDITION === 'demo' ? '<p class="demo-edition">DEMO · Kestrel · 2 courses · Unlimited play</p>' : ''}${toolMenu()}${modePicker()}${setupControls(savedCup, cup)}<div class="menu-extras"><button data-action="records" aria-pressed="${screen === 'records'}">Time Trial records</button>${developer ? button('inspect', 'Ship inspector') : ''}</div>${cupCabinet(cupCollection.snapshot(), cups())}${savedCup && !cup ? `<aside class="saved-cup">${button('saved-cup', `${cupDefinition(savedCup.cupId).name} · ${savedCup.results.length}/${cupDefinition(savedCup.cupId).tracks.length} scored`)}</aside>` : ''}${import.meta.env?.VN_DESKTOP === true ? `<nav class="menu-links" aria-label="Application">${button('desktop-quit', 'Quit game')}</nav>` : ''}<div class="transfer-slot menu-transfer"></div></section>`;
   };
   function cupPanel(withActions) {
     const cup = currentCup();

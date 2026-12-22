@@ -951,8 +951,6 @@ try {
                 '.race-actions',
                 '.race-actions > .primary',
                 '.menu-extras button',
-                '.career-progress',
-                '.career-progress-bar',
                 '.cup-cabinet',
                 '.cup-cabinet img',
                 '.circuit-hero',
@@ -1767,7 +1765,11 @@ try {
       'one 37-item career collection includes gear and derived course unlocks',
       async (page) => {
         await page.goto(url('level=orbital&music=0'));
-        await page.locator('.career-progress-bar').waitFor();
+        await page.locator('.race-menu').waitFor();
+        assert.equal(await page.locator('.career-progress-bar').count(), 0);
+        await page.locator('[data-action="career"]').click();
+        await page.locator('[data-action="saga-collection"]').click();
+
         assert.equal(await page.locator('.career-progress-notch').count(), 37);
         assert.equal(await page.locator('.career-progress-bar').count(), 1);
         assert.equal(
@@ -1783,8 +1785,6 @@ try {
           '0',
         );
         assert.equal(await page.locator('.course-progress-bar').count(), 0);
-        await page.locator('[data-action="career"]').click();
-        await page.locator('[data-action="saga-collection"]').click();
         assert.equal(await page.locator('.career-course-card').count(), 9);
         assert.equal(
           await page.locator('.career-course-card.is-locked').count(),
@@ -1805,16 +1805,20 @@ try {
           for (const [key, value] of entries) localStorage.setItem(key, value);
         }, completedCourseSeed);
         await page.reload();
-        await page.locator('.career-progress-bar').waitFor();
+        await page.locator('.race-menu').waitFor();
+        assert.equal(await page.locator('.career-progress-bar').count(), 0);
+        await page.locator('[data-action="career"]').click();
+        await page.locator('[data-action="saga-collection"]').click();
+
         assert.equal(
           await page
             .locator('.career-progress-bar')
             .getAttribute('aria-valuenow'),
-          '14',
+          '19',
         );
         assert.equal(
           await page.locator('.career-progress-notch.is-earned').count(),
-          14,
+          19,
         );
         assert.deepEqual(
           await page
@@ -1822,11 +1826,9 @@ try {
             .evaluateAll((notches) =>
               notches.map((notch) => notch.classList.contains('is-earned')),
             ),
-          [...Array(14).fill(true), ...Array(23).fill(false)],
+          [...Array(19).fill(true), ...Array(18).fill(false)],
           'the collected total fills continuously from the left',
         );
-        await page.locator('[data-action="career"]').click();
-        await page.locator('[data-action="saga-collection"]').click();
         assert.equal(
           await page.locator('.career-course-card.is-completed').count(),
           9,
@@ -2230,7 +2232,7 @@ try {
         assert.equal((await front(page)).selected, 'nacre');
         await page.locator('[data-action="cup-hub"]').click();
         assert.equal((await front(page)).intent, 'cup');
-        assert.equal(await page.locator('[data-cup]').count(), 6);
+        assert.equal(await page.locator('[data-cup]').count(), 7);
         await page.locator('[data-action="cup-hub"]').focus();
         await key('ArrowDown', 'practice');
         await key('ArrowDown', 'interceptor');
@@ -2422,7 +2424,7 @@ try {
         await page.locator('[data-action="cup-hub"]').click();
         assert.equal((await front(page)).intent, 'cup');
         assert.equal(await page.locator('.rival-difficulty-note').count(), 1);
-        assert.equal(await page.locator('[data-cup]').count(), 5);
+        assert.equal(await page.locator('[data-cup]').count(), 6);
         await page.locator('[data-action="cup-hub"]').focus();
         await page.keyboard.press('ArrowDown');
         await page.keyboard.press('ArrowDown');
@@ -2556,7 +2558,7 @@ try {
           // A direct preview still exposes all three locked course cards.
           for (const { levelIds } of MODE_UNLOCKS) {
             await page.goto(url('level=' + levelIds[0] + '&music=0'));
-            await page.locator('.career-progress-bar').waitFor();
+            await page.locator('.circuit-card').first().waitFor();
             assert.equal(await page.locator('.circuit-card').count(), 3);
             for (const id of levelIds) {
               await page.locator(`[data-level="${id}"]`).press('Enter');
@@ -2570,10 +2572,7 @@ try {
               await menuFits(page);
             }
           }
-          assert.equal(
-            await page.locator('.career-progress-notch').count(),
-            37,
-          );
+          assert.equal(await page.locator('.career-progress-bar').count(), 0);
           await page.locator('[data-action="career"]').press('Enter');
           await page.locator('[data-action="saga-collection"]').click();
           assert.equal(await page.locator('.career-course-card').count(), 9);

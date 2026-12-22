@@ -593,6 +593,9 @@ try {
             true,
           );
           await page.locator('[data-action="change"]').click();
+          assert.equal(await page.locator('.career-progress-bar').count(), 0);
+          await page.locator('[data-action="career"]').click();
+          await page.locator('[data-action="saga-collection"]').click();
           assert.equal(
             await page
               .locator('.career-progress-bar')
@@ -608,8 +611,6 @@ try {
             Array.from({ length: after.total }, (_, i) => i < after.collected),
             'new unlocks extend the filled section without leaving holes',
           );
-          await page.locator('[data-action="career"]').click();
-          await page.locator('[data-action="saga-collection"]').click();
           assert.equal(
             await page
               .locator(
@@ -674,7 +675,7 @@ try {
         await ready(page);
         await checkTrackCards(page, false);
         await page.getByRole('button', { name: /^Championships/ }).click();
-        assert.equal(await page.locator('[data-cup]').count(), 5);
+        assert.equal(await page.locator('[data-cup]').count(), 6);
         assert.equal(await page.locator('.cup-bonus-badge').count(), 0);
         await page.goto(url('level=oriel&artPass=1'));
         await page.waitForFunction(
@@ -957,7 +958,7 @@ try {
       },
     );
     await check(
-      'complete career exposes the spanning sixth cup and dimmed, uniquely badged trophy',
+      'complete career exposes the spanning seventh cup and dimmed, uniquely badged trophy',
       complete,
       async (page) => {
         await page.goto(url());
@@ -965,7 +966,7 @@ try {
         await checkTrackCards(page, true);
         await page.getByRole('button', { name: /^Championships/ }).click();
         const encore = page.locator('[data-cup="encore"]');
-        assert.equal(await page.locator('[data-cup]').count(), 6);
+        assert.equal(await page.locator('[data-cup]').count(), 7);
         assert.equal(await page.locator('.cup-bonus-badge').count(), 1);
         assert.equal(
           await encore.evaluate((el) => getComputedStyle(el).gridColumn),
@@ -1017,7 +1018,7 @@ try {
         await padButton(page, 12);
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.cup),
-          'apex',
+          'velocity',
           'controller returns to the preceding row',
         );
         await encore.click();

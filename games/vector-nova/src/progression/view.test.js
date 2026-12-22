@@ -1,7 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  careerProgressView,
   cupProgressText,
   careerView,
   courseRequirementText,
@@ -57,15 +56,12 @@ test('career presents one 37-item unlock collection with all gear and course ite
   assert.equal((view.match(/class="career-course-card /g) ?? []).length, 9);
   assert.equal((view.match(/class="reward-milestone /g) ?? []).length, 28);
   assert.match(view, /Win Founders Cup to unlock Freestyle/);
-  const bar = careerProgressView(profile);
-  assert.match(bar, /<span>Unlocks<\/span>/);
   assert.match(
-    bar,
+    view,
     /aria-label="Career unlocks"[^>]*aria-valuemax="37"[^>]*aria-valuenow="0"/,
   );
-  assert.equal((bar.match(/class="career-progress-notch/g) ?? []).length, 37);
-  assert.equal((bar.match(/role="progressbar"/g) ?? []).length, 1);
-  assert.doesNotMatch(bar, /course-progress|<img|<svg/);
+  assert.equal((view.match(/class="career-progress-notch/g) ?? []).length, 37);
+  assert.equal((view.match(/role="progressbar"/g) ?? []).length, 1);
 });
 
 test('the static bar fills continuously from the left when gear and courses unlock out of order', () => {
@@ -89,14 +85,13 @@ test('the static bar fills continuously from the left when gear and courses unlo
   );
   assert.match(view, /Win Course 8 to unlock this course/);
   assert.match(view, /Courses <small>2 \/ 9 unlocked/);
-  const bar = careerProgressView(profile, { developer: true });
-  assert.match(bar, /aria-valuenow="3"/);
+  assert.match(view, /aria-valuenow="3"/);
   assert.equal(
-    (bar.match(/class="career-progress-notch is-earned"/g) ?? []).length,
+    (view.match(/class="career-progress-notch is-earned"/g) ?? []).length,
     3,
   );
   assert.deepEqual(
-    [...bar.matchAll(/class="career-progress-notch( is-earned)?"/g)].map(
+    [...view.matchAll(/class="career-progress-notch( is-earned)?"/g)].map(
       (match) => !!match[1],
     ),
     [...Array(3).fill(true), ...Array(34).fill(false)],
@@ -112,13 +107,12 @@ test('all 37 unlocks are visible without inventing stored course reward claims',
     levelIds.slice(0, 2),
   );
   const view = careerView(profile, { catalog });
-  const bar = careerProgressView(profile);
   assert.match(view, /<strong>37<small> \/ 37 unlocks/);
   assert.match(view, /Rewards <small>28 \/ 28 collected/);
   assert.match(view, /Courses <small>9 \/ 9 unlocked/);
-  assert.match(bar, /aria-valuemax="37"[^>]*aria-valuenow="37"/);
+  assert.match(view, /aria-valuemax="37"[^>]*aria-valuenow="37"/);
   assert.equal(
-    (bar.match(/class="career-progress-notch is-earned"/g) ?? []).length,
+    (view.match(/class="career-progress-notch is-earned"/g) ?? []).length,
     37,
   );
   assert.equal(

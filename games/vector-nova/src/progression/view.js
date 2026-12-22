@@ -129,14 +129,12 @@ export function cupProgressText(profile) {
   return `${wins} / ${cups.length}`;
 }
 
-export function careerProgressView(profile) {
-  if (IS_DEMO) return '';
-  const progress = careerUnlockProgress(profile);
-  return `<section class="career-progress" aria-label="Career unlock collection"><div class="career-progress-heading"><span>Unlocks</span><span>${progress.collected}<span class="career-progress-total"> / ${progress.total}</span></span></div><div class="career-progress-bar" role="progressbar" aria-label="Career unlocks" aria-valuemin="0" aria-valuemax="${progress.total}" aria-valuenow="${progress.collected}" aria-valuetext="${progress.collected} of ${progress.total} unlocks collected" style="--reward-count:${progress.total}">${Array.from(
+function collectionMeter(progress) {
+  return `<div class="career-progress-bar" role="progressbar" aria-label="Career unlocks" aria-valuemin="0" aria-valuemax="${progress.total}" aria-valuenow="${progress.collected}" aria-valuetext="${progress.collected} of ${progress.total} unlocks collected" style="--reward-count:${progress.total}">${Array.from(
     { length: progress.total },
     (_, index) =>
       `<span class="career-progress-notch${index < progress.collected ? ' is-earned' : ''}" aria-hidden="true"></span>`,
-  ).join('')}</div></section>`;
+  ).join('')}</div>`;
 }
 export function careerView(profile, { catalog = [] } = {}) {
   const progress = careerUnlockProgress(profile);
@@ -190,7 +188,7 @@ export function careerView(profile, { catalog = [] } = {}) {
         })
         .join('')}</div></section>`,
   ).join('')}</section>`;
-  return `<div class="career-summary menu-card"><strong>${progress.collected}<small> / ${progress.total} unlocks</small></strong><span>${profile.points} race progress</span><span>${profile.finishes} finishes · ${profile.wins} wins</span><span>${cupProgressText(profile)} cup wins</span><span>${Math.min(profile.trialTracks.length, 2)} / 2 Time Trial tracks</span><span class="career-summary-meter" style="--career-complete:${(progress.collected / progress.total) * 100}%" aria-hidden="true"></span></div><section class="career-unlocks" aria-label="Career unlock collection"><section class="career-collection career-gear" aria-label="Reward unlocks"><header class="career-collection-heading"><h2>Rewards <small>${progress.rewardCount} / ${REWARDS.length} collected</small></h2></header><details class="career-rules"><summary tabindex="0">How to earn rewards</summary><p class="career-intro">Earn ships in Campaign. Fleet upgrades apply automatically to every ship. Race placements award 1st +5, 2nd +4, 3rd +3, 4th–5th +2, 6th–10th +1; Freestyle medals and Interceptor results also contribute. Win championships, set clean Time Trial records on two different tracks and unlock every mode course to finish your collection.</p></details><div class="career-rewards">${roadmap}</div></section>${courses}</section>`;
+  return `<div class="career-summary menu-card"><strong>${progress.collected}<small> / ${progress.total} unlocks</small></strong><span>${profile.points} race progress</span><span>${profile.finishes} finishes · ${profile.wins} wins</span><span>${cupProgressText(profile)} cup wins</span><span>${Math.min(profile.trialTracks.length, 2)} / 2 Time Trial tracks</span>${collectionMeter(progress)}</div><section class="career-unlocks" aria-label="Career unlock collection"><section class="career-collection career-gear" aria-label="Reward unlocks"><header class="career-collection-heading"><h2>Rewards <small>${progress.rewardCount} / ${REWARDS.length} collected</small></h2></header><details class="career-rules"><summary tabindex="0">How to earn rewards</summary><p class="career-intro">Earn ships in Campaign. Fleet upgrades apply automatically to every ship. Race placements award 1st +5, 2nd +4, 3rd +3, 4th–5th +2, 6th–10th +1; Freestyle medals and Interceptor results also contribute. Win championships, set clean Time Trial records on two different tracks and unlock every mode course to finish your collection.</p></details><div class="career-rewards">${roadmap}</div></section>${courses}</section>`;
 }
 export function shipLockText(profile, id) {
   if (!hasFleet(profile)) return 'Finish the factory exhibition.';

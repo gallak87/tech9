@@ -1,5 +1,4 @@
 import { equipmentById, MAX_EQUIPMENT_SLOTS } from '../progression/catalog.js';
-import { vehicleHandling } from '../ships/catalog.js';
 const copy = (value) => structuredClone(value);
 export function createEquipmentSystem({
   motion,
@@ -161,18 +160,10 @@ export function createEquipmentSystem({
       const stabilizer = slots.some(
         (slot) => slot?.id === 'stabilizer' && slot.active > 0,
       );
-      const handling = vehicleHandling(state);
       return {
         events,
         modifiers: {
-          ...(slip
-            ? {
-                propulsion: {
-                  cruiseSpeed: Math.min(200, handling.boostSpeed * 1.12),
-                  thrust: handling.boostThrust * 2,
-                },
-              }
-            : {}),
+          ...(slip ? { slipstream: true } : {}),
           ...(stabilizer ? { airControl: 3.5, airDamping: 1.8 } : {}),
         },
       };

@@ -65,6 +65,25 @@ export function getVehiclePace(
   };
 }
 
+// Use the same upgraded, course-scaled speeds as normal driving. When the
+// two overlap, keep Vector's launch thrust only up to the strip's own target.
+export function freePropulsion(
+  handling,
+  pace,
+  speed,
+  { propulsion, slipstream },
+) {
+  if (!slipstream || (propulsion && speed < propulsion.cruiseSpeed))
+    return propulsion;
+  // Scale the extra thrust with the course's cruising speed so the four
+  // seconds still give slower hulls time to close on a boosting rival.
+  const cruiseScale = pace.cruiseSpeed / handling.cruiseSpeed;
+  return {
+    cruiseSpeed: Math.max(pace.cruiseSpeed, pace.boostSpeed) * 1.12,
+    thrust: handling.boostThrust * (1 + cruiseScale),
+  };
+}
+
 function roadYawBetween(frame, next, distance) {
   if (frame.right && frame.tangent && next.tangent) {
     const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
@@ -189,8 +208,11 @@ function integrate(s, controls, track, dt, events) {
   // Hover parking is an explicit active hold, including while steering at rest.
   // It captures only a nearly stopped craft; a moving sideways craft still has
   // to dissipate its momentum before capture. Throttle releases the hold.
-  const pad = controls.propulsion && brake < 0.1;
-  const driveThrottle = pad ? 1 : throttle;
+  const speedProfile = controls.pace ?? handling;
+  const propulsion =
+    brake < 0.1 &&
+    freePropulsion(handling, speedProfile, previousSpeed, controls);
+  const driveThrottle = propulsion ? 1 : throttle;
   const parking = driveThrottle === 0 && previousSpeed <= HOLD_SPEED;
   const parked = parking && Math.abs(s.lateralSpeed) < 0.12;
   const forwardGravity = -GRAVITY * finite(frame.tangent?.y);
@@ -209,14 +231,13 @@ function integrate(s, controls, track, dt, events) {
     // A road impulse is a separate, free profile. Choose the strongest active
     // profile once; a road catapult may exceed manual boost. Holding boost
     // still spends reserve, but cannot weaken the strip's free propulsion.
-    const speedProfile = controls.pace ?? handling;
     const cruiseSpeed = Math.max(
       boost ? speedProfile.boostSpeed : speedProfile.cruiseSpeed,
-      pad ? controls.propulsion.cruiseSpeed : 0,
+      propulsion ? propulsion.cruiseSpeed : 0,
     );
     const thrust = Math.max(
       boost ? handling.boostThrust : handling.thrust,
-      pad ? controls.propulsion.thrust : 0,
+      propulsion ? propulsion.thrust : 0,
     );
     const cruiseDrag = 4.4 + 0.0018 * cruiseSpeed * cruiseSpeed;
     let engine = Math.max(
@@ -528,6 +549,7 @@ export function stepVehicle(state, input, track, dt, options = {}) {
     boost: !!input?.boost,
     airbrake: !!input?.airbrake,
     pace: getVehiclePace(state.shipId, options.pace, vehicleHandling(state)),
+    slipstream: options.slipstream === true,
     supportHeight: Math.max(0, finite(options.supportHeight)),
     railRecovery:
       typeof options.railRecovery?.id === 'string'

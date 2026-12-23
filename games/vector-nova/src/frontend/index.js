@@ -14,6 +14,7 @@ import { TRICKS } from '../freestyle/rules.js';
 import { eliminatorResultsView } from '../events/eliminator-view.js';
 import { interceptorResultsView } from '../events/interceptor-view.js';
 import { interceptorBoss } from '../events/interceptor-bosses.js';
+import { PURSUIT_EQUIPMENT } from '../events/interceptor-loadout.js';
 import {
   createProfileStore,
   equippedItems,
@@ -35,7 +36,7 @@ import {
   raceProgressView,
 } from '../progression/goals.js';
 import { createProgressionMenu } from '../progression/menu.js';
-import { equipmentById } from '../progression/catalog.js';
+import { equipmentById, equipmentLabel } from '../progression/catalog.js';
 import { collectionTarget } from '../progression/collection-target.js';
 import {
   isCareerComplete,
@@ -155,6 +156,7 @@ import './completion-cinematic.css';
 import './menu-theme.css';
 
 const stamp = formatTime;
+const pursuitLabels = PURSUIT_EQUIPMENT.map(equipmentLabel);
 const button = (action, label, primary = false) =>
   `<button data-action="${action}" class="${primary ? 'primary' : ''}">${label}</button>`;
 function routeArt(route) {
@@ -1182,7 +1184,7 @@ export async function createFrontend(
         : mode === 'eliminator'
           ? `<aside class="event-guide" aria-label="Eliminator rules and controls"><p>Last place is eliminated after <b>22 seconds</b>, then every <b class="cut-interval">${level()?.cutInterval ?? 10} seconds</b>.<span class="eliminator-finish-rule">${isSprint() ? ' First to the lead deck also wins.' : ''}</span></p><p>${key('equipment1')} Equipment 1 · ${key('equipment2')} Equipment 2 · ${key('boost')} Boost</p><p class="mode-build-status">Equipped build · track weapons</p></aside>`
           : mode === 'interceptor'
-            ? `<aside class="event-guide" aria-label="Interceptor objective and controls"><h3 class="event-boss"><span>Boss:</span> <strong class="event-boss-name">${escape(encounterBoss().name)}</strong></h3><p>Stop the boss within <b>2 laps</b>.</p><p>Hold ${key('equipment1')} Fire Lance · ${key('equipment2')} Refill reserve · ${key('boost')} Boost</p><p class="mode-build-status">Stock ship · issued Lance + Injector</p></aside>`
+            ? `<aside class="event-guide" aria-label="Interceptor objective and controls"><h3 class="event-boss"><span>Boss:</span> <strong class="event-boss-name">${escape(encounterBoss().name)}</strong></h3><p>Stop the boss within <b>2 laps</b>.</p><p>Hold ${key('equipment1')} ${pursuitLabels[0]} · ${key('equipment2')} ${pursuitLabels[1]} · ${key('boost')} Boost</p><p class="mode-build-status">Stock ship · issued ${pursuitLabels.join(' + ')}</p></aside>`
             : '';
     return `<section class="circuit-picker-panel" aria-label="Choose a track"><div class="circuit-hero" aria-live="polite"></div>${guide}${online ? '<div class="online-content"></div>' : ''}<div class="circuit-grid" role="group" aria-label="Tracks">${[
       ...groups,

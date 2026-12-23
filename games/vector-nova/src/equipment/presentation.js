@@ -1,16 +1,7 @@
 import { actionLabel, slots as actions } from '../input/bindings.js';
 import { createEquipmentEffects } from './effects.js';
-import { equipmentById } from '../progression/catalog.js';
+import { equipmentById, equipmentLabel } from '../progression/catalog.js';
 import { rewardIcon } from '../progression/view.js';
-
-const verbs = {
-  jump: 'Jump',
-  injector: 'Refill',
-  slipstream: 'Draft',
-  deflector: 'Shield',
-  stabilizer: 'Stabilize',
-  lance: 'Fire',
-};
 
 function createCard(slot, index) {
   const button = document.createElement('button');
@@ -20,7 +11,7 @@ function createCard(slot, index) {
   button.innerHTML = `
     <kbd aria-hidden="true"></kbd>
     ${rewardIcon(`equipment-${slot.id}`)}
-    <span class="equipment-hud-copy"><strong>${verbs[slot.id]}</strong><em></em></span>
+    <span class="equipment-hud-copy"><strong>${equipmentLabel(slot.id)}</strong><em></em></span>
     <i class="equipment-hud-charge" aria-hidden="true"></i>
     <i class="equipment-hud-flash" aria-hidden="true"></i>`;
   return {

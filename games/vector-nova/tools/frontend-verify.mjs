@@ -8,6 +8,7 @@ import {
   CAREER_SLOTS_KEY,
 } from '../src/progression/careers.js';
 import { PROFILE_KEY } from '../src/progression/profile.js';
+import { CUP_COLLECTION_KEY } from '../src/progression/cup-collection.js';
 import {
   createVerificationProfile,
   earnFleet,
@@ -1736,6 +1737,12 @@ try {
               await page.locator('.event-guide').textContent(),
               /Stop the boss within 2 laps/,
             );
+            assert.match(
+              await page
+                .locator('.event-guide p:has([data-hint="equipment2"])')
+                .textContent(),
+              /Hold .+ Lance · .+ Injector · .+ Boost/,
+            );
             assert.doesNotMatch(
               await page.locator('.track-caption p').textContent(),
               /Goliath|Wraith|Bulwark/,
@@ -1900,6 +1907,12 @@ try {
         await page.goto(url('level=oriel&music=0'));
         await ready();
         assert.match((await front(page)).error, /37 career unlocks/);
+        // Restoring the starter profile alone leaves the previous trophies
+        // in this browser context, which reopens all three event modes.
+        await page.evaluate(
+          (key) => localStorage.removeItem(key),
+          careerPrefix + CUP_COLLECTION_KEY,
+        );
         await page.evaluate((entries) => {
           for (const [key, value] of entries) localStorage.setItem(key, value);
         }, careerSeed);

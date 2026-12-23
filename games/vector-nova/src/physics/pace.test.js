@@ -7,7 +7,8 @@ import {
   stepVehicle,
   STEERING_ASSIST,
 } from './index.js';
-import { SHIPS } from '../ships/catalog.js';
+import { SHIPS, vehicleHandling } from '../ships/catalog.js';
+import { VECTOR_PROPULSION } from '../pickups/simulation.js';
 import { SHATTERLINE_PACE } from '../levels/shatterline/pace.js';
 import { getRacerControl } from '../race/racers.js';
 
@@ -114,6 +115,76 @@ test('course pace preserves distinct fleet equilibria, reserve costs and launch 
       'higher equilibrium does not grant a launch impulse',
     );
   }
+});
+
+test('Slipstream scales its extra thrust with cruise and its top speed with boost', () => {
+  const road = plane();
+  const tick = (speed, pace) => {
+    const state = { ...createVehicleState('shrike'), speed };
+    stepVehicle(state, idle, road, dt, { pace, slipstream: true });
+    return state.speed;
+  };
+  const { boostScale, cruiseScale } = SHATTERLINE_PACE;
+  const target = getVehiclePace('shrike', SHATTERLINE_PACE).boostSpeed * 1.12;
+  assert.ok(tick(0, { cruiseScale }) > tick(0, null));
+  assert.equal(tick(0, { boostScale }), tick(0, null));
+  assert.ok(Math.abs(tick(target, SHATTERLINE_PACE) - target) < 1e-9);
+});
+
+test('Slipstream gains on a cruising rival at each ship’s actual race pace', () => {
+  const road = plane();
+  const throttle = { ...idle, throttle: 1 };
+  for (const { id } of SHIPS) {
+    for (const rank of [0, 3]) {
+      const state = {
+        ...createVehicleState(id),
+        enhancements: { speed: rank, acceleration: rank },
+      };
+      const pace = SHATTERLINE_PACE;
+      const { cruiseSpeed, boostSpeed } = getVehiclePace(
+        id,
+        pace,
+        vehicleHandling(state),
+      );
+      state.speed = cruiseSpeed;
+      const rival = { ...state, distance: 60 };
+      for (let tick = 0; tick < 240; tick++) {
+        stepVehicle(state, throttle, road, dt, { pace, slipstream: true });
+        stepVehicle(rival, throttle, road, dt, { pace });
+      }
+      assert.ok(
+        state.distance > rival.distance,
+        `${id} rank ${rank} closes 60 m`,
+      );
+      assert.equal(state.energy, 100);
+      // A draft should keep pulling even when the pilot is already boosting.
+      state.speed = boostSpeed;
+      stepVehicle(state, { ...throttle, boost: true }, road, dt, {
+        pace,
+        slipstream: true,
+      });
+      assert.ok(state.speed > boostSpeed);
+      assert.ok(state.energy < 100);
+    }
+  }
+});
+
+test('Vector launches a drafting ship without multiplying the surge, and brakes still override it', () => {
+  const road = plane();
+  const tick = (speed, options, brake = 0) => {
+    const state = { ...createVehicleState(), speed };
+    stepVehicle(state, { ...idle, brake }, road, dt, {
+      pace: SHATTERLINE_PACE,
+      ...options,
+    });
+    return state.speed;
+  };
+  const strip = { propulsion: VECTOR_PROPULSION };
+  const draft = { slipstream: true };
+  const both = { ...strip, ...draft };
+  assert.equal(tick(90, both), tick(90, strip));
+  assert.equal(tick(220, both), tick(220, draft));
+  assert.equal(tick(220, both, 1), tick(220, {}, 1));
 });
 
 test('earned downhill speed carries smoothly, coasts passively and obeys both brakes', () => {

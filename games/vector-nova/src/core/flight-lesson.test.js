@@ -143,10 +143,9 @@ test('shield, defensive jump, grounded draft and boost follow the player and act
   assert.equal(hint(), null);
   assert.ok(advance(665, 0.11) < 1);
   assert.equal(hint().action, 'Press E now');
-  assert.equal(
-    flightHint(lesson, { touch: true, settings: {} }).action,
-    'Tap Draft',
-  );
+  const touch = flightHint(lesson, { touch: true, settings: {} });
+  assert.equal(touch.detail, 'Close the gap');
+  assert.equal(touch.action, 'Tap Slipstream');
   assert.equal(hint(true).action, 'Press Y now');
   activate('slipstream');
   assert.equal(lesson.rate, 1);

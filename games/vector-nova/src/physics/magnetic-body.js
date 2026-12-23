@@ -8,6 +8,7 @@ import {
 import { COLLISION_HULLS } from '../ships/collision-hulls.js';
 import { BOSS_HULLS } from '../ships/boss-hulls.js';
 import {
+  freePropulsion,
   getVehiclePace,
   STEERING_ASSIST,
   surfaceHullClearance,
@@ -598,14 +599,15 @@ export function createMagneticBody({
       const boost = updateBoostState(state, input, events);
       const resolvedPace = getVehiclePace(state.shipId, options.pace, handling);
       const pace = resolvedPace ?? handling;
-      const pad = options.propulsion && brake < 0.1;
+      const propulsion =
+        brake < 0.1 && freePropulsion(handling, pace, state.speed, options);
       const cruise = Math.max(
         boost ? pace.boostSpeed : pace.cruiseSpeed,
-        pad ? options.propulsion.cruiseSpeed : 0,
+        propulsion ? propulsion.cruiseSpeed : 0,
       );
       const thrust = Math.max(
         boost ? handling.boostThrust : handling.thrust,
-        pad ? options.propulsion.thrust : 0,
+        propulsion ? propulsion.thrust : 0,
       );
       const movementRotation = drivingRotation(body.quaternion, state, f);
       const movementForward = axisZ.clone().applyQuaternion(movementRotation);
@@ -631,7 +633,7 @@ export function createMagneticBody({
                 (ratio > 1 ? pace.overspeedDeceleration : 1),
           )
         : Math.max(0, thrust - (thrust - nominalDrag) * ratio);
-      const driveThrottle = pad ? 1 : throttle;
+      const driveThrottle = propulsion ? 1 : throttle;
       const drive =
         driveThrottle * engine * clamp(finite(surface.thrustScale, 1), 0, 1);
       const resistance =

@@ -40,6 +40,7 @@ export const EQUIPMENT = Object.freeze([
   {
     id: 'jump',
     name: 'Jump Drive',
+    shortName: 'Jump',
     rarity: 2,
     cooldown: 12,
     duration: 0,
@@ -51,6 +52,7 @@ export const EQUIPMENT = Object.freeze([
   {
     id: 'injector',
     name: 'Reserve Injector',
+    shortName: 'Injector',
     rarity: 1,
     cooldown: 14,
     duration: 0,
@@ -62,6 +64,7 @@ export const EQUIPMENT = Object.freeze([
   {
     id: 'slipstream',
     name: 'Slipstream Drive',
+    shortName: 'Slipstream',
     rarity: 2,
     cooldown: 18,
     duration: 4,
@@ -84,6 +87,7 @@ export const EQUIPMENT = Object.freeze([
   {
     id: 'stabilizer',
     name: 'Magnetic Stabilizer',
+    shortName: 'Stabilizer',
     rarity: 3,
     cooldown: 15,
     duration: 4,
@@ -107,6 +111,10 @@ export const EQUIPMENT = Object.freeze([
 export const STANDARD_EQUIPMENT_SLOTS = 2;
 export const MAX_EQUIPMENT_SLOTS = 4;
 export const equipmentById = (id) => EQUIPMENT.find((item) => item.id === id);
+export function equipmentLabel(id) {
+  const item = equipmentById(id);
+  return item.shortName ?? item.name;
+}
 const ranks = ['I', 'II', 'III'];
 const pointMilestones = {
   speed: [null, 6, 40],

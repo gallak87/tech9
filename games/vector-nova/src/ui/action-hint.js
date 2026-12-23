@@ -1,17 +1,21 @@
 import { actionLabel } from '../input/bindings.js';
+import { equipmentLabel } from '../progression/catalog.js';
 
 // Match the names printed on the touch pads and equipment buttons. Keep
 // the lesson's timing, unbound instructions and remapped controls intact.
 const touchActions = {
-  Accelerate: 'Hold Go',
-  'Repulsor incoming': 'Tap Jump',
-  Slipstream: 'Tap Draft',
-  Boost: 'Slide up to Boost',
+  Accelerate: { action: 'Hold Go' },
+  'Repulsor incoming': { action: `Tap ${equipmentLabel('jump')}` },
+  [equipmentLabel('slipstream')]: {
+    detail: 'Close the gap',
+    action: `Tap ${equipmentLabel('slipstream')}`,
+  },
+  Boost: { action: 'Slide up to Boost' },
 };
 export function flightHint(lesson, frame) {
   const cue = lesson?.hint(frame);
   if (cue && frame.touch && touchActions[cue.detail])
-    return { ...cue, action: touchActions[cue.detail] };
+    return { ...cue, ...touchActions[cue.detail] };
   return cue;
 }
 

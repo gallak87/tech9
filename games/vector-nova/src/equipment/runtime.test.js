@@ -165,7 +165,7 @@ test('Slipstream checks a prior bound rival before its next update, without firi
   combat.bind('player', player);
   assert.equal(combat.draftTarget('player'), 'rival');
   assert.ok(
-    gear.beforeStep(state, { equipment1: true }, 0.01).modifiers.propulsion,
+    gear.beforeStep(state, { equipment1: true }, 0.01).modifiers.slipstream,
   );
   assert.equal(combat.snapshot().shots.length, 0);
 });

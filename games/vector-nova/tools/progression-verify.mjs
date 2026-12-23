@@ -96,6 +96,25 @@ async function launch(page) {
     { timeout: 90000 },
   );
 }
+async function checkEquipmentCards(page, names) {
+  const labels = page.locator('.equipment-hud-copy strong');
+  await labels.first().waitFor({ state: 'visible' });
+  assert.deepEqual(await labels.allTextContents(), names);
+  assert.ok(
+    await labels.evaluateAll((elements) =>
+      elements.every((label) => {
+        const rect = label.getBoundingClientRect();
+        const card = label
+          .closest('.equipment-hud-slot')
+          .getBoundingClientRect();
+        return (
+          rect.width > 0 && rect.left >= card.left && rect.right <= card.right
+        );
+      }),
+    ),
+    'each equipment name fits inside its card',
+  );
+}
 async function key(page, code) {
   await page.keyboard.down(code);
   await page.waitForTimeout(100);
@@ -1606,12 +1625,16 @@ try {
             ),
         ),
       );
-      for (const pair of ['slipstream,lance', 'deflector,stabilizer']) {
+      for (const [pair, names] of [
+        ['slipstream,lance', ['Slipstream', 'Lance']],
+        ['deflector,stabilizer', ['Deflector', 'Stabilizer']],
+      ]) {
         await open(page, `dev=2&ship=shrike&equipment=${pair}`);
         await launch(page);
         await page.evaluate(() =>
           window.__VN.devSetup({ distance: 20, speed: 80, rivalAhead: true }),
         );
+        await checkEquipmentCards(page, names);
         await page.waitForTimeout(150);
         await pad(page, 2);
         await key(page, 'e');
@@ -2118,14 +2141,12 @@ try {
             rivalAhead: true,
           }),
         );
-        await page
-          .locator('.equipment-hud-slot')
-          .first()
-          .waitFor({ state: 'visible' });
-        assert.deepEqual(
-          await page.locator('.equipment-hud-copy strong').allTextContents(),
-          ['Jump', 'Refill', 'Shield', 'Fire'],
-        );
+        await checkEquipmentCards(page, [
+          'Jump',
+          'Injector',
+          'Deflector',
+          'Lance',
+        ]);
         assert.equal(
           await page.locator('#legend').getByText('Equipment').count(),
           0,

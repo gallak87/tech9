@@ -15,9 +15,8 @@ import { createRace } from '../../race/index.js';
 import { createRaceGrid } from '../../race/roster.js';
 import createLevel from './index.js';
 
-async function exhibition(t) {
+async function exhibition(t, difficulty = 'easy') {
   const event = SAGA[0];
-  const difficulty = 'easy';
   const settings = { difficulty, steeringAssist: 0.3 };
   const world = await createSimulationWorld(createLevel({ shape: false }));
   const actors = createSimulationActors(world, {
@@ -71,25 +70,33 @@ async function exhibition(t) {
       dt: 1 / 120,
     },
     settings,
-    difficulty,
     track,
     combat,
     lesson,
   };
 }
 
-for (const earlyBoost of [false, true])
+for (const [difficulty, earlyBoost] of [
+  ['easy', false],
+  ['easy', true],
+  ['hard', false],
+  ['hard', true],
+])
   test(
-    'the factory exhibition gives a real pulse and draft ' +
+    `the ${difficulty} exhibition lets Slipstream catch the prompted rival ` +
       (earlyBoost ? 'with an early boost' : 'on throttle alone'),
     async (t) => {
-      const { session, settings, difficulty, track, combat, lesson } =
-        await exhibition(t);
+      const { session, settings, track, combat, lesson } = await exhibition(
+        t,
+        difficulty,
+      );
       const { state, runtime, racers } = session;
       // Drive the opening at 60 Hz, reacting half a second into each banner.
       const cues = [],
         actions = [];
       let cue,
+        draftTarget,
+        closestGap = Infinity,
         frames = 0,
         accumulator = 0,
         expired = Infinity;
@@ -119,10 +126,16 @@ for (const earlyBoost of [false, true])
           advanceSession({ ...session, input, emit });
           accumulator -= 1 / 120;
         }
+        const equipment = runtime.equipment(state);
+        if (draftTarget && equipment.slots[1].active > 0)
+          closestGap = Math.min(
+            closestGap,
+            draftTarget.distance - state.distance,
+          );
         lesson.update(1 / 60, {
           state,
           input,
-          equipment: runtime.equipment(state),
+          equipment,
           grounded: runtime.pose(1).grounded,
           opponents: racers.opponents,
           emitters: combat.view().emitters,
@@ -132,8 +145,14 @@ for (const earlyBoost of [false, true])
           cue = next;
           frames = 0;
           if (cue) cues.push(cue);
-          if (cue === 'Slipstream')
-            assert.ok(combat.draftTarget('player', false));
+          if (cue === 'Slipstream') {
+            // Another racer can be in the draft lane instead of Pike.
+            const id = combat.draftTarget('player', false);
+            draftTarget = racers.opponents.find(
+              (r) => r.specification.id === id,
+            )?.state;
+            assert.ok(draftTarget);
+          }
         }
         frames++;
       }
@@ -145,6 +164,10 @@ for (const earlyBoost of [false, true])
         'Boost',
       ]);
       assert.deepEqual(actions, ['jump', 'slipstream']);
+      assert.ok(
+        closestGap < 8,
+        `closest gap during the surge: ${closestGap} m`,
+      );
       assert.ok(state.time - expired >= 0.74);
     },
   );

@@ -2,6 +2,7 @@ import { actionLabel } from '../input/bindings.js';
 import { canBoost } from '../physics/index.js';
 import { COMBAT_RULES } from '../pickups/combat.js';
 import { deviceCSSColor } from '../pickups/theme.js';
+import { equipmentLabel } from '../progression/catalog.js';
 
 const readingTime = 3.8;
 const stripApproach = 48;
@@ -91,8 +92,8 @@ function pulseIn(device, state, opponents, emitters) {
 }
 
 const prompts = {
-  jump: ['Repulsor incoming', 'Jump with', '#ffbc52'],
-  slipstream: ['Slipstream', 'Press', '#70eaff'],
+  jump: ['Repulsor incoming', `${equipmentLabel('jump')} with`, '#ffbc52'],
+  slipstream: [equipmentLabel('slipstream'), 'Press', '#70eaff'],
   boost: ['Boost', 'Hold', '#ffbc52'],
 };
 

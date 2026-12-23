@@ -173,15 +173,8 @@ export function createDeviceRuntime({
   function beforeEquipment(state, input, dt, before) {
     if (!equipment) return before;
     const gear = equipment.beforeStep(state, input, dt, { enabled });
-    const road = before.modifiers.propulsion,
-      extra = gear.modifiers.propulsion;
     before.events.push(...gear.events);
     before.modifiers = { ...before.modifiers, ...gear.modifiers };
-    if (road && extra)
-      before.modifiers.propulsion = {
-        cruiseSpeed: Math.max(road.cruiseSpeed, extra.cruiseSpeed),
-        thrust: Math.max(road.thrust, extra.thrust),
-      };
     return before;
   }
   function applyEntryImpulse(events, state) {

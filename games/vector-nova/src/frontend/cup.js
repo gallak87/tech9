@@ -239,6 +239,11 @@ export function cupView({
   if (apex && menu?.overview) {
     return `<section class="cup-panel cup-menu-panel cup-overview" data-apex="${stage}" aria-label="${esc(cup.name)}">${menu.hero(title)}${gridSummary(state, cup, standings)}${route}</section>`;
   }
+  const retry =
+    state && (live || state.phase === 'results')
+      ? button('cup-retry', `Retry race ${state.eventIndex + 1}`)
+      : '';
+  const controls = `${retry}${button('cup-restart', 'Restart cup')}${button('cup-abandon', 'Abandon cup')}`;
   let actions;
   if (confirm && !complete) {
     actions = confirmation(confirm);
@@ -248,7 +253,7 @@ export function cupView({
     actions = `<div class="front-actions">${button('cup-hub', 'Choose another cup →', true)}${button('race-tab', 'Quick Race')}</div>`;
   } else {
     const next = state.phase === 'results';
-    actions = `<div class="front-actions cup-actions">${next ? button('cup-next', `Continue → ${esc(trackName(cup.tracks[state.eventIndex + 1]))}`, true) : button('cup-resume', `${live ? 'Resume' : 'Start'} race ${state.eventIndex + 1} →`, true)}${button('cup-retry', `Retry race ${state.eventIndex + 1}`)}${button('cup-restart', 'Restart cup')}${button('cup-abandon', 'Abandon cup')}${button('home', 'Save & return to setup')}</div>`;
+    actions = `<div class="front-actions cup-actions">${next ? button('cup-next', `Continue → ${esc(trackName(cup.tracks[state.eventIndex + 1]))}`, true) : button('cup-resume', `${live ? 'Resume' : 'Start'} race ${state.eventIndex + 1} →`, true)}${controls}${button('home', 'Save & return to setup')}</div>`;
   }
   const scores = state?.results.length
     ? `<div class="cup-results-grid"><section>${state.results.map((rows, i) => `<details id="cup-score-race-${i + 1}"><summary>Race ${i + 1} · ${esc(trackName(cup.tracks[i]))} · ${eventFormat(cup.tracks[i])}</summary>${raceTable(rows, complete, colors)}</details>`).join('')}</section><section>${standingsTable(standings, complete, colors)}</section></div>`
@@ -261,7 +266,7 @@ export function cupView({
       confirm && !complete
         ? actions
         : state && !complete
-          ? `<div class="cup-management">${button('cup-retry', `Retry race ${state.eventIndex + 1}`)}${button('cup-restart', 'Restart cup')}${button('cup-abandon', 'Abandon cup')}</div>`
+          ? `<div class="cup-management">${controls}</div>`
           : '';
     return `<section class="cup-panel cup-menu-panel" ${apex ? `data-apex="${stage}"` : ''} aria-label="${esc(cup.name)}">${menu.hero(title)}${picker}${route}${gridSummary(state, cup, standings)}${notice ? `<p class="cup-save" role="status">${esc(notice)}</p>` : ''}${management}${scores ? `<details class="cup-scores"><summary>Standings & race results · ${state.results.length}/${cup.tracks.length} scored</summary>${scores}</details>` : ''}${menu.actions ?? ''}</section>`;
   }

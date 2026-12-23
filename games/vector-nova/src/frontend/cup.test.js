@@ -395,6 +395,16 @@ test('Apex shows the Glasswake finale from round four results through saved setu
     state.eventIndex = phase === 'results' ? 3 : 4;
     assert.equal(cupLaunch(state, 'apex').label, 'Start final race →');
     const html = cupView({ ...options, menu });
+    if (phase === 'results') {
+      assert.match(html, /Retry race 4/);
+    } else {
+      for (const layout of [menu, null]) {
+        const setup = { ...options, menu: layout };
+        assert.doesNotMatch(cupView(setup), /data-action="cup-retry"/);
+        assert.match(cupView({ ...setup, live: true }), /Retry race 5/);
+      }
+      assert.equal(cupLaunch(state, 'apex', true).label, 'Resume final race →');
+    }
     assert.match(html, /data-apex="final"/);
     const overview = cupView({ ...options, menu: { ...menu, overview: true } });
     assert.match(overview, /<strong>glasswake<\/strong>/);

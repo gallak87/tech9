@@ -649,6 +649,21 @@ body[data-screen='results'] :where(#app) .front-footer {
 :where(#app) .result-panel .results-actions button {
   min-width: 0;
 }
+:where(#app) .saga-result .results-actions {
+  display: flex;
+}
+:where(#app) .saga-result .results-actions button {
+  flex: 1 1 144px;
+  max-width: 240px;
+}
+@media (max-width: 600px) {
+  :where(#app) .saga-result .result-personal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :where(#app) .saga-result .results-actions button {
+    max-width: none;
+  }
+}
 :where(#app)
   #front-shell
   :is(.result-panel, .cup-results-panel).hud-card

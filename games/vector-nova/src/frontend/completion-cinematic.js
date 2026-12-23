@@ -6,6 +6,7 @@ import { completionPlaybackTiming } from './completion-timeline.js';
 // only the film, audio and their resource lifetime.
 export function createCompletionCinematic({
   overlay,
+  licenseTier,
   settings = {},
   onState,
 } = {}) {
@@ -141,6 +142,7 @@ export function createCompletionCinematic({
       stage = createCompletionStage({
         mount: stageHost,
         shipId,
+        licenseTier,
         settings,
         signal: life.signal,
         onProgress: setProgress,

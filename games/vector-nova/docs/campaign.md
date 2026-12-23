@@ -60,9 +60,19 @@ Apex setup shows your pilot, ship, starting grid and five circuits. After each r
 
 Sign both contracts and win Apex overall, in either order, to advance from **#10** to **#01 World Champion**. If you won in Cups first, the last contract triggers the ceremony with the ship from that first win. Defending the trophy keeps the original title and winning ship.
 
-In Campaign, select the badge beside your name to view your pilot license. The license, promotion and career slot share five colors. Factory test starts in translucent white, Reserve is green, Independent is purple, World Tour through Apex is blue and World Champion is gold. You keep #10 when the tour opens.
+Select the badge beside your name in Campaign to view your pilot license. Your career slot, promotion screen and ship show the same badge. It appears on the hull and any numbered rear fins. The seat number stays on the license.
 
-The ceremony runs automatically once. If interrupted, it returns when you reopen the career. Choose **Campaign → Trophy room → Replay ceremony** to see it again. **Replay** on the card repeats the fanfare and the #01 reveal without awarding another win. If the browser blocks audio on a direct link, use **Play with sound**. The fanfare follows master and effects volume. Reduced motion keeps the trophy, ship and license still.
+| License              | Badge                                                                 |
+| -------------------- | --------------------------------------------------------------------- |
+| Factory test · EX    | White ship                                                            |
+| Reserve · R          | Green triangle                                                        |
+| Independent · #10    | Cyan comet earned at Glasswake                                        |
+| World Tour · #10     | Blue winged globe through the invitations, factory contracts and Apex |
+| World Champion · #01 | Purple comet with a gold ship and rim on a gold license               |
+
+The comet returns for the title at Glasswake, the final round of Apex. The ceremony shows the new badge below the winning ship.
+
+The ceremony runs automatically once. If interrupted, it returns when you reopen the career. Choose **Campaign → Trophy room → Replay ceremony** to see it again. **Replay** on the card repeats the fanfare and badge reveal without awarding another win. If the browser blocks audio on a direct link, use **Play with sound**. The fanfare follows master and effects volume. Reduced motion keeps the trophy, ship and license still.
 
 ### Progress displays
 

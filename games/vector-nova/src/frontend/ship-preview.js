@@ -233,12 +233,17 @@ export function createShipPreview({
     }
   }
 
-  let finish;
+  let finish, requestedTier;
 
-  async function select(id, pilot) {
+  async function select(id, pilot, licenseTier) {
     if (disposed) return;
     const sameView = !!element.dataset.pilot === pilot;
-    if (sameView && requested === id && !error) {
+    if (
+      sameView &&
+      requested === id &&
+      requestedTier === licenseTier &&
+      !error
+    ) {
       if (loading) return;
       if (selected === id) {
         if (pilot) {
@@ -253,6 +258,7 @@ export function createShipPreview({
     updateHint?.();
     const name = pilot ? 'Pilot' : getShip(id).name;
     requested = id;
+    requestedTier = licenseTier;
     const token = ++generation;
     loading = true;
     onLoadingChange?.();
@@ -265,7 +271,7 @@ export function createShipPreview({
     try {
       loaded = pilot
         ? await (await import('./pilot-preview.js')).loadPilotPreview(id)
-        : await createShip({ id });
+        : await createShip({ id, licenseTier });
       if (disposed || token !== generation) return;
       // Compile the selected helmet with the real light and shadow setup.
       // Only ship hulls need the separate softbox environment.
@@ -330,9 +336,13 @@ export function createShipPreview({
       if (presentation) return;
       const retry = document.createElement('button');
       retry.textContent = 'Retry preview';
-      retry.addEventListener('click', () => void select(id, pilot), {
-        once: true,
-      });
+      retry.addEventListener(
+        'click',
+        () => void select(id, pilot, licenseTier),
+        {
+          once: true,
+        },
+      );
       status.append(retry);
     } finally {
       loaded?.dispose();
@@ -344,7 +354,7 @@ export function createShipPreview({
   }
   return {
     element,
-    setShip: (id) => select(id, false),
+    setShip: (id, { licenseTier } = {}) => select(id, false, licenseTier),
     setPilot(id, style) {
       finish = style;
       return select(id, true);

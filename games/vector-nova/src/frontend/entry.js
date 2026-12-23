@@ -303,7 +303,7 @@ export async function startEntry(host) {
       });
       preview = current;
       shell.querySelector('.entry-ship').append(current.element);
-      await current.setShip('kestrel');
+      await current.setShip('kestrel', { licenseTier: 'blank' });
       if (token !== previewGeneration || entryLife.signal.aborted) return;
       current.element.style.setProperty(
         '--ship-reveal-duration',

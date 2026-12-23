@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { getShip } from './catalog.js';
 import { loadShipModel } from './model-cache.js';
+import { createLicenseDecal } from './license-decal.js';
 import { createEngineResponse } from './engine-response.js';
 import {
   createOrbitalPlumeGeometry,
@@ -61,6 +62,7 @@ function cloneModel(source) {
  * parsed model avoids fetching for asset validation and remains caller-owned. */
 export async function createShip({
   id = 'kestrel',
+  licenseTier,
   plumeExposure = 1,
   model,
 } = {}) {
@@ -95,6 +97,11 @@ export async function createShip({
       `${specification.name} model is missing its exhaust attachment points.`,
     );
   }
+  const decal = await createLicenseDecal(
+    resources.materials,
+    specification.id,
+    licenseTier,
+  );
   hull.traverse((object) => {
     if (!object.isMesh) return;
     object.castShadow = true;
@@ -217,11 +224,19 @@ export async function createShip({
     disposed = true;
     // Only asset-owned textures were collected. The runtime's city reflection
     // is borrowed later and remains the renderer's responsibility.
+    decal.dispose();
     release();
     hull.removeFromParent();
     group.removeFromParent();
     group.clear();
   }
   update();
-  return { group, exterior, hull, update, dispose };
+  return {
+    group,
+    exterior,
+    hull,
+    update,
+    setLicenseTier: decal.setTier,
+    dispose,
+  };
 }

@@ -25,6 +25,7 @@ const PAIRED_ELEVATION = 0.3;
 export async function createInspector({
   host,
   shipId,
+  licenseTier,
   settings,
   signal,
   onProgress,
@@ -509,7 +510,7 @@ export async function createInspector({
       );
     }
     await progress('Preparing ships');
-    const loaded = await createFleetShip({ id: shipId });
+    const loaded = await createFleetShip({ id: shipId, licenseTier });
     if (disposed || signal.aborted) {
       loaded.dispose();
       check();

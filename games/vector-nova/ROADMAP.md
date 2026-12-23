@@ -68,7 +68,8 @@ See the track editor roadmap for the [Workshop preset revamp](track-editor-roadm
 See [The Tenth Seat](docs/campaign.md#remaining-work) for campaign plans. Open-world and manual-aiming ideas remain separate proposals.
 
 - [ ] Consider briefings and a dedicated podium presentation.
-- [ ] Consider badges, cosmetics, titles, difficulty milestones and build/loadout codes. Further offensive devices, side attacks, destructive ship damage, procedural campaign tracks and a consumable economy each need separate scope.
+- [ ] Let pilots choose earned [license badges](docs/campaign.md#world-champion) for their ship and jacket independently in the Garage. Default to the current license badge and keep cosmetic choices separate from career rank.
+- [ ] Consider other cosmetics, titles, difficulty milestones and build/loadout codes. Further offensive devices, side attacks, destructive ship damage, procedural campaign tracks and a consumable economy each need separate scope.
 - [ ] Consider bronze/silver/gold mastery targets and clearer sector improvement. Prototype perceived speed through camera/FOV, nearby geometry, audio and frame pacing before propulsion changes; preserve approved handling and 0.3 assistance outside an assigned experiment.
 
 ### Tornado Alley and Jackpot Boulevard audio

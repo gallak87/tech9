@@ -108,6 +108,7 @@ const LIVE_SIMULATION_BUDGET_MS = 9;
 export async function createGame({
   host,
   shipId,
+  licenseTier,
   parameters = new URLSearchParams(),
   signal,
   onProgress = () => {},
@@ -373,6 +374,7 @@ export async function createGame({
       await createFleetShip({
         ...definition.ship,
         id: shipId,
+        licenseTier,
       }),
     );
     let shipLoading = false;
@@ -1650,10 +1652,10 @@ export async function createGame({
       ui.setMode(mode);
       if (mode === 'countdown') armCountdown(true);
     }
-    async function selectShip(id) {
+    async function selectShip(id, tier) {
       if (shipLoading || !['title', 'overview'].includes(mode)) return false;
       const next = getShip(id);
-      if (next.id === ship.selected.id) return true;
+      if (next.id === ship.selected.id) return ship.select(id, undefined, tier);
       shipLoading = true;
       input.clear();
       let pendingCabin;
@@ -1663,7 +1665,7 @@ export async function createGame({
         pendingCabin = await loadCockpit(next, cityReflection);
         if (
           !active ||
-          !(await ship.select(id, pendingCabin.fitHull)) ||
+          !(await ship.select(id, pendingCabin.fitHull, tier)) ||
           !active
         )
           return false;

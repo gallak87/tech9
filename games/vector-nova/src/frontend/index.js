@@ -93,6 +93,7 @@ import { sagaView, sagaDebrief } from './saga.js';
 import { openPilotLicense } from './pilot-license.js';
 import {
   nextEvent,
+  licenseTier,
   pendingChampionship,
   INVITATIONS,
   CONTRACTS,
@@ -1083,8 +1084,11 @@ export async function createFrontend(
         // Credits may already be open from Skip/Escape while the chunk loaded.
         // In that case the eager shell is complete and needs no heavy scene.
         if (overlay.phase === 'credits') return;
-        return createCompletionCinematic({ overlay, settings: () => settings })
-          .ready;
+        return createCompletionCinematic({
+          overlay,
+          licenseTier: licenseTier(current),
+          settings: () => settings,
+        }).ready;
       })
       .catch((failure) => {
         if (disposed || signal.aborted || token !== completionGeneration)
@@ -2021,7 +2025,10 @@ export async function createFrontend(
       if (slot.firstElementChild !== shipPreview.element)
         slot.replaceChildren(shipPreview.element);
       if (previewFinish) void shipPreview.setPilot(garageShipId, previewFinish);
-      else void shipPreview.setShip(ship().id);
+      else
+        void shipPreview.setShip(ship().id, {
+          licenseTier: licenseTier(profile()),
+        });
       updateGarageLoading();
       return;
     }
@@ -2427,6 +2434,7 @@ export async function createFrontend(
         pickupPreset: pendingEvent?.pickupPreset,
         host: gameHost,
         shipId,
+        licenseTier: artPass ? undefined : licenseTier(profile()),
         contentAccess: contentAccess(),
         parameters: params,
         trialStorage: careerStorage(),
@@ -2792,8 +2800,7 @@ export async function createFrontend(
       }
       if (
         !current.hasSession() &&
-        current.getSnapshot().ship.id !== shipId &&
-        !(await current.selectShip(shipId))
+        !(await current.selectShip(shipId, licenseTier(profile())))
       )
         throw new Error('Ship could not be loaded. Try again.');
       if (attempt !== launchGeneration || screen !== 'loading') return;
@@ -2889,6 +2896,7 @@ export async function createFrontend(
       workshop = createWorkshop(workshopHost, {
         document: workshopDraft,
         shipId,
+        licenseTier: licenseTier(profile()),
         onExit: closeWorkshop,
         onDriving: (driving) => music?.setDriving(driving),
         onTunes: music ? (opener) => music.open(opener) : null,
@@ -2982,6 +2990,7 @@ export async function createFrontend(
         getProfile: profile,
         ownsShip,
         shipId,
+        licenseTier: licenseTier(profile()),
         settings,
         signal,
         onProgress(stage) {

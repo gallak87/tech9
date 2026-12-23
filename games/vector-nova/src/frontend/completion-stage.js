@@ -23,6 +23,7 @@ const wakePrerollFrameRate = 60;
 export function createCompletionStage({
   mount,
   shipId,
+  licenseTier,
   settings,
   signal,
   onProgress,
@@ -308,7 +309,7 @@ export function createCompletionStage({
         onProgress?.(0.62 + models.size * 0.06);
       }
       await Promise.all([
-        load('hero', () => createShip({ id: shipId })),
+        load('hero', () => createShip({ id: shipId, licenseTier })),
         load('rook', () =>
           createRivalPreview('rook', { loadAsset, settings: renderSettings }),
         ),

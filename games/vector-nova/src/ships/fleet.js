@@ -33,12 +33,18 @@ export async function createFleetShip({ id = 'kestrel', ...options } = {}) {
     update(frame) {
       if (!disposed) current.update(frame);
     },
-    async select(id, fitHull) {
+    async select(id, fitHull, licenseTier = options.licenseTier) {
       const next = getShip(id);
       const request = ++generation;
       if (disposed) return false;
-      if (next.id === selected.id) return true;
-      const loaded = await createShip({ ...options, id: next.id });
+      if (next.id === selected.id) {
+        // A retained circuit can host another race after a promotion.
+        await current.setLicenseTier(licenseTier);
+        if (disposed || request !== generation) return false;
+        options.licenseTier = licenseTier;
+        return true;
+      }
+      const loaded = await createShip({ ...options, id: next.id, licenseTier });
       if (disposed || request !== generation) {
         loaded.dispose();
         return false;
@@ -54,6 +60,7 @@ export async function createFleetShip({ id = 'kestrel', ...options } = {}) {
       current.dispose();
       current = loaded;
       selected = next;
+      options.licenseTier = licenseTier;
       mount();
       return true;
     },

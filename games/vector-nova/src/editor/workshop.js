@@ -11,6 +11,7 @@ export function createWorkshop(
   {
     document: initialDocument = null,
     shipId = 'kestrel',
+    licenseTier,
     onExit,
     onSettings,
     onTunes,
@@ -131,6 +132,7 @@ export function createWorkshop(
       const created = await createGame({
         host: sessionHost,
         shipId,
+        licenseTier,
         customCourse: documentData,
         parameters: new URLSearchParams(),
         signal,

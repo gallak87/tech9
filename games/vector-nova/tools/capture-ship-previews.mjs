@@ -1,13 +1,10 @@
-import { chromium } from 'playwright';
+import { launchVerificationBrowser } from './verification-browser.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 const base = process.env.VN_URL;
 if (!base) throw new Error('Set VN_URL to the current browser build.');
-const browser = await chromium.launch({
-  channel: process.env.VN_BROWSER_CHANNEL ?? 'chrome',
-  headless: true,
-});
+const browser = await launchVerificationBrowser();
 const target = resolve('public/assets/menu/ships');
 try {
   await mkdir(target, { recursive: true });
@@ -15,25 +12,24 @@ try {
     viewport: { width: 400, height: 225 },
     deviceScaleFactor: 1,
   });
-  await page.goto(base);
-  await page.waitForFunction(() => window.__VN_FRONTEND);
+  // Use the studio alone. The title screen waits for a career selection.
+  await page.routeWebSocket('**/*', () => {});
+  await page.route('**/ship-capture.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<style>body{margin:0;background:#111}.ship-preview,canvas{width:100vw;height:100vh}.ship-preview-status{display:none}</style><body></body>',
+    }),
+  );
+  await page.goto(new URL('ship-capture.html', base).href);
   await page.evaluate(async () => {
-    document.body.innerHTML = '';
-    document.body.style.cssText =
-      'margin:0;background:#111;width:400px;height:225px;overflow:hidden';
     const { createShipPreview } = await import('/src/frontend/ship-preview.js');
-    window.captureStudio = createShipPreview();
-    window.captureStudio.element.style.cssText =
-      'width:400px;height:225px;background:#111;position:relative';
-    window.captureStudio.element.querySelector(
-      '.ship-preview-hint',
-    ).style.display = 'none';
+    window.captureStudio = createShipPreview({ presentation: true });
     document.body.append(window.captureStudio.element);
   });
   const captures = [];
   for (const id of ['shrike', 'bastion', 'needle', 'kestrel']) {
     await page.evaluate(async (id) => {
-      await window.captureStudio.setShip(id);
+      await window.captureStudio.setShip(id, { licenseTier: 'blank' });
       await new Promise((resolve) =>
         requestAnimationFrame(() => requestAnimationFrame(resolve)),
       );

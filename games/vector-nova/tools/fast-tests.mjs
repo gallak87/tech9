@@ -57,6 +57,7 @@ export const FAST_TESTS = Object.freeze([
   'src/ships/exhaust-heat-pass.test.js',
   'src/ships/fleet.test.js',
   'src/ships/inspection-framing.test.js',
+  'src/ships/license-decal.test.js',
   'src/ships/pickup-preview.test.js',
   'src/ships/propulsion.test.js',
   'src/ships/rival-propulsion.test.js',

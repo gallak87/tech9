@@ -2,6 +2,8 @@
 
 `catalog.js` defines four versioned ships with distinct strengths. Kestrel is the all-rounder, Shrike excels at acceleration, Bastion has the longest boost reserve, and Needle reaches the highest speed. `await createShip({id, plumeExposure, model})` loads one GLB; an omitted/unknown id uses Kestrel. The returned `{group, update, dispose}` owns its geometry, materials and asset textures. Supplied parsed models are cloned. Borrowed renderer reflections remain renderer-owned.
 
+Pass `licenseTier` to `createShip` or `createFleetShip` to print the pilot's current badge. [License decals](license-decal.js) use the ceramic paint coordinates from the [ship generators](../../assets/ships/README.md#materials-and-construction). They cover the old racing numbers on the panel and fins before clearcoat and lighting. Use `blank` for unnumbered catalog stills. A promotion can replace the badge texture on a retained hull. The source GLB and other pilots' materials stay unchanged.
+
 `createFleetShip` exposes the stable world pose (`group`), a stable attachment for hull effects (`airframe`) and the selected mesh hierarchy (`hull`). Attach surface effects to `airframe` so they follow the active ship into the cockpit pass. Keep trailing smoke in the world scene. Rebind borrowed geometry when the selected hull changes.
 
 During a menu swap, `select(id, fitHull)` runs the optional cabin binding before releasing the current chassis. Failed or superseded requests leave the active ship usable. Core owns fresh simulation state, shader warmup and camera fitting. Paddock and inspection use the same selector and locally saved choice. Replay compatibility checks ship id/version. Changing ships resets lap history.

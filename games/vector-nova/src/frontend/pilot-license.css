@@ -205,7 +205,7 @@
 }
 #front-shell .saga-id .license-open {
   flex: none;
-  width: clamp(80px, 7.2vw, 100px);
+  width: clamp(88px, 7.8vw, 104px);
   aspect-ratio: 1.59;
   min-height: 0;
   display: grid;
@@ -231,17 +231,10 @@
   width: 100%;
   height: clamp(33px, 3.1vw, 44px);
 }
-#front-shell .license-open .saga-number {
-  color: inherit;
-  clip-path: none;
-  width: auto;
-  height: auto;
-  font-size: clamp(20px, 1.9vw, 28px);
-  background: transparent;
-}
-#front-shell .license-open .saga-number::before {
-  content: 'License';
-  font: 600 clamp(10px, 0.85vw, 12px)/1 var(--hud-font);
+#front-shell .license-open span {
+  font: 600 clamp(11px, 0.95vw, 13px)/1.1 var(--hud-font);
+  letter-spacing: 0.04em;
+  text-align: left;
   text-transform: uppercase;
 }
 #front-shell

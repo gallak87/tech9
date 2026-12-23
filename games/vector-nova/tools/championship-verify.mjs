@@ -91,14 +91,14 @@ async function awards(page) {
   };
 
   await page.goto(url.href);
-  await title.locator('[data-license="01"]').waitFor();
+  await title.locator('[data-license="S"]').waitFor();
   for (const owner of ['.pilot-license', '.champion-badge']) {
     const badge = title.locator(owner + ' .license-badge');
     await badge.evaluate((image) => image.decode());
     assert.match(await badge.getAttribute('src'), /\/badges\/champion\.webp$/);
   }
-  assert.equal(await title.locator('.pilot-license strong').innerText(), '#01');
-  assert.doesNotMatch(await title.innerText(), /#10/);
+  assert.equal(await title.locator('.pilot-license strong').innerText(), 'S');
+  assert.doesNotMatch(await title.innerText(), /#10|#01/);
   await title
     .locator('.champion-ship [data-ship="shrike"][data-state="ready"]')
     .waitFor();

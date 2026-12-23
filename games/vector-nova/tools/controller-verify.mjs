@@ -895,13 +895,40 @@ try {
     );
     await page.goto(new URL('?campaign=6&music=0', process.env.VN_URL).href);
     await page.locator('[data-action="saga-apex"]').waitFor();
-    await navigate('[data-invitation="pursuit"]');
+    const tour = '[data-chapter="tour"]';
+    await navigate(tour);
+    await tap(0);
+    await focused(tour + '[aria-expanded="true"]');
+    assert.equal(await page.locator('[data-action="saga-apex"]').count(), 0);
+    await tap(0);
+    await focused(tour + '[aria-expanded="false"]');
+    assert.equal(await page.locator('[data-invitation]').count(), 0);
+    await tap(0);
+    await navigate('[data-invitation="precision"]');
+    await tap(15);
+    await focused('[data-invitation="pursuit"][aria-expanded="false"]');
     await tap(0);
     await focused('[data-action="saga-accept"]');
+    assert.equal(await page.locator('[data-invitation]').count(), 3);
     await tap(0);
     await settingsRoundTrip('[data-action="saga-play"]');
+    await tap(12);
+    const brief = '.saga-brief details';
+    await focused(brief + ' summary');
+    await tap(0);
+    await settingsRoundTrip(brief + '[open] summary');
+    await navigate('[data-invitation="pursuit"]');
+    await tap(14);
+    await focused('[data-invitation="precision"][aria-expanded="true"]');
+    await tap(15);
+    await focused('[data-invitation="pursuit"][aria-expanded="true"]');
     await tap(1);
-    await focused('[data-invitation="pursuit"]');
+    await focused('[data-invitation="pursuit"][aria-expanded="false"]');
+    await navigate('[data-beat="13"]');
+    await tap(0);
+    await focused('[data-action="saga-play"]');
+    await tap(1);
+    await focused('[data-beat="13"]');
     await navigate('[data-action="saga-trophies"]');
     await tap(0);
     await navigate('[data-trophy="apex"]');
@@ -911,8 +938,23 @@ try {
     await navigate('[data-reward-group="ships"]');
     await settingsRoundTrip('[data-reward-group="ships"]');
     assert.equal(await page.locator('canvas#world').count(), 0);
+    await page.goto(new URL('?campaign=1&music=0', process.env.VN_URL).href);
+    const license = '[data-action="saga-license"]';
+    await page.locator(license).waitFor();
+    const trials = '[data-chapter="trials"]';
+    await page.locator(trials).click();
+    await focused(trials + '[aria-expanded="false"]');
+    assert.equal(await page.locator('[data-beat]').count(), 0);
+    await page.keyboard.press('Enter');
+    await settingsRoundTrip(trials + '[aria-expanded="true"]');
+    assert.equal(await page.locator('[data-beat]').count(), 7);
+    await navigate(license);
+    await tap(0);
+    await page.locator('dialog .pilot-license[data-license="D"]').waitFor();
+    await tap(1);
+    await focused(license);
     console.log(
-      'PASS Career: opening previews, invitations, trophies, collection help, completed groups and Settings return focus',
+      'PASS Career: pilot license, Pilot Trials, chapter toggles, inline invitations, contracts, trophies, collection help, completed groups and Settings return focus',
     );
   } else if (tunes) {
     const releasedTunes = async (selector) => {

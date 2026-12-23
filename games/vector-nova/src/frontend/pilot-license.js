@@ -1,9 +1,6 @@
 import { assetURL } from '../assets/url.js';
 import { licenseMark, licenseTier } from '../progression/saga.js';
-import {
-  formatLicenseMark,
-  licenseBadgeImage,
-} from '../progression/license-badge.js';
+import { licenseBadgeImage } from '../progression/license-badge.js';
 import { getShip } from '../ships/catalog.js';
 import { pilotPortrait } from '../ships/pilot-finishes.js';
 import { escapeHTML as esc } from '../ui/html.js';
@@ -16,7 +13,7 @@ const classes = {
   factory: ['Factory test', 'Asterion Orbital'],
   reserve: ['Reserve', 'Asterion Orbital'],
   independent: ['Independent', 'Glasswake Comet'],
-  tour: ['World Tour', 'Glasswake Comet'],
+  tour: ['World Tour', 'Cindercoil'],
   champion: ['World Champion', 'Apex Cup'],
 };
 
@@ -34,10 +31,10 @@ export function licenseCard(profile, name, ship) {
   const tier = licenseTier(profile);
   const [rank, issued] = classes[tier];
   const portrait = assetURL(pilotPortrait(profile.pilotStyle, ship));
-  return `<section class="pilot-license" data-license="${mark}" data-license-tier="${tier}" aria-label="Pilot license">
+  return `<section class="pilot-license" data-license="${mark}" data-license-tier="${tier}" aria-label="Pilot license, grade ${mark}">
     ${engraving()}
     <header>VECTOR<span>//</span>NOVA<small>Pilot license</small></header>
-    <strong>${formatLicenseMark(mark)}</strong>
+    <strong>${mark}</strong>
     <img class="license-portrait" src="${portrait}" alt="">
     <dl><dt>Name</dt><dd class="license-name" style="--letters:${Math.max(9, Array.from(name).length)}">${esc(name)}</dd>
       <dt>Class</dt><dd>${rank}</dd>

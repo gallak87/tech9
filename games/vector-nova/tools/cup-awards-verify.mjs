@@ -553,7 +553,7 @@ try {
   });
   const ceremony = page.getByRole('dialog', { name: 'World Champion' });
   await ceremony.waitFor();
-  await ceremony.locator('[data-license="01"]').waitFor();
+  await ceremony.locator('[data-license="S"]').waitFor();
   const awarded = await state();
   const points = leader.points + CUP_POINTS[0];
   assert.equal(awarded.cup.state.runId, final.runId);
@@ -561,7 +561,7 @@ try {
   assert.deepEqual(awarded.career.state.cups, ['apex']);
   assert.equal(awarded.cupCollection.cups.apex.points, points);
   assert.equal(awarded.cupCollection.cups.apex.difficulty, final.difficulty);
-  assert.equal(licenseMark(awarded.career.state), '01');
+  assert.equal(licenseMark(awarded.career.state), 'S');
   assert.deepEqual(awarded.career.state.championship, {
     shipId: final.shipId,
     acknowledged: false,
@@ -593,7 +593,7 @@ try {
   await ceremony.waitFor({ state: 'detached' });
   assert.equal(await focusedAction(), 'saga-ceremony');
   await page.locator('[data-action="saga-license"]').press('Enter');
-  await page.locator('dialog .pilot-license[data-license="01"]').waitFor();
+  await page.locator('dialog .pilot-license[data-license="S"]').waitFor();
   await page.keyboard.press('Escape');
   assert.equal(await focusedAction(), 'saga-license');
   const trophies = page.locator('.saga-cups article.won');

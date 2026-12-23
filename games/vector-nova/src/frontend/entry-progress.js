@@ -1,60 +1,59 @@
 import { IS_DEMO } from '../progression/edition.js';
-import {
-  formatLicenseMark,
-  licenseBadgeImage,
-} from '../progression/license-badge.js';
+import { licenseBadgeImage } from '../progression/license-badge.js';
 import {
   CONTRACTS,
   INVITATIONS,
   OPENING,
   REQUIRED_INVITATIONS,
   apexOpen,
-  contractsOpen,
-  licenseMark,
   licenseTier,
   licenseName,
-  nextEvent,
+  tourOpen,
   worldChampion,
 } from '../progression/saga.js';
 import { cupProgressText } from '../progression/view.js';
 import { cupDefinition } from '../race/cup.js';
 import { escapeHTML } from '../ui/html.js';
 
-export function campaignProgress(profile, cup) {
-  const count = (events) =>
-    events.filter(({ id }) => profile.saga.includes(id)).length;
+const count = (profile, events) =>
+  events.filter(({ id }) => profile.saga.includes(id)).length;
+
+export function worldTourProgress(profile) {
   // Count the two furthest invitations. Splitting the first races across
   // all three branches must not look like finishing a second invitation.
-  const routes = INVITATIONS.map(({ events }) => count(events))
+  const routes = INVITATIONS.map(({ events }) => count(profile, events))
     .sort((a, b) => b - a)
     .slice(0, REQUIRED_INVITATIONS);
+  return {
+    completed:
+      routes.reduce((sum, n) => sum + n, 0) + count(profile, CONTRACTS),
+    total:
+      REQUIRED_INVITATIONS * INVITATIONS[0].events.length + CONTRACTS.length,
+  };
+}
+
+export function campaignProgress(profile, cup) {
+  const tour = worldTourProgress(profile);
   const apex = cupDefinition('apex');
   const rounds = apex.tracks.length;
   const qualified = apexOpen(profile);
   const won = worldChampion(profile);
   // The final race only closes the campaign when Apex is won on points.
   const scored = qualified && cup?.cupId === apex.id ? cup.results.length : 0;
-  const chapter =
-    nextEvent(profile)?.chapter ??
-    (won
-      ? licenseName(profile)
-      : qualified
-        ? apex.name
-        : contractsOpen(profile)
-          ? CONTRACTS[0].chapter
-          : 'World Tour');
+  const chapter = won
+    ? licenseName(profile)
+    : qualified
+      ? apex.name
+      : tourOpen(profile)
+        ? 'World Tour'
+        : 'Pilot Trials';
   return {
     chapter,
     completed:
-      count(OPENING) +
-      routes.reduce((sum, n) => sum + n, 0) +
-      count(CONTRACTS) +
+      count(profile, OPENING) +
+      tour.completed +
       (won ? rounds : Math.min(scored, rounds - 1)),
-    total:
-      OPENING.length +
-      REQUIRED_INVITATIONS * INVITATIONS[0].events.length +
-      CONTRACTS.length +
-      rounds,
+    total: OPENING.length + tour.total + rounds,
   };
 }
 
@@ -72,7 +71,8 @@ export function entryProgressView(profile, cup) {
   if (!IS_DEMO) {
     const { chapter, completed, total } = campaignProgress(profile, cup);
     const tier = licenseTier(profile);
-    details.unshift(`License ${formatLicenseMark(licenseMark(profile))}`);
+    const rank = licenseName(profile);
+    if (rank !== chapter) details.unshift(escapeHTML(rank));
     campaign = `<div class="entry-campaign" data-license-tier="${tier}">
       ${licenseBadgeImage(tier)}
       <div class="entry-chapter"><strong>${escapeHTML(chapter)}</strong><span>${completed} / ${total} races</span></div>

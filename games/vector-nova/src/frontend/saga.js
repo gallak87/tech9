@@ -18,17 +18,14 @@ import {
   eventObjective,
   eventReward,
   licenseName,
-  licenseMark,
   licenseTier,
   worldChampion,
   medal,
 } from '../progression/saga.js';
+import { worldTourProgress } from './entry-progress.js';
 import { sessionBuild } from '../progression/profile.js';
 import { IS_DEMO } from '../progression/edition.js';
-import {
-  formatLicenseMark,
-  licenseBadgeImage,
-} from '../progression/license-badge.js';
+import { licenseBadgeImage } from '../progression/license-badge.js';
 import { equipmentById } from '../progression/catalog.js';
 import { rewardIcon } from '../progression/view.js';
 import { cupDefinition, cupComplete } from '../race/cup.js';
@@ -95,7 +92,7 @@ function trophyRoom(cups, awards, profile) {
   const title = worldChampion(profile)
     ? `<button class="champion-replay" data-action="saga-ceremony">
         ${licenseBadgeImage('champion')}
-        <strong>#01 &nbsp; World Champion</strong>
+        <strong>World Champion</strong>
         <span>Replay ceremony →</span>
       </button>`
     : '';
@@ -148,7 +145,7 @@ function objective(event, profile, done) {
   ${bonus ? `<small>${podiumBonus}</small>` : medalView(best)}</div></div>`;
 }
 
-function apexEntry(cup, catalog, savedCup, trophy, focus) {
+function apexEntry(cup, catalog, savedCup, trophy) {
   const art = cupArt(cup.id);
   const saved = cupComplete(savedCup) ? null : savedCup;
   const won = Boolean(trophy);
@@ -161,94 +158,255 @@ function apexEntry(cup, catalog, savedCup, trophy, focus) {
     const index = saved.results.length;
     detail = `Round ${index + 1} / ${cup.tracks.length} · ${name(cup.tracks[index])}`;
     if (index) detail += ` · ${cupPositionText(saved)}`;
-    detail += ` · ${difficultyLabel(saved.difficulty)} (locked)`;
     action = 'Continue cup';
   } else if (saved) {
     detail = `Finish or abandon your ${cupDefinition(saved.cupId).name} run to enter Apex.`;
     action = 'Manage saved cup';
   }
-  return `<button class="saga-apex${won ? ' complete' : ''}" data-action="saga-apex"${focus(cup)}>
-    <img class="saga-apex-art" src="${art.background}" alt="">
-    <img class="saga-apex-trophy" src="${art.trophy}" alt="">
-    <strong>${cup.name}</strong>
-    <span class="saga-apex-detail">${won ? '<b>✓ Trophy won</b> ' : ''}${esc(detail)}</span>
-    <span class="saga-link">${action} →</span>
-  </button>`;
+  const index = saved?.cupId === cup.id ? saved.results.length : 0;
+  const rounds = cup.tracks
+    .map(
+      (track, i) =>
+        `<span class="gallery-heat" ${index === i ? 'aria-current="step"' : ''}>${still(track)}<span class="gallery-order">${pad(i + 1)}${i < index || (won && !saved) ? '<span class="gallery-tick">✓</span>' : i > index ? lock : ''}</span><strong>${esc(name(track))}</strong></span>`,
+    )
+    .join('');
+  return `<button class="saga-apex" data-action="saga-apex" data-tour-focus>
+ <span class="apex-rounds" style="--heat-columns:${heatColumns(cup.tracks, cup.tracks[index])}">${rounds}</span>
+ <span class="apex-summary"><img src="${art.trophy}" alt=""><span>${won ? '<b>✓ Trophy won</b> · ' : ''}${esc(detail)}</span><strong>${action} →</strong></span></button>`;
 }
 
-function tourHub(profile, catalog, resume, savedCup, trophy, difficulty) {
-  const qualified = Math.min(REQUIRED_INVITATIONS, qualifiedCount(profile));
+const still = (track) =>
+  `<img class="gallery-still" alt="" src="${assetURL(`assets/menu/${track}.webp`)}">`;
+const pad = (n) => String(n).padStart(2, '0');
+const chevron =
+  '<svg class="gallery-chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 7 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const lock =
+  '<svg class="gallery-lock" viewBox="0 0 22 22" aria-label="Locked"><path d="M5 10h12v10H5zM7 10V7a4 4 0 0 1 8 0v3m-4 4v2" stroke="currentColor" stroke-width="2" fill="none"/></svg>';
+const marks = {
+  flight:
+    'M1 9 18 15 25 5 32 15 49 9 40 21 31 23 25 32 19 23 10 21Z M8 26 19 29 25 36 31 29 42 26 32 33 25 41 18 33Z',
+  precision:
+    'M25 1 45 21 25 41 5 21Z M25 6 10 21 25 36 40 21Z M25 10 36 21 25 32 14 21Z M25 15 19 21 25 27 31 21Z M0 19H10V23H0ZM40 19H50V23H40Z',
+  pursuit: 'M10 4H22L31 21 10 38H0L20 21ZM28 4H39L48 21 28 38H17L37 21Z',
+};
+export function campaignChapter(profile, preview, chapter) {
+  const event = SAGA[preview];
+  if (OPENING.includes(event)) return 'trials';
+  if (chapter === 'closed') return chapter;
+  if (!tourOpen(profile) || chapter === 'trials') return 'trials';
+  if (event || chapter === 'tour' || !apexOpen(profile)) return 'tour';
+  return 'apex';
+}
+function chapterRow(id, title, count, summary, image, current, body) {
+  const active = current === id;
+  const number = { trials: '01', tour: '02', apex: '03' }[id];
+  return `<section class="gallery-chapter ${id}">
+ <h2 class="saga-heading"><button data-chapter="${id}" aria-expanded="${active}" aria-controls="gallery-${id}" ${current === 'closed' && id === 'trials' ? 'data-tour-focus' : ''}>
+ ${image}<small>${number}</small><strong>${title}</strong><span class="gallery-count">${count} <span>${summary}</span></span>${chevron}</button></h2>
+ <div id="gallery-${id}" ${active ? '' : 'hidden'}>${active ? body() : ''}</div></section>`;
+}
+function heatColumns(steps, selected) {
+  return steps
+    .map((step) => (step === selected ? 'minmax(0,4.4fr)' : 'minmax(0,1fr)'))
+    .join(' ');
+}
+
+function heatCards(steps, selected, profile, catalog) {
+  const trial = steps === OPENING;
+  return `<div class="${trial ? 'saga-trials' : 'invitation-heats'}" style="--heat-columns:${heatColumns(steps, selected)}">${steps
+    .map((step, index) => {
+      const name =
+        catalog.find((level) => level.id === step.track)?.name ?? step.name;
+      const best = profile.eventBests[step.id];
+      const finished = profile.saga.includes(step.id);
+      const available =
+        eventAvailable(step, profile) || (!trial && index === 0);
+      const status = finished
+        ? 'Completed'
+        : available
+          ? 'Available'
+          : 'Preview';
+      const marker = finished
+        ? medalView(best) || '<span class="gallery-tick">✓</span>'
+        : available
+          ? ''
+          : lock;
+      return `<button class="gallery-heat" data-beat="${SAGA.indexOf(step)}" aria-pressed="${selected === step}" aria-label="${esc(name)} · ${status}${best ? ' · P' + best : ''}">
+ ${still(step.track)}<span class="gallery-order">${pad(index + 1)}${marker}</span><strong>${esc(name)}</strong></button>`;
+    })
+    .join('')}</div>`;
+}
+function worldTour(profile, catalog, selected, resume, brief) {
   const open = contractsOpen(profile);
-  const signed = CONTRACTS.filter((event) =>
-    profile.saga.includes(event.id),
-  ).length;
-  const pausedContract = CONTRACTS.includes(resume) ? resume : null;
-  const apex = apexOpen(profile) ? cupDefinition('apex') : null;
+  const qualified = qualifiedCount(profile);
+  const current = invitationFor(selected);
+  const factory = CONTRACTS.includes(selected);
   const pending = INVITATIONS.filter(
     (branch) => !invitationComplete(branch, profile),
   );
   const accepted = (branch) => profile.invitations.includes(branch.id);
-  // Keep the single contracts entry focused until both ships are earned.
   const target =
     invitationFor(resume) ??
-    (open && (pausedContract || !apex) ? CONTRACTS : null) ??
-    apex ??
+    (CONTRACTS.includes(resume) ? resume : null) ??
+    (open ? CONTRACTS.find((step) => !profile.saga.includes(step.id)) : null) ??
     pending.find(accepted) ??
     pending[0] ??
     INVITATIONS[0];
-  const focus = (item) => (item === target ? ' data-tour-focus' : '');
+  const focus = (item) =>
+    !selected && target === item ? ' data-tour-focus' : '';
   const cards = INVITATIONS.map((branch) => {
-    const done = !pending.includes(branch);
-    const status = done
-      ? '✓ Qualified'
-      : profile.saga.includes(branch.events[0].id)
-        ? '1 / 2 complete'
-        : accepted(branch)
-          ? 'Accepted · 2 events'
-          : '2 events';
-    const label = branch.events.includes(resume)
-      ? 'Resume event'
+    const active = current === branch;
+    const done = invitationComplete(branch, profile);
+    const state = branch.events.includes(resume)
+      ? 'Paused'
       : done
-        ? 'Replay'
-        : accepted(branch)
-          ? 'Continue'
-          : 'View invitation';
-    const tracks = branch.events
+        ? '✓ Complete'
+        : profile.saga.includes(branch.events[0].id)
+          ? '1 / 2'
+          : accepted(branch)
+            ? 'Accepted'
+            : open
+              ? 'Optional'
+              : '2 races';
+    const stops = branch.events
       .map(
-        (step) =>
-          `<span>${esc(step.name)} ${medalView(profile.eventBests[step.id])}</span>`,
+        (step, i) =>
+          `<span><b>${profile.saga.includes(step.id) ? '✓' : pad(i + 1)}</b> ${esc(step.name)} ${medalView(profile.eventBests[step.id])}</span>`,
       )
       .join('');
-    return `<button class="saga-invite${done ? ' complete' : ''}" data-invitation="${branch.id}"${focus(branch)}>
-      <img src="${assetURL('assets/menu/' + branch.events[0].track + '.webp')}" alt="">
-      ${tag(status)}
-      <strong>${branch.name}</strong>
-      <span class="saga-stops">${tracks}</span>
-      <span class="saga-link">${label} →</span>
-    </button>`;
+    const art = branch.events[branch.id === 'pursuit' ? 0 : 1].track;
+    return `<div class="gallery-series${active ? ' expanded' : ''}">
+ <button class="saga-invite${done ? ' complete' : ''}" data-invitation="${branch.id}" aria-expanded="${active}" aria-controls="series-${branch.id}"${focus(branch)}>
+ ${active ? '' : still(art)}
+ <svg class="invite-symbol" viewBox="0 0 50 43" aria-hidden="true"><path fill-rule="evenodd" d="${marks[branch.id]}"/></svg>
+ <strong>${branch.name}</strong>${tag(state)}${chevron}
+ ${active || factory ? '' : `<span class="saga-stops">${stops}</span>`}</button>
+ <div id="series-${branch.id}" ${active ? '' : 'hidden'}>${active ? heatCards(branch.events, selected, profile, catalog) + brief : ''}</div></div>`;
   }).join('');
-  const ships = pausedContract
-    ? `Resume ${shipName(pausedContract.ship)}`
-    : CONTRACTS.map(
-        ({ ship, id }) =>
-          shipName(ship) + (!apex && profile.saga.includes(id) ? ' ✓' : ''),
-      ).join(' · ');
-  const heading = sectionHeading(
-    'World Tour',
-    qualified + ' / ' + REQUIRED_INVITATIONS + ' qualified',
-    opponentPicker(difficulty) +
-      '<button data-action="saga-opening">↶ Replay opening series</button>',
+  let contracts = '';
+  if (open) {
+    const signed = CONTRACTS.filter(({ id }) =>
+      profile.saga.includes(id),
+    ).length;
+    contracts =
+      sectionHeading(
+        'Factory contracts',
+        signed + ' / ' + CONTRACTS.length + ' signed',
+        factory ? '<button data-action="saga-tour">Close ×</button>' : '',
+      ) +
+      `<div class="saga-contracts">${CONTRACTS.map((step) => {
+        const active = selected === step;
+        const track =
+          catalog.find((level) => level.id === step.track)?.name ?? step.track;
+        return `<div class="gallery-contract${active ? ' expanded' : ''}">${still(step.track)}${shipArt(step.ship)}
+ <button data-beat="${SAGA.indexOf(step)}" aria-pressed="${active}"${focus(step)}>
+ <span>${tag(track)}<strong>${esc(shipName(step.ship))}</strong></span>
+ <span class="contract-state">${resume === step ? 'Paused' : profile.saga.includes(step.id) ? '✓ Signed' : active ? '' : '→'}</span></button>
+ ${active ? brief : ''}</div>`;
+      }).join('')}</div>`;
+  }
+  const prompt = open
+    ? qualified + ' of ' + INVITATIONS.length + ' complete'
+    : qualified
+      ? 'Finish one more series'
+      : 'Finish any two series';
+  return `<div class="saga-tour">${sectionHeading('Invitations', prompt)}<div class="saga-invitations${factory ? ' compact' : ''}">${cards}</div>${contracts}</div>`;
+}
+function gallery({
+  profile,
+  chapter,
+  event,
+  brief,
+  catalog,
+  resume,
+  savedCup,
+  trophy,
+}) {
+  const count = OPENING.filter((step) => profile.saga.includes(step.id)).length;
+  let html = chapterRow(
+    'trials',
+    'Pilot Trials',
+    count + ' / ' + OPENING.length,
+    count === OPENING.length ? '✓ Replay' : 'races',
+    still(OPENING[0].track),
+    chapter,
+    () => heatCards(OPENING, event, profile, catalog) + brief,
   );
-  return `<section class="saga-tour" aria-label="World Tour">
-    ${heading}
-    ${apex ? apexEntry(apex, catalog, savedCup, trophy, focus) : ''}
-    <div class="saga-invitations">${cards}</div>
-    <button class="saga-contracts${apex ? ' complete' : ''}" data-action="saga-contracts"${focus(CONTRACTS)}${open ? '' : ' disabled'}>
-      <span class="saga-contract-ships">${CONTRACTS.map(({ ship }) => shipArt(ship)).join('')}</span>
-      <span><strong>Factory Contracts</strong>${tag(ships)}</span>
-      <span class="saga-link">${open ? `${signed} / ${CONTRACTS.length} signed →` : 'Complete two invitations to unlock'}</span>
-    </button>
-  </section>`;
+  if (tourOpen(profile)) {
+    const open = contractsOpen(profile);
+    const { completed, total } = open
+      ? worldTourProgress(profile)
+      : { completed: qualifiedCount(profile), total: REQUIRED_INVITATIONS };
+    html += chapterRow(
+      'tour',
+      'World Tour',
+      completed + ' / ' + total,
+      open
+        ? completed === total
+          ? '✓ Complete'
+          : 'required races'
+        : 'invitations',
+      still('momiji'),
+      chapter,
+      () => worldTour(profile, catalog, event, resume, brief),
+    );
+  }
+  if (apexOpen(profile)) {
+    const cup = cupDefinition('apex');
+    const results = savedCup?.cupId === cup.id ? savedCup.results.length : 0;
+    const art = cupArt(cup.id);
+    html += chapterRow(
+      'apex',
+      cup.name,
+      trophy ? '✓' : `${results} / ${cup.tracks.length}`,
+      trophy ? 'World Champion' : 'scored',
+      `<img class="gallery-still" src="${art.background}" alt="">`,
+      chapter,
+      () => apexEntry(cup, catalog, savedCup, trophy),
+    );
+  }
+  return `<div class="campaign-gallery">${html}</div>`;
+}
+
+function eventBrief({ event, profile, catalog, shipId, binding, suspended }) {
+  const branch = invitationFor(event);
+  const contract = CONTRACTS.includes(event);
+  const offer = branch && !profile.invitations.includes(branch.id);
+  const locked = !eventAvailable(event, profile);
+  const done = profile.saga.includes(event.id);
+  const model = suspended?.ship.id ?? event.ship ?? shipId;
+  const equipment = suspended
+    ? (suspended.vehicle.equipment ?? [])
+    : eventBuild(event, sessionBuild(profile, model)).equipment;
+  const level = catalog.find((entry) => entry.id === event.track);
+  const [action, label] = offer
+    ? ['saga-accept', 'Accept invitation']
+    : locked
+      ? ['saga-current', 'Back to current event']
+      : [
+          'saga-play',
+          suspended
+            ? 'Resume event'
+            : done
+              ? 'Replay heat'
+              : event.tutorial
+                ? 'Start exhibition'
+                : contract
+                  ? 'Start contract'
+                  : 'Start heat',
+        ];
+  const facts = [heatLength(event), 'Grid P' + event.grid + ' / 10'];
+  if (event.pickupPreset === 'noncombat') facts.push('Boost + shield gates');
+  const text = `<p>${esc(event.story)}</p>${objective(event, profile, done)}`;
+  const title = `${tag((locked && !offer ? 'Preview  /  ' : '') + event.chapter + '  /  ' + level.name)}<h2>${esc(event.name)}${contract ? ' · ' + esc(level.name) : ''}</h2>`;
+  return `<article class="saga-brief">
+ <div class="gallery-info">${title}
+ ${branch ? `<details id="brief-${event.id}"><summary>Race brief · ${facts.join(' · ')}</summary>${text}</details>` : text}
+ </div>
+ <div class="gallery-setup">
+ ${loadout(model, equipment, !!event.kit, binding)}
+ <div class="saga-cta"><button class="primary" data-action="${action}">${label} →</button>
+ <small>${facts.join(' · ')}</small></div></div></article>`;
 }
 
 function timeline(profile, event, current, steps = OPENING) {
@@ -303,6 +461,7 @@ export function sagaView({
   profile,
   tab,
   preview,
+  chapter: requested,
   collection,
   cups,
   awards,
@@ -316,7 +475,7 @@ export function sagaView({
   resume,
 }) {
   const nav = `<nav class="saga-nav" aria-label="Campaign pages">${[
-    ['story', IS_DEMO ? 'Factory series' : 'The tenth seat'],
+    ['story', IS_DEMO ? 'Factory series' : 'Road to Apex'],
     ['trophies', 'Trophy room'],
     ...(IS_DEMO ? [] : [['collection', 'Collection & saves']]),
   ]
@@ -325,7 +484,8 @@ export function sagaView({
         `<button data-action="saga-${id}" aria-pressed="${id === tab}">${name}</button>`,
     )
     .join('')}</nav>`;
-  const header = garageCards(profile, shipId, hasShip) + nav;
+  const garage = garageCards(profile, shipId, hasShip);
+  const header = garage + nav;
   if (!IS_DEMO && tab === 'collection')
     return {
       header,
@@ -334,84 +494,79 @@ export function sagaView({
   if (tab === 'trophies')
     return { header, content: trophyRoom(cups, awards, profile) };
   const opening = nextEvent(profile, savedCup);
+  const chapter = IS_DEMO ? null : campaignChapter(profile, preview, requested);
   const event = SAGA[preview] ?? opening;
-  if (!event)
+  const suspended = event && resume === event ? resumeSnapshot : null;
+  const held =
+    chapter === 'apex' && savedCup?.cupId === 'apex' && !cupComplete(savedCup)
+      ? savedCup
+      : null;
+  const fixedDifficulty =
+    held?.difficulty ?? suspended?.competition?.difficulty;
+  const picker = fixedDifficulty
+    ? `<div class="saga-difficulty">${lock}${tag(difficultyLabel(fixedDifficulty) + ' opponents')}</div>`
+    : opponentPicker(difficulty);
+  if (!IS_DEMO) {
+    const brief = event
+      ? eventBrief({ event, profile, catalog, shipId, binding, suspended })
+      : '';
     return {
-      header,
-      content: IS_DEMO
-        ? demoFinale(profile)
-        : tourHub(profile, catalog, resume, savedCup, awards.apex, difficulty),
+      header: garage + `<div class="gallery-tools">${nav}${picker}</div>`,
+      content: gallery({
+        profile,
+        chapter,
+        event,
+        brief,
+        catalog,
+        resume,
+        savedCup,
+        trophy: awards.apex,
+      }),
     };
-  const branch = invitationFor(event);
-  const current = branch ? nextInvitationEvent(branch, profile) : opening;
-  const contract = CONTRACTS.includes(event);
-  const steps = branch?.events ?? (contract ? CONTRACTS : OPENING);
-  const count = steps.filter((step) => profile.saga.includes(step.id)).length;
-  const offer = branch && !profile.invitations.includes(branch.id);
+  }
+  if (!event) return { header, content: demoFinale(profile) };
   const cup = event.cup && cupDefinition(event.cup);
   const state =
     cup && savedCup?.cupId === cup.id && !cupComplete(savedCup)
       ? savedCup
       : null;
   const blocked = cup && savedCup && !state && !cupComplete(savedCup);
-  const suspended = resume === event ? resumeSnapshot : null;
-  const fixedDifficulty =
-    state?.difficulty ?? suspended?.competition?.difficulty;
-  const picker = fixedDifficulty || blocked ? '' : opponentPicker(difficulty);
-  const heading = IS_DEMO
-    ? picker
-    : sectionHeading(
-        branch
-          ? branch.name + ' invitation'
-          : contract
-            ? 'Factory contracts'
-            : 'Opening series',
-        count + ' / ' + steps.length + ' complete',
-        picker +
-          (tourOpen(profile)
-            ? '<button data-action="saga-tour">← World Tour</button>'
-            : ''),
-      );
+  const heading = blocked || state ? '' : picker;
   const index = state ? state.results.length : 0;
   const track = cup ? cup.tracks[index] : event.track;
   const level = catalog.find((entry) => entry.id === track);
   const done = profile.saga.includes(event.id);
-  const locked = !eventAvailable(event, profile);
   const model = suspended?.ship.id ?? event.ship ?? state?.shipId ?? shipId;
   const factory = !!event.kit;
   const equipment = suspended
     ? (suspended.vehicle.equipment ?? [])
     : eventBuild(event, sessionBuild(profile, model)).equipment;
-  const [action, label] = offer
-    ? ['saga-accept', 'Accept invitation']
-    : locked
-      ? ['saga-current', 'Back to current event']
-      : blocked
-        ? ['saga-play', 'Manage saved cup']
-        : resume === event
-          ? ['saga-play', 'Resume event']
-          : cup
-            ? ['saga-play', state ? 'Continue cup' : 'Start cup']
-            : [
-                'saga-play',
-                done
-                  ? 'Replay heat'
-                  : event.tutorial
-                    ? 'Start exhibition'
-                    : 'Start heat',
-              ];
+  const [action, label] = blocked
+    ? ['saga-play', 'Manage saved cup']
+    : resume === event
+      ? ['saga-play', 'Resume event']
+      : cup
+        ? ['saga-play', state ? 'Continue cup' : 'Start cup']
+        : [
+            'saga-play',
+            done
+              ? 'Replay heat'
+              : event.tutorial
+                ? 'Start exhibition'
+                : 'Start heat',
+          ];
   const note = blocked
     ? `Finish or abandon your saved ${cupDefinition(savedCup.cupId).name} before entering this cup.`
     : event.story;
   const facts = [
     cup ? `Round ${index + 1} / ${cup.tracks.length}` : heatLength(event),
     cup ? shipName(model) : 'Grid P' + event.grid + ' / 10',
-    ...(fixedDifficulty ? [fixedDifficulty + ' opponents'] : []),
+    ...((state?.difficulty ?? fixedDifficulty)
+      ? [(state?.difficulty ?? fixedDifficulty) + ' opponents']
+      : []),
     ...(event.pickupPreset === 'noncombat' ? ['Boost + shield gates'] : []),
   ];
-  const chapter = branch
-    ? `World Tour  /  Event ${steps.indexOf(event) + 1} of ${steps.length}`
-    : `${contract ? 'Factory loan' : event.chapter}  /  ${level.name}`;
+  const caption = event.chapter + '  /  ' + level.name;
   return {
     header,
     content:
@@ -419,7 +574,7 @@ export function sagaView({
       `<article class="saga-hero">
  <img class="saga-world" src="${assetURL(`assets/menu/${track}.webp`)}" alt="">
  <div class="saga-brief">
- ${tag((locked ? 'Preview  /  ' : '') + chapter)}
+ ${tag(caption)}
  <h2>${esc(cup?.name ?? event.name)}</h2>
  <div class="saga-facts">${facts.map((f) => `<span>${esc(f)}</span>`).join('')}</div>
  <p>${esc(note)}</p>
@@ -429,7 +584,7 @@ export function sagaView({
  ${cup ? `<img class="saga-metal" src="${cupArt(cup.id).trophy}" alt="">` : ''}
  ${!blocked ? loadout(model, equipment, factory, binding) : ''}
  </article>` +
-      timeline(profile, event, current, steps),
+      timeline(profile, event, opening),
   };
 }
 
@@ -472,7 +627,7 @@ export function sagaDebrief(event, before, after, place) {
     apexOpen(after) &&
     !worldChampion(after)
   ) {
-    message += ' Enter the Apex Cup from World Tour.';
+    message += ' Apex Cup is open.';
   } else if (event.reward && reward?.id !== event.reward) {
     if (CONTRACTS.includes(event)) {
       message =
@@ -485,7 +640,7 @@ export function sagaDebrief(event, before, after, place) {
   }
   const next = branch ? nextInvitationEvent(branch, after) : nextEvent(after);
   return `<div class="saga-debrief">
-    ${promoted ? `<strong class="saga-promotion" data-license-tier="${tier}">${licenseBadgeImage(tier)}${formatLicenseMark(licenseMark(after))} &nbsp; / &nbsp; ${esc(licenseName(after))}</strong>` : ''}
+    ${promoted ? `<strong class="saga-promotion" data-license-tier="${tier}">${licenseBadgeImage(tier)}${esc(licenseName(after))}</strong>` : ''}
     ${medalView(place)}${bonus ? tag(podiumBonus) : ''}
     <p>${esc(message)}</p>
     ${next ? tag('Next  /  ' + (next.cup ? cupDefinition(next.cup).name : next.name)) : ''}

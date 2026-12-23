@@ -509,7 +509,7 @@ test('an early Apex trophy keeps its winning ship and the last contract can earn
   assert.deepEqual(profile().championship, title);
   assert.equal(pendingChampionship(profile()), null);
   assert.equal(s.profileStore.acknowledgeChampionship(), false);
-  assert.equal(licenseMark(profile()), '10');
+  assert.equal(licenseMark(profile()), 'A');
   earnFleet(s.profileStore, 'needle');
   assert.equal(worldChampion(profile()), false);
   for (let i = 0; i < 24; i++)
@@ -536,7 +536,7 @@ test('an early Apex trophy keeps its winning ship and the last contract can earn
     acknowledged: false,
   });
   assert.deepEqual(pendingChampionship(profile()), title);
-  assert.equal(licenseMark(profile()), '01');
+  assert.equal(licenseMark(profile()), 'S');
   assert.equal(licenseName(profile()), 'World Champion');
   assert.equal(s.profileStore.acknowledgeCompletion(), true);
   const restored = stores(s.storage).profileStore;
@@ -735,7 +735,7 @@ test('Glasswake opens the Bastion factory trial directly, independent of Founder
   const trial = nextEvent(stores(storage).profileStore.snapshot().state);
   assert.equal(trial.track, 'cindercoil');
   assert.equal(trial.ship, 'bastion');
-  assert.equal(licenseMark(profile()), '10');
+  assert.equal(licenseMark(profile()), 'B');
   assert.equal(cupStore.snapshot().state, null);
   const opening = profile().saga;
   cupStore.start('founders', 'shrike', 'easy');

@@ -1,5 +1,5 @@
 import { licenseName, licenseMark, licenseTier } from './saga.js';
-import { formatLicenseMark, licenseBadgeImage } from './license-badge.js';
+import { licenseBadgeImage } from './license-badge.js';
 import { loadSettings } from './index.js';
 import { buttonName } from '../input/bindings.js';
 import { IS_DEMO } from './edition.js';
@@ -41,6 +41,7 @@ export function createProgressionMenu({
   function render(focus) {
     const state = profile();
     const rulesOpen = career.querySelector('.career-rules')?.open;
+    const openBrief = career.querySelector('.saga-brief details[open]')?.id;
     const title = escapeHTML(careerName);
     const incoming = imported ? careerUnlockProgress(imported.profile) : null;
     const collection = IS_DEMO
@@ -52,7 +53,7 @@ export function createProgressionMenu({
       !IS_DEMO && imported
         ? `<dialog class="progression-confirm" role="alertdialog" aria-labelledby="career-import-title" aria-describedby="career-import-description"><h3 id="career-import-title">Replace this career?</h3><p id="career-import-description">Incoming save: ${imported.profile.wins} wins · ${incoming.collected} / ${incoming.total} unlocks · ${imported.profile.cups.length} cup wins. A backup of your current career will be kept on this device.</p><button data-cancel autofocus>Cancel</button><button data-confirm-import>Import career</button></dialog>`
         : '';
-    const notice = `<p class="progression-notice" id="career-page-notice" role="status">${escapeHTML(message || store.snapshot().notice || (sandbox ? 'Temporary playtest profile. Your earned career is untouched.' : ''))}</p>`;
+    const notice = `<p class="progression-notice" id="career-page-notice" role="status">${escapeHTML(message || store.snapshot().notice || '')}</p>`;
     const rename =
       onRenameCareer && !sandbox && !ask
         ? renaming
@@ -60,18 +61,19 @@ export function createProgressionMenu({
           : `<button type="button" data-career-rename data-controller-skip aria-label="Rename ${title}" title="Rename career · Controller ${buttonName(3, loadSettings())}">${careerNameIcons.pencil}</button>`
         : '';
     const heading = licenseName(state);
-    const mark = licenseMark(state);
     const tier = licenseTier(state);
     const badge = IS_DEMO
-      ? `<span class="saga-number">${mark}</span>`
-      : `<button class="license-open" data-license="${mark}" data-action="saga-license" aria-label="View pilot license, ${heading}, ${mark}">
+      ? `<span class="saga-number">${licenseMark(state)}</span>`
+      : `<button class="license-open" data-action="saga-license" aria-label="View pilot license, ${heading}">
           ${licenseBadgeImage(tier)}
-          <span class="saga-number">${formatLicenseMark(mark)}</span>
+          <span>Pilot<br>license</span>
         </button>`;
-    const header = `<header class="progression-header"><div class="saga-id" data-license-tier="${tier}">${badge}<div><span class="kicker">${sandbox ? 'PLAYTEST' : 'VECTOR//NOVA'} · ${heading.toUpperCase()}</span><div class="career-name-heading"><h1 id="career-page-title" ${renaming ? 'class="sr-only"' : ''}>${title}</h1>${rename}</div></div></div>${campaign.header}</header>`;
+    const header = `<header class="progression-header"><div class="saga-id" data-license-tier="${tier}">${badge}<div><span class="kicker">${sandbox ? 'UNSAVED' : 'VECTOR//NOVA'} · ${heading.toUpperCase()}</span><div class="career-name-heading"><h1 id="career-page-title" ${renaming ? 'class="sr-only"' : ''}>${title}</h1>${rename}</div></div></div>${campaign.header}</header>`;
     career.innerHTML = `${header}${ask}<div class="progression-body">${notice}${campaign.content}</div>`;
     const rules = career.querySelector('.career-rules');
     if (rules && rulesOpen) rules.open = true;
+    const brief = career.querySelector('.saga-brief details');
+    if (openBrief && brief?.id === openBrief) brief.open = true;
     career.setAttribute('aria-labelledby', 'career-page-title');
     if (ask) career.querySelector('.progression-confirm').showModal();
     else if (focus !== false)
@@ -179,9 +181,9 @@ export function createProgressionMenu({
       )
         return;
       const root = dialog ?? event.currentTarget;
-      // The shared difficulty picker handles left/right. Up/down treats it as one stop.
+      // The shell owns horizontal choice and invitation navigation.
       if (
-        event.target.dataset.difficulty &&
+        (event.target.dataset.difficulty || event.target.dataset.invitation) &&
         ['ArrowLeft', 'ArrowRight'].includes(event.key)
       )
         return;

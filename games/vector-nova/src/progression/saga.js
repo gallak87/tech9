@@ -48,13 +48,13 @@ export const OPENING = IS_DEMO
       {
         id: 'debut',
         chapter: 'Reserve',
-        name: 'The tenth seat',
+        name: 'First Heat',
         track: 'costa',
         grid: 6,
         pickupPreset: 'noncombat',
         reward: 'speed-1',
         story:
-          'Nine pilots hold season contracts. The last entry is open. Start your qualifying run between the harbour bridges of Costa Aurea.',
+          'There’s one place left on the grid this season. Start your qualifying run between the harbour bridges of Costa Aurea.',
         result:
           'First heat logged. A faster Shrike is ready for the climb at Vesper.',
       },
@@ -108,7 +108,8 @@ export const OPENING = IS_DEMO
         suggest: ['slipstream', 'deflector'],
         story:
           'Surf the comet’s blue jets to boost without using reserve. Line up both leaps early. A top-five finish secures a permanent place on the grid.',
-        result: 'Independent license issued. Entry 10 is yours for the season.',
+        result:
+          'You’ve earned your independent license and a place on the grid for the season.',
       },
       {
         id: 'bastion',
@@ -304,14 +305,14 @@ export function licenseTier(profile) {
   if (profile.saga.includes('qualify')) return 'independent';
   return profile.saga.length ? 'reserve' : 'factory';
 }
-// Joining the tour changes the credential but keeps the tenth seat.
+// Grades follow the pilot's license tier, independently of race position.
 const licenseMarks = {
   demo: 'D',
-  factory: 'EX',
-  reserve: 'R',
-  independent: '10',
-  tour: '10',
-  champion: '01',
+  factory: 'D',
+  reserve: 'C',
+  independent: 'B',
+  tour: 'A',
+  champion: 'S',
 };
 export const licenseMark = (profile) => licenseMarks[licenseTier(profile)];
 export function licenseName(profile) {

@@ -456,7 +456,9 @@ async function home(page, id, touch = false) {
       'campaign',
     );
     const { saga } = (await front(page)).career.state;
-    if (saga.includes('bastion'))
+    if (saga.includes('needle') && saga.includes('kestrel'))
+      assert.ok(await page.locator('[data-action="saga-apex"]').isVisible());
+    else if (saga.includes('bastion'))
       assert.equal(await page.locator('[data-invitation]').count(), 3);
     else assert.equal(await page.locator('[data-beat]').count(), 7);
     await fleetTabs(page, saga.includes('delivery'));
@@ -692,12 +694,15 @@ async function pilotFinishes(page) {
     // Poll the newly connected pad at rest before sending the first edge.
     await frame(page);
     await frame(page);
-    // Move past Replay opening series on the Tour and the opponent selector.
-    if (tour) await press('ArrowUp');
-    await press('ArrowUp');
-    await focused('[data-difficulty][aria-pressed="true"]');
-    for (let i = 0; i < 4; i++) await press('ArrowUp');
-    await focused(target);
+    // The route to the pilot cards depends on which chapters are unlocked.
+    const limit = await page.locator('.career-page button').count();
+    for (const stop of ['[data-difficulty][aria-pressed="true"]', target]) {
+      for (let i = 0; i < limit; i++) {
+        if (await page.locator(`${stop}:focus`).count()) break;
+        await press('ArrowUp');
+      }
+      await focused(stop);
+    }
   }
   async function changeFinish(press, initial, direct, garage) {
     await reachHeader(press, pilot);
@@ -2440,10 +2445,9 @@ try {
           .locator('.license-badge[src$="/badges/tour.webp"]')
           .waitFor();
         assert.equal(await progress.getAttribute('aria-valuemax'), '18');
-        assert.match(
-          await slot.textContent(),
-          /World Tour.*License #10.*Frontier Cup 1\/3/s,
-        );
+        const description = await slot.textContent();
+        assert.match(description, /World Tour.*Frontier Cup 1\/3/s);
+        assert.doesNotMatch(description, /#10/);
         assert.equal(await slot.locator('.career-progress').count(), 0);
         const first = (await slotData(page)).slots[0].entries;
         assert.deepEqual(JSON.parse(first[PROFILE_KEY]), saved.profile);

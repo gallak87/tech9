@@ -2,7 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { freshProfile } from '../progression/profile.js';
 import { CONTRACTS, INVITATIONS, OPENING } from '../progression/saga.js';
-import { campaignProgress, entryProgressView } from './entry-progress.js';
+import {
+  campaignProgress,
+  entryProgressView,
+  worldTourProgress,
+} from './entry-progress.js';
 
 const ids = (events) => events.map(({ id }) => id);
 const apex = (scored) => ({
@@ -14,28 +18,30 @@ const apex = (scored) => ({
 test('career cards follow the next chapter and license, independently of collection and cup wins', () => {
   const profile = freshProfile();
   assert.deepEqual(campaignProgress(profile), {
-    chapter: 'Prologue',
+    chapter: 'Pilot Trials',
     completed: 0,
     total: 18,
   });
-  assert.match(entryProgressView(profile), /License EX/);
+  assert.match(entryProgressView(profile), /Factory pilot/);
   assert.match(entryProgressView(profile), /badges\/factory\.webp/);
   profile.saga.push('delivery');
   profile.cups.push('frontier');
   profile.claims.push('speed-1');
   assert.deepEqual(campaignProgress(profile), {
-    chapter: 'Reserve',
+    chapter: 'Pilot Trials',
     completed: 1,
     total: 18,
   });
-  assert.match(entryProgressView(profile), /License R/);
+  assert.match(entryProgressView(profile), /Reserve pilot/);
   assert.match(entryProgressView(profile), /badges\/reserve\.webp/);
   profile.saga = ids(OPENING).slice(0, -1);
-  assert.equal(campaignProgress(profile).chapter, 'Independent');
-  assert.match(entryProgressView(profile), /License #10/);
+  assert.equal(campaignProgress(profile).chapter, 'Pilot Trials');
+  assert.match(entryProgressView(profile), /Independent/);
+  assert.doesNotMatch(entryProgressView(profile), /#10/);
   assert.match(entryProgressView(profile), /badges\/independent\.webp/);
   profile.saga.push(OPENING.at(-1).id);
   assert.equal(campaignProgress(profile).chapter, 'World Tour');
+  assert.equal(entryProgressView(profile).match(/World Tour/g).length, 1);
   assert.match(entryProgressView(profile), /badges\/tour\.webp/);
 });
 
@@ -44,6 +50,7 @@ test('only the two furthest invitations count, and only a qualified Apex win fil
   profile.saga = ids(OPENING);
   const branches = INVITATIONS.map(({ events }) => ids(events));
   profile.saga.push(...branches.map(([first]) => first));
+  assert.deepEqual(worldTourProgress(profile), { completed: 2, total: 6 });
   assert.equal(campaignProgress(profile).completed, 9);
   const earlyWin = { ...profile, cups: ['apex'] };
   assert.equal(campaignProgress(earlyWin).completed, 9);
@@ -52,13 +59,16 @@ test('only the two furthest invitations count, and only a qualified Apex win fil
   assert.match(entryProgressView(earlyWin), /badges\/tour\.webp/);
   profile.saga.push(branches[2][1], branches[1][1]);
   assert.deepEqual(campaignProgress(profile, apex(2)), {
-    chapter: 'Factory contracts',
+    chapter: 'World Tour',
     completed: 11,
     total: 18,
   });
   profile.saga.push(branches[0][1]);
+  assert.deepEqual(worldTourProgress(profile), { completed: 4, total: 6 });
   assert.equal(campaignProgress(profile).completed, 11);
   profile.saga.push(...ids(CONTRACTS));
+  assert.deepEqual(worldTourProgress(profile), { completed: 6, total: 6 });
+  assert.match(entryProgressView(profile), /Apex Cup.*World Tour/s);
   assert.equal(
     campaignProgress(profile, { cupId: 'frontier', results: [{}] }).completed,
     13,
@@ -76,7 +86,8 @@ test('only the two furthest invitations count, and only a qualified Apex win fil
     total: 18,
   });
   assert.equal(campaignProgress(profile, apex(1)).completed, 18);
-  assert.match(entryProgressView(profile), /License #01/);
+  assert.equal(entryProgressView(profile).match(/World Champion/g).length, 1);
+  assert.doesNotMatch(entryProgressView(profile), /#01/);
   assert.match(entryProgressView(profile), /badges\/champion\.webp/);
   assert.doesNotMatch(entryProgressView(profile), /Unlocks/);
 });

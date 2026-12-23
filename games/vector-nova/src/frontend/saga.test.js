@@ -6,9 +6,10 @@ import {
   CONTRACTS,
   INVITATIONS,
   OPENING,
+  SAGA,
   licenseName,
 } from '../progression/saga.js';
-import { sagaDebrief, sagaView } from './saga.js';
+import { campaignChapter, sagaDebrief, sagaView } from './saga.js';
 
 function career(stage) {
   const memory = campaignPreview(stage);
@@ -69,4 +70,57 @@ test('an earlier Apex win promotes the pilot immediately on the last contract', 
   const result = finish(CONTRACTS[1]);
   assert.match(result, /saga-promotion" data-license-tier="champion"/);
   assert.doesNotMatch(result, /Enter the Apex Cup/);
+});
+
+test('Road to Apex only renders earned chapters, with one invitation open at a time', () => {
+  const { profile, store, finish } = career(3);
+  const view = (chapter, selected) =>
+    sagaView({
+      profile: profile(),
+      tab: 'story',
+      chapter,
+      preview: selected ? SAGA.indexOf(selected) : null,
+      awards: {},
+      catalog: SAGA.map((event) => ({ id: event.track, name: event.name })),
+      shipId: 'shrike',
+      hasShip: true,
+      difficulty: 'easy',
+      binding: (key) => key,
+    });
+  const pilot = view();
+  assert.match(pilot.header, /Road to Apex/);
+  assert.match(pilot.content, /Pilot Trials/);
+  assert.doesNotMatch(
+    pilot.content,
+    /data-chapter="tour"|data-invitation|Factory contracts|data-chapter="apex"/,
+  );
+  finish(OPENING.at(-1));
+  assert.match(view().content, /data-chapter="tour" aria-expanded="true"/);
+  assert.equal(view().content.match(/data-invitation=/g).length, 3);
+  assert.match(view().content, /0 \/ 2 <span>invitations/);
+  for (const branch of INVITATIONS.slice(0, 2)) {
+    const opened = view('tour', branch.events[0]).content;
+    assert.equal(opened.match(/data-invitation=/g).length, 3);
+    assert.equal(opened.match(/data-beat=/g).length, 2);
+    assert.match(opened, /saga-accept/);
+    assert.doesNotMatch(opened, /Factory contracts|data-chapter="apex"/);
+    store.acceptInvitation(branch.id);
+    finish(branch.events[0]);
+    finish(branch.events[1]);
+  }
+  const qualified = view().content;
+  assert.match(qualified, /Factory contracts/);
+  assert.match(qualified, /4 \/ 6 <span>required races/);
+  assert.match(qualified, /Optional/);
+  assert.doesNotMatch(qualified, /data-chapter="apex"/);
+  finish(CONTRACTS[1]);
+  assert.doesNotMatch(view().content, /data-chapter="apex"/);
+  finish(CONTRACTS[0]);
+  assert.equal(campaignChapter(profile(), null, null), 'apex');
+  const replay = view('trials', OPENING[1]).content;
+  assert.match(replay, /First Heat/);
+  assert.match(replay, /Replay heat/);
+  assert.equal(replay.match(/data-beat=/g).length, 7);
+  assert.match(replay, /data-chapter="apex" aria-expanded="false"/);
+  assert.doesNotMatch(replay, /data-invitation=/);
 });

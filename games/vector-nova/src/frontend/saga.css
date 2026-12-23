@@ -373,6 +373,7 @@
 }
 .saga-cups {
   grid-template-columns: repeat(auto-fit, minmax(min(202px, 100%), 1fr));
+  grid-auto-rows: 1fr;
   gap: 12px;
 }
 .saga-cups article {
@@ -412,10 +413,6 @@
 }
 .saga-cups h2 {
   font-size: 23px;
-}
-.saga-cups p {
-  color: var(--metal);
-  font-size: 13px;
 }
 @media (min-width: 1001px) {
   .saga-cups {

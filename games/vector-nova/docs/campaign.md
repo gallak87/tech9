@@ -64,7 +64,7 @@ The **Cups** tab sits between Quick Race and Garage. It offers six regular [cups
 | Apex        | Helion Flare → Worldspire → Umbra Fold → Colossus Works → Glasswake Comet | Trophy and Lance                                |
 | Encore      | Oriel → Ravel → Nomad Procession                                          | Trophy                                          |
 
-First place overall earns the trophy, even if you finish lower in the last race. **Campaign → Trophy room** shows each win in color with its points, difficulty and date. Cups marks wins on the selection cards. Winning Founders, Frontier, Horizon and Apex earns Quad Core. High Stakes and Velocity award trophies and normal race points only.
+First place overall earns the trophy, even if you finish lower in the last race. **Campaign → Trophy room** shows each win in color with its points and difficulty. Cups marks wins on the selection cards. Winning Founders, Frontier, Horizon and Apex earns Quad Core. High Stakes and Velocity award trophies and normal race points only.
 
 ### World Champion
 

@@ -1035,6 +1035,29 @@ try {
         viewport,
       );
   if (!flags.includes('--responsive')) {
+    await check(
+      'Trophy Room cards keep their height after a win',
+      async (page) => {
+        const heights = async (stage) => {
+          await page.goto(url(`campaign=${stage}&music=0`));
+          await page.locator('[data-action="saga-trophies"]').press('Enter');
+          const room = page.locator('.saga-cups');
+          await room.waitFor();
+          assert.equal(await room.locator('.won').count(), stage === 9 ? 1 : 0);
+          assert.doesNotMatch(await room.innerText(), /\bwon\b/i);
+          return room.evaluate(async (grid) => {
+            await Promise.all(
+              [...grid.querySelectorAll('img')].map((img) => img.decode()),
+            );
+            await document.fonts.ready;
+            return [...grid.children].map(
+              (card) => card.getBoundingClientRect().height,
+            );
+          });
+        };
+        assert.deepEqual(await heights(6), await heights(9));
+      },
+    );
     for (const width of [1440, 1100])
       await check(
         `menu spacing stays stable across desktop heights ${width}`,

@@ -102,7 +102,7 @@ function trophyRoom(cups, awards, profile) {
       return `<article tabindex="0" data-trophy="${cup.id}" aria-label="${esc(cup.name)}, ${record ? 'trophy earned' : 'not yet won'}" style="--metal:${art.accent}" class="${record ? 'won' : ''}">
    <img src="${art.trophy}" alt=""><h2>${esc(cup.name)}</h2>
    ${tag(record ? `${record.points} pts · ${difficultyLabel(record.difficulty)}` : `${cup.tracks.length} races`)}
-   ${record ? `<p>Won ${new Date(record.earnedAt).toLocaleDateString()}</p>` : ''}</article>`;
+   </article>`;
     })
     .join('')}</div>`;
 }

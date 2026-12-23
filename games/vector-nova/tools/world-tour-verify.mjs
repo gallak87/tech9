@@ -465,7 +465,7 @@ async function campaign(page) {
   await heat(page, 'needle', 4);
   await chapters(page, 'apex');
   await page.locator('[data-action="saga-apex"]:focus').waitFor();
-  assert.match(await action(page, 'apex').innerText(), /5 races/i);
+  assert.match(await page.locator('.apex-summary').innerText(), /5 races/i);
 
   await chapter(page, 'tour').press('Enter');
   await hub(page, 2, 2);

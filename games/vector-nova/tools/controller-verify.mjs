@@ -895,6 +895,19 @@ try {
     );
     await page.goto(new URL('?campaign=6&music=0', process.env.VN_URL).href);
     await page.locator('[data-action="saga-apex"]').waitFor();
+    await navigate('[data-apex-round="1"]');
+    await tap(0);
+    await focused('[data-apex-round="1"][aria-pressed="true"]');
+    assert.match(await page.locator('#apex-detail').innerText(), /Worldspire/i);
+    assert.equal(await page.locator('[data-action="saga-apex"]').count(), 0);
+    await tap(1);
+    await focused('[data-apex-round="0"][aria-pressed="true"]');
+    await tap(0);
+    assert.equal(
+      await page.evaluate(() => window.__VN_FRONTEND.getState().cup.state),
+      null,
+    );
+    await navigate('[data-action="saga-apex"]');
     const tour = '[data-chapter="tour"]';
     await navigate(tour);
     await tap(0);

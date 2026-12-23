@@ -1117,9 +1117,7 @@
     width: 26px;
     text-align: center;
   }
-  &
-    :is(.saga-trials, .apex-rounds)
-    .gallery-heat:not([aria-pressed='true'], [aria-current]) {
+  & :is(.saga-trials, .apex-rounds) .gallery-heat:not([aria-pressed='true']) {
     & strong {
       writing-mode: vertical-rl;
       transform: rotate(180deg);
@@ -1134,17 +1132,14 @@
       background: linear-gradient(#050716b9, #06081770 40%, #070812f5);
     }
   }
-  & .gallery-heat:is([aria-pressed='true'], [aria-current]) {
+  & .gallery-heat[aria-pressed='true'] {
     border: 2px solid var(--menu-red);
     box-shadow: 0 0 0 1px var(--menu-red);
     font-size: clamp(30px, 3.2vw, 52px);
     text-wrap: balance;
     padding-inline: 1.6vw;
   }
-  & label.gallery-heat {
-    cursor: pointer;
-  }
-  & :is(button, label).gallery-heat:hover {
+  & .gallery-heat:hover {
     border-color: white;
   }
   & .gallery-order .saga-medal {
@@ -1235,7 +1230,7 @@
     font-size: 12px;
   }
   & .saga-cta .primary,
-  & .apex-summary strong {
+  & .apex-summary .primary {
     font: italic 800 clamp(18px, 1.65vw, 25px)/1.15 var(--hud-font);
     padding: 13px 18px;
     min-width: clamp(165px, 16vw, 235px);
@@ -1246,16 +1241,8 @@
     text-align: center;
   }
   & .saga-cta .primary:hover,
-  & .apex-summary:hover strong,
-  & .apex-rounds:has(label:hover) + .apex-summary strong {
+  & .apex-summary .primary:hover {
     filter: brightness(1.2);
-  }
-  & .apex-summary:is(:focus-visible, [data-controller-focus]) {
-    outline: 0;
-    & .apex-summary strong {
-      outline: 2px solid white;
-      outline-offset: 2px;
-    }
   }
   & .saga-apex {
     display: grid;
@@ -1283,9 +1270,11 @@
     height: 84px;
     object-fit: contain;
   }
-  & .apex-summary strong {
+  & .apex-summary .primary {
     margin-left: auto;
     flex: none;
+    text-transform: uppercase;
+    letter-spacing: 0;
   }
   & .apex-summary b {
     color: var(--tint);
@@ -1889,13 +1878,13 @@
         right: 10px;
         top: 9px;
       }
-      &:not([aria-pressed='true'], [aria-current]) strong {
+      &:not([aria-pressed='true']) strong {
         writing-mode: horizontal-tb;
         transform: none;
         align-self: center;
         font-size: 19px;
       }
-      &:is([aria-pressed='true'], [aria-current]) {
+      &[aria-pressed='true'] {
         min-height: 140px;
         align-items: end;
         font-size: clamp(22px, 5.8vw, 30px);
@@ -2108,7 +2097,7 @@
       grid-template-columns: auto 1fr;
       text-align: left;
     }
-    & .apex-summary strong {
+    & .apex-summary .primary {
       grid-column: 1/-1;
       width: 100%;
     }

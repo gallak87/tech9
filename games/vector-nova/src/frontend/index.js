@@ -409,7 +409,9 @@ export async function createFrontend(
     sagaChapter = null;
   // Browsing another chapter should not discard the selected heat, or affect saves.
   const chapterHeats = new Map();
-  const sagaPreview = () => chapterHeats.get(sagaChapter) ?? null;
+  // Apex indexes its own five-round schedule, not the standalone heat list.
+  const sagaPreview = () =>
+    sagaChapter === 'apex' ? null : (chapterHeats.get(sagaChapter) ?? null);
   // Keep the selected Quick Race chassis and circuit independent of loaner flights.
   let sessionEvent = null,
     pendingEvent = null,
@@ -624,6 +626,7 @@ export async function createFrontend(
         tab: sagaTab,
         chapter: sagaChapter,
         preview: sagaPreview(),
+        apexRound: chapterHeats.get('apex'),
         collection,
         cups: cups(),
         awards: cupCollection.snapshot().cups,
@@ -790,6 +793,7 @@ export async function createFrontend(
       return `[data-reward-group="${element.dataset.rewardGroup}"]`;
     for (const key of [
       'chapter',
+      'apexRound',
       'beat',
       'invitation',
       'collectionItem',
@@ -3331,6 +3335,12 @@ export async function createFrontend(
   }
   function careerBack() {
     if (collectionLink) return returnToCollection();
+    if (
+      sagaTab === 'story' &&
+      sagaChapter === 'apex' &&
+      chapterHeats.get('apex') != null
+    )
+      return actions['saga-apex-current']();
     if (sagaTab === 'story' && sagaPreview() !== null) {
       if (tourOpen(profile())) return actions['saga-tour']();
       if (!IS_DEMO && !eventAvailable(selectedEvent(), profile()))
@@ -3355,7 +3365,13 @@ export async function createFrontend(
   }
   function selectStory(preview = null, chapter = null) {
     sagaTab = 'story';
-    sagaChapter = IS_DEMO ? null : campaignChapter(profile(), preview, chapter);
+    sagaChapter = IS_DEMO
+      ? null
+      : campaignChapter(
+          profile(),
+          chapter === 'apex' ? null : preview,
+          chapter,
+        );
     chapterHeats.set(sagaChapter, preview);
   }
   function showSaga(event) {
@@ -3391,6 +3407,7 @@ export async function createFrontend(
       // interpolate the widths of the same gallery's cards.
       for (const selector of [
         '.saga-trials',
+        '.apex-rounds',
         '.saga-invitations',
         '.saga-contracts',
       ]) {
@@ -3678,6 +3695,9 @@ export async function createFrontend(
       if (screen !== 'career' || launching || !apexOpen(profile())) return;
       collectionLink = null;
       playCampaignCup('apex');
+    },
+    'saga-apex-current'() {
+      sagaSection('story', null, '[data-apex-round][aria-current]', 'apex');
     },
     'return-tour'() {
       showSaga();
@@ -3974,6 +3994,12 @@ export async function createFrontend(
       if (el.dataset.collectionItem)
         return openCollectionGoal(el.dataset.collectionItem);
       if (el.dataset.chapter) return toggleChapter(el.dataset.chapter);
+      if (el.dataset.apexRound !== undefined) {
+        const round = el.hasAttribute('aria-current')
+          ? null
+          : Number(el.dataset.apexRound);
+        return sagaSection('story', round, focusSelector(el), 'apex');
+      }
       if (el.dataset.invitation) {
         if (el.getAttribute('aria-expanded') === 'true')
           return actions['saga-tour']();

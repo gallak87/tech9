@@ -91,7 +91,7 @@ function gridSummary(state, cup, standings) {
   return `<p class="cup-summary cup-grid-progress"><strong>${next ? 'Next grid' : 'Starting grid'}: P${String(position).padStart(2, '0')} / 10</strong> · ${hint}</p>`;
 }
 
-function roundScore(rows) {
+export function roundScore(rows) {
   const score = cupRaceRows(rows).find((row) => row.id === 'player');
   return score.position
     ? `P${score.position} · +${score.points} pts`

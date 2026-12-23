@@ -382,7 +382,7 @@ try {
   await page.evaluate((data) => window.__VN.verifyCupResults(data), result());
   assert.match(
     await page.locator('.cup-victory .kicker').textContent(),
-    /CUP DEFENDED/,
+    /CUP WON/,
   );
   assert.equal(Object.keys((await state()).cupCollection.cups).length, 1);
   await settle();
@@ -512,7 +512,8 @@ try {
   await page.locator('[data-cup="apex"][aria-pressed="true"]').waitFor();
   await page.goto(base + '?campaign=7&music=0');
   await apex.waitFor();
-  assert.match(await apex.innerText(), /Round 5 \/ 5 · Glasswake Comet/i);
+  const summary = page.locator('.apex-summary');
+  assert.match(await summary.innerText(), /Round 5 \/ 5 · Glasswake Comet/i);
   const final = (await state()).cup.state;
   assert.equal(final.cupId, 'apex');
   assert.equal(final.eventIndex, 4);
@@ -599,7 +600,17 @@ try {
     .first()
     .click();
   assert.equal((await state()).screen, 'career');
+  assert.match(
+    await summary.innerText(),
+    /Round 1 \/ 5 · Helion Flare · P1 · \+25 pts/i,
+  );
+  assert.equal(await apex.count(), 0);
   await page.locator('.apex-rounds [aria-current]').click();
+  assert.equal((await state()).screen, 'career');
+  await page.locator('#apex-detail').click();
+  assert.equal((await state()).screen, 'career');
+  assert.deepEqual((await state()).cup.state, final);
+  await apex.click();
   await page.waitForFunction(
     () => {
       const front = window.__VN_FRONTEND.getState();
@@ -648,7 +659,7 @@ try {
   await pad(0);
   await apex.waitFor();
   assert.equal(await focusedAction(), 'saga-apex');
-  assert.match(await apex.innerText(), /won/i);
+  assert.match(await summary.innerText(), /won/i);
   assert.equal((await state()).cup.state, null);
   await page.locator('[data-action="saga-trophies"]').press('Enter');
   await page.locator('[data-action="saga-ceremony"]').press('Enter');
@@ -682,7 +693,13 @@ try {
   // Defending starts a new run in Campaign. A finished round is shared
   // with Cups, and the next launch advances exactly once.
   await page.locator('[data-action="saga-story"]').press('Enter');
-  assert.match(await apex.innerText(), /Defend trophy/i);
+  assert.match(await apex.innerText(), /Replay race/i);
+  await page.locator('[data-apex-round="2"]').press('Enter');
+  assert.match(await summary.innerText(), /Umbra Fold/i);
+  await page.locator('[data-action="saga-apex-current"]').press('Enter');
+  assert.equal((await state()).cup.state, null);
+  await page.locator('[data-apex-round="0"]').press('Enter');
+  assert.equal((await state()).screen, 'career');
   await apex.press('Enter');
   await page.waitForFunction(
     () =>
@@ -703,7 +720,7 @@ try {
   assert.match(await returnAction.innerText(), /Back to Campaign/i);
   await returnAction.press('Enter');
   await page.locator('[data-action="saga-apex"]:focus').waitFor();
-  assert.match(await apex.innerText(), /Round 2 \/ 5 · Worldspire/i);
+  assert.match(await summary.innerText(), /Round 2 \/ 5 · Worldspire/i);
   const scored = (await state()).cup.state;
   assert.equal(scored.results.length, 1);
   await cupsTab.click();

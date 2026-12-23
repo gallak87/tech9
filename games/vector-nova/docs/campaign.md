@@ -46,7 +46,7 @@ Finish in the top five at **Nightweir** to keep Needle and at **Saffron Leviatha
 
 ### Apex Cup
 
-Signing both contracts reveals the **Apex Cup** chapter. Select the highlighted track or the action below it to start, continue or resume the cup directly from Campaign. The five rounds run in order. If another cup is underway, **Manage saved cup** opens Cups so you can finish that run or confirm abandonment before starting Apex.
+Signing both contracts reveals the **Apex Cup** chapter. Select a track to preview it or review your score. Only the button below the cards starts or resumes a race. The five rounds run in order. After a win, **Replay race** starts a new run at Helion Flare. If another cup is underway, **Manage saved cup** opens Cups so you can finish that run or confirm abandonment before starting Apex.
 
 You can also enter Apex directly from Cups after the exhibition. Both routes share the same ship, difficulty, results, standings and trophy. An early win counts toward the campaign as soon as you sign both contracts.
 
@@ -70,7 +70,7 @@ First place overall earns the trophy, even if you finish lower in the last race.
 
 Apex setup shows your pilot, ship, starting grid and five circuits. After each round, check your finish, points and gap to the leading rival. Glasswake Comet gets the **Final round** banner. Each countdown brings the camera in over the grid as the start lights play four rising notes. Reduced motion keeps the driving view steady.
 
-Sign both contracts and win Apex overall, in either order, to become **World Champion**. If you won in Cups first, the last contract triggers the ceremony with the ship from that first win. Defending the trophy keeps the original title and winning ship.
+Sign both contracts and win Apex overall, in either order, to become **World Champion**. If you won in Cups first, the last contract triggers the ceremony with the ship from that first win. Winning again keeps the original title and winning ship.
 
 Select the badge beside your name in Campaign to view your pilot license. Only the full license displays a letter grade. Your career slot and promotions show your badge and class. Your ship carries the same badge on the hull and any numbered rear fins.
 

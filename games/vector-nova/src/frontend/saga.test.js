@@ -147,8 +147,17 @@ test('Campaign launches only the first unscored Apex round and shows its actual 
     content,
     /Round 5 \/ 5 · glasswake · Joint P1 · 86 pts · Kestrel/,
   );
-  assert.equal(content.match(/for="apex-launch"/g).length, 1);
-  assert.match(content, /<label [^>]+><img [^>]+glasswake\.webp/);
+  assert.equal(content.match(/data-apex-round=/g).length, 5);
+  assert.match(
+    content,
+    /data-apex-round="4" aria-pressed="true" aria-current="step"/,
+  );
+  assert.match(content, /7 \/ 7 <span>✓ Complete/);
+  assert.match(content, /6 \/ 6 <span>✓ Complete/);
+  const earlier = view({ apexRound: 0 }).content;
+  assert.match(earlier, /Round 1 \/ 5 · helion · P1 · \+25 pts/);
+  assert.match(earlier, /Back to round 5/);
+  assert.doesNotMatch(earlier, /data-action="saga-apex"/);
   assert.match(content, /Start final race/);
   assert.match(view({ cupPaused: true }).content, /Resume final race/);
   assert.match(view({ cupFinishing: true }).content, /View race finish/);
@@ -156,5 +165,5 @@ test('Campaign launches only the first unscored Apex round and shows its actual 
     savedCup: { ...savedCup, cupId: 'founders', results: [], eventIndex: 0 },
   });
   assert.match(blocked.content, /Manage saved cup/);
-  assert.doesNotMatch(blocked.content, /for="apex-launch"/);
+  assert.doesNotMatch(blocked.content, /Start cup|Start final race/);
 });

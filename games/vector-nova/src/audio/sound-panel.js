@@ -4,10 +4,7 @@ import './sound-panel.css';
 
 const preferenceKey = 'vector-nova.dev.sound';
 
-export function createSoundPanel(
-  floatingHost,
-  { clearInput = () => {}, getSettings } = {},
-) {
+export function createSoundPanel({ clearInput = () => {}, getSettings } = {}) {
   const root = document.createElement('section');
   root.className = 'sound-panel';
   root.dataset.soundPanel = '';
@@ -18,17 +15,16 @@ export function createSoundPanel(
       <span data-count></span>
       <span role="status">Ready</span>
     </div>
-    <div class="sound-panel-filters" id="sound-filters" hidden>
+    <div class="sound-panel-filters" id="sound-filters">
       <input type="search" placeholder="Search sounds" aria-label="Search sounds" aria-controls="sound-picker" title="Search by name, group or ID. Use ↑ and ↓ to select, Enter to play." data-controller-keyboard="Enter">
       <select aria-label="Sound group" aria-controls="sound-picker"><option value="">All groups</option></select>
     </div>
     <div class="sound-panel-controls">
-      <select id="sound-picker" aria-label="Sound effect" aria-keyshortcuts="/" data-controller-keyboard="Enter"></select>
+      <select id="sound-picker" size="7" aria-label="Sound effect" aria-keyshortcuts="/" data-controller-keyboard="Enter"></select>
       <button type="button" data-play-sound aria-label="Play selected sound" title="Play or replay (Enter)">Play</button>
       <button type="button" data-stop-sound aria-label="Stop sound" aria-disabled="true" title="Stop sound">Stop</button>
       <button type="button" data-clear-sounds aria-label="Reset sound filters" hidden>Reset</button>
       <span class="sound-panel-hint">↑ ↓ Select &nbsp; ↵ Play</span>
-      <button type="button" data-browse-sounds aria-controls="sound-filters" aria-expanded="false" title="Browse sounds">Browse</button>
     </div>`;
   const picker = root.querySelector('#sound-picker');
   const filters = root.querySelector('#sound-filters');
@@ -38,7 +34,6 @@ export function createSoundPanel(
   const play = root.querySelector('[data-play-sound]');
   const stop = root.querySelector('[data-stop-sound]');
   const reset = root.querySelector('[data-clear-sounds]');
-  const browse = root.querySelector('[data-browse-sounds]');
   const status = root.querySelector('[role="status"]');
   for (const name of new Set(soundEffects.map((sound) => sound.group)))
     group.add(new Option(name, name));
@@ -100,16 +95,6 @@ export function createSoundPanel(
     if (picker.value !== selection) preview.stop();
   }
 
-  function expand(open) {
-    filters.hidden = !open;
-    picker.size = open ? 7 : 1;
-    browse.textContent = open ? 'Close' : 'Browse';
-    browse.setAttribute('aria-expanded', String(open));
-    root.toggleAttribute('data-expanded', open);
-    // Switching a native select to a list resets the scroll position.
-    if (open) picker.selectedOptions[0]?.scrollIntoView({ block: 'nearest' });
-  }
-
   const life = new AbortController();
   const listen = (target, type, listener) =>
     target.addEventListener(type, listener, { signal: life.signal });
@@ -131,33 +116,14 @@ export function createSoundPanel(
     filterSounds();
     search.focus();
   });
-  listen(browse, 'click', () => {
-    expand(filters.hidden);
-    if (!filters.hidden) search.focus();
-  });
-  function dismissOutside(event) {
-    if (!browse.hidden && !filters.hidden && !root.contains(event.target))
-      expand(false);
-  }
-  listen(document, 'pointerdown', dismissOutside);
-  listen(document, 'focusin', dismissOutside);
   listen(root, 'keydown', (event) => {
-    if (event.key === 'Escape') {
-      preview.stop();
-      if (!browse.hidden && !filters.hidden) {
-        event.preventDefault();
-        expand(false);
-        browse.focus();
-      }
-      return;
-    }
+    if (event.key === 'Escape') return;
     event.stopPropagation();
     if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey)
       return;
     const fromSearch = event.target === search;
     if (event.key === '/' && event.target === picker) {
       event.preventDefault();
-      expand(true);
       search.select();
     } else if (
       event.key === 'Enter' &&
@@ -182,17 +148,12 @@ export function createSoundPanel(
   filterSounds();
   return {
     mount(dock) {
+      dock.append(root);
+      picker.selectedOptions[0]?.scrollIntoView({ block: 'nearest' });
+    },
+    unmount() {
       preview.stop();
-      const parent = dock ?? floatingHost;
-      if (!parent) {
-        root.remove();
-        return;
-      }
-      parent.append(root);
-      const docked = Boolean(dock);
-      root.toggleAttribute('data-docked', docked);
-      browse.hidden = docked;
-      expand(docked);
+      root.remove();
     },
     configure: () => preview.configure(),
     dispose() {

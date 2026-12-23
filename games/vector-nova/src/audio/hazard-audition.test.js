@@ -72,7 +72,7 @@ function fixture() {
   };
 }
 
-test('the canonical Sounds inventory exposes one shared fire texture for menu and docked inspector use', () => {
+test('Ship Inspector lists one shared fire sound for Helion and Cindercoil', () => {
   const hazards = soundEffects.filter((sound) => sound.hazard);
   assert.deepEqual(
     hazards.map(({ id, label, hazard, group, bus, seconds }) => ({

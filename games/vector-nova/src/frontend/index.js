@@ -591,24 +591,21 @@ export async function createFrontend(
   workshopHost.toggleAttribute('data-has-tunes', !!music);
   music?.configureNavigation?.(musicNavigation);
   configureMusicNavigation(musicNavigation);
-  const floatingSoundHost = parameters.get('dev') === '1' ? host : null;
   let sounds = null;
   async function mountSounds() {
     if (import.meta.env.VN_DESKTOP || !developer) return;
+    const dock = inspectorHost.querySelector('#inspection-auditions');
+    if (!dock) return;
     if (!sounds) {
       const { createSoundPanel } = await import('../audio/sound-panel.js');
-      if (life.signal.aborted || sounds || (!inspector && !floatingSoundHost))
-        return;
-      sounds = createSoundPanel(floatingSoundHost, {
+      if (life.signal.aborted || !dock.isConnected) return;
+      sounds = createSoundPanel({
         clearInput: () => game?.clearInput(),
         getSettings: () => settings,
       });
     }
-    sounds.mount(
-      inspector && inspectorHost.querySelector('#inspection-auditions'),
-    );
+    sounds.mount(dock);
   }
-  if (floatingSoundHost) void mountSounds();
   const sagaFocus =
     '.saga-cta .primary, [data-tour-focus], [data-action="saga-apex"]';
   const pausedEvent = () =>
@@ -3002,7 +2999,7 @@ export async function createFrontend(
   function closeInspector() {
     const destination = inspectionBack ?? launchBack;
     if (inspector) shipId = inspector.getSnapshot().ship.id;
-    sounds?.mount();
+    sounds?.unmount();
     inspectorController?.abort();
     inspector?.dispose();
     inspector = null;
@@ -4678,7 +4675,6 @@ export async function createFrontend(
         e.defaultPrevented ||
         e.target.closest('dialog:modal') ||
         e.target.closest('[data-music-player]') ||
-        e.target.closest('[data-sound-panel]') ||
         e.ctrlKey ||
         e.metaKey ||
         e.altKey

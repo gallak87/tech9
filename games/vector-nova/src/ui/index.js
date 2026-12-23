@@ -442,24 +442,18 @@ export function createUI(
     if (show && !suspended && !root.closest('[inert]'))
       $('sprint-home').focus({ preventScroll: true });
   }
-  function pauseExtras() {
-    return ['[data-sound-panel]', '[data-music-player]']
-      .map((selector) => document.querySelector(selector))
-      .filter((panel) => panel?.getClientRects().length);
+  function visibleMusicPlayer() {
+    const player = document.querySelector('[data-music-player]');
+    return player?.getClientRects().length ? player : null;
   }
   function syncPauseOwnership() {
-    const panels = oldMode === 'paused' && !suspended ? pauseExtras() : [];
-    if (!panels.length) {
+    const player = oldMode === 'paused' && !suspended && visibleMusicPlayer();
+    if (!player) {
       pausePanel.removeAttribute('aria-owns');
       return;
     }
-    const ids = panels.map((panel) => {
-      panel.id ||= panel.matches('[data-music-player]')
-        ? 'vn-tunes'
-        : 'vn-sounds';
-      return panel.id;
-    });
-    pausePanel.setAttribute('aria-owns', ids.join(' '));
+    player.id ||= 'vn-tunes';
+    pausePanel.setAttribute('aria-owns', player.id);
   }
   // The player stays in its original DOM location so music playback survives
   // every menu transition. aria-owns includes it in the paused dialog instead.
@@ -495,12 +489,8 @@ export function createUI(
       const paused = oldMode === 'paused';
       if (!paused && !finishActions) return;
       const dialog = restartConfirm.open ? restartConfirm : null;
-      const extras = pauseExtras();
-      if (
-        !dialog &&
-        extras.some((panel) => panel.hasAttribute('data-menu-active'))
-      )
-        return;
+      const player = visibleMusicPlayer();
+      if (!dialog && player?.hasAttribute('data-menu-active')) return;
       if (back) {
         if (!paused || event.repeat) return;
         event.preventDefault();
@@ -510,14 +500,10 @@ export function createUI(
         return;
       }
       if (horizontal && paused && !dialog) return;
-      if (
-        !tab &&
-        extras.some((panel) => panel.contains(document.activeElement))
-      )
-        return;
+      if (!tab && player?.contains(document.activeElement)) return;
       const panels = dialog
         ? [dialog]
-        : [paused ? pausePanel : finishActions, ...(tab ? extras : [])];
+        : [paused ? pausePanel : finishActions, tab && player];
       const controls = panels
         .filter(Boolean)
         .flatMap((panel) =>

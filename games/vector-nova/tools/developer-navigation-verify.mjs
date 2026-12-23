@@ -286,33 +286,39 @@ try {
     },
   );
 
-  await check('dev=2 keeps Sounds inside Ship Inspector', async (page) => {
-    await page.goto(new URL('/?dev=2&tab=race', base).href);
-    await screen(page, 'home');
-    const panel = page.locator('[data-sound-panel]');
-    const dock = page.locator('#inspection-auditions [data-sound-panel]');
-    const inspect = page.locator('[data-action="inspect"]');
-    await inspect.waitFor();
-    assert.equal(await panel.count(), 0);
-    await inspect.click();
-    await dock.waitFor({ state: 'visible' });
-    assert.equal(await panel.count(), 1);
-    const search = dock.getByRole('searchbox');
-    await search.fill('engine-idle');
-    await page.locator('#inspect-back').click();
-    await screen(page, 'home');
-    assert.equal(await panel.count(), 0);
-    await inspect.click();
-    await dock.waitFor({ state: 'visible' });
-    assert.equal(await panel.count(), 1);
-    assert.equal(await search.inputValue(), 'engine-idle');
-  });
+  for (const dev of [1, 2]) {
+    await check(
+      `dev=${dev} keeps Sounds inside Ship Inspector`,
+      async (page) => {
+        await page.goto(new URL(`/?dev=${dev}&tab=race`, base).href);
+        await screen(page, 'home');
+        const panel = page.locator('[data-sound-panel]');
+        const dock = page.locator('#inspection-auditions [data-sound-panel]');
+        const inspect = page.locator('[data-action="inspect"]');
+        await inspect.waitFor();
+        assert.equal(await panel.count(), 0);
+        await inspect.click();
+        await dock.waitFor({ state: 'visible' });
+        assert.equal(await panel.count(), 1);
+        const search = dock.getByRole('searchbox');
+        await search.fill('engine-idle');
+        await page.locator('#inspect-back').click();
+        await screen(page, 'home');
+        assert.equal(await panel.count(), 0);
+        await inspect.click();
+        await dock.waitFor({ state: 'visible' });
+        assert.equal(await panel.count(), 1);
+        assert.equal(await search.inputValue(), 'engine-idle');
+      },
+    );
+  }
 
   await check(
     'searchable sound auditions retain selection in Ship Inspector',
     async (page) => {
       await opening(page, 'dev=1&tab=race');
-      const panel = page.locator('[data-sound-panel]');
+      await page.locator('[data-action="inspect"]').click();
+      const panel = page.locator('#inspection-auditions [data-sound-panel]');
       const picker = panel.locator('#sound-picker');
       const search = panel.getByRole('searchbox');
       const group = panel.getByRole('combobox', { name: 'Sound group' });
@@ -320,9 +326,7 @@ try {
       await picker.waitFor();
       const total = await picker.locator('option').count();
 
-      await panel.getByRole('button', { name: 'Browse' }).focus();
-      await pressPad(page, button.accept);
-      await focused(page, '#sound-filters input');
+      await search.focus();
       await pressPad(page, button.down);
       await focused(page, '#sound-filters select');
       await pressPad(page, button.right);
@@ -346,7 +350,7 @@ try {
       await pressPad(page, button.accept);
       assert.equal(await status.innerText(), 'Ready');
       await page.keyboard.press('Escape');
-      await focused(page, '[data-browse-sounds]');
+      await screen(page, 'home');
 
       await page.locator('[data-action="inspect"]').click();
       await page.waitForFunction(() => window.__VN_INSPECTOR?.ready);
@@ -501,28 +505,17 @@ try {
       await screen(page, 'home');
     },
   );
-  await check('floating sound auditions during pause', async (page) => {
+  await check('dev=1 keeps Sounds out of the pause menu', async (page) => {
     await opening(page, 'dev=1&level=orbital');
     await page.locator('[data-action="launch"]').focus();
     await page.keyboard.press('Enter');
     await mode(page, 'racing');
     await page.keyboard.press('Escape');
     await mode(page, 'paused');
-    const picker = page.locator('#sound-picker');
+    assert.equal(await page.locator('[data-sound-panel]').count(), 0);
     await page.locator('#restart').focus();
     await page.keyboard.press('Tab');
-    await focused(page, '#sound-picker');
-    const prior = await picker.inputValue();
-    await pressPad(page, button.right);
-    assert.notEqual(await picker.inputValue(), prior);
-    await pressPad(page, button.down);
-    await focused(page, '[data-sound-panel] button');
-    await page.keyboard.press('Enter');
-    await page.waitForFunction(
-      () =>
-        document.querySelector('[data-sound-panel] [role="status"]')
-          ?.textContent !== 'Ready',
-    );
+    await focused(page, '#resume');
     await pressPad(page, button.back);
     await mode(page, 'racing');
   });

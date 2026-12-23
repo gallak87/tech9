@@ -102,10 +102,9 @@ export function bindMenuGamepad(
       'track-editor-host',
       'pause-panel',
     ].includes(root.id)
-      ? [
-          document.querySelector('[data-sound-panel]'),
-          document.querySelector('[data-music-player]'),
-        ].filter((panel) => visible(panel) && !root.contains(panel))
+      ? [document.querySelector('[data-music-player]')].filter(
+          (panel) => visible(panel) && !root.contains(panel),
+        )
       : [];
   function key(value, target) {
     return !target.dispatchEvent(

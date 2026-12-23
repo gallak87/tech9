@@ -4449,11 +4449,10 @@ try {
           0,
           'Back detaches inspector controls from native keyboard navigation',
         );
-        assert.ok(
-          await page
-            .locator('[data-sound-panel]:not([data-docked])')
-            .isVisible(),
-          'the visible global developer sound panel remains available outside inspection',
+        assert.equal(
+          await page.locator('[data-sound-panel]').count(),
+          0,
+          'Sounds closes with Ship Inspector',
         );
         assert.equal(
           await page

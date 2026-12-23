@@ -1,38 +1,12 @@
 .sound-panel {
-  position: fixed;
-  z-index: 40;
-  top: 16px;
-  right: calc(2.5vw + 340px);
-  width: 312px;
-  padding: 8px 10px;
-  color: #eee;
-  background: #151515f5;
-  border: 1px solid #393939;
-  pointer-events: auto;
   color-scheme: dark;
   font:
     12px/1.4 system-ui,
     sans-serif;
 }
-body:not(:has([data-music-player])) .sound-panel {
-  right: 2.5vw;
-}
-body[data-screen='editor'] .sound-panel,
 .sound-panel [hidden],
-.sound-panel:not([data-docked]) .sound-panel-hint,
-.sound-panel [data-clear-sounds]:not([hidden]) + .sound-panel-hint,
-.sound-panel:not([data-expanded]) [data-clear-sounds] {
+.sound-panel [data-clear-sounds]:not([hidden]) + .sound-panel-hint {
   display: none;
-}
-.sound-panel[data-docked] {
-  position: static;
-  inset: auto;
-  width: 100%;
-}
-@media (max-width: 1100px) {
-  .sound-panel:not([data-docked]) {
-    display: none;
-  }
 }
 .sound-panel-heading,
 .sound-panel-filters,
@@ -69,15 +43,14 @@ body[data-screen='editor'] .sound-panel,
   border-radius: 3px;
   font: inherit;
 }
-.sound-panel-filters > *,
-#sound-picker {
+.sound-panel-filters > * {
   flex: 1;
 }
-.sound-panel[data-expanded] .sound-panel-controls {
+.sound-panel-controls {
   flex-wrap: wrap;
 }
-.sound-panel[data-expanded] #sound-picker {
-  flex-basis: 100%;
+#sound-picker {
+  flex: 1 1 100%;
   height: 196px;
   background: #101010;
   padding: 0;
@@ -129,21 +102,17 @@ body[data-screen='editor'] .sound-panel,
   opacity: 0.55;
   cursor: default;
 }
-.sound-panel [data-browse-sounds],
 .sound-panel [data-clear-sounds] {
   margin-left: auto;
 }
-.sound-panel[data-expanded] [data-play-sound] {
+.sound-panel [data-play-sound] {
   min-width: 74px;
-}
-.sound-panel:not([data-expanded]) :is([data-play-sound], [data-stop-sound]) {
-  width: 30px;
-  font-size: 0;
 }
 .sound-panel [data-play-sound]::before,
 .sound-panel [data-stop-sound]::before {
   content: '';
   display: inline-block;
+  margin-right: 5px;
 }
 .sound-panel [data-play-sound]::before {
   border-left: 9px solid currentColor;
@@ -153,9 +122,6 @@ body[data-screen='editor'] .sound-panel,
   width: 9px;
   height: 9px;
   background: currentColor;
-}
-.sound-panel[data-expanded] button::before {
-  margin-right: 5px;
 }
 .sound-panel :focus-visible {
   outline: 2px solid #eee;

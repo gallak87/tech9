@@ -10,7 +10,7 @@ import {
   HAZARD_CONTACT_AUDIO,
 } from './hazard-contact.js';
 
-// Dedicated owners let the menu audition real cues without emitting gameplay
+// Dedicated owners let Ship Inspector audition real cues without emitting gameplay
 // events or changing a running race's audio state. Each preview releases its
 // contexts when it finishes, is replaced, or the page becomes hidden.
 export function createSoundPreview({

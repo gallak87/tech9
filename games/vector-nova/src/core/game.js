@@ -1352,7 +1352,7 @@ export async function createGame({
       compete = competition,
       withCountdown = false,
       trialMode = timeTrial,
-      { fieldBuild } = {},
+      { fieldBuild, difficulty } = {},
     ) {
       if (shipLoading) return;
       lesson?.reset();
@@ -1378,7 +1378,8 @@ export async function createGame({
       if (timeTrial || cupRace) seed = 7;
       competition = !freestyle && !timeTrial && racingEnabled && compete;
       if (withCountdown)
-        raceDifficulty = cupRace?.difficulty ?? settings.difficulty;
+        raceDifficulty =
+          cupRace?.difficulty ?? difficulty ?? settings.difficulty;
       state = playerState(timeTrial);
       if (competition)
         Object.assign(
@@ -2685,11 +2686,11 @@ export async function createGame({
         rivalSetup = structuredClone(rivals);
       },
       start,
-      startHeat({ gridOrder }) {
+      startHeat({ gridOrder, difficulty }) {
         singleLap = true;
         heatGrid = gridOrder;
         lesson = lessonHint ? flightLesson(devices) : null;
-        restart(true, true, false);
+        restart(true, true, false, { difficulty });
         audio.unlock().catch(() => {});
       },
       startCup(options) {

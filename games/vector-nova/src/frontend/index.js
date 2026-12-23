@@ -410,7 +410,15 @@ export async function createFrontend(
   // Keep the selected Quick Race chassis and circuit independent of loaner flights.
   let sessionEvent = null,
     pendingEvent = null,
+    heatSetup = null,
     quickSetup = null;
+  function stageHeat(event, hull) {
+    quickSetup = { shipId, selected, intent };
+    pendingEvent = event;
+    selected = event.track;
+    shipId = hull;
+    intent = 'race';
+  }
   function restoreSetup() {
     if (!quickSetup) return;
     ({ shipId, selected, intent } = quickSetup);
@@ -469,7 +477,9 @@ export async function createFrontend(
     launchGeneration = 0,
     resultsKey = '',
     lastResults = null;
-  let settingsBack = 'home',
+  const campaignHome = { screen: 'home', focus: '[data-action="career"]' };
+  let campaignOrigin = campaignHome,
+    settingsBack = 'home',
     settingsFocus = null,
     launchBack = 'home',
     launchFocus = null,
@@ -764,6 +774,10 @@ export async function createFrontend(
     if (element.dataset.recordKey)
       return `[data-record-key="${element.dataset.recordKey}"]`;
     if (element.matches('.results-list')) return '.results-list';
+    if (element.dataset.trophy)
+      return `[data-trophy="${element.dataset.trophy}"]`;
+    if (element.dataset.rewardGroup)
+      return `[data-reward-group="${element.dataset.rewardGroup}"]`;
     for (const key of [
       'beat',
       'invitation',
@@ -2502,6 +2516,14 @@ export async function createFrontend(
         onHome(info) {
           if (disposed || signal.aborted || token !== generation) return;
           if (info?.error) {
+            // After launch the menu owns Quick Race's selection again. Rebuild
+            // the interrupted entry before rendering the retry prompt.
+            if (screen === 'race' && sessionEvent && heatSetup) {
+              heatSetup.difficulty = game.getSnapshot().competition.difficulty;
+              stageHeat(sessionEvent, heatSetup.shipId);
+              launchBack = 'career';
+              launchTarget = 'race';
+            }
             controller?.abort();
             game?.dispose();
             game = null;
@@ -3033,26 +3055,38 @@ export async function createFrontend(
       sessionEvent = pendingEvent;
       beginRewardAttempt();
       const career = profile();
-      const build = sessionBuild(career, shipId, {
-        stock: ['time-trial', 'freestyle', 'interceptor'].includes(intent),
-      });
-      current.setBuild?.(
-        sessionEvent ? eventBuild(sessionEvent, build) : build,
-        {
-          rivals:
-            sessionEvent &&
-            ['delivery', 'debut', 'canopy', 'pursuit'].includes(sessionEvent.id)
-              ? { equipmentPool: [] }
-              : ['race', 'cup', 'eliminator'].includes(intent)
-                ? sessionRivalSetup(career, shipId)
-                : null,
-        },
-      );
+      if (sessionEvent) {
+        heatSetup ??= {
+          shipId,
+          build: eventBuild(sessionEvent, sessionBuild(career, shipId)),
+          rivals: ['delivery', 'debut', 'canopy', 'pursuit'].includes(
+            sessionEvent.id,
+          )
+            ? { equipmentPool: [] }
+            : sessionRivalSetup(career, shipId),
+        };
+        current.setBuild?.(heatSetup.build, { rivals: heatSetup.rivals });
+      } else {
+        heatSetup = null;
+        current.setBuild?.(
+          sessionBuild(career, shipId, {
+            stock: ['time-trial', 'freestyle', 'interceptor'].includes(intent),
+          }),
+          {
+            rivals: ['race', 'cup', 'eliminator'].includes(intent)
+              ? sessionRivalSetup(career, shipId)
+              : null,
+          },
+        );
+      }
       if (tool === 'jump' && parameters.has('case'))
         current.selectPlaytestCase(parameters.get('case'));
       setScreen('race');
       if (sessionEvent) {
-        current.startHeat({ gridOrder: eventGrid(sessionEvent) });
+        current.startHeat({
+          gridOrder: eventGrid(sessionEvent),
+          difficulty: heatSetup.difficulty,
+        });
         restoreSetup();
         return;
       }
@@ -3270,9 +3304,12 @@ export async function createFrontend(
   }
   function careerBack() {
     if (collectionLink) return returnToCollection();
-    if (sagaTab === 'story' && sagaPreview !== null && tourOpen(profile()))
-      return actions['saga-tour']();
-    actions['settings-back']();
+    if (sagaTab === 'story' && sagaPreview !== null) {
+      if (tourOpen(profile())) return actions['saga-tour']();
+      if (!IS_DEMO && !eventAvailable(selectedEvent(), profile()))
+        return actions['saga-current']();
+    }
+    closeUtility(campaignOrigin.screen, campaignOrigin.focus);
   }
   function focusCampaign(target = sagaFocus) {
     focusMenu(target);
@@ -3288,8 +3325,7 @@ export async function createFrontend(
   }
   function showSaga(event) {
     collectionLink = null;
-    settingsBack = 'home';
-    settingsFocus = '[data-action="career"]';
+    campaignOrigin = campaignHome;
     sagaTab = 'story';
     sagaPreview = event ? SAGA.indexOf(event) : null;
     setScreen('career');
@@ -3376,20 +3412,27 @@ export async function createFrontend(
     }
     if (sessionEvent === event && sessionNavigation.canResume())
       return actions['resume-session']();
-    quickSetup = { shipId, selected, intent };
-    pendingEvent = event;
-    selected = event.track;
-    shipId = event.ship ?? shipId;
-    intent = 'race';
+    heatSetup = null;
+    stageHeat(event, event.ship ?? shipId);
     void launch();
   }
-  function openUtility(next) {
-    if (screen === next) return;
-    if (!utilityPage()) {
-      settingsBack = screen;
-      settingsFocus = focusSelector();
+  function closeUtility(origin, focus) {
+    if (!fleetAvailable() && origin === 'home') {
+      showSaga();
+      focusMenu('.menu-top-tabs [data-action="career"]');
+      return;
     }
-    setScreen(next);
+    const destination =
+      ['race', 'results'].includes(origin) && !game?.hasSession()
+        ? 'home'
+        : origin;
+    setScreen(destination);
+    if (destination === 'editor') workshop?.resume();
+    if (destination === 'race') {
+      game?.resumeSession();
+      gameHost.querySelector('#pause-settings')?.focus();
+    } else focusMenu(focus);
+    if (destination === 'results') game?.showResults();
   }
   const actions = {
     online() {
@@ -3588,6 +3631,8 @@ export async function createFrontend(
       showSaga(branch && nextInvitationEvent(branch, profile()));
     },
     career() {
+      if (screen === 'settings' && settingsBack === 'career')
+        return actions['settings-back']();
       if (collectionLink) return returnToCollection();
       if (showingShip() && garageBack === 'career' && fleetAvailable())
         return closeGarage();
@@ -3596,7 +3641,12 @@ export async function createFrontend(
       sagaTab = 'story';
       sagaPreview = null;
       earnedRewards = [];
-      openUtility('career');
+      // Opening Settings inside Campaign must not overwrite Campaign's own return.
+      campaignOrigin =
+        screen === 'settings'
+          ? { screen: settingsBack, focus: settingsFocus }
+          : { screen, focus: focusSelector() };
+      setScreen('career');
       focusCampaign();
     },
     'switch-career'() {
@@ -3751,28 +3801,16 @@ export async function createFrontend(
       music?.open(shell.querySelector('[data-action="tunes"]'));
     },
     settings() {
-      openUtility('settings');
+      if (screen === 'settings') return;
+      settingsBack = screen;
+      settingsFocus = focusSelector();
+      setScreen('settings');
     },
     'desktop-quit'() {
       window.vectorNovaDesktop?.quit();
     },
     'settings-back'() {
-      if (!fleetAvailable() && settingsBack === 'home') {
-        showSaga();
-        focusMenu('.menu-top-tabs [data-action="career"]');
-        return;
-      }
-      const destination =
-        ['race', 'results'].includes(settingsBack) && !game?.hasSession()
-          ? 'home'
-          : settingsBack;
-      setScreen(destination);
-      if (destination === 'editor') workshop?.resume();
-      if (destination === 'race') {
-        game?.resumeSession();
-        gameHost.querySelector('#pause-settings')?.focus();
-      } else focusMenu(settingsFocus);
-      if (destination === 'results') game?.showResults();
+      closeUtility(settingsBack, settingsFocus);
     },
     launch() {
       remember();

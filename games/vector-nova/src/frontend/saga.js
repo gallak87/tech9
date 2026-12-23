@@ -163,22 +163,22 @@ function apexEntry(
     ? `${trophy.points} pts · ${difficultyLabel(trophy.difficulty)} · Round 1 / ${cup.tracks.length} · ${name(cup.tracks[0])}`
     : `${cup.tracks.length} races · ${name(cup.tracks[0])} to ${name(cup.tracks.at(-1))}`;
   let action = won ? 'Replay race →' : 'Start cup →';
-  if (preview) {
+  if (saved && !run) {
+    detail = `Finish or abandon your ${cupDefinition(saved.cupId).name} run to enter Apex.`;
+    action = 'Manage saved cup →';
+  } else if (preview) {
     const result = run?.results[selected];
     detail = `Round ${selected + 1} / ${cup.tracks.length} · ${name(cup.tracks[selected])}`;
     if (result) detail += ` · ${roundScore(result)}`;
-    action = `Back to round ${index + 1} →`;
+    if (!run && won) action = 'Replay from round 1 →';
+    else action = `${cupPaused ? 'Resume' : 'Start'} round ${index + 1} →`;
   } else if (run) {
     detail = `Round ${index + 1} / ${cup.tracks.length} · ${name(cup.tracks[index])}`;
     if (index) detail += ` · ${cupPositionText(run)}`;
     detail += ` · ${shipName(run.shipId)}`;
-    action = finishing
-      ? 'View race finish →'
-      : cupLaunch(run, cup.id, cupPaused).label;
-  } else if (saved) {
-    detail = `Finish or abandon your ${cupDefinition(saved.cupId).name} run to enter Apex.`;
-    action = 'Manage saved cup →';
+    action = cupLaunch(run, cup.id, cupPaused).label;
   }
+  if (finishing) action = 'View race finish →';
   const rounds = cup.tracks
     .map((track, i) => {
       const marker =
@@ -192,7 +192,7 @@ function apexEntry(
     .join('');
   return `<div class="saga-apex">
  <div class="apex-rounds" style="--heat-columns:${heatColumns(cup.tracks, cup.tracks[selected])}">${rounds}</div>
- <div class="apex-summary"><img src="${art.trophy}" alt=""><span id="apex-detail">${won ? '<b>✓ Trophy won</b> · ' : ''}${esc(detail)}</span><button class="primary" data-action="${preview ? 'saga-apex-current' : 'saga-apex'}" data-tour-focus aria-describedby="apex-detail">${action}</button></div></div>`;
+ <div class="apex-summary"><img src="${art.trophy}" alt=""><span id="apex-detail">${won ? '<b>✓ Trophy won</b> · ' : ''}${esc(detail)}</span><button class="primary" data-action="saga-apex" data-tour-focus aria-describedby="apex-detail">${action}</button></div></div>`;
 }
 
 const still = (track) =>

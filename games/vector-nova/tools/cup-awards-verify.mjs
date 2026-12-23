@@ -604,12 +604,14 @@ try {
     await summary.innerText(),
     /Round 1 \/ 5 · Helion Flare · P1 · \+25 pts/i,
   );
-  assert.equal(await apex.count(), 0);
+  assert.match(await apex.innerText(), /Start round 5/i);
   await page.locator('.apex-rounds [aria-current]').click();
   assert.equal((await state()).screen, 'career');
   await page.locator('#apex-detail').click();
   assert.equal((await state()).screen, 'career');
   assert.deepEqual((await state()).cup.state, final);
+  await page.locator('[data-apex-round="2"]').press('Enter');
+  assert.match(await apex.innerText(), /Start round 5/i);
   await apex.click();
   await page.waitForFunction(
     () => {
@@ -690,15 +692,14 @@ try {
     await boost.evaluate((element) => document.activeElement === element),
   );
 
-  // Defending starts a new run in Campaign. A finished round is shared
+  // Replaying starts a new run in Campaign. A finished round is shared
   // with Cups, and the next launch advances exactly once.
   await page.locator('[data-action="saga-story"]').press('Enter');
   assert.match(await apex.innerText(), /Replay race/i);
   await page.locator('[data-apex-round="2"]').press('Enter');
   assert.match(await summary.innerText(), /Umbra Fold/i);
-  await page.locator('[data-action="saga-apex-current"]').press('Enter');
+  assert.match(await apex.innerText(), /Replay from round 1/i);
   assert.equal((await state()).cup.state, null);
-  await page.locator('[data-apex-round="0"]').press('Enter');
   assert.equal((await state()).screen, 'career');
   await apex.press('Enter');
   await page.waitForFunction(

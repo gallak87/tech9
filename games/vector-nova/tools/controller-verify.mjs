@@ -899,7 +899,10 @@ try {
     await tap(0);
     await focused('[data-apex-round="1"][aria-pressed="true"]');
     assert.match(await page.locator('#apex-detail').innerText(), /Worldspire/i);
-    assert.equal(await page.locator('[data-action="saga-apex"]').count(), 0);
+    assert.match(
+      await page.locator('[data-action="saga-apex"]').innerText(),
+      /Start round 1/i,
+    );
     await tap(1);
     await focused('[data-apex-round="0"][aria-pressed="true"]');
     await tap(0);

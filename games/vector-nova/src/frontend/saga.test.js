@@ -156,8 +156,19 @@ test('Campaign launches only the first unscored Apex round and shows its actual 
   assert.match(content, /6 \/ 6 <span>✓ Complete/);
   const earlier = view({ apexRound: 0 }).content;
   assert.match(earlier, /Round 1 \/ 5 · helion · P1 · \+25 pts/);
-  assert.match(earlier, /Back to round 5/);
-  assert.doesNotMatch(earlier, /data-action="saga-apex"/);
+  assert.match(earlier, /Start round 5/);
+  assert.match(
+    view({ apexRound: 1, cupPaused: true }).content,
+    /Resume round 5/,
+  );
+  assert.match(
+    view({
+      apexRound: 2,
+      savedCup: null,
+      awards: { apex: { points: 111, difficulty: 'medium' } },
+    }).content,
+    /Replay from round 1/,
+  );
   assert.match(content, /Start final race/);
   assert.match(view({ cupPaused: true }).content, /Resume final race/);
   assert.match(view({ cupFinishing: true }).content, /View race finish/);

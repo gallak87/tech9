@@ -3340,7 +3340,12 @@ export async function createFrontend(
       sagaChapter === 'apex' &&
       chapterHeats.get('apex') != null
     )
-      return actions['saga-apex-current']();
+      return sagaSection(
+        'story',
+        null,
+        '[data-apex-round][aria-current]',
+        'apex',
+      );
     if (sagaTab === 'story' && sagaPreview() !== null) {
       if (tourOpen(profile())) return actions['saga-tour']();
       if (!IS_DEMO && !eventAvailable(selectedEvent(), profile()))
@@ -3695,9 +3700,6 @@ export async function createFrontend(
       if (screen !== 'career' || launching || !apexOpen(profile())) return;
       collectionLink = null;
       playCampaignCup('apex');
-    },
-    'saga-apex-current'() {
-      sagaSection('story', null, '[data-apex-round][aria-current]', 'apex');
     },
     'return-tour'() {
       showSaga();

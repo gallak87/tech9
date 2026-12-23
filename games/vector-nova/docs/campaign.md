@@ -46,7 +46,7 @@ Finish in the top five at **Nightweir** to keep Needle and at **Saffron Leviatha
 
 ### Apex Cup
 
-Signing both contracts reveals the **Apex Cup** chapter. Select a track to preview it or review your score. Only the button below the cards starts or resumes a race. The five rounds run in order. After a win, **Replay race** starts a new run at Helion Flare. If another cup is underway, **Manage saved cup** opens Cups so you can finish that run or confirm abandonment before starting Apex.
+Signing both contracts reveals the **Apex Cup** chapter. Select a track to preview it or review your score. Only the button below the cards starts or resumes a race. The five rounds run in order. If you preview another track, the button shows which round you’ll race. After a win, **Replay race** starts a new run at Helion Flare. If another cup is underway, **Manage saved cup** opens Cups so you can finish that run or confirm abandonment before starting Apex.
 
 You can also enter Apex directly from Cups after the exhibition. Both routes share the same ship, difficulty, results, standings and trophy. An early win counts toward the campaign as soon as you sign both contracts.
 

@@ -50,19 +50,35 @@ Signing both contracts reveals the **Apex Cup** chapter. Select a map to read it
 
 You can also enter Apex directly from Cups after the exhibition. Both routes share the same ship, difficulty, results, standings and trophy. An early win counts toward the campaign as soon as you sign both contracts.
 
+### Specials
+
+The optional fourth chapter appears once you sign both contracts and finish all five rounds of Apex. Finishing outside first place counts. An earlier Apex finish in Cups also counts. Your **S license** still takes an overall Apex win, and the 18-race path to World Champion stays the same.
+
+Choose any discipline. Its first race is open, and you can preview the next two. Clear a race to advance in that discipline. Switch between disciplines whenever you like.
+
+| Discipline  | Courses in order                                         | Clear condition                                                         | Personal best   |
+| ----------- | -------------------------------------------------------- | ----------------------------------------------------------------------- | --------------- |
+| Freestyle   | Zephyr Skywell → Oriel Sunvault → Ravel Sailbreak        | Finish all five transfers in a ranked run. Missed landings are allowed. | Highest score   |
+| Eliminator  | Glasswake Fracture → Saffron Ossuary → Nomad Last Convoy | Win by surviving the cuts or beating the convoy to the finish.          | Best place      |
+| Interceptor | Crucible Dispatch → Helion Breach → Nightweir Lockdown   | Defeat the target with your squad before it escapes.                    | Fastest victory |
+
+Clear all three races in one discipline to add its badge to your pilot license. Earn all three badges to unlock **Triple Crown**. Equip the gold helmet in **Garage → Pilots**. You keep your current helmet until you select another.
+
+**Quick Race** offers all nine courses in any order from the moment you finish the exhibition. A clear in either mode earns collection credit once. Only races started from Specials advance its sequences, personal bests and badges.
+
 ### Championships and rewards
 
 The **Cups** tab sits between Quick Race and Garage. It offers six regular [cups](../src/race/cup.js) after the exhibition. **Apex is the only cup required for the campaign.**
 
-| Cup         | Race order                                                                | First win                                       |
-| ----------- | ------------------------------------------------------------------------- | ----------------------------------------------- |
-| Founders    | Asterion Orbital → Nacre Tempest                                          | Trophy, Freestyle and Deflector if still locked |
-| Frontier    | Vesper Forest → Glasswake Comet → Cindercoil                              | Trophy, Eliminator and Magnetic Stabilizer      |
-| Horizon     | Saffron Leviathan → Zephyr Basilica → Shatterline                         | Trophy and Interceptor                          |
-| High Stakes | Costa Aurea → Jackpot Boulevard → Tornado Alley                           | Trophy                                          |
-| Velocity    | Alpine Rush → Momiji Pass → Neon Narrows                                  | Trophy                                          |
-| Apex        | Helion Flare → Worldspire → Umbra Fold → Colossus Works → Glasswake Comet | Trophy and Lance                                |
-| Encore      | Oriel → Ravel → Nomad Procession                                          | Trophy                                          |
+| Cup         | Race order                                                                | First win                            |
+| ----------- | ------------------------------------------------------------------------- | ------------------------------------ |
+| Founders    | Asterion Orbital → Nacre Tempest                                          | Trophy and Deflector if still locked |
+| Frontier    | Vesper Forest → Glasswake Comet → Cindercoil                              | Trophy and Magnetic Stabilizer       |
+| Horizon     | Saffron Leviathan → Zephyr Basilica → Shatterline                         | Trophy                               |
+| High Stakes | Costa Aurea → Jackpot Boulevard → Tornado Alley                           | Trophy                               |
+| Velocity    | Alpine Rush → Momiji Pass → Neon Narrows                                  | Trophy                               |
+| Apex        | Helion Flare → Worldspire → Umbra Fold → Colossus Works → Glasswake Comet | Trophy and Lance                     |
+| Encore      | Oriel → Ravel → Nomad Procession                                          | Trophy                               |
 
 First place overall earns the trophy, even if you finish lower in the last race. **Campaign → Trophy room** shows each win in color with its points and difficulty. Cups marks wins on the selection cards. Winning Founders, Frontier, Horizon and Apex earns Quad Core. High Stakes and Velocity award trophies and normal race points only.
 
@@ -96,7 +112,7 @@ Starting another race during a paused Apex round asks for confirmation. **Cancel
 
 Each of the three [career slots](intro-and-profiles.md) shows your chapter, badge and progress through 18 required races. The count includes seven Pilot Trials, six World Tour races and five Apex rounds. The last step requires winning Apex overall.
 
-**Campaign → Collection & saves** tracks 28 rewards and nine specialist course unlocks. Select a locked reward or a course to open setup for the next playable requirement. For example, after the exhibition a locked Freestyle course leads to Founders Cup until you win it. Return to Collection from setup without starting a race.
+**Campaign → Collection & saves** tracks 28 rewards and nine specialist course clears. Select a course to open its Quick Race setup. Earlier careers keep any course credits they already earned. Clearing a course marked **Legacy credit** replaces that credit with a completion.
 
 **Collection Complete** at **37/37** opens Oriel, Ravel, Nomad Procession and Encore Cup. Any qualifying finish can earn the last unlock. If you earn both milestones together, the World Champion ceremony comes first, followed by the separate collection cinematic and credits.
 
@@ -104,17 +120,19 @@ Each of the three [career slots](intro-and-profiles.md) shows your chapter, badg
 
 Append one of these query strings to the full browser game's URL. Each opens Campaign with a temporary pilot. Reload to reset the preview or remove the parameter to use your saved careers. No `dev` flag is needed.
 
-| Query         | Starting point                                                   |
-| ------------- | ---------------------------------------------------------------- |
-| `?campaign=1` | Kestrel test flight at Asterion Orbital                          |
-| `?campaign=2` | First Heat at Costa Aurea with your Shrike                       |
-| `?campaign=3` | Independent license earned, Bastion trial at Cindercoil          |
-| `?campaign=4` | World Tour with all three invitations available                  |
-| `?campaign=5` | Flight and Precision complete, both factory contracts open       |
-| `?campaign=6` | Both contracts signed, ready to start Apex                       |
-| `?campaign=7` | Glasswake Comet, round five of Apex, tied for first on 86 points |
-| `?campaign=8` | First World Champion ceremony with the grade S license           |
-| `?campaign=9` | After the ceremony, ready to replay it from the Trophy room      |
+| Query          | Starting point                                                   |
+| -------------- | ---------------------------------------------------------------- |
+| `?campaign=1`  | Kestrel test flight at Asterion Orbital                          |
+| `?campaign=2`  | First Heat at Costa Aurea with your Shrike                       |
+| `?campaign=3`  | Independent license earned, Bastion trial at Cindercoil          |
+| `?campaign=4`  | World Tour with all three invitations available                  |
+| `?campaign=5`  | Flight and Precision complete, both factory contracts open       |
+| `?campaign=6`  | Both contracts signed, ready to start Apex                       |
+| `?campaign=7`  | Glasswake Comet, round five of Apex, tied for first on 86 points |
+| `?campaign=8`  | First World Champion ceremony with the grade S license           |
+| `?campaign=9`  | After the ceremony, ready to replay it from the Trophy room      |
+| `?campaign=10` | Apex finished outside first place, Specials open at 0/9          |
+| `?campaign=11` | All three badges earned, Triple Crown ready to equip             |
 
 ### Demo campaign
 

@@ -20,7 +20,7 @@ import { createCupStore, cupRewardRaceId } from '../src/race/cup.js';
 import { RACE_ORDER } from '../src/race/roster.js';
 import {
   COURSE_IDS,
-  MODE_UNLOCKS,
+  SPECIAL_MODES,
   filterAvailableLevels,
 } from '../src/levels/access.js';
 import {
@@ -66,15 +66,18 @@ function fixture({
   trials = 0,
   pending = false,
   horizonFinal = false,
-  starterCups = [],
+  specials = false,
 } = {}) {
   const storage = createMemoryStorage();
   const careers = createCareerSlots({ storage: () => storage, now: () => 1 });
   careers.create(1);
   const scoped = careers.storageFor(1);
   const store = createVerificationProfile(scoped);
-  if (cups) earnFleet(store);
-  for (const id of starterCups) store.recordCup(id);
+  if (cups || specials) earnFleet(store);
+  if (specials) {
+    store.finishApex(); // Classified behind the champion.
+    store.recordCourseFinish(COURSE_IDS[0]); // Already played in Quick Race.
+  }
   for (let i = 0; i < wins; i++)
     store.recordRace({ id: `release-race-${i}`, won: true });
   if (cups)
@@ -127,7 +130,9 @@ const cupsTab = (page) =>
   page.locator('.menu-top-tabs').getByRole('button', { name: /^Cups\b/ });
 async function checkTrackCards(page, complete) {
   const routes = await page.evaluate(() => window.__VN_FRONTEND.routes);
-  const expected = filterAvailableLevels(routes, { complete });
+  const expected = filterAvailableLevels(routes, { complete }).filter(
+    ({ id }) => !COURSE_IDS.includes(id),
+  );
   const cards = await page
     .locator('[data-level]')
     .evaluateAll((nodes) => nodes.map((node) => node.dataset.level));
@@ -203,7 +208,7 @@ const mockGame = `export async function createGame(options) {
     setSuspended(value){window.__releaseSuspended=value},clearInput(){},dispose(){session=false},
     hasSession:()=>session,async selectShip(id){shipId=id;return true},
     start(){session=true;mode='racing';options.onMode(mode)},
-    timeTrial(){this.start()},practice(){this.start()},startCup(){this.start()},
+    timeTrial(){this.start()},practice(){this.start()},startCup(){this.start()},restartRace(){this.start()},
     returnToSetup(){mode='overview'},resumeSession(){mode='racing';options.onMode(mode)},showResults(){mode='results'},
     celebrateCup(){window.__releaseCelebrations=(window.__releaseCelebrations??0)+1;return 0.6}};
   window.__releaseRace={
@@ -504,7 +509,7 @@ function horizonAward(current) {
   assert.equal(current.cupCollection.cups.horizon.points, 75);
   assert.equal(current.cupCollection.cups.horizon.difficulty, 'hard');
 }
-function courseFinishFixture(mode) {
+function courseFinishFixture(mode, { eliminated = false } = {}) {
   if (mode === 'freestyle')
     return {
       mode,
@@ -531,9 +536,13 @@ function courseFinishFixture(mode) {
     const event = createEliminatorEvent({ ids: RACE_ORDER });
     event.step(
       102,
-      RACE_ORDER.map((id, i) => ({ id, distance: 1000 - i * 20, valid: true })),
+      RACE_ORDER.map((id, i) => ({
+        id,
+        distance: eliminated && id === 'player' ? 0 : 1000 - i * 20,
+        valid: true,
+      })),
     );
-    assert.equal(event.snapshot().result.won, true);
+    assert.equal(event.snapshot().result.won, !eliminated);
     return event.snapshot().result;
   }
   const mission = createInterceptorEvent({
@@ -552,69 +561,84 @@ function courseFinishFixture(mode) {
   assert.equal(mission.snapshot().result.won, true);
   return mission.snapshot().result;
 }
+// Classify mock race sessions while using the real menus and career stores.
+async function finishCourse(page, id, result) {
+  await page.waitForFunction(
+    (course) =>
+      window.__VN_FRONTEND.getState().loadedId === course &&
+      window.__VN_FRONTEND.getState().screen === 'race',
+    id,
+  );
+  await page.evaluate(
+    (data) => window.__releaseRace.finishCourse(data),
+    result,
+  );
+  await page.waitForFunction(
+    () => window.__VN_FRONTEND.getState().screen === 'results',
+  );
+  return (await state(page)).career.state;
+}
 try {
   if (!responsive) {
     await check(
-      'sequential mode completion opens and launches the next course without reload',
-      fixture({ starterCups: MODE_UNLOCKS.map(({ cupId }) => cupId) }),
+      'Quick Race specialist courses are open immediately and only cleared courses count',
+      fresh,
       async (page) => {
         await page.goto(url());
         await ready(page);
         const documentMark = await page.evaluate(
           () => (window.__releaseDocumentMark = crypto.randomUUID()),
         );
-        for (const {
-          mode,
-          cupId,
-          levelIds: [first, next],
-        } of MODE_UNLOCKS) {
-          await page.locator(`[data-action="${mode}"]`).click();
-          await page.locator(`[data-level="${first}"]`).click();
+        for (const { mode, levelIds } of SPECIAL_MODES) {
+          const [first, , last] = levelIds;
+          const selector = page.locator(`[data-action="${mode}"]`);
           assert.equal(
-            await page
-              .locator(`[data-level="${next}"]`)
-              .getAttribute('data-locked'),
-            'true',
+            await selector.locator('.mode-unlock-badge').textContent(),
+            '3',
           );
+          await selector.click();
+          for (const id of levelIds.toReversed()) {
+            await page.locator(`[data-level="${id}"]`).click();
+            assert.equal(
+              await page.locator('[data-action="launch"]').isEnabled(),
+              true,
+            );
+          }
           const before = careerUnlockProgress((await state(page)).career.state);
           assert.equal(before.total, 37);
           assert.equal(
-            before.items.find(({ id }) => id === next).collected,
+            before.items.find(({ id }) => id === last).collected,
             false,
           );
           await page.locator('[data-action="launch"]').click();
-          await page.waitForFunction(
-            (id) =>
-              window.__VN_FRONTEND.getState().loadedId === id &&
-              window.__VN_FRONTEND.getState().screen === 'race',
+          const profile = await finishCourse(
+            page,
             first,
-          );
-          // Classification fixtures exercise real settlement and menu state;
-          // this is deliberately not a native driving or combat simulation.
-          await page.evaluate(
-            (result) => window.__releaseRace.finishCourse(result),
             courseFinishFixture(mode),
-          );
-          await page.waitForFunction(
-            () => window.__VN_FRONTEND.getState().screen === 'results',
           );
           assert.match(
             await page.locator('.course-result-progress').textContent(),
-            /unlocked\./,
+            /Course complete/,
           );
-          const profile = (await state(page)).career.state;
           assert.ok(profile.finishedCourses.includes(first));
+          assert.deepEqual(profile.cups, []);
+          assert.deepEqual(profile.specials, []);
+          assert.deepEqual(profile.specialBests, {});
           assert.equal(
-            profile.claims.includes(next),
+            profile.claims.includes(first),
             false,
-            'course unlocks are derived, not equipment claims',
+            'a course clear is separate from equipment claims',
           );
           const after = careerUnlockProgress(profile);
           assert.equal(after.total, 37);
           assert.equal(after.courseCount, before.courseCount + 1);
           assert.equal(
-            after.items.find(({ id }) => id === next).collected,
+            after.items.find(({ id }) => id === first).collected,
             true,
+          );
+          assert.equal(
+            after.items.find(({ id }) => id === last).collected,
+            false,
           );
           await page.locator('[data-action="change"]').click();
           assert.equal(await page.locator('.career-progress-bar').count(), 0);
@@ -646,7 +670,7 @@ try {
           assert.equal(
             await page
               .locator(
-                `.career-course-card.is-available[data-course="${next}"]`,
+                `.career-course-card.is-available[data-course="${last}"]`,
               )
               .count(),
             1,
@@ -655,8 +679,11 @@ try {
             await page.locator('.career-summary').textContent(),
             new RegExp(`${after.collected} / 37 unlocks`),
           );
-          await page.keyboard.press('Escape');
-          await page.locator(`[data-level="${next}"]`).click();
+          await page.locator(`[data-course="${last}"]`).click();
+          assert.equal(
+            await selector.locator('.mode-unlock-badge').textContent(),
+            '2',
+          );
           assert.equal(
             await page.locator('[data-action="launch"]').isDisabled(),
             false,
@@ -669,18 +696,14 @@ try {
             (id) =>
               window.__VN_FRONTEND.getState().loadedId === id &&
               window.__VN_FRONTEND.getState().screen === 'race',
-            next,
+            last,
           );
           const entries = await page.evaluate(
             () => window.__releaseGameEntries,
           );
           assert.equal(entries.length, entriesBefore + 1);
-          assert.equal(entries.at(-1).level, next);
-          assert.ok(entries.at(-1).access.cupWins.includes(cupId));
-          assert.ok(
-            entries.at(-1).access.finishedCourses.includes(first),
-            'the next world receives refreshed same-session access',
-          );
+          assert.equal(entries.at(-1).level, last);
+          assert.equal(entries.at(-1).access.complete, false);
           assert.equal(
             await page.evaluate(() => window.__releaseDocumentMark),
             documentMark,
@@ -688,6 +711,101 @@ try {
           await page.evaluate(() => window.__releaseRace.home());
           await ready(page);
         }
+      },
+      { game: true },
+    );
+    await check(
+      'Campaign Specials keep separate chains through retry, three badges and the Triple Crown',
+      fixture({ specials: true }),
+      async (page) => {
+        const openChapter = async () => {
+          await ready(page);
+          await page.locator('[data-action="career"]').click();
+          await page.locator('[data-chapter="specials"]').click();
+        };
+        const card = (id) =>
+          page.locator(`.gallery-heat[data-special="${id}"]`);
+        const launch = page.locator('[data-action="saga-special"]');
+        const back = page.locator('[data-action="saga-back"]');
+        const reward = (id) =>
+          page.locator(`.earned-reward[data-reward-id="${id}"]`);
+        await page.goto(url());
+        await openChapter();
+        const initial = (await state(page)).career.state;
+        assert.deepEqual(initial.cups, []);
+        assert.deepEqual(initial.finishedCourses, [COURSE_IDS[0]]);
+        assert.deepEqual(initial.specials, []);
+        const medals = [];
+        for (const { mode, levelIds } of SPECIAL_MODES) {
+          const [first, second, last] = levelIds;
+          await card(last).click();
+          assert.equal(await launch.count(), 0);
+          await page.locator(`.saga-cta [data-special="${first}"]`).click();
+          for (const id of levelIds) {
+            assert.equal(await card(id).getAttribute('aria-pressed'), 'true');
+            await launch.click();
+            if (mode === 'eliminator' && id === first) {
+              const failed = await finishCourse(
+                page,
+                id,
+                courseFinishFixture(mode, { eliminated: true }),
+              );
+              assert.deepEqual(failed.specials, medals);
+              assert.equal(failed.specialBests[id], 10);
+              assert.equal(
+                await page.locator('.course-result-progress').count(),
+                0,
+              );
+              await page.locator('.primary[data-action="retry-race"]').click();
+            }
+            const profile = await finishCourse(
+              page,
+              id,
+              courseFinishFixture(mode),
+            );
+            medals.push(id);
+            assert.deepEqual(profile.specials, medals);
+            assert.deepEqual(
+              profile.finishedCourses,
+              medals,
+              'the Quick Race clear is counted once',
+            );
+            assert.match(
+              await page.locator('.course-result-progress').textContent(),
+              /Special complete/,
+            );
+            assert.equal(
+              await reward(`specialist-${mode}`).count(),
+              Number(id === last),
+            );
+            assert.equal(
+              await reward('helmet-crown').count(),
+              Number(id === COURSE_IDS.at(-1)),
+            );
+            await back.click();
+            if (id === first) {
+              assert.match(
+                await card(second).getAttribute('aria-label'),
+                /Available/,
+              );
+              assert.match(
+                await card(last).getAttribute('aria-label'),
+                /Locked preview/,
+              );
+            }
+          }
+        }
+        await page.reload();
+        await openChapter();
+        assert.deepEqual((await state(page)).career.state.specials, COURSE_IDS);
+        assert.deepEqual(
+          await page.locator('[data-special-mode] h3 small').allTextContents(),
+          ['✓', '✓', '✓'],
+        );
+        assert.match(
+          await page.locator('.saga-goal').textContent(),
+          /Helmet unlocked/,
+        );
       },
       { game: true },
     );
@@ -1084,7 +1202,7 @@ try {
         await page.locator('[data-action="race-tab"]').click();
         assert.equal((await state(page)).screen, 'home');
         const interceptor = page.locator('[data-action="interceptor"]');
-        assert.equal(await interceptor.count(), 0);
+        assert.equal(await interceptor.isVisible(), true);
         await page.locator('[data-action="time-trial"]').focus();
         await page.evaluate(() => window.__releaseRace.cupFinish(false));
         const earned = await state(page);
@@ -1165,8 +1283,9 @@ try {
         );
         await page.locator('[data-action="cup-standings"]').click();
         const rewards = await page.locator('.result-rewards').textContent();
-        assert.match(rewards, /New course unlocked/);
-        assert.doesNotMatch(rewards, /Kestrel/);
+        assert.match(rewards, /race progress/i);
+        assert.doesNotMatch(rewards, /course unlocked|interceptor|Kestrel/i);
+        assert.equal(careerUnlockProgress(saved.career.state).courseCount, 0);
         await page.evaluate(() => window.__releaseRace.cupFinish());
         horizonAward(await state(page));
         assert.equal(

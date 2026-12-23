@@ -1,5 +1,11 @@
 import { SHIPS } from '../ships/catalog.js';
-import { PILOT_FINISHES, pilotPortrait } from '../ships/pilot-finishes.js';
+import {
+  PILOT_FINISHES,
+  STARTER_FINISHES,
+  pilotFinishAvailable,
+  pilotPortrait,
+} from '../ships/pilot-finishes.js';
+import { COURSE_IDS } from '../levels/access.js';
 import { assetURL } from '../assets/url.js';
 import { IS_DEMO } from '../progression/edition.js';
 import {
@@ -50,9 +56,10 @@ export function emptyGarageView() {
 
 export function pilotsView(
   craft,
-  { selected, preview, directPilot, firstPilot, loan },
+  { profile, selected, preview, directPilot, firstPilot, loan },
 ) {
   const accent = '#' + craft.liveryAccent.toString(16).padStart(6, '0');
+  const finishes = firstPilot ? STARTER_FINISHES : PILOT_FINISHES;
   // Relative URLs in CSS variables resolve against the bundled stylesheet.
   const previewURL = (path) => new URL(assetURL(path), document.baseURI).href;
   return `<div class="pilot-layout">
@@ -66,17 +73,19 @@ export function pilotsView(
     </header>
     <div class="ship-preview-slot" style="--pilot-bay:url('${previewURL('assets/ships/pilot-garage.png')}');--pilot-still:url('${previewURL(pilotPortrait(preview, craft.id))}')"><p role="status">Loading pilot preview…</p></div>
     <section class="pilot-finishes" aria-label="Choose helmet">
-      ${PILOT_FINISHES.map(
-        ({
-          id,
-          name,
-          description,
-        }) => `<button data-finish="${id}" aria-pressed="${selected === id}" data-preview="${preview === id}">
+      ${finishes
+        .map(({ id, name, description }) => {
+          const locked = !pilotFinishAvailable(id, profile);
+          const detail = locked
+            ? `Campaign Specials · ${profile.specials.length}/${COURSE_IDS.length}`
+            : description;
+          return `<button ${locked ? 'disabled' : `data-finish="${id}"`} aria-pressed="${selected === id}" data-preview="${preview === id}">
           <span class="finish-swatch"><img src="${assetURL(pilotPortrait(id, craft.id))}" alt="" draggable="false"></span>
-          <span><strong>${name}</strong><small>${description}</small></span>
-          <span class="finish-check" aria-hidden="true">✓</span>
-        </button>`,
-      ).join('')}
+          <span><strong>${name}</strong><small>${detail}</small></span>
+          ${locked ? '<svg class="finish-lock" viewBox="0 0 22 22" aria-label="Locked"><path d="M5 10h12v10H5zM7 10V7a4 4 0 0 1 8 0v3m-4 4v2" stroke="currentColor" stroke-width="2" fill="none"/></svg>' : '<span class="finish-check" aria-hidden="true">✓</span>'}
+        </button>`;
+        })
+        .join('')}
       <p class="pilot-jacket">${loan ? 'Jacket trim · Factory loan' : 'Jacket trim follows your ship'} <strong style="--pilot-accent:${accent}">${craft.name}</strong></p>
       <span class="garage-notice" role="status"></span>
     </section>

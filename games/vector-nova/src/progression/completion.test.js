@@ -11,7 +11,7 @@ import {
 } from './profile.js';
 import { isCareerComplete, remainingModeUnlocks } from './completion.js';
 import { careerUnlockProgress } from './completion.js';
-import { MODE_UNLOCKS, levelAvailable } from '../levels/access.js';
+import { SPECIAL_MODES, levelAvailable } from '../levels/access.js';
 
 function completedStore(storage) {
   const store = createProfileStore(() => storage);
@@ -21,12 +21,12 @@ function completedStore(storage) {
     store.recordCup(cup);
   store.recordTrial('nacre', true);
   store.recordTrial('orbital', true);
-  for (const mode of MODE_UNLOCKS)
-    for (const id of mode.levelIds.slice(0, 2)) store.recordCourseFinish(id);
+  for (const mode of SPECIAL_MODES)
+    for (const id of mode.levelIds) store.recordCourseFinish(id);
   return store;
 }
 
-test('the one thirty-seven unlock collection requires twenty-eight rewards and nine earned courses without a bonus-course cycle', () => {
+test('the one thirty-seven unlock collection requires twenty-eight rewards and nine course clears without a bonus-course cycle', () => {
   const profile = freshProfile();
   assert.equal(ALL_REWARDS.length, 28);
   assert.equal(isCareerComplete(profile), false);
@@ -34,9 +34,8 @@ test('the one thirty-seven unlock collection requires twenty-eight rewards and n
   assert.equal(isCareerComplete(profile), false);
   assert.equal(careerUnlockProgress(profile).collected, 28);
   profile.cups = ['founders', 'frontier', 'horizon'];
-  profile.finishedCourses = MODE_UNLOCKS.flatMap((mode) =>
-    mode.levelIds.slice(0, 2),
-  );
+  assert.equal(careerUnlockProgress(profile).collected, 28);
+  profile.finishedCourses = SPECIAL_MODES.flatMap((mode) => mode.levelIds);
   assert.equal(isCareerComplete(profile), true);
   const progress = careerUnlockProgress(profile);
   assert.equal(progress.total, 37);
@@ -44,7 +43,7 @@ test('the one thirty-seven unlock collection requires twenty-eight rewards and n
   assert.equal(progress.rewardCount, 28);
   assert.equal(progress.courseCount, 9);
   assert.equal(new Set(progress.items.map((item) => item.id)).size, 37);
-  assert.equal(profile.finishedCourses.length, 6);
+  assert.equal(profile.finishedCourses.length, 9);
   assert.ok(!profile.cups.includes('encore'));
   assert.ok(
     profile.finishedCourses.every(
@@ -66,14 +65,7 @@ test('the one thirty-seven unlock collection requires twenty-eight rewards and n
       reward.id,
     );
   }
-  for (const cup of profile.cups)
-    assert.equal(
-      isCareerComplete({
-        ...profile,
-        cups: profile.cups.filter((id) => id !== cup),
-      }),
-      false,
-    );
+  assert.equal(isCareerComplete({ ...profile, cups: [] }), true);
   for (const course of profile.finishedCourses)
     assert.equal(
       isCareerComplete({
@@ -135,58 +127,39 @@ test('mode unlock counts keep Time Trials discoverable after every cup is won', 
   });
   const fresh = remainingModeUnlocks(freshProfile());
   assert.ok(fresh.race > 0);
-  assert.equal(fresh.freestyle, 0);
-  assert.equal(fresh.eliminator, 0);
-  assert.equal(fresh.interceptor, 0);
+  assert.equal(fresh.freestyle, 3);
+  assert.equal(fresh.eliminator, 3);
+  assert.equal(fresh.interceptor, 3);
   const gearOnly = store.snapshot().state;
   gearOnly.finishedCourses = [];
   assert.deepEqual(remainingModeUnlocks(gearOnly), {
     race: 0,
     cup: 0,
-    freestyle: 2,
-    eliminator: 2,
-    interceptor: 2,
+    freestyle: 3,
+    eliminator: 3,
+    interceptor: 3,
     'time-trial': 0,
     practice: 0,
   });
   gearOnly.cups = [];
-  assert.equal(remainingModeUnlocks(gearOnly).cup, 3);
+  assert.equal(remainingModeUnlocks(gearOnly).cup, 0);
 });
 
-test('event mode badges count locked successor courses, not equipment rewards or unfinished open courses', () => {
-  for (const { mode, cupId, levelIds } of MODE_UNLOCKS) {
-    const storage = createMemoryStorage();
-    const store = createProfileStore(() => storage);
-    const expectCount = (expected) => {
-      const profile = store.snapshot().state;
-      for (const claims of [
-        profile.claims,
-        [],
-        ALL_REWARDS.map(({ id }) => id),
-      ])
-        assert.equal(
-          remainingModeUnlocks({ ...profile, claims })[mode],
-          expected,
-          `${mode}: gear collection cannot change unopened course count`,
-        );
-    };
-    expectCount(0);
-    store.recordCup(cupId);
-    expectCount(2);
-    assert.equal(store.recordCourseFinish(levelIds[0]), true);
-    expectCount(1);
-    assert.equal(store.recordCourseFinish(levelIds[1]), true);
-    assert.equal(
-      store.snapshot().state.finishedCourses.includes(levelIds[2]),
-      false,
-    );
-    expectCount(0);
-    assert.equal(store.recordCourseFinish(levelIds[2]), true);
-    expectCount(0);
+test('each specialist badge counts only remaining credits, in any order', () => {
+  const store = createProfileStore(() => createMemoryStorage());
+  for (const { mode, levelIds } of SPECIAL_MODES) {
+    const count = () => remainingModeUnlocks(store.snapshot().state)[mode];
+    assert.equal(count(), 3);
+    for (const [index, id] of levelIds.toReversed().entries()) {
+      assert.equal(store.recordCourseFinish(id), true);
+      assert.equal(count(), 2 - index);
+      assert.equal(store.recordCourseFinish(id), false);
+      assert.equal(count(), 2 - index);
+    }
   }
 });
 
-test('remaining equipment still counts for Race and Championships while event badges show only unopened courses', () => {
+test('remaining equipment still counts for Race and Championships while event badges show only unearned credits', () => {
   const store = completedStore(createMemoryStorage());
   const profile = store.snapshot().state;
   profile.claims = profile.claims.filter((id) => id !== 'speed-1');
@@ -194,9 +167,9 @@ test('remaining equipment still counts for Race and Championships while event ba
   assert.deepEqual(remainingModeUnlocks(profile), {
     race: 1,
     cup: 1,
-    freestyle: 1,
-    eliminator: 2,
-    interceptor: 2,
+    freestyle: 2,
+    eliminator: 3,
+    interceptor: 3,
     'time-trial': 0,
     practice: 0,
   });

@@ -12,7 +12,7 @@ import {
 import { RACE_OPPONENTS } from '../race/roster.js';
 import { createCupCollection } from './cup-collection.js';
 import { settleRaceResult, settleTrialRecord } from './result-coordinator.js';
-import { MODE_UNLOCKS } from '../levels/access.js';
+import { COURSE_IDS, SPECIAL_MODES } from '../levels/access.js';
 import { careerUnlockProgress } from './completion.js';
 import {
   OPENING,
@@ -98,8 +98,8 @@ function prepareFinal(s, cupId = 'horizon') {
   return s.cupStore.snapshot().state;
 }
 function completeCourses(s, except = null) {
-  for (const mode of MODE_UNLOCKS)
-    for (const id of mode.levelIds.slice(0, 2))
+  for (const mode of SPECIAL_MODES)
+    for (const id of mode.levelIds)
       if (id !== except) s.profileStore.recordCourseFinish(id);
 }
 function nearComplete(
@@ -253,10 +253,10 @@ test('a valid Freestyle finish can earn the final existing reward and queue the 
   assert.deepEqual(s.profileStore.snapshot().state, profile);
 });
 
-for (const unlock of MODE_UNLOCKS) {
-  test(`the final ${unlock.label} course unlock settles before the thirty-seven-item finale is queued`, () => {
+for (const unlock of SPECIAL_MODES) {
+  test(`the final ${unlock.label} course clear settles before the thirty-seven-item finale is queued`, () => {
     const s = stores();
-    const courseId = unlock.levelIds[1];
+    const courseId = unlock.levelIds.at(-1);
     nearComplete(s, { missingCourse: courseId });
     assert.equal(
       careerUnlockProgress(s.profileStore.snapshot().state).collected,
@@ -290,6 +290,38 @@ for (const unlock of MODE_UNLOCKS) {
     assert.deepEqual(stores(s.storage).profileStore.snapshot().state, profile);
   });
 }
+
+test('the ninth Special may earn the Triple Crown and queue the 37th unlock together', () => {
+  const s = stores();
+  const courseId = COURSE_IDS.at(-1);
+  nearComplete(s, { missingCourse: courseId });
+  for (const id of COURSE_IDS.slice(0, -1)) s.profileStore.recordSpecial(id, 1);
+  const data = {
+    mode: 'interceptor',
+    playerValid: true,
+    won: true,
+    elapsed: 62,
+    shipId: 'needle',
+  };
+  const context = raceContext('last-special', {
+    sessionIntent: data.mode,
+    courseId,
+    specialId: courseId,
+  });
+  const outcome = settleRaceResult(s, data, context);
+  assert.deepEqual(
+    outcome.rewards.map(({ id }) => id),
+    ['specialist-interceptor', 'helmet-crown'],
+  );
+  const profile = s.profileStore.snapshot().state;
+  assert.equal(careerUnlockProgress(profile).collected, 37);
+  assert.deepEqual(profile.completion, {
+    shipId: 'needle',
+    acknowledged: false,
+  });
+  assert.deepEqual(settleRaceResult(s, data, context).rewards, []);
+  assert.deepEqual(stores(s.storage).profileStore.snapshot().state, profile);
+});
 
 for (const [mode, position, won] of [
   ['interceptor', 1, true],

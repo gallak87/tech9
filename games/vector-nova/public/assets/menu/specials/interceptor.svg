@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <title>Interceptor Specialist</title>
+  <defs>
+    <linearGradient id="brass" x2=".3" y2="1">
+      <stop stop-color="#e48c1d"/><stop offset=".22" stop-color="#fff9bb"/>
+      <stop offset=".47" stop-color="#ffc34d"/><stop offset=".5" stop-color="#aa5a0d"/>
+      <stop offset=".75" stop-color="#ffe379"/><stop offset="1" stop-color="#fe9d19"/>
+    </linearGradient>
+    <linearGradient id="steel" x2=".25" y2="1">
+      <stop stop-color="#aca091"/><stop offset=".24" stop-color="#fff"/>
+      <stop offset=".48" stop-color="#ffd8a5"/><stop offset=".5" stop-color="#735548"/>
+      <stop offset=".8" stop-color="#fffbd6"/><stop offset="1" stop-color="#aa7755"/>
+    </linearGradient>
+    <path id="sight" d="M89 5h22l-4 44-7 18-7-18Z" fill="url(#steel)" stroke="#332017" stroke-width="3"/>
+  </defs>
+  <circle cx="100" cy="100" r="80" fill="#41210e" stroke="#30190d" stroke-width="13"/>
+  <circle cx="100" cy="100" r="80" fill="none" stroke="url(#brass)" stroke-width="9"/>
+  <circle cx="100" cy="100" r="64" fill="#251417" stroke="#c9852a" stroke-width="3"/>
+  <circle cx="100" cy="100" r="49" fill="none" stroke="url(#brass)" stroke-width="8" stroke-dasharray="50 27" stroke-dashoffset="-13"/>
+  <use href="#sight"/><use href="#sight" transform="rotate(90 100 100)"/>
+  <use href="#sight" transform="rotate(180 100 100)"/><use href="#sight" transform="rotate(270 100 100)"/>
+  <path d="M165 33 124 96 134 109 97 114 80 147 76 122 35 165 57 118 47 109 78 90 103 68 104 80Z" fill="url(#brass)" stroke="#301607" stroke-width="4" stroke-linejoin="round"/>
+  <path d="m162 37-81 71-38 45 20-37-10-7 26-15 21-18 1 11Z" fill="#fff6bd"/>
+  <path d="m79 89 31-8-19 26-17-1Z" fill="#63300c" stroke="#fff6b8" stroke-width="2"/>
+</svg>

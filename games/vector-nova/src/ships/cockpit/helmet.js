@@ -57,6 +57,18 @@ const shapes = {
     [37, 39, 64],
     [0, -13, 13],
   ],
+  crown: [
+    [85, 143, 76],
+    [99, 165, 94],
+    [112, 161, 112],
+    [118, 155, 129],
+    [120, 151, 137],
+    [116, 143, 135],
+    [103, 118, 119],
+    [76, 81, 96],
+    [39, 35, 62],
+    [0, -15, 15],
+  ],
 };
 const levels = [126, 142, 179, 222, 262, 304, 338, 362, 375, 380];
 
@@ -79,6 +91,10 @@ function aperture(id, u, v) {
     a = u * (1.36 + 0.071 * t - 0.18 * round(6));
     bottom = 188 + 35 * (a / 1.38) ** 2;
     top = 296 - 7 * (a / 1.38) ** 4;
+  } else if (id === 'crown') {
+    a = u * (1.31 + 0.13 * t - 0.14 * round(6));
+    bottom = 172 + 54 * smoothstep(abs(a), 0.04, 1.39);
+    top = 288 + 13 * sin(a) ** 2 - 14 * (a / 1.4) ** 6;
   } else {
     a = u * (1.32 - 0.135 * abs(t + 0.07));
     bottom = 182 + 30 * (abs(a) / 1.32) ** 1.5;
@@ -96,6 +112,7 @@ function buildShell(body, life, style, materials) {
   const solar = id === 'solar';
   const flux = id === 'flux';
   const blaze = id === 'blaze';
+  const crown = id === 'crown';
   const mold = new T.CatmullRomCurve3(
     rows.map((r) => new T.Vector3(...r)),
     false,
@@ -256,10 +273,10 @@ function buildShell(body, life, style, materials) {
     );
     for (const [radius, distance, length, mat] of [
       [r, -2, 10, rubber],
-      [r * 0.91, 3, 3, chrome],
+      [r * 0.91, 3, 3, crown ? paint : chrome],
       [r * 0.8, 5, 2, satin],
-      [r * 0.74, 6.3, 1, chrome],
-      [r * 0.18, 7.1, 1, satin],
+      [r * 0.74, 6.3, 1, crown ? rubber : chrome],
+      [r * 0.18, 7.1, 1, crown ? paint : satin],
     ]) {
       const disk = new T.CylinderGeometry(radius * 0.95, radius, length, 40);
       const p = origin.clone().addScaledVector(axis, distance);
@@ -321,7 +338,50 @@ function buildShell(body, life, style, materials) {
     });
   }
 
+  if (crown) {
+    // A single black enamel sweep across the brow. Three polished gold
+    // blades rise from the same point, one for each specialist discipline.
+    patch(satin, 96, 12, (u, v) => {
+      const a = (u - 0.5) * 5.5;
+      const span = 1 - smoothstep(abs(a), 1.04, 2.75);
+      const base = 287 + 11 * sin(a) ** 2 + 19 * smoothstep(abs(a), 1, 2.75);
+      const width = 14 + 31 * (1 - smoothstep(abs(a), 0, 0.78));
+      return shell(a, base + span * width * v, 0.7 + span * sin(PI * v));
+    });
+    for (const blade of [-1, 0, 1])
+      patch(paint, 8, 12, (u, v) => {
+        const spread = blade * (0.052 + 0.145 * v);
+        const width = 0.017 + 0.035 * sin(PI * v);
+        const y = 296 + v * (31 - 8 * abs(blade));
+        return shell(spread + (2 * u - 1) * width, y, 2.4 + sin(PI * u));
+      });
+  }
+
   for (const side of [-1, 1]) {
+    if (crown) {
+      hinge(side, 1.53, 261, 17);
+      // The dark cheek insert passes below the visor and tapers at the nape.
+      const cheek = (u, v, lift) => {
+        const y = 139 + 84 * smoothstep(u, 0, 0.9);
+        return shell(side * (0.17 + 2.81 * u), y + v * 41 * sin(PI * u), lift);
+      };
+      patch(satin, 72, 10, (u, v) => cheek(u, v, 1.3));
+      for (let i = 0; i < 3; i++)
+        patch(paint, 10, 8, (u, v) =>
+          cheek(0.35 + i * 0.055 + 0.033 * u + 0.05 * v, 0.16 + 0.68 * v, 2.2),
+        );
+      intake(
+        (u, v, d) =>
+          shell(
+            side * (0.19 + 0.5 * u + 0.12 * v),
+            144 + 13 * v + 15 * u,
+            d + 1.3,
+          ),
+        53,
+        2,
+        satin,
+      );
+    }
     if (id === 'carbon') {
       // A single brushed bezel broadens into each visor latch.
       patch(chrome, 28, 22, (u, v) => {

@@ -1,4 +1,4 @@
-import { levelUnlockRequirement, modeAvailable } from '../levels/access.js';
+import { specialistModeForCourse } from '../levels/access.js';
 import { REWARDS } from './catalog.js';
 import { IS_DEMO, QUAD_CORE_CUPS } from './edition.js';
 import { hasFleet } from './profile.js';
@@ -9,20 +9,12 @@ import { SAGA, eventAvailable, nextEvent } from './saga.js';
 export function collectionTarget(profile, id) {
   if (IS_DEMO || profile.claims.includes(id)) return null;
   const reward = REWARDS.find((item) => item.id === id);
-  const course = levelUnlockRequirement(id);
+  const course = specialistModeForCourse(id);
   if (!reward && !course?.levelIds.includes(id)) return null;
   const current = nextEvent(profile);
   if (!hasFleet(profile)) return { mode: 'campaign', event: current };
 
-  if (course) {
-    if (!modeAvailable(course.mode, { cupWins: profile.cups }))
-      return { mode: 'cup', cupId: course.cupId };
-    // The third course can require the second while only the first is open.
-    const levelId = course.levelIds.find(
-      (entry) => entry === id || !profile.finishedCourses.includes(entry),
-    );
-    return { mode: course.mode, levelId };
-  }
+  if (course) return { mode: course.mode, levelId: id };
 
   const { requirement } = reward;
   if (requirement.eventId) {

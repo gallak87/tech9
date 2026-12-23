@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <title>Freestyle Specialist</title>
+  <defs>
+    <linearGradient id="chrome" x2=".3" y2="1">
+      <stop stop-color="#6992ab"/><stop offset=".24" stop-color="#fff"/>
+      <stop offset=".48" stop-color="#b1d0df"/><stop offset=".5" stop-color="#4e748b"/>
+      <stop offset=".73" stop-color="#fbffff"/><stop offset="1" stop-color="#66879f"/>
+    </linearGradient>
+    <linearGradient id="enamel" x2=".2" y2="1">
+      <stop stop-color="#edffff"/><stop offset=".26" stop-color="#4af4ff"/>
+      <stop offset=".55" stop-color="#00b6db"/><stop offset="1" stop-color="#005875"/>
+    </linearGradient>
+    <g id="wing" fill="url(#enamel)" stroke="#052135" stroke-linejoin="round" stroke-width="3">
+      <path d="M4 31 77 62 93 104 23 72Z"/>
+      <path d="M17 80 80 106 87 131 34 109Z"/>
+      <path d="M39 118 85 139 94 162 57 144Z"/>
+      <path d="M8 36 74 64 84 88 27 64ZM22 84 75 107 79 117 34 101ZM45 123 81 139 85 147 58 137Z" fill="#defeff" fill-opacity=".37" stroke="none"/>
+      <path d="m7 35 64 27M21 83l53 22m-29 18 38 17" fill="none" stroke="url(#chrome)" stroke-width="4"/>
+    </g>
+  </defs>
+  <use href="#wing"/><use href="#wing" transform="translate(200) scale(-1 1)"/>
+  <path d="M100 19 153 99 100 187 47 99Z" fill="#00384d" stroke="#051620" stroke-width="9"/>
+  <path d="M100 19 153 99 100 187 47 99Z" fill="none" stroke="url(#chrome)" stroke-width="6"/>
+  <path d="M100 37 142 99 100 170 58 99Z" fill="#00455a" stroke="#42eaff" stroke-width="3"/>
+  <path d="m100 5 25 78-6 9 18 37-26-13-11 37-11-37-26 13 18-37-6-9Z" fill="url(#chrome)" stroke="#0c2732" stroke-width="3"/>
+  <path d="m100 8 1 140-12-39-21 14 19-32-7-8Z" fill="#faffff"/>
+  <path d="m100 58 10 31-10 17-10-17Z" fill="#00334e" stroke="#fff" stroke-width="2"/>
+  <path d="M100 64v38l-8-13Z" fill="#00d4f6"/>
+</svg>

@@ -120,31 +120,19 @@ test('Encore uses the same runtime trophy export in cards, hero and victory', ()
   assert.match(cupArt('encore').background, /^data:image\/svg\+xml,/);
 });
 
-for (const [cupId, mode] of [
-  ['founders', 'Freestyle'],
-  ['frontier', 'Eliminator'],
-  ['horizon', 'Interceptor'],
-]) {
-  test(`${cupId} setup and championship award explain the ${mode} unlock`, () => {
+for (const cupId of ['founders', 'frontier', 'horizon']) {
+  test(`${cupId} awards its trophy without claiming to unlock a race mode`, () => {
     const cup = cupDefinition(cupId);
     const card = cupCard(cup, cupId, {});
-    assert.match(card, new RegExp(`class="cup-card-unlock">Unlocks ${mode}`));
-    assert.match(card, new RegExp(`aria-label="[^"]*, Unlocks ${mode}"`));
     assert.match(card, /<button[^>]*data-cup=/);
     const setup = cupView({ cupId, catalog: [], routes: [] });
-    assert.match(setup, new RegExp(`class="cup-mode-unlock">Unlocks ${mode}`));
-    const collection = { [cupId]: { earnedAt: 1 } };
-    assert.match(
-      cupHero(cup, cup.name, collection),
-      new RegExp(`class="cup-mode-unlock">${mode} unlocked`),
-    );
+    const hero = cupHero(cup, cup.name, { [cupId]: { earnedAt: 1 } });
+    assert.match(hero, /TROPHY EARNED/);
+    assert.doesNotMatch(card + setup + hero, /unlock/i);
     const state = stateAt(1, { cupId, complete: true });
     for (const fresh of [true, false]) {
       const victory = cupVictoryView(state, { fresh });
-      assert.match(
-        victory,
-        new RegExp(`class="cup-victory-unlock">${mode} unlocked`),
-      );
+      assert.doesNotMatch(victory, /unlock/i);
       assert.match(victory, /data-action="cup-standings"/);
       assert.match(victory, /data-action="cup-hub"/);
     }

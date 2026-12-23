@@ -103,8 +103,8 @@ function showcaseSeed(id, fixture) {
   careers.create(1);
   const selected = careers.storageFor(1);
   const garage = id === 'menu-garage';
-  // A staged, valid production career: all gear is earned, while the mode-course
-  // chains remain unfinished. Launch permissions must never expose bonus worlds.
+  // Earn all gear and leave the nine specialist courses unfinished.
+  // Launch permissions must never expose bonus worlds.
   const store = createVerificationProfile(selected);
   earnFleet(store, garage ? garageShip : undefined);
   for (let i = 0; i < 24; i++) store.recordRace({ id: `menu-${i}`, won: true });
@@ -119,7 +119,7 @@ function showcaseSeed(id, fixture) {
   if (!validateProfile(profile))
     throw new Error('Invalid trailer showcase profile.');
   const collection = careerUnlockProgress(profile);
-  if (collection.collected !== (garage ? 30 : 31) || collection.total !== 37)
+  if (collection.collected !== (garage ? 27 : 28) || collection.total !== 37)
     throw new Error('Unexpected trailer unlock count.');
   if (BONUS_LEVEL_IDS.some((id) => levelAvailable(id, { complete: false })))
     throw new Error('Bonus course access changed.');
@@ -625,12 +625,12 @@ async function flow(page, id, mark, pointer, fixture) {
     await page.waitForTimeout(1650);
     await page.waitForFunction(
       () =>
-        document.querySelector('.cup-victory-unlock')?.textContent ===
-        'Freestyle unlocked',
+        document.querySelector('.cup-victory-earned')?.textContent ===
+        '✓ Added to your collection',
     );
-    await mark('founders-freestyle-unlocked');
+    await mark('founders-trophy-earned');
     await page.waitForTimeout(2800);
-    await mark('founders-unlock-hold-end');
+    await mark('founders-trophy-hold-end');
   } else if (id === 'menu-horizon') {
     await click('.menu-top-tabs [data-action="cup-hub"]');
     await mark('cup-browse-start');
@@ -640,10 +640,10 @@ async function flow(page, id, mark, pointer, fixture) {
     await mark('cup-horizon-hover');
     await page.mouse.click(pointer.x, pointer.y);
     await settledImages(page);
-    await page.waitForFunction(() =>
-      /Interceptor unlocked/.test(
-        document.querySelector('.cup-hero')?.textContent ?? '',
-      ),
+    await page.waitForFunction(
+      () =>
+        document.querySelector('.cup-hero.is-earned .cup-title')
+          ?.textContent === 'Horizon Cup',
     );
     await mark('cup-horizon-details');
     await page.waitForTimeout(2500);
@@ -791,7 +791,7 @@ export async function captureMenus({
     titlePresentation:
       'Native Start background, timing, animation and Kestrel ship preview.',
     profile:
-      'Isolated staged Career 1 with 31/37 unlocks. Quick Race shows the four Quad Core trophies. The Garage uses 30/37 with Kestrel locked, and Quad Core Needle has Jump/Injector/Deflector/Lance. The trial entries are imported unchanged from the recorded laps.',
+      'Isolated staged Career 1 with 28/37 unlocks. All four Quad Core trophies are earned. The Garage uses 27/37 with Kestrel locked, and Quad Core Needle has Jump/Injector/Deflector/Lance. The trial entries are imported unchanged from the recorded laps.',
     spoilerPolicy:
       'Exclude Oriel, Ravel, Nomad Procession, their revealing mode variants, Encore Cup and completion presentation from every menu source, including thumbnails.',
     foundersPresentation:
@@ -957,7 +957,7 @@ export async function captureMenus({
         );
         const collection = careerUnlockProgress(profile);
         if (
-          collection.collected !== (id === 'menu-garage' ? 30 : 31) ||
+          collection.collected !== (id === 'menu-garage' ? 27 : 28) ||
           collection.total !== 37
         )
           throw new Error('Unexpected live trailer unlock count.');
@@ -1135,7 +1135,7 @@ if (
   const args = process.argv.slice(2);
   if (args.includes('--help'))
     console.log(
-      `node tools/marketing/menu-capture.mjs [--output DIRECTORY] [--only ${sourceIds.join(',')}] [--record-fixture FILE] [--flow-only]\nCaptures the native title reveal and four RC5 menu sources by default, with pointer movement and settled markers. The circuit menu browses Vesper Forest and Asterion Orbital with 31/37 unlocks. The Garage uses its own profile for Quad Core Needle.\nFounders uses a staged completed-cup state and the production victory view.\n--record-fixture supplies genuine Time Trial record and ghost entries for menu-trial.\n--flow-only verifies selected flows headless, without recording. VN_URL may select an existing server.`,
+      `node tools/marketing/menu-capture.mjs [--output DIRECTORY] [--only ${sourceIds.join(',')}] [--record-fixture FILE] [--flow-only]\nCaptures the native title reveal and four RC5 menu sources by default, with pointer movement and settled markers. The circuit menu browses Vesper Forest and Asterion Orbital with 28/37 unlocks. The Garage uses its own profile for Quad Core Needle.\nFounders uses a staged completed-cup state and the production victory view.\n--record-fixture supplies genuine Time Trial record and ghost entries for menu-trial.\n--flow-only verifies selected flows headless, without recording. VN_URL may select an existing server.`,
     );
   else {
     const options = {};

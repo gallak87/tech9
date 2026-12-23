@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   cupProgressText,
   careerView,
-  courseRequirementText,
   courseResultsView,
   performanceView,
 } from './view.js';
@@ -12,18 +11,13 @@ import { collectionTarget } from './collection-target.js';
 import { CONTRACTS, INVITATIONS, OPENING } from './saga.js';
 import { getShip } from '../ships/catalog.js';
 import { REWARDS } from './catalog.js';
-import { COURSE_IDS, MODE_UNLOCKS } from '../levels/access.js';
+import { COURSE_IDS, SPECIAL_MODES } from '../levels/access.js';
 import { trackChallenge } from '../frontend/track-challenge.js';
 
 const catalog = COURSE_IDS.map((id, index) => ({
   id,
   name: `Course ${index + 1}`,
 }));
-
-const access = (profile) => ({
-  cupWins: profile.cups,
-  finishedCourses: profile.finishedCourses,
-});
 
 test('High Stakes counts toward championship wins separately from Quad Core progress', () => {
   const profile = freshProfile();
@@ -54,10 +48,10 @@ test('career presents one 37-item unlock collection with all gear and course ite
     1,
   );
   assert.match(view, /Rewards <small>0 \/ 28 collected/);
-  assert.match(view, /Courses <small>0 \/ 9 unlocked/);
+  assert.match(view, /Courses <small>0 \/ 9 collected/);
   assert.equal((view.match(/class="career-course-card /g) ?? []).length, 9);
   assert.equal((view.match(/class="reward-milestone /g) ?? []).length, 28);
-  assert.match(view, /Win Founders Cup to unlock Freestyle/);
+  assert.match(view, /Play in Quick Race or Campaign Specials/);
   assert.match(
     view,
     /aria-label="Career unlocks"[^>]*aria-valuemax="37"[^>]*aria-valuenow="0"/,
@@ -129,18 +123,12 @@ test('point goals, banked trial records and missing Quad Core cups select reacha
   assert.deepEqual(target('boost-3'), { mode: 'race' });
 });
 
-test('specialist links lead to their cup, each playable prerequisite, then the selected course', () => {
+test('specialist links open the exact selected course from the first Quick Race', () => {
   const profile = freshProfile();
   profile.saga.push('delivery');
-  for (const { mode, cupId, levelIds } of MODE_UNLOCKS) {
-    for (const id of levelIds)
-      assert.deepEqual(collectionTarget(profile, id), { mode: 'cup', cupId });
-    profile.cups.push(cupId);
-    for (const levelId of levelIds) {
-      assert.deepEqual(collectionTarget(profile, levelIds.at(-1)), {
-        mode,
-        levelId,
-      });
+  for (const { mode, levelIds } of SPECIAL_MODES) {
+    for (const levelId of [...levelIds].reverse()) {
+      assert.deepEqual(collectionTarget(profile, levelId), { mode, levelId });
       profile.finishedCourses.push(levelId);
       assert.deepEqual(collectionTarget(profile, levelId), { mode, levelId });
     }
@@ -152,6 +140,7 @@ test('the static bar fills continuously from the left when gear and courses unlo
   profile.claims = ['speed-1'];
   profile.cups = ['horizon'];
   profile.finishedCourses = ['interceptor'];
+  profile.legacyCourseCredits = ['freestyle-ravel'];
   const view = careerView(profile, { catalog, developer: true });
   assert.match(view, /<strong>3<small> \/ 37 unlocks/);
   assert.match(
@@ -164,10 +153,11 @@ test('the static bar fills continuously from the left when gear and courses unlo
   );
   assert.match(
     view,
-    /career-course-card is-locked" data-course="interceptor-nightweir"/,
+    /career-course-card is-available" data-course="interceptor-nightweir"/,
   );
-  assert.match(view, /Win Course 8 to unlock this course/);
-  assert.match(view, /Courses <small>2 \/ 9 unlocked/);
+  assert.match(view, /Legacy credit/);
+  assert.match(view, /1 completed · 1 legacy/);
+  assert.match(view, /Courses <small>2 \/ 9 collected/);
   assert.match(view, /aria-valuenow="3"/);
   assert.equal(
     (view.match(/class="career-progress-notch is-earned"/g) ?? []).length,
@@ -185,14 +175,11 @@ test('the static bar fills continuously from the left when gear and courses unlo
 test('all 37 unlocks are visible without inventing stored course reward claims', () => {
   const profile = freshProfile();
   profile.claims = REWARDS.map(({ id }) => id);
-  profile.cups = MODE_UNLOCKS.map(({ cupId }) => cupId);
-  profile.finishedCourses = MODE_UNLOCKS.flatMap(({ levelIds }) =>
-    levelIds.slice(0, 2),
-  );
+  profile.finishedCourses = [...COURSE_IDS];
   const view = careerView(profile, { catalog });
   assert.match(view, /<strong>37<small> \/ 37 unlocks/);
   assert.match(view, /Rewards <small>28 \/ 28 collected/);
-  assert.match(view, /Courses <small>9 \/ 9 unlocked/);
+  assert.match(view, /Courses <small>9 \/ 9 collected/);
   assert.match(view, /aria-valuemax="37"[^>]*aria-valuenow="37"/);
   assert.equal(
     (view.match(/class="career-progress-notch is-earned"/g) ?? []).length,
@@ -206,37 +193,18 @@ test('all 37 unlocks are visible without inventing stored course reward claims',
   assert.equal(profile.claims.length, 28);
   assert.equal(
     (view.match(/class="career-course-card is-completed"/g) ?? []).length,
-    6,
-  );
-  assert.equal(
-    (view.match(/class="career-course-card is-available"/g) ?? []).length,
-    3,
+    9,
   );
 });
 
-test('course requirements name the immediate prerequisite and authored challenge tiers', () => {
-  const profile = freshProfile();
-  profile.cups = ['founders', 'horizon'];
-  assert.equal(
-    courseRequirementText('freestyle-ravel', access(profile), catalog),
-    'Complete Course 2 to unlock this course.',
-  );
-  profile.finishedCourses = ['zephyr-skywell'];
-  assert.equal(
-    courseRequirementText('freestyle-ravel', access(profile), catalog),
-    'Complete Course 2 to unlock this course.',
-  );
-  assert.equal(
-    courseRequirementText('zephyr-skywell', access(profile), catalog),
-    '',
-  );
-  for (const mode of MODE_UNLOCKS) {
+test('all modes have authored challenge tiers', () => {
+  for (const mode of SPECIAL_MODES) {
     const expected = ['Easy', 'Medium', 'Hard'];
     assert.deepEqual(mode.levelIds.map(trackChallenge), expected);
   }
 });
 
-test('results name the newly opened course and distinguish completing the mode', () => {
+test('only Specials results advance a sequence, even for previously collected courses', () => {
   const before = freshProfile();
   before.cups = ['founders'];
   const after = structuredClone(before);
@@ -244,7 +212,14 @@ test('results name the newly opened course and distinguish completing the mode',
   const opened = courseResultsView(before, after, catalog);
   assert.match(opened, /Course complete/);
   assert.match(opened, /Course 1 completed/);
-  assert.match(opened, /Course 2<\/strong> unlocked/);
+  assert.doesNotMatch(opened, /unlocked/);
+  assert.match(opened, /Freestyle · 1 \/ 3 complete/);
+  const special = structuredClone(after);
+  special.specials = ['zephyr-skywell'];
+  assert.match(
+    courseResultsView(after, special, catalog, 'zephyr-skywell'),
+    /Next up · Course 2/,
+  );
   assert.equal(courseResultsView(after, after, catalog), '');
   const middle = structuredClone(after);
   middle.finishedCourses.push('freestyle-oriel');

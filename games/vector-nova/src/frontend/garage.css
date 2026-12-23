@@ -302,12 +302,16 @@
   display: grid;
   gap: clamp(6px, 1dvh, 12px);
 }
+.pilot-finishes:has(button:nth-of-type(5)) {
+  --finish-height: clamp(62px, 10.5dvh, 106px);
+  --swatch-width: clamp(64px, 13dvh, 112px);
+}
 #front-shell .pilot-finishes button {
   display: grid;
   grid-template-columns: 27% 1fr auto;
   align-items: center;
   gap: 10px;
-  min-height: clamp(76px, 12.5dvh, 112px);
+  min-height: var(--finish-height, clamp(76px, 12.5dvh, 112px));
   padding: 4px 16px 4px 6px;
   color: white;
   background: var(--menu-grain), var(--menu-button-surface);
@@ -323,10 +327,26 @@
   border-color: #ed535780;
   background: var(--menu-grain), linear-gradient(110deg, #502b29, #282629 70%);
 }
+#front-shell .pilot-finishes button:disabled {
+  border-color: #ffcd6e42;
+  opacity: 1;
+}
+.pilot-finishes button:disabled .finish-swatch {
+  opacity: 0.65;
+}
+.pilot-finishes button:is([data-finish='crown'], :disabled) strong,
+.finish-lock {
+  color: #ffda92;
+}
+.finish-lock {
+  width: 22px;
+}
 /* Frame the top of the existing Campaign portrait before the live pilot loads. */
 .finish-swatch {
   position: relative;
   width: 100%;
+  max-width: var(--swatch-width, none);
+  justify-self: center;
   aspect-ratio: 10 / 7;
   overflow: hidden;
   mask-image:
@@ -464,7 +484,6 @@
   }
   .finish-swatch {
     max-width: 86px;
-    justify-self: center;
   }
   #front-shell .garage-pilots {
     font-size: 12px;

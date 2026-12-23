@@ -16,20 +16,22 @@ import {
 } from '@worldkit/environment/volcanic';
 import { musicTracks } from '../../src/audio/tracks.js';
 import {
-  PILOT_FINISHES,
+  STARTER_FINISHES,
   pilotPortrait,
 } from '../../src/ships/pilot-finishes.js';
 import { DEMO_LEVELS, DEMO_KIT_ICONS } from '../../src/progression/edition.js';
-import { COURSE_IDS } from '../../src/levels/access.js';
+import { COURSE_IDS, SPECIAL_MODES } from '../../src/levels/access.js';
 import { EDITOR_BIOMES } from '../../src/editor/biomes.js';
 import { environmentThumbnailPath } from '../../src/editor/environment-thumbnails.js';
 
 const fullShips = ['kestrel', 'shrike', 'bastion', 'needle'];
-const pilotBadges = new Set(
-  ['factory', 'reserve', 'independent', 'tour', 'champion'].map(
+const careerArt = new Set([
+  ...['factory', 'reserve', 'independent', 'tour', 'champion'].map(
     (tier) => `assets/menu/badges/${tier}.webp`,
   ),
-);
+  ...SPECIAL_MODES.map(({ mode }) => `assets/menu/specials/${mode}.svg`),
+  ...fullShips.map((ship) => pilotPortrait('crown', ship)),
+]);
 export const fullLevels = [
   'orbital',
   'nacre',
@@ -156,11 +158,11 @@ export function includePublic(path, edition) {
     return true;
   if (showcaseStills.has(path)) return true;
   if (path === 'assets/ships/pilot-garage.png') return true;
+  if (careerArt.has(path)) return edition === 'full';
   if (path.startsWith('assets/menu/pilots/'))
     return policy.ships.some((ship) =>
-      PILOT_FINISHES.some(({ id }) => path === pilotPortrait(id, ship)),
+      STARTER_FINISHES.some(({ id }) => path === pilotPortrait(id, ship)),
     );
-  if (pilotBadges.has(path)) return edition === 'full';
   if (path === 'assets/menu/cups/encore-trophy.webp') return edition === 'full';
   if (
     /^assets\/menu\/cups\/(founders|frontier|horizon|high-stakes|velocity|apex)-(trophy|background)\.webp$/.test(
@@ -184,7 +186,7 @@ export function verifyEditionContent({ edition, modules, files }) {
   const paths = new Set(files.map(({ path }) => path));
   if (modules.includes('src/progression/save-transfer.js') !== full)
     throw new Error('Save transfer must ship in the full game only.');
-  for (const path of pilotBadges)
+  for (const path of careerArt)
     if (paths.has(`dist/${path}`) !== full)
       throw new Error(`${path} must ship in the full game only.`);
   for (const file of [
@@ -200,7 +202,7 @@ export function verifyEditionContent({ edition, modules, files }) {
       ...showcaseStills,
       ...DEMO_LEVELS.map((id) => `assets/menu/${id}.webp`),
       ...DEMO_KIT_ICONS.map((id) => `assets/rewards/icons-v2/${id}.png`),
-      ...PILOT_FINISHES.map(({ id }) => pilotPortrait(id, 'kestrel')),
+      ...STARTER_FINISHES.map(({ id }) => pilotPortrait(id, 'kestrel')),
       'assets/ships/pilot-garage.png',
       'assets/menu/cups/founders-background.webp',
       'assets/menu/cups/founders-trophy.webp',

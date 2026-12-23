@@ -495,12 +495,6 @@
   line-height: 1.2;
   margin-top: 2px;
 }
-.circuit-card[data-locked='true'] .track-icon img {
-  opacity: 0.28;
-}
-.circuit-card[data-locked='true'] .card-title {
-  color: #aaa;
-}
 .track-type-badge {
   position: absolute;
   top: 1px;

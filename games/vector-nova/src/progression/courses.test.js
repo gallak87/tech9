@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { earnFleet, seedTrophies } from '../../tools/verification-career.mjs';
 import {
   COURSE_IDS,
-  MODE_UNLOCKS,
+  SPECIAL_MODES,
   courseCollection,
   levelAvailable,
 } from '../levels/access.js';
@@ -52,25 +52,26 @@ function result(mode, { won = true, valid = true, medal = 'Complete' } = {}) {
   };
 }
 
-test('course finishes are unique, known, sequential and independent of reward claims', () => {
+test('course finishes are unique, known, order-independent and independent of reward claims', () => {
   const s = stores();
-  assert.equal(s.profileStore.recordCourseFinish('zephyr-skywell'), false);
-  s.profileStore.recordCup('founders');
   const before = s.profileStore.snapshot().state;
-  assert.equal(s.profileStore.recordCourseFinish('freestyle-oriel'), false);
+  assert.equal(s.profileStore.recordCourseFinish('freestyle-oriel'), true);
   assert.equal(s.profileStore.recordCourseFinish('zephyr-skywell'), true);
   assert.equal(s.profileStore.recordCourseFinish('zephyr-skywell'), false);
   assert.equal(s.profileStore.recordCourseFinish('oriel'), false);
   for (const id of ['unknown', null, undefined, { toString: null }])
     assert.equal(s.profileStore.recordCourseFinish(id), false);
   const after = s.profileStore.snapshot().state;
-  assert.deepEqual(after.finishedCourses, ['zephyr-skywell']);
+  assert.deepEqual(after.finishedCourses, [
+    'freestyle-oriel',
+    'zephyr-skywell',
+  ]);
   assert.deepEqual(after.claims, before.claims);
   assert.equal(after.points, before.points);
   assert.equal(after.finishes, before.finishes);
   assert.deepEqual(
     stores(s.storage).profileStore.snapshot().state.finishedCourses,
-    ['zephyr-skywell'],
+    ['freestyle-oriel', 'zephyr-skywell'],
   );
   assert.equal(
     levelAvailable('freestyle-oriel', {
@@ -91,8 +92,7 @@ test('course finishes are unique, known, sequential and independent of reward cl
 
 test('real course identities advance all three chains with full Freestyle finishes and event wins', () => {
   const s = stores();
-  for (const unlock of MODE_UNLOCKS) {
-    s.profileStore.recordCup(unlock.cupId);
+  for (const unlock of SPECIAL_MODES) {
     for (const id of unlock.levelIds) {
       const data = result(unlock.mode);
       const context = {
@@ -110,7 +110,7 @@ test('real course identities advance all three chains with full Freestyle finish
   }
   assert.deepEqual(s.profileStore.snapshot().state.finishedCourses, COURSE_IDS);
   const collection = courseCollection(s.profileStore.snapshot().state);
-  assert.equal(collection.unlocked, 9);
+  assert.equal(collection.collected, 9);
   assert.equal(collection.completed, 9);
   assert.ok(s.profileStore.snapshot().state.points > 0);
 });
@@ -159,11 +159,11 @@ test('event losses retain consolation points without advancing, while invalid an
   assert.deepEqual(s.profileStore.snapshot().state.finishedCourses, []);
 });
 
-test('a mode result cannot award another discipline or an unavailable later course', () => {
+test('a mode result cannot award another discipline or a standard circuit', () => {
   const s = stores();
   for (const id of ['founders', 'frontier', 'horizon'])
     s.profileStore.recordCup(id);
-  for (const courseId of ['freestyle-oriel', 'interceptor', 'oriel', undefined])
+  for (const courseId of ['interceptor', 'oriel', undefined])
     settleRaceResult(s, result('freestyle'), {
       sessionIntent: 'freestyle',
       courseId,
@@ -242,7 +242,7 @@ test('storage failure retains completed course state for the session and export'
   ]);
 });
 
-test('the original twenty-eight rewards remain twenty-eight items while the nine derived courses complete the unified collection', () => {
+test('the original twenty-eight rewards remain twenty-eight items while the nine qualifying course clears complete the unified collection', () => {
   const s = stores();
   earnFleet(s.profileStore);
   for (let i = 0; i < 24; i++)
@@ -254,8 +254,8 @@ test('the original twenty-eight rewards remain twenty-eight items while the nine
   assert.equal(profile.claims.length, 28);
   assert.deepEqual(profile.finishedCourses, []);
   assert.equal(isCareerComplete(profile), false);
-  assert.equal(careerUnlockProgress(profile).collected, 31);
-  assert.equal(courseCollection(profile).unlocked, 3);
+  assert.equal(careerUnlockProgress(profile).collected, 28);
+  assert.equal(courseCollection(profile).collected, 0);
   assert.equal(s.profileStore.queueCompletion('shrike'), false);
   assert.equal(
     levelAvailable('oriel', { complete: isCareerComplete(profile) }),
@@ -267,11 +267,10 @@ test('the original twenty-eight rewards remain twenty-eight items while the nine
       cupWins: profile.cups,
       finishedCourses: [],
     }),
-    false,
+    true,
   );
-  for (const mode of MODE_UNLOCKS)
-    for (const id of mode.levelIds.slice(0, 2))
-      s.profileStore.recordCourseFinish(id);
+  for (const mode of SPECIAL_MODES)
+    for (const id of mode.levelIds) s.profileStore.recordCourseFinish(id);
   const completed = s.profileStore.snapshot().state;
   assert.equal(completed.claims.length, 28);
   assert.equal(careerUnlockProgress(completed).collected, 37);

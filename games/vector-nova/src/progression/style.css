@@ -575,12 +575,6 @@
   font: 600 17px/1.2 var(--menu-display);
   margin-top: 10px;
 }
-.career-course-goal {
-  color: #bbb;
-  font-size: 11px;
-  line-height: 1.5;
-  margin: 5px 0 0;
-}
 .career-course-card.is-available {
   --course-edge: #bb8d5c;
 }

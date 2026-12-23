@@ -1,16 +1,11 @@
 import assert from 'node:assert/strict';
-import {
-  createCareerSlots,
-  createMemoryStorage,
-  CAREER_SLOTS_KEY,
-} from '../src/progression/careers.js';
 import { PROFILE_KEY } from '../src/progression/profile.js';
-import { createVerificationProfile } from './verification-career.mjs';
-import { MODE_UNLOCKS } from '../src/levels/access.js';
+import { careerKey, seedVerificationCareer } from './verification-career.mjs';
+import { SPECIAL_MODES } from '../src/levels/access.js';
 import { launchVerificationBrowser } from './verification-browser.mjs';
 
 const base = process.env.VN_URL ?? 'http://127.0.0.1:5214';
-const levelIds = MODE_UNLOCKS.find(
+const levelIds = SPECIAL_MODES.find(
   ({ mode }) => mode === 'eliminator',
 ).levelIds;
 const levelId = process.env.VN_LEVEL ?? 'eliminator-glasswake';
@@ -20,26 +15,7 @@ assert.ok(
 );
 const interval = levelId === 'eliminator-nomad' ? 13 : 10;
 const finalCut = 22 + 8 * interval;
-function careerSeed({ earned = false } = {}) {
-  const storage = createMemoryStorage();
-  const careers = createCareerSlots({ storage: () => storage, now: () => 1 });
-  careers.create(1);
-  const store = createVerificationProfile(careers.storageFor(1));
-  if (earned) {
-    store.recordCup('frontier');
-    for (const id of levelIds.slice(0, levelIds.indexOf(levelId)))
-      assert.equal(store.recordCourseFinish(id), true);
-  }
-  return Array.from({ length: storage.length }, (_, i) => {
-    const key = storage.key(i);
-    return [key, storage.getItem(key)];
-  });
-}
-const freshSeed = careerSeed();
-const earnedSeed = careerSeed({ earned: true });
-const profileStorageKey = earnedSeed.find(([key]) =>
-  key.endsWith(`.${PROFILE_KEY}`),
-)[0];
+const profileStorageKey = careerKey(PROFILE_KEY);
 const entryURL = (id, options = {}) => {
   const target = new URL(base);
   target.search = new URLSearchParams({
@@ -61,36 +37,30 @@ page.on('request', (request) => {
     worldRequests.push(request.url());
 });
 
-await page.addInitScript(
-  ({ seed, registryKey }) => {
-    // Seed one real scoped career only on first entry; later navigations retain
-    // earned fixtures and native result writes instead of silently resetting them.
-    if (!localStorage.getItem(registryKey))
-      for (const [key, value] of seed) localStorage.setItem(key, value);
-    localStorage.setItem(
-      'vector-nova.settings',
-      JSON.stringify({
-        quality: 'low',
-        volume: 0,
-        reducedMotion: true,
-        difficulty: 'easy',
-      }),
-    );
-    window.__checkPad = {
-      id: 'event-controller-check',
-      index: 0,
-      connected: false,
-      mapping: 'standard',
-      axes: [0, 0, 0, 0],
-      buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
-    };
-    Object.defineProperty(navigator, 'getGamepads', {
-      configurable: true,
-      value: () => [window.__checkPad],
-    });
-  },
-  { seed: freshSeed, registryKey: CAREER_SLOTS_KEY },
-);
+await seedVerificationCareer(page);
+await page.addInitScript(() => {
+  localStorage.setItem(
+    'vector-nova.settings',
+    JSON.stringify({
+      quality: 'low',
+      volume: 0,
+      reducedMotion: true,
+      difficulty: 'easy',
+    }),
+  );
+  window.__checkPad = {
+    id: 'event-controller-check',
+    index: 0,
+    connected: false,
+    mapping: 'standard',
+    axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+  };
+  Object.defineProperty(navigator, 'getGamepads', {
+    configurable: true,
+    value: () => [window.__checkPad],
+  });
+});
 
 // Response-only diagnostics accelerate the unchanged fixed-step session. They
 // never enter the application, its production builds or durable player saves.
@@ -287,7 +257,9 @@ try {
     () => window.__VN_FRONTEND?.getState().screen === 'home',
   );
   const eliminatorMode = page.locator('[data-action="eliminator"]');
-  assert.equal(await eliminatorMode.count(), 0, 'frontier trophy is required');
+  assert.equal(await eliminatorMode.isVisible(), true);
+  assert.deepEqual((await front()).career.state.cups, []);
+  assert.deepEqual((await front()).career.state.finishedCourses, []);
   assert.equal(
     await page.evaluate(() => !!window.__VN),
     false,
@@ -307,11 +279,8 @@ try {
   );
   if (levelId !== levelIds[0]) await pressButton(`[data-level="${levelId}"]`);
   assert.equal((await front()).selected, levelId);
-  assert.equal(await page.locator('[data-action="launch"]').isDisabled(), true);
-  assert.match(
-    await page.locator('#course-start-requirement').textContent(),
-    /Win Frontier Cup/,
-  );
+  assert.equal(await page.locator('[data-action="launch"]').isEnabled(), true);
+  assert.equal(await page.locator('#course-start-requirement').count(), 0);
   assert.equal(
     await page.evaluate(() => !!window.__VN),
     false,
@@ -338,21 +307,12 @@ try {
   assert.equal(
     await page.evaluate(() => !!window.__VN),
     false,
-    'locked previews and ordinary mode switching never construct a world',
+    'course previews and ordinary mode switching never construct a world',
   );
   assert.deepEqual(
     worldRequests,
     [],
-    'locked previews fetch no level factories',
-  );
-  // Record the cup and any earlier course completions through the production
-  // reducer. This navigation then exercises ordinary earned launch permission.
-  await page.evaluate((entries) => {
-    for (const [key, value] of entries) localStorage.setItem(key, value);
-  }, earnedSeed);
-  await page.goto(entryURL('orbital'));
-  await page.waitForFunction(
-    () => window.__VN_FRONTEND?.getState().screen === 'home',
+    'course previews fetch no level factories',
   );
   await pressButton('[data-action="eliminator"]');
   if ((await front()).selected !== levelId)
@@ -366,7 +326,7 @@ try {
   assert.deepEqual(
     worldRequests,
     [],
-    'earned setup also stays lazy until Start',
+    'returning to Eliminator stays lazy until Start',
   );
   assert.equal(
     await page.locator('.cut-interval').textContent(),
@@ -574,6 +534,8 @@ try {
     reachedTerminus ? /First to the lead deck/ : /Last racer standing/,
   );
   const afterWin = (await front()).career.state;
+  assert.ok(afterWin.finishedCourses.includes(levelId));
+  assert.deepEqual(afterWin.specials, beforeWinCareer.specials);
   assert.equal(afterWin.finishes, beforeWinCareer.finishes + 1);
   assert.equal(afterWin.points, beforeWinCareer.points + 5);
   assert.equal(afterWin.wins, beforeWinCareer.wins + 1);

@@ -8,7 +8,6 @@ import {
   CAREER_SLOTS_KEY,
 } from '../src/progression/careers.js';
 import { PROFILE_KEY } from '../src/progression/profile.js';
-import { CUP_COLLECTION_KEY } from '../src/progression/cup-collection.js';
 import {
   createVerificationProfile,
   earnFleet,
@@ -17,7 +16,7 @@ import {
 import { saveShipSelection } from '../src/ships/catalog.js';
 import {
   COURSE_IDS,
-  MODE_UNLOCKS,
+  SPECIAL_MODES,
   filterAvailableLevels,
 } from '../src/levels/access.js';
 import createOrbitalLevel from '../src/levels/orbital/index.js';
@@ -51,11 +50,9 @@ const fleetProfile = createVerificationProfile(careerStorage);
 const careerSeed = [...careerValues];
 // Keep the starter fixture separate from the fleet earned through Campaign.
 earnFleet(fleetProfile);
-const cupSeeds = new Map();
 for (const cup of ['founders', 'frontier', 'horizon']) {
   fleetProfile.recordCup(cup);
   seedTrophies(careerStorage, fleetProfile.snapshot().state);
-  cupSeeds.set(cup, [...careerValues]);
 }
 saveShipSelection('kestrel', careerStorage);
 const fleetSeed = [...careerValues];
@@ -101,7 +98,9 @@ const url = (query = '') => {
 };
 const front = (page) => page.evaluate(() => window.__VN_FRONTEND.getState());
 const availableTracks = async (page) =>
-  filterAvailableLevels(await page.evaluate(() => window.__VN_FRONTEND.routes));
+  filterAvailableLevels(
+    await page.evaluate(() => window.__VN_FRONTEND.routes),
+  ).filter(({ id }) => !COURSE_IDS.includes(id));
 const seedMenuPad = (page, name) =>
   page.addInitScript((name) => {
     window[name] = {
@@ -1616,7 +1615,106 @@ try {
     );
   if (!flags.includes('--responsive')) {
     await check(
-      'cup mode buttons appear after each win and locked courses stay previewable',
+      'Specials keyboard and controller navigation after an Apex loss',
+      async (page) => {
+        await seedMenuPad(page, '__specialPad');
+        const press = (index) => tapMenuPad(page, '__specialPad', index);
+        const card = (id) =>
+          page.locator(`.gallery-heat[data-special="${id}"]`);
+        const chapter = page.locator('[data-chapter="specials"]');
+        const cta = page.locator('.saga-specials .saga-cta .primary');
+        const focused = (locator) =>
+          locator.evaluate((el) => el === document.activeElement);
+        await page.goto(url('campaign=7&music=0'));
+        await page.locator('[data-chapter="apex"]').waitFor();
+        assert.equal(await chapter.count(), 0);
+        await page.goto(url('campaign=10&music=0'));
+        await chapter.press('Enter');
+        assert.equal(
+          await page.locator('.gallery-heat[data-special]').count(),
+          9,
+        );
+        await page.keyboard.press('ArrowDown');
+        assert.ok(await focused(card('zephyr-skywell')));
+        await press(15);
+        assert.ok(await focused(card('freestyle-oriel')));
+        await press(0);
+        assert.ok(await focused(cta));
+        assert.equal(await cta.getAttribute('data-special'), 'zephyr-skywell');
+        assert.equal(await cta.getAttribute('data-action'), null);
+        await press(0);
+        assert.ok(await focused(cta));
+        assert.equal(await cta.getAttribute('data-action'), 'saga-special');
+        await press(1);
+        assert.ok(await focused(card('zephyr-skywell')));
+        for (const id of COURSE_IDS.slice(1)) {
+          await page.keyboard.press('ArrowRight');
+          assert.ok(await focused(card(id)), id);
+        }
+        await page.keyboard.press('Enter');
+        assert.equal(await cta.getAttribute('data-special'), 'interceptor');
+        await page.keyboard.press('Enter');
+        assert.match(await cta.innerText(), /Start Interceptor/i);
+        assert.equal((await front(page)).loadedId, null);
+        await page.goto(url('campaign=11&music=0'));
+        await page.locator('[data-action="saga-license"]').press('Enter');
+        await page.locator('.pilot-license').waitFor();
+        assert.equal(
+          await page
+            .locator('.pilot-license [data-specialist][data-earned="true"]')
+            .count(),
+          3,
+        );
+        await page.keyboard.press('Escape');
+        await page.locator('[data-action="saga-pilot"]').press('Enter');
+        await page.locator('[data-finish="crown"]').press('Enter');
+        assert.equal((await front(page)).career.state.pilotStyle, 'crown');
+      },
+    );
+    await check(
+      'Specials launch, pause and resume keep Quick Race selection',
+      async (page) => {
+        await page.goto(url('campaign=10&music=0'));
+        await page.locator('[data-chapter="specials"]').press('Enter');
+        const before = await front(page);
+        const cta = page.locator('[data-action="saga-special"]');
+        await cta.press('Enter');
+        await page.waitForFunction(
+          () =>
+            window.__VN?.ready &&
+            window.__VN_FRONTEND.getState().screen === 'race',
+          null,
+          { timeout: 90000 },
+        );
+        assert.equal((await front(page)).loadedId, 'zephyr-skywell');
+        await page.locator('.freestyle-hud').waitFor();
+        await page.keyboard.press('Escape');
+        const back = page.locator('#home');
+        await back.waitFor();
+        assert.equal(
+          await back.innerText().then((text) => text.toLowerCase()),
+          'back to campaign',
+        );
+        await back.click();
+        assert.match(await cta.innerText(), /resume/i);
+        await cta.press('Enter');
+        // Retained runs return paused, ready for an explicit Resume.
+        await page.locator('#resume:focus').waitFor();
+        assert.equal((await snapshot(page)).mode, 'paused');
+        await back.click();
+        await cta.waitFor();
+        await raceTab(page).click();
+        const after = await front(page);
+        assert.equal(after.selected, before.selected);
+        assert.equal(after.intent, before.intent);
+        assert.equal(after.shipId, before.shipId);
+        assert.deepEqual(after.career.state.specials, []);
+      },
+    );
+  }
+  if (!flags.includes('--responsive')) {
+    await check(
+      'specialist modes and every course are playable before any cup win',
       async (page) => {
         const ready = () => page.waitForFunction(() => !!window.__VN_FRONTEND);
         const expectCourseBadge = async (mode, count) => {
@@ -1624,7 +1722,7 @@ try {
           const badge = button.locator('.mode-unlock-badge');
           assert.equal(await badge.count(), count ? 1 : 0);
           if (count) {
-            const text = `${count} course${count === 1 ? '' : 's'} left to unlock`;
+            const text = `${count} course${count === 1 ? '' : 's'} left to collect`;
             assert.equal(await badge.textContent(), String(count));
             assert.equal(await button.getAttribute('title'), text);
             assert.match(
@@ -1635,11 +1733,11 @@ try {
             assert.equal(await button.getAttribute('title'), null);
             assert.doesNotMatch(
               await button.getAttribute('aria-label'),
-              /left to unlock/,
+              /left to collect/,
             );
           }
         };
-        const expectModes = async (wins) => {
+        const expectModes = async () => {
           const picker = page.locator('.mode-picker');
           assert.deepEqual(
             await picker
@@ -1651,9 +1749,7 @@ try {
               'quick-race',
               'time-trial',
               'practice',
-              ...MODE_UNLOCKS.filter(({ cupId }) => wins.includes(cupId)).map(
-                ({ mode }) => mode,
-              ),
+              ...SPECIAL_MODES.map(({ mode }) => mode),
             ],
           );
           assert.equal(await cupsTab(page).textContent(), 'Cups');
@@ -1661,31 +1757,26 @@ try {
             await page.locator('.saved-cup, .cup-cabinet').count(),
             0,
           );
-          for (const { mode, cupId, label } of MODE_UNLOCKS) {
+          for (const { mode, label } of SPECIAL_MODES) {
             const control = picker.locator(`[data-action="${mode}"]`);
-            const earned = wins.includes(cupId);
-            assert.equal(await control.count(), Number(earned), label);
-            if (!earned) continue;
+            assert.equal(await control.count(), 1, label);
             assert.equal(await control.isVisible(), true);
             assert.equal(await control.isEnabled(), true);
             assert.equal(await control.getAttribute('aria-disabled'), null);
             assert.match(await control.textContent(), new RegExp(label));
           }
         };
-        const expectLockedPreview = async (id, mode, message) => {
+        const expectCourse = async (id, mode) => {
           const state = await front(page);
           assert.equal(state.screen, 'home');
           assert.equal(state.selected, id);
           assert.equal(state.intent, mode);
           assert.equal(state.loadedId, null);
           assert.equal(state.error, '');
+          assert.ok(await page.locator('[data-action="launch"]').isEnabled());
           assert.equal(
-            await page.locator('[data-action="launch"]').isDisabled(),
-            true,
-          );
-          assert.match(
-            await page.locator('#course-start-requirement').textContent(),
-            message,
+            await page.locator('#course-start-requirement').count(),
+            0,
           );
           assert.equal(await page.locator('.circuit-card').count(), 3);
           assert.deepEqual(
@@ -1715,7 +1806,7 @@ try {
           );
           assert.ok(
             trackSummary.endsWith(
-              ` · ${MODE_UNLOCKS.find((entry) => entry.mode === mode).label}`,
+              ` · ${SPECIAL_MODES.find((entry) => entry.mode === mode).label}`,
             ),
           );
           assert.equal(
@@ -1761,7 +1852,8 @@ try {
         };
         await page.goto(url('level=orbital&music=0'));
         await ready();
-        await expectModes([]);
+        await expectModes();
+        for (const { mode } of SPECIAL_MODES) await expectCourseBadge(mode, 3);
         await page.locator('[data-action="quick-race"]').focus();
         await page.keyboard.press('ArrowRight');
         assert.equal(
@@ -1771,49 +1863,19 @@ try {
         await page.keyboard.press('ArrowDown');
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.action),
-          'circuits',
-          'the keyboard moves from the base modes to track selection',
+          'freestyle',
         );
-        await page.evaluate(() => {
-          window.__lockedModePad = {
-            id: 'Synthetic standard controller',
-            index: 0,
-            connected: true,
-            mapping: 'standard',
-            axes: [0, 0, 0, 0],
-            buttons: Array.from({ length: 17 }, () => ({
-              pressed: false,
-              value: 0,
-            })),
-          };
-          window.__lockedModePadReads = 0;
-          Object.defineProperty(navigator, 'getGamepads', {
-            configurable: true,
-            value: () => {
-              window.__lockedModePadReads++;
-              return [window.__lockedModePad];
-            },
-          });
-        });
-        await page.waitForFunction(() => window.__lockedModePadReads > 0);
-        await page.locator('[data-action="practice"]').focus();
-        await tapMenuPad(page, '__lockedModePad', 13);
-        assert.equal(
-          await page.evaluate(() => document.activeElement.dataset.action),
-          'circuits',
-          'the D-pad moves from the base modes to track selection',
-        );
-        for (const { mode, levelIds, cupName } of MODE_UNLOCKS) {
+        for (const { mode, levelIds } of SPECIAL_MODES) {
           for (const id of levelIds) {
             await page.goto(url(`level=${id}&music=0`));
             await ready();
-            await expectLockedPreview(id, mode, new RegExp(`Win ${cupName}`));
+            await expectCourse(id, mode);
             await page.locator('[data-action="race-tab"]').focus();
             await page.keyboard.press('ArrowDown');
             assert.equal(
               await page.evaluate(() => document.activeElement.dataset.action),
-              'quick-race',
-              'a direct preview falls back to the first available mode',
+              mode,
+              'a direct preview keeps the active mode',
             );
             await page.locator(`[data-level="${id}"]`).focus();
             await page.keyboard.press('Enter');
@@ -1832,69 +1894,29 @@ try {
           'Wraith',
         );
         assert.equal((await front(page)).selected, 'interceptor-nightweir');
-        const wins = [];
-        for (const { mode, cupId, levelIds, label } of MODE_UNLOCKS) {
-          wins.push(cupId);
-          await page.evaluate((entries) => {
-            for (const [key, value] of entries)
-              localStorage.setItem(key, value);
-          }, cupSeeds.get(cupId));
-          await page.goto(url('level=orbital&music=0'));
-          await ready();
-          await expectModes(wins);
-          await expectCourseBadge(mode, 2);
-          assert.ok((await front(page)).career.state.claims.length < 28);
-          await page.locator(`[data-action="${mode}"]`).press('Enter');
-          assert.equal((await front(page)).selected, levelIds[0]);
-          assert.equal(
-            await page.locator('[data-action="launch"]').isEnabled(),
-            true,
-          );
-          assert.equal(
-            await page.locator('#course-start-requirement').count(),
-            0,
-          );
-          assert.deepEqual(
-            await page
-              .locator('.circuit-card .track-type-badge')
-              .allTextContents(),
-            levelIds.map(() => label),
-          );
-          const firstName = await page
-            .locator(`[data-level="${levelIds[0]}"] .card-title`)
-            .textContent();
-          await page.locator(`[data-level="${levelIds[1]}"]`).click();
-          await expectLockedPreview(levelIds[1], mode, new RegExp(firstName));
-          await page.reload();
-          await ready();
-          await expectLockedPreview(levelIds[1], mode, new RegExp(firstName));
-          await page.evaluate((entries) => {
-            for (const [key, value] of entries)
-              localStorage.setItem(key, value);
-          }, courseSeeds.get(levelIds[0]));
-          await page.reload();
-          await ready();
-          await expectCourseBadge(mode, 1);
-          assert.equal(
-            await page.locator('[data-action="launch"]').isEnabled(),
-            true,
-          );
-          const nextName = await page
-            .locator(`[data-level="${levelIds[1]}"] .card-title`)
-            .textContent();
-          await page.locator(`[data-level="${levelIds[2]}"]`).click();
-          await expectLockedPreview(levelIds[2], mode, new RegExp(nextName));
-          await page.evaluate((entries) => {
-            for (const [key, value] of entries)
-              localStorage.setItem(key, value);
-          }, courseSeeds.get(levelIds[1]));
-          await page.reload();
-          await ready();
-          await expectCourseBadge(mode, 0);
-          assert.equal(
-            await page.locator('[data-action="launch"]').isEnabled(),
-            true,
-          );
+        for (const { mode, levelIds, label } of SPECIAL_MODES) {
+          for (const [index, id] of levelIds.entries()) {
+            await page.evaluate((entries) => {
+              for (const [key, value] of entries)
+                localStorage.setItem(key, value);
+            }, courseSeeds.get(id));
+            await page.goto(url(`level=${id}&music=0`));
+            await ready();
+            await expectModes();
+            await expectCourseBadge(mode, 2 - index);
+            assert.deepEqual(
+              await page
+                .locator('.circuit-card .track-type-badge')
+                .allTextContents(),
+              levelIds.map(() => label),
+            );
+            assert.equal(
+              await page.locator('.course-card-status').count(),
+              index + 1,
+            );
+            await page.locator(`[data-level="${levelIds[2]}"]`).click();
+            await expectCourse(levelIds[2], mode);
+          }
           assert.ok(
             Number(
               await page
@@ -1907,29 +1929,12 @@ try {
         await page.goto(url('level=oriel&music=0'));
         await ready();
         assert.match((await front(page)).error, /37 career unlocks/);
-        // Restoring the starter profile alone leaves the previous trophies
-        // in this browser context, which reopens all three event modes.
-        await page.evaluate(
-          (key) => localStorage.removeItem(key),
-          careerPrefix + CUP_COLLECTION_KEY,
-        );
-        await page.evaluate((entries) => {
-          for (const [key, value] of entries) localStorage.setItem(key, value);
-        }, careerSeed);
-        await page.goto(url('level=freestyle-oriel&music=0'));
-        await ready();
-        await expectModes([]);
-        await expectLockedPreview(
-          'freestyle-oriel',
-          'freestyle',
-          /Win Founders Cup/,
-        );
       },
       { width: 1440, height: 900 },
       { reducedMotion: false },
     );
     await check(
-      'one 37-item career collection includes gear and derived course unlocks',
+      'one 37-item career collection includes gear and course completions',
       async (page) => {
         await page.goto(url('level=orbital&music=0'));
         await page.locator('.race-menu').waitFor();
@@ -1954,7 +1959,7 @@ try {
         assert.equal(await page.locator('.course-progress-bar').count(), 0);
         assert.equal(await page.locator('.career-course-card').count(), 9);
         assert.equal(
-          await page.locator('.career-course-card.is-locked').count(),
+          await page.locator('.career-course-card.is-available').count(),
           9,
         );
         assert.equal(await page.locator('.reward-milestone').count(), 28);
@@ -1964,8 +1969,13 @@ try {
         );
         assert.match(
           await page.locator('.career-courses').textContent(),
-          /Win Founders Cup/,
+          /Play in Quick Race or Campaign Specials/,
         );
+        await page.locator('[data-collection-item="freestyle-ravel"]').click();
+        assert.equal((await front(page)).selected, 'freestyle-ravel');
+        assert.ok(await page.locator('[data-action="launch"]').isEnabled());
+        await page.locator('[data-action="career"]').click();
+        await page.locator('.career-courses').waitFor();
         await page.keyboard.press('Escape');
         assert.equal((await front(page)).screen, 'home');
         await page.evaluate((entries) => {
@@ -2002,10 +2012,10 @@ try {
         );
         assert.match(
           await page.locator('.career-courses').textContent(),
-          /9 \/ 9 unlocked/,
+          /9 \/ 9 collected/,
         );
         await page.keyboard.press('Escape');
-        for (const { mode, levelIds } of MODE_UNLOCKS) {
+        for (const { mode, levelIds } of SPECIAL_MODES) {
           await page.locator(`[data-action="${mode}"]`).click();
           for (const id of levelIds) {
             await page.locator(`[data-level="${id}"]`).click();
@@ -2024,7 +2034,7 @@ try {
       },
     );
     await check(
-      'completion credits celebrate bonus courses independently of cup mode unlocks',
+      'completion credits celebrate bonus courses independently of Specials',
       async (page) => {
         await seedMenuPad(page, '__creditsPad');
         await page.goto(url('level=orbital&music=0'));
@@ -2050,7 +2060,7 @@ try {
           acknowledged: false,
         });
         assert.equal(pending.developer, false);
-        for (const { mode } of MODE_UNLOCKS)
+        for (const { mode } of SPECIAL_MODES)
           assert.equal(
             await page
               .locator(`[data-action="${mode}"]`)
@@ -2087,7 +2097,7 @@ try {
         await assertCupsSetup(page);
         assert.ok(await page.locator('[data-cup="encore"]:focus').isVisible());
         await raceTab(page).click();
-        for (const { mode: action } of MODE_UNLOCKS)
+        for (const { mode: action } of SPECIAL_MODES)
           assert.equal(
             await page.locator(`[data-action="${action}"]`).isVisible(),
             true,
@@ -2101,7 +2111,7 @@ try {
         );
         assert.equal(await page.locator('.completion-cinematic').count(), 0);
         assert.equal(await page.locator('.mode-picker button').count(), 6);
-        for (const { mode: action } of MODE_UNLOCKS)
+        for (const { mode: action } of SPECIAL_MODES)
           assert.equal(
             await page.locator(`[data-action="${action}"]`).isVisible(),
             true,
@@ -2123,7 +2133,7 @@ try {
       ['interceptor-nightweir', 'interceptor', 5],
     ]) {
       await check(
-        `course-unlocked launch smoke ${id}`,
+        `fresh career launch smoke ${id}`,
         async (page) => {
           await page.goto(url(`level=${id}&music=0`));
           await page.locator('[data-action="launch"]').click();
@@ -2191,7 +2201,7 @@ try {
         { width: 1440, height: 900 },
         {},
         1,
-        completedCourseSeed,
+        careerSeed,
       );
     }
     await check(
@@ -2295,7 +2305,7 @@ try {
       { reducedMotion: false },
     );
     await endgameCheck(
-      'cup-unlocked event modes, records and setup without loading worlds',
+      'specialist event modes, records and setup without loading worlds',
       async (page) => {
         await page.addInitScript(() => {
           window.__modeTestPad = {
@@ -2640,20 +2650,18 @@ try {
       await check(
         `course previews and collection fit desktop ${viewport.width}×${viewport.height}`,
         async (page) => {
-          // Fresh profiles hide the mode button until its cup is won.
-          // A direct preview still exposes all three locked course cards.
-          for (const { levelIds } of MODE_UNLOCKS) {
+          for (const { levelIds } of SPECIAL_MODES) {
             await page.goto(url('level=' + levelIds[0] + '&music=0'));
             await page.locator('.circuit-card').first().waitFor();
             assert.equal(await page.locator('.circuit-card').count(), 3);
             for (const id of levelIds) {
               await page.locator(`[data-level="${id}"]`).press('Enter');
-              assert.equal(
-                await page.locator('[data-action="launch"]').isDisabled(),
-                true,
-              );
               assert.ok(
-                await page.locator('#course-start-requirement').isVisible(),
+                await page.locator('[data-action="launch"]').isEnabled(),
+              );
+              assert.equal(
+                await page.locator('#course-start-requirement').count(),
+                0,
               );
               await menuFits(page);
             }
@@ -5191,6 +5199,48 @@ try {
       { width: 844, height: 390 },
       { width: 320, height: 700 },
     ]) {
+      await check(
+        `Specials touch controls and rewards ${viewport.width}×${viewport.height}`,
+        async (page) => {
+          await page.goto(url('campaign=10&music=0'));
+          await page.locator('[data-chapter="specials"]').tap();
+          const card = (id) =>
+            page.locator(`.gallery-heat[data-special="${id}"]`);
+          const cta = page.locator('.saga-specials .saga-cta .primary');
+          await card('interceptor-helion').tap();
+          assert.equal(await cta.getAttribute('data-special'), 'interceptor');
+          await cta.tap();
+          assert.equal(
+            await card('interceptor').getAttribute('aria-pressed'),
+            'true',
+          );
+          assert.equal(await cta.getAttribute('data-action'), 'saga-special');
+          await compactWidthFits(page);
+          await page.goto(url('campaign=11&music=0'));
+          await page.locator('[data-action="saga-license"]').tap();
+          assert.equal(
+            await page
+              .locator('.pilot-license [data-specialist][data-earned="true"]')
+              .count(),
+            3,
+          );
+          await compactWidthFits(page);
+          await page.keyboard.press('Escape');
+          await page.locator('[data-action="saga-pilot"]').tap();
+          await page.locator('[data-finish="crown"]').tap();
+          assert.equal((await front(page)).career.state.pilotStyle, 'crown');
+          await compactWidthFits(page);
+          await page.locator('[data-action="race-tab"]').tap();
+          await page.locator('.mode-picker [data-action="interceptor"]').tap();
+          await page.locator('.menu-selection[data-action="circuits"]').tap();
+          await page
+            .locator('.circuit-card[data-level="interceptor-nightweir"]')
+            .tap();
+          assert.equal((await front(page)).selected, 'interceptor-nightweir');
+          await compactWidthFits(page);
+        },
+        viewport,
+      );
       await check(
         `championship uses the compact Cups tab ${viewport.width}×${viewport.height}`,
         async (page) => {

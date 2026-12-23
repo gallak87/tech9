@@ -12,9 +12,15 @@ import {
 import { IS_DEMO, DEMO_LOADOUT, quadCoreWins } from './edition.js';
 import { CUP_IDS } from '../race/cup.js';
 import { SHIPS } from '../ships/catalog.js';
-import { PILOT_FINISHES } from '../ships/pilot-finishes.js';
+import { pilotFinishAvailable } from '../ships/pilot-finishes.js';
 import { isCareerComplete } from './completion.js';
-import { COURSE_IDS, courseAvailable } from '../levels/access.js';
+import {
+  COURSE_IDS,
+  SPECIAL_MODES,
+  courseAvailable,
+  specialistModeForCourse,
+} from '../levels/access.js';
+import { specialAvailable, validSpecialBest } from './specials.js';
 import { canonicalLevelId } from '../levels/aliases.js';
 import {
   REWARDS,
@@ -41,8 +47,6 @@ export const equipmentCapacity = (profile, shipId) =>
     : STANDARD_EQUIPMENT_SLOTS;
 const copy = (value) => structuredClone(value);
 const knownInvitation = (id) => INVITATIONS.some((branch) => branch.id === id);
-const knownPilotStyle = (id) =>
-  PILOT_FINISHES.some((finish) => finish.id === id);
 export const starterShip = () => (IS_DEMO ? 'kestrel' : 'shrike');
 export function freshProfile() {
   return {
@@ -62,7 +66,15 @@ export function freshProfile() {
     finishedCourses: [],
     claims: [],
     exoticShip: null,
-    ...(!IS_DEMO ? { championship: null } : {}),
+    ...(!IS_DEMO
+      ? {
+          championship: null,
+          apexFinished: false,
+          specials: [],
+          specialBests: {},
+          legacyCourseCredits: [],
+        }
+      : {}),
     completion: null,
     loadouts: IS_DEMO
       ? { kestrel: [...DEMO_LOADOUT] }
@@ -85,11 +97,80 @@ const validScene = (scene) =>
   CAREER_SHIPS.includes(scene.shipId) &&
   typeof scene.acknowledged === 'boolean' &&
   Object.keys(scene).every((key) => ['shipId', 'acknowledged'].includes(key));
+
+// Original v5 careers counted access toward 37. Only the next course in each
+// old chain can have credit without a finish. Preserve that credit separately
+// until the pilot clears the course. It never grants a Campaign medal.
+function legacyCredits(profile) {
+  const cups = {
+    freestyle: 'founders',
+    eliminator: 'frontier',
+    interceptor: 'horizon',
+  };
+  return SPECIAL_MODES.filter(({ mode }) => profile.cups.includes(cups[mode]))
+    .map(({ levelIds }) =>
+      levelIds.find((id) => !profile.finishedCourses.includes(id)),
+    )
+    .filter(Boolean);
+}
+
+function readSpecials(next, value) {
+  const old = [
+    'apexFinished',
+    'specials',
+    'specialBests',
+    'legacyCourseCredits',
+  ].every((key) => !Object.hasOwn(value, key));
+  if (IS_DEMO) return old;
+  const credits = legacyCredits(next);
+  if (old) {
+    next.legacyCourseCredits = credits;
+    // Only Apex had a fifth round. Its one-based race claim also survives a
+    // non-winning run, even if the player has since started another cup.
+    next.apexFinished =
+      next.cups.includes('apex') ||
+      next.raceClaims.some((key) => /^[a-f0-9-]{36}:5$/i.test(key));
+    return true;
+  }
+  const { apexFinished, specials, specialBests, legacyCourseCredits } = value;
+  if (
+    typeof apexFinished !== 'boolean' ||
+    (!apexFinished && next.cups.includes('apex')) ||
+    !strings(legacyCourseCredits, credits.length, (id) =>
+      credits.includes(id),
+    ) ||
+    !strings(specials, COURSE_IDS.length, (id) =>
+      next.finishedCourses.includes(id),
+    ) ||
+    !specialBests ||
+    typeof specialBests !== 'object' ||
+    Array.isArray(specialBests)
+  )
+    return false;
+  next.apexFinished = apexFinished;
+  next.legacyCourseCredits = [...legacyCourseCredits];
+  for (const id of specials) {
+    if (!specialAvailable(next, id) || !Object.hasOwn(specialBests, id))
+      return false;
+    next.specials.push(id);
+  }
+  for (const [id, best] of Object.entries(specialBests)) {
+    const mode = specialistModeForCourse(id)?.mode;
+    if (
+      !specialAvailable(next, id) ||
+      !validSpecialBest(mode, best) ||
+      next.specials.includes(id) !== (mode !== 'eliminator' || best === 1)
+    )
+      return false;
+    next.specialBests[id] = best;
+  }
+  return true;
+}
+
 export function validateProfile(value, { developer = false } = {}) {
   if (
     !value ||
     value.version !== CAREER_VERSION ||
-    (value.pilotStyle !== null && !knownPilotStyle(value.pilotStyle)) ||
     !Number.isSafeInteger(value.wins) ||
     value.wins < 0 ||
     value.wins > 1000000 ||
@@ -173,6 +254,11 @@ export function validateProfile(value, { developer = false } = {}) {
   next.finishes = value.finishes;
   next.points = value.points;
   next.raceScores = copy(value.raceScores);
+  if (
+    !readSpecials(next, value) ||
+    (next.pilotStyle !== null && !pilotFinishAvailable(next.pilotStyle, next))
+  )
+    return null;
   // Only a disposable developer session can loan a hull via a URL override.
   if (
     !developer &&
@@ -313,6 +399,12 @@ export function rewardProgress(profile, requirement) {
     return [Number(profile.cups.includes(requirement.cup)), 1];
   return [Math.min(quadCoreWins(profile), requirement.cups), requirement.cups];
 }
+function clearCourse(profile, id) {
+  if (!profile.finishedCourses.includes(id)) profile.finishedCourses.push(id);
+  profile.legacyCourseCredits = profile.legacyCourseCredits.filter(
+    (credit) => credit !== id,
+  );
+}
 export function createProfileStore(
   storage = () => localStorage,
   { developer = false } = {},
@@ -383,7 +475,8 @@ export function createProfileStore(
       return () => listeners.delete(listener);
     },
     setPilotStyle(id) {
-      if (!knownPilotStyle(id) || state.pilotStyle === id) return false;
+      if (!pilotFinishAvailable(id, state) || state.pilotStyle === id)
+        return false;
       persist({ ...state, pilotStyle: id });
       return true;
     },
@@ -487,6 +580,10 @@ export function createProfileStore(
       });
       return award(next);
     },
+    finishApex() {
+      if (!IS_DEMO && !state.apexFinished)
+        persist({ ...state, apexFinished: true });
+    },
     recordCup(id, shipId = starterShip()) {
       if (!CUP_IDS.includes(id) || state.cups.includes(id)) return [];
       const next = copy(state);
@@ -495,6 +592,7 @@ export function createProfileStore(
       // ceremony and let worldChampion derive eligibility in either order.
       if (!IS_DEMO && id === 'apex') {
         if (!shipUnlocked(state, shipId, developer)) return [];
+        next.apexFinished = true;
         next.championship = { shipId, acknowledged: false };
       }
       return award(next);
@@ -518,16 +616,34 @@ export function createProfileStore(
       if (
         !COURSE_IDS.includes(id) ||
         state.finishedCourses.includes(id) ||
-        !courseAvailable(id, {
-          cupWins: state.cups,
-          finishedCourses: state.finishedCourses,
-        })
+        !courseAvailable(id)
       )
         return false;
       const next = copy(state);
-      next.finishedCourses.push(id);
+      clearCourse(next, id);
       persist(next);
       return true;
+    },
+    recordSpecial(id, best) {
+      if (!specialAvailable(state, id)) return false;
+      const mode = specialistModeForCourse(id).mode;
+      if (!validSpecialBest(mode, best)) return false;
+      const previous = state.specialBests[id];
+      if (
+        previous !== undefined &&
+        (mode === 'freestyle' ? best <= previous : best >= previous)
+      )
+        return false;
+      const next = copy(state);
+      next.specialBests[id] = best;
+      const first =
+        !state.specials.includes(id) && (mode !== 'eliminator' || best === 1);
+      if (first) {
+        next.specials.push(id);
+        clearCourse(next, id);
+      }
+      persist(next);
+      return first;
     },
     equip(ship, slot, id, { swap = false } = {}) {
       if (

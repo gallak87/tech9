@@ -13,6 +13,7 @@ import {
 } from './saga.js';
 import { createCupStore, cupStandings } from '../race/cup.js';
 import { createCupCollection } from './cup-collection.js';
+import { specialsOpen, tripleCrown } from './specials.js';
 
 test('campaign shortcuts use distinct valid temporary careers with real unlocks and Apex standings', () => {
   const stages = [
@@ -24,6 +25,8 @@ test('campaign shortcuts use distinct valid temporary careers with real unlocks 
     [13, 'tour', 'A'],
     [13, 'tour', 'A'],
     [13, 'champion', 'S'],
+    [13, 'champion', 'S'],
+    [13, 'tour', 'A'],
     [13, 'champion', 'S'],
   ];
   for (const [index, [count, tier, grade]] of stages.entries()) {
@@ -39,8 +42,12 @@ test('campaign shortcuts use distinct valid temporary careers with real unlocks 
     assert.equal(contractsOpen(state), stage >= 5);
     assert.equal(apexOpen(state), stage >= 6);
     assert.equal(state.claims.includes('ship-kestrel'), stage >= 6);
-    assert.equal(state.cups.includes('apex'), stage >= 8);
-    assert.equal(worldChampion(state), stage >= 8);
+    const champion = stage >= 8 && stage !== 10;
+    assert.equal(state.cups.includes('apex'), champion);
+    assert.equal(worldChampion(state), champion);
+    assert.equal(specialsOpen(state), stage >= 8);
+    assert.equal(tripleCrown(state), stage === 11);
+    assert.equal(state.specials.length, stage === 11 ? 9 : 0);
     assert.deepEqual(
       pendingChampionship(state),
       stage === 8 ? { shipId: 'kestrel', acknowledged: false } : null,
@@ -51,8 +58,8 @@ test('campaign shortcuts use distinct valid temporary careers with real unlocks 
       assert.equal(cupStandings(cup)[0].points, cupStandings(cup)[1].points);
     } else assert.equal(cup, null);
     const { cups } = createCupCollection(storage).snapshot();
-    assert.equal(!!cups.apex, stage >= 8);
-    if (stage >= 8) assert.equal(state.championship.acknowledged, stage === 9);
+    assert.equal(!!cups.apex, champion);
+    if (champion) assert.equal(state.championship.acknowledged, stage >= 9);
     memory.setItem('test', 'changed');
     assert.equal(campaignPreview(stage).getItem('test'), null);
   }

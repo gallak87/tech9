@@ -8,6 +8,11 @@ import { launchVerificationBrowser } from './verification-browser.mjs';
 // for Campaign, helmet choices and the first frame before the rig is ready.
 const base = process.env.VN_URL;
 if (!base) throw new Error('Set VN_URL to the local Vector Nova dev server.');
+const helmetId = process.argv[2];
+const finishes = PILOT_FINISHES.filter(
+  ({ id }) => !helmetId || id === helmetId,
+);
+if (!finishes.length) throw new Error('Unknown helmet ' + helmetId);
 const browser = await launchVerificationBrowser();
 try {
   const page = await browser.newPage({
@@ -30,7 +35,7 @@ try {
   });
   const portraits = new Map();
   for (const { id: ship } of SHIPS) {
-    for (const { id: helmet } of PILOT_FINISHES) {
+    for (const { id: helmet } of finishes) {
       const image = await studio.evaluate(
         async (view, { ship, helmet }) => {
           await view.setPilot(ship, helmet);

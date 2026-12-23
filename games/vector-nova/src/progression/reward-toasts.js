@@ -1,6 +1,6 @@
 import { fleetUpgradeCue } from '../audio/sample-cues.js';
 import { ENHANCEMENTS } from './catalog.js';
-import { escapeHTML, rewardIcon, rewardSequence } from './view.js';
+import { escapeHTML, earnedIcon, rewardSequence } from './view.js';
 
 export const REWARD_TOAST_SECONDS = 3.5;
 // Both recordings hit at 515 ms. Cue the first visible frame just ahead
@@ -12,7 +12,7 @@ const labels = {
   ship: 'Ship unlocked',
   equipment: 'Equipment unlocked',
   trophy: 'Trophy earned',
-  course: 'Course unlocked',
+  course: 'Course complete',
 };
 
 export function rewardToastMarkup(reward, reducedMotion = false, delay = 0) {
@@ -23,9 +23,7 @@ export function rewardToastMarkup(reward, reducedMotion = false, delay = 0) {
   const detail = stat
     ? `+${Math.round(stat.gains[reward.rank] * 100)}% total`
     : reward.description;
-  const icon = reward.iconURL
-    ? `<img class="reward-icon" src="${escapeHTML(reward.iconURL)}" alt="" aria-hidden="true" decoding="async">`
-    : rewardIcon(reward.id);
+  const icon = earnedIcon(reward);
   return `<aside class="fleet-upgrade-toast hud-card rarity-${reward.rarity ?? 1}" data-reward-id="${escapeHTML(reward.id)}"${reducedMotion ? ' data-reduced-motion' : ''} style="--reward-delay:${delay}ms"><span class="fleet-upgrade-glow" aria-hidden="true"></span>${icon}<div class="fleet-upgrade-copy"><span class="fleet-upgrade-label">${escapeHTML(label)}</span><strong class="fleet-upgrade-name">${escapeHTML(reward.name)}</strong>${detail ? `<span class="fleet-upgrade-benefit">${escapeHTML(detail)}</span>` : ''}</div></aside>`;
 }
 

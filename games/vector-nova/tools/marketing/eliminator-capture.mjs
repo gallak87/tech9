@@ -4,15 +4,8 @@ import { access, mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
-import {
-  CAREER_SLOTS_KEY,
-  createCareerSlots,
-  createMemoryStorage,
-} from '../../src/progression/careers.js';
-import { PROFILE_KEY, shipUnlocked } from '../../src/progression/profile.js';
-import { createVerificationProfile } from '../verification-career.mjs';
-import { modeUnlockRequirement } from '../../src/levels/access.js';
-import { saveShipSelection, SHIPS } from '../../src/ships/catalog.js';
+import { seedVerificationCareer } from '../verification-career.mjs';
+import { SHIPS } from '../../src/ships/catalog.js';
 import {
   installNativeAudioTap,
   startTabRecording,
@@ -107,30 +100,8 @@ const provenance = {
     .filter(Boolean),
   inputs:
     'Ordinary standard-gamepad input through the native real-time session.',
-  staging: `Isolated Frontier Cup and preceding course prerequisites plus ${values.ship} selection only; no field, motion, clock, placement or cut seeds.`,
+  staging: `Isolated career with ${values.ship} earned and selected. No field, motion, clock, placement or cut seeds.`,
 };
-const memory = createMemoryStorage();
-const careers = createCareerSlots({ storage: () => memory, now: () => 1 });
-careers.create(1);
-careers.rename(1, 'Trailer Eliminator');
-const storage = careers.storageFor(1);
-const profileStore = createVerificationProfile(storage);
-profileStore.recordCup('frontier');
-const mode = modeUnlockRequirement('eliminator');
-for (const previous of mode.levelIds.slice(
-  0,
-  mode.levelIds.indexOf(values.level),
-))
-  assert.ok(profileStore.recordCourseFinish(previous));
-const profile = JSON.parse(storage.getItem(PROFILE_KEY));
-if (!shipUnlocked(profile, values.ship))
-  profile.claims.push(`ship-${values.ship}`);
-storage.setItem(PROFILE_KEY, JSON.stringify(profile));
-saveShipSelection(values.ship, storage);
-const seed = Array.from({ length: memory.length }, (_, i) => {
-  const key = memory.key(i);
-  return [key, memory.getItem(key)];
-});
 const title = 'VN RC5 Eliminator Capture';
 const browser = await chromium.launch({
   channel: process.env.VN_BROWSER_CHANNEL ?? 'chrome',
@@ -150,10 +121,12 @@ try {
     deviceScaleFactor: 1,
   });
   await installNativeAudioTap(context);
+  await seedVerificationCareer(context, {
+    ship: values.ship,
+    name: 'Trailer Eliminator',
+  });
   await context.addInitScript(
-    ({ seed, registry, quality, difficulty }) => {
-      if (localStorage.getItem(registry) === null)
-        for (const [key, value] of seed) localStorage.setItem(key, value);
+    ({ quality, difficulty }) => {
       localStorage.setItem(
         'vector-nova.settings',
         JSON.stringify({
@@ -166,12 +139,7 @@ try {
         }),
       );
     },
-    {
-      seed,
-      registry: CAREER_SLOTS_KEY,
-      quality: values.quality,
-      difficulty: values.difficulty,
-    },
+    { quality: values.quality, difficulty: values.difficulty },
   );
   const page = await context.newPage();
   const faults = [];

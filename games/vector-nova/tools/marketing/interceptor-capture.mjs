@@ -4,7 +4,7 @@ import { access, mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium } from 'playwright';
-import { seedInterceptorCareer } from '../interceptor-career-seed.mjs';
+import { seedVerificationCareer } from '../verification-career.mjs';
 import {
   installNativeAudioTap,
   startTabRecording,
@@ -74,7 +74,7 @@ const provenance = {
   inputs:
     'Ordinary standard-gamepad input through the native real-time session.',
   staging:
-    'Isolated Horizon Cup prerequisite and selected ship claim only; no motion, attack, health or contact seeds.',
+    'Isolated career with requested hull earned and selected. No motion, attack, health or contact seeds.',
 };
 for (const name of ['interceptor.webm', 'capture.json']) {
   try {
@@ -124,26 +124,16 @@ try {
   const page = await context.newPage();
   const faults = [];
   page.on('pageerror', (error) => faults.push(error.stack ?? error.message));
-  await seedInterceptorCareer(page, 'interceptor');
+  await seedVerificationCareer(page, {
+    ship: values.ship,
+    name: 'Trailer Interceptor',
+  });
   await page.goto(
     new URL('/?intro=0&level=interceptor&music=0', values.url).href,
   );
   await page.waitForFunction(
     () => window.__VN_FRONTEND?.getState().screen === 'home',
   );
-  await page.evaluate(async (ship) => {
-    const { createCareerSlots } = await import('/src/progression/careers.js');
-    const { PROFILE_KEY } = await import('/src/progression/profile.js');
-    const { saveShipSelection } = await import('/src/ships/catalog.js');
-    const careers = createCareerSlots();
-    const storage = careers.storageFor(1);
-    const profile = JSON.parse(storage.getItem(PROFILE_KEY));
-    if (ship !== 'shrike' && !profile.claims.includes(`ship-${ship}`))
-      profile.claims.push(`ship-${ship}`);
-    storage.setItem(PROFILE_KEY, JSON.stringify(profile));
-    saveShipSelection(ship, storage);
-  }, values.ship);
-  await page.reload();
   await page.locator('[data-action="interceptor"]').click();
   await page.locator('[data-level="interceptor"]').click();
   await page.locator('[data-action="launch"]').click();

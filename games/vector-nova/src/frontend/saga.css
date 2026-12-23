@@ -925,6 +925,11 @@
   & .saga-card strong {
     font-size: 22px;
   }
+  & .saga-pilot[data-helmet='crown'] strong {
+    font-size: clamp(17px, 1.5vw, 21px);
+    text-wrap: balance;
+    color: #ffdc92;
+  }
   & .saga-card.is-empty small {
     margin-top: 1px;
   }
@@ -1018,6 +1023,12 @@
   }
   & .gallery-chapter.apex {
     --tint: #c399ff;
+  }
+  & .gallery-chapter.specials {
+    --tint: #ffcf73;
+  }
+  & [data-chapter='specials'] .gallery-count {
+    color: var(--tint);
   }
   & h2.saga-heading {
     margin: 0;
@@ -1320,6 +1331,44 @@
     /* Include the lap and grid line when focus brings the brief into view. */
     scroll-margin-bottom: 44px;
   }
+  & [data-special-mode] {
+    grid-column: span 3;
+    row-gap: calc(var(--space) * 0.7);
+  }
+  & [data-special-mode] h3 img {
+    width: 1.65em;
+    filter: drop-shadow(0 2px 2px #000a);
+  }
+  & [data-special-mode] h3 small {
+    color: var(--tint);
+  }
+  & .saga-specials .saga-brief {
+    border-left: 3px solid var(--tint);
+    background: linear-gradient(113deg, #322923, #1b1c23 44%, #101116);
+  }
+  & .saga-specials .saga-goal {
+    display: grid;
+    grid-template-columns: auto auto auto 1fr;
+    border: 0;
+    padding: 0;
+    & .saga-tag {
+      color: var(--tint);
+    }
+    & img {
+      width: 42px;
+    }
+    & .special-helmet {
+      width: 52px;
+      height: 42px;
+      margin-left: 8px;
+      object-fit: cover;
+      object-position: center top;
+      mask-image: linear-gradient(black 76%, transparent);
+    }
+  }
+  & .saga-specials .saga-cta small {
+    font-variant-numeric: tabular-nums;
+  }
 }
 
 @media (min-width: 961px) and (max-width: 1300px) and (max-height: 820px) {
@@ -1349,6 +1398,85 @@
       }
       & .menu-switch-career svg {
         display: none;
+      }
+    }
+  }
+}
+
+/* The fourth chapter adds another collapsed heading above the map strip. */
+@media (min-width: 961px) and (max-height: 1020px) {
+  #front-shell .campaign-gallery:has(.saga-specials) {
+    --space: clamp(6px, 0.8vh, 8px);
+    & [data-chapter][aria-expanded='false'] {
+      min-height: clamp(36px, 4.5vh, 46px);
+      font-size: clamp(20px, 2.6vh, 26px);
+    }
+    & .tour-rounds {
+      min-height: clamp(200px, 29vh, 296px);
+    }
+    & .tour-pair .gallery-heat {
+      padding-block: clamp(7px, 1vh, 11px);
+      gap: 5px;
+    }
+    & .tour-pair .gallery-order {
+      font-size: clamp(20px, 2.8vh, 28px);
+      gap: 5px;
+    }
+    & .tour-pair .gallery-heat[aria-pressed='false'] strong {
+      font-size: clamp(15px, 1.88vh, 19px);
+    }
+    & .saga-brief {
+      min-height: clamp(130px, 16vh, 160px);
+      padding-block: 7px;
+    }
+    & .saga-brief h2 {
+      margin-block: 3px;
+      font-size: clamp(24px, 3.2vh, 31px);
+    }
+    & .saga-brief p {
+      margin-block: 4px;
+    }
+    & .saga-goal {
+      margin-top: 5px;
+    }
+    @media (max-height: 790px) {
+      --space: 5px;
+      & [data-chapter] {
+        padding-block: 2px;
+      }
+      & [data-chapter][aria-expanded='false'] {
+        min-height: 32px;
+      }
+      & [data-chapter][aria-expanded='true'] {
+        min-height: 38px;
+      }
+      & .tour-rounds {
+        min-height: 24vh;
+      }
+      & .tour-pair h3 img {
+        width: 26px;
+      }
+      & .tour-pair .gallery-order:not(:has(.saga-tag)) {
+        flex-direction: row;
+        align-items: center;
+      }
+      & .tour-pair .gallery-tick {
+        width: 20px;
+        line-height: 20px;
+        font-size: 13px;
+      }
+      & .saga-specials .saga-brief {
+        min-height: 126px;
+        padding-block: 5px;
+      }
+      & .saga-loadout {
+        gap: 2px;
+      }
+      & .saga-loadout > div {
+        padding-bottom: 2px;
+      }
+      & .saga-loadout .saga-ship {
+        height: 35px;
       }
     }
   }
@@ -1630,6 +1758,26 @@
       }
       &[aria-pressed='true'] {
         min-height: 120px;
+      }
+    }
+    & [data-special-mode] {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    & [data-special-mode] .gallery-heat {
+      padding: 8px 6px;
+      overflow-wrap: anywhere;
+      & strong {
+        font-size: clamp(15px, 4vw, 19px);
+      }
+    }
+    & .saga-specials .saga-goal {
+      grid-template-columns: auto 1fr;
+      gap: 5px 9px;
+      & img,
+      & .special-helmet {
+        width: 36px;
+        height: 36px;
+        margin: 0;
       }
     }
     & .apex-summary {

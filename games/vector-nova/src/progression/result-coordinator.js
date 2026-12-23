@@ -7,7 +7,10 @@ import {
   cupStandings,
 } from '../race/cup.js';
 import { raceProgressPoints } from './profile.js';
-import { levelUnlockRequirement } from '../levels/access.js';
+import { specialistModeForCourse } from '../levels/access.js';
+import { specialist, tripleCrown } from './specials.js';
+import { assetURL } from '../assets/url.js';
+import { pilotPortrait } from '../ships/pilot-finishes.js';
 
 const freestylePositions = { Gold: 1, Silver: 2, Bronze: 3, Complete: 10 };
 
@@ -34,7 +37,15 @@ export function freestyleProgressPosition(data) {
 export function settleRaceResult(
   { profileStore, cupStore, cupCollection },
   data,
-  { sessionIntent, sessionCup, attemptId, getShipId, courseId, sagaEvent } = {},
+  {
+    sessionIntent,
+    sessionCup,
+    attemptId,
+    getShipId,
+    courseId,
+    sagaEvent,
+    specialId = null,
+  } = {},
 ) {
   const rewards = [];
   let celebration = null;
@@ -103,7 +114,8 @@ export function settleRaceResult(
         fresh: cupCollection.award(saved),
         runId: saved.runId,
       };
-    }
+    } else if (saved.cupId === 'apex' && cupComplete(saved))
+      profileStore.finishApex();
   } else if (
     data.mode !== 'cup' &&
     data.mode !== 'time-trial' &&
@@ -153,11 +165,44 @@ export function settleRaceResult(
     freestyleComplete ||
     (eliminatorComplete && data.won === true && player.position === 1) ||
     (interceptorComplete && data.won === true);
-  if (
-    courseFinished &&
-    levelUnlockRequirement(courseId)?.mode === sessionIntent
-  )
-    profileStore.recordCourseFinish(courseId);
+  const entry = specialistModeForCourse(courseId);
+  if (entry && entry.mode === sessionIntent) {
+    if (specialId === null) {
+      if (courseFinished) profileStore.recordCourseFinish(courseId);
+    } else if (
+      specialId === courseId &&
+      (courseFinished || (eliminatorComplete && player.position > 1))
+    ) {
+      const best = freestyleComplete
+        ? data.score
+        : eliminatorComplete
+          ? player.position
+          : data.elapsed;
+      if (profileStore.recordSpecial(specialId, best)) {
+        const profile = profileStore.snapshot().state;
+        if (specialist(profile, entry.mode))
+          rewards.push({
+            id: `specialist-${entry.mode}`,
+            kind: 'badge',
+            label: 'Badge earned',
+            name: `${entry.label} Specialist`,
+            description: 'Added to your pilot license.',
+            rarity: 3,
+            iconURL: assetURL(`assets/menu/specials/${entry.mode}.svg`),
+          });
+        if (tripleCrown(profile))
+          rewards.push({
+            id: 'helmet-crown',
+            kind: 'helmet',
+            label: 'Helmet unlocked',
+            name: 'Triple Crown',
+            description: 'Equip your gold helmet in the Garage.',
+            rarity: 4,
+            iconURL: assetURL(pilotPortrait('crown', 'kestrel')),
+          });
+      }
+    }
+  }
   if (completionEligible)
     profileStore.queueCompletion(data.shipId ?? getShipId?.());
   // Eligibility is deliberately independent of whether queuing was new: a

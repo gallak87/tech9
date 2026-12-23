@@ -88,6 +88,8 @@ test('desktop full-fleet fixture imports as a complete current career with earne
     'frontier',
     'horizon',
   ]);
+  assert.equal(careerUnlockProgress(save.profile).courseCount, 0);
+  assert.deepEqual(save.profile.specials, []);
   assert.equal(save.cup, null);
   assert.deepEqual(save.trials, []);
 });
@@ -108,6 +110,7 @@ test('full desktop content validation uses a normally earned 37-unlock career wi
     37,
   );
   assert.equal(profileStore.snapshot().state.finishedCourses.length, 9);
+  assert.deepEqual(profileStore.snapshot().state.specials, []);
   assert.equal(profileStore.snapshot().state.completion, null);
   assert.deepEqual(profileStore.snapshot().state.cups, [
     'founders',

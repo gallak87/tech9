@@ -245,8 +245,8 @@ test('shipped bonus courses and Encore remain gated by career completion or deve
   assert.equal(ALL_REWARDS.length, 28);
   const claims = ALL_REWARDS.map((reward) => reward.id);
   for (const [profile, developer, courseCount, cupCount] of [
-    [{ claims: claims.slice(0, -1) }, false, 19, 6],
-    [{ claims }, false, 19, 6],
+    [{ claims: claims.slice(0, -1) }, false, 28, 6],
+    [{ claims }, false, 28, 6],
     [
       {
         claims,
@@ -262,8 +262,6 @@ test('shipped bonus courses and Encore remain gated by career completion or deve
     const access = {
       complete: isCareerComplete(profile),
       developer,
-      cupWins: profile.cups,
-      finishedCourses: profile.finishedCourses,
     };
     const available = filterAvailableLevels(routes, access);
     const cups = availableCups(access);

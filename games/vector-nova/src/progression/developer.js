@@ -54,6 +54,7 @@ export function createDeveloperSession(parameters, sourceStorage = null) {
     state.eventBests = Object.fromEntries(state.saga.map((id) => [id, 5]));
     state.invitations = INVITATIONS.map(({ id }) => id);
     state.championship = { shipId, acknowledged: true };
+    state.apexFinished = true;
     state.trialTracks = ['orbital', 'nacre'];
     state.claims = REWARDS.map((reward) => reward.id);
     state.finishedCourses = [...COURSE_IDS];

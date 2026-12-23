@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <title>Eliminator Specialist</title>
+  <defs>
+    <linearGradient id="steel" x2=".22" y2="1">
+      <stop stop-color="#9c92a5"/><stop offset=".22" stop-color="#fff"/>
+      <stop offset=".46" stop-color="#eed4d5"/><stop offset=".49" stop-color="#756579"/>
+      <stop offset=".75" stop-color="#fff9f8"/><stop offset="1" stop-color="#b994a8"/>
+    </linearGradient>
+    <linearGradient id="red" x2=".22" y2="1">
+      <stop stop-color="#ffbf90"/><stop offset=".25" stop-color="#ff4850"/>
+      <stop offset=".55" stop-color="#e0082b"/><stop offset="1" stop-color="#66001e"/>
+    </linearGradient>
+    <path id="shield" d="m100 10 81 24-9 75-21 42-51 39-51-39-21-42-9-75Z"/>
+  </defs>
+  <use href="#shield" fill="url(#red)" stroke="#1b091c" stroke-width="12"/>
+  <use href="#shield" fill="none" stroke="url(#steel)" stroke-width="7"/>
+  <path d="m100 27 64 19-8 61-16 34-40 29-40-29-16-34-8-61Z" fill="#470a21" stroke="#300a16" stroke-width="4"/>
+  <path d="m100 27 64 19-8 61-16 34-40 29Z" fill="#770522"/>
+  <path d="m100 170-41-32-15-32-8-59 64-20 64 20" fill="none" stroke="#ff9c91" stroke-width="2"/>
+  <path d="M7 68 65 89 100 136 135 89 193 68 179 96 150 108 131 140 100 163 69 140 50 108 21 96Z" fill="url(#red)" stroke="#310817" stroke-width="4"/>
+  <path d="m13 74 46 17 9 14-47-19Zm174 0-46 17-9 14 47-19Z" fill="#ffc7c2"/>
+  <path d="M52 74 73 45 127 45 148 74 133 111 100 142 67 111Z" fill="url(#steel)" stroke="#2b0513" stroke-width="4"/>
+  <path d="m100 47 26 1 16 26-42-13-42 13 16-26Z" fill="#fff"/>
+  <path d="m57 76 43 12 43-12-10 22-22 7-11 29-11-29-22-7Z" fill="#250712"/>
+  <path d="m66 83 27 9-5 6-18-6Zm68 0-27 9 5 6 18-6Z" fill="#ff3a41"/>
+  <path d="m100 51 9 8-9 20-9-20Z" fill="url(#red)"/>
+</svg>

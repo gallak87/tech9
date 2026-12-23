@@ -3,16 +3,16 @@ import assert from 'node:assert/strict';
 import {
   BONUS_LEVEL_IDS,
   COURSE_IDS,
-  MODE_UNLOCKS,
+  SPECIAL_MODES,
   courseAvailable,
+  courseEarned,
   courseCollection,
-  courseUnlockRequirement,
   filterAvailableLevels,
   levelAvailable,
-  levelUnlockRequirement,
+  specialistModeForCourse,
   lockedLevelMessage,
   modeAvailable,
-  modeUnlockRequirement,
+  specialistMode,
   previewSelectable,
 } from './access.js';
 
@@ -33,169 +33,71 @@ test('bonus tracks unlock together only for complete careers or developer sessio
   assert.equal(levelAvailable('shatterline'), true);
 });
 
-test('each championship victory unlocks its own mode and only its starter course', () => {
-  const expected = [
-    [
-      'founders',
-      'freestyle',
-      ['zephyr-skywell', 'freestyle-oriel', 'freestyle-ravel'],
-    ],
-    [
-      'frontier',
-      'eliminator',
-      ['eliminator-glasswake', 'eliminator-saffron', 'eliminator-nomad'],
-    ],
-    [
-      'horizon',
-      'interceptor',
-      ['interceptor', 'interceptor-helion', 'interceptor-nightweir'],
-    ],
-  ];
-  for (const [cupId, mode, levelIds] of expected) {
-    const access = { cupWins: [cupId] };
-    assert.equal(modeAvailable(mode, access), true);
-    assert.equal(levelAvailable(levelIds[0], access), true);
-    for (const id of levelIds.slice(1))
-      assert.equal(levelAvailable(id, access), false);
-    for (const other of expected.filter(([otherCup]) => otherCup !== cupId)) {
-      assert.equal(modeAvailable(other[1], access), false);
-      for (const id of other[2])
-        assert.equal(levelAvailable(id, access), false);
-    }
-  }
-});
-
-test('career completion does not substitute for a mode cup win or add another mode prerequisite', () => {
-  const catalog = [
-    { id: 'orbital' },
-    ...MODE_UNLOCKS.flatMap(({ levelIds }) => levelIds.map((id) => ({ id }))),
-  ];
+test('all nine specialist courses are launchable in Quick Race independently of Campaign and Cups', () => {
+  assert.equal(COURSE_IDS.length, 9);
+  assert.equal(new Set(COURSE_IDS).size, 9);
+  const catalog = COURSE_IDS.map((id) => ({ id }));
   for (const access of [
     {},
     { complete: true },
-    { cupWins: ['demo', 'apex', 'encore'] },
-    { cupWins: null },
-  ])
-    assert.deepEqual(filterAvailableLevels(catalog, access), [catalog[0]]);
-  for (const access of [
-    {
-      cupWins: ['founders', 'frontier', 'horizon'],
-      finishedCourses: COURSE_IDS,
-    },
+    { cupWins: ['founders'], finishedCourses: ['zephyr-skywell'] },
     { developer: true },
-  ])
+  ]) {
     assert.deepEqual(filterAvailableLevels(catalog, access), catalog);
-  for (const mode of ['race', 'cup', 'practice', 'time-trial'])
-    assert.equal(modeAvailable(mode), true);
-});
-
-test('each course requires all earlier finishes and cannot skip its cup or another discipline', () => {
-  const access = {
-    cupWins: ['founders'],
-    finishedCourses: ['zephyr-skywell'],
-  };
-  assert.equal(courseAvailable('freestyle-oriel', access), true);
-  assert.equal(courseAvailable('freestyle-ravel', access), false);
-  assert.equal(courseAvailable('eliminator-glasswake', access), false);
-  assert.equal(
-    courseAvailable('freestyle-oriel', {
-      ...access,
-      cupWins: [],
-      complete: true,
-    }),
-    false,
-  );
-  assert.equal(
-    courseAvailable('freestyle-ravel', {
-      ...access,
-      finishedCourses: ['freestyle-oriel'],
-    }),
-    false,
-    'an imported middle-course claim cannot skip the starter',
-  );
-  assert.deepEqual(
-    courseUnlockRequirement('freestyle-oriel', {
-      cupWins: ['founders'],
-    }),
-    {
-      type: 'course',
-      mode: 'freestyle',
-      label: 'Freestyle',
-      courseId: 'zephyr-skywell',
-      winRequired: false,
-    },
-  );
-  assert.equal(
-    courseUnlockRequirement('interceptor-helion', {
-      cupWins: ['horizon'],
-    }).winRequired,
-    true,
-  );
-  assert.equal(courseAvailable('oriel', access), false);
-  assert.equal(levelAvailable('oriel', access), false);
-  assert.equal(levelAvailable('freestyle-oriel', access), true);
-});
-
-test('locked mode courses remain selectable previews without permission to launch', () => {
-  for (const id of COURSE_IDS) {
-    assert.equal(previewSelectable(id), true);
-    assert.equal(levelAvailable(id), false);
-  }
-  assert.equal(previewSelectable('oriel'), false);
-  assert.equal(previewSelectable('oriel', { complete: true }), true);
-});
-
-test('the nine-course collection distinguishes availability from completion and remains separate from rewards', () => {
-  const fresh = courseCollection({ cups: [], claims: [], finishedCourses: [] });
-  assert.equal(fresh.total, 9);
-  assert.equal(fresh.unlocked, 0);
-  assert.equal(fresh.completed, 0);
-  assert.ok(fresh.courses.every((course) => course.status === 'locked'));
-  const started = courseCollection({
-    cups: ['founders'],
-    finishedCourses: ['zephyr-skywell'],
-    claims: [],
-  });
-  assert.equal(started.unlocked, 2);
-  assert.equal(started.completed, 1);
-  assert.equal(started.courses[0].status, 'completed');
-  assert.equal(started.courses[1].status, 'available');
-  assert.equal(started.courses[2].status, 'locked');
-  assert.equal(started.courses[1].previousId, 'zephyr-skywell');
-  const completed = courseCollection({
-    cups: ['founders', 'frontier', 'horizon'],
-    finishedCourses: COURSE_IDS,
-    claims: [],
-  });
-  assert.equal(completed.unlocked, 9);
-  assert.equal(completed.completed, 9);
-});
-
-test('locked-route messages identify the same cup used by mode and direct-route gates', () => {
-  for (const unlock of MODE_UNLOCKS) {
-    assert.equal(modeUnlockRequirement(unlock.mode), unlock);
-    for (const id of unlock.levelIds) {
-      assert.equal(levelUnlockRequirement(id), unlock);
-      assert.equal(
-        lockedLevelMessage(id),
-        `Win ${unlock.cupName} to unlock ${unlock.label}.`,
-      );
+    for (const entry of SPECIAL_MODES) {
+      assert.equal(modeAvailable(entry.mode, access), true);
+      assert.equal(specialistMode(entry.mode), entry);
+      assert.deepEqual(Object.keys(entry).sort(), [
+        'label',
+        'levelIds',
+        'mode',
+      ]);
+      for (const id of entry.levelIds) {
+        assert.equal(specialistModeForCourse(id), entry);
+        assert.equal(courseAvailable(id, access), true);
+        assert.equal(previewSelectable(id, access), true);
+        assert.equal(lockedLevelMessage(id, access), '');
+      }
     }
   }
-  assert.equal(modeUnlockRequirement('race'), null);
-  assert.equal(levelUnlockRequirement('orbital'), null);
+  for (const mode of ['race', 'cup', 'practice', 'time-trial'])
+    assert.equal(modeAvailable(mode), true);
+  assert.equal(specialistMode('race'), null);
+  assert.equal(specialistModeForCourse('orbital'), null);
+  assert.equal(courseAvailable('oriel'), false);
+  assert.equal(previewSelectable('oriel'), false);
+  assert.equal(previewSelectable('oriel', { complete: true }), true);
   assert.match(lockedLevelMessage('oriel'), /37 career unlocks/);
 });
 
-test('the old Orbital encounter link uses the Helion course gate before boot', () => {
-  const alias = 'interceptor-orbital';
-  const id = 'interceptor-helion';
-  assert.equal(levelAvailable(alias), false);
-  assert.equal(previewSelectable(alias), true);
-  const access = { cupWins: ['horizon'], finishedCourses: ['interceptor'] };
-  assert.equal(levelAvailable(alias, access), levelAvailable(id, access));
-  assert.equal(
-    lockedLevelMessage(alias, access),
-    lockedLevelMessage(id, access),
-  );
+test('availability, a real clear and preserved old credit remain distinct', () => {
+  const fresh = courseCollection({ cups: ['founders'] });
+  assert.equal(fresh.total, 9);
+  assert.equal(fresh.collected, 0);
+  assert.equal(fresh.completed, 0);
+  assert.ok(fresh.courses.every((course) => course.available));
+  const profile = {
+    finishedCourses: ['freestyle-ravel'],
+    legacyCourseCredits: ['zephyr-skywell'],
+  };
+  const progress = courseCollection(profile);
+  assert.equal(progress.completed, 1);
+  assert.equal(progress.collected, 2);
+  assert.equal(progress.courses[0].completed, false);
+  assert.equal(progress.courses[0].collected, true);
+  assert.equal(progress.courses[2].completed, true);
+  assert.equal(courseEarned('freestyle-oriel', profile), false);
+  assert.equal(courseEarned('oriel', profile), false);
+});
+
+test('legacy route aliases launch the same freely available courses', () => {
+  for (const [alias, id] of [
+    ['interceptor-orbital', 'interceptor-helion'],
+    ['launchworks', 'zephyr-skywell'],
+  ]) {
+    assert.equal(levelAvailable(alias), true);
+    assert.equal(specialistModeForCourse(alias), specialistModeForCourse(id));
+    assert.equal(previewSelectable(alias), true);
+    assert.equal(courseEarned(alias, { finishedCourses: [id] }), true);
+  }
 });

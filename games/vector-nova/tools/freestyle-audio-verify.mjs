@@ -4,35 +4,23 @@ import {
   collectPageErrors,
 } from './verification-browser.mjs';
 import { routeRuntimeProbe, replaceOnce } from './runtime-probe.mjs';
-import {
-  createCareerSlots,
-  createMemoryStorage,
-} from '../src/progression/careers.js';
-import { createVerificationProfile } from './verification-career.mjs';
+import { seedVerificationCareer } from './verification-career.mjs';
 
 const base = process.env.VN_URL;
 assert.ok(base, 'VN_URL must select this checkout dev server');
-const storage = createMemoryStorage(),
-  careers = createCareerSlots({ storage: () => storage, now: () => 1 });
-careers.create(1);
-createVerificationProfile(careers.storageFor(1)).recordCup('founders');
-const seed = Array.from({ length: storage.length }, (_, i) => {
-  const key = storage.key(i);
-  return [key, storage.getItem(key)];
-});
 const browser = await launchVerificationBrowser();
 let page;
 try {
   const context = await browser.newContext({
     viewport: { width: 1280, height: 800 },
   });
-  await context.addInitScript((values) => {
-    for (const [key, value] of values) localStorage.setItem(key, value);
+  await seedVerificationCareer(context);
+  await context.addInitScript(() => {
     localStorage.setItem(
       'vector-nova.settings',
       JSON.stringify({ quality: 'low', volume: 0.35 }),
     );
-  }, seed);
+  });
   // The native world only receives ordinary bounded controls. This response-only
   // probe freezes between assertions and never sets poses, contacts or grades.
   await routeRuntimeProbe(

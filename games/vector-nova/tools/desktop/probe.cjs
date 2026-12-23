@@ -477,7 +477,7 @@ async function run() {
       await evaluate('Object.keys(window.vectorNovaDesktop.tracks).sort()'),
       ['export', 'import', 'list', 'read', 'remove', 'save'],
     );
-  const { BONUS_LEVEL_IDS, COURSE_IDS } =
+  const { BONUS_LEVEL_IDS, COURSE_IDS, SPECIAL_MODES } =
     await import('../../src/levels/access.js');
   const { DEFAULT_LEVEL, DEMO_DEFAULT_LEVEL, DEMO_CUP_TRACKS } =
     await import('../../src/progression/edition.js');
@@ -499,7 +499,33 @@ async function run() {
   );
   if (demo)
     assert.equal(await selectedLevel(), defaultLevel, 'fresh demo selection');
+  // No trophies or earlier specialist clears are required in Quick Race.
+  for (const { mode, levelIds } of SPECIAL_MODES) {
+    const selector = `.mode-picker [data-action="${mode}"]`;
+    assert.equal(
+      await evaluate(`!!document.querySelector(${JSON.stringify(selector)})`),
+      !demo,
+      mode,
+    );
+    if (demo) continue;
+    await click(selector);
+    assert.deepEqual(
+      await evaluate(
+        `[...document.querySelectorAll('button[data-level]')].map(b=>b.dataset.level).sort()`,
+      ),
+      levelIds.toSorted(),
+    );
+    await click(`[data-level="${levelIds.at(-1)}"]`);
+    assert.equal(await selectedLevel(), levelIds.at(-1));
+    assert.equal(
+      await evaluate(
+        `document.querySelector('[data-action="launch"]').disabled`,
+      ),
+      false,
+    );
+  }
   if (!demo) {
+    await click('[data-action="quick-race"]');
     await click('[data-action="cup-hub"]');
     assert.deepEqual(
       await evaluate(

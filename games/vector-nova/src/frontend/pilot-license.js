@@ -1,6 +1,8 @@
 import { assetURL } from '../assets/url.js';
 import { licenseMark, licenseTier } from '../progression/saga.js';
 import { licenseBadgeImage } from '../progression/license-badge.js';
+import { SPECIAL_MODES } from '../levels/access.js';
+import { specialist, specialsOpen } from '../progression/specials.js';
 import { getShip } from '../ships/catalog.js';
 import { pilotPortrait } from '../ships/pilot-finishes.js';
 import { escapeHTML as esc } from '../ui/html.js';
@@ -26,6 +28,17 @@ function engraving() {
   ).join('')}</svg>`;
 }
 
+function specialistBadges(profile) {
+  if (!specialsOpen(profile)) return '';
+  const badges = SPECIAL_MODES.map(({ mode, label }) => {
+    const earned = specialist(profile, mode);
+    const name = label + ' Specialist · ' + (earned ? 'Earned' : 'Locked');
+    return `<img data-specialist="${mode}" data-earned="${earned}"
+      src="${assetURL('assets/menu/specials/' + mode + '.svg')}" alt="${name}" title="${name}">`;
+  }).join('');
+  return `<div class="license-specialists" role="group" aria-label="Specialist badges">${badges}</div>`;
+}
+
 export function licenseCard(profile, name, ship) {
   const mark = licenseMark(profile);
   const tier = licenseTier(profile);
@@ -40,6 +53,7 @@ export function licenseCard(profile, name, ship) {
       <dt>Class</dt><dd>${rank}</dd>
       <dt>Issued at</dt><dd>${issued}</dd></dl>
     ${licenseBadgeImage(tier)}
+    ${specialistBadges(profile)}
     <footer aria-hidden="true"><i>//</i><span></span></footer>
   </section>`;
 }

@@ -186,12 +186,6 @@ export async function createGame({
     const access = {
       exhibition: pickupPreset === 'training',
       complete: contentAccess.complete === true,
-      cupWins: Array.isArray(contentAccess.cupWins)
-        ? [...contentAccess.cupWins]
-        : [],
-      finishedCourses: Array.isArray(contentAccess.finishedCourses)
-        ? [...contentAccess.finishedCourses]
-        : [],
       developer:
         !import.meta.env?.VN_DESKTOP &&
         ['1', '2'].includes(parameters.get('dev')),
@@ -405,6 +399,7 @@ export async function createGame({
     let rivalSetup = null,
       heatGrid,
       lesson,
+      campaignSpecial = false,
       singleLap = false;
     const playerState = (stock = false) => ({
       ...createVehicleState(ship.selected.id),
@@ -1239,7 +1234,7 @@ export async function createGame({
       goUntil = 0;
       ui.setCountdown(null);
     }
-    function start() {
+    function start({ fromCampaign = false } = {}) {
       if (shipLoading || mode === 'countdown') return;
       if (mode === 'paused') {
         resume();
@@ -1257,6 +1252,7 @@ export async function createGame({
         return;
       }
       if (newRun) {
+        campaignSpecial = fromCampaign;
         freestylePractice = null;
         sessionActive = true;
         onAttempt?.();
@@ -1549,6 +1545,7 @@ export async function createGame({
       flyCamera?.leave();
       sessionActive = false;
       singleLap = false;
+      campaignSpecial = false;
       heatGrid = undefined;
       lessonHint?.reset();
       lesson = null;
@@ -2387,7 +2384,7 @@ export async function createGame({
         gamepad: input.usingGamepad,
         trial: trial?.snapshot(),
         cup: cupRace,
-        campaignHeat: singleLap,
+        campaignHeat: singleLap || campaignSpecial,
         freestylePractice,
       });
       if (mode === 'racing' && eventResultsPending && !rewardToasts.pending)

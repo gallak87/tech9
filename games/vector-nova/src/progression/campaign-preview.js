@@ -12,6 +12,7 @@ import {
 import { createCupStore, cupDefinition } from '../race/cup.js';
 import { RACE_OPPONENTS } from '../race/roster.js';
 import { saveShipSelection } from '../ships/catalog.js';
+import { SPECIAL_MODES } from '../levels/access.js';
 
 export function campaignPreview(stage) {
   const memory = createMemoryStorage();
@@ -49,7 +50,7 @@ export function campaignPreview(stage) {
   for (let i = 0; i < rounds; i++) {
     if (i === rounds - 1 && stage === 7) break;
     const ids = RACE_OPPONENTS.map(({ id }) => id);
-    ids.splice(i % 2, 0, 'player');
+    ids.splice(stage === 10 ? 1 : i % 2, 0, 'player');
     const standings = ids.map((id, index) => ({
       id,
       position: index + 1,
@@ -64,6 +65,11 @@ export function campaignPreview(stage) {
     if (i < rounds - 1) cupStore.next();
   }
   if (stage >= 8) cupStore.abandon();
-  if (stage === 9) profileStore.acknowledgeChampionship();
+  if (stage >= 9) profileStore.acknowledgeChampionship();
+  if (stage === 11) {
+    const bests = { freestyle: 24000, eliminator: 1, interceptor: 94.5 };
+    for (const { mode, levelIds } of SPECIAL_MODES)
+      for (const id of levelIds) profileStore.recordSpecial(id, bests[mode]);
+  }
   return memory;
 }

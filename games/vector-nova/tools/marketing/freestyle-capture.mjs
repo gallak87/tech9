@@ -7,14 +7,7 @@ import { chromium } from 'playwright';
 import createLevel from '../../src/levels/zephyr-skywell/index.js';
 import { createDeviceRuntime } from '../../src/pickups/runtime.js';
 import { createVehicleState } from '../../src/physics/index.js';
-import {
-  CAREER_SLOTS_KEY,
-  createCareerSlots,
-  createMemoryStorage,
-} from '../../src/progression/careers.js';
-import { PROFILE_KEY } from '../../src/progression/profile.js';
-import { createVerificationProfile } from '../verification-career.mjs';
-import { saveShipSelection } from '../../src/ships/catalog.js';
+import { seedVerificationCareer } from '../verification-career.mjs';
 import { createStuntPilot } from './freestyle-driver.mjs';
 import {
   installNativeAudioTap,
@@ -26,7 +19,7 @@ const root = resolve(import.meta.dirname, '../..');
 const args = process.argv.slice(2);
 if (args.includes('--help')) {
   console.log(
-    'node tools/marketing/freestyle-capture.mjs [--rehearse | --browser-rehearse | --record] [--full-approach] [--output DIRECTORY] [--transfer 3] [--trick roll|corkscrew] [--hold-seconds 2.4] [--ship kestrel]\nDefault: CPU-only native flight/contact rehearsal at 60 Hz input. --full-approach genuinely drives all earlier transfers from rest, retaining the correct chain/HUD before recording the chosen transfer. Corkscrew holds the normal left/down combo; 4s allows two turns on Veil Bore. --browser-rehearse runs the real-time standard-pad driver in muted headless Chrome. --record captures a dedicated headed tab with native game audio. VN_URL reuses an existing server. The isolated normal career has Founders Cup and the requested hull; developer HUD stays absent.',
+    'node tools/marketing/freestyle-capture.mjs [--rehearse | --browser-rehearse | --record] [--full-approach] [--output DIRECTORY] [--transfer 3] [--trick roll|corkscrew] [--hold-seconds 2.4] [--ship kestrel]\nDefault: CPU-only native flight/contact rehearsal at 60 Hz input. --full-approach genuinely drives all earlier transfers from rest, retaining the correct chain/HUD before recording the chosen transfer. Corkscrew holds the normal left/down combo; 4s allows two turns on Veil Bore. --browser-rehearse runs the real-time standard-pad driver in muted headless Chrome. --record captures a dedicated headed tab with native game audio. VN_URL reuses an existing server. The isolated career earns the requested hull without cups or course finishes. The developer HUD stays absent.',
   );
   process.exit(0);
 }
@@ -249,27 +242,10 @@ try {
     viewport: { width: 1600, height: 900 },
     deviceScaleFactor: 1,
   });
-  const memory = createMemoryStorage();
-  const careers = createCareerSlots({ storage: () => memory });
-  careers.create(1);
-  careers.rename(1, 'Trailer Freestyle');
-  const careerStorage = careers.storageFor(1);
-  const profile = createVerificationProfile(careerStorage);
-  profile.recordCup('founders');
-  const seededProfile = JSON.parse(careerStorage.getItem(PROFILE_KEY));
-  if (ship !== 'shrike' && !seededProfile.claims.includes(`ship-${ship}`))
-    seededProfile.claims.push(`ship-${ship}`);
-  careerStorage.setItem(PROFILE_KEY, JSON.stringify(seededProfile));
-  saveShipSelection(ship, careerStorage);
-  const seed = Array.from({ length: memory.length }, (_, index) => {
-    const key = memory.key(index);
-    return [key, memory.getItem(key)];
-  });
+  await seedVerificationCareer(context, { ship, name: 'Trailer Freestyle' });
   await installNativeAudioTap(context);
   await context.addInitScript(
-    ({ record, seed, registryKey }) => {
-      if (localStorage.getItem(registryKey) === null)
-        for (const [key, value] of seed) localStorage.setItem(key, value);
+    ({ record }) => {
       localStorage.setItem(
         'vector-nova.settings',
         JSON.stringify({
@@ -281,7 +257,7 @@ try {
         }),
       );
     },
-    { record, seed, registryKey: CAREER_SLOTS_KEY },
+    { record },
   );
   const page = await context.newPage();
   const faults = [];

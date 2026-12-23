@@ -4,7 +4,13 @@ import test from 'node:test';
 import { Group, Vector3 } from 'three';
 import { createLifetime } from '../core/lifecycle.js';
 import { SHIPS } from './catalog.js';
-import { PILOT_FINISHES } from './pilot-finishes.js';
+import {
+  PILOT_FINISHES,
+  STARTER_FINISHES,
+  pilotFinishAvailable,
+} from './pilot-finishes.js';
+import { CONTRACTS } from '../progression/saga.js';
+import { COURSE_IDS } from '../levels/access.js';
 import { createPilot, fitPilot } from './cockpit/driver.js';
 
 // Only read the GLB scene metadata. The test needs the actual steering
@@ -101,6 +107,26 @@ for (const { id, liveryAccent } of SHIPS) {
     }
   });
 }
+
+test('Triple Crown needs all nine campaign Specials, independent of Quick Race finishes', () => {
+  assert.equal(STARTER_FINISHES.length, 4);
+  for (const { id } of STARTER_FINISHES)
+    assert.equal(pilotFinishAvailable(id), true);
+  const profile = {
+    saga: CONTRACTS.map(({ id }) => id),
+    apexFinished: true,
+    finishedCourses: COURSE_IDS,
+    specials: [],
+  };
+  assert.equal(pilotFinishAvailable('crown', profile), false);
+  for (const id of COURSE_IDS) {
+    profile.specials = COURSE_IDS.filter((course) => course !== id);
+    assert.equal(pilotFinishAvailable('crown', profile), false, id);
+  }
+  profile.specials = COURSE_IDS;
+  assert.equal(pilotFinishAvailable('crown', profile), true);
+  assert.equal(pilotFinishAvailable('unknown', profile), false);
+});
 
 test('each helmet fits the same jacket and owns a distinct shell and lens', async (t) => {
   const life = createLifetime();

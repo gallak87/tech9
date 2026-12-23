@@ -12,14 +12,14 @@ Sign both contracts and win Apex Cup in either order to become [World Champion](
 
 - 22 racing courses, including 19 available when Quick Race opens and three collection rewards. Freestyle, Eliminator and Interceptor each add three specialist courses. Choose from four ships as you earn them and race against nine AI rivals.
 - Quick Race includes Time Trial and Practice. The **Cups** tab offers six regular [championships](docs/campaign.md#championships-and-rewards) and the unlockable Encore Cup. Time Trials use stock ships, manual boost and local standing/flying records with personal ghosts.
-- **Campaign → Collection & saves** tracks 28 rewards and nine specialist course unlocks. Select a missing reward to open setup for the next requirement. Full-game careers support export, import and a local backup of the previous save.
+- **Campaign → Collection & saves** tracks 28 rewards and nine specialist course clears. Select a missing reward to open setup for the next requirement. Full-game careers support export, import and a local backup of the previous save.
 - [Track Workshop](docs/TRACK_EDITOR.md): click and drag roads in 3D, generate Circuit or Downhill courses through 20 km with starter jumps, choose seeded Nightweir world presets, add connected rotation/straight sections, fill pickups and test drive. Track files save separately from careers. Planned biome/prop/hazard expansion is in the [editor roadmap](track-editor-roadmap.md).
 
 Browsing courses and ships does not load a world. Escape pauses a race. Returning to setup retains it until you resume or start another run. Road devices add automatic boost, shields and combat during races and practice.
 
 Blue Hour is the startup track. Pausing music on the startup screens is remembered; starting a race respects that choice. Master, gameplay effects and Tunes have separate synchronized volume controls.
 
-Winning Founders Cup, Frontier Cup or Horizon Cup opens Freestyle, Eliminator or Interceptor respectively in Quick Race. Each win opens the first course in that mode. A valid full Freestyle finish opens its next course. Eliminator and Interceptor require wins. You can preview locked courses. See the [mode rules](ARCHITECTURE.md#session-devices-and-replay) and the [roadmap](ROADMAP.md).
+All nine Freestyle, Eliminator and Interceptor courses are available in Quick Race after the exhibition. Finish Apex and sign both contracts to open [Specials](docs/campaign.md#specials). Each discipline has three sequential challenges and a pilot license badge. Earn all three badges for the optional Triple Crown helmet.
 
 **Collection Complete** is a separate milestone. At 37/37 you unlock Oriel, Ravel and Nomad Procession, their Encore Cup and a cinematic starring the ship that earned the last unlock. If you also earn the world title, the championship ceremony plays first. Encore has its own trophy.
 
@@ -39,7 +39,7 @@ npm run preview   # http://127.0.0.1:5180
 npm test
 ```
 
-For [browser playtests](docs/campaign.md#browser-playtests), use `?campaign=1` through `?campaign=9` without changing a saved career. Stage 7 starts with a tie before the Apex finale at Glasswake Comet. Stage 8 opens the ceremony and stage 9 starts after it.
+For [browser playtests](docs/campaign.md#browser-playtests), use `?campaign=1` through `?campaign=11` without changing a saved career. Stage 7 starts with a tie before the Apex finale at Glasswake Comet. Stage 8 opens the ceremony and stage 9 starts after it. Stages 10 and 11 let you try Specials before and after earning all three badges.
 
 `VN_URL=<server-url> npm run verify` runs the maintained hidden-browser player-flow check. Use `-- --desktop` during iteration and `-- --responsive` for the final production UI pass. Browser selection, scoped career checks and level-specific coverage are documented in [tools/README.md](tools/README.md). Follow the task-specific viewport restrictions in [AGENTS.md](AGENTS.md).
 

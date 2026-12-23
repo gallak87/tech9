@@ -703,6 +703,19 @@
       "provenanceRecords": ["assets/ui/badges/provenance.json"]
     },
     {
+      "id": "specialist-emblems",
+      "source": "public/assets/menu/specials/",
+      "creator": "VECTOR//NOVA",
+      "provenance": "Original SVG emblems drawn for the Freestyle, Eliminator and Interceptor campaign rewards and Pilot License.",
+      "rights": "Project-authored vector artwork.",
+      "runtimeDependencies": [],
+      "runtimeAssets": [
+        "public/assets/menu/specials/freestyle.svg",
+        "public/assets/menu/specials/eliminator.svg",
+        "public/assets/menu/specials/interceptor.svg"
+      ]
+    },
+    {
       "id": "cup-menu-art",
       "source": "public/assets/menu/cups/",
       "creator": "VECTOR//NOVA project contributors using approved imagegen sources",
@@ -1929,7 +1942,7 @@
       "id": "campaign-pilot-portraits",
       "source": "tools/capture-pilot-previews.mjs",
       "creator": "VECTOR//NOVA",
-      "provenance": "864×672 transparent WebP captures of the seated Garage pilot with the selected helmet and ship trim. Rendered by src/frontend/ship-preview.js using the registered pilot-garage panorama.",
+      "provenance": "864×672 transparent WebP captures of the seated Garage pilot with the selected helmet and ship trim. The four starter helmets and the gold Triple Crown shell use project-authored geometry in src/ships/cockpit/helmet.js. Rendered by src/frontend/ship-preview.js using the registered pilot-garage panorama.",
       "rights": "Project-authored model captures. Underlying artwork retains its registered provenance.",
       "runtimeAssets": [
         "public/assets/menu/pilots/blaze-bastion.webp",
@@ -1940,6 +1953,10 @@
         "public/assets/menu/pilots/carbon-kestrel.webp",
         "public/assets/menu/pilots/carbon-needle.webp",
         "public/assets/menu/pilots/carbon-shrike.webp",
+        "public/assets/menu/pilots/crown-bastion.webp",
+        "public/assets/menu/pilots/crown-kestrel.webp",
+        "public/assets/menu/pilots/crown-needle.webp",
+        "public/assets/menu/pilots/crown-shrike.webp",
         "public/assets/menu/pilots/flux-bastion.webp",
         "public/assets/menu/pilots/flux-kestrel.webp",
         "public/assets/menu/pilots/flux-needle.webp",

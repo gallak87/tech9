@@ -76,7 +76,9 @@ export function helmetMaterials(life, panorama) {
       const paint = finish(
         style.shell,
         style.id === 'carbon' ? 0.35 : 0.22,
-        { blaze: 0.68, flux: 0.7, solar: 0.32, carbon: 0.62 }[style.id],
+        { blaze: 0.68, flux: 0.7, solar: 0.32, carbon: 0.62, crown: 0.85 }[
+          style.id
+        ],
         {
           clearcoat: style.id === 'carbon' ? 0.4 : 0.91,
           clearcoatRoughness: style.id === 'carbon' ? 0.25 : 0.13,

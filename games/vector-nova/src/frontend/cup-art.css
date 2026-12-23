@@ -66,20 +66,10 @@
   line-height: 1.1;
 }
 .cup-card-label small {
-  min-height: calc(1lh + 16px);
   color: #c9c9c9;
   font-size: 11px;
   font-weight: 400;
   line-height: 1.2;
-}
-.cup-card-unlock {
-  display: block;
-  margin-top: 4px;
-  color: var(--cup-accent);
-  font-size: 10px;
-  text-shadow:
-    0 1px 2px #000,
-    0 0 5px #000;
 }
 .menu-layout .cup-picker .cup-card.is-bonus,
 .cup-picker .cup-card.is-bonus {
@@ -203,15 +193,6 @@
   color: #bdbdbd;
   line-height: inherit;
 }
-.cup-hero-caption .cup-mode-unlock {
-  grid-row: 4;
-}
-.cup-mode-unlock,
-.cup-hero-caption .cup-mode-unlock {
-  margin-top: 6px;
-  color: var(--cup-accent, #dedee2);
-  font-size: 12px;
-}
 
 .cup-victory {
   position: relative;
@@ -278,11 +259,6 @@
   color: var(--cup-accent);
   font-size: 13px;
   margin: 30px 0;
-}
-.cup-victory-unlock {
-  display: block;
-  margin-top: 8px;
-  color: #f2f2f2;
 }
 .cup-victory .front-actions {
   flex-wrap: wrap;

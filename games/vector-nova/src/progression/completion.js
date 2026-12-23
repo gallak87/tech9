@@ -1,14 +1,10 @@
 import { REWARDS } from './catalog.js';
 import { IS_DEMO } from './edition.js';
-import { COURSE_IDS, MODE_UNLOCKS, courseEarned } from '../levels/access.js';
+import { COURSE_IDS, SPECIAL_MODES, courseEarned } from '../levels/access.js';
 
 function collectedItems(profile) {
   if (IS_DEMO) return [];
   const claims = new Set(profile?.claims ?? []);
-  const access = {
-    cupWins: profile?.cups ?? [],
-    finishedCourses: profile?.finishedCourses ?? [],
-  };
   return [
     ...REWARDS.map(({ id }) => ({
       id,
@@ -18,13 +14,13 @@ function collectedItems(profile) {
     ...COURSE_IDS.map((id) => ({
       id,
       kind: 'course',
-      collected: courseEarned(id, access),
+      collected: courseEarned(id, profile),
     })),
   ];
 }
 
-// One earned collection. Course unlocks are derived, never stored as claims or
-// supplied by a developer's permission to preview and start arbitrary worlds.
+// Playing a course and earning its collection credit are separate. The nine
+// Campaign medals and their cosmetic rewards do not inflate the 37-item total.
 export function careerUnlockProgress(profile) {
   const items = collectedItems(profile);
   return {
@@ -69,17 +65,7 @@ export function remainingModeUnlocks(profile) {
     else if (requirement.cup || requirement.cups) counts.cup++;
   }
   if (!IS_DEMO)
-    for (const mode of MODE_UNLOCKS) {
-      const access = {
-        cupWins: profile?.cups ?? [],
-        finishedCourses: profile?.finishedCourses ?? [],
-      };
-      if (!courseEarned(mode.levelIds[0], access)) counts.cup++;
-      else
-        // These mode badges describe their course chains, not shared gear.
-        counts[mode.mode] += mode.levelIds
-          .slice(1)
-          .filter((id) => !courseEarned(id, access)).length;
-    }
+    for (const { mode, levelIds } of SPECIAL_MODES)
+      counts[mode] = levelIds.filter((id) => !courseEarned(id, profile)).length;
   return counts;
 }

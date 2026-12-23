@@ -24,11 +24,7 @@ import {
   sessionBuild,
   sessionRivalSetup,
 } from '../progression/profile.js';
-import {
-  rewardsView,
-  courseRequirementText,
-  courseResultsView,
-} from '../progression/view.js';
+import { rewardsView, courseResultsView } from '../progression/view.js';
 import { bindRewardDetails } from '../progression/reward-details.js';
 import {
   rewardGoals,
@@ -65,7 +61,7 @@ import {
   cupComplete,
 } from '../race/cup.js';
 import { createCupCollection } from '../progression/cup-collection.js';
-import { cupArt, cupHero, cupModeUnlock, cupVictoryView } from './cup-art.js';
+import { cupArt, cupHero, cupVictoryView } from './cup-art.js';
 import {
   cupView,
   cupWaitingView,
@@ -93,6 +89,7 @@ import { readTrialRecords } from '../race/time-trial.js';
 import { formatTime, formatDelta } from '../race/timing.js';
 import { discoverLevels } from '../levels/catalog.js';
 import './saga.css';
+import { specialAvailable } from '../progression/specials.js';
 import { campaignChapter, sagaView, sagaDebrief, tourEvent } from './saga.js';
 import { openPilotLicense } from './pilot-license.js';
 import {
@@ -114,12 +111,11 @@ import {
 import { DEFAULT_LEVEL, IS_DEMO } from '../progression/edition.js';
 import { canonicalLevelId } from '../levels/aliases.js';
 import {
-  MODE_UNLOCKS,
-  courseCollection,
+  SPECIAL_MODES,
   filterAvailableLevels,
   levelAvailable,
   modeAvailable,
-  modeUnlockRequirement,
+  specialistMode,
   lockedLevelMessage,
   previewSelectable,
 } from '../levels/access.js';
@@ -250,8 +246,6 @@ export async function createFrontend(
     shipUnlocked(state, id, !!developer);
   const contentAccess = () => ({
     complete: isCareerComplete(profile()),
-    cupWins: profile().cups,
-    finishedCourses: profile().finishedCourses ?? [],
     developer: !!developer,
   });
   const circuits = () => filterAvailableLevels(catalog, contentAccess());
@@ -411,12 +405,16 @@ export async function createFrontend(
     sagaChapter = null;
   // Browsing another chapter should not discard the selected heat, or affect saves.
   const chapterHeats = new Map();
-  // Apex indexes its own five-round schedule, not the standalone heat list.
+  // Apex rounds and Specials courses use their own selections.
   const sagaPreview = () =>
-    sagaChapter === 'apex' ? null : (chapterHeats.get(sagaChapter) ?? null);
+    ['apex', 'specials'].includes(sagaChapter)
+      ? null
+      : (chapterHeats.get(sagaChapter) ?? null);
   // Keep the selected Quick Race chassis and circuit independent of loaner flights.
   let sessionEvent = null,
     pendingEvent = null,
+    pendingSpecialId = null,
+    sessionSpecialId = null,
     heatSetup = null,
     quickSetup = null;
   function stageHeat(event, hull) {
@@ -426,11 +424,17 @@ export async function createFrontend(
     shipId = hull;
     intent = 'race';
   }
+  function stageSpecial(id) {
+    quickSetup = { shipId, selected, intent };
+    pendingSpecialId = selected = id;
+    intent = eventTypeFor(id);
+  }
   function restoreSetup() {
     if (!quickSetup) return;
     ({ shipId, selected, intent } = quickSetup);
     quickSetup = null;
     pendingEvent = null;
+    pendingSpecialId = null;
   }
   let sessionRewardId = '',
     earnedRewards = [],
@@ -475,7 +479,7 @@ export async function createFrontend(
     }),
     setScreen,
     onResume() {
-      if (!sessionEvent) intent = sessionIntent;
+      if (!sessionEvent && !sessionSpecialId) intent = sessionIntent;
     },
   });
   // A paused cup keeps its launch page even while browsing the other tab.
@@ -634,7 +638,13 @@ export async function createFrontend(
     careerName: career?.name ?? (playtest ? 'Campaign preview' : 'Campaign'),
     renderCareer(state, collection) {
       const resume = pausedEvent();
-      return sagaView({
+      const pausedSpecial =
+        sessionSpecialId && sessionNavigation.canResume()
+          ? sessionSpecialId
+          : null;
+      const view = sagaView({
+        pausedSpecial,
+        specialId: chapterHeats.get('specials'),
         profile: state,
         tab: sagaTab,
         chapter: sagaChapter,
@@ -651,9 +661,11 @@ export async function createFrontend(
         hasShip: fleetAvailable(state),
         difficulty: settings.difficulty,
         resume,
-        resumeSnapshot: resume ? game.getSnapshot() : null,
+        resumeSnapshot: resume || pausedSpecial ? game.getSnapshot() : null,
         binding: (action) => actionLabel(settings, usingPad(), action),
       });
+      if (view.specialId) chapterHeats.set('specials', view.specialId);
+      return view;
     },
     onRenameCareer:
       career && onRenameCareer
@@ -669,6 +681,7 @@ export async function createFrontend(
       garageNotice = '';
       if (imported) {
         sessionEvent = null;
+        sessionSpecialId = null;
         sagaChapter = null;
         chapterHeats.clear();
         stopCompletion();
@@ -807,6 +820,7 @@ export async function createFrontend(
     for (const key of [
       'chapter',
       'apexRound',
+      'special',
       'beat',
       'collectionItem',
       'rewardInfo',
@@ -1146,8 +1160,7 @@ export async function createFrontend(
   const trackBadge = (id) => {
     const type = eventTypeFor(id) ?? (isSprint(id) ? 'sprint' : 'circuit');
     const label =
-      modeUnlockRequirement(type)?.label ??
-      (isSprint(id) ? 'Sprint' : 'Circuit');
+      specialistMode(type)?.label ?? (isSprint(id) ? 'Sprint' : 'Circuit');
     return `<span class="track-type-badge" data-type="${type}">${label}</span>`;
   };
   const trackCard = (l) => {
@@ -1155,12 +1168,9 @@ export async function createFrontend(
       const active = selected === l.id;
       return `<button class="circuit-card ${active ? 'selected' : ''}" data-level="${l.id}" tabindex="${active ? 0 : -1}" aria-pressed="${active}"><span class="track-icon">${picture(l)}${routeArt(l.route)}</span><span class="card-name"><span class="card-title">${escape(l.name)}</span><small>${l.reason ? 'Draft' : l.closed ? 'Circuit' : 'Downhill'}</small></span></button>`;
     }
-    const available = circuitAvailable(l.id);
     const completed = profile().finishedCourses?.includes(l.id);
-    const requirement = courseRequirementText(l.id, contentAccess(), catalog);
     const challenge = trackChallenge(l.id);
-    const status = !available ? 'Locked' : completed ? 'Completed' : '';
-    return `<button class="circuit-card ${l.id === selected ? 'selected' : ''}" data-level="${l.id}" data-locked="${!available}" tabindex="${l.id === selected ? 0 : -1}" aria-pressed="${l.id === selected}" title="${escape(l.name)}${requirement ? `. ${escape(requirement)}` : ''}" aria-label="${escape(l.name)}, ${challenge}, ${eventTypeFor(l.id) ?? (isSprint(l.id) ? 'downhill sprint' : 'circuit')}.${status ? ` ${status}.` : ''}${requirement ? ` ${escape(requirement)}` : ''} Select track to preview."><span class="track-icon">${picture(route(l.id))}${routeArt(route(l.id))}</span><span class="card-name"><span class="card-title">${escape(l.name)}</span>${status ? `<small class="course-card-status">${status}</small>` : ''}</span>${trackBadge(l.id)}<span class="track-selected" aria-hidden="true">${l.id === selected ? '✓' : ''}</span></button>`;
+    return `<button class="circuit-card ${l.id === selected ? 'selected' : ''}" data-level="${l.id}" tabindex="${l.id === selected ? 0 : -1}" aria-pressed="${l.id === selected}" title="${escape(l.name)}" aria-label="${escape(l.name)}, ${challenge}, ${eventTypeFor(l.id) ?? (isSprint(l.id) ? 'downhill sprint' : 'circuit')}.${completed ? ' Completed.' : ''} Select track to preview."><span class="track-icon">${picture(route(l.id))}${routeArt(route(l.id))}</span><span class="card-name"><span class="card-title">${escape(l.name)}</span>${completed ? '<small class="course-card-status">Completed</small>' : ''}</span>${trackBadge(l.id)}<span class="track-selected" aria-hidden="true">${l.id === selected ? '✓' : ''}</span></button>`;
   };
   const circuitPanel = (online = false) => {
     const mode = online ? 'race' : intent;
@@ -1252,6 +1262,7 @@ export async function createFrontend(
     if (previewFinish) {
       const craft = SHIPS.find((s) => s.id === garageShipId);
       return pilotsView(craft, {
+        profile: career,
         selected: selectedFinish,
         preview: previewFinish,
         directPilot,
@@ -1316,27 +1327,26 @@ export async function createFrontend(
     }
   }
   const modePicker = () => {
-    const access = contentAccess();
     const remaining = remainingModeUnlocks(profile());
     return `<nav class="mode-picker" aria-label="Game mode">${[
       ['quick-race', 'race', 'Quick Race'],
       ['time-trial', 'time-trial', 'Time Trial'],
       ['practice', 'practice', 'Practice'],
       ...(lobby ? [['online', 'online', 'Online']] : []),
-      ...MODE_UNLOCKS.filter(
+      ...SPECIAL_MODES.filter(
         ({ mode }) =>
-          modeAvailable(mode, access) &&
+          modeAvailable(mode) &&
           catalog.some((entry) => eventTypeFor(entry.id) === mode),
       ).map(({ mode, label }) => [mode, mode, label]),
     ]
       .map(([action, mode, label]) => {
-        const requirement = modeUnlockRequirement(mode);
+        const specialist = specialistMode(mode);
         const badgeText = remaining[mode]
-          ? requirement
-            ? `${remaining[mode]} course${remaining[mode] === 1 ? '' : 's'} left to unlock`
+          ? specialist
+            ? `${remaining[mode]} course${remaining[mode] === 1 ? '' : 's'} left to collect`
             : `${remaining[mode]} unlocks remaining`
           : '';
-        return `<button data-action="${action}" aria-pressed="${(screen === 'online' ? 'online' : intent) === mode}" aria-label="${label}${badgeText ? `, ${badgeText}` : ''}"${requirement && badgeText ? ` title="${badgeText}"` : ''}><span class="mode-label">${label}</span>${remaining[mode] ? `<span class="mode-unlock-badge" aria-hidden="true">${remaining[mode]}</span>` : ''}</button>`;
+        return `<button data-action="${action}" aria-pressed="${(screen === 'online' ? 'online' : intent) === mode}" aria-label="${label}${badgeText ? `, ${badgeText}` : ''}"${specialist && badgeText ? ` title="${badgeText}"` : ''}><span class="mode-label">${label}</span>${remaining[mode] ? `<span class="mode-unlock-badge" aria-hidden="true">${remaining[mode]}</span>` : ''}</button>`;
       })
       .join('')}</nav>`;
   };
@@ -1382,7 +1392,7 @@ export async function createFrontend(
     const requirement = locked
       ? custom
         ? custom.reason || 'Checking this level…'
-        : courseRequirementText(selected, contentAccess(), catalog)
+        : lockedLevelMessage(selected)
       : '';
     return `<div class="race-actions"><button class="primary" data-action="launch"${locked ? ' disabled aria-describedby="course-start-requirement"' : ''}><strong>${launchLabel()}</strong><small>${intent === 'freestyle' ? `${transferCount()} transfers · solo` : intent === 'interceptor' ? '3 allies · one target' : intent === 'eliminator' ? (isSprint() ? '10 racers · moving convoy' : '10 racers · last survivor') : intent === 'race' ? `${isSprint() ? '1 descent' : '2 laps'} · ${RACE_OPPONENTS.length} rivals` : isSprint() ? '1 descent' : intent === 'practice' ? 'Open laps' : 'Unlimited laps'}</small></button>${requirement ? `<p id="course-start-requirement" class="course-requirement" role="status">${escape(requirement)}</p>` : ''}${['race', 'eliminator', 'interceptor'].includes(intent) ? difficultyControls() : ''}</div>`;
   };
@@ -1394,7 +1404,7 @@ export async function createFrontend(
     )
       return '';
     const name =
-      sessionEvent || campaignCup()
+      sessionEvent || sessionSpecialId || campaignCup()
         ? 'Campaign'
         : sessionCup
           ? 'Cup Race'
@@ -1499,7 +1509,7 @@ export async function createFrontend(
         ? hasCustomSelection()
           ? `${customCourses.get(selected).biome} · ${isSprint() ? 'Downhill' : 'Custom circuit'}`
           : 'Track library'
-        : `${trackChallenge(selected)} · ${modeUnlockRequirement(intent)?.label ?? (isSprint() ? 'Downhill sprint' : 'Circuit')}`;
+        : `${trackChallenge(selected)} · ${specialistMode(intent)?.label ?? (isSprint() ? 'Downhill sprint' : 'Circuit')}`;
     return (
       menuSelection(
         'circuits',
@@ -1989,6 +1999,18 @@ export async function createFrontend(
         ? content.querySelector('.result-panel, .cup-results-panel')
         : null;
     if (resultPanel) {
+      if (sessionSpecialId) {
+        const back = resultPanel.querySelector('[data-action="change"]');
+        const cleared = profile().specials.includes(sessionSpecialId);
+        back.dataset.action = 'saga-back';
+        back.textContent = cleared ? 'Continue Specials →' : 'Back to Specials';
+        if (!cleared) {
+          const retry = resultPanel.querySelector('[data-action="retry-race"]');
+          retry.classList.add('primary');
+          back.classList.remove('primary');
+          back.before(retry);
+        }
+      }
       const showProgression =
         !IS_DEMO &&
         !loadedCustom &&
@@ -2002,7 +2024,12 @@ export async function createFrontend(
             rewardContext ?? {},
             lastResults,
           );
-        progression += courseResultsView(rewardStart, profile(), catalog);
+        progression += courseResultsView(
+          rewardStart,
+          profile(),
+          catalog,
+          sessionSpecialId,
+        );
         progression += rewardsView(earnedRewards);
       }
       const actions = layoutResults(resultPanel, progression);
@@ -2388,7 +2415,7 @@ export async function createFrontend(
   async function prepare() {
     if (disposed) throw new DOMException('Disposed', 'AbortError');
     if (!circuitAvailable(selected, pendingEvent?.tutorial))
-      throw new Error(lockedLevelMessage(selected, contentAccess()));
+      throw new Error(lockedLevelMessage(selected));
     const custom = customCourses.get(selected);
     const worldKey = custom
       ? JSON.stringify([
@@ -2511,7 +2538,11 @@ export async function createFrontend(
           if (info?.error) {
             // After launch the menu owns Quick Race's selection again. Rebuild
             // the interrupted entry before rendering the retry prompt.
-            if (screen === 'race' && sessionEvent && heatSetup) {
+            if (screen === 'race' && sessionSpecialId) {
+              stageSpecial(sessionSpecialId);
+              launchBack = 'career';
+              launchTarget = 'race';
+            } else if (screen === 'race' && sessionEvent && heatSetup) {
               heatSetup.difficulty = game.getSnapshot().competition.difficulty;
               stageHeat(sessionEvent, heatSetup.shipId);
               launchBack = 'career';
@@ -2524,8 +2555,12 @@ export async function createFrontend(
             error = info.error.message;
             setScreen('loading');
           } else {
-            if ((sessionEvent || campaignCup()) && screen === 'race') {
-              showSaga(sessionEvent);
+            if (
+              (sessionEvent || sessionSpecialId || campaignCup()) &&
+              screen === 'race'
+            ) {
+              if (sessionSpecialId) showSpecials(sessionSpecialId);
+              else showSaga(sessionEvent);
               return;
             }
             if (['race', 'review'].includes(screen) && game?.hasSession()) {
@@ -2638,6 +2673,7 @@ export async function createFrontend(
             : settleRaceResult(resultStores, data, {
                 sessionIntent,
                 sagaEvent: sessionEvent,
+                specialId: sessionSpecialId,
                 sessionCup,
                 attemptId: sessionRewardId,
                 courseId: id,
@@ -2659,34 +2695,28 @@ export async function createFrontend(
               rarity: won ? 3 : 1,
               name: cup.name,
               description: fresh
-                ? cupModeUnlock(cup.id, true) || 'Added to your Trophy Room.'
+                ? 'Added to your Trophy Room.'
                 : 'Final standings are ready.',
               iconURL: won ? cupArt(cup.id).trophy : undefined,
             });
           }
-          if (previous && !previous.finishedCourses.includes(id)) {
+          if (previous) {
+            const key = sessionSpecialId ? 'specials' : 'finishedCourses';
             const current = profile();
-            if (current.finishedCourses.includes(id)) {
-              const courses = courseCollection(current).courses;
-              const completed = courses.find((course) => course.id === id);
-              const next = courses.find((course) => course.previousId === id);
-              const unlocked =
-                next?.available &&
-                !courseCollection(previous).courses.find(
-                  (course) => course.id === next.id,
-                )?.available;
+            if (!previous[key].includes(id) && current[key].includes(id)) {
+              const mode = specialistMode(sessionIntent);
+              const count = mode.levelIds.filter((course) =>
+                current[key].includes(course),
+              ).length;
               notices.push({
-                id: `course-${unlocked ? next.id : id}`,
+                id: `course-${id}`,
                 kind: 'course',
-                label: unlocked ? 'Course unlocked' : 'Course complete',
+                label: sessionSpecialId
+                  ? 'Special complete'
+                  : 'Course complete',
                 rarity: 2,
-                name:
-                  catalog.find(
-                    (entry) => entry.id === (unlocked ? next.id : id),
-                  )?.name ?? id,
-                description: unlocked
-                  ? `Now available in ${next.label}.`
-                  : `${completed.label} course completed.`,
+                name: catalog.find((entry) => entry.id === id)?.name ?? id,
+                description: `${mode.label} · ${count} / ${mode.levelIds.length} complete`,
               });
             }
           }
@@ -2823,6 +2853,7 @@ export async function createFrontend(
       if (target === 'race') {
         sessionCup = false;
         sessionEvent = null;
+        sessionSpecialId = null;
         current.prepareSession();
       }
       if (
@@ -3057,6 +3088,7 @@ export async function createFrontend(
     return loadView('race', (current) => {
       sessionIntent = intent;
       sessionEvent = pendingEvent;
+      sessionSpecialId = pendingSpecialId;
       beginRewardAttempt();
       const career = profile();
       if (sessionEvent) {
@@ -3113,7 +3145,8 @@ export async function createFrontend(
         });
       } else if (intent === 'time-trial') current.timeTrial();
       else if (intent === 'practice') current.practice();
-      else current.start();
+      else current.start({ fromCampaign: !!sessionSpecialId });
+      if (sessionSpecialId) restoreSetup();
     });
   }
   function cancel(destination = invalidLevel ? 'home' : launchBack) {
@@ -3291,15 +3324,9 @@ export async function createFrontend(
       if (!available.length) return;
       if (!eventTypeFor(selected)) racingTrack = selected;
       const remembered = preferred ?? eventSelections.get(mode);
-      const rememberedPreview = available.find(
-        (entry) => entry.id === remembered,
-      );
       selected =
-        rememberedPreview && circuitAvailable(remembered)
-          ? remembered
-          : (available.find((entry) => circuitAvailable(entry.id))?.id ??
-            rememberedPreview?.id ??
-            available[0].id);
+        available.find((entry) => entry.id === remembered)?.id ??
+        available[0].id;
     } else if (preferred) selected = preferred;
     else if (eventTypeFor(selected))
       selected = circuitAvailable(racingTrack)
@@ -3330,7 +3357,7 @@ export async function createFrontend(
       sagaTab === 'story' &&
       document.activeElement?.closest('.saga-tour .saga-cta')
     )
-      return focusMenu('.saga-tour [data-beat][aria-pressed="true"]');
+      return focusMenu('.saga-tour .gallery-heat[aria-pressed="true"]');
     if (
       sagaTab === 'story' &&
       sagaChapter !== 'tour' &&
@@ -3364,7 +3391,7 @@ export async function createFrontend(
       ? null
       : campaignChapter(
           profile(),
-          chapter === 'apex' ? null : preview,
+          ['apex', 'specials'].includes(chapter) ? null : preview,
           chapter,
         );
     chapterHeats.set(sagaChapter, preview);
@@ -3373,6 +3400,13 @@ export async function createFrontend(
     collectionLink = null;
     campaignOrigin = campaignHome;
     selectStory(event ? SAGA.indexOf(event) : null);
+    setScreen('career');
+    focusCampaign();
+  }
+  function showSpecials(id) {
+    collectionLink = null;
+    campaignOrigin = campaignHome;
+    selectStory(id, 'specials');
     setScreen('career');
     focusCampaign();
   }
@@ -3511,6 +3545,18 @@ export async function createFrontend(
     };
     shell.append(dialog);
     dialog.showModal();
+  }
+  function playSpecial() {
+    if (screen !== 'career' || sagaChapter !== 'specials' || launching) return;
+    const id = chapterHeats.get('specials');
+    if (!specialAvailable(profile(), id) || !circuitAvailable(id)) return;
+    if (sessionSpecialId === id && sessionNavigation.canResume())
+      return actions['resume-session']();
+    clearCompletedCup();
+    startOutsideCup(() => {
+      stageSpecial(id);
+      void launch();
+    });
   }
   function playEvent() {
     if (screen !== 'career' || launching) return;
@@ -3711,6 +3757,7 @@ export async function createFrontend(
       openGarage();
     },
     'saga-play': playEvent,
+    'saga-special': playSpecial,
     'saga-replay'() {
       sagaSection(
         'story',
@@ -3720,7 +3767,17 @@ export async function createFrontend(
     },
     'saga-back'() {
       clearCompletedCup();
-      if (sessionEvent) game?.prepareSession();
+      if (sessionEvent || sessionSpecialId) game?.prepareSession();
+      if (sessionSpecialId) {
+        const id = sessionSpecialId;
+        sessionSpecialId = null;
+        const courses = specialistMode(sessionIntent).levelIds;
+        const firstClear =
+          profile().specials.includes(id) && !rewardStart.specials.includes(id);
+        return showSpecials(
+          firstClear ? (courses[courses.indexOf(id) + 1] ?? id) : id,
+        );
+      }
       const branch = invitationFor(sessionEvent);
       if (branch || CONTRACTS.includes(sessionEvent))
         chapterHeats.delete('tour');
@@ -3942,7 +3999,7 @@ export async function createFrontend(
       game.restartRace();
     },
     change() {
-      if (sessionEvent) return actions['saga-back']();
+      if (sessionEvent || sessionSpecialId) return actions['saga-back']();
       intent = sessionIntent;
       selected = loadedId;
       shipId = game.getSnapshot().ship.id;
@@ -3984,6 +4041,13 @@ export async function createFrontend(
       if (el.dataset.collectionItem)
         return openCollectionGoal(el.dataset.collectionItem);
       if (el.dataset.chapter) return toggleChapter(el.dataset.chapter);
+      if (el.dataset.special)
+        return sagaSection(
+          'story',
+          el.dataset.special,
+          '.saga-cta .primary',
+          'specials',
+        );
       if (el.dataset.apexRound !== undefined) {
         const round = el.hasAttribute('aria-current')
           ? null
@@ -4802,7 +4866,7 @@ export async function createFrontend(
     showSaga();
   } else if (invalidLevel) {
     error = catalog.some((level) => level.id === requested)
-      ? lockedLevelMessage(requested, contentAccess())
+      ? lockedLevelMessage(requested)
       : `Unknown circuit: ${requested}. Choose another circuit to continue.`;
     setScreen('loading');
   } else if (special) {

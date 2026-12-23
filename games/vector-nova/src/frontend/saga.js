@@ -23,6 +23,19 @@ import {
 } from '../progression/saga.js';
 import { worldTourProgress } from './entry-progress.js';
 import { sessionBuild } from '../progression/profile.js';
+import {
+  specialsOpen,
+  specialAvailable,
+  specialist,
+  tripleCrown,
+} from '../progression/specials.js';
+import {
+  SPECIAL_MODES,
+  COURSE_IDS,
+  specialistModeForCourse,
+} from '../levels/access.js';
+import { PURSUIT_EQUIPMENT } from '../events/interceptor-loadout.js';
+import { formatTime } from '../race/timing.js';
 import { IS_DEMO } from '../progression/edition.js';
 import { licenseBadgeImage } from '../progression/license-badge.js';
 import { equipmentById } from '../progression/catalog.js';
@@ -62,7 +75,7 @@ function garageCards(profile, shipId, hasShip) {
         <span>${tag('Your ship')}<strong>Empty</strong><small>Finish exhibition</small></span>
       </div>`;
   return `<section class="saga-garage" aria-label="Garage">
-    <button class="saga-card saga-pilot" data-action="saga-pilot" aria-label="Choose pilot helmet, selected ${esc(helmet.name)}">
+    <button class="saga-card saga-pilot" data-action="saga-pilot" data-helmet="${helmet.id}" aria-label="Choose pilot helmet, selected ${esc(helmet.name)}">
       <img src="${assetURL(pilotPortrait(helmet.id, hasShip ? shipId : SAGA[0].ship))}" alt="">
       <span>${tag('Pilot')}<strong>${esc(helmet.name)}</strong></span>
     </button>
@@ -70,9 +83,9 @@ function garageCards(profile, shipId, hasShip) {
   </section>`;
 }
 
-function opponentPicker(difficulty) {
-  return `<div class="saga-difficulty" role="group" aria-label="Opponent difficulty">
-    <span>Opponents</span>${difficultyButtons(difficulty)}
+function opponentPicker(difficulty, encounter = false) {
+  return `<div class="saga-difficulty" role="group" aria-label="${encounter ? 'Encounter' : 'Opponent'} difficulty">
+    <span>${encounter ? 'Encounter' : 'Opponents'}</span>${difficultyButtons(difficulty)}
   </div>`;
 }
 
@@ -109,7 +122,7 @@ function trophyRoom(cups, awards, profile) {
 
 // This panel previews the build the race will actually use, including holes
 // between occupied slots. A factory loan never edits a pilot's loadout.
-function loadout(model, equipment, factory, binding) {
+function loadout(model, equipment, label, binding) {
   const items = equipment
     .map((id, i) => {
       if (!id) return '';
@@ -119,7 +132,7 @@ function loadout(model, equipment, factory, binding) {
     })
     .join('');
   return `<aside class="saga-loadout">
-  <div>${shipArt(model)}<div>${tag(factory ? 'Factory loan' : 'Race entry')}<strong>${esc(shipName(model))}</strong></div></div>
+  <div>${shipArt(model)}<div>${tag(label)}<strong>${esc(shipName(model))}</strong></div></div>
   ${items || '<span>No equipment fitted</span>'}
   </aside>`;
 }
@@ -228,6 +241,7 @@ const marks = {
   pursuit: 'M10 4H22L31 21 10 38H0L20 21ZM28 4H39L48 21 28 38H17L37 21Z',
 };
 export function campaignChapter(profile, preview, chapter) {
+  if (chapter === 'specials' && specialsOpen(profile)) return 'specials';
   const event = SAGA[preview];
   if (OPENING.includes(event)) return 'trials';
   if (chapter === 'closed') return chapter;
@@ -237,7 +251,7 @@ export function campaignChapter(profile, preview, chapter) {
 }
 function chapterRow(id, title, count, summary, image, current, body) {
   const active = current === id;
-  const number = { trials: '01', tour: '02', apex: '03' }[id];
+  const number = { trials: '01', tour: '02', apex: '03', specials: '04' }[id];
   return `<section class="gallery-chapter ${id}">
  <h2 class="saga-heading"><button data-chapter="${id}" aria-expanded="${active}" aria-controls="gallery-${id}" ${current === 'closed' && id === 'trials' ? 'data-tour-focus' : ''}>
  ${image}<small>${number}</small><strong>${title}</strong><span class="gallery-count">${count} <span>${summary}</span></span>${chevron}</button></h2>
@@ -339,6 +353,160 @@ function worldTour(profile, catalog, selected, resume, brief, focusSelection) {
   return `<div class="saga-tour"><div class="tour-rounds" style="--heat-columns:${heatColumns(steps, selected)}">${cards}</div>${brief}</div>`;
 }
 
+export function selectedSpecial(profile, requested, paused) {
+  if (!specialsOpen(profile)) return null;
+  return (
+    [requested, paused].find((id) => COURSE_IDS.includes(id)) ??
+    COURSE_IDS.find((id) => !profile.specials.includes(id)) ??
+    COURSE_IDS[0]
+  );
+}
+
+function specialBest(mode, best) {
+  if (mode === 'freestyle')
+    return 'Best score · ' + (best?.toLocaleString() ?? '—');
+  if (mode === 'eliminator')
+    return 'Best finish · ' + (best == null ? '—' : 'P' + best);
+  return 'Best victory time · ' + formatTime(best);
+}
+
+function specialObjective(mode, level) {
+  if (mode === 'freestyle') {
+    const tip = {
+      'zephyr-skywell':
+        'Aim right on the first jump. Land tricks to bank points.',
+      'freestyle-oriel': 'Line up with the pipes on jumps one, three and five.',
+      'freestyle-ravel':
+        'Brake your spin before the pipe landings on jumps two and four.',
+    }[level.id];
+    return [
+      'Finish all five transfers',
+      tip + ' Manual recovery invalidates the run.',
+    ];
+  }
+  if (mode === 'eliminator')
+    return [
+      level.id === 'eliminator-nomad'
+        ? 'Win the convoy race'
+        : 'Be the last pilot flying',
+      level.ui.intro +
+        ` Last place drops out at 22 seconds, then every ${level.cutInterval ?? 10} seconds.`,
+    ];
+  const tactic = {
+    goliath:
+      'Dodge the volley, then fire your Lance into the exposed rear vent.',
+    wraith: 'Boost to break the lock, then hit the exposed capacitors.',
+    bulwark: 'Pull alongside and shoot the glowing emitter to cut the wake.',
+  }[level.bossId];
+  return ['Stop ' + level.bossName, 'Your squad has two laps. ' + tactic];
+}
+
+function specialsStrip(profile, catalog, selected, paused) {
+  const groups = SPECIAL_MODES.map(({ mode, label, levelIds }) => {
+    const count = levelIds.filter((id) => profile.specials.includes(id)).length;
+    const earned = count === levelIds.length;
+    const cards = levelIds
+      .map((id, i) => {
+        const name = catalog.find((level) => level.id === id).name;
+        const done = profile.specials.includes(id);
+        const locked = !specialAvailable(profile, id);
+        const status =
+          paused === id
+            ? 'Paused'
+            : locked
+              ? 'Locked preview'
+              : done
+                ? 'Completed'
+                : 'Available';
+        const marker =
+          paused === id
+            ? tag('Paused')
+            : locked
+              ? lock
+              : done
+                ? '<span class="gallery-tick">✓</span>'
+                : '';
+        return `<button class="gallery-heat" data-special="${id}" aria-pressed="${selected === id}"${selected === id ? ' data-tour-focus' : ''} aria-label="${label} · ${esc(name)} · ${status}">
+        ${still(id)}<span class="gallery-order">${pad(i + 1)}${marker}</span><strong>${esc(name)}</strong>
+      </button>`;
+      })
+      .join('');
+    return `<section class="tour-pair" data-special-mode="${mode}" aria-label="${label}">
+      <h3><img src="${assetURL('assets/menu/specials/' + mode + '.svg')}" alt="">${label}
+        <small>${earned ? '✓' : count + ' / ' + levelIds.length}</small></h3>
+      ${cards}
+    </section>`;
+  }).join('');
+  return `<div class="tour-rounds" style="--heat-columns:${heatColumns(COURSE_IDS, selected)}">${groups}</div>`;
+}
+
+function specialsChapter({
+  profile,
+  catalog,
+  specialId,
+  pausedSpecial,
+  shipId,
+  suspended,
+  binding,
+}) {
+  const { mode, label, levelIds } = specialistModeForCourse(specialId);
+  const level = catalog.find((entry) => entry.id === specialId);
+  const index = levelIds.indexOf(specialId);
+  const [objective, story] = specialObjective(mode, level);
+  const locked = !specialAvailable(profile, specialId);
+  const done = profile.specials.includes(specialId);
+  const previous = levelIds.find((id) => !profile.specials.includes(id));
+  const target = locked
+    ? `data-special="${previous}"`
+    : 'data-action="saga-special"';
+  const action = locked
+    ? 'View course ' + pad(levelIds.indexOf(previous) + 1)
+    : suspended
+      ? 'Resume'
+      : done
+        ? 'Replay'
+        : 'Start ' + label;
+  const detail = locked
+    ? (mode === 'freestyle' ? 'Finish ' : 'Win ') +
+      catalog.find(({ id }) => id === previous).name +
+      ' first'
+    : specialBest(mode, profile.specialBests[specialId]);
+  const model = suspended?.ship.id ?? shipId;
+  const [build, gear] =
+    mode === 'interceptor'
+      ? ['Pursuit kit', PURSUIT_EQUIPMENT]
+      : mode === 'freestyle'
+        ? ['Stock ship', []]
+        : [
+            'Race entry',
+            suspended?.vehicle.equipment ??
+              sessionBuild(profile, model).equipment,
+          ];
+  const badge = specialist(profile, mode);
+  const crown = tripleCrown(profile);
+  return `<div class="saga-tour saga-specials">
+    ${specialsStrip(profile, catalog, specialId, pausedSpecial)}
+    <article class="saga-brief">
+      <div class="gallery-info">${tag(`${locked ? 'Preview  /  ' : ''}${label}  /  Course ${index + 1} of ${levelIds.length}`)}
+        <h2>${esc(objective)}</h2>
+        <p>${esc(story)}</p>
+        <div class="saga-goal">
+          <img src="${assetURL('assets/menu/specials/' + mode + '.svg')}" alt="">
+          <div>${tag(badge ? '✓ Badge earned' : 'Clear all 3 courses')}<strong>${label} Specialist</strong></div>
+          <img class="special-helmet" src="${assetURL(pilotPortrait('crown', 'kestrel'))}" alt="">
+          <div>${tag(crown ? '✓ Helmet unlocked' : 'Earn all 3 badges')}<strong>Triple Crown helmet</strong></div>
+        </div>
+      </div>
+      <div class="gallery-setup">
+        ${loadout(model, gear, build, binding)}
+        <div class="saga-cta"><button class="primary" ${target} aria-describedby="special-detail">${action} →</button>
+          <small id="special-detail">${esc(detail)}</small>
+        </div>
+      </div>
+    </article>
+  </div>`;
+}
+
 function gallery({
   profile,
   chapter,
@@ -352,6 +520,7 @@ function gallery({
   cupPaused,
   cupFinishing,
   apexRound,
+  specials,
 }) {
   const count = OPENING.filter((step) => profile.saga.includes(step.id)).length;
   let html = chapterRow(
@@ -384,13 +553,19 @@ function gallery({
   }
   if (apexOpen(profile)) {
     const cup = cupDefinition('apex');
-    const results = savedCup?.cupId === cup.id ? savedCup.results.length : 0;
+    const attempt = savedCup?.cupId === cup.id && !cupComplete(savedCup);
+    const finished = profile.apexFinished && !attempt;
+    const results = attempt ? savedCup.results.length : 0;
     const art = cupArt(cup.id);
     html += chapterRow(
       'apex',
       cup.name,
-      trophy ? '✓' : `${results} / ${cup.tracks.length}`,
-      trophy ? 'World Champion' : 'scored',
+      trophy
+        ? '✓'
+        : finished
+          ? 'Finished'
+          : `${results} / ${cup.tracks.length}`,
+      trophy ? 'World Champion' : finished ? '· Win for title' : 'scored',
       `<img class="gallery-still" src="${art.background}" alt="">`,
       chapter,
       () =>
@@ -401,6 +576,17 @@ function gallery({
           cupFinishing,
           apexRound,
         }),
+    );
+  }
+  if (specialsOpen(profile)) {
+    html += chapterRow(
+      'specials',
+      'Specials',
+      profile.specials.length + ' / ' + COURSE_IDS.length,
+      tripleCrown(profile) ? '✓ Complete' : 'races',
+      still('interceptor-helion'),
+      chapter,
+      () => specialsChapter({ profile, catalog, ...specials }),
     );
   }
   return `<div class="campaign-gallery">${html}</div>`;
@@ -454,7 +640,7 @@ function eventBrief({ event, profile, catalog, shipId, binding, suspended }) {
  <p>${esc(event.story)}</p>${objective(event, profile, done)}
  </div>
  <div class="gallery-setup">
- ${loadout(model, equipment, !!event.kit, binding)}
+ ${loadout(model, equipment, event.kit ? 'Factory loan' : 'Race entry', binding)}
  <div class="saga-cta"><button class="primary" data-action="${action}">${label} →</button>
  <small>${facts.join(' · ')}</small></div></div></article>`;
 }
@@ -517,6 +703,8 @@ export function sagaView({
   awards,
   savedCup,
   apexRound,
+  specialId: requestedSpecial,
+  pausedSpecial,
   cupPaused,
   cupFinishing,
   catalog,
@@ -548,24 +736,41 @@ export function sagaView({
     return { header, content: trophyRoom(cups, awards, profile) };
   const opening = nextEvent(profile, savedCup);
   const chapter = IS_DEMO ? null : campaignChapter(profile, preview, requested);
+  const specialId =
+    chapter === 'specials'
+      ? selectedSpecial(profile, requestedSpecial, pausedSpecial)
+      : null;
+  const specialMode = specialId && specialistModeForCourse(specialId).mode;
   const event =
     SAGA[preview] ??
     (chapter === 'tour' ? tourEvent(profile, resume) : opening);
-  const suspended = event && resume === event ? resumeSnapshot : null;
+  const suspended = specialId
+    ? pausedSpecial === specialId
+      ? resumeSnapshot
+      : null
+    : event && resume === event
+      ? resumeSnapshot
+      : null;
   const held =
     chapter === 'apex' && savedCup?.cupId === 'apex' && !cupComplete(savedCup)
       ? savedCup
       : null;
   const fixedDifficulty =
     held?.difficulty ?? suspended?.competition?.difficulty;
-  const picker = fixedDifficulty
-    ? `<div class="saga-difficulty">${lock}${tag(difficultyLabel(fixedDifficulty) + ' opponents')}</div>`
-    : opponentPicker(difficulty);
+  const encounter = specialMode === 'interceptor';
+  const picker =
+    specialMode === 'freestyle'
+      ? ''
+      : fixedDifficulty
+        ? `<div class="saga-difficulty">${lock}${tag(difficultyLabel(fixedDifficulty) + (encounter ? ' encounter' : ' opponents'))}</div>`
+        : opponentPicker(difficulty, encounter);
   if (!IS_DEMO) {
-    const brief = event
-      ? eventBrief({ event, profile, catalog, shipId, binding, suspended })
-      : '';
+    const brief =
+      event && !specialId
+        ? eventBrief({ event, profile, catalog, shipId, binding, suspended })
+        : '';
     return {
+      specialId,
       header: garage + `<div class="gallery-tools">${nav}${picker}</div>`,
       content: gallery({
         profile,
@@ -580,6 +785,7 @@ export function sagaView({
         cupPaused,
         cupFinishing,
         trophy: awards.apex,
+        specials: { specialId, pausedSpecial, shipId, binding, suspended },
       }),
     };
   }
@@ -596,7 +802,6 @@ export function sagaView({
   const level = catalog.find((entry) => entry.id === track);
   const done = profile.saga.includes(event.id);
   const model = suspended?.ship.id ?? event.ship ?? state?.shipId ?? shipId;
-  const factory = !!event.kit;
   const equipment = suspended
     ? (suspended.vehicle.equipment ?? [])
     : sessionBuild(profile, model, { event }).equipment;
@@ -640,7 +845,7 @@ export function sagaView({
  <div class="saga-cta"><button class="primary" data-action="${action}">${label} →</button></div>
  </div>
  ${cup ? `<img class="saga-metal" src="${cupArt(cup.id).trophy}" alt="">` : ''}
- ${!blocked ? loadout(model, equipment, factory, binding) : ''}
+ ${!blocked ? loadout(model, equipment, event.kit ? 'Factory loan' : 'Race entry', binding) : ''}
  </article>` +
       timeline(profile, event, opening),
   };

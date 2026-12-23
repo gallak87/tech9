@@ -14,20 +14,17 @@ import {
 } from '../src/progression/careers.js';
 import { createVerificationProfile } from './verification-career.mjs';
 
-// Earned rewards/cups use the real progression reducer. Founders opens Skywell;
-// its own course finish remains unearned until the native run below. The full
-// fleet keeps the established landing gesture on its existing hull.
+// Earn stat upgrades through the progression reducer. No cups or courses
+// are complete before this run, so the first finish earns a collection credit.
 const storage = createMemoryStorage();
 const careers = createCareerSlots({ storage: () => storage, now: () => 1 });
 careers.create(1);
 const profile = createVerificationProfile(careers.storageFor(1));
 for (let i = 0; i < 24; i++)
   profile.recordRace({ id: `fixture-${i}`, position: 1 });
-for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
-  profile.recordCup(cup);
 profile.recordTrial('orbital', true);
 profile.recordTrial('nacre', true);
-assert.equal(profile.snapshot().state.cups.includes('founders'), true);
+assert.deepEqual(profile.snapshot().state.cups, []);
 assert.equal(
   profile.snapshot().state.finishedCourses.includes('zephyr-skywell'),
   false,
@@ -573,14 +570,16 @@ try {
   ];
   assert.equal(careerAfterRun.points, careerBeforeRun.points + earnedProgress);
   assert.equal(careerAfterRun.finishes, careerBeforeRun.finishes + 1);
-  await page
-    .locator(
-      '.fleet-upgrade-toast[data-reward-id="course-freestyle-oriel"]:visible',
-    )
-    .waitFor();
+  assert.ok(careerAfterRun.finishedCourses.includes('zephyr-skywell'));
+  assert.deepEqual(careerAfterRun.specials, careerBeforeRun.specials);
+  await page.locator('.course-result-progress').waitFor();
   assert.equal(
     await page.evaluate(() => window.__VN_FRONTEND.getState().screen),
-    'race',
+    'results',
+  );
+  assert.equal(
+    await page.locator('.course-result-progress h3').textContent(),
+    'Course complete',
   );
   assert.equal(
     await page

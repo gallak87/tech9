@@ -6,7 +6,9 @@ import {
 import {
   createProfileStore,
   shipUnlocked,
+  validateProfile,
 } from '../src/progression/profile.js';
+import { saveShipSelection } from '../src/ships/catalog.js';
 import { CUP_COLLECTION_KEY } from '../src/progression/cup-collection.js';
 import { CUP_POINTS, cupDefinition } from '../src/race/cup.js';
 import {
@@ -58,18 +60,29 @@ export function seedTrophies(storage, profile) {
   storage.setItem(CUP_COLLECTION_KEY, JSON.stringify({ version: 1, cups }));
 }
 
-// Preserve the isolated career on reload so persistence assertions exercise production.
-const storage = createMemoryStorage();
-const careers = createCareerSlots({ storage: () => storage, now: () => 1 });
-careers.create(1);
-createVerificationProfile(careers.storageFor(1));
-const entries = Array.from({ length: storage.length }, (_, index) => {
-  const key = storage.key(index);
-  return [key, storage.getItem(key)];
-});
 export const careerKey = (key) => `${CAREER_SLOTS_KEY}.slot.1.${key}`;
 
-export async function seedVerificationCareer(context) {
+// Capture fixtures may select a hull by earning its contract. No Cup trophies
+// or specialist course finishes are needed for any Quick Race discipline.
+export async function seedVerificationCareer(context, { ship, name } = {}) {
+  const storage = createMemoryStorage();
+  const careers = createCareerSlots({ storage: () => storage, now: () => 1 });
+  careers.create(1);
+  if (name) careers.rename(1, name);
+  const slot = careers.storageFor(1);
+  const profile = createVerificationProfile(slot);
+  if (ship) {
+    if (!shipUnlocked(profile.snapshot().state, ship)) earnFleet(profile, ship);
+    const state = profile.snapshot().state;
+    if (!shipUnlocked(state, ship) || !validateProfile(state))
+      throw new Error(`Cannot earn requested hull: ${ship}`);
+    saveShipSelection(ship, slot);
+  }
+  const entries = Array.from({ length: storage.length }, (_, index) => {
+    const key = storage.key(index);
+    return [key, storage.getItem(key)];
+  });
+  // Preserve the isolated career on reload so persistence assertions exercise production.
   await context.addInitScript(
     ({ registryKey, entries }) => {
       if (localStorage.getItem(registryKey) === null)

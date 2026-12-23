@@ -14,9 +14,8 @@ import { hasFleet, rewardProgress, shipUnlocked } from './profile.js';
 import { escapeHTML } from '../ui/html.js';
 import {
   courseCollection,
-  courseUnlockMessage,
-  courseUnlockRequirement,
-  MODE_UNLOCKS,
+  SPECIAL_MODES,
+  specialistModeForCourse,
 } from '../levels/access.js';
 import { trackChallenge } from '../frontend/track-challenge.js';
 import { careerUnlockProgress, isCareerComplete } from './completion.js';
@@ -111,6 +110,11 @@ export function rewardSequence(rewards) {
   if (quad) sequence.unshift({ reward: quad, delay: 0 });
   return sequence;
 }
+export function earnedIcon(reward) {
+  return reward.iconURL
+    ? `<img class="reward-icon" src="${escapeHTML(reward.iconURL)}" alt="" aria-hidden="true" decoding="async">`
+    : rewardIcon(reward.id);
+}
 export function rewardsView(rewards, { heading = 'Earned this run' } = {}) {
   if (!rewards?.length) return '';
   const title = rewards.length > 3 ? `${heading} · ${rewards.length}` : heading;
@@ -119,35 +123,32 @@ export function rewardsView(rewards, { heading = 'Earned this run' } = {}) {
   )
     .map(
       ({ reward, delay }) =>
-        `<article class="earned-reward rarity-${reward.rarity}" data-reward-id="${escapeHTML(reward.id)}" style="--reward-delay:${delay}ms">${rewardIcon(reward.id)}<span><small>${RARITIES[reward.rarity]}${reward.kind === 'enhancement' ? ' · Fleet upgrade unlocked' : ''}</small><strong>${reward.name}</strong><p>${reward.description}${reward.kind === 'enhancement' ? ' · Applies automatically to every ship.' : ''}</p></span></article>`,
+        `<article class="earned-reward rarity-${reward.rarity}" data-reward-id="${escapeHTML(reward.id)}" style="--reward-delay:${delay}ms">${earnedIcon(reward)}<span><small>${reward.label ?? RARITIES[reward.rarity]}${reward.kind === 'enhancement' ? ' · Fleet upgrade unlocked' : ''}</small><strong>${reward.name}</strong><p>${reward.description}${reward.kind === 'enhancement' ? ' · Applies automatically to every ship.' : ''}</p></span></article>`,
     )
     .join('')}</div></section>`;
 }
-export function courseRequirementText(id, access, catalog = []) {
-  const requirement = courseUnlockRequirement(id, access);
-  const previous = catalog.find((entry) => entry.id === requirement?.courseId);
-  return previous
-    ? `${requirement.winRequired ? 'Win' : 'Complete'} ${previous.name} to unlock this course.`
-    : courseUnlockMessage(id, access);
-}
-export function courseResultsView(before, after, catalog = []) {
+export function courseResultsView(
+  before,
+  after,
+  catalog = [],
+  specialId = null,
+) {
   if (IS_DEMO || !before) return '';
-  const previous = courseCollection(before),
-    current = courseCollection(after);
-  const completed = current.courses.filter(
-    (course) =>
-      course.completed &&
-      !previous.courses.find((old) => old.id === course.id)?.completed,
-  );
-  const opened = current.courses.filter(
-    (course) =>
-      course.available &&
-      !previous.courses.find((old) => old.id === course.id)?.available,
-  );
-  if (!completed.length && !opened.length) return '';
+  const key = specialId ? 'specials' : 'finishedCourses';
+  const id = after[key].find((id) => !before[key].includes(id));
+  const mode = specialistModeForCourse(id);
+  if (!mode) return '';
   const title = (id) =>
     escapeHTML(catalog.find((entry) => entry.id === id)?.name ?? id);
-  return `<section class="race-reward-progress course-result-progress"><h3>${completed.length ? 'Course complete' : 'New course unlocked'}</h3>${completed.map((course) => `<p>${title(course.id)} completed.</p>`).join('')}${opened.map((course) => `<p><strong>${title(course.id)}</strong> unlocked.</p>`).join('')}${completed.length && !opened.length ? '<p>All three courses in this mode are complete.</p>' : ''}</section>`;
+  const count = mode.levelIds.filter((id) => after[key].includes(id)).length;
+  const next = specialId && mode.levelIds[count];
+  const detail =
+    count === mode.levelIds.length
+      ? 'All three courses in this mode are complete.'
+      : next
+        ? `Next up · ${title(next)}`
+        : `${mode.label} · ${count} / ${mode.levelIds.length} complete`;
+  return `<section class="race-reward-progress course-result-progress"><h3>${specialId ? 'Special complete' : 'Course complete'}</h3><p>${title(id)} completed.</p><p>${detail}</p></section>`;
 }
 export function cupProgressText(profile) {
   const cups = availableCups({ complete: isCareerComplete(profile) });
@@ -242,39 +243,30 @@ export function careerView(profile, { catalog = [] } = {}) {
     })
     .join('');
   const collection = courseCollection(profile);
-  const access = {
-    cupWins: profile.cups,
-    finishedCourses: profile.finishedCourses ?? [],
-  };
-  const courses = `<section class="career-collection career-courses" aria-label="Course unlocks"><header class="career-collection-heading"><h2>Courses <small>${collection.unlocked} / ${collection.total} unlocked</small></h2><span>${collection.completed} completed</span></header><p class="career-collection-intro">Finish a Freestyle course or win an Eliminator or Interceptor event to open the next course.</p>${MODE_UNLOCKS.map(
+  const credits = collection.collected - collection.completed;
+  const courses = `<section class="career-collection career-courses" aria-label="Course collection"><header class="career-collection-heading"><h2>Courses <small>${collection.collected} / ${collection.total} collected</small></h2>${credits ? `<span>${collection.completed} completed · ${credits} legacy</span>` : ''}</header><p class="career-collection-intro">Complete a ranked Freestyle run or win in Eliminator or Interceptor. Play in Quick Race or Campaign Specials. Each course counts once.${credits ? ' Legacy credits keep progress earned in earlier versions.' : ''}</p>${SPECIAL_MODES.map(
     (mode) => {
       const entries = collection.courses.filter(
         (course) => course.mode === mode.mode,
       );
-      const needsCup = entries[0].requirement?.type === 'cup';
-      const groupGoal = needsCup ? `<span>Win ${mode.cupName}</span>` : '';
+      const groupGoal = `<span>${entries.filter((course) => course.collected).length} / ${entries.length}</span>`;
       return `<section class="career-course-group" aria-label="${mode.label} courses"><h3>${mode.label}${groupGoal}</h3><div class="career-course-grid">${entries
         .map((course) => {
           const name =
             catalog.find((entry) => entry.id === course.id)?.name ??
             `${mode.label} ${course.index + 1}`;
-          const status = {
-            locked: 'Locked',
-            available: 'Available',
-            completed: 'Completed',
-          }[course.status];
-          const message = courseRequirementText(course.id, access, catalog);
+          const status = course.completed
+            ? 'Completed'
+            : course.collected
+              ? 'Legacy credit'
+              : 'Available';
           const attrs = collectionAction(
             profile,
             course.id,
-            [name, status, message].filter(Boolean).join(' · '),
+            name + ' · ' + status,
             catalog,
           );
-          const goal =
-            needsCup || !message
-              ? ''
-              : `<span class="career-course-goal">${escapeHTML(message)}</span>`;
-          return `<button class="career-course-card is-${course.status}" data-course="${course.id}" ${attrs}><span class="career-course-meta"><span class="career-course-tier">${trackChallenge(course.id)}</span><span class="career-course-status">${status}</span></span><strong>${escapeHTML(name)}</strong>${goal}</button>`;
+          return `<button class="career-course-card is-${course.collected ? 'completed' : 'available'}" data-course="${course.id}" ${attrs}><span class="career-course-meta"><span class="career-course-tier">${trackChallenge(course.id)}</span><span class="career-course-status">${status}</span></span><strong>${escapeHTML(name)}</strong></button>`;
         })
         .join('')}</div></section>`;
     },

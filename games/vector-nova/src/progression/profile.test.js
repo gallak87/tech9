@@ -32,7 +32,7 @@ import {
 import { CUP_IDS, createCupStore } from '../race/cup.js';
 import { createCareerSlots } from './careers.js';
 import { createSaveTransfer, SAVE_BACKUP_KEY } from './save-transfer.js';
-import { MODE_UNLOCKS } from '../levels/access.js';
+import { SPECIAL_MODES } from '../levels/access.js';
 import { vehicleHandling, getShip } from '../ships/catalog.js';
 const memory = () => {
   const values = new Map();
@@ -241,8 +241,8 @@ test('Quad Core transfers and removes atomically while preserving progress and b
   for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
     store.recordCup(cup);
   for (const track of ['nacre', 'orbital']) store.recordTrial(track, true);
-  for (const mode of MODE_UNLOCKS)
-    for (const id of mode.levelIds.slice(0, 2)) store.recordCourseFinish(id);
+  for (const mode of SPECIAL_MODES)
+    for (const id of mode.levelIds) store.recordCourseFinish(id);
   assert.ok(store.queueCompletion('kestrel'));
   assert.ok(store.acknowledgeCompletion());
   assert.ok(store.chooseExotic('kestrel'));

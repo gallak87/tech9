@@ -98,6 +98,13 @@ async function awards(page) {
     assert.match(await badge.getAttribute('src'), /\/badges\/champion\.webp$/);
   }
   assert.equal(await title.locator('.pilot-license strong').innerText(), 'S');
+  assert.equal(
+    await title
+      .locator('.pilot-license [data-specialist][data-earned="false"]')
+      .count(),
+    3,
+    'a full course collection earns no Campaign specialist badges',
+  );
   assert.doesNotMatch(await title.innerText(), /#10|#01/);
   await title
     .locator('.champion-ship [data-ship="shrike"][data-state="ready"]')
@@ -129,6 +136,9 @@ async function awards(page) {
 
   await page.reload();
   await page.locator('[data-action="saga-apex"]').waitFor();
+  await page
+    .locator('[data-chapter="specials"][aria-expanded="false"]')
+    .waitFor();
   assert.equal(
     await page.locator('.champion-dialog, .completion-cinematic').count(),
     0,
@@ -170,7 +180,9 @@ async function collectionShortcuts(page) {
   assert.equal((await state(page)).intent, 'time-trial');
   await escape();
   await item('freestyle-ravel').press('Enter');
-  assert.equal((await state(page)).selectedCup, 'founders');
+  const freestyle = await state(page);
+  assert.equal(freestyle.intent, 'freestyle');
+  assert.equal(freestyle.selected, 'freestyle-ravel');
   await escape();
   await item('equipment-jump').press('Enter');
   assert.equal((await state(page)).intent, 'race');

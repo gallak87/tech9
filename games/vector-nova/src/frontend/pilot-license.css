@@ -171,6 +171,29 @@
   display: flex;
   gap: 3cqw;
 }
+.license-specialists {
+  position: absolute;
+  inset: 77% 31% 6% 36%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1cqw;
+  align-items: center;
+}
+.license-specialists img {
+  width: 100%;
+  filter: drop-shadow(0 0.3cqw 0.25cqw #000a);
+}
+.license-specialists [data-earned='false'] {
+  opacity: 0.42;
+  filter: grayscale(1) contrast(0.6);
+}
+.license-specialists + footer {
+  left: 72%;
+  gap: 1.4cqw;
+}
+.license-specialists + footer i {
+  padding-inline: 1.5cqw;
+}
 .pilot-license footer i {
   display: grid;
   place-content: center;

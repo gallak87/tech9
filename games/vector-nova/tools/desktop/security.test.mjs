@@ -317,6 +317,20 @@ test('the full game ships all five pilot badges and no other badge exports', () 
   assert.equal(includePublic('assets/menu/badges/tour.png', 'full'), false);
 });
 
+test('only the full edition includes the three Specials emblems', async () => {
+  for (const mode of ['freestyle', 'eliminator', 'interceptor']) {
+    const path = `assets/menu/specials/${mode}.svg`;
+    assert.equal(includePublic(path, 'full'), true, path);
+    assert.equal(includePublic(path, 'demo'), false, path);
+    const svg = await readFile(
+      new URL('../../public/' + path, import.meta.url),
+      'utf8',
+    );
+    assert.match(svg, /<svg\b/);
+  }
+  assert.equal(includePublic('assets/menu/specials/study.svg', 'full'), false);
+});
+
 test('cup art ships only approved runtime exports for each edition', () => {
   for (const cup of [
     'founders',
@@ -592,13 +606,16 @@ test('demo finale includes fleet stills but only the Kestrel model', () => {
   assert.equal(includePublic('assets/menu/ships/README.md', 'full'), false);
 });
 
-test('both editions ship the Garage panorama and each playable ship’s pilot portraits', async () => {
+test('Garage portraits match the available ships and Triple Crown stays in the full edition', async () => {
   const { PILOT_FINISHES, pilotPortrait } =
     await import('../../src/ships/pilot-finishes.js');
   const images = new Map([['assets/ships/pilot-garage.png', true]]);
   for (const ship of editionPolicy('full').ships)
     for (const helmet of PILOT_FINISHES)
-      images.set(pilotPortrait(helmet.id, ship), ship === 'kestrel');
+      images.set(
+        pilotPortrait(helmet.id, ship),
+        ship === 'kestrel' && helmet.id !== 'crown',
+      );
   for (const [path, demo] of images) {
     assert.equal(includePublic(path, 'full'), true, path);
     assert.equal(includePublic(path, 'demo'), demo, path);

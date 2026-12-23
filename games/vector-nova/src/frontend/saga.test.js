@@ -11,6 +11,7 @@ import {
   licenseName,
 } from '../progression/saga.js';
 import { campaignChapter, sagaDebrief, sagaView } from './saga.js';
+import { COURSE_IDS, SPECIAL_MODES } from '../levels/access.js';
 
 function career(stage) {
   const memory = campaignPreview(stage);
@@ -229,4 +230,106 @@ test('Campaign launches only the first unscored Apex round and shows its actual 
   });
   assert.match(blocked.content, /Manage saved cup/);
   assert.doesNotMatch(blocked.content, /Start cup|Start final race/);
+});
+
+async function specialsView(run) {
+  const catalog = await Promise.all(
+    COURSE_IDS.map(
+      async (id) => (await import(`../levels/${id}/metadata.js`)).default,
+    ),
+  );
+  return (specialId, extra = {}) =>
+    sagaView({
+      profile: run.profile(),
+      tab: 'story',
+      chapter: 'specials',
+      awards: {},
+      catalog,
+      specialId,
+      shipId: 'kestrel',
+      hasShip: true,
+      difficulty: 'medium',
+      binding: (key) => key,
+      ...extra,
+    });
+}
+
+test('Specials follows a completed Apex run and previews three independent sequences above one brief', async () => {
+  const run = career(6);
+  assert.equal(campaignChapter(run.profile(), null, 'specials'), 'apex');
+  run.store.finishApex();
+  assert.equal(campaignChapter(run.profile(), null, null), 'apex');
+  assert.equal(licenseName(run.profile()), 'World Tour');
+  const view = await specialsView(run);
+  const { specialId, content, header } = view();
+  assert.equal(specialId, 'zephyr-skywell');
+  assert.match(content, /data-chapter="specials" aria-expanded="true"/);
+  assert.match(content, /Finished <span>· Win for title/);
+  assert.match(content, /<small>04<\/small><strong>Specials<\/strong>/);
+  assert.match(content, /0 \/ 9 <span>races/);
+  assert.equal(content.match(/data-special-mode=/g).length, 3);
+  assert.equal(content.match(/class="gallery-heat" data-special=/g).length, 9);
+  assert.equal(content.match(/Locked preview/g).length, 6);
+  assert.equal(content.match(/class="saga-brief"/g).length, 1);
+  assert.ok(
+    content.indexOf('saga-brief') > content.lastIndexOf('data-special='),
+  );
+  assert.match(content, /Stock ship/);
+  assert.doesNotMatch(header, /data-difficulty=/);
+  for (const { levelIds } of SPECIAL_MODES) {
+    const [first, second, third] = levelIds;
+    assert.match(view(first).content, /data-action="saga-special"/);
+    const locked = view(third).content;
+    assert.doesNotMatch(locked, /data-action="saga-special"/);
+    assert.ok(locked.includes(`class="primary" data-special="${first}"`));
+    run.store.recordSpecial(first, 1);
+    assert.match(view(second).content, /data-action="saga-special"/);
+    assert.ok(
+      view(third).content.includes(`class="primary" data-special="${second}"`),
+    );
+  }
+  assert.equal(view().specialId, 'freestyle-oriel');
+  assert.equal(licenseName(run.profile()), 'World Tour');
+});
+
+test('Specials displays the mode kit, paused ship, records and earned helmet independently of the title', async () => {
+  const run = career(9);
+  const view = await specialsView(run);
+  const elim = 'eliminator-glasswake';
+  const paused = view(null, {
+    pausedSpecial: elim,
+    resumeSnapshot: {
+      competition: { difficulty: 'hard' },
+      ship: { id: 'needle' },
+      vehicle: { equipment: ['jump'] },
+    },
+  });
+  assert.equal(paused.specialId, elim);
+  assert.match(paused.header, /Hard opponents/);
+  assert.match(paused.content, /Needle[\s\S]*Jump Drive[\s\S]*Resume/);
+  run.store.recordSpecial(elim, 4);
+  assert.match(view(elim).content, /Best finish · P4/);
+  assert.match(
+    view('eliminator-saffron').content,
+    /Win Glasswake Fracture first/,
+  );
+  for (const { mode, levelIds } of SPECIAL_MODES)
+    for (const id of levelIds)
+      run.store.recordSpecial(
+        id,
+        { freestyle: 0, eliminator: 1, interceptor: 66.501 }[mode],
+      );
+  const { header, content } = view('interceptor');
+  assert.match(header, /Encounter difficulty/);
+  assert.match(content, /Stop Goliath/);
+  assert.match(content, /Lance[\s\S]*Reserve Injector/);
+  assert.match(content, /Best victory time · 1:06.501/);
+  assert.match(content, /9 \/ 9 <span>✓ Complete/);
+  assert.match(content, /Badge earned/);
+  assert.match(content, /Helmet unlocked/);
+  assert.match(content, /Triple Crown helmet/);
+  assert.equal(view().specialId, 'zephyr-skywell');
+  assert.match(view().content, /Best score · 0/);
+  assert.match(view().content, /Replay →/);
+  assert.equal(licenseName(run.profile()), 'World Champion');
 });

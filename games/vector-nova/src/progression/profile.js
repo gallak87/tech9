@@ -195,7 +195,12 @@ export function validateProfile(value, { developer = false } = {}) {
     next.championship = copy(scene);
   } else if (value.championship !== null) return null;
   if (value.completion !== null) {
-    if (IS_DEMO || !validScene(value.completion)) return null;
+    if (
+      IS_DEMO ||
+      !validScene(value.completion) ||
+      !shipUnlocked(next, value.completion.shipId, developer)
+    )
+      return null;
     next.completion = copy(value.completion);
   }
   if (next.exoticShip && !next.claims.includes('exotic-slot')) return null;

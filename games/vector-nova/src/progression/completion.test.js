@@ -223,6 +223,16 @@ test('completion retains the last racer, resumes interrupted playback and acknow
   assert.ok(validateProfile(JSON.parse(storage.getItem(PROFILE_KEY))));
 });
 
+test('an imported collection finale cannot name a ship the pilot never earned', () => {
+  assert.equal(
+    validateProfile({
+      ...freshProfile(),
+      completion: { shipId: 'needle', acknowledged: true },
+    }),
+    null,
+  );
+});
+
 test('completion acknowledgement is structural presentation metadata and incomplete careers cannot queue playback', () => {
   const old = completedStore(createMemoryStorage()).snapshot().state;
   old.finishedCourses = [];

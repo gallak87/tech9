@@ -1,5 +1,5 @@
 import { flightLesson } from './flight-lesson.js';
-import { createActionHint } from '../ui/action-hint.js';
+import { createActionHint, flightHint } from '../ui/action-hint.js';
 import { createEquipmentPresentation } from '../equipment/presentation.js';
 import { buildIdentity } from '../progression/profile.js';
 import {
@@ -609,7 +609,7 @@ export async function createGame({
         ? lifetime.own(
             createActionHint(
               { host, track, showCountdown: true },
-              (_, frame) => lesson?.hint(frame),
+              (_, frame) => flightHint(lesson, frame),
               'banner',
             ),
           )
@@ -1719,6 +1719,7 @@ export async function createGame({
             else restart(false, true, false);
             audio.unlock().catch(() => {});
           },
+          pause: () => (online ? online.menu() : pause()),
           resume,
           restart: retrySession,
           ...(!import.meta.env?.VN_DESKTOP
@@ -2247,6 +2248,7 @@ export async function createGame({
         eliminator: competition ? eliminator?.snapshot() : null,
         interceptor: competition ? missionSnapshot() : null,
         gamepad: input.usingGamepad,
+        touch: input.usingTouch,
         ...(freestyle
           ? { freestylePractice: structuredClone(freestylePractice) }
           : {}),
@@ -2286,6 +2288,7 @@ export async function createGame({
         mode,
         suspended,
         gamepad: frame.gamepad,
+        touch: frame.touch,
         reducedMotion: settings.reducedMotion,
         settings,
         events: equipmentEvents.splice(0),

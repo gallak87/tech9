@@ -3,6 +3,7 @@ import test from 'node:test';
 import { flightGuide, flightLesson, heatDevices } from './flight-lesson.js';
 import { createEquipmentSystem } from '../equipment/runtime.js';
 import { rebind } from '../input/bindings.js';
+import { flightHint } from '../ui/action-hint.js';
 import { COMBAT_RULES } from '../pickups/combat.js';
 
 const gate = {
@@ -64,6 +65,10 @@ test('countdown shows the current throttle binding without slowing the launch', 
   const countdown = (gamepad, settings = { glyphStyle: 'xbox' }) =>
     lesson.hint({ mode: 'countdown', gamepad, settings });
   assert.equal(countdown(false).action, 'Hold W');
+  assert.equal(
+    flightHint(lesson, { mode: 'countdown', touch: true, settings: {} }).action,
+    'Hold Go',
+  );
   assert.equal(countdown(true).action, 'Hold RT');
   assert.equal(
     countdown(true, { glyphStyle: 'playstation' }).action,
@@ -119,6 +124,10 @@ test('shield, defensive jump, grounded draft and boost follow the player and act
   assert.ok(advance(269) < 1);
   assert.ok(lesson.rate * 3.8 < COMBAT_RULES.pulseDelay - charging.elapsed);
   assert.equal(hint().action, 'Jump with Q');
+  assert.equal(
+    flightHint(lesson, { touch: true, settings: {} }).action,
+    'Tap Jump',
+  );
   assert.equal(hint(true).action, 'Jump with X');
   activate('jump');
   assert.equal(lesson.rate, 1);
@@ -134,6 +143,10 @@ test('shield, defensive jump, grounded draft and boost follow the player and act
   assert.equal(hint(), null);
   assert.ok(advance(665, 0.11) < 1);
   assert.equal(hint().action, 'Press E now');
+  assert.equal(
+    flightHint(lesson, { touch: true, settings: {} }).action,
+    'Tap Draft',
+  );
   assert.equal(hint(true).action, 'Press Y now');
   activate('slipstream');
   assert.equal(lesson.rate, 1);
@@ -141,6 +154,10 @@ test('shield, defensive jump, grounded draft and boost follow the player and act
   assert.equal(advance(775, 0.74), 1);
   assert.ok(advance(780, 0.02) < 1);
   assert.equal(hint().action, 'Hold SHIFT now');
+  assert.equal(
+    flightHint(lesson, { touch: true, settings: {} }).action,
+    'Slide up to Boost',
+  );
   assert.equal(hint(true).action, 'Hold A now');
   const remap = rebind({}, false, false, 'boost', 'Space').changes;
   assert.equal(hint(false, remap).action, 'Hold SPACE now');

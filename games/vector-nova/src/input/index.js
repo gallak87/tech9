@@ -1,4 +1,4 @@
-import { bindings, slots, usingPad } from './bindings.js';
+import { bindings, setDevice, slots, usingPad } from './bindings.js';
 import { createGamepadReader } from './gamepad.js';
 import { createTouchControls } from './touch.js';
 
@@ -14,6 +14,15 @@ export function createInput(
   let enabled = true,
     connected = false;
   const touch = createTouchControls(abort.signal, () => enabled);
+  let touchHints = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+  window.addEventListener(
+    'pointerdown',
+    (event) => {
+      touchHints = event.pointerType === 'touch';
+      if (touchHints) setDevice(false);
+    },
+    { capture: true, signal: abort.signal },
+  );
   const keyboard = () => bindings(getSettings?.(), false, freestyle);
   const equipmentPulses = slots.map(() => false);
   const equipmentPointers = new Set();
@@ -41,6 +50,7 @@ export function createInput(
         .find((name) => layout[name] === e.code)
         ?.replace(/Alt$/, '');
       if (action) {
+        touchHints = false;
         e.preventDefault();
         if (e.repeat) return;
         keys.add(e.code);
@@ -117,6 +127,9 @@ export function createInput(
     },
     get usingGamepad() {
       return usingPad();
+    },
+    get usingTouch() {
+      return touchHints && !usingPad();
     },
     sample(driving = false) {
       const layout = keyboard();

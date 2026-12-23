@@ -59,6 +59,20 @@ function harness(t, options = {}, settings = {}) {
   };
 }
 
+test('touch instructions yield to keyboard controls and return on the next tap', (t) => {
+  const { input, window, key } = harness(t);
+  const tap = () =>
+    window.dispatchEvent(
+      Object.assign(new Event('pointerdown'), { pointerType: 'touch' }),
+    );
+  tap();
+  assert.equal(input.usingTouch, true);
+  key('keydown', 'KeyW');
+  assert.equal(input.usingTouch, false);
+  tap();
+  assert.equal(input.usingTouch, true);
+});
+
 test('live steering builds to full lock, unwinds faster and crosses centre on reversal', (t) => {
   const { input, key } = harness(t);
   const tick = () => input.stepSteering(input.sample().steer, 1 / 120);

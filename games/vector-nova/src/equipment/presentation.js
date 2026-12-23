@@ -81,7 +81,7 @@ function updateCard(
     keycap.textContent = label;
     keycap.dataset.shape = shape;
     keycap.toggleAttribute('data-wide', label.length > 2);
-    button.title = `${item.name} · ${label}`;
+    button.title = label ? `${item.name} · ${label}` : item.name;
   }
   if (status.textContent !== hint) status.textContent = hint;
   const description = `${button.title} · ${hint || state}`;
@@ -151,6 +151,7 @@ export function createEquipmentPresentation({ host, airframe, activate }) {
       mode,
       suspended,
       gamepad,
+      touch,
       reducedMotion,
       settings,
       events,
@@ -181,7 +182,7 @@ export function createEquipmentPresentation({ host, airframe, activate }) {
           updateCard(
             cards[index],
             slot,
-            actionLabel(settings, gamepad, actions[index]),
+            touch ? '' : actionLabel(settings, gamepad, actions[index]),
             gamepad,
             equipment.held[index],
             fired,

@@ -67,6 +67,35 @@
   --signal: #ff947b;
 }
 
+/* Fit the prompt between the masthead and the race readouts. */
+@media (orientation: portrait) and (max-width: 760px) {
+  .action-banner:not([hidden]) {
+    top: 55px;
+    height: 31px;
+    font-size: clamp(15px, 4.8vw, 20px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0.6em;
+    padding-block: 0;
+  }
+  .action-banner i {
+    position: absolute;
+    bottom: 0;
+  }
+}
+@media (orientation: landscape) and (max-height: 570px) {
+  .action-banner:not([hidden]) {
+    top: 12px;
+    font-size: clamp(16px, 2.8vw, 21px);
+  }
+}
+@media (orientation: landscape) and (max-width: 640px) {
+  .action-banner:not([hidden]) {
+    left: 56%;
+  }
+}
+
 /* The desktop equipment strip ends 100px above the bottom of the view. */
 @media (width > 760px) and (height > 570px) and (orientation: landscape) {
   .action-banner:not([hidden]) {

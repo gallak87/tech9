@@ -1002,7 +1002,7 @@
 }
 @media (max-width: 760px) {
   .equipment-hud {
-    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 140px);
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 186px);
     grid-template-columns: repeat(
       min(2, var(--equipment-count)),
       minmax(0, 1fr)
@@ -1387,15 +1387,34 @@
     }
   }
 }
-@media (orientation: portrait) {
+@media (orientation: portrait) and (width > 760px) and (pointer: fine) {
   .equipment-hud.in-cockpit {
     bottom: calc(max(16px, env(safe-area-inset-bottom)) + 90px);
     left: max(14px, env(safe-area-inset-left));
     max-width: calc(100% - 159px);
     transform: none;
+    gap: 3px;
+  }
+}
+/* Above the steering pad and clear of the full 116px power rail. */
+@media (orientation: portrait) and (max-width: 760px),
+  (orientation: portrait) and (pointer: coarse) {
+  .equipment-hud {
+    bottom: calc(max(16px, env(safe-area-inset-bottom)) + 96px);
+    left: max(3vw, env(safe-area-inset-left));
+    right: calc(max(3vw, env(safe-area-inset-right)) + 126px);
+    width: auto;
+    max-width: max-content;
+    transform: none;
     grid-template-columns: repeat(var(--equipment-count), minmax(0, 1fr));
     gap: 3px;
   }
+}
+.equipment-hud-slot kbd:empty {
+  display: none;
+}
+.equipment-hud-slot:has(kbd:empty) {
+  justify-content: center;
 }
 @media (max-height: 570px) and (orientation: landscape) {
   .equipment-hud.in-cockpit {

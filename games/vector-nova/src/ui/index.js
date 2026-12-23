@@ -110,7 +110,7 @@ export function createUI(
         <p id="pause-difficulty-hint" class="small">Applies on restart.</p>
       </div>`
       : '';
-  root.innerHTML = `<header class="masthead"><a class="wordmark" href="#" aria-label="Vector Nova home">VECTOR<span>//</span>NOVA</a><div class="edition"><i></i> <span></span></div></header>
+  root.innerHTML = `<header class="masthead"><a class="wordmark" href="#" aria-label="Vector Nova home">VECTOR<span>//</span>NOVA</a><button id="touch-pause" class="hidden" aria-label="Pause race" title="Pause">Ⅱ</button><div class="edition"><i></i> <span></span></div></header>
  <section id="pause-panel" class="modal hud-card hidden">
   <header class="pause-header"><div class="pause-brand" aria-hidden="true">VECTOR<span>//</span>NOVA</div><h2>Paused</h2></header>
   <button id="resume" class="primary">Resume <span aria-hidden="true">→</span></button>
@@ -603,6 +603,7 @@ export function createUI(
   bind('pause-settings', actions.openSettings);
   if (actions.openTunes) bind('pause-tunes', actions.openTunes);
   bind('resume', actions.resume);
+  bind('touch-pause', actions.pause);
   bind('pause-results', actions.results);
   bind('restart', () => restartConfirm.showModal());
   bind('cancel-restart', cancelRestart);
@@ -757,7 +758,8 @@ export function createUI(
       for (const [id, show] of [
         ['pause-panel', mode === 'paused'],
         ['hud', mode === 'racing' || mode === 'countdown'],
-        ['touch', mode === 'racing'],
+        ['touch', mode === 'racing' || mode === 'countdown'],
+        ['touch-pause', mode === 'racing' || mode === 'countdown'],
       ])
         $(id).classList.toggle('hidden', !show);
       root.classList.toggle(

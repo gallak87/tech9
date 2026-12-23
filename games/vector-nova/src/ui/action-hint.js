@@ -1,5 +1,20 @@
 import { actionLabel } from '../input/bindings.js';
 
+// Match the names printed on the touch pads and equipment buttons. Keep
+// the lesson's timing, unbound instructions and remapped controls intact.
+const touchActions = {
+  Accelerate: 'Hold Go',
+  'Repulsor incoming': 'Tap Jump',
+  Slipstream: 'Tap Draft',
+  Boost: 'Slide up to Boost',
+};
+export function flightHint(lesson, frame) {
+  const cue = lesson?.hint(frame);
+  if (cue && frame.touch && touchActions[cue.detail])
+    return { ...cue, action: touchActions[cue.detail] };
+  return cue;
+}
+
 function timingKey(root) {
   root.className = 'action-hint';
   root.setAttribute('role', 'status');

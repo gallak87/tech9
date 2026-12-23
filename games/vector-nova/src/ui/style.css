@@ -3046,11 +3046,29 @@ body {
 }
 
 /* Two independent thumbs: steering/airbrake on the left, power on the right. */
+:where(#app) #touch-pause {
+  display: none;
+}
 @media (max-width: 760px),
   (pointer: coarse),
   (max-height: 570px) and (orientation: landscape) {
   :where(#app) #interface.driving #touch {
     display: flex;
+  }
+  :where(#app) #interface.driving #touch-pause:not(.hidden) {
+    display: grid;
+    place-items: center;
+    flex: 0 0 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid #ffffff59;
+    border-radius: 6px;
+    background: #0a121dc9;
+    color: white;
+    font: bold 19px/1 sans-serif;
+  }
+  :where(#app) #interface.driving .masthead {
+    gap: 14px;
   }
   :where(#app) #interface.driving #legend {
     display: none;

@@ -29,7 +29,7 @@ import { licenseBadgeImage } from '../progression/license-badge.js';
 import { equipmentById } from '../progression/catalog.js';
 import { rewardIcon } from '../progression/view.js';
 import { cupDefinition, cupComplete } from '../race/cup.js';
-import { cupPositionText } from './cup.js';
+import { cupLaunch, cupPositionText } from './cup.js';
 import { cupArt } from './cup-art.js';
 import { difficultyButtons, difficultyLabel } from './difficulty.js';
 import { escapeHTML as esc } from '../ui/html.js';
@@ -145,34 +145,42 @@ function objective(event, profile, done) {
   ${bonus ? `<small>${podiumBonus}</small>` : medalView(best)}</div></div>`;
 }
 
-function apexEntry(cup, catalog, savedCup, trophy) {
+function apexEntry(cup, catalog, savedCup, trophy, cupPaused, cupFinishing) {
   const art = cupArt(cup.id);
-  const saved = cupComplete(savedCup) ? null : savedCup;
+  const finishing = cupFinishing && savedCup?.cupId === cup.id;
+  const saved = !finishing && cupComplete(savedCup) ? null : savedCup;
+  const run = saved?.cupId === cup.id ? saved : null;
+  const index = finishing ? run.eventIndex : (run?.results.length ?? 0);
   const won = Boolean(trophy);
   const name = (id) => catalog.find((level) => level.id === id).name;
   let detail = trophy
     ? `${trophy.points} pts · ${difficultyLabel(trophy.difficulty)} · ${cup.tracks.length} races`
     : `${cup.tracks.length} races · ${name(cup.tracks[0])} to ${name(cup.tracks.at(-1))}`;
-  let action = won ? 'Defend trophy' : 'Enter cup';
-  if (saved?.cupId === cup.id) {
-    const index = saved.results.length;
+  let action = won ? 'Defend trophy →' : 'Start cup →';
+  if (run) {
     detail = `Round ${index + 1} / ${cup.tracks.length} · ${name(cup.tracks[index])}`;
-    if (index) detail += ` · ${cupPositionText(saved)}`;
-    action = 'Continue cup';
+    if (index) detail += ` · ${cupPositionText(run)}`;
+    detail += ` · ${shipName(run.shipId)}`;
+    action = finishing
+      ? 'View race finish →'
+      : cupLaunch(run, cup.id, cupPaused).label;
   } else if (saved) {
     detail = `Finish or abandon your ${cupDefinition(saved.cupId).name} run to enter Apex.`;
-    action = 'Manage saved cup';
+    action = 'Manage saved cup →';
   }
-  const index = saved?.cupId === cup.id ? saved.results.length : 0;
+  // Only the current round activates the same control as the action bar.
+  // Scored and future tracks are a schedule, not shortcuts past the grid.
   const rounds = cup.tracks
-    .map(
-      (track, i) =>
-        `<span class="gallery-heat" ${index === i ? 'aria-current="step"' : ''}>${still(track)}<span class="gallery-order">${pad(i + 1)}${i < index || (won && !saved) ? '<span class="gallery-tick">✓</span>' : i > index ? lock : ''}</span><strong>${esc(name(track))}</strong></span>`,
-    )
+    .map((track, i) => {
+      const current = index === i;
+      const control = current && (!saved || run);
+      const element = control ? 'label' : 'span';
+      return `<${element} class="gallery-heat" ${current ? 'aria-current="step"' : ''} ${control ? 'for="apex-launch"' : ''}>${still(track)}<span class="gallery-order">${pad(i + 1)}${i < index || (won && !saved) ? '<span class="gallery-tick">✓</span>' : i > index ? lock : ''}</span><strong>${esc(name(track))}</strong></${element}>`;
+    })
     .join('');
-  return `<button class="saga-apex" data-action="saga-apex" data-tour-focus>
+  return `<div class="saga-apex">
  <span class="apex-rounds" style="--heat-columns:${heatColumns(cup.tracks, cup.tracks[index])}">${rounds}</span>
- <span class="apex-summary"><img src="${art.trophy}" alt=""><span>${won ? '<b>✓ Trophy won</b> · ' : ''}${esc(detail)}</span><strong>${action} →</strong></span></button>`;
+ <button id="apex-launch" class="apex-summary" data-action="saga-apex" data-tour-focus aria-labelledby="apex-action apex-detail"><img src="${art.trophy}" alt=""><span id="apex-detail">${won ? '<b>✓ Trophy won</b> · ' : ''}${esc(detail)}</span><strong id="apex-action">${action}</strong></button></div>`;
 }
 
 const still = (track) =>
@@ -321,6 +329,8 @@ function gallery({
   resume,
   savedCup,
   trophy,
+  cupPaused,
+  cupFinishing,
 }) {
   const count = OPENING.filter((step) => profile.saga.includes(step.id)).length;
   let html = chapterRow(
@@ -362,7 +372,7 @@ function gallery({
       trophy ? 'World Champion' : 'scored',
       `<img class="gallery-still" src="${art.background}" alt="">`,
       chapter,
-      () => apexEntry(cup, catalog, savedCup, trophy),
+      () => apexEntry(cup, catalog, savedCup, trophy, cupPaused, cupFinishing),
     );
   }
   return `<div class="campaign-gallery">${html}</div>`;
@@ -466,6 +476,8 @@ export function sagaView({
   cups,
   awards,
   savedCup,
+  cupPaused,
+  cupFinishing,
   catalog,
   shipId,
   hasShip,
@@ -520,6 +532,8 @@ export function sagaView({
         catalog,
         resume,
         savedCup,
+        cupPaused,
+        cupFinishing,
         trophy: awards.apex,
       }),
     };

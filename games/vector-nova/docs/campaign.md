@@ -46,7 +46,7 @@ Finish in the top five at **Nightweir** to keep Needle and at **Saffron Leviatha
 
 ### Apex Cup
 
-Signing both contracts reveals the **Apex Cup** chapter. Its card shows all five rounds and opens the shared **Cups** setup. Choose **← Campaign** to return to the Apex card. If another cup is underway, finish it or confirm abandonment before starting Apex. Switching tabs preserves the saved run.
+Signing both contracts reveals the **Apex Cup** chapter. Select the highlighted track or the action below it to start, continue or resume the cup directly from Campaign. The five rounds run in order. If another cup is underway, **Manage saved cup** opens Cups so you can finish that run or confirm abandonment before starting Apex.
 
 You can also enter Apex directly from Cups after the exhibition. Both routes share the same ship, difficulty, results, standings and trophy. An early win counts toward the campaign as soon as you sign both contracts.
 
@@ -90,7 +90,9 @@ The ceremony runs automatically once. If interrupted, it returns when you reopen
 
 Choose **Easy**, **Medium** or **Hard** under **Opponents** in Road to Apex. This sets opponent difficulty for new races across Campaign, Quick Race and Cups. A suspended race or saved cup keeps its original difficulty. After the exhibition, the **Garage** card opens your fleet. Return to Campaign to pick up the same event or invitation.
 
-During a heat, pause and choose **Back to Campaign**. A cup race offers **Back to Cups**. The event card and the header both return to the paused race. Press **Resume** to start driving again. Browsing other tabs or changing Garage equipment keeps the current run intact. Starting another race replaces it. After a reload, a saved cup retains its scored rounds and restarts the current race from the grid.
+Pause and between-round results take you back to the page where you started the race. Apex launched from Campaign offers **Back to Campaign**. Races launched from Cups offer **Back to Cups**. Browsing other tabs keeps the paused race intact. Use the event card or header to return, then press **Resume** to drive again.
+
+Starting another race during a paused Apex round asks for confirmation. **Cancel** preserves the exact pause. **Leave round** keeps completed rounds and points, so you restart only the current round from the grid when you return. Reloading the game also restarts the current round. Between rounds you can race elsewhere without a prompt.
 
 Each of the three [career slots](intro-and-profiles.md) shows your chapter, badge and progress through 18 required races. The count includes seven Pilot Trials, six World Tour races and five Apex rounds. The last step requires winning Apex overall.
 

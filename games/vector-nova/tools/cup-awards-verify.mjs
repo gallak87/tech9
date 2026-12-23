@@ -476,6 +476,8 @@ try {
     );
   const before = await durableSaves();
   assert.ok(before[CAREER_SLOTS_KEY]);
+  const focusedAction = () =>
+    page.evaluate(() => document.activeElement.dataset.action);
   // An existing run must survive visiting the Apex invitation. Only the
   // player's explicit confirmation frees its slot for Apex.
   await page.goto(base + '?campaign=6&music=0');
@@ -491,6 +493,15 @@ try {
   assert.match(await apex.innerText(), /Manage saved cup/i);
   await apex.press('Enter');
   await assertCups();
+  if (width < 900) await pad(1);
+  await page.locator('[data-action="return-tour"]').press('Enter');
+  assert.equal(await focusedAction(), 'saga-apex');
+  await pad(0);
+  await assertCups();
+  if (width < 900) await pad(1);
+  await pad(1);
+  assert.equal(await focusedAction(), 'saga-apex');
+  await apex.press('Enter');
   assert.deepEqual((await state()).cup.state, foundersRun);
   await page.locator('[data-action="cup-abandon"]').press('Enter');
   await page.locator('[data-action="cup-cancel"]').press('Enter');
@@ -500,8 +511,6 @@ try {
   assert.equal((await state()).cup.state, null);
   await page.locator('[data-cup="apex"][aria-pressed="true"]').waitFor();
   await page.goto(base + '?campaign=7&music=0');
-  const focusedAction = () =>
-    page.evaluate(() => document.activeElement.dataset.action);
   await apex.waitFor();
   assert.match(await apex.innerText(), /Round 5 \/ 5 · Glasswake Comet/i);
   const final = (await state()).cup.state;
@@ -510,7 +519,7 @@ try {
   const [leader, second] = cupStandings(final);
   assert.equal(leader.points, second.points);
   assert.equal((await state()).careerSlot, null);
-  await apex.press('Enter');
+  await cupsTab.click();
   const resume = page.locator('[data-action="cup-resume"]');
   await resume.waitFor();
   await assertCups();
@@ -518,15 +527,9 @@ try {
     await page.locator('.cups-setup [data-action="circuits"]').innerText(),
     /Joint P1 · 86 pts/i,
   );
-  assert.equal(await focusedAction(), 'cup-resume');
+  assert.match(await resume.innerText(), /Start final race/i);
   assert.equal((await state()).intent, 'cup');
   assert.deepEqual((await state()).cup.state, final);
-  await page.locator('[data-action="return-tour"]').press('Enter');
-  assert.equal(await focusedAction(), 'saga-apex');
-  await pad(0);
-  await assertCups();
-  await pad(1);
-  assert.equal(await focusedAction(), 'saga-apex');
   await page.locator('[data-action="race-tab"]').click();
   await assertQuickRace();
   await cupsTab.click();
@@ -535,8 +538,7 @@ try {
   await page.locator('[data-action="career"]').press('Enter');
   await settle();
   assert.equal(await focusedAction(), 'saga-apex');
-  await pad(0);
-  assert.equal(await focusedAction(), 'cup-resume');
+  // One activation in Campaign must load the saved round directly.
   await pad(0);
   await page.waitForFunction(
     () =>
@@ -547,6 +549,66 @@ try {
   const underway = await state();
   assert.equal(underway.loadedId, 'glasswake');
   assert.deepEqual(underway.cup.state, final);
+  // A paused round has live progress to lose. Visiting setup is harmless,
+  // and cancelling either kind of launch must keep that exact race.
+  await page.evaluate(() => window.__VN.pause());
+  const tick = () => page.evaluate(() => window.__VN.getSnapshot().tick);
+  const paused = await tick();
+  await page.locator('#home').click();
+  await page.locator('[data-chapter="trials"]').click();
+  const heat = page.locator('[data-action="saga-play"]');
+  const warning = page.getByRole('alertdialog', {
+    name: 'Leave this Apex round?',
+  });
+  await heat.press('Enter');
+  await warning.locator('button[autofocus]:focus').waitFor();
+  assert.match(await warning.innerText(), /Glasswake Comet.*grid/i);
+  await pad(1);
+  await warning.waitFor({ state: 'detached' });
+  assert.equal(await focusedAction(), 'saga-play');
+  await page.locator('[data-action="race-tab"]').click();
+  await assertQuickRace();
+  assert.equal(await warning.count(), 0);
+  const launch = page.locator('[data-action="launch"]');
+  await launch.press('Enter');
+  await warning.waitFor();
+  await page.keyboard.press('Escape');
+  await warning.waitFor({ state: 'detached' });
+  assert.equal(await focusedAction(), 'launch');
+  assert.equal(await tick(), paused);
+  assert.deepEqual((await state()).cup.state, final);
+
+  // Confirming starts Quick Race, leaving all four scored rounds intact.
+  await launch.press('Enter');
+  await warning.locator('[value="leave"]').click();
+  await page.waitForFunction(
+    () => {
+      const front = window.__VN_FRONTEND.getState();
+      return front.screen === 'race' && !front.sessionCup;
+    },
+    null,
+    { timeout: 120000 },
+  );
+  assert.deepEqual((await state()).cup.state, final);
+  await page.evaluate(() => window.__VN.pause());
+  await page.locator('#home').click();
+  await page.locator('[data-action="career"]').click();
+  assert.match(await apex.innerText(), /Start final race/i);
+  await page
+    .locator('.apex-rounds .gallery-heat:not([aria-current])')
+    .first()
+    .click();
+  assert.equal((await state()).screen, 'career');
+  await page.locator('.apex-rounds [aria-current]').click();
+  await page.waitForFunction(
+    () => {
+      const front = window.__VN_FRONTEND.getState();
+      return front.screen === 'race' && front.sessionCup;
+    },
+    null,
+    { timeout: 120000 },
+  );
+  assert.deepEqual((await state()).cup.state, final);
   await page.evaluate((data) => window.__VN.verifyCupResults(data), {
     ...result(),
     difficulty: final.difficulty,
@@ -568,6 +630,8 @@ try {
   });
   assert.match(await ceremony.innerText(), /view standings/i);
   assert.equal(await page.locator('.cup-victory').count(), 0);
+  await ceremony.locator('[autofocus]:focus').waitFor();
+  await settle();
   await pad(15);
   await ceremony.locator('[data-celebrate]:focus').waitFor();
   await pad(0);
@@ -614,10 +678,55 @@ try {
   assert.ok(
     await boost.evaluate((element) => document.activeElement === element),
   );
+
+  // Defending starts a new run in Campaign. A finished round is shared
+  // with Cups, and the next launch advances exactly once.
+  await page.locator('[data-action="saga-story"]').press('Enter');
+  assert.match(await apex.innerText(), /Defend trophy/i);
+  await apex.press('Enter');
+  await page.waitForFunction(
+    () =>
+      window.__VN?.ready && window.__VN_FRONTEND.getState().screen === 'race',
+    null,
+    { timeout: 120000 },
+  );
+  const defense = await state();
+  assert.equal(defense.loadedId, 'helion');
+  assert.equal(defense.cup.state.cupId, 'apex');
+  assert.notEqual(defense.cup.state.runId, final.runId);
+  assert.equal(defense.cup.state.results.length, 0);
+  await page.evaluate((data) => window.__VN.verifyCupResults(data), {
+    ...result(2),
+    difficulty: defense.cup.state.difficulty,
+  });
+  const returnAction = page.locator('.cup-result-actions [data-action="home"]');
+  assert.match(await returnAction.innerText(), /Back to Campaign/i);
+  await returnAction.press('Enter');
+  await page.locator('[data-action="saga-apex"]:focus').waitFor();
+  assert.match(await apex.innerText(), /Round 2 \/ 5 · Worldspire/i);
+  const scored = (await state()).cup.state;
+  assert.equal(scored.results.length, 1);
+  await cupsTab.click();
+  await assertCups();
+  await page.locator('.race-actions [data-action="cup-next"]').waitFor();
+  assert.deepEqual((await state()).cup.state, scored);
+  await page.locator('[data-action="career"]').press('Enter');
+  await apex.evaluate((start) => {
+    start.click();
+    document.querySelector('[data-action="cancel"]').click();
+  });
+  await page.locator('[data-action="saga-apex"]:focus').waitFor();
+  const next = await state();
+  assert.deepEqual(next.cup.state, {
+    ...scored,
+    phase: 'racing',
+    eventIndex: 1,
+  });
+  assert.deepEqual(next.cupCollection.cups, awarded.cupCollection.cups);
   assert.deepEqual(await durableSaves(), before);
   assert.deepEqual(faults, []);
   console.log(
-    `PASS cup awards ${width}x${height}: active/between-event/completed returns, controller/keyboard, first-place collection, reveal, reduced motion, persistence, completed-save cleanup and isolated Campaign Apex finale`,
+    `PASS cup awards ${width}x${height}: active/between-event/completed returns, controller/keyboard, first-place collection, reveal, reduced motion, persistence, direct Apex launch, paused round confirmation and title defense`,
   );
 } finally {
   await context.close();

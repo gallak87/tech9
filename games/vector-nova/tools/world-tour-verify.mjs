@@ -490,10 +490,38 @@ async function campaign(page) {
   await shot(page, 'world-tour-complete');
   await chapter(page, 'apex').press('Enter');
   await chapters(page, 'apex');
+  await selectedDifficulty(page, 'easy').press('ArrowRight');
+  await selectedDifficulty(page, 'medium', true).waitFor();
   await action(page, 'apex').focus();
   await pad(page, 0);
-  await page.locator('[data-action="cup-start"]:focus').waitFor();
-  await page.locator('[data-cup="apex"][aria-pressed="true"]').waitFor();
+  await page.waitForFunction(
+    () =>
+      window.__VN?.ready && window.__VN_FRONTEND.getState().screen === 'race',
+    null,
+    { timeout: 90000 },
+  );
+  const front = () => page.evaluate(() => window.__VN_FRONTEND.getState());
+  const current = await front();
+  assert.equal(current.loadedId, 'helion');
+  assert.equal(current.sessionCup, true);
+  const run = current.cup.state;
+  assert.equal(run.cupId, 'apex');
+  assert.equal(run.eventIndex, 0);
+  assert.equal(run.shipId, setup.shipId);
+  assert.equal(run.difficulty, 'medium');
+  await page.evaluate(() => window.__VN.pause());
+  const tick = () => page.evaluate(() => window.__VN.getSnapshot().tick);
+  const paused = await tick();
+  const home = page.locator('#home');
+  assert.equal(await home.textContent(), 'Back to Campaign');
+  await home.press('Enter');
+  await page.locator('[data-action="saga-apex"]:focus').waitFor();
+  assert.match(await action(page, 'apex').innerText(), /Resume race/i);
+
+  // Visiting Cups shows the very same run and leaves the paused race intact.
+  await page.locator('.menu-top-tabs [data-action="cup-hub"]').press('Enter');
+  await page.locator('.race-actions [data-action="cup-resume"]').waitFor();
+  assert.deepEqual((await front()).cup.state, run);
   assert.deepEqual(await page.locator('.cup-route strong').allTextContents(), [
     'Helion Flare',
     'Worldspire',
@@ -508,8 +536,12 @@ async function campaign(page) {
     await page.locator('.mode-picker, .cup-cabinet, .saved-cup').count(),
     0,
   );
-  await page.locator('[data-action="return-tour"]').press('Enter');
+  await page.locator('.menu-top-tabs [data-action="career"]').press('Enter');
   await page.locator('[data-action="saga-apex"]:focus').waitFor();
+  await pad(page, 0);
+  await page.locator('#resume:focus').waitFor();
+  assert.equal(await tick(), paused);
+  assert.deepEqual((await front()).cup.state, run);
   assert.deepEqual(await profile(page), complete);
 }
 

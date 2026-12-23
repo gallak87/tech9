@@ -176,7 +176,8 @@ async function collectionShortcuts(page) {
   assert.equal((await state(page)).intent, 'race');
 
   await page.goto(new URL('?campaign=6&music=0', url).href);
-  await page.locator('[data-action="saga-apex"]').click();
+  await press('cup-hub');
+  await page.locator('[data-cup="apex"]').press('Enter');
   const heading = page.locator('.cup-hero .cup-title');
   await page.locator('[data-cup="apex"][aria-pressed="true"]').waitFor();
   assert.equal(await heading.textContent(), 'Apex Cup');

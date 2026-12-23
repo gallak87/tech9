@@ -1141,7 +1141,10 @@
     text-wrap: balance;
     padding-inline: 1.6vw;
   }
-  & .gallery-heat:hover {
+  & label.gallery-heat {
+    cursor: pointer;
+  }
+  & :is(button, label).gallery-heat:hover {
     border-color: white;
   }
   & .gallery-order .saga-medal {
@@ -1243,10 +1246,11 @@
     text-align: center;
   }
   & .saga-cta .primary:hover,
-  & .saga-apex:hover .apex-summary strong {
+  & .apex-summary:hover strong,
+  & .apex-rounds:has(label:hover) + .apex-summary strong {
     filter: brightness(1.2);
   }
-  & .saga-apex:is(:focus-visible, [data-controller-focus]) {
+  & .apex-summary:is(:focus-visible, [data-controller-focus]) {
     outline: 0;
     & .apex-summary strong {
       outline: 2px solid white;
@@ -1262,6 +1266,10 @@
   }
   & .apex-summary {
     display: flex;
+    min-width: 0;
+    text-align: left;
+    text-transform: uppercase;
+    color: inherit;
     align-items: center;
     gap: var(--space);
     padding: 10px 20px;

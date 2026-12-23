@@ -122,7 +122,7 @@
   border-color: var(--menu-red);
   font: inherit;
 }
-#garage-cup-confirm {
+.cup-dialog {
   width: min(420px, calc(100% - 32px));
   max-height: calc(100dvh - 32px);
   border: 0;
@@ -130,28 +130,28 @@
   padding: 0;
   color: var(--menu-text);
 }
-#garage-cup-confirm::backdrop {
+.cup-dialog::backdrop {
   background: #090909ad;
 }
-.garage-cup-confirm-card {
+.cup-dialog-card {
   padding: 24px;
 }
-.garage-cup-confirm-card h2 {
+.cup-dialog-card h2 {
   margin: 0;
   font: italic 800 28px/1.05 var(--menu-display);
   text-transform: uppercase;
 }
-.garage-cup-confirm-card p {
+.cup-dialog-card p {
   margin: 8px 0 20px;
   font-size: 14px;
   line-height: 1.45;
 }
-.garage-cup-confirm-card .front-actions {
+.cup-dialog-card .front-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   padding-top: 0;
 }
-.garage-cup-confirm-card .front-actions button {
+.cup-dialog-card .front-actions button {
   min-width: 0;
   padding: 10px;
 }

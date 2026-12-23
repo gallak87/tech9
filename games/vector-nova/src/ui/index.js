@@ -945,7 +945,7 @@ export function createUI(
             : '';
       const destination = metadata.editorTest
         ? 'Back to editor'
-        : campaignHeat
+        : campaignHeat || cup?.fromCampaign
           ? 'Back to Campaign'
           : cup
             ? 'Back to Cups'

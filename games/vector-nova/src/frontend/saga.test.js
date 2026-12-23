@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { campaignPreview } from '../progression/campaign-preview.js';
 import { createProfileStore } from '../progression/profile.js';
+import { createCupStore, cupDefinition } from '../race/cup.js';
 import {
   CONTRACTS,
   INVITATIONS,
@@ -20,7 +21,7 @@ function career(stage) {
     store.completeEvent(event.id, place);
     return sagaDebrief(event, before, profile(), place);
   };
-  return { store, profile, finish };
+  return { store, profile, finish, memory };
 }
 
 test('Cindercoil promotes Independent pilots to World Tour and awards the first podium once', () => {
@@ -123,4 +124,37 @@ test('Road to Apex only renders earned chapters, with one invitation open at a t
   assert.equal(replay.match(/data-beat=/g).length, 7);
   assert.match(replay, /data-chapter="apex" aria-expanded="false"/);
   assert.doesNotMatch(replay, /data-invitation=/);
+});
+
+test('Campaign launches only the first unscored Apex round and shows its actual race state', () => {
+  const { profile, memory } = career(7);
+  const savedCup = createCupStore(() => memory).snapshot().state;
+  const view = (extra) =>
+    sagaView({
+      profile: profile(),
+      tab: 'story',
+      awards: {},
+      catalog: cupDefinition('apex').tracks.map((id) => ({ id, name: id })),
+      shipId: 'shrike',
+      hasShip: true,
+      difficulty: 'easy',
+      savedCup,
+      ...extra,
+    });
+  const { header, content } = view();
+  assert.match(header, /Medium opponents/);
+  assert.match(
+    content,
+    /Round 5 \/ 5 · glasswake · Joint P1 · 86 pts · Kestrel/,
+  );
+  assert.equal(content.match(/for="apex-launch"/g).length, 1);
+  assert.match(content, /<label [^>]+><img [^>]+glasswake\.webp/);
+  assert.match(content, /Start final race/);
+  assert.match(view({ cupPaused: true }).content, /Resume final race/);
+  assert.match(view({ cupFinishing: true }).content, /View race finish/);
+  const blocked = view({
+    savedCup: { ...savedCup, cupId: 'founders', results: [], eventIndex: 0 },
+  });
+  assert.match(blocked.content, /Manage saved cup/);
+  assert.doesNotMatch(blocked.content, /for="apex-launch"/);
 });

@@ -62,15 +62,15 @@ Sign both contracts and win Apex overall, in either order, to advance from **#10
 
 Select the badge beside your name in Campaign to view your pilot license. Your career slot, promotion screen and ship show the same badge. It appears on the hull and any numbered rear fins. The seat number stays on the license.
 
-| License              | Badge                                                                 |
-| -------------------- | --------------------------------------------------------------------- |
-| Factory test · EX    | White ship                                                            |
-| Reserve · R          | Green triangle                                                        |
-| Independent · #10    | Cyan comet earned at Glasswake                                        |
-| World Tour · #10     | Blue winged globe through the invitations, factory contracts and Apex |
-| World Champion · #01 | Purple comet with a gold ship and rim on a gold license               |
+| License              | Badge                                                                      |
+| -------------------- | -------------------------------------------------------------------------- |
+| Factory test · EX    | White ship                                                                 |
+| Reserve · R          | Green triangle                                                             |
+| Independent · #10    | Cyan checkered shield earned at Glasswake                                  |
+| World Tour · #10     | Flat blue winged globe through the invitations, factory contracts and Apex |
+| World Champion · #01 | Purple comet with a gold ship and rim on a gold license                    |
 
-The comet returns for the title at Glasswake, the final round of Apex. The ceremony shows the new badge below the winning ship.
+The final round of Apex returns to Glasswake. The ceremony shows the Champion comet below the winning ship.
 
 The ceremony runs automatically once. If interrupted, it returns when you reopen the career. Choose **Campaign → Trophy room → Replay ceremony** to see it again. **Replay** on the card repeats the fanfare and badge reveal without awarding another win. If the browser blocks audio on a direct link, use **Play with sound**. The fanfare follows master and effects volume. Reduced motion keeps the trophy, ship and license still.
 

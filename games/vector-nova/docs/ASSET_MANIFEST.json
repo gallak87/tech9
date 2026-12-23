@@ -683,7 +683,7 @@
       "id": "pilot-license-badges",
       "source": "assets/ui/badges/",
       "creator": "OpenAI ImageGen for VECTOR//NOVA",
-      "provenance": "Five original transparent pilot insignia for license cards and ship paint. The Independent and Champion badges share the Glasswake comet design. Run node tools/export-license-badges.mjs to encode each PNG as an aspect-preserving 512 px WebP.",
+      "provenance": "Five original transparent pilot insignia for license cards and ship paint. Independent uses a cyan checkered shield, World Tour a flat blue winged globe and World Champion a purple comet with a gold ship. Run node tools/export-license-badges.mjs to encode each PNG as an aspect-preserving 512 px WebP.",
       "rights": "AI-generated artwork for this project. Original exports and prompts retained.",
       "runtimeDependencies": [],
       "runtimeAssets": [

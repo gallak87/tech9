@@ -18,16 +18,16 @@ export const PILOT_FINISHES = Object.freeze([
   {
     id: 'flux',
     name: 'Flux',
-    description: 'Turquoise · Teal and gold',
-    shell: '#05b8c7',
-    visor: '#04a9c8',
+    description: 'Midnight blue · Ice mirror',
+    shell: '#20416e',
+    visor: '#839ebe',
   },
   {
     id: 'solar',
     name: 'Solar',
-    description: 'Racing yellow · Cobalt',
-    shell: '#ffca00',
-    visor: '#1160f8',
+    description: 'Pearl white · Smoked gold',
+    shell: '#e0dfda',
+    visor: '#b18b5e',
   },
 ]);
 

@@ -34,22 +34,22 @@ const shapes = {
     [0, -4, 4],
   ],
   flux: [
-    [90, 131, 72],
-    [101, 151, 92],
-    [112, 155, 114],
-    [119, 158, 125],
-    [121, 154, 130],
-    [116, 142, 124],
-    [98, 118, 105],
-    [70, 83, 80],
-    [37, 44, 46],
-    [0, -2, 2],
+    [84, 146, 72],
+    [97, 163, 94],
+    [112, 162, 115],
+    [118, 157, 132],
+    [119, 151, 139],
+    [115, 142, 133],
+    [102, 111, 115],
+    [77, 69, 91],
+    [41, 27, 58],
+    [0, -17, 17],
   ],
   solar: [
-    [91, 164, 83],
-    [101, 176, 105],
-    [111, 168, 121],
-    [115, 157, 134],
+    [89, 148, 80],
+    [101, 164, 101],
+    [111, 162, 121],
+    [116, 157, 134],
     [120, 151, 138],
     [119, 148, 132],
     [101, 129, 119],
@@ -72,24 +72,24 @@ function aperture(id, u, v) {
     bottom = 141 + 79 * smoothstep(abs(a), 0.02, 1.57);
     top = 305 - 25 * (a / 1.38) ** 2;
   } else if (id === 'flux') {
-    a = u * (1.43 + 0.06 * t - 0.7 * round(2));
-    bottom = 165 + 44 * (a / 1.43) ** 2;
-    top = 303 - 26 * (a / 1.43) ** 2;
+    a = u * (1.38 + 0.104 * t - 0.31 * round(4));
+    bottom = 174 + 56 * (a / 1.4) ** 2;
+    top = 301 - 17 * (a / 1.4) ** 2;
   } else if (id === 'blaze') {
     a = u * (1.36 + 0.071 * t - 0.18 * round(6));
     bottom = 188 + 35 * (a / 1.38) ** 2;
     top = 296 - 7 * (a / 1.38) ** 4;
   } else {
-    a = u * (1.32 - 0.16 * abs(t + 0.07));
-    bottom = 177 + 36 * (abs(a) / 1.32) ** 1.5;
-    top = 293 + 6 * abs(a) - 7 * (a / 1.32) ** 4;
+    a = u * (1.32 - 0.135 * abs(t + 0.07));
+    bottom = 182 + 30 * (abs(a) / 1.32) ** 1.5;
+    top = 297 + 4 * abs(a) - 9 * (a / 1.32) ** 4;
   }
   return [a, lerp(bottom, top, (t + 1) * 0.5)];
 }
 
 function buildShell(body, life, style, materials) {
   const { id } = style;
-  const { rubber, satin, chrome, grille, copper } = materials;
+  const { rubber, satin, chrome, grille, stripe } = materials;
   const paint = materials.lacquer(style);
   const { add, tube, finish } = assembly(body, life);
   const rows = shapes[id];
@@ -127,6 +127,13 @@ function buildShell(body, life, style, materials) {
     const jaw = 1 - smoothstep(y, 142, 222);
     const slope = jaw * (1 - c) * (solar ? 24 : 16);
     const bevel = solar ? 0.105 * jaw : 0;
+    if (solar && y > 312) {
+      // Form the shoulders of both ducts in the shell so the reflection
+      // stays continuous across their edges and the intakes follow the rise.
+      const center = 0.6 + 0.005 * (y - 338);
+      const shoulder = 1 - smoothstep(abs(abs(a) - center), 0.04, 0.46);
+      lift += 4 * shoulder * (1 - smoothstep(abs(y - 338), 0, 26));
+    }
     return [
       (w + lift) * s * (1 + 0.095 * c * c - bevel),
       y + slope,
@@ -162,8 +169,8 @@ function buildShell(body, life, style, materials) {
 
   // A continuous optical surface, including the reflection normals. Keep
   // the lens curvature independent of seams in the injection-moulded shell.
-  const curvature = flux ? 29 : blaze ? 19 : solar ? 22 : 26;
-  const depth = flux ? 177 : solar ? 169 : 165;
+  const curvature = flux ? 23 : blaze ? 19 : solar ? 20 : 26;
+  const depth = flux ? 166 : solar ? 163 : 165;
   function glass(u, v, normal) {
     const [a, y] = aperture(id, 2 * u - 1, v);
     const dy = (y - 240) / 100;
@@ -203,9 +210,9 @@ function buildShell(body, life, style, materials) {
         const p = glass(u, v);
         return p.map((n, i) => lerp(n, mount[i], s));
       };
-      const seal = id === 'carbon' ? chrome : flux ? paint : rubber;
+      const seal = id === 'carbon' || flux ? chrome : rubber;
       patch(
-        id === 'carbon' ? satin : flux ? satin : rubber,
+        id === 'carbon' || flux ? satin : rubber,
         vertical ? 44 : 100,
         6,
         rail,
@@ -216,7 +223,7 @@ function buildShell(body, life, style, materials) {
 
   // An inset honeycomb under a turned return, with a lip that follows
   // the outer shell. Rounded rectangular and trapezoidal ducts share it.
-  function intake(point, width, depth) {
+  function intake(point, width, depth, rim = paint) {
     patch(grille, 20, 10, (u, v) => point(u, v, 1.6), width / 10);
     const corners = [
       [0, 0],
@@ -236,7 +243,7 @@ function buildShell(body, life, style, materials) {
             : (depth + 1.4) * (1 - ((s - 0.35) / 0.65) ** 2),
         );
       };
-      patch(paint, 14, 8, line);
+      patch(rim, 14, 8, line);
       edge(satin, (t) => line(t, 0.22), 0.95, 12);
     }
   }
@@ -291,52 +298,25 @@ function buildShell(body, life, style, materials) {
       });
   }
 
-  if (flux) {
-    // Flush copper ring across the brow, second spun band enclosing the chin.
-    for (const upper of [false, true]) {
-      patch(
-        copper,
-        112,
-        14,
-        (u, v) => {
-          const a = (u - 0.5) * 2 * PI;
-          const start = upper
-            ? 303 + 22 * sin(a) ** 2 - 50 * smoothstep(abs(a), 1.7, 2.9)
-            : 130;
-          return shell(
-            a,
-            start + v * (upper ? 24 : 32),
-            1.35 + sin(PI * v) * 0.6,
-          );
-        },
-        2,
-      );
-    }
-  }
-
   if (solar) {
-    // A single swept peak with a continuous rolled lip. The outer ends
-    // fold down over the faceted cheeks behind the glass.
-    function peak(u, v) {
-      const t = abs(2 * u - 1);
-      const cheek = smoothstep(t, 0.47, 0.68);
-      const high =
-        296 +
-        12 * smoothstep(t, 0, 0.45) -
-        15 * cheek +
-        17 * smoothstep(t, 0.76, 1);
-      const lift = (42 - 31 * cheek - 8 * t) * (1 - v) ** 2;
+    // A short graphite brow turns down to meet the visor seal at each temple.
+    const brow = (u, v) => {
+      const a = (u - 0.5) * 3.56;
+      const sweep = smoothstep(abs(a), 0.64, 1.68);
+      const end = smoothstep(abs(a), 1.34, 1.78);
+      const y = 300 + 4 * sin(a) ** 2 - 13 * sweep;
+      const lip = 28 * (1 - sweep) * (1 - v) ** 2;
       return shell(
-        (2 * u - 1) * 1.86,
-        lerp(high, 349 - 13 * t, v),
-        lift + 4 * sin(PI * v),
+        a,
+        y + v * (23 - 10 * sweep) * (1 - end),
+        lip + 0.8 - 4 * end,
       );
-    }
-    patch(paint, 128, 18, peak);
-    edge(paint, (t) => peak(t, 0), 2.5, 64);
-    patch(satin, 128, 6, (u, v) => {
-      const p = peak(u, 0),
-        q = shell((2 * u - 1) * 1.86, p[1] - 6);
+    };
+    patch(satin, 84, 10, brow);
+    edge(rubber, (t) => brow(t, 0), 1.7, 48);
+    patch(rubber, 84, 3, (u, v) => {
+      const p = brow(u, 0);
+      const q = shell((u - 0.5) * 3.56, p[1] - 6, -1);
       return p.map((x, i) => lerp(x, q[i], v));
     });
   }
@@ -387,72 +367,52 @@ function buildShell(body, life, style, materials) {
       );
       hinge(side, 1.25, 278, 4.6);
     }
+    if (flux) {
+      // Two swept metal inlays taper into the shell behind the pivot.
+      hinge(side, 1.55, 254, 12);
+      for (const upper of [false, true]) {
+        function blade(u, v, lift) {
+          const a = side * (0.31 + 2.59 * u);
+          const y = upper
+            ? 300 + 16 * sin(PI * u) - 53 * smoothstep(u, 0.57, 1)
+            : 148 + 85 * smoothstep(u, 0, 0.96);
+          const span = sin(PI * u) ** 0.75;
+          return shell(a, y + v * span * (upper ? 19 : 26), lift * span + 0.4);
+        }
+        patch(satin, 58, 6, (u, v) => blade(u, v, 1.1 + 0.8 * sin(v * PI)));
+        patch(chrome, 58, 4, (u, v) => blade(u, 0.12 + v * 0.26, 2.1));
+      }
+    }
     if (solar) {
-      patch(paint, 28, 24, (u, v) => {
-        const a = side * (1.31 + 0.65 * u + 0.06 * abs(2 * v - 1));
-        return shell(
-          a,
-          201 + v * 102 + u * 19,
-          13 * (1 - u) * sin(PI * v) ** 0.45,
-        );
+      // The scarlet stripe follows the raked cheek over the dark chin bar.
+      patch(satin, 60, 9, (u, v) => {
+        const a = side * PI * u;
+        const top = 173 + 42 * smoothstep(u, 0.13, 0.8);
+        return shell(a, lerp(132, top, v), 1.3);
       });
+      patch(stripe, 52, 4, (u, v) => {
+        const a = side * (0.43 + 2.34 * u);
+        const y = 173 + 42 * smoothstep((a * side) / PI, 0.13, 0.8);
+        return shell(a, y + 3 + 9 * sin(PI * u) ** 0.6 * v, 1.2);
+      });
+      hinge(side, 1.45, 258, 11);
       intake(
         (u, v, d) =>
           shell(
-            side * (0.066 + 0.56 * u + v * 0.076),
-            137 + 28 * v + 18 * u,
-            d + 7,
+            side * (0.17 + 0.49 * u + 0.095 * v),
+            145 + 16 * v + 9 * u,
+            d + 1.2,
           ),
-        69,
-        5,
+        57,
+        3,
       );
       intake(
         (u, v, d) =>
-          shell(side * (1.35 + u * 0.67 + 0.3 * v), 167 + 46 * v + 10 * u, d),
-        76,
-        4,
+          shell(side * (0.39 + 0.33 * u + 0.13 * v), 338 + 10 * v - 9 * u, d),
+        29,
+        2,
+        satin,
       );
-      hinge(side, 1.37, 249, 6);
-      // Rolled lips around two separate high-mounted ram intakes.
-      // The tunnel runs back from a broad grille into a rounded cowl.
-      // All four lips and the grille follow one section of the crown.
-      function scoop(u, v, t) {
-        const a = side * (0.29 + u * 0.55 + v * 0.07);
-        const y = 337 + 23 * v - 12 * u;
-        const bulge = 0.75 + 0.25 * sin(PI * u);
-        return shell(a, y, 7 + 13 * v + t * bulge);
-      }
-      patch(grille, 24, 12, (u, v) => scoop(u, v, 3), 5);
-      for (const end of [0, 1]) {
-        patch(paint, 24, 8, (u, v) => scoop(u, end, 4 + v * 5));
-        patch(paint, 12, 10, (u, v) => scoop(end, u, 4 + v * 5));
-        edge(paint, (t) => scoop(end, t, 9), 1.8);
-        edge(paint, (t) => scoop(t, end, 9), 1.9);
-      }
-      function fairing(u, v) {
-        const [x, y, z] = scoop(u, 1, 9);
-        // Recover into the crown before the trailing edge. Bend both
-        // sides under the lip into the dome so no open edge is visible.
-        const h = 390 - 18 * u * u;
-        return [
-          x * (1 - 0.29 * v * v),
-          lerp(y, 331, v) + sin(PI * v) * (h - y + 12),
-          lerp(z, -48, v),
-        ];
-      }
-      patch(paint, 24, 32, fairing);
-      for (const end of [0, 1])
-        patch(paint, 32, 12, (u, v) => {
-          const [x, y, z] = fairing(end, u);
-          return [
-            x * (1 - 0.08 * v) + side * (2 * end - 1) * sin(v * 1.57) * 9,
-            y - 51 * v,
-            z * (1 - v * 0.29),
-          ];
-        });
-      patch(paint, 24, 10, (u, v) => scoop(u, 0, lerp(5, -14, v)));
-      for (const end of [0, 1])
-        patch(paint, 10, 12, (u, v) => scoop(end, u, lerp(5, -30, v)));
     }
   }
   finish();

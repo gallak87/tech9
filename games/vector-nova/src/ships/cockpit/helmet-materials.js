@@ -48,10 +48,7 @@ export function helmetMaterials(life, panorama) {
     rubber: finish(0x101115, 0.61, 0.04),
     satin: finish(0x282830, 0.29, 0.72),
     chrome: finish(0xc9c4bb, 0.29, 0.86, { roughnessMap: brushed }),
-    copper: finish(0xe6a183, 0.32, 0.79, {
-      map: brushed,
-      roughnessMap: brushed,
-    }),
+    stripe: finish(0xbb1018, 0.27, 0.42, { clearcoat: 0.68 }),
     grille: finish(0x55575a, 0.47, 0.64, { map: honeycomb }),
     carbon() {
       // 2×2 twill. A tow passes over two perpendicular bundles then under
@@ -79,7 +76,7 @@ export function helmetMaterials(life, panorama) {
       const paint = finish(
         style.shell,
         style.id === 'carbon' ? 0.35 : 0.22,
-        { blaze: 0.68, flux: 0.78, solar: 0.22, carbon: 0.62 }[style.id],
+        { blaze: 0.68, flux: 0.7, solar: 0.32, carbon: 0.62 }[style.id],
         {
           clearcoat: style.id === 'carbon' ? 0.4 : 0.91,
           clearcoatRoughness: style.id === 'carbon' ? 0.25 : 0.13,
@@ -89,7 +86,7 @@ export function helmetMaterials(life, panorama) {
       return paint;
     },
     // Preserve the sharp reflections of the service bay in the curved
-    // dielectric visor. Thin film on Flux shifts hue at grazing angles.
+    // dielectric visor, fading the tint towards the edges.
     visor(style) {
       const glass = life.own(
         new T.ShaderMaterial({
@@ -97,7 +94,6 @@ export function helmetMaterials(life, panorama) {
           uniforms: {
             bay: { value: panorama },
             tint: { value: new T.Color(style.visor) },
-            film: { value: style.id === 'flux' },
           },
           vertexShader: `
           varying vec3 eyeRay, outward;
@@ -111,7 +107,6 @@ export function helmetMaterials(life, panorama) {
           varying vec3 eyeRay, outward;
           uniform sampler2D bay;
           uniform vec3 tint;
-          uniform bool film;
           void main(){
             vec3 incident = normalize(eyeRay);
             vec3 n = normalize(outward);
@@ -121,14 +116,9 @@ export function helmetMaterials(life, panorama) {
             vec3 room = textureLod(bay, uv, 0.85).rgb;
             room *= mix(.055,1.,smoothstep(.33,.5,uv.y));
             float grazing = pow(1. - abs(dot(incident,n)),3.);
-            vec3 coat = tint;
-            if(film){
-              float hue = r.x * 0.65 - r.y*0.52 + 0.3*grazing;
-              coat = mix(vec3(.008,.48,.60),vec3(.99,.55,.028),smoothstep(-.04,.48,hue));
-            }
-            vec3 metal = mix(coat,vec3(.78),grazing);
+            vec3 metal = mix(tint,vec3(.78),grazing);
             vec3 reflection = room*(metal*2.95 + vec3(.004)) + pow(room,vec3(4.))*metal*2.15;
-            gl_FragColor = vec4(reflection + coat*(.025+.028*max(0.,r.y)),1.);
+            gl_FragColor = vec4(reflection + tint*(.025+.028*max(0.,r.y)),1.);
             #include <tonemapping_fragment>
             #include <colorspace_fragment>
           }`,

@@ -323,11 +323,15 @@ async function title(page, { focused = true } = {}) {
   await stage(page, 'intro');
   await fits(page);
   assert.equal(await page.locator('.entry-shell button:visible').count(), 1);
+  const start = page.getByRole('button', { name: 'Start', exact: true });
+  assert.match(
+    await start.evaluate((button) => getComputedStyle(button).backgroundImage),
+    /^linear-gradient\(/,
+    'Start keeps its gradient with or without initial focus',
+  );
   if (focused)
     assert.equal(
-      await page
-        .getByRole('button', { name: 'Start', exact: true })
-        .evaluate((button) => button === document.activeElement),
+      await start.evaluate((button) => button === document.activeElement),
       true,
       'Start owns initial keyboard/controller focus',
     );

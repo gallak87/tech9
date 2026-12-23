@@ -107,7 +107,7 @@
   text-align: center;
   text-transform: uppercase;
 }
-#front-shell.entry-shell .entry-continue:is(:hover, :focus-visible) {
+#front-shell.entry-shell button.entry-continue:is(:hover, :focus-visible) {
   border-color: #ff8a82;
   background: linear-gradient(105deg, #cc2321, #81211d);
   box-shadow:

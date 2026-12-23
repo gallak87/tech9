@@ -2,6 +2,10 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { zephyrAqueductBay } from '../zephyr/environment/geometry/aqueduct-bay.js';
 import { finishZephyrMaterial } from '../zephyr/environment/materials.js';
+import {
+  createFallSpray,
+  createImpactFoam,
+} from '../zephyr/environment/fall-spray.js';
 
 const UP = new T.Vector3(0, 1, 0);
 const SPAN = 78;
@@ -9,6 +13,9 @@ const STEP = 4;
 // The seven-metre bed tops out at 3.5 m; water must clear it while staying
 // below the raised parapets. This is scenery, never a contact surface.
 const FLOW_Y = 4.1;
+const DROP = 356;
+const LIP = 10;
+const RUNOUT = 22;
 
 // The original Blender bay is the construction unit. Skywell supplies only
 // authored canal alignments, containment and their relationship to the falls.
@@ -100,6 +107,14 @@ export function createSkywellWaterways({ track, stoneTexture, place, water }) {
   }
   const canalFlow = flowingGeometry(17, SPAN, STEP);
   const receivingFlow = flowingGeometry(100, 72);
+  const outletFlow = flowingGeometry(76, LIP + 2);
+  const spray = createFallSpray(water.clock);
+  const foam = createImpactFoam(water.clock);
+  for (const plume of [spray, foam]) {
+    plume.userData.skywellWater = true;
+    plume.material.userData.skywellWater = true;
+    geometries.add(plume.geometry);
+  }
   const road = [];
   for (let s = 0; s <= track.finishDistance; s += 24)
     road.push(track.sample(s).position);
@@ -122,6 +137,68 @@ export function createSkywellWaterways({ track, stoneTexture, place, water }) {
     parent.add(mesh);
     return mesh;
   }
+  // Zephyr's open-air falls dissolve into cloud. The receiving basins here
+  // need actual contact. Keep the two shorter strands airborne and carry
+  // three main strands into the foam. Only the level's private replacement
+  // geometry is fitted, once for all of its source-framed draws.
+  const fitted = new Set();
+  function fitFall(mesh) {
+    const g = mesh.geometry;
+    if (!g?.attributes.flowRight || fitted.has(g)) return;
+    fitted.add(g);
+    const { position, strandEnd, uv } = g.attributes;
+    for (let i = 0; i < position.count; i++) {
+      const end = strandEnd.getX(i);
+      if (end < 320) continue;
+      const depth = (uv.getY(i) * 360) / end;
+      position.setY(i, -depth);
+      uv.setY(i, depth);
+      strandEnd.setX(i, 540);
+    }
+    g.computeVertexNormals();
+    g.computeBoundingBox();
+    g.computeBoundingSphere();
+    g.boundingSphere.radius += 2;
+  }
+  function outlet(parent, source, distance, turn, stone, bronze, drop = DROP) {
+    const lip = source.clone().add(new T.Vector3(0, 0.32, LIP));
+    const dst = (local) => parent.localToWorld(local.clone());
+    const fall = place('waterfall', distance, {
+      position: dst(lip),
+      yaw: turn,
+      scale: [1, drop / 360, 1],
+    });
+    fall.traverse(fitFall);
+    const reservoir = place('aqueduct-source', distance, {
+      position: dst(source),
+      yaw: turn,
+    });
+    // Project the flume past the GLB's carved cornice (z=4.55). Its wetted
+    // sill overlaps the source water by half a metre and ends at the crest.
+    const local = (x, y, z) => new T.Vector3(x, y, z).add(source);
+    stone.push(frame(local(0, -1.3, 4), [82, 2.6, 11.5]));
+    for (const x of [-40, 40]) {
+      stone.push(frame(local(x, 1.2, 4), [4, 4, 12]));
+      bronze.push(frame(local(x, 3.4, 4), [4.4, 0.6, 12.6]));
+    }
+    for (const x of [-18.5, 12])
+      bronze.push(frame(local(x, 0.55, 7), [1, 1.3, 6]));
+    instances(
+      parent,
+      'Skywell / silver spillway sill',
+      outletFlow.geometry,
+      outletFlow.material,
+      [frame(local(0, 0.32, 4))],
+    );
+    const veil = spray.clone();
+    veil.position.copy(lip);
+    veil.scale.y = drop / 360;
+    const impact = foam.clone();
+    impact.position.copy(lip).add(new T.Vector3(0, -drop + 0.5, RUNOUT));
+    impact.scale.x = 2.2;
+    parent.add(veil, impact);
+    return [reservoir, fall];
+  }
   const names = [
     'Crown headwater',
     'Bell water stair',
@@ -141,6 +218,9 @@ export function createSkywellWaterways({ track, stoneTexture, place, water }) {
     lateral: 390 + (index % 2) * 45,
     height: heights[index],
     turn: yaws[index],
+    // The Crown spillway projects beyond the mineral rim. Veil's upper
+    // canal ends two bays earlier to clear the neighbouring grand island.
+    along: [32, 0, -2 * SPAN, 0, 0][index],
     waterfall: true,
   }));
   for (let i = 0; i < track.jumps.length - 1; i++) {
@@ -160,6 +240,7 @@ export function createSkywellWaterways({ track, stoneTexture, place, water }) {
       height: -35,
       turn: i % 2 ? 0.12 : -0.12,
       waterfall: false,
+      inletHeight: [0, 0, 182, 146][i],
     });
   }
   for (const run of runs) {
@@ -180,12 +261,14 @@ export function createSkywellWaterways({ track, stoneTexture, place, water }) {
     district.quaternion.copy(rotation);
     group.add(district);
     const length = count * SPAN;
+    const startZ = (run.along ?? 0) - length / 2;
+    const endZ = startZ + length;
     const masonry = [],
       stone = [],
       bronze = [],
       flow = [];
     for (let i = 0; i < count; i++) {
-      const z = -length / 2 + (i + 0.5) * SPAN;
+      const z = startZ + (i + 0.5) * SPAN;
       const y = -i * STEP;
       masonry.push(frame(new T.Vector3(0, y, z)));
       flow.push(frame(new T.Vector3(0, y + FLOW_Y, z)));
@@ -203,17 +286,20 @@ export function createSkywellWaterways({ track, stoneTexture, place, water }) {
       stone.push(frame(new T.Vector3(0, y - 116, z - SPAN / 2), [29, 12, 31]));
     }
     const lastY = -(count - 1) * STEP;
-    stone.push(frame(new T.Vector3(0, lastY - 60, length / 2), [16, 114, 18]));
+    // Offset the Bell outlet across its 97 m forebay, clear of the hanging
+    // orchard. The canal centreline and the masonry steps stay on axis.
+    const outletX = name === 'Bell water stair' ? -28 : 0;
+    stone.push(frame(new T.Vector3(0, lastY - 60, endZ), [16, 114, 18]));
     // The source's existing 148 m piers, the aqueduct's bottom caisson and
     // island terrace meet through this substantial common abutment.
     if (run.waterfall)
       stone.push(
-        frame(new T.Vector3(0, lastY - 134, length / 2 + 2), [52, 28, 55]),
+        frame(new T.Vector3(outletX, lastY - 134, endZ - 18), [126, 28, 51]),
       );
     const poolCenter = new T.Vector3(
-      0,
+      outletX,
       lastY + (run.waterfall ? -351.5 : 0.5),
-      length / 2 + 35,
+      endZ + 35,
     );
     stone.push(frame(poolCenter.clone().addScaledVector(UP, -4), [113, 8, 86]));
     for (const side of [-1, 1]) {
@@ -238,6 +324,67 @@ export function createSkywellWaterways({ track, stoneTexture, place, water }) {
               [45, 10, 5],
             ),
           );
+    }
+    const point = (local) =>
+      local.clone().applyQuaternion(rotation).add(origin);
+    const placed = [
+      place('island-terrace', distance, {
+        position: point(new T.Vector3(0, -123, startZ)),
+        scale: [1.15, 1, 1.2],
+        yaw: turn,
+      }),
+      place('island-terrace', distance, {
+        position: point(poolCenter).addScaledVector(UP, -8),
+        scale: [1.2, 0.95, 1.25],
+        yaw: turn,
+      }),
+    ];
+    if (run.waterfall) {
+      const source = new T.Vector3(outletX, lastY + FLOW_Y, endZ + 12);
+      placed.push(
+        place('island-terrace', distance, {
+          position: point(source.clone().add(new T.Vector3(0, -148, -70))),
+          scale: [1.15, 1.1, 0.65],
+          yaw: turn,
+        }),
+      );
+      placed.push(...outlet(district, source, distance, turn, stone, bronze));
+    } else if (run.inletHeight) {
+      // On the lower garden reaches the view is across the top of the
+      // receiver. Feed it from the far bank, above the racing horizon.
+      const inlet = new T.Group();
+      inlet.name = `Skywell / ${name} / high inlet`;
+      inlet.position.copy(poolCenter).add(new T.Vector3(0, 0, 43));
+      inlet.rotation.y = Math.PI;
+      district.add(inlet);
+      const ledges = [],
+        edges = [];
+      const supply = outlet(
+        inlet,
+        new T.Vector3(0, run.inletHeight, 0),
+        distance,
+        turn + Math.PI,
+        ledges,
+        edges,
+        run.inletHeight + 0.25,
+      );
+      supply[0].scale.y = run.inletHeight / 148;
+      placed.push(...supply);
+      // A cross bay seats its springers on the source's 96 m pier centres
+      // and leaves two open pointed windows behind the falling water.
+      masonry.push(
+        new T.Matrix4().compose(
+          poolCenter.clone().add(new T.Vector3(0, run.inletHeight, 54)),
+          new T.Quaternion().setFromAxisAngle(UP, Math.PI / 2),
+          new T.Vector3(1, (run.inletHeight - 2) / 106, 96 / SPAN),
+        ),
+      );
+      for (const bank of [-1, 1]) {
+        ledges.push(frame(new T.Vector3(bank * 48, -3.5, -12), [34, 10, 40]));
+        edges.push(frame(new T.Vector3(bank * 48, 1.7, -12), [35, 0.8, 41]));
+      }
+      instances(inlet, 'Skywell / inlet ledges', box, materials.stone, ledges);
+      instances(inlet, 'Skywell / inlet coping', box, materials.bronze, edges);
     }
     instances(
       district,
@@ -281,39 +428,6 @@ export function createSkywellWaterways({ track, stoneTexture, place, water }) {
       receivingFlow.material,
       [frame(poolCenter.clone().addScaledVector(UP, 0.3))],
     );
-    const point = (local) =>
-      local.clone().applyQuaternion(rotation).add(origin);
-    const sourcePosition = point(
-      new T.Vector3(0, lastY + FLOW_Y, length / 2 + 12),
-    );
-    const placed = [
-      place('island-terrace', distance, {
-        position: point(new T.Vector3(0, -123, -length / 2)),
-        scale: [1.15, 1, 1.2],
-        yaw: turn,
-      }),
-      place('island-terrace', distance, {
-        position: point(poolCenter).addScaledVector(UP, -8),
-        scale: [1.2, 0.95, 1.25],
-        yaw: turn,
-      }),
-    ];
-    if (run.waterfall)
-      placed.push(
-        place('island-terrace', distance, {
-          position: sourcePosition.clone().addScaledVector(UP, -148),
-          scale: [1.15, 1.1, 1.2],
-          yaw: turn,
-        }),
-        place('aqueduct-source', distance, {
-          position: sourcePosition,
-          yaw: turn,
-        }),
-        place('waterfall', distance, {
-          position: sourcePosition.clone().addScaledVector(UP, 0.2),
-          yaw: turn,
-        }),
-      );
     for (const object of placed) {
       object.userData.skywellDistrict = name;
       object.name = `Skywell / ${name} / ${object.name}`;
@@ -344,9 +458,127 @@ export function createSkywellWaterways({ track, stoneTexture, place, water }) {
     if (!clear)
       throw new Error(`Skywell waterway has no clear off-course site: ${name}`);
   }
+  function addVeilAqueduct(curtain) {
+    // View from the takeoff looks into the two side falls. The four mouths
+    // of the existing flight cue keep their original frame at z=0.
+    const bridge = new T.Group();
+    bridge.name = 'Skywell / Veil distributor bridge';
+    bridge.position.copy(curtain.position);
+    bridge.quaternion.copy(curtain.quaternion);
+    bridge.rotateY(Math.PI);
+    group.add(bridge);
+    const distance = track.curtains[0].s;
+    const stone = [],
+      bronze = [],
+      wings = [],
+      pools = [];
+    const span = (x, width, height) =>
+      new T.Matrix4().compose(
+        new T.Vector3(x, 5.5, 15),
+        new T.Quaternion().setFromAxisAngle(UP, Math.PI / 2),
+        new T.Vector3(0.96, height, width / SPAN),
+      );
+    for (const side of [-1, 1]) {
+      const x = side * 184;
+      wings.push(span(x, 96, 1.32));
+      const crest = new T.Vector3(x, 6, 26);
+      outlet(bridge, crest, distance, Math.PI, stone, bronze);
+      const bed = new T.Vector3(x, -350, 58);
+      pools.push(frame(bed));
+      stone.push(frame(new T.Vector3(x, -354.35, 58), [112, 8, 84]));
+      for (const bank of [-1, 1]) {
+        stone.push(frame(new T.Vector3(x + bank * 54, -349, 58), [6, 6, 84]));
+        stone.push(frame(new T.Vector3(x, -349, 58 + bank * 39), [104, 6, 6]));
+      }
+      stone.push(frame(new T.Vector3(x, -144, 0), [128, 10, 66]));
+      place('island-shard', distance, {
+        position: bridge.localToWorld(new T.Vector3(x, -147, -28)),
+        scale: [1.54, 1.25, 1.14],
+      });
+      place('island-shard', distance, {
+        position: bridge.localToWorld(new T.Vector3(x, -357, 58)),
+        scale: [1.53, 1, 1.52],
+      });
+    }
+    // The central bay is wider than its two receiving piers. A continuous
+    // curved corbel gathers each springer into a dressed outboard capital.
+    const corbels = [-1, 1].map((side) =>
+      new T.Matrix4().compose(
+        new T.Vector3(side * 136, -45.5, 15),
+        new T.Quaternion().setFromAxisAngle(UP, side < 0 ? Math.PI : 0),
+        new T.Vector3(1, 1, 1),
+      ),
+    );
+    const profile = new T.Shape();
+    profile.moveTo(-34, 0.5);
+    profile.lineTo(4, 0.5);
+    profile.lineTo(4, -40);
+    profile.lineTo(-5, -40);
+    profile.bezierCurveTo(-6, -21, -15, -9, -34, -3.5);
+    profile.closePath();
+    const fan = new T.ExtrudeGeometry(profile, {
+      depth: 18,
+      bevelSize: 0.5,
+      bevelThickness: 0.6,
+      bevelSegments: 2,
+    }).translate(0, 0, -9);
+    geometries.add(fan);
+    instances(
+      bridge,
+      'Skywell / Veil springing corbels',
+      fan,
+      materials.trim,
+      corbels,
+    );
+    for (const side of [-1, 1]) {
+      bronze.push(frame(new T.Vector3(side * 120, -46.3, 15), [38, 1.2, 21]));
+      bronze.push(frame(new T.Vector3(side * 136, -85.5, 15), [17, 2.2, 22]));
+    }
+    // Only the upper pointed arch crosses the flight corridor. Both tiers
+    // of the original sculpted Zephyr bay remain in the outboard abutments.
+    for (const [role, bay] of Object.entries(bays)) {
+      instances(
+        bridge,
+        'Skywell / Veil side arcades',
+        bay,
+        materials[role],
+        wings,
+      );
+      const top = bay.clone();
+      const p = top.attributes.position;
+      const faces = [];
+      for (let i = 0; i < p.count; i += 3)
+        if (Math.min(p.getY(i), p.getY(i + 1), p.getY(i + 2)) > -52)
+          faces.push(i, i + 1, i + 2);
+      top.setIndex(faces);
+      geometries.add(top);
+      instances(bridge, 'Skywell / Veil vault', top, materials[role], [
+        span(0, 272, 1),
+      ]);
+    }
+    stone.push(frame(new T.Vector3(0, 5, 16), [274, 6, 18]));
+    for (const z of [7, 25])
+      bronze.push(frame(new T.Vector3(0, 8.4, z), [274, 1, 2]));
+    instances(
+      bridge,
+      'Skywell / Veil distributor',
+      box,
+      materials.stone,
+      stone,
+    );
+    instances(bridge, 'Skywell / Veil coping', box, materials.bronze, bronze);
+    instances(
+      bridge,
+      'Skywell / Veil basins',
+      receivingFlow.geometry,
+      receivingFlow.material,
+      pools,
+    );
+  }
   let disposed = false;
   return {
     group,
+    addVeilAqueduct,
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -354,6 +586,8 @@ export function createSkywellWaterways({ track, stoneTexture, place, water }) {
         if (object.isInstancedMesh) object.dispose();
       });
       geometries.forEach((geometry) => geometry.dispose());
+      spray.material.dispose();
+      foam.material.dispose();
       Object.values(materials).forEach((material) => material.dispose());
       group.clear();
     },

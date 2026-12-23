@@ -1,4 +1,7 @@
-import { replaceShader } from '../../../renderer/shader-patch.js';
+import {
+  appendShaderPatch,
+  replaceShader,
+} from '../../../renderer/shader-patch.js';
 
 // Road metres, not stretched mesh UVs, keep the same fitted construction
 // through banks and dives. This finishes the existing skin without moving it.
@@ -109,4 +112,58 @@ export function finishSkywellThroat(material) {
   material.customProgramCacheKey = () => 'skywell-fitted-throat-v1';
   material.needsUpdate = true;
   return material;
+}
+
+// Keep the flat receiving apron opaque. Only the raised clerestory goes
+// clear, so it reads as a continuous catch deck from the preceding launch.
+export function glazeSkywellThroat(throat, glass, tube) {
+  appendShaderPatch(glass, ':skywell-clerestory-v1', (shader) => {
+    shader.vertexShader =
+      'attribute vec2 roadCoord; varying vec2 glassCoord;\n' +
+      replaceShader(
+        shader.vertexShader,
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nglassCoord=roadCoord;',
+      );
+    shader.fragmentShader =
+      'varying vec2 glassCoord;\n' +
+      replaceShader(
+        shader.fragmentShader,
+        '#include <color_fragment>',
+        `#include <color_fragment>
+          float raised=smoothstep(22.,36.,abs(glassCoord.y));
+          vec2 gap=vec2(glassCoord.x+.95*glassCoord.y,glassCoord.x-.95*glassCoord.y);
+          vec2 lead=1.-smoothstep(vec2(.047),vec2(.093)+fwidth(gap),abs(mod(gap+4.5,9.)-4.5));
+          float frame=max(lead.x,lead.y)*(1.-smoothstep(.18,1.5,fwidth(glassCoord.x)));
+          float tint=.5+.5*cos(dot(floor(gap/9.),vec2(3.1,1.3)));
+          vec3 pane=mix(vec3(.26,.64,.66),vec3(.65,.72,.75),tint);
+          diffuseColor.rgb=mix(vec3(.054,.157,.152),pane,raised);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.125,.052),frame);
+          diffuseColor.a=mix(1.,diffuseColor.a,raised*(1.-frame));
+        `,
+      );
+  });
+  appendShaderPatch(throat, ':skywell-enamel-v2:' + tube.end, (shader) => {
+    shader.fragmentShader = replaceShader(
+      shader.fragmentShader,
+      '#include <normal_fragment_begin>',
+      `
+        float toSill=${tube.end.toFixed(3)}-skywellTube.x;
+        float center=mix(4.325,9.5,smoothstep(4.,76.,toSill));
+        float channel=abs(abs(skywellTube.y)-center);
+        float seal=1.-smoothstep(1.03,1.07+tubeAA.y,channel);
+        float lining=1.-smoothstep(.12,.17+tubeAA.y,abs(channel-.83));
+        float guide=1.-smoothstep(.39,.46+tubeAA.y,channel);
+        float brassRing=1.-smoothstep(.11,.16+tubeAA.x,abs(mod(toSill,9.)-4.5));
+        float lamp=guide*(1.-brassRing)*smoothstep(3.,16.,toSill);
+        float glaze=.55+.45*smoothstep(.1,.42,channel);
+        diffuseColor.rgb*=1.-.85*seal;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.32,.158,.055),max(lining,seal*brassRing));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.034,.17,.145),lamp);
+        totalEmissiveRadiance+=vec3(.028,.33,.27)*lamp*glaze;
+        metalnessFactor=mix(metalnessFactor,.58,seal);
+        roughnessFactor=mix(roughnessFactor,.23,seal);
+        #include <normal_fragment_begin>`,
+    );
+  });
 }

@@ -96,6 +96,20 @@ export async function createSkywellGardens({
       seed: 7319,
       textures: { wood: { map: bark }, leaf: { map: leaves } },
     });
+    // Forest giants have deep, flaring buttresses. Tuck the lower fans into
+    // the shallow beds while keeping the baked roots on the sampled rock.
+    for (const prototype of kit.prototypes) {
+      for (const { geometry, kind } of prototype.treeParts) {
+        if (kind !== 'wood') continue;
+        const p = geometry.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const y = p.getY(i);
+          p.setY(i, y - 6 * (1 - T.MathUtils.smoothstep(y, 0, 24)));
+        }
+        geometry.computeBoundingBox();
+        geometry.computeBoundingSphere();
+      }
+    }
     kit.materials.wood.color.set('#bfb6a3');
     kit.materials.leaf.color.set('#c4ceb7');
     function addGrove({

@@ -4,12 +4,13 @@ import * as T from 'three';
 // resources; genuine coarse source-mesh LODs retain the distant district forms.
 export function batchSkywellScenery(
   objects,
-  { cellSize = 520, farGeometries = new Map() } = {},
+  { cellSize = 950, farGeometries = new Map(), skyline = new Map() } = {},
 ) {
   const group = new T.Group();
   group.name = 'Skywell / spatially instanced limestone districts';
   const batches = new Map();
   const lods = [];
+  const contactShadows = [];
   const bounds = new T.Box3();
   for (const object of objects) {
     object.updateWorldMatrix(true, true);
@@ -32,7 +33,7 @@ export function batchSkywellScenery(
       const materials = [mesh.material].flat();
       const key = `${cell.x},${cell.y},${cell.z}:${mesh.geometry.uuid}:${materials.map((m) => m.uuid).join(',')}`;
       if (!batches.has(key)) batches.set(key, { source: mesh, entries: [] });
-      mesh.geometry.computeBoundingBox();
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
       bounds.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld);
       batches.get(key).entries.push({
         matrix: mesh.matrixWorld.clone(),
@@ -49,17 +50,37 @@ export function batchSkywellScenery(
     entries.forEach((entry, index) => mesh.setMatrixAt(index, entry.matrix));
     mesh.computeBoundingBox();
     mesh.computeBoundingSphere();
+    if (!mesh.userData.aoExclude) contactShadows.push(mesh);
     group.add(mesh);
     return mesh;
   }
   for (const { source, entries } of batches.values()) {
     const near = draw(source, source.geometry, entries, 'near');
-    const farGeometry = farGeometries.get(source.geometry);
-    if (farGeometry && farGeometry !== source.geometry) {
-      const far = draw(source, farGeometry, entries, 'far');
-      far.count = 0;
-      lods.push({ near, far, entries });
-    }
+    for (const entry of entries) entry.draw = near;
+    // Drop only relief and loose hardware. Spires, arches and coloured
+    // glass carry the skyline even when their stonework is simplified.
+    const limit =
+      /hanging garden|suspension caps|__rock_light|shattered leaded petals/.test(
+        source.name,
+      )
+        ? 510
+        : /fluted aisle|undercroft|belfry footing|gilt rose filigree/.test(
+              source.name,
+            )
+          ? 1150
+          : Infinity;
+    const middle = skyline.get(source.geometry)?.userData.clerestory
+      ? skyline.get(source.geometry)
+      : (farGeometries.get(source.geometry) ?? source.geometry);
+    const distant = skyline.get(source.geometry) ?? middle;
+    const far =
+      middle === source.geometry ? near : draw(source, middle, entries, 'far');
+    const horizon =
+      distant === middle ? far : draw(source, distant, entries, 'far');
+    if (near === horizon && !Number.isFinite(limit)) continue;
+    const draws = [...new Set([near, far, horizon])];
+    for (const mesh of draws) if (mesh !== near) mesh.count = 0;
+    lods.push({ near, far, horizon, entries, draws, limit });
   }
   const lastCamera = new T.Vector3(Infinity, Infinity, Infinity);
   let disposed = false;
@@ -73,20 +94,41 @@ export function batchSkywellScenery(
       )
         return;
       lastCamera.copy(camera.position);
-      for (const { near, far, entries } of lods) {
-        let n = 0,
-          f = 0;
+      for (const { near, far, horizon, entries, draws, limit } of lods) {
+        let changed = false;
         for (const entry of entries) {
-          const close = entry.bounds.distanceToPoint(camera.position) < 650;
-          (close ? near : far).setMatrixAt(close ? n++ : f++, entry.matrix);
+          const distance = entry.bounds.distanceToPoint(camera.position);
+          const mesh =
+            distance > limit
+              ? null
+              : distance < 315
+                ? near
+                : distance < 875
+                  ? far
+                  : horizon;
+          if (entry.draw === mesh) continue;
+          entry.draw = mesh;
+          changed = true;
         }
-        near.count = n;
-        far.count = f;
-        for (const mesh of [near, far]) {
-          mesh.instanceMatrix.needsUpdate = true;
-          mesh.computeBoundingBox();
-          mesh.computeBoundingSphere();
+        if (!changed) continue;
+        for (const mesh of draws) mesh.count = 0;
+        for (const { draw, matrix } of entries)
+          if (draw) draw.setMatrixAt(draw.count++, matrix);
+        for (const mesh of draws) {
+          mesh.visible = mesh.count > 0;
+          if (mesh.visible) {
+            mesh.instanceMatrix.needsUpdate = true;
+            mesh.computeBoundingBox();
+            mesh.computeBoundingSphere();
+          }
         }
+      }
+      // Like Basilica, keep close contact shading on the architecture.
+      // Distant spires and their fine metalwork need only the beauty pass.
+      for (const mesh of contactShadows) {
+        if (mesh.count)
+          mesh.userData.aoExclude =
+            mesh.boundingSphere.distanceToPoint(camera.position) > 155;
       }
     },
     dispose() {

@@ -199,19 +199,19 @@ try {
           camera.fov = 56;
         }
         if (id === 'zephyr-skywell') {
-          // Crown's flight corridor reveals the court and receiving bank;
-          // the generic starting overview is blocked by a foreground shore.
-          const frame = track.sample(track.jumps[0].takeoff);
+          // The Veil lip, open flight path and receiving tube fit between
+          // the two silver falls. Keep the amber timing ladder in the crop.
+          const frame = track.sample(track.jumps[2].takeoff);
           const forward = frame.tangent.clone().setY(0).normalize();
           const right = forward.clone().set(forward.z, 0, -forward.x);
           camera.position
             .copy(frame.position)
-            .addScaledVector(forward, 314.8)
-            .addScaledVector(right, -2.3);
-          camera.position.y += 10.1;
-          target.copy(frame.position).addScaledVector(forward, 997.6);
-          target.y -= 144;
-          camera.fov = 72;
+            .addScaledVector(forward, -170)
+            .addScaledVector(right, 12);
+          camera.position.y += 62;
+          target.copy(frame.position).addScaledVector(forward, 600);
+          target.y -= 22;
+          camera.fov = 52;
         }
         if (id === 'freestyle-oriel' || id === 'freestyle-ravel') {
           // Look from the open flight corridor toward a formed pipe arrival;

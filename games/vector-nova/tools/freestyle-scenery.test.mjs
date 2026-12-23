@@ -83,6 +83,54 @@ test('spatial batches retain hierarchical transforms and per-draw water frames w
   material.dispose();
 });
 
+test('Skywell keeps exactly one distance mesh per island and restores the full receiver on return', () => {
+  const original = new T.SphereGeometry(12, 16, 12);
+  const middle = new T.SphereGeometry(12, 12, 8);
+  const skyline = new T.SphereGeometry(12, 6, 4);
+  const material = new T.MeshStandardMaterial();
+  const islands = [0, 500, 930].map((x) => {
+    const island = new T.Mesh(original, material);
+    island.position.x = x;
+    return island;
+  });
+  const batch = batchSkywellScenery(islands, {
+    farGeometries: new Map([[original, middle]]),
+    skyline: new Map([[original, skyline]]),
+  });
+  const camera = new T.PerspectiveCamera();
+  function inspect(x) {
+    camera.position.x = x;
+    batch.update(camera);
+    const visible = [];
+    for (const mesh of batch.group.children) {
+      if (!mesh.visible) continue;
+      const matrix = new T.Matrix4();
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, matrix);
+        visible.push([
+          matrix.elements[12],
+          mesh.geometry,
+          mesh.userData.aoExclude,
+        ]);
+      }
+    }
+    return visible.sort((a, b) => a[0] - b[0]);
+  }
+  const expected = [
+    [0, original, false],
+    [500, middle, true],
+    [930, skyline, true],
+  ];
+  assert.deepEqual(inspect(0), expected);
+  assert.deepEqual(
+    inspect(2000),
+    islands.map(({ position }) => [position.x, skyline, true]),
+  );
+  assert.deepEqual(inspect(0), expected);
+  batch.dispose();
+  for (const owned of [original, middle, skyline, material]) owned.dispose();
+});
+
 function makeCorridor(position, quaternion, box, label) {
   const matrix = new T.Matrix4().compose(
     position,
@@ -392,6 +440,37 @@ test('completed Skywell scenery clears real native transfers and owns its resour
   });
   t.after(() => environment.dispose());
   observeTree(environment.group);
+  await t.test(
+    'the race passes through the dressed Basilica rose, with the original fittings and glass',
+    () => {
+      const details = new Set();
+      let onRoute = false,
+        glass = false;
+      const matrix = new T.Matrix4();
+      environment.group.traverseVisible((mesh) => {
+        if (!mesh.isInstancedMesh || !mesh.count) return;
+        details.add(mesh.name);
+        if (/rose glass/.test(mesh.material.name))
+          glass ||=
+            mesh.material.emissiveIntensity > 1 &&
+            mesh.material.side === T.DoubleSide;
+        if (!mesh.name.endsWith('gilt rose filigree')) return;
+        for (let i = 0; i < mesh.count; i++) {
+          mesh.getMatrixAt(i, matrix);
+          const centre = new T.Vector3().setFromMatrixPosition(matrix);
+          onRoute ||= centre.distanceTo(track.sample(155).position) < 0.01;
+        }
+      });
+      assert.ok(onRoute && glass);
+      for (const detail of [
+        'hanging garden',
+        'chapel pinnacle shafts',
+        'paired open lanterns',
+        'bolted bronze suspension caps',
+      ])
+        assert.ok(details.has('Skywell near / Zephyr / ' + detail), detail);
+    },
+  );
   const externalReflection = new T.Texture();
   let reflectionDisposals = 0;
   externalReflection.addEventListener('dispose', () => reflectionDisposals++);

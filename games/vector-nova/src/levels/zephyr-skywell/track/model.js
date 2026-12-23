@@ -255,7 +255,9 @@ export function createSkywellTrack() {
       bank = -interpolate(banks, station),
       right = unbankedRight.clone().applyAxisAngle(tangent, bank),
       up = new T.Vector3().crossVectors(tangent, right).normalize();
-    if (distance !== s) position.addScaledVector(tangent, distance - s);
+    // Only the staging grid extends past the authored spline. Camera
+    // lookahead beyond the post-finish apron rests at its last frame.
+    if (distance < 0) position.addScaledVector(tangent, distance);
     const curvature =
       -(
         interpolate(headings, station + 1) - interpolate(headings, station - 1)

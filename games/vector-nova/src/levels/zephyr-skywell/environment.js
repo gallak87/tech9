@@ -1,3 +1,6 @@
+import { dressZephyrArchitecture } from '../zephyr/environment/architecture.js';
+import { distantDistricts } from '../zephyr/environment/distances.js';
+import { buildSkywellSkyline, seatArcades } from './skyline.js';
 import * as T from 'three';
 import { loadLevelModel } from '../../assets/level-model.js';
 import { assetURL } from '../../assets/url.js';
@@ -9,12 +12,16 @@ import { batchSkywellScenery } from './scenery-batches.js';
 import { createSkywellGardens } from './gardens.js';
 import { populateSkywellDistricts } from './districts.js';
 import { createSkywellWaterways } from './waterways.js';
-import { createBasilicaLods } from '@worldkit/environment/basilica';
+import {
+  createBasilicaLods,
+  finishLeadedGlass,
+} from '@worldkit/environment/basilica';
 import { createSkywellArrivalArt } from './arrival-art.js';
 import { populateSkywellPrecincts } from './precincts.js';
 import { finishSkywellGarden } from './garden-finish.js';
 import { createSkywellTerraceArt } from './terrace-art.js';
 import { seatSkywellStrata } from './strata.js';
+import gardenLayout from './garden-layout.json' with { type: 'json' };
 
 const FILES = [
   'cathedral-facade',
@@ -57,12 +64,6 @@ export async function createSkywellEnvironment({
         group.clear();
       },
     };
-  const gardenLayoutReady = onGroveLayout
-    ? null
-    : import('./garden-layout.json', { with: { type: 'json' } }).then(
-        ({ default: layout }) => layout,
-        () => null,
-      );
   const loaded = await Promise.allSettled([
     ...skywellModels.map((url) => loadAsset(url)),
     loadTexture(assetURL('assets/levels/zephyr/zephyr-limestone-v1.png')),
@@ -110,7 +111,7 @@ export async function createSkywellEnvironment({
   stoneTexture.wrapS = stoneTexture.wrapT = T.RepeatWrapping;
   stoneTexture.anisotropy = 8;
   road?.setStoneTexture?.(stoneTexture);
-  let water, waterways, gardens, arrivalArt, terraceArt, lods, batches;
+  let water, waterways, gardens, arrivalArt, terraceArt, lods, skyline, batches;
   let disposed = false;
   function dispose() {
     if (disposed) return;
@@ -122,6 +123,7 @@ export async function createSkywellEnvironment({
       owner?.dispose();
     }
     batches?.dispose();
+    skyline?.forEach((geometry) => geometry.dispose());
     lods?.dispose();
     release();
   }
@@ -144,12 +146,9 @@ export async function createSkywellEnvironment({
           replaced.add(material);
           water.finishMesh(object, object.userData.skywellCrossing === true);
           object.material.userData.skywellWater = true;
-        } else if (
-          /stone|limestone|bronze|masonry|strata|underside|terrace|plaster/i.test(
-            material.name,
-          )
-        )
-          finishZephyrMaterial(material, { stoneTexture });
+        } else if (/rose glass/.test(material.name))
+          finishLeadedGlass(material);
+        else finishZephyrMaterial(material, { stoneTexture });
       }
     });
     replaced.forEach((material) => material.dispose());
@@ -172,6 +171,7 @@ export async function createSkywellEnvironment({
         )
           object.visible = false;
       });
+    dressZephyrArchitecture(library, stoneTexture);
     // Skywell has its own connected water districts. The generic outboard
     // cistern/discharge duplicates the real Veil crossing; retain its private
     // owner and flow clock without drawing that unrelated hydraulic system.
@@ -205,6 +205,7 @@ export async function createSkywellEnvironment({
       placements.push(object);
       return object;
     }
+    seatArcades(library, stoneTexture);
     const terraces = populateSkywellLandscape({ track, place });
     const architecture = populateSkywellDistricts({ track, place });
     waterways = createSkywellWaterways({
@@ -222,10 +223,11 @@ export async function createSkywellEnvironment({
       placements,
       terraces,
     });
+    architecture.push(...buildSkywellSkyline({ track, place }));
     terraces.push(...precincts.gardenTerraces);
     for (const object of precincts.objects)
       if (!architecture.includes(object)) architecture.push(object);
-    const receivingShores = [0, 3, 4]
+    const receivingShores = [0, 1, 3, 4]
       .map(
         (index) =>
           terraces.find(({ object }) =>
@@ -258,53 +260,7 @@ export async function createSkywellEnvironment({
       position: curtainPosition,
       scale: [0.85, 1, 1],
     });
-    // Root the veil's existing cantilevered source into an outboard mineral
-    // shoulder. The header stays above the flight corridor and the fall stays
-    // at its approved crossing; only its surrounding support is new.
-    const veilRight = new T.Vector3(
-      departure.tangent.z,
-      0,
-      -departure.tangent.x,
-    ).normalize();
-    place('island-shard', veil.takeoff + veilOffset, {
-      position: curtainPosition
-        .clone()
-        .addScaledVector(veilRight, 310)
-        .addScaledVector(UP, -155),
-      scale: [1.6, 1.3, 2],
-    });
-    const sourceStone = new T.MeshStandardMaterial({
-      name: 'Skywell veil source dressed limestone',
-      color: '#99988c',
-      roughness: 0.84,
-    });
-    finishZephyrMaterial(sourceStone, { stoneTexture });
-    const sourcePier = new T.Mesh(
-      new T.BoxGeometry(24, 176.5, 24),
-      sourceStone,
-    );
-    sourcePier.position
-      .copy(curtainPosition)
-      .addScaledVector(veilRight, 310)
-      .addScaledVector(UP, -84.75);
-    sourcePier.name = 'Skywell / veil source rooted pier';
-    const armStart = veilCurtain.localToWorld(new T.Vector3(58, 6, -12));
-    const armEnd = curtainPosition
-      .clone()
-      .addScaledVector(veilRight, 310)
-      .addScaledVector(UP, 6);
-    const armDirection = armEnd.clone().sub(armStart);
-    const sourceHeader = new T.Mesh(
-      new T.BoxGeometry(armDirection.length() + 12, 6, 24),
-      sourceStone,
-    );
-    sourceHeader.position.copy(armStart).add(armEnd).multiplyScalar(0.5);
-    sourceHeader.quaternion.setFromUnitVectors(
-      new T.Vector3(1, 0, 0),
-      armDirection.normalize(),
-    );
-    sourceHeader.name = 'Skywell / veil source cantilever header';
-    group.add(sourcePier, sourceHeader);
+    waterways.addVeilAqueduct(veilCurtain);
     arrivalArt = await createSkywellArrivalArt({
       track,
       jumpIds: track.jumps.map((jump) => jump.id),
@@ -315,24 +271,43 @@ export async function createSkywellEnvironment({
     });
     group.add(arrivalArt.group);
     blockers.push(arrivalArt.group);
-    const gardenLayout = await gardenLayoutReady;
     gardens = await createSkywellGardens({
       terraces,
       loadTexture,
       onGroveLayout,
       bakedGroves:
-        gardenLayout?.version === 1 &&
+        !onGroveLayout &&
+        gardenLayout.version === 1 &&
         gardenLayout.geometryVersion === track.geometryVersion
           ? gardenLayout.groves
           : undefined,
     });
-    const geometries = new Set();
-    for (const object of placements)
-      object.traverse((mesh) => {
-        if (mesh.isMesh && mesh.visible) geometries.add(mesh.geometry);
+    // The island silhouettes tolerate a second reduction. The architecture
+    // needs its open spans, narrow roof tiles and halo links at every distance.
+    const geometry = new Set(),
+      cliffs = new Set(),
+      lanterns = new Set();
+    for (const [name, source] of Object.entries(library)) {
+      source.traverseVisible((mesh) => {
+        if (
+          !mesh.isMesh ||
+          mesh.material.transparent ||
+          mesh.geometry.attributes.flowRight
+        )
+          return;
+        if (/__slate$|chapel pinnacle shafts/.test(mesh.name)) return;
+        geometry.add(mesh.geometry);
+        if (name.startsWith('island-')) cliffs.add(mesh.geometry);
+        if (name === 'abbey-quarter' && /limestone|pale/.test(mesh.name))
+          lanterns.add(mesh.geometry);
       });
-    lods = await createBasilicaLods(geometries);
-    batches = batchSkywellScenery(placements, { farGeometries: lods.far });
+    }
+    lods = await createBasilicaLods(geometry);
+    skyline = await distantDistricts([...cliffs, ...lanterns], lods, lanterns);
+    batches = batchSkywellScenery(placements, {
+      farGeometries: lods.far,
+      skyline,
+    });
     for (const object of placements) object.removeFromParent();
     group.add(batches.group, gardens.group);
     batches.update(view?.camera);

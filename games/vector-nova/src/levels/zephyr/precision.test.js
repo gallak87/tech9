@@ -18,11 +18,11 @@ import { getRacerControl } from '../../race/ai-driver.js';
 import { createRace } from '../../race/index.js';
 import createLevel from './index.js';
 
-test('Precision from P8 runs both laps, four crossings and one belfry collapse in traffic', async (t) => {
+test('Precision from P7 runs both laps, four crossings and one belfry collapse in traffic', async (t) => {
   const event = SAGA.find((e) => e.id === 'zephyr');
   assert.equal(event.chapter, 'Precision');
   const gridOrder = eventGrid(event);
-  assert.equal(gridOrder[7], 'player');
+  assert.equal(gridOrder[6], 'player');
   const difficulty = 'medium';
   const world = await createSimulationWorld(createLevel());
   const { track, dynamics } = world;

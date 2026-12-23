@@ -9,6 +9,17 @@ import { createVehicleState } from '../../../physics/index.js';
 
 const angle = (a, b) => Math.acos(T.MathUtils.clamp(a.dot(b), -1, 1));
 
+test('camera lookahead ends at the runout and leaves rear grid staging intact', () => {
+  const track = createSkywellTrack();
+  const start = track.sample(0);
+  assert.ok(track.finishDistance < track.length);
+  assert.deepEqual(track.sample(track.length + 55), track.sample(track.length));
+  assert.deepEqual(
+    track.sample(-12).position,
+    start.position.addScaledVector(start.tangent, -12),
+  );
+});
+
 test('Skywell has five distinct launch and receiving problems rather than repeated straight aprons', () => {
   const track = createSkywellTrack();
   assert.equal(track.jumps.length, 5);

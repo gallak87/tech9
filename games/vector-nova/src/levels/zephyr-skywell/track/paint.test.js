@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Texture } from 'three';
+import { ShaderLib, Texture, Vector3 } from 'three';
 import { createSkywellTrack } from './model.js';
 import { createSkywellRoad } from './road.js';
 
@@ -74,6 +74,53 @@ test('receiver paint marks the actual accepted lane across its runout without ad
       assert.equal(field.userData.drivingSurface, undefined);
       assert.equal(field.userData.roadSurface, undefined);
     }
+  } finally {
+    road.dispose();
+  }
+});
+
+test('Skywell keeps the kit weave in register across the catch deck and faces both curbs toward the pilot', () => {
+  const track = createSkywellTrack();
+  const road = createSkywellRoad({ track });
+  try {
+    const normal = new Vector3();
+    const deck = road.group.getObjectByName('Woven structural running deck');
+    const material = deck.material;
+    const shader = { ...ShaderLib.standard };
+    material.onBeforeCompile(shader, {});
+    assert.match(shader.fragmentShader, /bridgeBand/);
+    assert.match(shader.fragmentShader, /tracery/);
+    assert.equal(material.map.repeat.x, track.width / 0.8);
+    const sides = new Set();
+    for (const mesh of road.group.children) {
+      const { roadCoord, uv } = mesh.geometry.attributes;
+      if (mesh.userData.receiverId) {
+        assert.equal(mesh.material.map, material.map);
+        assert.equal(
+          mesh.material.customProgramCacheKey(),
+          material.customProgramCacheKey(),
+        );
+        assert.equal(mesh.userData.drivingSurface, undefined);
+        for (const i of [0, 1])
+          assert.ok(
+            Math.abs(uv.getX(i) - (0.5 + roadCoord.getY(i) / track.width)) <
+              1e-6,
+          );
+      }
+      if (
+        !['Ivory containment shoulder', 'Receiver edge induction'].includes(
+          mesh.name,
+        )
+      )
+        continue;
+      for (let i = 0; i < roadCoord.count; i += 37) {
+        sides.add(Math.sign(roadCoord.getY(i)));
+        normal.fromBufferAttribute(mesh.geometry.attributes.normal, i);
+        const up = track.sample(roadCoord.getX(i)).up;
+        assert.ok(normal.dot(up) > 0.6, mesh.name);
+      }
+    }
+    assert.equal(sides.size, 2);
   } finally {
     road.dispose();
   }

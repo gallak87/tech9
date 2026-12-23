@@ -14,6 +14,9 @@ export function createSkywellDevices(track) {
         lateral: 0,
         width: 28,
         length: 48,
+        // Match Basilica's legible, unlit approach markings on Low.
+        lowChevronSpacing: 8,
+        lowChevronWidth: 1.55,
         label: `${jump.label} approach strip`,
       };
     }),

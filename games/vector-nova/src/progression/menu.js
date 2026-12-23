@@ -40,6 +40,7 @@ export function createProgressionMenu({
   }
   function render(focus) {
     const state = profile();
+    const rulesOpen = career.querySelector('.career-rules')?.open;
     const title = escapeHTML(careerName);
     const incoming = imported ? careerUnlockProgress(imported.profile) : null;
     const collection = IS_DEMO
@@ -69,6 +70,8 @@ export function createProgressionMenu({
         </button>`;
     const header = `<header class="progression-header"><div class="saga-id" data-license-tier="${tier}">${badge}<div><span class="kicker">${sandbox ? 'PLAYTEST' : 'VECTOR//NOVA'} · ${heading.toUpperCase()}</span><div class="career-name-heading"><h1 id="career-page-title" ${renaming ? 'class="sr-only"' : ''}>${title}</h1>${rename}</div></div></div>${campaign.header}</header>`;
     career.innerHTML = `${header}${ask}<div class="progression-body">${notice}${campaign.content}</div>`;
+    const rules = career.querySelector('.career-rules');
+    if (rules && rulesOpen) rules.open = true;
     career.setAttribute('aria-labelledby', 'career-page-title');
     if (ask) career.querySelector('.progression-confirm').showModal();
     else if (focus !== false)
@@ -119,6 +122,7 @@ export function createProgressionMenu({
     message = '';
     render(career.querySelector('[data-export]') ? '[data-export]' : undefined);
   }
+  const navigationControls = 'button, summary, [tabindex="0"]';
   career.addEventListener(
     'keydown',
     (event) => {
@@ -171,7 +175,7 @@ export function createProgressionMenu({
         !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(
           event.key,
         ) ||
-        !event.target.matches('button')
+        !event.target.matches(navigationControls)
       )
         return;
       const root = dialog ?? event.currentTarget;
@@ -181,12 +185,13 @@ export function createProgressionMenu({
         ['ArrowLeft', 'ArrowRight'].includes(event.key)
       )
         return;
-      const buttons = [...root.querySelectorAll('button')].filter(
-        (button) =>
-          !button.disabled &&
-          button.tabIndex >= 0 &&
-          !button.hasAttribute('data-controller-skip') &&
-          !button.closest('[inert]'),
+      const controls = [...root.querySelectorAll(navigationControls)].filter(
+        (control) =>
+          !control.disabled &&
+          control.tabIndex >= 0 &&
+          !control.hasAttribute('data-controller-skip') &&
+          !control.closest('[inert]') &&
+          control.getClientRects().length,
       );
       const direction = ['ArrowUp', 'ArrowLeft'].includes(event.key) ? -1 : 1;
       const grid = event.target.closest('.equipment-grid');
@@ -197,12 +202,12 @@ export function createProgressionMenu({
         grid && ['ArrowUp', 'ArrowDown'].includes(event.key)
           ? direction * columns
           : direction;
-      const next = buttons.indexOf(event.target) + step;
+      const next = controls.indexOf(event.target) + step;
       // Inline pages allow controller navigation to continue into the top tabs.
-      if (!dialog && (next < 0 || next >= buttons.length)) return;
+      if (!dialog && (next < 0 || next >= controls.length)) return;
       event.preventDefault();
       event.stopPropagation();
-      const target = buttons[(next + buttons.length) % buttons.length];
+      const target = controls[(next + controls.length) % controls.length];
       target?.focus({ preventScroll: true });
       target?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     },

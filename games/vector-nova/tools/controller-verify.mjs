@@ -841,10 +841,29 @@ try {
       'PASS desktop controls: setup, Settings, Garage, pause, keyboard/controller access, native state updates, 800–2560px layout',
     );
   } else if (career) {
+    const focused = async (selector) =>
+      assert.equal(
+        await page.locator(`${selector}:focus`).count(),
+        1,
+        selector,
+      );
+    const settingsRoundTrip = async (selector) => {
+      await focused(selector);
+      await page.keyboard.press('s');
+      await page.locator('[data-action="settings-back"]').waitFor();
+      await tap(1);
+      await focused(selector);
+    };
     await page.goto(new URL('?intro=0&music=0', process.env.VN_URL).href);
     await page.locator('[data-action="career"]').waitFor();
     await navigate('[data-action="career"]');
     await tap(0);
+    await navigate('[data-beat="5"]');
+    await tap(0);
+    await page.locator('[data-action="saga-current"]').waitFor();
+    await tap(1);
+    await focused('[data-action="saga-play"]');
+    await page.locator('[data-beat="1"][aria-pressed="true"]').waitFor();
     await navigate('[data-action="saga-collection"]');
     await tap(0);
     const rules = page.locator('details.career-rules');
@@ -861,6 +880,8 @@ try {
     assert.equal(await rules.locator('.career-intro').isVisible(), false);
     await tap(0);
     assert.ok(await rules.locator('.career-intro').isVisible());
+    await settingsRoundTrip('.career-rules summary');
+    assert.ok(await rules.locator('.career-intro').isVisible());
     await tap(1);
     assert.equal(
       await page.evaluate(() => window.__VN_FRONTEND.getState().screen),
@@ -872,9 +893,26 @@ try {
         .evaluate((element) => element === document.activeElement),
       'controller Back restores the Career tab',
     );
+    await page.goto(new URL('?campaign=6&music=0', process.env.VN_URL).href);
+    await page.locator('[data-action="saga-apex"]').waitFor();
+    await navigate('[data-invitation="pursuit"]');
+    await tap(0);
+    await focused('[data-action="saga-accept"]');
+    await tap(0);
+    await settingsRoundTrip('[data-action="saga-play"]');
+    await tap(1);
+    await focused('[data-invitation="pursuit"]');
+    await navigate('[data-action="saga-trophies"]');
+    await tap(0);
+    await navigate('[data-trophy="apex"]');
+    await settingsRoundTrip('[data-trophy="apex"]');
+    await navigate('[data-action="saga-collection"]');
+    await tap(0);
+    await navigate('[data-reward-group="ships"]');
+    await settingsRoundTrip('[data-reward-group="ships"]');
     assert.equal(await page.locator('canvas#world').count(), 0);
     console.log(
-      'PASS Career: controller reaches/toggles reward explanation and Back restores its tab',
+      'PASS Career: opening previews, invitations, trophies, collection help, completed groups and Settings return focus',
     );
   } else if (tunes) {
     const releasedTunes = async (selector) => {

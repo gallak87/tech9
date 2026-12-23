@@ -5,7 +5,7 @@ import './sound-panel.css';
 const preferenceKey = 'vector-nova.dev.sound';
 
 export function createSoundPanel(
-  host,
+  floatingHost,
   { clearInput = () => {}, getSettings } = {},
 ) {
   const root = document.createElement('section');
@@ -180,13 +180,16 @@ export function createSoundPanel(
     if (document.hidden) preview.stop();
   });
   filterSounds();
-  host.append(root);
   return {
-    mount(target = host) {
-      const parent = target ?? host;
+    mount(dock) {
       preview.stop();
+      const parent = dock ?? floatingHost;
+      if (!parent) {
+        root.remove();
+        return;
+      }
       parent.append(root);
-      const docked = parent !== host;
+      const docked = Boolean(dock);
       root.toggleAttribute('data-docked', docked);
       browse.hidden = docked;
       expand(docked);

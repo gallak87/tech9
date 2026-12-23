@@ -1,6 +1,6 @@
 # Sound effects
 
-Open **Ship inspector → Sounds** with `?dev=1` or `?dev=2`. On the floating menu player, press **Browse** for the same list. Choose a group or search by name, group or cue ID. With the list focused, **/** moves to search. Use **↑** and **↓** to select a result, **Enter** to play or replay, and **Stop** to silence it. **Reset** clears filters. Changing sounds stops the previous preview. **M** pauses Tunes when typing focus is outside the panel. Effects volume comes from Settings.
+Open **Ship inspector → Sounds** with `?dev=1` or `?dev=2`. Only `?dev=1` also offers **Browse** on a floating player outside the inspector. Choose a group or search by name, group or cue ID. With the list focused, **/** moves to search. Use **↑** and **↓** to select a result, **Enter** to play or replay, and **Stop** to silence it. **Reset** clears filters. Changing sounds stops the previous preview. **M** pauses Tunes when typing focus is outside the panel. Effects volume comes from Settings.
 
 The Sounds panel uses the same generated samples, synthesis and effects volume as gameplay. It sets the output level before the first transient, keeps each decoded tail intact, and reports a missing sample instead of auditioning a substitute. The preview owns separate audio resources and does not activate pickups or alter the race. Audition from a menu or pause screen to hear the selected effect in isolation: racing audio and Tunes otherwise continue, and the isolated cue does not reproduce competition between voices in the full racing mix.
 

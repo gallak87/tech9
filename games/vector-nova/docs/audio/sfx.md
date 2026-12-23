@@ -59,7 +59,7 @@ Output is stereo 44.1 kHz / 16-bit PCM. The upstream writer rejects non-finite a
 
 ## Audition and integration
 
-For an isolated cue, use **Sounds → Play** with `?dev=1` or `?dev=2`. For the full sound/VFX sequence, use `?dev=1` or `?dev=2` and open **Race → Ship inspector → Powerups, equipment & contact → Trigger**, or `?inspect=1&dev=1&ship=kestrel`. Stop cancels the audition; triggering again starts fresh. Effects volume is shared with gameplay.
+For an isolated cue, use **Ship inspector → Sounds → Play** with `?dev=1` or `?dev=2`. For the full sound/VFX sequence, use `?dev=1` or `?dev=2` and open **Race → Ship inspector → Powerups, equipment & contact → Trigger**, or `?inspect=1&dev=1&ship=kestrel`. Stop cancels the audition; triggering again starts fresh. Effects volume is shared with gameplay.
 
 - **Engine sound** adds Driving/Boost while those buttons are on. It starts unchecked and silences on blur or close.
 - **Shield target** adds Aegis to Rook for Arc/Repulsor/Lance. **Ion · incoming wake** instead attacks your ship and offers **Shield your ship**.

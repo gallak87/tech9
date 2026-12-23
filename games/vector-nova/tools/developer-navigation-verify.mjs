@@ -282,13 +282,36 @@ try {
       );
       await pressPad(page, button.back);
       await screen(page, 'home');
+      assert.equal(await page.locator('[data-sound-panel]').count(), 0);
     },
   );
+
+  await check('dev=2 keeps Sounds inside Ship Inspector', async (page) => {
+    await page.goto(new URL('/?dev=2&tab=race', base).href);
+    await screen(page, 'home');
+    const panel = page.locator('[data-sound-panel]');
+    const dock = page.locator('#inspection-auditions [data-sound-panel]');
+    const inspect = page.locator('[data-action="inspect"]');
+    await inspect.waitFor();
+    assert.equal(await panel.count(), 0);
+    await inspect.click();
+    await dock.waitFor({ state: 'visible' });
+    assert.equal(await panel.count(), 1);
+    const search = dock.getByRole('searchbox');
+    await search.fill('engine-idle');
+    await page.locator('#inspect-back').click();
+    await screen(page, 'home');
+    assert.equal(await panel.count(), 0);
+    await inspect.click();
+    await dock.waitFor({ state: 'visible' });
+    assert.equal(await panel.count(), 1);
+    assert.equal(await search.inputValue(), 'engine-idle');
+  });
 
   await check(
     'searchable sound auditions retain selection in Ship Inspector',
     async (page) => {
-      await opening(page, 'dev=2');
+      await opening(page, 'dev=1&tab=race');
       const panel = page.locator('[data-sound-panel]');
       const picker = panel.locator('#sound-picker');
       const search = panel.getByRole('searchbox');

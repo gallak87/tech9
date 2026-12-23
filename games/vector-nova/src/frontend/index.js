@@ -587,17 +587,24 @@ export async function createFrontend(
   workshopHost.toggleAttribute('data-has-tunes', !!music);
   music?.configureNavigation?.(musicNavigation);
   configureMusicNavigation(musicNavigation);
+  const floatingSoundHost = parameters.get('dev') === '1' ? host : null;
   let sounds = null;
-  if (!import.meta.env.VN_DESKTOP && ['1', '2'].includes(parameters.get('dev')))
-    void import('../audio/sound-panel.js').then(({ createSoundPanel }) => {
-      if (life.signal.aborted) return;
-      sounds = createSoundPanel(host, {
+  async function mountSounds() {
+    if (import.meta.env.VN_DESKTOP || !developer) return;
+    if (!sounds) {
+      const { createSoundPanel } = await import('../audio/sound-panel.js');
+      if (life.signal.aborted || sounds || (!inspector && !floatingSoundHost))
+        return;
+      sounds = createSoundPanel(floatingSoundHost, {
         clearInput: () => game?.clearInput(),
         getSettings: () => settings,
       });
-      if (inspector)
-        sounds.mount(inspectorHost.querySelector('#inspection-auditions'));
-    });
+    }
+    sounds.mount(
+      inspector && inspectorHost.querySelector('#inspection-auditions'),
+    );
+  }
+  if (floatingSoundHost) void mountSounds();
   const sagaFocus =
     '.saga-cta .primary, [data-tour-focus], [data-action="saga-apex"]';
   const pausedEvent = () =>
@@ -3032,7 +3039,7 @@ export async function createFrontend(
       inspectionBack = launchBack;
       inspectorHost.inert = false;
       setScreen('inspection');
-      sounds?.mount(inspectorHost.querySelector('#inspection-auditions'));
+      void mountSounds();
       inspectorHost
         .querySelector('#inspect-back')
         ?.focus({ preventScroll: true });

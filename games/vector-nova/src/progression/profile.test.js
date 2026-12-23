@@ -669,16 +669,35 @@ function startTour() {
   return { storage, store, read };
 }
 
-test('opening replays use the selected ship except for the two factory loans', () => {
-  const { read } = startTour();
-  const profile = read();
-  const bastion = sessionBuild(profile, 'bastion');
-  const fitted = [...bastion.equipment];
-  assert.deepEqual(eventBuild(OPENING.at(-1), bastion).equipment, [
-    'deflector',
-    'jump',
+test('trial replays fill free slots without changing the Garage', () => {
+  const storage = memory();
+  const store = createProfileStore(() => storage);
+  const read = () => store.snapshot().state;
+  const gear = (event) => sessionBuild(read(), 'shrike', { event }).equipment;
+  store.completeEvent('delivery', 5);
+  store.completeEvent('debut', 5);
+  assert.deepEqual(gear(OPENING[1]), [null, null]);
+  store.completeEvent('canopy', 9);
+  assert.deepEqual(gear(OPENING[2]), ['injector', null]);
+  assert.deepEqual(gear(OPENING[2]), gear(OPENING[3]));
+  assert.ok(store.equip('shrike', 1, 'injector'));
+  assert.deepEqual(gear(OPENING[2]), [null, 'injector']);
+  store.completeEvent('pursuit', 3);
+  assert.deepEqual(gear(OPENING[1]), ['slipstream', 'injector']);
+  assert.deepEqual(gear(OPENING[2]), gear(OPENING[4]));
+  assert.deepEqual(sessionBuild(read(), 'shrike').equipment, [
+    null,
+    'injector',
   ]);
-  assert.deepEqual(bastion.equipment, fitted);
+});
+
+test('opening replays use the selected ship except for the two factory loans', () => {
+  const { store, read } = startTour();
+  assert.ok(store.equip('bastion', 1, 'injector'));
+  const profile = read();
+  const gear = (event) => sessionBuild(profile, 'bastion', { event }).equipment;
+  assert.deepEqual(gear(OPENING[0]), ['jump', 'slipstream']);
+  assert.deepEqual(gear(OPENING.at(-1)), ['deflector', 'jump']);
   assert.deepEqual(
     OPENING.filter((event) => event.ship).map((event) => [
       event.track,
@@ -692,10 +711,9 @@ test('opening replays use the selected ship except for the two factory loans', (
   for (const event of OPENING.slice(1, -1)) {
     assert.ok(eventAvailable(event, profile));
     assert.equal(event.kit, undefined);
-    const build = sessionBuild(profile, 'bastion');
-    build.equipment[0] = 'deflector';
-    assert.equal(eventBuild(event, build).equipment[0], 'deflector');
+    assert.deepEqual(gear(event), ['slipstream', 'injector']);
   }
+  assert.deepEqual(profile, read());
 });
 
 test('World Tour invitations start at Bastion and resume independently through save transfer', () => {

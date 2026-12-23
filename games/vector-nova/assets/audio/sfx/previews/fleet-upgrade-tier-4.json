@@ -1,7 +1,12 @@
 {
-  "prompt": "A cinematic futuristic racing reward for a rare upgrade. Start with one deep resonant bass swell, soft and expectant. Then two close accents, a quick percussion pickup and a heavier triumphant chord landing together with a deep drum. Let that full, warm chord ring out into a smooth spacious decay. Low brass-like and warm analog tones in the low and middle registers with rounded treble. One compact bmm-ta-daam fanfare. Isolated game sound effect.",
-  "seconds": 2.4,
-  "seed": 74019,
-  "steps": 8,
-  "cfg": 1
+  "generator": "OpenAI Sound",
+  "prompt": "A triumphant, punchy sci-fi arcade racing game legendary unlock fanfare. One isolated instrumental reward stinger, brisk 120 BPM. The unmistakable three-beat rhythm is ta, ta, DAAAAM! Two tight, bright ascending staccato synth brass and drum accents a quarter second apart right from the start, bursting open on the third hit at 0.5s into a HUGE heroic sustained chord with a deep punchy kick, wide layered analog brass and gleaming high synth strings above it. Warm low mids, rich and exhilarating. In E minor, landing confidently on E minor. One satisfying long final chord blooms in stereo with sparkling airy overtones and a smooth reverb fade all the way to silence. Crisp clean modern game mix, no intro, no beat underneath, no voices or other sounds.",
+  "seconds": 2.3,
+  "seed": 74203,
+  "edit": {
+    "base": "fleet-upgrade-tier-3.wav",
+    "layerSha256": "610ee8a8c31752a533211492f91f868bcfb4f10f3c961521209434378b0e0a41",
+    "filterComplex": "[0]anull[original];[1]aresample=44100,afade=t=in:st=0.12:d=0.23:curve=qua,adelay=144:all=1,bass=f=140:g=2.5,highshelf=f=2200:g=-2.5,volume=0.84,afade=t=out:st=1.23:d=1.22:curve=hsin[big];[original][big]amix=inputs=2:normalize=0,alimiter=limit=0.72:attack=5:release=90:level=false:latency=true,apad=whole_dur=2.45",
+    "seconds": 2.45
+  }
 }

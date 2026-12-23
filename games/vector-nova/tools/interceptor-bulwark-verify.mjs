@@ -533,9 +533,17 @@ try {
     [],
   );
   auditDamage(current);
-  await page
-    .locator('.fleet-upgrade-toast[data-reward-id="speed-1"]:visible')
-    .waitFor();
+  // RAF is frozen, but the disable cue uses the live audio clock.
+  await page.waitForFunction(
+    () => {
+      window.__VN.presentBulwark();
+      return document.querySelector(
+        '.fleet-upgrade-toast[data-reward-id="speed-1"]',
+      );
+    },
+    null,
+    { polling: 50 },
+  );
   assert.equal((await front()).screen, 'race');
   for (let batch = 0; batch < 3 && (await front()).screen === 'race'; batch++)
     await present(30);

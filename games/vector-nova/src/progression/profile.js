@@ -2,6 +2,7 @@ import {
   SAGA,
   INVITATIONS,
   eventAvailable,
+  eventBuild,
   eventReward,
   meetsObjective,
   pendingChampionship,
@@ -246,12 +247,13 @@ export function equippedItems(profile, shipId) {
       AVAILABLE_EQUIPMENT.some((item) => item.id === id) ? id : null,
     );
 }
-export function sessionBuild(profile, shipId, { stock = false } = {}) {
-  return {
+export function sessionBuild(profile, shipId, { stock = false, event } = {}) {
+  const build = {
     version: 1,
     enhancements: stock ? {} : enhancementRanks(profile),
     equipment: stock ? [] : equippedItems(profile, shipId),
   };
+  return event && !stock ? eventBuild(event, build, profile) : build;
 }
 // Race-only eligibility stays separate from equipped gear and trial identity.
 export function sessionRivalSetup(profile, shipId) {

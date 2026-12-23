@@ -35,12 +35,51 @@
 .race-reward-toasts[hidden] {
   display: none;
 }
+.race-reward-toasts::before {
+  content: '';
+  position: absolute;
+  inset: -10vh 50% -8vh;
+  width: 100vw;
+  translate: -50% 0;
+  background: linear-gradient(
+    #05091345,
+    #050913bb 45%,
+    #05091399 64%,
+    transparent
+  );
+}
+.race-reward-toasts:has(.rarity-4)::before {
+  background:
+    radial-gradient(ellipse 44% 65% at 50% 45%, #96551559, transparent),
+    linear-gradient(#08070b91, #09090ee0 50%, #09090ebf 66%, transparent);
+}
+/* The standings and preview share a visible sidebar and one live announcement.
+   Hold the card space through the pickup so the standings never jump. */
+:is(#front-shell, .front-content):not([hidden]):has(.earned-rewards)
+  ~ .race-reward-toasts {
+  clip-path: inset(50%);
+}
+:is(#front-shell, .front-content):has(
+    ~ .race-reward-toasts[hidden][aria-busy='true']
+  )
+  .result-panel
+  .result-rewards,
+:is(#front-shell, .front-content):has(~ .race-reward-toasts[aria-busy='true'])
+  .result-rewards
+  :is(.earned-reward, .race-reward-progress),
+.race-reward-toasts[aria-busy='true'] > .fleet-upgrade-toast {
+  visibility: hidden;
+}
 .race-reward-toasts > .fleet-upgrade-toast {
   position: relative;
   top: auto;
   left: auto;
   max-width: 95%;
   translate: none;
+}
+.fleet-upgrade-toast.rarity-4 {
+  --hud-card-surface: linear-gradient(120deg, #49351ffd, #231e19 62%, #161619);
+  --hud-card-edge: linear-gradient(140deg, #cf9f55, #684a27 55%, #a2763a);
 }
 .fleet-upgrade-toast::after {
   --hud-card-finish: linear-gradient(
@@ -98,13 +137,118 @@
   line-height: 1.12;
 }
 @media (prefers-reduced-motion: no-preference) {
-  body:not(.reduced-motion) .fleet-upgrade-toast:not([data-reduced-motion]) {
-    animation: fleet-upgrade-rise 3.5s linear both;
+  :is(.earned-reward, .fleet-upgrade-toast).rarity-4 {
+    --reward-entry: reward-gold 880ms ease-out;
+    transform-origin: center top;
   }
   body:not(.reduced-motion)
+    :is(#front-shell, .front-content):has(~ .race-reward-toasts:not([hidden]))
+    .earned-rewards {
+    animation: earned-backdrop 220ms ease-out;
+  }
+  /* Release the card's animation layer as it lands. Holding it until the
+     notice expires can change text and border rounding on dismissal. */
+  body:not(.reduced-motion)
+    :is(#front-shell, .front-content):has(
+      ~ .race-reward-toasts:not([hidden])[aria-busy='false']
+    )
+    .earned-reward {
+    animation:
+      reward-wait var(--reward-delay),
+      var(--reward-entry, reward-snap 220ms ease-out) var(--reward-delay);
+  }
+  body:not(.reduced-motion) .race-reward-toasts::before {
+    animation: reward-backdrop 3.5s ease both;
+  }
+  body:not(.reduced-motion)
+    .race-reward-toasts[aria-busy='false']
+    > .fleet-upgrade-toast:not([data-reduced-motion]) {
+    visibility: hidden;
+    animation:
+      var(--reward-entry, reward-snap 220ms ease-out) var(--reward-delay)
+        forwards,
+      reward-fade 300ms 2.7s ease-in forwards;
+  }
+  body:not(.reduced-motion)
+    .race-reward-toasts[aria-busy='false']
     .fleet-upgrade-toast:not([data-reduced-motion])
     .fleet-upgrade-glow {
-    animation: fleet-upgrade-radiate 1.15s ease-out both;
+    animation: fleet-upgrade-radiate 1.15s ease-out var(--reward-delay) both;
+  }
+}
+@keyframes reward-wait {
+  from,
+  to {
+    visibility: hidden;
+  }
+}
+@keyframes reward-gold {
+  from,
+  to {
+    visibility: visible;
+  }
+  from {
+    opacity: 0.38;
+    transform: translateY(14px) scale(0.92);
+  }
+  35% {
+    opacity: 0.76;
+    box-shadow:
+      inset 3px 0 #e6b96f,
+      0 0 24px #bc6b1838;
+  }
+  68% {
+    transform: translateY(-1px) scale(1.006);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes earned-backdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes reward-snap {
+  from,
+  to {
+    visibility: visible;
+  }
+  from {
+    opacity: 0.5;
+    transform: translateY(5px) scale(0.97);
+  }
+  18% {
+    opacity: 1;
+    box-shadow:
+      inset 3px 0 var(--rarity),
+      0 0 18px color-mix(in srgb, var(--rarity) 24%, transparent);
+  }
+  42% {
+    transform: scale(1.012);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes reward-fade {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes reward-backdrop {
+  from,
+  to {
+    opacity: 0;
+  }
+  6%,
+  88% {
+    opacity: 1;
   }
 }
 @keyframes fleet-upgrade-radiate {
@@ -119,30 +263,5 @@
   to {
     opacity: 0;
     transform: scale(1);
-  }
-}
-@keyframes fleet-upgrade-rise {
-  from {
-    opacity: 0;
-    transform: translateY(110px) scale(0.8);
-    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-  }
-  8% {
-    opacity: 1;
-    transform: translateY(-6px) scale(1.05);
-    animation-timing-function: ease-out;
-  }
-  15% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-  88% {
-    opacity: 1;
-    transform: translateY(-10px) scale(1);
-    animation-timing-function: ease-in;
-  }
-  to {
-    opacity: 0;
-    transform: translateY(-88px) scale(0.96);
   }
 }

@@ -27,8 +27,8 @@ import { DEVICE_SAMPLES, deviceSample } from '../pickups/sample-cues.js';
 import { deviceCue } from '../pickups/sound-design.js';
 import { createSoundPreview } from './sound-preview.js';
 import { soundEffects } from './sounds.js';
-import { RACE_SAMPLES, raceSample } from './sample-cues.js';
-import { EQUIPMENT } from '../progression/catalog.js';
+import { RACE_SAMPLES, fleetUpgradeCue, raceSample } from './sample-cues.js';
+import { ALL_REWARDS, EQUIPMENT } from '../progression/catalog.js';
 import { createLandingFeedback } from '../presentation/landing-feedback.js';
 import {
   createHazardContactAudio,
@@ -1387,7 +1387,17 @@ test('cup reward waits for the actual finish tail, survives results and cancels 
   await audio.dispose();
 });
 
-test('gameplay plays the authored fleet cue over the finishing race and respects mute', async () => {
+test('every drop plays the original Tier III cue except Quad Core', () => {
+  for (const reward of ALL_REWARDS) {
+    const tier = reward.id === 'exotic-slot' ? 4 : 3;
+    const cue = fleetUpgradeCue(reward.rarity);
+    assert.equal(cue, `fleet-upgrade-tier-${tier}-preview`, reward.name);
+    assert.ok(RACE_SAMPLES[cue].endsWith(`fleet-upgrade-tier-${tier}.wav`));
+    assert.equal(raceSample({ type: cue }).gain, 0.85);
+  }
+});
+
+test('an early reward cuts the finish before playing once and respects mute', async () => {
   const cue = 'fleet-upgrade-tier-3-preview';
   const context = sampleContext({
     [RACE_SAMPLES['race-winner']]: 3,
@@ -1405,16 +1415,30 @@ test('gameplay plays the authored fleet cue over the finishing race and respects
     payload: { valid: true, position: 1 },
   });
   audio.update(state, 0.35, false, { results: true });
+  assert.equal(audio.rewardElapsed(), null);
+  context.currentTime = 2.4;
+  assert.equal(audio.finishPlaying(), true);
   audio.event({ type: cue });
   const [finish, reward] = context.nodes.filter(
     (node) => node.kind === 'buffer',
   );
   assert.equal(reward.buffer.sampleUrl, RACE_SAMPLES[cue]);
-  assert.equal(finish.disconnected, false);
+  assert.equal(finish.disconnected, true);
+  assert.equal(audio.finishPlaying(), false);
+  assert.deepEqual(reward.startTimes, [2.4]);
+  context.currentTime = 3;
+  context.outputLatency = 0.12;
+  assert.ok(Math.abs(audio.rewardElapsed() - 0.48) < 0.001);
+  context.getOutputTimestamp = () => ({
+    contextTime: 2.915,
+    performanceTime: performance.now(),
+  });
+  assert.ok(Math.abs(audio.rewardElapsed() - 0.515) < 0.001);
   audio.update(state, 0.35, false, { results: true });
   assert.equal(reward.disconnected, false);
   audio.update(state, 0, false, { results: true });
   assert.equal(reward.disconnected, true);
+  assert.equal(audio.rewardElapsed(), null);
   assert.equal(audio.event({ type: cue }), undefined);
   await audio.dispose();
 });
@@ -1824,6 +1848,11 @@ for (const [payload, id] of [
     assert.ok(Math.abs(source.stops[0] - 2.41) < 1e-9);
     const scheduledStops = [...source.stops];
     audio.update(state, 0.35, false, { results: true });
+    assert.equal(audio.finishPlaying(), true);
+    context.currentTime = 2.39;
+    assert.equal(audio.finishPlaying(), true);
+    context.currentTime = 2.42;
+    assert.equal(audio.finishPlaying(), false, 'audio clock passed the tail');
     assert.equal(source.disconnected, false);
     assert.deepEqual(
       source.stops,
@@ -1838,6 +1867,7 @@ for (const [payload, id] of [
       'results do not retrigger cues',
     );
     audio.update(state, 0.35, false);
+    assert.equal(audio.finishPlaying(), false);
     assert.equal(source.disconnected, true);
     assert.equal(source.destination.disconnected, true);
     await audio.dispose();

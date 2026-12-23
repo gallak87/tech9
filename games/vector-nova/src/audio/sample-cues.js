@@ -1,8 +1,4 @@
 export const FLEET_UPGRADE_SAMPLES = {
-  'fleet-upgrade-preview': new URL(
-    '../../assets/audio/sfx/previews/fleet-upgrade.wav',
-    import.meta.url,
-  ).href,
   'fleet-upgrade-tier-3-preview': new URL(
     '../../assets/audio/sfx/previews/fleet-upgrade-tier-3.wav',
     import.meta.url,
@@ -14,9 +10,10 @@ export const FLEET_UPGRADE_SAMPLES = {
 };
 
 export function fleetUpgradeCue(rarity) {
-  if (rarity === 4) return 'fleet-upgrade-tier-4-preview';
-  if (rarity === 3) return 'fleet-upgrade-tier-3-preview';
-  return 'fleet-upgrade-preview';
+  // Quad Core is the sole exotic. All other drops share the Tier III fanfare.
+  return rarity === 4
+    ? 'fleet-upgrade-tier-4-preview'
+    : 'fleet-upgrade-tier-3-preview';
 }
 
 export const RACE_SAMPLES = {
@@ -181,7 +178,6 @@ export function raceSample(event) {
         : { id: 'race-finisher', gain: 0.35 };
     case 'cup-champion':
       return { id: 'cup-champion', gain: 0.85 };
-    case 'fleet-upgrade-preview':
     case 'fleet-upgrade-tier-3-preview':
     case 'fleet-upgrade-tier-4-preview':
       return { id: event.type, gain: 0.85 };

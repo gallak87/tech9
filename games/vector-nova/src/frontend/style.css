@@ -498,8 +498,9 @@ body {
   flex-wrap: wrap;
 }
 /* Results keep the finished circuit in view; the shell still owns focus/input. */
-body[data-screen='results'] :where(#app) #front-shell {
-  background: linear-gradient(180deg, #09090908 15%, #0909094d 65%, #09090980);
+body[data-screen='results'] :where(#app) #front-shell,
+:where(#app) .reward-preview::backdrop {
+  background: linear-gradient(180deg, #090b1266 15%, #090b127a 65%, #090b12a3);
   scrollbar-gutter: stable both-edges;
 }
 body[data-screen='results'] :where(#app) .front-header,
@@ -665,7 +666,7 @@ body[data-screen='results'] :where(#app) .front-footer {
   }
 }
 :where(#app)
-  #front-shell
+  :is(#front-shell, .reward-preview)
   :is(.result-panel, .cup-results-panel).hud-card
   .front-actions
   button {
@@ -682,7 +683,7 @@ body[data-screen='results'] :where(#app) .front-footer {
   text-transform: uppercase;
 }
 :where(#app)
-  #front-shell
+  :is(#front-shell, .reward-preview)
   :is(.result-panel, .cup-results-panel).hud-card
   .front-actions
   button.primary {
@@ -692,7 +693,7 @@ body[data-screen='results'] :where(#app) .front-footer {
   font-weight: 700;
 }
 :where(#app)
-  #front-shell
+  :is(#front-shell, .reward-preview)
   :is(.result-panel, .cup-results-panel).hud-card
   .front-actions
   button:not(:disabled):is(:hover, :focus) {
@@ -1226,6 +1227,7 @@ body[data-screen='results'] :where(#app) #interface {
   :where(#app) .results-with-rewards {
     grid-template-columns: minmax(0, 1fr) 330px;
     grid-template-areas: 'heading heading' 'actions rewards' 'main rewards';
+    grid-template-rows: auto auto 1fr;
   }
   :where(#app) .result-rewards {
     position: sticky;

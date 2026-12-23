@@ -247,8 +247,25 @@ try {
       );
       await page.keyboard.press('Tab');
       await focused(page, '[data-replay-fleet-upgrade]');
+      await pressPad(page, button.down);
+      await focused(page, '.unlock-count input[value="1"]');
+      await pressPad(page, button.right);
+      await focused(page, '.unlock-count input[value="2"]');
       await pressPad(page, button.accept);
-      await page.locator('.fleet-upgrade-toast').waitFor({ state: 'visible' });
+      await pressPad(page, button.up);
+      await pressPad(page, button.up);
+      await focused(page, '[data-replay-fleet-upgrade]');
+      await pressPad(page, button.accept);
+      await focused(page, '.reward-preview [data-replay]');
+      const cards = page.locator('.reward-preview .earned-reward');
+      await cards.first().waitFor();
+      assert.equal(await cards.count(), 2);
+      await pressPad(page, button.accept);
+      assert.equal(await cards.first().isVisible(), false);
+      await cards.first().waitFor();
+      await pressPad(page, button.back);
+      await focused(page, '[data-replay-fleet-upgrade]');
+      await screen(page, 'inspection');
 
       const sounds = page.locator('#sound-picker');
       await sounds.focus();

@@ -1350,11 +1350,41 @@
 }
 .result-rewards .earned-rewards {
   margin: 16px 0 0;
-  padding-top: 12px;
+  padding: 12px;
+  background: #090c1280;
+  border: 1px solid #ffffff1a;
+}
+.result-rewards .earned-rewards:has(.rarity-4) {
+  background:
+    radial-gradient(ellipse 105% 190px at 12% 0, #95521242, transparent),
+    #111114ed;
+  border-color: #b787454d;
+  box-shadow: 0 8px 24px #08050159;
+}
+.earned-reward.rarity-4 {
+  background:
+    radial-gradient(ellipse 114px 95px at 12% 50%, #db8e243d, transparent),
+    linear-gradient(112deg, #382b1c, #211e1c 65%, #161619);
+  border-color: #c7924380;
+  box-shadow: inset 3px 0 #cd9446;
+}
+.result-rewards .earned-rewards:first-child {
+  margin-top: 0;
+}
+.result-rewards .earned-rewards h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
 }
 .result-rewards .earned-rewards > div {
   display: grid;
   gap: 8px;
+}
+.result-rewards .earned-rewards > div[tabindex] {
+  max-height: max(210px, 56vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 4px;
+  margin: -4px;
 }
 .result-rewards .earned-reward {
   align-items: center;
@@ -1366,11 +1396,11 @@
   min-width: 0;
 }
 .result-rewards .earned-reward strong {
-  font-size: 13px;
+  font-size: 16px;
 }
 .result-rewards .earned-reward p {
-  font-size: 10px;
-  line-height: 1.35;
+  font-size: 12px;
+  line-height: 16px;
 }
 
 /* Keep the centre clear for the instrument pod and the full steering arc. */

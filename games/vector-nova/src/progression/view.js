@@ -94,9 +94,34 @@ export function performanceView(ship, profile, { stock = false } = {}) {
     },
   ).join('')}</div>`;
 }
+// The results panel and on-track notices share one reveal order. Give Quad
+// Core its own entrance, then fit the remaining cards before the toast fades.
+export function rewardSequence(rewards) {
+  const quad = rewards.find((reward) => reward.id === 'exotic-slot');
+  const others = quad ? rewards.filter((reward) => reward !== quad) : rewards;
+  const start = quad ? 880 : 0;
+  const step = Math.min(
+    85,
+    Math.floor((1600 - start) / Math.max(1, others.length - 1)),
+  );
+  const sequence = others.map((reward, index) => ({
+    reward,
+    delay: start + index * step,
+  }));
+  if (quad) sequence.unshift({ reward: quad, delay: 0 });
+  return sequence;
+}
 export function rewardsView(rewards, { heading = 'Earned this run' } = {}) {
   if (!rewards?.length) return '';
-  return `<section class="earned-rewards" aria-label="${heading}"><h3>${heading}</h3><div>${rewards.map((reward) => `<article class="earned-reward rarity-${reward.rarity}">${rewardIcon(reward.id)}<span><small>${RARITIES[reward.rarity]}${reward.kind === 'enhancement' ? ' · Fleet upgrade unlocked' : ''}</small><strong>${reward.name}</strong><p>${reward.description}${reward.kind === 'enhancement' ? ' · Applies automatically to every ship.' : ''}</p></span></article>`).join('')}</div></section>`;
+  const title = rewards.length > 3 ? `${heading} · ${rewards.length}` : heading;
+  return `<section class="earned-rewards" aria-label="${heading}"><h3>${title}</h3><div>${rewardSequence(
+    rewards,
+  )
+    .map(
+      ({ reward, delay }) =>
+        `<article class="earned-reward rarity-${reward.rarity}" data-reward-id="${escapeHTML(reward.id)}" style="--reward-delay:${delay}ms">${rewardIcon(reward.id)}<span><small>${RARITIES[reward.rarity]}${reward.kind === 'enhancement' ? ' · Fleet upgrade unlocked' : ''}</small><strong>${reward.name}</strong><p>${reward.description}${reward.kind === 'enhancement' ? ' · Applies automatically to every ship.' : ''}</p></span></article>`,
+    )
+    .join('')}</div></section>`;
 }
 export function courseRequirementText(id, access, catalog = []) {
   const requirement = courseUnlockRequirement(id, access);

@@ -49,9 +49,11 @@ import { bindDesktopControls } from '../ui/desktop-controls.js';
 import { actionLabel, usingPad } from '../input/bindings.js';
 import { escapeHTML as escape } from '../ui/html.js';
 import {
-  classificationColors,
-  classificationRowAttributes,
-} from '../ui/race-classification.js';
+  campaignResultsView,
+  heading,
+  layoutResults,
+  renderStandings,
+} from './results.js';
 import { settingsView, bindSettingsPanel } from './settings-panel.js';
 import {
   CUPS,
@@ -105,7 +107,6 @@ import {
   eventAvailable,
   SAGA,
   eventObjective,
-  eventBuild,
   eventPassed,
   eventGrid,
 } from '../progression/saga.js';
@@ -1133,9 +1134,6 @@ export async function createFrontend(
       });
     return completionPending;
   }
-  function heading(kicker, title) {
-    return `<div class="front-heading"><span class="kicker">${kicker}</span><h1 tabindex="-1">${title}</h1></div>`;
-  }
   const trackBadge = (id) => {
     const type = eventTypeFor(id) ?? (isSprint(id) ? 'sprint' : 'circuit');
     const label =
@@ -1918,10 +1916,16 @@ export async function createFrontend(
       const message = passed
         ? sagaDebrief(sessionEvent, rewardStart, profile(), rank)
         : `<p>${escape(eventObjective(sessionEvent))} to advance.</p>`;
-      content.innerHTML = `<section class="result-panel saga-result">${heading(escape(sessionEvent.chapter + ' / ' + loadedLevel().name), passed ? escape(sessionEvent.name) : 'Try again')}
-        <div class="front-actions results-actions">${passed ? button('saga-back', 'Continue campaign →', true) : button('retry-race', 'Retry event', true) + button('saga-back', 'Back to campaign')}</div>
-        <div class="result-personal"><span class="kicker">FINAL POSITION · P${rank}</span><strong>${stamp(lastResults.playerTotalTime)}</strong>${message}</div>
-        <div><ol class="results-list" aria-label="Race classification"></ol><p class="results-note" role="status"></p></div></section>`;
+      content.innerHTML = campaignResultsView({
+        event: sessionEvent,
+        courseName: loadedLevel().name,
+        results: lastResults,
+        message,
+        actions: passed
+          ? button('saga-back', 'Continue campaign →', true)
+          : button('retry-race', 'Retry event', true) +
+            button('saga-back', 'Back to campaign'),
+      });
       updateResults(lastResults);
     } else if (screen === 'results' && lastResults?.mode === 'freestyle') {
       const r = lastResults;
@@ -1975,52 +1979,25 @@ export async function createFrontend(
       screen === 'results'
         ? content.querySelector('.result-panel, .cup-results-panel')
         : null;
-    const classification = resultPanel?.querySelector('.results-list');
-    if (classification) {
-      classification.tabIndex = 0;
-      classification.dataset.controllerKeyboard = 'ArrowUp ArrowDown';
-    }
-    const actions = resultPanel?.querySelector(
-      '.results-actions, .cup-result-actions',
-    );
-    resultPanel?.classList.add('hud-card');
-    if (actions?.matches('.results-actions')) {
-      const heading = resultPanel.querySelector(':scope > .front-heading');
-      if (heading && heading.nextElementSibling !== actions)
-        heading.after(actions);
-    }
-    if (
-      screen === 'results' &&
-      !IS_DEMO &&
-      !loadedCustom &&
-      (lastResults?.mode !== 'cup' || lastResults.final)
-    ) {
-      const progression =
-        (sessionEvent
-          ? ''
-          : raceProgressView(
-              rewardStart,
-              profile(),
-              rewardContext ?? {},
-              lastResults,
-            )) +
-        courseResultsView(rewardStart, profile(), catalog) +
-        rewardsView(earnedRewards);
-      if (resultPanel && progression) {
-        const heading = resultPanel.firstElementChild;
-        const main = document.createElement('div');
-        main.className = 'results-main';
-        main.append(...resultPanel.childNodes);
-        const rewards = document.createElement('aside');
-        rewards.className = 'result-rewards';
-        rewards.setAttribute('aria-label', 'Rewards');
-        rewards.innerHTML = progression;
-        resultPanel.classList.add('results-with-rewards');
-        resultPanel.append(heading);
-        if (actions) resultPanel.append(actions);
-        resultPanel.append(rewards, main);
+    if (resultPanel) {
+      const showProgression =
+        !IS_DEMO &&
+        !loadedCustom &&
+        (lastResults?.mode !== 'cup' || lastResults.final);
+      let progression = '';
+      if (showProgression) {
+        if (!sessionEvent)
+          progression += raceProgressView(
+            rewardStart,
+            profile(),
+            rewardContext ?? {},
+            lastResults,
+          );
+        progression += courseResultsView(rewardStart, profile(), catalog);
+        progression += rewardsView(earnedRewards);
       }
-      if (lastResults?.mode === 'cup') {
+      const actions = layoutResults(resultPanel, progression);
+      if (showProgression && lastResults?.mode === 'cup') {
         const equipmentActions = actions?.matches('.front-actions')
           ? actions
           : actions?.querySelector('.front-actions');
@@ -2395,18 +2372,7 @@ export async function createFrontend(
     const list = shell.querySelector('.results-list');
     if (!list || (key === resultsKey && list.children.length)) return;
     resultsKey = key;
-    const colors = classificationColors(resultShipId(data));
-    list.innerHTML = data.standings
-      .map(
-        (e) =>
-          `<li ${classificationRowAttributes(e.id, colors)}><span>${e.position == null ? '—' : String(e.position).padStart(2, '0')}</span><b>${e.id === 'player' ? 'YOU' : escape(e.name)}</b><span>${e.finished ? stamp(e.totalTime) : 'ON TRACK'}</span></li>`,
-      )
-      .join('');
-    const note = shell.querySelector('.results-note');
-    if (note)
-      note.textContent = data.standings.some((entry) => !entry.finished)
-        ? 'Classification updates as the field finishes.'
-        : 'Final classification';
+    renderStandings(shell, data, resultShipId(data));
   }
   // Serialize world creation/disposal. A cancelled factory must finish unwinding
   // before the next renderer can acquire GPU resources; music is never disposed here.
@@ -2754,7 +2720,10 @@ export async function createFrontend(
           }
           if (screen === 'race' || screen === 'review') setScreen('results');
           else if (screen === 'results') updateResults(data);
-          if (outcome.completionEligible || pendingChampionship(profile()))
+          if (
+            (outcome.completionEligible && !game?.rewardsPending) ||
+            pendingChampionship(profile())
+          )
             void showCompletion();
         },
       };
@@ -3084,7 +3053,7 @@ export async function createFrontend(
       if (sessionEvent) {
         heatSetup ??= {
           shipId,
-          build: eventBuild(sessionEvent, sessionBuild(career, shipId)),
+          build: sessionBuild(career, shipId, { event: sessionEvent }),
           rivals: ['delivery', 'debut', 'canopy', 'pursuit'].includes(
             sessionEvent.id,
           )
@@ -3982,6 +3951,22 @@ export async function createFrontend(
       const el = e.target.closest('button');
       if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true')
         return;
+      // An early Continue reveals the earned batch immediately. A second
+      // press advances right away, and leaving this view cancels the action.
+      if (
+        screen === 'results' &&
+        el.closest('.results-actions, .cup-result-actions') &&
+        game?.rewardsPending
+      ) {
+        const advance = () => {
+          if (!el.isConnected || shell.inert) return;
+          // The final unlock still leads into the collection ceremony.
+          void showCompletion();
+          if (!shell.inert && !licenseOpen) actions[el.dataset.action]?.();
+        };
+        if (!game.revealRewards(advance)) advance();
+        return;
+      }
       if (screen === 'online') {
         if (el.dataset.room) return lobby.click(el.dataset.room);
         if (el.dataset.action === 'circuits') return lobby.click('select');
@@ -4230,16 +4215,6 @@ export async function createFrontend(
           recordFilter.selectedIndex = next;
           recordFilter.dispatchEvent(new Event('change', { bubbles: true }));
         }
-        return;
-      }
-      if (
-        e.target.matches('.results-list') &&
-        (e.code === 'ArrowUp' || e.code === 'ArrowDown')
-      ) {
-        const list = e.target;
-        const previous = list.scrollTop;
-        list.scrollTop += e.code === 'ArrowUp' ? -40 : 40;
-        if (list.scrollTop !== previous) e.preventDefault();
         return;
       }
       if (

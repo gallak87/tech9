@@ -12,7 +12,6 @@ import {
   CONTRACTS,
   INVITATIONS,
   SAGA,
-  eventBuild,
   invitationFor,
 } from '../src/progression/saga.js';
 import { routeRuntimeProbe } from './runtime-probe.mjs';
@@ -243,7 +242,7 @@ async function heat(page, id, place, retry = false) {
   } else {
     assert.deepEqual(
       build.equipment,
-      eventBuild(event, sessionBuild(before, ship)).equipment,
+      sessionBuild(before, ship, { event }).equipment,
     );
   }
   await page.evaluate(

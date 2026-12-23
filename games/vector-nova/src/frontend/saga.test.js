@@ -24,6 +24,29 @@ function career(stage) {
   return { store, profile, finish, memory };
 }
 
+test('Vesper replays show the same newly earned Injector as Jackpot', () => {
+  const { profile, finish } = career(2);
+  const brief = (trial) =>
+    sagaView({
+      profile: profile(),
+      chapter: 'trials',
+      preview: trial,
+      awards: {},
+      catalog: OPENING.map((event) => ({ id: event.track, name: event.name })),
+      shipId: 'shrike',
+      hasShip: true,
+      difficulty: 'hard',
+      binding: (key) => key,
+    }).content;
+  finish(OPENING[1]);
+  assert.match(brief(1), /No equipment fitted/);
+  finish(OPENING[2], 9);
+  const replay = brief(2);
+  assert.match(replay, /Replay heat/);
+  for (const entry of [replay, brief(3)])
+    assert.match(entry, /data-hint="equipment1">[^<]*<\/b>Reserve Injector/);
+});
+
 test('Cindercoil promotes Independent pilots to World Tour and awards the first podium once', () => {
   const { profile, finish } = career(3);
   const trial = OPENING.at(-1);

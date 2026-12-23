@@ -348,7 +348,7 @@ export function eventReward(event, profile) {
     null
   );
 }
-export function eventBuild(event, build) {
+export function eventBuild(event, build, profile) {
   if (event.tutorial)
     return {
       version: 1,
@@ -364,9 +364,16 @@ export function eventBuild(event, build) {
       equipment: [...event.kit],
     };
   if (event.kit) return { ...build, equipment: [...event.kit] };
-  // Fill only free slots, for this race. The permanent garage stays untouched.
+  // A replay keeps the latest playable trial's suggestions, even after the
+  // factory Bastion takes over. Fitted gear always keeps its original slot.
+  const trial =
+    profile?.saga.includes(event.id) && OPENING.includes(event)
+      ? OPENING.findLast(
+          (step) => step.suggest && eventAvailable(step, profile),
+        )
+      : event;
   const equipment = [...build.equipment];
-  for (const item of event.suggest ?? []) {
+  for (const item of trial?.suggest ?? []) {
     const slot = equipment.indexOf(null);
     if (slot >= 0 && !equipment.includes(item)) equipment[slot] = item;
   }

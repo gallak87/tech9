@@ -760,9 +760,9 @@
       "id": "sfx-fleet-upgrade-tier-4-preview",
       "source": "assets/audio/sfx/previews/fleet-upgrade-tier-4.wav",
       "promptRecord": "assets/audio/sfx/previews/fleet-upgrade-tier-4.json",
-      "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",
-      "provenance": "Local Small-SFX bass swell and sustained chord, layered with the Epic cue's pickup and chord attack. Stretched to 1.8 seconds at the original pitch.",
-      "rights": "Project edit of Small-SFX output. See the audio guide for model licence links.",
+      "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX and OpenAI Sound",
+      "provenance": "Quad Core uses the Tier III fanfare with an OpenAI Sound brass and drum layer aligned to the final hit. The 2.45-second stereo mix uses 44.1 kHz, 16-bit PCM. The prompt record includes the layer settings and FFmpeg mix.",
+      "rights": "Project edit of the generated Tier III cue and original OpenAI Sound output. See the audio guide for the Small-SFX licence links.",
       "runtimeDependencies": [],
       "provenanceRecord": "docs/audio/sfx.md"
     },

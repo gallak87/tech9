@@ -14,7 +14,6 @@ import {
   heatLength,
   nextEvent,
   eventAvailable,
-  eventBuild,
   eventObjective,
   eventReward,
   licenseName,
@@ -419,7 +418,7 @@ function eventBrief({ event, profile, catalog, shipId, binding, suspended }) {
   const model = suspended?.ship.id ?? event.ship ?? shipId;
   const equipment = suspended
     ? (suspended.vehicle.equipment ?? [])
-    : eventBuild(event, sessionBuild(profile, model)).equipment;
+    : sessionBuild(profile, model, { event }).equipment;
   const level = catalog.find((entry) => entry.id === event.track);
   const [action, label] = offer
     ? ['saga-accept', 'Accept invitation']
@@ -600,7 +599,7 @@ export function sagaView({
   const factory = !!event.kit;
   const equipment = suspended
     ? (suspended.vehicle.equipment ?? [])
-    : eventBuild(event, sessionBuild(profile, model)).equipment;
+    : sessionBuild(profile, model, { event }).equipment;
   const [action, label] = blocked
     ? ['saga-play', 'Manage saved cup']
     : resume === event

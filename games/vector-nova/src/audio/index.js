@@ -260,6 +260,27 @@ export function createAudio({
       const sample = raceSample(event);
       return sample ? (resources?.samples.get(sample.id)?.duration ?? 0) : 0;
     },
+    finishPlaying() {
+      if (!audible || resources?.context.state !== 'running') return false;
+      for (const shot of resources.shots)
+        if (shot.raceFinish && shot.endsAt > resources.context.currentTime)
+          return true;
+      return false;
+    },
+    rewardElapsed() {
+      if (!audible || resources?.context.state !== 'running') return null;
+      const { context, shots } = resources;
+      let start;
+      for (const shot of shots)
+        if (shot.rewardStart != null) start = shot.rewardStart;
+      if (start == null) return null;
+      // The mixer can run several frames ahead of the output device.
+      const stamp = context.getOutputTimestamp?.();
+      const output = stamp?.performanceTime
+        ? stamp.contextTime + (performance.now() - stamp.performanceTime) / 1000
+        : context.currentTime - (context.outputLatency ?? 0);
+      return Math.min(output, context.currentTime) - start;
+    },
     event(event) {
       if (event?.type === 'landing-catch') {
         if (!resources || disposed || !environmentActive) return false;
@@ -300,8 +321,8 @@ export function createAudio({
         event?.type === 'countdown-beep' || event?.type === 'countdown-go';
       // Countdown retains its original tones; authored cues have no fallback.
       if (!buffer && !countdown) return;
-      const finish =
-        event.type === 'player-race-complete' || champion || bossDisabled;
+      const raceFinish = event.type === 'player-race-complete' || bossDisabled;
+      const finish = raceFinish || champion;
       if (champion && [...shots].some((shot) => shot.champion)) return;
       if (bossDisabled && [...shots].some((shot) => shot.bossDisabled)) return;
       if (event?.type === 'interceptor-cue' && event.payload?.cue === 'lock')
@@ -326,9 +347,11 @@ export function createAudio({
           )
             shot.duck?.(0.25);
       const finalLap = event.type === 'final-lap';
-      if (finish || finalLap)
+      // A reward normally waits for the finish. Advancing early cuts that
+      // voice before the unlock, without interrupting a cup celebration.
+      if (finish || finalLap || reward)
         for (const shot of shots)
-          if (!shot.finish) {
+          if (reward ? shot.raceFinish : !shot.finish) {
             shot.stop();
             shots.delete(shot);
           }
@@ -384,6 +407,8 @@ export function createAudio({
       source.stop(time + end + 0.01);
       let ended = false;
       const shot = {
+        raceFinish,
+        rewardStart: reward ? time : null,
         finish: finish || reward,
         champion,
         bossDisabled,

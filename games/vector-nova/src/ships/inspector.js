@@ -343,6 +343,7 @@ export async function createInspector({
     }
     function draw(dt) {
       time += dt;
+      fleetUpgradeTools?.update(dt);
       if (
         !preview.cockpit &&
         document.activeElement === canvas &&
@@ -558,8 +559,9 @@ export async function createInspector({
       fleetUpgradeTools = lifetime.own(
         createFleetUpgradeInspector({
           host: auditionDock,
-          overlay: root,
+          overlay: host,
           getSettings: () => settings,
+          getShipId: () => fleet.selected.id,
         }),
       );
       fit(fleet.group);
@@ -576,7 +578,7 @@ export async function createInspector({
           preview.cockpit ||
           event.button !== 0 ||
           event.target.closest(
-            'button,input,select,a,label,#inspection-auditions',
+            'button,input,select,a,label,#inspection-auditions,dialog:modal',
           )
         )
           return;
@@ -627,7 +629,7 @@ export async function createInspector({
       (event) => {
         if (
           event.defaultPrevented ||
-          event.target.closest('[data-music-player]')
+          event.target.closest('[data-music-player], dialog:modal')
         )
           return;
         if (event.code === 'Escape') {

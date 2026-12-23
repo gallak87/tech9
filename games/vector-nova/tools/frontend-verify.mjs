@@ -4017,23 +4017,70 @@ try {
               true,
             );
             await page.keyboard.press('Enter');
-            const toast = page.locator(
-              '.fleet-upgrade-toast[data-reward-id="boost-2"]',
+            const preview = page.locator('dialog.reward-preview:modal');
+            const panel = preview.locator('.result-panel.results-with-rewards');
+            const cards = panel.locator('.earned-reward');
+            const rewardIds = () =>
+              cards.evaluateAll((rows) =>
+                rows.map((row) => row.dataset.rewardId),
+              );
+            await panel.locator('.earned-rewards').waitFor();
+            assert.equal(await panel.locator('.results-list li').count(), 10);
+            assert.equal(await cards.first().isVisible(), false);
+            await cards.first().waitFor();
+            assert.equal(await cards.count(), 1);
+            assert.match(
+              await cards.first().textContent(),
+              /Boost duration II/i,
             );
-            await toast.waitFor({ state: 'visible' });
-            assert.match(await toast.textContent(), /Boost duration II/i);
+            await page.keyboard.press('Escape');
+            await page.locator('[data-replay-fleet-upgrade]:focus').waitFor();
             await upgrade.selectOption('exotic-slot');
             await page
-              .getByRole('button', { name: 'Replay unlock' })
-              .press('Enter');
-            const exoticToast = page.locator(
-              '.fleet-upgrade-toast.rarity-4[data-reward-id="exotic-slot"]',
-            );
-            await exoticToast.waitFor({ state: 'visible' });
+              .getByRole('radio', { name: 'More', exact: true })
+              .check();
+            await page.locator('[data-replay-fleet-upgrade]').press('Enter');
+            await cards.first().waitFor();
+            const quadBatch = await rewardIds();
+            assert.equal(quadBatch.length, 4);
+            assert.equal(quadBatch[0], 'exotic-slot');
             assert.match(
-              await exoticToast.textContent(),
-              /Exotic reward unlocked.*Quad Core.*Equip four items instead of two on one ship/i,
+              await cards.first().textContent(),
+              /Exotic.*Quad Core.*Equip four items instead of two on one ship/i,
             );
+            await preview.locator('[data-replay]').press('Enter');
+            assert.equal(await cards.first().isVisible(), false);
+            await cards.first().waitFor();
+            assert.deepEqual(await rewardIds(), quadBatch);
+            await preview.locator('[data-close]').click();
+            await page.locator('[data-replay-fleet-upgrade]:focus').waitFor();
+            await upgrade.selectOption('equipment-lance');
+            await page.getByRole('radio', { name: '2', exact: true }).check();
+            await page.locator('[data-replay-fleet-upgrade]').click();
+            await cards.first().waitFor();
+            const pair = await rewardIds();
+            assert.equal(pair.length, 2);
+            assert.equal(pair[0], 'equipment-lance');
+            assert.notEqual(pair[1], pair[0]);
+            assert.ok(!quadBatch.includes(pair[1]));
+            await page.keyboard.press('Escape');
+            const count = await upgrade.locator('option').count();
+            await page
+              .getByLabel('Larger batch size')
+              .selectOption(String(count));
+            await page.locator('[data-replay-fleet-upgrade]').click();
+            await cards.first().waitFor();
+            const ids = await rewardIds();
+            assert.equal(new Set(ids).size, count);
+            assert.deepEqual(ids.slice(0, 2), [
+              'exotic-slot',
+              'equipment-lance',
+            ]);
+            const list = preview.locator('.earned-rewards > div');
+            await list.press('ArrowDown');
+            assert.ok(await list.evaluate((el) => el.scrollTop > 0));
+            await page.keyboard.press('Escape');
+            await page.locator('[data-replay-fleet-upgrade]:focus').waitFor();
             const dock = page.locator('#inspection-auditions');
             const [powerups, fleetUpgrade, sounds, controls, back] =
               await Promise.all([
@@ -4053,6 +4100,37 @@ try {
           assert.equal(await page.evaluate(() => !!window.__VN), false);
         }
       },
+    );
+    await check(
+      'reward replay stays pixel-stable when the announcement clears',
+      async (page) => {
+        await page.goto(url('inspect=1&ship=kestrel&dev=1'));
+        await inspectorReady(page);
+        await page
+          .locator('#inspection-fleet-upgrade')
+          .selectOption('braking-3');
+        await page.locator('[data-replay-fleet-upgrade]').click();
+        const preview = page.locator('dialog.reward-preview:modal');
+        const card = preview.locator('.earned-reward');
+        await card.waitFor();
+        await preview.locator('[data-replay]').click();
+        await card.waitFor({ state: 'hidden' });
+        await card.waitFor();
+        await card.evaluate((el) =>
+          Promise.all(
+            el.getAnimations().map((animation) => animation.finished),
+          ),
+        );
+        // The line and border can move a pixel without a DOMRect change.
+        const clip = await preview.locator('.earned-rewards').boundingBox();
+        const settled = await page.screenshot({ clip });
+        await preview
+          .locator('.race-reward-toasts')
+          .waitFor({ state: 'hidden' });
+        assert.ok(settled.equals(await page.screenshot({ clip })));
+      },
+      { width: 1440, height: 740 },
+      { reducedMotion: false },
     );
     await fleetCheck(
       'AI inspector preserves selection through failed and cancelled rival replacements',

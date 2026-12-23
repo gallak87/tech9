@@ -6,7 +6,11 @@ The Sounds panel uses the same generated samples, synthesis and effects volume a
 
 For pickup sound and VFX together, open **Ship inspector → Powerups, equipment & contact** with `dev=1` or `dev=2`, or go directly to `?inspect=1&dev=1&ship=kestrel`. Choose a device and press **Trigger**. The Arc, Repulsor and Aegis sound sets match gameplay. Aegis has separate full-duration and absorb/break sequences. Check **Shield target** to preview a blocked first hit, and **Engine sound** to hear Driving/Boost alongside the device.
 
-In the same inspector, choose a **Reward unlock** and press **Replay unlock** to preview the notice and its rarity glow. Uncommon and Rare share a 0.62-second cue. All three previews are available under **Career rewards** in Sounds and use Effects volume. Reduced Motion keeps the notice and glow still.
+In Ship inspector, choose a **Reward unlock** and the number of **Rewards together**. **More** lets you preview larger batches up to the entire catalog. **Replay unlock** opens the campaign results panel with sample standings. New previews keep your selection and rotate through other rewards, avoiding the previous batch when possible. Quad Core appears only when selected or when previewing the full catalog. **Replay** repeats the same batch. Escape, controller B or **Back to inspector** returns to the controls. No career progress is recorded.
+
+In a race, the fanfare waits for the finish cue or starts when you advance early. The inspector starts at the fanfare. The backdrop fades in during the opening notes. The first card appears on the final chord. Quad Core always goes first with a longer rise and fade over a dark amber backdrop. Regular cards appear 85 ms apart, or faster for large batches. Reduced Motion reveals the whole batch on the beat without movement.
+
+Each batch plays one cue at Effects volume. Quad Core uses Tier IV, a 2.45-second version of Tier III with a stronger final chord. All other batches use the original 1.5-second Tier III cue. Both are also available under **Career rewards** in Sounds.
 
 ## Circuit auditions
 

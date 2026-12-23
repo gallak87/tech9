@@ -24,7 +24,7 @@ If you already own a listed upgrade or piece of equipment, the heat offers the l
 
 The factory Bastion carries Deflector and a loaned Jump Drive for the lava spills. Earn **8 points outside Campaign heats** to unlock your own Jump Drive. Cup races count, including Apex entered from Campaign. New [equipment rewards](../src/progression/catalog.js) stay unequipped until you fit them in the Garage. Factory kits and suggested gear for a heat leave your saved loadout intact.
 
-After Cindercoil, reopen **Pilot Trials** to replay races for medals. Races 2–6 use the ship selected in the Garage. Asterion Orbital and Cindercoil always provide the factory Kestrel and Bastion respectively.
+Replay completed **Pilot Trials** to improve your medals. Races 2–6 keep the selected ship and its fitted equipment. The latest available trial on your own ship suggests gear for empty slots, so you can use the Reserve Injector on a Vesper Forest replay as soon as you earn it. Asterion Orbital and Cindercoil always provide the factory Kestrel and Bastion respectively.
 
 ### World Tour
 

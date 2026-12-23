@@ -61,7 +61,6 @@ import { createInput } from '../input/index.js';
 import { nextDrivingCamera } from '../camera/modes.js';
 import { createCameraRig } from '../camera/index.js';
 import { createAudio } from '../audio/index.js';
-import { fleetUpgradeCue } from '../audio/sample-cues.js';
 import { createEffects } from '../effects/index.js';
 import { createRaceFeedback } from '../effects/race-feedback.js';
 import { createUI } from '../ui/index.js';
@@ -715,7 +714,7 @@ export async function createGame({
       createRewardToasts({
         overlay: host.parentElement ?? host,
         getSettings: () => settings,
-        play: (rarity) => audio.event({ type: fleetUpgradeCue(rarity) }),
+        audio,
       }),
     );
     const ghost = lifetime.own(createPersonalGhost(scene));
@@ -2418,9 +2417,11 @@ export async function createGame({
           onResults(lastResults, { present: false });
         }
         const finalCupRace = cupRace?.eventIndex === cupRace?.eventCount - 1;
+        // Let the regular results actions appear on time during a long
+        // finish cue. Keep an already visible toast over the same scene.
         if (
           mode === 'racing' &&
-          !rewardToasts.pending &&
+          (!rewardToasts.pending || (!cupRace && rewardToasts.waiting)) &&
           (cupRace
             ? cupProgress?.ready && (!finalCupRace || cupFinalResult)
             : state.time - finishAt >= 2.4)
@@ -2703,6 +2704,12 @@ export async function createGame({
       },
       announceRewards(rewards, options) {
         return rewardToasts.show(rewards, options);
+      },
+      revealRewards(onDismiss) {
+        return mode === 'results' && rewardToasts.reveal(onDismiss);
+      },
+      get rewardsPending() {
+        return rewardToasts.pending;
       },
       celebrateCup() {
         if (!cupRace || mode !== 'results') return 0.6;

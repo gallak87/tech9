@@ -1271,6 +1271,41 @@ try {
       assert.equal((await state(page)).screen, 'home');
     },
   );
+  await check(
+    'early Continue reveals a queued win reward once',
+    async (page) => {
+      // Keep the mixer running inside muted Chrome. Open results at the flag so
+      // the check doesn't depend on input fitting into the last 600 ms.
+      await page.addInitScript(() => {
+        localStorage.setItem(
+          'vector-nova.settings',
+          JSON.stringify({ quality: 'low', volume: 0.35, reducedMotion: true }),
+        );
+      });
+      await open(page, 'dev=1&finish=1&music=0');
+      await launch(page);
+      await page.locator('#race-finish').waitFor();
+      await page.evaluate(() => window.__VN.showResults());
+      const batch = page.locator('.race-reward-toasts');
+      const earned = page.locator('.result-rewards .earned-rewards');
+      assert.equal(await batch.getAttribute('aria-busy'), 'true');
+      assert.equal(await batch.isVisible(), false);
+      assert.equal(await earned.isVisible(), false);
+      await page.locator('[data-action="continue"]').focus();
+      await pad(page, 0);
+      assert.equal(await earned.isVisible(), true, 'backdrop first');
+      const card = earned.locator('.earned-reward');
+      assert.equal(await card.isVisible(), false, 'hidden during the pickup');
+      await card.waitFor({ state: 'visible' });
+      assert.equal(await batch.getAttribute('aria-busy'), 'false');
+      assert.equal(await card.count(), 1);
+      assert.equal((await state(page)).screen, 'results');
+      await pad(page, 0);
+      assert.equal((await state(page)).screen, 'race');
+      assert.equal(await batch.isVisible(), false);
+      assert.equal((await state(page)).career.state.wins, 1);
+    },
+  );
   await check('quick win and retry rewards stay idempotent', async (page) => {
     await open(page, 'dev=1&finish=1');
     await launch(page);

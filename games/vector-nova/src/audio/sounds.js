@@ -311,13 +311,8 @@ export const soundEffects = [
   race('lap', 'Lap complete', 'lap', {}, 1.4),
   race('final-lap', 'Final lap', 'final-lap', {}, 1),
   race('cup-champion', 'Cup · champion', 'cup-champion', {}, 3.7),
-  rewardPreview(
-    'fleet-upgrade-preview',
-    'Tiers I & II · Uncommon and Rare',
-    0.72,
-  ),
-  rewardPreview('fleet-upgrade-tier-3-preview', 'Tier III · Epic', 1.6),
-  rewardPreview('fleet-upgrade-tier-4-preview', 'Tier IV · Exotic', 1.9),
+  rewardPreview('fleet-upgrade-tier-3-preview', 'Tier III · Reward drop', 1.6),
+  rewardPreview('fleet-upgrade-tier-4-preview', 'Tier IV · Quad Core', 2.55),
   race(
     'race-win',
     'Race complete · winner',

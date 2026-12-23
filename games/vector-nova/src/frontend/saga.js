@@ -426,7 +426,6 @@ function eventBrief({ event, profile, catalog, shipId, binding, suspended }) {
                   : 'Start heat',
         ];
   const facts = [heatLength(event), 'Grid P' + event.grid + ' / 10'];
-  if (event.pickupPreset === 'noncombat') facts.push('Boost + shield gates');
   const text = `<p>${esc(event.story)}</p>${objective(event, profile, done)}`;
   const title = `${tag((locked && !offer ? 'Preview  /  ' : '') + event.chapter + '  /  ' + level.name)}<h2>${esc(event.name)}${contract ? ' · ' + esc(level.name) : ''}</h2>`;
   return `<article class="saga-brief">
@@ -600,7 +599,6 @@ export function sagaView({
     ...((state?.difficulty ?? fixedDifficulty)
       ? [(state?.difficulty ?? fixedDifficulty) + ' opponents']
       : []),
-    ...(event.pickupPreset === 'noncombat' ? ['Boost + shield gates'] : []),
   ];
   const caption = event.chapter + '  /  ' + level.name;
   return {

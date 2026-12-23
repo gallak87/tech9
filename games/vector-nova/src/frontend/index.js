@@ -89,6 +89,7 @@ import {
 import { readTrialRecords } from '../race/time-trial.js';
 import { formatTime, formatDelta } from '../race/timing.js';
 import { discoverLevels } from '../levels/catalog.js';
+import './saga.css';
 import { sagaView, sagaDebrief } from './saga.js';
 import { openPilotLicense } from './pilot-license.js';
 import {

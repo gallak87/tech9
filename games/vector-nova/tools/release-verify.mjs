@@ -483,7 +483,7 @@ async function launchHorizonFinal(page) {
   await cupsTab(page).click();
   assert.match(
     await page.locator('.menu-selection[data-action="circuits"]').textContent(),
-    /2 scored/,
+    /P1 · 50 pts · Hard/,
   );
   await page.locator('.race-actions [data-action="cup-resume"]').click();
   await page.waitForFunction(

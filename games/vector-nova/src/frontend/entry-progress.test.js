@@ -31,9 +31,12 @@ test('career cards follow the next chapter and license, independently of collect
   assert.match(entryProgressView(profile), /License R/);
   assert.match(entryProgressView(profile), /badges\/reserve\.webp/);
   profile.saga = ids(OPENING).slice(0, -1);
-  assert.equal(campaignProgress(profile).chapter, 'World Tour');
+  assert.equal(campaignProgress(profile).chapter, 'Independent');
   assert.match(entryProgressView(profile), /License #10/);
   assert.match(entryProgressView(profile), /badges\/independent\.webp/);
+  profile.saga.push(OPENING.at(-1).id);
+  assert.equal(campaignProgress(profile).chapter, 'World Tour');
+  assert.match(entryProgressView(profile), /badges\/tour\.webp/);
 });
 
 test('only the two furthest invitations count, and only a qualified Apex win fills the meter', () => {

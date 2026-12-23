@@ -16,6 +16,8 @@ Test a factory Kestrel, qualify for the tenth seat on the grid and become **Worl
 | Glasswake Comet   | Top five                                 | Independent license **#10** and Acceleration I     |
 | Cindercoil        | Top five in the factory Bastion          | Bastion and World Tour                             |
 
+If you already own a listed upgrade or piece of equipment, the heat offers the lowest-ranked fleet upgrade you still need, excluding Time Trial rewards. If none remain, the heat still advances the story. Your first podium in each competitive Campaign heat adds **2 race points**, even on a replay.
+
 The factory Bastion carries Deflector and a loaned Jump Drive for the lava spills. Earn **8 points outside Campaign heats** to unlock your own Jump Drive. Cup races count, including Apex entered from World Tour. New [equipment rewards](../src/progression/catalog.js) stay unequipped until you fit them in the Garage. Factory kits and suggested gear for a heat leave your saved loadout intact.
 
 After Cindercoil, choose **Replay opening series** on World Tour. Races 2–6 use the ship selected in the Garage. Asterion Orbital and Cindercoil always provide the factory Kestrel and Bastion respectively. You can improve your medals without losing World Tour progress.

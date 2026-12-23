@@ -112,7 +112,7 @@ export const OPENING = IS_DEMO
       },
       {
         id: 'bastion',
-        chapter: 'World Tour',
+        chapter: 'Independent',
         name: 'Trial by fire',
         track: 'cindercoil',
         ship: 'bastion',
@@ -317,8 +317,6 @@ export const licenseMark = (profile) => licenseMarks[licenseTier(profile)];
 export function licenseName(profile) {
   if (IS_DEMO) return 'Demo pilot';
   if (worldChampion(profile)) return 'World Champion';
-  if (apexOpen(profile)) return 'Tour pilot';
-  if (contractsOpen(profile)) return 'Factory contracts';
   if (tourOpen(profile)) return 'World Tour';
   if (profile.saga.includes('qualify')) return 'Independent';
   return profile.saga.length ? 'Reserve pilot' : 'Factory pilot';

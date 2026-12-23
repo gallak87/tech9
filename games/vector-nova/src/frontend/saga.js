@@ -39,9 +39,9 @@ import { escapeHTML as esc } from '../ui/html.js';
 import { assetURL } from '../assets/url.js';
 import { SHIPS } from '../ships/catalog.js';
 import { PILOT_FINISHES, pilotPortrait } from '../ships/pilot-finishes.js';
-import './saga.css';
 
 const tag = (s) => `<span class="saga-tag">${esc(s)}</span>`;
+const podiumBonus = 'First podium · +2 race points';
 const shipName = (id) => SHIPS.find((ship) => ship.id === id)?.name;
 const shipArt = (id) =>
   `<img class="saga-ship" src="${assetURL('assets/menu/ships/' + id + '.jpg')}" alt="">`;
@@ -103,7 +103,7 @@ function trophyRoom(cups, awards, profile) {
     .map((cup) => {
       const art = cupArt(cup.id),
         record = awards[cup.id];
-      return `<article tabindex="0" aria-label="${esc(cup.name)}, ${record ? 'trophy earned' : 'not yet won'}" style="--metal:${art.accent}" class="${record ? 'won' : ''}">
+      return `<article tabindex="0" data-trophy="${cup.id}" aria-label="${esc(cup.name)}, ${record ? 'trophy earned' : 'not yet won'}" style="--metal:${art.accent}" class="${record ? 'won' : ''}">
    <img src="${art.trophy}" alt=""><h2>${esc(cup.name)}</h2>
    ${tag(record ? `${record.points} pts · ${difficultyLabel(record.difficulty)}` : `${cup.tracks.length} races`)}
    ${record ? `<p>Won ${new Date(record.earnedAt).toLocaleDateString()}</p>` : ''}</article>`;
@@ -145,7 +145,7 @@ function objective(event, profile, done) {
   return `<div class="saga-goal">
   ${prize ? rewardIcon(prize.id) : !IS_DEMO && !done && event.tutorial ? shipArt('shrike') : ''}
   <div>${tag(label)}<strong>${esc(title)}</strong>
-  ${bonus ? '<small>Optional · First podium +2 XP</small>' : medalView(best)}</div></div>`;
+  ${bonus ? `<small>${podiumBonus}</small>` : medalView(best)}</div></div>`;
 }
 
 function apexEntry(cup, catalog, savedCup, trophy, focus) {
@@ -447,7 +447,7 @@ function invitationResult(branch, after, reward) {
     count < REQUIRED_INVITATIONS
       ? 'Complete one more invitation to qualify for factory contracts.'
       : count === REQUIRED_INVITATIONS
-        ? 'Needle and Kestrel contracts are now open.'
+        ? 'Factory contracts are open. Race for Needle or Kestrel first.'
         : 'All three invitations complete.';
   return `${branch.name} complete. ${reward ? reward.name + ' unlocked. ' : ''}${next}`;
 }
@@ -455,8 +455,8 @@ function invitationResult(branch, after, reward) {
 export function sagaDebrief(event, before, after, place) {
   const previous = before.eventBests[event.id];
   const replay = before.saga.includes(event.id);
-  const promoted = licenseName(before) !== licenseName(after);
   const tier = licenseTier(after);
+  const promoted = licenseTier(before) !== tier;
   const bonus = !IS_DEMO && !event.tutorial && !medal(previous) && medal(place);
   const best = after.eventBests[event.id];
   const reward = eventReward(event, before);
@@ -467,6 +467,12 @@ export function sagaDebrief(event, before, after, place) {
       (best < previous ? 'New best finish · P' : 'Best finish · P') + best;
   } else if (branch && invitationComplete(branch, after)) {
     message = invitationResult(branch, after, reward);
+  } else if (
+    CONTRACTS.includes(event) &&
+    apexOpen(after) &&
+    !worldChampion(after)
+  ) {
+    message += ' Enter the Apex Cup from World Tour.';
   } else if (event.reward && reward?.id !== event.reward) {
     if (CONTRACTS.includes(event)) {
       message =
@@ -480,7 +486,7 @@ export function sagaDebrief(event, before, after, place) {
   const next = branch ? nextInvitationEvent(branch, after) : nextEvent(after);
   return `<div class="saga-debrief">
     ${promoted ? `<strong class="saga-promotion" data-license-tier="${tier}">${licenseBadgeImage(tier)}${formatLicenseMark(licenseMark(after))} &nbsp; / &nbsp; ${esc(licenseName(after))}</strong>` : ''}
-    ${medalView(place)}${bonus ? tag('First podium · +2 XP') : ''}
+    ${medalView(place)}${bonus ? tag(podiumBonus) : ''}
     <p>${esc(message)}</p>
     ${next ? tag('Next  /  ' + (next.cup ? cupDefinition(next.cup).name : next.name)) : ''}
     </div>`;

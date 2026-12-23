@@ -35,7 +35,7 @@ export function createRiviera({ track, shape }) {
   const districts = town.group.children;
   for (const block of districts) block.geometry.computeBoundingBox();
   const ambient = createAmbientClock();
-  const stations = track.jumps.map((j) => track.sample(j.takeoff).position.x);
+  const stations = track.bridges.map((j) => track.sample(j.takeoff).position.x);
   function update(frame) {
     const { time = 0, settings } = frame;
     const reducedMotion = settings?.reducedMotion;
@@ -51,7 +51,7 @@ export function createRiviera({ track, shape }) {
     }
     breeze.value = reducedMotion ? 0 : seconds * 3.3;
     water.update(frame, reducedMotion ? 0 : seconds);
-    const crossings = track.jumps.map((j, i) => ferryX(j, stations[i], time));
+    const crossings = track.bridges.map((j, i) => ferryX(j, stations[i], time));
     marina.update({ time: seconds, crossings, reducedMotion });
   }
   update({ time: 0, mode: 'title' });

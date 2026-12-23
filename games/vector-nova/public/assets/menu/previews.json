@@ -249,9 +249,9 @@
       "width": 640,
       "height": 400,
       "preset": "route-overview-v1",
-      "sourceRevision": "1db5e2e3b42808f6222a4188dfba9dc8f02e8cb9",
+      "sourceRevision": "c09ffaff2f82e58714e6ba8e85f09fd8ee0a3f84",
       "sourceDirty": true,
-      "routeSignature": "d70cf766baa92392"
+      "routeSignature": "1681d1c234aafbd4"
     },
     "momiji": {
       "file": "momiji.webp",

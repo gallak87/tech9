@@ -62,7 +62,7 @@ Let the mountain appear over the first crest, then reveal the torii on the desce
 
 Use the [Riviera study](../assets/levels/environment-driving-concepts/2026-12-15/costa-aurea-v1.png) for the contrast between turquoise shallows, blue water and warm hillside villages. Keep the liner and yacht in the open view from the bridges. Worldkit supplies the mirror surface and ocean normals. The Costa shoreline sets the colour of the shelf, the limestone cuts, the wharves and the position of the cliff towns.
 
-Yellow chevrons and amber trunnion lights mark the moving launch leaf. White arrows on blue trace the fixed left gallery through both crossings. Keep the receiving deck visible from the lip and the warning sequence tied to the hinge. The wall ride and inverted return climb past the trees into the hill towns. The clock and castellated towers mark the descent from Via Limone. Keep the villages upright while the race markers turn with the road.
+Yellow chevrons and amber trunnion lights mark the moving launch leaf. White arrows on blue trace the fixed left gallery through both crossings. Keep the receiving deck visible from the lip and the warning sequence tied to the hinge. The Cape Plunge looks down into the inverted vineyard climb. At the Corniche Leap, paired pennants and amber shoulder markings line up the ship with the lower road across the ravine. The clock and castellated towers mark the descent from Via Limone. Keep the villages upright while the race markers turn with the road.
 
 ## Jackpot Boulevard
 

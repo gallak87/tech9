@@ -11,12 +11,14 @@ export default {
     edition: 'COSTA AUREA',
     subtitle: 'RIVIERA CIRCUIT / 21',
     intro:
-      'Skim the marinas, climb the limestone cape and roll above the sunlit Riviera.',
+      'Race the drawbridges, dive off the cape and clear the Corniche Leap.',
+    detail:
+      'Take the amber ramp or stay left on blue at each bridge. Straighten up for the final leap and aim between the towers.',
     tag: 'COSTA AUREA',
-    tagDetail: 'DRAWBRIDGES / TWO CROSSINGS',
+    tagDetail: 'DRAWBRIDGES / CORNICHE LEAP',
     shape: {
       intro:
-        'Inspect the lifting harbour bridges, the cape wall ride and the vineyard inversion.',
+        'Follow the drawbridges, Cape Plunge and inverted climb to the Corniche Leap.',
     },
   },
 };

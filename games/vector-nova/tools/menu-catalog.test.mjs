@@ -198,8 +198,7 @@ test('the full desktop catalogue and every championship resolve to the active wo
     new Set(fullCups.flatMap((cup) => cup.tracks)),
     new Set(
       policy.levels.filter(
-        (id) =>
-          id !== 'helion' && id !== 'nightweir' && !COURSE_IDS.includes(id),
+        (id) => id !== 'nightweir' && !COURSE_IDS.includes(id),
       ),
     ),
   );

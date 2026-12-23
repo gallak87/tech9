@@ -10,15 +10,17 @@ export function townLots(track, land) {
   const m = track.landmarks;
   for (let s = 0; s < track.length; s += 9) {
     const { position: p } = track.sample(s);
-    const gust = track.jumps.some(
+    const crossing = track.jumps.find(
       (j) => s > j.takeoff - 100 && s < j.landingStart + 140,
     );
     const roll = s >= m.capo && s < m.limone;
+    // Keep the houses around the leap on the rim of the ravine.
+    const setback = crossing?.optional ? 82 : 190;
     road.push({
       x: p.x,
       z: p.z,
       y: p.y,
-      keep: gust ? 82 : roll ? 56 : track.width / 2 + 11,
+      keep: crossing ? setback : roll ? 56 : track.width / 2 + 11,
     });
   }
   let state = 1798247;
@@ -135,7 +137,7 @@ export function townLots(track, land) {
     [m.vineyard - 174, 1, 32],
     [m.campanile - 137, 1, 27],
     [m.corniche - 211, -1, 23],
-    [m.corniche + 345, 1, 18],
+    [m.coast + 345, 1, 18],
     [track.length - 209, 1, 17],
   ]) {
     for (const n of [0, 24, -36, 72]) {
@@ -152,7 +154,7 @@ export function townLots(track, land) {
     [m.pines + 61, m.spire - 182, false],
     [m.limone + 104, m.vineyard - 68, true],
     [m.campanile - 284, m.campanile + 320, true],
-    [m.corniche - 426, m.corniche + 418, true],
+    [m.coast + 170, m.kink + 190, true],
     [m.azur - 249, m.azur + 186, true],
   ]) {
     for (const side of both ? [1, -1] : [1]) {

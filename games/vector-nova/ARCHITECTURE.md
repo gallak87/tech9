@@ -355,9 +355,9 @@ The [action hint](src/ui/action-hint.js) is an optional level overlay. The defau
 
 ## Costa Aurea
 
-Costa Aurea (`costa`) opens the High Stakes Cup. Its 11.56 km route crosses two shipping channels before a 105° wall ride around Capo Azzurro, a full roll over the vineyards and the return through La Corniche. Ponte del Porto spans 162 m and Ponte Regina spans 214 m. At each crossing the 44 m road splits into a 31 m lifting leaf and a 13 m fixed lane that carries the ship across without a jump.
+Costa Aurea (`costa`) opens the High Stakes Cup. Its 11.87 km circuit climbs a 105° wall at Capo Azzurro, dives 250 m and holds the Sky Ribbon upside down between two half rolls. The Corniche Leap launches north at −5° across a 320 m gap to a 650 m receiving deck 210 m below. All three jumps have standard Vector strips on approach. After release, speed-dependent downforce acts vertically, with a separate coefficient for each landing. Only manual boost supplies airborne thrust.
 
-`bridges.js` samples each 82 m leaf on simulation time, with a 13-second cycle at Porto and a 17-second cycle at Regina. The flight model uses the moving deck's slope at release. The runtime saves bridge time in its snapshot so restoring a run preserves the launch angle. Reduced motion keeps these timing and lane choices intact. Above cruise, downforce scales with the square of forward airspeed so the fastest builds can carry boost over the gap. Rivals start aligning on either half of the vector strip 495 m before each lip. The frame sampler in `src/track/banked-circuit.js` also serves Jackpot Boulevard. Both courses pass their own roll segments and widths.
+`track.bridges` contains the two optional jumps. Ponte del Porto spans 162 m and Ponte Regina spans 240 m. Each has a 31 m moving leaf and a fixed 13 m bypass. [Bridge timing](src/levels/costa/bridges.js) drives the 82 m leaves on 13 s and 14.5 s cycles respectively. The runtime saves bridge time in its snapshot so restoring a run preserves the launch angle. Reduced motion keeps timing and lane choices intact. Rivals begin lining up 495 m before each bridge. The frame sampler in `src/track/banked-circuit.js` also serves Jackpot Boulevard. Both courses pass their own roll segments and widths.
 
 ## Jackpot Boulevard
 

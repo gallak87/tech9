@@ -21,6 +21,7 @@ const common = `
 const stone = `
 uniform vec2 lip;
 uniform vec2 ends;
+uniform vec2 leap;
 uniform vec2 town;
 uniform float grid;
 void causeway(inout vec3 c,inout float gloss,inout vec3 glow){
@@ -79,7 +80,15 @@ void causeway(inout vec3 c,inout float gloss,inout vec3 glow){
  glow+=amber*.14*chevron;
  float hingeLine=ribbon(t-hinge,.62,v)+ribbon(t,.64,v);
  c=mix(c,ivory,hingeLine*(1.-side));
- float endDistance=min(abs(s-ends.x-4.),abs(s-ends.y-4.));
+ // The whole road launches at La Corniche. Mark both shoulders and
+ // keep the centre clear to distinguish the cliff from a Vector strip.
+ float left=leap.x-s;
+ float tip=left-.58*abs(x);
+ float warn=ribbon(gap(tip,16.),2.,v)*ribbon(abs(x)-12.,5.5,u)*step(8.,tip)*step(tip,120.);
+ float launch=max(warn,ribbon(left-1.2,1.2,v));
+ c=mix(c,amber,launch);
+ glow+=amber*.24*launch;
+ float endDistance=min(min(abs(s-ends.x-4.),abs(s-ends.y-4.)),abs(s-leap.y-4.));
  float catchLine=ribbon(endDistance,3.,v)*ribbon(gap(endDistance,2.),.5,v);
  c=mix(c,ivory,catchLine);
  c=mix(c,blue,ribbon(endDistance-5.,.66,v));
@@ -92,7 +101,7 @@ void causeway(inout vec3 c,inout float gloss,inout vec3 glow){
 
 export function italianFinish(track) {
   const grain = costaNoise(),
-    { landmarks: m, jumps } = track;
+    { landmarks: m, bridges } = track;
   function build(name, metal, roughness, extra, finish) {
     const mat = new T.MeshStandardMaterial({
       name,
@@ -101,12 +110,13 @@ export function italianFinish(track) {
     });
     appendShaderPatch(mat, '/aurea-' + name, (shader) => {
       const rail = name === 'aluminium';
-      const pair = (f) => ({ value: new T.Vector2(...jumps.map(f)) });
+      const pair = (f) => ({ value: new T.Vector2(...bridges.map(f)) });
       Object.assign(shader.uniforms, {
         marble: { value: grain },
         lip: pair((j) => j.takeoff),
         ends: pair((j) => j.landingStart),
-        town: { value: new T.Vector2(m.limone, m.corniche + 320) },
+        leap: { value: new T.Vector2(m.corniche, m.coast) },
+        town: { value: new T.Vector2(m.limone, m.corniche) },
         grid: { value: track.length },
       });
       shader.vertexShader =

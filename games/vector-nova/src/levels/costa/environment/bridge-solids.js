@@ -10,7 +10,7 @@ export function visitBridgeMasonry(track, add) {
     gold = 0xffb432;
   // The two open galleries mark the slower line along the shipping lane.
   // Keep the cantilever on the landward edge, clear of the lifted leaf.
-  for (const j of track.jumps) {
+  for (const j of track.bridges) {
     let piece = 0;
     for (let s = j.takeoff - span + 28; s < j.landingStart - 10; s += 24) {
       const f = track.sample(s);
@@ -33,7 +33,10 @@ export function visitBridgeMasonry(track, add) {
       put(21.4, 15.61, 0, 5.34, 0.87, 24.72, cream);
       put(24.19, 15.22, 0, 0.75, 1.76, 24.66, 0xcbb597);
     }
-    // Paired towers on the far bank identify the start of the catch deck.
+  }
+  // All three approaches point to paired towers at the start of the catch
+  // deck. Corniche returns in the opposite direction to the drawbridges.
+  for (const j of track.jumps) {
     const f = track.sample(j.landingStart);
     for (const side of [-1, 1]) {
       let tier = 0;
@@ -45,7 +48,10 @@ export function visitBridgeMasonry(track, add) {
       ]) {
         add(
           'tower-' + j.id + '-' + side + '-' + tier++,
-          v.set(side * x, y, 1.3).add(f.position),
+          v
+            .set(side * x, y, 1.3)
+            .applyQuaternion(f.quaternion)
+            .add(f.position),
           f.quaternion,
           w,
           h,

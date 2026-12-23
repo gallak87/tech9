@@ -2441,7 +2441,7 @@ test('Costa follows both lift approaches, the Regina liner and the covered bypas
   const context = new Context();
   context.state = 'running';
   const track = createCostaTrack();
-  const [porto, regina] = track.jumps;
+  const [porto, regina] = track.bridges;
   const audio = createCostaAudio(context, {}, { track });
   function cross(jump, offset, time, lateral = 0) {
     const state = {
@@ -2455,7 +2455,7 @@ test('Costa follows both lift approaches, the Regina liner and the covered bypas
     return audio.getPresentation();
   }
   const reset = () => audio.update({ mode: 'paused' });
-  for (const jump of track.jumps) {
+  for (const jump of track.bridges) {
     reset();
     const start = cross(jump, -span - 94, 6);
     assert.deepEqual(start.activeLoops, ['hydraulics']);
@@ -2482,6 +2482,10 @@ test('Costa follows both lift approaches, the Regina liner and the covered bypas
     assert.equal(cross(jump, -39, time - 1).lastCue, null, 'seek');
   }
   reset();
+  const corniche = track.jumps.find((j) => j.id === 'corniche');
+  cross(corniche, -span - 94, 6);
+  assert.equal(cross(corniche, -span - 91, 6.02).activeVoices, 0);
+  assert.equal(cross(corniche, 65, 8, split).activeVoices, 0);
   assert.equal(audio.getPresentation().activeVoices, 0);
   audio.dispose();
   assert.ok(context.nodes.every((node) => node.disconnected));

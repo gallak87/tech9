@@ -1,9 +1,9 @@
 import { createFlightModel } from '../../physics/flight.js';
-import { bridgeSurface, split, span } from './bridges.js';
+import { bridgeSurface, cycles, split, span } from './bridges.js';
 
-// Downforce grows with dynamic pressure above cruise. This lets full vector
-// boost keep its forward speed without sailing over the next bend.
-const downforce = 0.00124;
+// The long Corniche apron allows a longer arc. Downforce acts vertically
+// only, so an unboosted ship keeps its horizontal speed across every gap.
+const downforce = { porto: 0.00124, regina: 0.0012, corniche: 0.00055 };
 const flight = createFlightModel({
   gravity: 32,
   timeout: 8,
@@ -16,7 +16,7 @@ const flight = createFlightModel({
 });
 
 // At 200 m/s the outer lane needs two seconds to move 18 m before the
-// hinge housing. Line up on either half of the vector strip, keeping
+// hinge housing. Line up on either half of the lifting leaf, keeping
 // room for a neighbour and reserving the speed limit for the final run.
 const bridgeAI = Object.freeze({
   align: 495,
@@ -29,6 +29,12 @@ const bridgeAI = Object.freeze({
 
 export function createCostaRuntime(context) {
   const { track } = context;
+  const headings = new Map(
+    track.jumps.map((j) => [
+      j.id,
+      track.sample(j.takeoff).tangent.clone().setY(0).normalize(),
+    ]),
+  );
   let time = 0;
   const moving = Object.create(track);
   moving.sampleSurface = (s, x = 0) =>
@@ -37,9 +43,9 @@ export function createCostaRuntime(context) {
     { ...context, track: moving },
     {
       id: 'costa-bascule',
-      version: 1,
+      version: 2,
       rulesId:
-        'costa-bridge-v1:' +
+        'costa-bridge-v2:' +
         JSON.stringify({
           geometry: track.geometryVersion,
           pace: track.pace,
@@ -47,6 +53,7 @@ export function createCostaRuntime(context) {
           rules: flight.rules,
           span,
           split,
+          cycles,
           downforce,
         }),
       groundOptions: ({ state }) => {
@@ -55,7 +62,8 @@ export function createCostaRuntime(context) {
       },
       airAcceleration({ jump, velocity }) {
         if (jump.id === 'equipment-jump') return;
-        const excess = downforce * velocity.z ** 2 - flight.rules.gravity;
+        const forward = velocity.dot(headings.get(jump.id));
+        const excess = downforce[jump.id] * forward ** 2 - flight.rules.gravity;
         if (excess > 0) return velocity.set(0, -excess, 0);
       },
       shouldLaunch: ({ state }) => state.lateral < split,
@@ -81,7 +89,7 @@ export function createCostaRuntime(context) {
     aiRulesId: JSON.stringify(bridgeAI),
     aiHazardPlan(state) {
       const s = state.distance % track.length;
-      for (const j of track.jumps) {
+      for (const j of track.bridges) {
         const ahead = j.takeoff - s;
         if (ahead > 0 && ahead <= bridgeAI.align) {
           const { center, offset, brake, speedLimit } = bridgeAI;

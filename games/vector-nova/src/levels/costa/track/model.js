@@ -2,6 +2,7 @@ import { Box3 } from 'three';
 import { bankedCircuit } from '../../../track/banked-circuit.js';
 import { split } from '../bridges.js';
 import { costaRoute } from './route.js';
+const launchSpeeds = { porto: 133, regina: 145, corniche: 185 };
 const names = {
   riviera: 'Riviera Grande',
   lemon: 'Lemon Steps',
@@ -12,12 +13,14 @@ const names = {
   regina: 'Ponte Regina',
   palace: 'Palace Quay',
   capo: 'Capo Azzurro',
-  pines: 'Parasol Pines',
+  pines: 'Cape Plunge',
   spire: 'Sky Ribbon',
   limone: 'Via Limone',
   vineyard: 'Vineyard Switchbacks',
   campanile: 'Campanile',
-  corniche: 'La Corniche',
+  corniche: 'Corniche Leap',
+  coast: 'La Corniche',
+  kink: 'Coastal Kink',
   azur: 'Azure Gate',
 };
 export function createCostaTrack() {
@@ -29,19 +32,20 @@ export function createCostaTrack() {
     width,
     (s) => s >= m.capo && s < m.limone,
   );
-  const jumps = route.jumps.map((j, i) => ({
+  const jumps = route.jumps.map((j) => ({
     ...j,
     label: names[j.id],
     hero: true,
-    optional: true,
+    optional: j.id !== 'corniche',
     halfWidth: width / 2,
     recovery: j.landingEnd - 48,
-    launchAlignment: 165,
-    targetSpeed: i ? 145 : 133,
+    launchAlignment: j.id === 'corniche' ? 200 : 165,
+    targetSpeed: launchSpeeds[j.id],
   }));
-  const isGap = (d) => {
+  const bridges = jumps.filter((j) => j.optional);
+  const gapAt = (d) => {
     const s = wrap(d);
-    return jumps.some((j) => s > j.takeoff && s < j.landingStart);
+    return jumps.find((j) => s > j.takeoff && s < j.landingStart);
   };
   const supportedRanges = [];
   let edge = 0;
@@ -84,7 +88,8 @@ export function createCostaTrack() {
     m.limone,
     m.vineyard,
     m.campanile,
-    m.corniche,
+    m.coast,
+    m.kink + 130,
     m.azur,
   ].map((distance, index) => {
     const { position, quaternion } = sample(distance);
@@ -98,7 +103,10 @@ export function createCostaTrack() {
   for (const { id, distance } of showcases)
     scenarios[id + '-showcase'] = { distance, speed: 0 };
   for (const j of jumps) {
-    scenarios[j.id + '-approach'] = { distance: j.takeoff - 223, speed: 121 };
+    scenarios[j.id + '-approach'] = {
+      distance: j.takeoff - (j.optional ? 223 : 190),
+      speed: 121,
+    };
     scenarios[j.id + '-launch'] = {
       distance: j.takeoff - 0.5,
       speed: j.targetSpeed,
@@ -112,7 +120,7 @@ export function createCostaTrack() {
   return {
     id: 'costa-aurea',
     name: 'Costa Aurea',
-    geometryVersion: 'costa-v1',
+    geometryVersion: 'costa-v2',
     closed: true,
     length,
     width,
@@ -130,16 +138,22 @@ export function createCostaTrack() {
     }),
     sample,
     sampleSurface,
+    aiScaleWithPace: true,
+    aiCornerLoad: { easy: 37, medium: 53, hard: 60 },
     aiSurfacePreview: true,
     deviceProjection: 'rendered-surface',
     supportedRanges,
     jumps,
-    isGap,
-    surfaceCoverage: (d, x = 0) => (isGap(d) && x < split ? 0 : 1),
+    bridges,
+    isGap: (d) => Boolean(gapAt(d)),
+    surfaceCoverage(d, x = 0) {
+      const gap = gapAt(d);
+      return !gap || (gap.optional && x >= split) ? 1 : 0;
+    },
     review: {
       kind: 'bare-track',
       description:
-        'Two lifting harbour bridges, a headland wall ride and the vineyard inversion.',
+        'Two drawbridges, the Cape Plunge, an inverted climb and the Corniche Leap.',
     },
   };
 }

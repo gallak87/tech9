@@ -114,7 +114,7 @@ export function createMarina({ track, land }) {
     };
   }
   const offshore = underway('Porto / open sea liner', liner, 208, 31.6, 1.36);
-  const lanes = track.jumps.map((jump, i) => {
+  const lanes = track.bridges.map((jump, i) => {
     const { x, z } = track.sample(jump.takeoff).position;
     const start = x + (i ? 245 : 115);
     const place = i

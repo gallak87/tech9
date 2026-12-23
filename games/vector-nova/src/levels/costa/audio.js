@@ -84,7 +84,7 @@ export function createCostaAudio(context, bus, { track }) {
     lastTime = time;
     lastDistance = distance;
     const here = distance % track.length;
-    const jump = track.jumps.find(
+    const jump = track.bridges.find(
       (j) => here > j.takeoff - 250 && here < j.landingStart + 48,
     );
     if (!jump) {

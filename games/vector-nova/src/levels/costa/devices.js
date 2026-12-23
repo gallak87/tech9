@@ -7,13 +7,13 @@ export function createDevices(track) {
     m.piazza + 196,
     m.orchid + 57,
     m.regina - 820,
-    m.capo + 186,
-    m.pines + 15,
-    m.limone + 140,
-    m.vineyard + 165,
-    m.campanile + 420,
-    m.corniche + 320,
-    m.azur + 44,
+    m.capo + 366,
+    m.pines - 230,
+    m.limone + 300,
+    m.vineyard + 90,
+    m.corniche - 530,
+    m.kink + 280,
+    m.azur + 24,
   ].entries()) {
     for (const shield of [true, false]) {
       const type = shield ? 'aegis' : ['ion', 'arc', 'repulsor'][i % 3];
@@ -21,7 +21,7 @@ export function createDevices(track) {
         id: type + '-' + i,
         type,
         label: type + ' lane',
-        distance: s - (shield ? 66 : 0),
+        distance: s - (shield ? 120 : 0),
         lateral: (i % 2 ? 1 : -1) * (shield ? 9 : -9),
         width: 7,
         length: 11,
@@ -33,7 +33,7 @@ export function createDevices(track) {
     m.regina - 150,
     m.spire + 90,
     m.limone - 128,
-    m.corniche - 214,
+    m.corniche - 140,
   ].entries())
     gates.push({
       id: 'wake-' + i,

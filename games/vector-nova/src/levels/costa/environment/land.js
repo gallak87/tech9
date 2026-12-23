@@ -22,17 +22,26 @@ export function costaLand(track) {
   if (cache.has(track)) return cache.get(track);
   const grid = new Map();
   const key = (a, b) => a * 10000 + b;
+  const { corniche, coast, azur } = track.landmarks;
+  // Open the ravine below the leap. Keep the bottom of this inland cut
+  // clear of the sea plane, including where the guide meets the low road.
+  const ravine = track.sample(coast).position.y - 35;
   for (let s = 0; s < track.length; s += 12) {
     const { position: p, roll } = track.sample(s);
     const i = Math.floor(p.x / 90),
       j = Math.floor(p.z / 90);
-    const floor =
-      p.y - 12 - 25 * Math.abs(sin(roll)) - (track.isGap(s) ? 50 : 0);
-    for (let a = i - 2; a <= i + 2; a++)
-      for (let b = j - 2; b <= j + 2; b++) {
+    let floor = p.y - 12 - 25 * Math.abs(sin(roll));
+    if (s > corniche && s < coast)
+      floor = max(ravine, floor - 50 - 80 * smoothstep(s - corniche, 0, 140));
+    else if (track.isGap(s)) floor -= 50;
+    // The lower receiver cuts through high limestone. Extend the flanks
+    // until they meet the hillside so the houses sit on a continuous slope.
+    const cells = s > corniche && s < azur ? 3 : 2;
+    for (let a = i - cells; a <= i + cells; a++)
+      for (let b = j - cells; b <= j + cells; b++) {
         const k = key(a, b);
         if (!grid.has(k)) grid.set(k, []);
-        grid.get(k).push({ x: p.x, z: p.z, floor });
+        grid.get(k).push({ x: p.x, z: p.z, floor, reach: cells * 90 });
       }
   }
   function heightAt(x, z) {
@@ -53,7 +62,9 @@ export function costaLand(track) {
     if (nearby)
       for (const p of nearby) {
         const dist = hypot(x - p.x, z - p.z);
-        if (dist < 180) h = min(h, p.floor + max(0, dist - 40) * 1.04);
+        if (dist >= p.reach) continue;
+        const rise = p.reach > 180 ? max(0, dist - 120) ** 2 * 0.01 : 0;
+        h = min(h, p.floor + max(0, dist - 40) * 1.04 + rise);
       }
     return max(0, h) * smoothstep(d, 0, 9);
   }

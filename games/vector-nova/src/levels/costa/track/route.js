@@ -1,6 +1,7 @@
 import { MathUtils, Vector3 } from 'three';
 
 const ease = (t) => MathUtils.smootherstep(t, 0, 1);
+const cornicheSlope = Math.tan(MathUtils.degToRad(5));
 const cubic = (a, b, c, d, t) =>
   a * (1 - t) ** 3 +
   3 * b * t * (1 - t) ** 2 +
@@ -32,7 +33,7 @@ export function costaRoute() {
     for (let i = 1; i <= count; i++) add(...fn(i / count));
     ({ x, y, z } = points.at(-1).position);
   }
-  function turn(a, b, c, d, e, f, height, bank) {
+  function turn(a, b, c, d, e, f, height, bank, climb = ease) {
     const span =
       Math.hypot(x - a, z - b) +
       Math.hypot(a - c, b - d) +
@@ -40,7 +41,7 @@ export function costaRoute() {
     run(span, (t) => [
       cubic(x, a, c, e, t),
       cubic(z, b, d, f, t),
-      y + (height - y) * ease(t),
+      y + (height - y) * climb(t),
       typeof bank === 'function' ? bank(t) : bank * Math.sin(Math.PI * t) ** 2,
     ]);
   }
@@ -55,47 +56,90 @@ export function costaRoute() {
     run(catchLength, (t) => [x, z + catchLength * t, y, 0]);
     jumps.push({ id, takeoff, landingStart, landingEnd: length, gap, drop });
   }
+  function corniche() {
+    // Ease into a five-degree fall and keep the final 100 m at a steady
+    // pitch. The curve inside the gap is only a guide for route sampling.
+    const slope = cornicheSlope;
+    run(100, (t) => [x, z - 100 * t, y - 50 * slope * t * t, 0]);
+    run(100, (t) => [x, z - 100 * t, y - 100 * slope * t, 0]);
+    mark('corniche');
+    const takeoff = length,
+      gap = 320,
+      drop = 210;
+    run(gap, (t) => [
+      x,
+      z - gap * t,
+      cubic(y, y - (slope * gap) / 3, y - drop, y - drop, t),
+      0,
+    ]);
+    mark('coast');
+    const landingStart = length;
+    run(650, (t) => [x, z - 650 * t, y, 0]);
+    jumps.push({
+      id: 'corniche',
+      takeoff,
+      landingStart,
+      landingEnd: length,
+      gap,
+      drop,
+    });
+  }
+
   mark('riviera');
   add(x, z, y, 0);
-  turn(0, 145, 83, 215, 83, 330, 117, switchBank(-24));
+  turn(0, 145, 83, 215, 83, 330, 180, switchBank(-24));
   mark('lemon');
-  turn(83, 496, -140, 502, -140, 717, 52, switchBank(46));
+  turn(83, 478, -140, 486, -140, 660, 52, switchBank(41), (t) =>
+    ease((t - 0.14) / 0.72),
+  );
   channel('porto', 'regatta', 950, 162, 12, 390);
   mark('piazza');
-  turn(-140, 1640, 15, 1630, 15, 1800, 92, switchBank(-48));
-  turn(15, 1930, -85, 2010, -225, 2010, 145, 44);
+  // Swing wide on entry, then tighten up towards the quay.
+  turn(-140, 1670, 24, 1710, 24, 1845, 104, switchBank(-43));
+  turn(24, 1962, -56, 2010, -225, 2010, 145, 57);
   mark('orchid');
   turn(-388, 2010, -490, 2115, -490, 2270, 112, -52);
-  turn(-490, 2490, -290, 2510, -290, 2790, 68, switchBank(-50));
-  channel('regina', 'palace', 3080, 214, 33, 485);
+  turn(-490, 2490, -290, 2510, -290, 2790, 100, switchBank(-50));
+  channel('regina', 'palace', 3080, 240, 65, 500);
+
   mark('capo');
-  turn(-290, 4020, -74, 4100, 110, 4100, 134, (t) => -105 * ease(t));
-  turn(353, 4100, 474, 3954, 474, 3770, 219, (t) => -105 * (1 - ease(t)));
+  turn(-290, 4055, -74, 4100, 110, 4100, 170, (t) => -105 * ease(t));
+  turn(353, 4100, 474, 3954, 474, 3770, 320, (t) => -105 * (1 - ease(t)));
   mark('pines');
-  turn(474, 3560, 217, 3560, 217, 3350, 165, switchBank(45));
+  // Unwind the wall before tipping over. Reverse the steering across the
+  // steepest part of the descent and leave room for the pull-out.
+  const diveBank = switchBank(-27);
+  run(500, (t) => [
+    x - 159 * MathUtils.smoothstep(t, 0, 1),
+    z - 370 * t,
+    y - 250 * ease((t - 0.12) / 0.76),
+    diveBank(t),
+  ]);
   mark('spire');
-  // Arch over the vineyard ridge. Finish the twist before the next braking zone.
-  run(765, (t) => [
-    217 + 196 * ease(t),
-    3350 - 765 * t,
-    165 + 118 * Math.sin(Math.PI * t) ** 2 + 60 * ease(t),
-    -360 * ease(t),
+  // Two half rolls bracket the climbing, curved inverted section.
+  run(930, (t) => [
+    x + 98 * ease(t) + 75 * Math.sin(Math.PI * t) ** 2,
+    z - 895 * t,
+    y + 154 * ease(t),
+    -180 * (ease(t / 0.32) + ease((t - 0.68) / 0.32)),
   ]);
   mark('limone');
-  turn(413, 2370, 715, 2360, 715, 2120, 238, switchBank(-58));
-  turn(715, 1910, 556, 1840, 404, 1840, 154, 52);
+  turn(413, 2310, 715, 2320, 715, 2100, 238, switchBank(-54));
+  turn(715, 1950, 622, 1860, 416, 1860, 154, 47);
   mark('vineyard');
-  turn(218, 1840, 204, 1650, 204, 1530, 112, -46);
-  turn(204, 1390, 282, 1300, 427, 1300, 182, -51);
+  turn(274, 1860, 225, 1760, 225, 1690, 112, (t) => -61 * ease(t));
+  turn(225, 1580, 295, 1535, 412, 1535, 177, (t) => -61 * (1 - ease(t)));
   mark('campanile');
-  turn(582, 1300, 697, 1160, 697, 1010, 263, 57);
-  turn(697, 789, 408, 740, 408, 530, 182, switchBank(54));
-  mark('corniche');
-  turn(408, 311, 655, 235, 655, 20, 191, switchBank(-42));
-  turn(655, -206, 517, -435, 311, -435, 148, 64);
+  turn(575, 1535, 700, 1490, 700, 1350, 265 + 150 * cornicheSlope, 51);
+  corniche();
+
+  mark('kink');
+  turn(700, 44, 810, 26, 810, -112, 83, switchBank(-32));
+  turn(810, -301, 680, -459, 490, -459, 136, (t) => 63 * ease(t));
+  turn(322, -459, 288, -387, 218, -282, 146, (t) => 63 * (1 - ease(t)));
   mark('azur');
-  turn(126, -435, 0, -313, 0, -135, 84, 50);
-  run(135, (t) => [x, z + 135 * t, y, 0]);
+  turn(148, -177, 0, -258, 0, -103, 84, switchBank(44));
+  run(103, (t) => [x, z + 103 * t, y, 0]);
   for (const p of points)
     if (p.distance > landmarks.limone) p.roll -= 2 * Math.PI;
   return { points, length, jumps, landmarks };

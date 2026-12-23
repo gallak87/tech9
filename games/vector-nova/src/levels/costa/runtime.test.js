@@ -22,17 +22,20 @@ const drive = {
   boost: false,
   airbrake: false,
 };
-const phases = { porto: { low: 0.5, high: 7 }, regina: { low: 13.5, high: 5 } };
+const phases = {
+  porto: { low: 0.5, high: 7 },
+  regina: { low: 14.75, high: 22 },
+};
 const payloads = (events, type) =>
   events.filter((event) => event.type === type).map((event) => event.payload);
 
 test('Costa leaves pivot on fixed hinges while the quay stays open on each lap', () => {
-  for (const j of track.jumps) {
+  for (const j of track.bridges) {
     const { low, high } = phases[j.id];
     const lip = (time) => bridgeSurface(track, j.takeoff, -3, time);
     const hinge = track.sample(j.takeoff - span).position;
     for (const time of [low, high]) {
-      const first = bridgeSurface(track, j.takeoff - span + 1e-5, 0, time);
+      const first = bridgeSurface(track, j.takeoff - span, 0, time);
       assert.ok(first.position.distanceTo(hinge) < 2e-5);
     }
     assert.ok(lip(high).position.y > lip(low).position.y + 3);
@@ -65,14 +68,25 @@ function probeSolids(world) {
   const roll = sweep((m.spire + m.limone) / 2, [0, 5], [0, -2]);
   const wall = sweep((m.capo + m.pines) / 2, [0, 5], [0, -2]);
   assert.equal(roll.shape.kind, 'deck');
-  assert.ok(roll.surfaceNormal.y < -0.97);
+  const inverted = track.sample((m.spire + m.limone) / 2);
+  assert.ok(inverted.up.y < -0.9);
+  assert.ok(roll.surfaceNormal.dot(inverted.up) > 0.99);
   assert.equal(wall.shape.kind, 'deck');
   assert.ok(Math.abs(wall.surfaceNormal.z) > 0.95);
   for (const j of track.jumps) {
     const mid = (j.takeoff + j.landingStart) / 2;
+    const apron = sweep(j.landingStart + 30, [0, 7], [0, -2]);
+    assert.equal(apron.shape.kind, 'deck');
+    assert.ok(apron.surfaceNormal.y > 0.99);
+    assert.equal(sweep(mid, [0, 15], [0, -10]), null);
+    if (!j.optional) {
+      assert.equal(sweep(mid, [15, 7], [15, -3]), null);
+      assert.equal(bridgeSurface(track, j.takeoff, 15, 7), null);
+      assert.equal(track.surfaceCoverage(mid, 15), 0);
+      continue;
+    }
     // Magnetic motion owns the lift. A static duplicate would catch misses.
     assert.equal(sweep(j.takeoff - span / 2, [0, 14], [0, -12]), null);
-    assert.equal(sweep(mid, [0, 15], [0, -10]), null);
     assert.equal(sweep(mid, [0, -10], [0, -95]).shape.id, 'sea');
     assert.equal(sweep(mid, [15, 7], [15, -3]).shape.kind, 'deck');
     assert.equal(sweep(mid, [15, -10], [15, 0]).shape.kind, 'structure');
@@ -81,13 +95,10 @@ function probeSolids(world) {
       assert.equal(rail.kind, 'rail');
       assert.equal(rail.roadBoundary, true);
     }
-    const apron = sweep(j.landingStart + 30, [0, 7], [0, -2]);
-    assert.equal(apron.shape.kind, 'deck');
-    assert.ok(apron.surfaceNormal.y > 0.99);
   }
 }
 
-function bridgeCases(t, world) {
+function crossingCases(t, world) {
   const { dynamics } = world;
   const motion = createCostaRuntime(world);
   const runtime = createDeviceRuntime({ track, devices, motion });
@@ -150,9 +161,48 @@ function bridgeCases(t, world) {
   return { runtime, start, transfer, driveExit };
 }
 
-async function exerciseBridges(t, world) {
-  const { runtime, start, transfer, driveExit } = bridgeCases(t, world);
-  for (const j of track.jumps) {
+function collectPairs(t, world) {
+  const { runtime, start } = crossingCases(t, world);
+  const gates = devices.filter((d) => d.type !== 'vector');
+  const shipId = 'shrike';
+  const { turn } = getShip(shipId).handling;
+  const pace = getVehiclePace(shipId, track.pace);
+  for (let i = 0; i < gates.length; i += 2) {
+    const shield = gates[i],
+      weapon = gates[i + 1];
+    assert.equal(shield.type, 'aegis');
+    assert.notEqual(weapon.type, 'aegis');
+    assert.equal(shield.lateral, -weapon.lateral);
+    for (const boost of [false, true]) {
+      // Aim across the road at entry and follow the bend through both gates.
+      const state = start({
+        shipId,
+        distance: shield.distance - 4,
+        lateral: shield.lateral,
+        speed: boost ? pace.boostSpeed : pace.cruiseSpeed,
+        heading: 0.18 * Math.sign(weapon.lateral),
+      });
+      const events = [];
+      const end = weapon.distance + weapon.length / 2;
+      for (let step = 0; step < 150 && state.distance < end; step++) {
+        const lane =
+          track.sampleSurface(state.distance, state.lateral) ??
+          track.sample(state.distance);
+        const steer = (-lane.curvature * state.speed) / (1.5 * turn);
+        events.push(...runtime.advance(state, { ...drive, steer, boost }, dt));
+      }
+      assert.deepEqual(payloads(events, 'impact'), []);
+      assert.deepEqual(
+        payloads(events, 'pickup-activate').map((e) => e.deviceId),
+        [shield.id, weapon.id],
+      );
+    }
+  }
+}
+
+async function exerciseCrossings(t, world) {
+  const { runtime, start, transfer, driveExit } = crossingCases(t, world);
+  for (const j of track.bridges) {
     const { high, low } = phases[j.id];
     await t.test(
       j.id + ' quay supports a full crossing without taking flight',
@@ -203,17 +253,76 @@ async function exerciseBridges(t, world) {
         }
       },
     );
+  }
+
+  const cliff = track.jumps.find((j) => j.id === 'corniche');
+  await t.test('Corniche launches from both shoulders at cruise', () => {
+    for (const lateral of [-15, 15]) {
+      const state = start({
+        shipId: 'kestrel',
+        speed: getVehiclePace('kestrel', track.pace).cruiseSpeed,
+        lateral,
+        distance: cliff.takeoff - 0.5,
+      });
+      transfer(state, cliff);
+      assert.ok(state.time > 3.2 && state.time < 3.6);
+      assert.ok(cliff.landingEnd - state.distance > 300);
+      driveExit(state, cliff);
+    }
+  });
+
+  for (const j of track.jumps) {
+    const times = j.optional ? Object.values(phases[j.id]) : [1];
+    await t.test(j.id + ' has no extra thrust after Vector exit', () => {
+      const state = start({
+        shipId: 'kestrel',
+        distance: j.takeoff - 190,
+        speed: 96,
+      });
+      let entries = 0,
+        exits = 0,
+        horizontal;
+      for (let tick = 0; tick < 900; tick++) {
+        const before = state.speed;
+        const batch = runtime.advance(state, drive, dt);
+        entries += payloads(batch, 'pickup-activate').filter(
+          (e) => e.kind === 'vector',
+        ).length;
+        exits += payloads(batch, 'pickup-exit').length;
+        assert.equal(state.boosting, false);
+        const { flight, vectorActive } = runtime.readFrame();
+        if (exits) {
+          assert.equal(vectorActive, false);
+          assert.ok(state.speed - before < 1, 'speed spike after strip');
+        }
+        if (flight) {
+          assert.equal(entries, 1);
+          assert.equal(exits, 1);
+          const [x, , z] = flight.velocity;
+          // Gravity changes vertical speed only. No thrust without manual boost.
+          horizontal ??= Math.hypot(x, z);
+          assert.ok(Math.abs(Math.hypot(x, z) - horizontal) < 0.01);
+        }
+        const [arrived] = payloads(batch, 'jump-transfer');
+        if (arrived) {
+          assert.equal(arrived.outcome, 'landed');
+          assert.ok(Math.abs(state.speed - horizontal) < 0.1);
+          return;
+        }
+      }
+      assert.fail('transfer timed out');
+    });
 
     await t.test(
       j.id +
-        ' accepts sustained boost across the approach strip and into the bend',
+        ' accepts sustained manual boost through the jump and into the bend',
       () => {
-        for (const time of [low, high]) {
+        for (const time of times) {
           for (const upgraded of [false, true]) {
             const state = start({
               shipId: 'needle',
               speed: getVehiclePace('needle', track.pace).cruiseSpeed,
-              distance: j.takeoff - 220,
+              distance: j.takeoff - 190,
               lateral: -4,
               time: (time < 1 ? time + 13 : time) - 0.8,
               ...(upgraded && {
@@ -242,7 +351,7 @@ async function exerciseBridges(t, world) {
     );
 
     await t.test(
-      j.id + ' returns short and wide water misses to its own apron',
+      j.id + ' returns short and wide misses to its own apron',
       () => {
         const short = start(track.scenarios[j.id + '-short']);
         transfer(short, j, drive, 'recovered');
@@ -250,7 +359,7 @@ async function exerciseBridges(t, world) {
           distance: j.takeoff - 16,
           lateral: -17,
           speed: 165,
-          time: high,
+          time: times.at(-1),
         });
         transfer(wide, j, { ...drive, steer: 1 }, 'recovered');
       },
@@ -357,7 +466,12 @@ test('Costa native collision and driving', async (t) => {
   });
   t.after(() => dynamics.dispose());
   const world = { track, collisionWorld, dynamics };
-  await t.test('harbour crossings', (t) => exerciseBridges(t, world));
+  await t.test('stock Shrike collects each pair at cruise and boost', (t) =>
+    collectPairs(t, world),
+  );
+  await t.test('harbour crossings and Corniche', (t) =>
+    exerciseCrossings(t, world),
+  );
   await t.test('nine rivals run two valid laps without recovery', (t) =>
     racePack(t, world),
   );

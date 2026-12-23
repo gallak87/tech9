@@ -20,7 +20,7 @@ export function createCostaRoad({ track, shape }) {
   const pivots = new Map(),
     motors = [],
     staticSpans = [];
-  for (const j of track.jumps) {
+  for (const j of track.bridges) {
     const pivot = new T.Group();
     pivot.position.copy(track.sample(j.takeoff - span).position);
     group.add(pivot);

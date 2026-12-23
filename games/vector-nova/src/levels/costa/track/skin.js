@@ -65,7 +65,7 @@ export function visitSkin(track, visit) {
     }
   }
   for (const support of track.supportedRanges) {
-    const bridge = track.jumps.find((j) => j.takeoff === support.end);
+    const bridge = track.bridges.find((j) => j.takeoff === support.end);
     const stop = support.end - (bridge ? span : 0);
     for (const { id, start, end } of track.sections) {
       const a = Math.max(start, support.start),

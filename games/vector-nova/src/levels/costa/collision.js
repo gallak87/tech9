@@ -59,7 +59,7 @@ export function createCostaCollisionWorld({ track }) {
     add(id, unit, { kind: 'structure' }, matrix);
   }
   visitBridgeMasonry(track, structuralBox);
-  for (const j of track.jumps) {
+  for (const j of track.bridges) {
     const origin = track.sample(j.takeoff - span).position;
     for (const side of [-1, 1]) {
       const { x, boxes } = hingeHousing(side);

@@ -66,7 +66,8 @@ export function pennants(group, track, posts) {
     m.limone + 470,
     m.vineyard + 207,
     m.campanile + 45,
-    m.corniche + 620,
+    m.corniche - 89,
+    m.kink - 125,
   ];
   for (const [i, at] of races.entries()) {
     const color = [0x075eb0, 0xbd1735, 0x00928d][i % 3];

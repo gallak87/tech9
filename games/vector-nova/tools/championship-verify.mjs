@@ -175,17 +175,36 @@ async function collectionShortcuts(page) {
   await item('equipment-jump').press('Enter');
   assert.equal((await state(page)).intent, 'race');
 
+  // Short desktop windows use the compact cup banner.
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(new URL('?campaign=6&music=0', url).href);
   await press('cup-hub');
   await page.locator('[data-cup="apex"]').press('Enter');
   const heading = page.locator('.cup-hero .cup-title');
   await page.locator('[data-cup="apex"][aria-pressed="true"]').waitFor();
   assert.equal(await heading.textContent(), 'Apex Cup');
-  await page.locator('[data-cup="frontier"]').hover();
-  assert.equal(await heading.textContent(), 'Frontier Cup');
+  const cupLayout = () =>
+    page.evaluate(() => {
+      const rect = (selector) =>
+        document.querySelector(selector).getBoundingClientRect();
+      return {
+        heroHeight: rect('.cup-hero').height,
+        pickerTop: rect('.cup-picker').top,
+      };
+    });
+  await page.evaluate(() => document.fonts.ready);
+  const apexLayout = await cupLayout();
+  for (const name of ['Frontier', 'Velocity']) {
+    await page.locator(`[data-cup="${name.toLowerCase()}"]`).hover();
+    assert.equal(await heading.textContent(), `${name} Cup`);
+    assert.deepEqual(await cupLayout(), apexLayout, `${name} Cup layout`);
+  }
   await page.mouse.move(0, 0);
   assert.equal(await heading.textContent(), 'Apex Cup');
+  assert.deepEqual(await cupLayout(), apexLayout);
   assert.equal((await state(page)).selectedCup, 'apex');
+  await page.setViewportSize(viewport);
 
   await preview(7);
   const saved = (await state(page)).cup.state;

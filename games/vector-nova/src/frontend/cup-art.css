@@ -474,12 +474,10 @@
   }
   .menu-wide .cup-hero-caption {
     padding-block: 9px;
+    line-height: 1.2;
   }
   .menu-wide .cup-hero-caption .cup-title {
     margin-block: 4px;
-  }
-  .menu-wide .cup-hero-caption:not(:has(.cup-mode-unlock)) {
-    grid-template-rows: auto auto auto 0;
   }
   .menu-wide .cup-menu-panel .cup-route {
     margin-block: 6px;
@@ -516,10 +514,19 @@
   }
 }
 
-/* Reserve room for wrapped rewards based on the width of the picker. */
-@container cup-menu (max-width: 500px) {
+/* Keep both chips on one row when their labels can wrap beside the icons. */
+@container cup-menu (width >= 460px) {
+  .cup-art-hero .reward-badges-list {
+    flex-wrap: nowrap;
+  }
+}
+@container cup-menu (width < 460px) {
   .cup-menu-panel .cup-art-hero {
     min-height: 230px;
+  }
+  .cup-hero-caption {
+    padding-block: 9px;
+    line-height: 1.2;
   }
 }
 @container cup-menu (max-width: 335px) {

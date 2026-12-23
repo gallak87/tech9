@@ -25,6 +25,11 @@ import { EDITOR_BIOMES } from '../../src/editor/biomes.js';
 import { environmentThumbnailPath } from '../../src/editor/environment-thumbnails.js';
 
 const fullShips = ['kestrel', 'shrike', 'bastion', 'needle'];
+const pilotBadges = new Set(
+  ['factory', 'reserve', 'independent', 'tour', 'champion'].map(
+    (tier) => `assets/menu/badges/${tier}.webp`,
+  ),
+);
 export const fullLevels = [
   'orbital',
   'nacre',
@@ -155,6 +160,7 @@ export function includePublic(path, edition) {
     return policy.ships.some((ship) =>
       PILOT_FINISHES.some(({ id }) => path === pilotPortrait(id, ship)),
     );
+  if (pilotBadges.has(path)) return edition === 'full';
   if (path === 'assets/menu/cups/encore-trophy.webp') return edition === 'full';
   if (
     /^assets\/menu\/cups\/(founders|frontier|horizon|high-stakes|velocity|apex)-(trophy|background)\.webp$/.test(
@@ -178,6 +184,9 @@ export function verifyEditionContent({ edition, modules, files }) {
   const paths = new Set(files.map(({ path }) => path));
   if (modules.includes('src/progression/save-transfer.js') !== full)
     throw new Error('Save transfer must ship in the full game only.');
+  for (const path of pilotBadges)
+    if (paths.has(`dist/${path}`) !== full)
+      throw new Error(`${path} must ship in the full game only.`);
   for (const file of [
     'files.cjs',
     'platform.cjs',

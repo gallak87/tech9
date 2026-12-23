@@ -94,12 +94,15 @@ export async function createLicenseDecal(materials, id, tier) {
     if (!paint || disposed || !next || next === 'demo') return;
     const token = ++generation;
     if (current === next) return;
-    const map =
-      next === 'blank'
-        ? null
-        : await new TextureLoader()
-            .loadAsync(licenseBadge(next))
-            .catch(() => null);
+    let map = null;
+    if (next !== 'blank') {
+      try {
+        map = await new TextureLoader().loadAsync(licenseBadge(next));
+      } catch (cause) {
+        if (disposed || token !== generation) return;
+        throw new Error(`Could not load the ${next} license badge.`, { cause });
+      }
+    }
     if (disposed || token !== generation) {
       map?.dispose();
       return;
@@ -113,7 +116,7 @@ export async function createLicenseDecal(materials, id, tier) {
     aspect.value = map ? map.image.width / map.image.height : 0;
     texture.value?.dispose();
     texture.value = map;
-    current = map ? next : 'blank';
+    current = next;
   }
   await setTier(tier);
   return {

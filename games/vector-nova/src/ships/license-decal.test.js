@@ -26,6 +26,31 @@ function compile(paint) {
   return shader.uniforms;
 }
 
+function hullModel() {
+  const model = new Group();
+  model.add(new Mesh(new BoxGeometry(), ceramic('Hull_Ceramic')));
+  for (const side of ['L', 'R', 'C']) {
+    const anchor = new Group();
+    anchor.name = 'Exhaust_' + side;
+    model.add(anchor);
+  }
+  return model;
+}
+
+test('a missing initial badge releases only the cloned hull resources', async (t) => {
+  const model = hullModel();
+  t.mock.method(TextureLoader.prototype, 'loadAsync', async () => {
+    throw new Error('image unavailable');
+  });
+  const dispose = t.mock.method(Texture.prototype, 'dispose');
+  await assert.rejects(
+    createFleetShip({ model, licenseTier: 'factory' }),
+    /factory license badge/,
+  );
+  assert.equal(dispose.mock.callCount(), 1);
+  assert.notEqual(dispose.mock.calls[0].this, model.children[0].material.map);
+});
+
 test('a retained fleet updates the same hull after promotion and carries the badge to the next ship', async (t) => {
   const fetch = t.mock.method(
     TextureLoader.prototype,
@@ -36,13 +61,7 @@ test('a retained fleet updates the same hull after promotion and carries the bad
       return texture;
     },
   );
-  const model = new Group();
-  model.add(new Mesh(new BoxGeometry(), ceramic('Hull_Ceramic')));
-  for (const side of ['L', 'R', 'C']) {
-    const anchor = new Group();
-    anchor.name = 'Exhaust_' + side;
-    model.add(anchor);
-  }
+  const model = hullModel();
   const fleet = await createFleetShip({ model, licenseTier: 'tour' });
   t.after(() => fleet.dispose());
   const original = fleet.hull;
@@ -94,7 +113,7 @@ test('blank catalogue hulls mask each racing number and its fin copies without a
   assert.equal(fetch.mock.callCount(), 0);
 });
 
-test('promotions update only the owned hull, retire stale loads and survive a missing print', async (t) => {
+test('promotions retire stale loads and report a failed print without blanking the current badge', async (t) => {
   const pending = [];
   t.mock.method(
     TextureLoader.prototype,
@@ -123,11 +142,12 @@ test('promotions update only the owned hull, retire stale loads and survive a mi
   assert.equal(u.uAspect.value, 512 / 342);
   pending[0].resolve(badge('independent'));
   await first;
+  const prior = u.uBadge.value;
   const retry = decal.setTier('champion');
   pending[2].reject(new Error('image unavailable'));
-  await retry;
-  assert.equal(u.uAspect.value, 0);
-  assert.equal(u.uBadge.value, null);
+  await assert.rejects(retry, /champion license badge/);
+  assert.equal(u.uAspect.value, 512 / 342);
+  assert.equal(u.uBadge.value, prior);
   const win = decal.setTier('champion');
   const gold = badge('champion');
   pending[3].resolve(gold);

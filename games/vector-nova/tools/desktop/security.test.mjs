@@ -301,6 +301,22 @@ test('custom protocol confines requests to the renderer root', () => {
   assert(CSP.includes("connect-src 'self'"));
 });
 
+test('the full game ships all five pilot badges and no other badge exports', () => {
+  for (const tier of [
+    'factory',
+    'reserve',
+    'independent',
+    'tour',
+    'champion',
+  ]) {
+    const path = `assets/menu/badges/${tier}.webp`;
+    assert.equal(includePublic(path, 'full'), true, path);
+    assert.equal(includePublic(path, 'demo'), false, path);
+  }
+  assert.equal(includePublic('assets/menu/badges/blank.webp', 'full'), false);
+  assert.equal(includePublic('assets/menu/badges/tour.png', 'full'), false);
+});
+
 test('cup art ships only approved runtime exports for each edition', () => {
   for (const cup of [
     'founders',

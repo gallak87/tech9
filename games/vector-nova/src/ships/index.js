@@ -97,11 +97,17 @@ export async function createShip({
       `${specification.name} model is missing its exhaust attachment points.`,
     );
   }
-  const decal = await createLicenseDecal(
-    resources.materials,
-    specification.id,
-    licenseTier,
-  );
+  let decal;
+  try {
+    decal = await createLicenseDecal(
+      resources.materials,
+      specification.id,
+      licenseTier,
+    );
+  } catch (error) {
+    release();
+    throw error;
+  }
   hull.traverse((object) => {
     if (!object.isMesh) return;
     object.castShadow = true;

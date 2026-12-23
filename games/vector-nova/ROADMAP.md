@@ -65,7 +65,7 @@ See the track editor roadmap for the [Workshop preset revamp](track-editor-roadm
 
 ### Optional systems and content
 
-See [The Tenth Seat](docs/campaign.md#remaining-work) for campaign plans. Open-world and manual-aiming ideas remain separate proposals.
+See [Road to Apex](docs/campaign.md#remaining-work) for campaign plans. Open-world and manual-aiming ideas remain separate proposals.
 
 - [ ] Consider briefings and a dedicated podium presentation.
 - [ ] Let pilots choose earned [license badges](docs/campaign.md#world-champion) for their ship and jacket independently in the Garage. Default to the current license badge and keep cosmetic choices separate from career rank.

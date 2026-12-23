@@ -4,11 +4,11 @@ An anti-gravity racer built with Three.js and Vite, playable in the browser or a
 
 ## Current game
 
-Choose one of three career slots to open Campaign. Each full-game slot shows your chapter, license and campaign progress. New pilots borrow a Kestrel for the Asterion Orbital exhibition. Finishing in any position earns a Shrike and opens **Quick Race**, **Cups** and **Editor**.
+Choose one of three career slots to open Campaign. Each full-game slot shows your chapter, pilot badge and campaign progress. New pilots borrow a Kestrel for the Asterion Orbital exhibition. Finishing in any position earns a Shrike and opens **Quick Race**, **Cups** and **Editor**.
 
-Earn Bastion at Cindercoil. Finish any two [World Tour invitations](docs/campaign.md#invitations-in-campaign) to open the Needle and Kestrel contracts. Each requires a top-five finish. All four ships are campaign rewards.
+In [Road to Apex](docs/campaign.md), finish the seven **Pilot Trials** to earn Bastion at Cindercoil and open **World Tour**. Complete any two [invitations](docs/campaign.md#world-tour) to reveal the Needle and Kestrel contracts. Each requires a top-five finish. All four ships are campaign rewards.
 
-Sign both contracts and win Apex Cup in either order to become [#01 World Champion](docs/campaign.md#world-champion). Enter Apex directly from Cups or through World Tour after both contracts. Both routes share five races, saved standings and one trophy. View your license beside your name in Campaign or replay the ceremony in the Trophy room.
+Sign both contracts and win Apex Cup in either order to become [World Champion](docs/campaign.md#world-champion). Enter Apex directly from Cups or from the [Apex Cup chapter](docs/campaign.md#apex-cup) after signing both contracts. Both routes share five races, saved standings and one trophy. View your license beside your name in Campaign or replay the ceremony in the Trophy room.
 
 - 22 racing courses, including 19 available when Quick Race opens and three collection rewards. Freestyle, Eliminator and Interceptor each add three specialist courses. Choose from four ships as you earn them and race against nine AI rivals.
 - Quick Race includes Time Trial and Practice. The **Cups** tab offers six regular [championships](docs/campaign.md#championships-and-rewards) and the unlockable Encore Cup. Time Trials use stock ships, manual boost and local standing/flying records with personal ghosts.

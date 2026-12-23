@@ -10,7 +10,7 @@ Start with this file and the assigned task's brief.
 - Runtime/geometry changes: relevant sections of [ARCHITECTURE.md](ARCHITECTURE.md) and the [level API](docs/LEVEL_API.md).
 - Visual work: [art direction](docs/ART_BIBLE.md). For assigned level art passes, use the game-local [art-pass skill](.agents/skills/art-pass/SKILL.md).
 - Ship model/material improvement: read the [ship visual improvement workflow](assets/ships/README.md#visual-improvement-workflow) before editing or starting a critique loop. Establish a visible improvement on one representative assembly before full baking or fleet rollout; reassess a plateau instead of repeating small tweaks.
-- For career progression, invitations, ship rewards and championships, read [The Tenth Seat](docs/campaign.md). It separates the agreed campaign route from the [current build](docs/campaign.md#current-build). Keep story progress separate from the 37-unlock collection and Encore.
+- For career progression, invitations, ship rewards and championships, read [Road to Apex](docs/campaign.md). It separates the agreed campaign route from the [current build](docs/campaign.md#current-build). Keep story progress separate from the 37-unlock collection and Encore.
 - For other planning work, see the [roadmap](ROADMAP.md).
 
 ## Working rules

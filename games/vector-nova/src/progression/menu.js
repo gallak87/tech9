@@ -177,10 +177,9 @@ export function createProgressionMenu({
       )
         return;
       const root = dialog ?? event.currentTarget;
-      // The shell owns horizontal choice and invitation navigation.
+      // The shell owns horizontal difficulty selection.
       if (
-        (event.target.dataset.difficulty ||
-          event.target.closest('[data-invitation]')) &&
+        event.target.dataset.difficulty &&
         ['ArrowLeft', 'ArrowRight'].includes(event.key)
       )
         return;

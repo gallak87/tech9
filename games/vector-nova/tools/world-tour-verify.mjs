@@ -328,22 +328,17 @@ async function hub(page, qualified, signed = 0) {
       );
     else assert.equal(await tile.count(), 0, 'contracts stay hidden');
   }
-  assert.equal(
-    await page.locator('[data-beat]').count(),
-    qualified >= 2 ? 8 : 6,
-  );
+  const maps = tour.locator('.tour-rounds button.gallery-heat[data-beat]');
+  const count = qualified >= 2 ? 8 : 6;
+  assert.equal(await page.locator('[data-beat]').count(), count);
+  assert.equal(await maps.locator('img.gallery-still').count(), count);
   assert.equal(await page.locator('.saga-brief').count(), 1);
-  assert.equal(await tour.locator('[data-invitation] .saga-brief').count(), 0);
   assert.ok(
-    await tour
-      .locator('[data-beat], .saga-brief')
-      .last()
-      .and(page.locator('.saga-brief'))
-      .isVisible(),
-    'one shared brief follows every race and contract',
+    await tour.locator('.tour-rounds + .saga-brief').isVisible(),
+    'one shared brief immediately follows the map strip',
   );
   assert.equal(
-    await tour.locator('[data-beat][aria-pressed="true"]').count(),
+    await maps.and(page.locator('[aria-pressed="true"]')).count(),
     1,
   );
   assert.equal(await page.locator('.saga-brief .saga-cta button').count(), 1);
@@ -441,7 +436,10 @@ async function campaign(page) {
   await page.keyboard.press('Escape');
   await beatFocus(page, 'shatterline');
   await page.keyboard.press('ArrowRight');
+  await beatFocus(page, 'alpine');
+  await page.keyboard.press('ArrowRight');
   await beatFocus(page, 'zephyr');
+  await tourBrief(page, 'shatterline', 'accept');
   await page.keyboard.press('Enter');
   await focusedBrief(page, 'zephyr', 'accept');
   await hub(page, 0);
@@ -449,7 +447,10 @@ async function campaign(page) {
   await pad(page, 1);
   await beatFocus(page, 'zephyr');
   await pad(page, 14);
+  await beatFocus(page, 'alpine');
+  await pad(page, 14);
   await beatFocus(page, 'shatterline');
+  await tourBrief(page, 'zephyr', 'accept');
   assert.deepEqual((await profile(page)).invitations, []);
   await pad(page, 0);
   await focusedBrief(page, 'shatterline', 'accept');
@@ -537,9 +538,9 @@ async function campaign(page) {
   await focusedBrief(page, 'needle');
   await pad(page, 1);
   await beatFocus(page, 'needle');
-  await pad(page, 0);
-  await focusedBrief(page, 'needle');
-  await beat(page, 'kestrel').press('Enter');
+  await page.keyboard.press('ArrowRight');
+  await beatFocus(page, 'kestrel');
+  await page.keyboard.press('Enter');
   await focusedBrief(page, 'kestrel');
   await hub(page, 2);
   assert.match(
@@ -643,6 +644,13 @@ async function campaign(page) {
 
 async function touch(page, width) {
   async function checkWidth() {
+    const selected = page.locator('.tour-rounds [aria-pressed="true"]');
+    if (await selected.count()) {
+      const map = await selected.boundingBox();
+      const brief = await page.locator('.saga-tour .saga-brief').boundingBox();
+      const gap = brief.y - (map.y + map.height);
+      assert.ok(gap >= 0 && gap <= 15, 'brief sits immediately below its map');
+    }
     const clipped = await page
       .locator(
         '[data-chapter], [data-invitation], [data-beat], .saga-difficulty button, .saga-cta button',

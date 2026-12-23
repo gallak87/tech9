@@ -969,7 +969,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space);
   color: white;
-  & :is([data-chapter], .gallery-heat, [data-beat], .saga-apex) {
+  & :is([data-chapter], .gallery-heat) {
     position: relative;
     display: flex;
     align-items: center;
@@ -995,7 +995,7 @@
     border-color: white;
   }
   & .gallery-still,
-  & :is(.gallery-heat, .gallery-series, .gallery-contract)::before {
+  & .gallery-heat::before {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -1004,7 +1004,7 @@
     z-index: -2;
     pointer-events: none;
   }
-  & :is(.gallery-heat, .gallery-series, .gallery-contract)::before {
+  & .gallery-heat::before {
     content: '';
     background:
       linear-gradient(160deg, #050912bf, transparent 45%),
@@ -1053,8 +1053,7 @@
     );
     border-color: color-mix(in srgb, var(--tint) 35%, #141518);
   }
-  & .gallery-count,
-  & .contract-state {
+  & .gallery-count {
     margin-left: auto;
     font: 600 clamp(12px, 1.1vw, 16px)/1 var(--hud-font);
     text-transform: uppercase;
@@ -1078,12 +1077,9 @@
   & .gallery-chapter > div:not([hidden]) {
     margin-top: var(--space);
   }
-  & :is(.saga-trials, .apex-rounds, .saga-invitations, .saga-contracts) {
+  & :is(.saga-trials, .tour-rounds, .apex-rounds) {
     display: grid;
-    gap: var(--space);
     width: 100%;
-  }
-  & :is(.saga-trials, .apex-rounds) {
     gap: clamp(5px, 0.7vw, 12px);
     grid-template-columns: var(--heat-columns);
     min-height: clamp(225px, 32vh, 435px);
@@ -1110,7 +1106,7 @@
     width: 26px;
     text-align: center;
   }
-  & :is(.saga-trials, .apex-rounds) .gallery-heat:not([aria-pressed='true']) {
+  & .gallery-heat:not([aria-pressed='true']) {
     & strong {
       writing-mode: vertical-rl;
       transform: rotate(180deg);
@@ -1237,26 +1233,15 @@
   & .apex-summary .primary:hover {
     filter: brightness(1.2);
   }
-  & .saga-apex {
-    display: grid;
-    width: 100%;
-    border: 0;
-    gap: var(--space);
-    background: none;
-  }
   & .apex-summary {
-    display: flex;
-    min-width: 0;
-    text-align: left;
-    text-transform: uppercase;
-    color: inherit;
-    align-items: center;
-    gap: var(--space);
+    justify-content: flex-start;
     padding: 10px 20px;
-    border: var(--line);
     border-left: 3px solid var(--tint);
     background: linear-gradient(115deg, #281a38, #111317);
-    font: 600 clamp(16px, 1.6vw, 25px)/1.2 var(--hud-font);
+  }
+  & #apex-detail {
+    text-transform: uppercase;
+    font: italic 800 clamp(20px, 1.85vw, 30px)/1.08 var(--hud-font);
   }
   & .apex-summary img {
     width: 74px;
@@ -1273,156 +1258,60 @@
     color: var(--tint);
   }
 
-  & .saga-tour .saga-heading {
-    min-height: 0;
-    gap: 12px;
-    margin: 0 0 var(--space);
+  & .tour-pair {
+    display: grid;
+    grid-column: span 2;
+    grid-template-columns: subgrid;
+    grid-template-rows: auto 1fr;
+    row-gap: var(--space);
+    min-width: 0;
   }
-  & .saga-tour .saga-heading::after {
-    content: '';
-    flex: 1;
-    height: 1px;
-    background: #fff3;
+  /* Leave room for the longest vertical name without moving the brief. */
+  & :where(.tour-pair) .gallery-heat {
+    padding-block: clamp(11px, 1.65vh, 24px);
   }
-  & .saga-tour .saga-heading h2 {
-    font-size: clamp(20px, 1.75vw, 28px);
-    &::before {
-      display: none;
-    }
-  }
-  & .saga-invitations {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    min-height: clamp(202px, 29vh, 350px);
-  }
-  & .saga-invitations:has(+ .saga-heading) {
-    min-height: clamp(136px, 19vh, 240px);
-  }
-  & .gallery-series {
+  & .tour-pair h3 {
+    grid-column: 1 / -1;
     display: flex;
-    flex-direction: column;
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    border: var(--line);
-    border-radius: 3px;
-    background: var(--panel);
-  }
-  & .gallery-series::before {
-    background:
-      linear-gradient(120deg, #050713d9, transparent 73%),
-      linear-gradient(0deg, #060816bb, transparent 60%);
-  }
-  & .saga-invite {
-    display: flex;
-    gap: clamp(7px, 0.8vw, 14px);
     align-items: center;
-    flex: 1;
-    padding: clamp(9px, 1vw, 18px);
-    font: var(--display);
-    line-height: 1;
+    gap: clamp(5px, 0.55vw, 10px);
+    margin: 0;
+    color: #c2c9d1;
+    font: italic 800 clamp(16px, 1.5vw, 24px)/1.15 var(--hud-font);
     text-transform: uppercase;
-    text-shadow: 0 2px 8px #000;
+    white-space: nowrap;
   }
-  & .invite-symbol {
-    width: 1.1em;
-    filter: drop-shadow(0 2px 5px #050812);
+  & .tour-pair h3::after {
+    content: '';
+    height: 1px;
+    flex: 1;
+    background: #ffffff40;
+  }
+  & .tour-pair h3 svg {
+    width: 1.05em;
     & path {
       fill: currentColor;
       stroke: none;
     }
   }
-  & .saga-invite .saga-tag {
-    margin-left: auto;
-    background: #0a0d16cc;
-    border-radius: 3px;
-    letter-spacing: 0.06em;
-    padding: 4px 7px;
-    font: 600 clamp(12px, 1vw, 14px)/1.1 var(--hud-font);
+  & .tour-pair h3 small {
+    color: #99e7d1;
+    font: 600 clamp(12px, 1vw, 15px)/1 var(--hud-font);
+    letter-spacing: 0.05em;
   }
-  & .saga-invite.complete .saga-tag {
-    color: #8bf4ce;
-    background: #061e1bef;
+  & .tour-pair:has([aria-pressed='true']) h3 {
+    color: white;
   }
-  & .saga-stops {
-    background: #0b0c13bc;
+  & .tour-pair .gallery-order small {
+    font-size: clamp(14px, 1.4vw, 21px);
   }
-  & .saga-stops [data-beat] {
-    width: 100%;
-    border: none;
-    border-top: var(--line);
-    border-radius: 0;
-    padding: 6px clamp(10px, 1.2vw, 20px);
-    min-height: clamp(35px, 4.9vh, 56px);
-    gap: 12px;
-    background: transparent;
-    font: 600 clamp(14px, 1.1vw, 17px)/1.2 var(--ui-font, sans-serif);
-    text-transform: none;
+  & .tour-pair .gallery-order .saga-tag {
+    font-style: normal;
+    letter-spacing: 0.04em;
+    color: white;
   }
-  & .saga-stops b {
-    font: 600 15px var(--hud-font);
-    color: #bcc6d5;
-  }
-  & .saga-stops :is(.saga-medal, .gallery-tick, .gallery-lock) {
-    margin-left: auto;
-  }
-  & .saga-stops .gallery-lock {
-    color: #b4bbc9;
-    width: 17px;
-    height: 17px;
-  }
-  & .saga-stops .gallery-tick {
-    line-height: 20px;
-    width: 20px;
-  }
-  & .saga-stops [data-beat]:has(.gallery-lock):not([aria-pressed='true']) {
-    color: #bac1ce;
-  }
-  & .saga-stops [aria-pressed='false']:hover {
-    background: #ffffff1a;
-  }
-  & .saga-stops [aria-pressed='true'] {
-    background: linear-gradient(100deg, #9d1922e6, #3d1016a6);
-    box-shadow: inset 3px 0 var(--menu-red);
-    & b {
-      color: white;
-    }
-  }
-  & .saga-invitations + .saga-heading {
-    margin-top: var(--space);
-  }
-  & .saga-contracts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  & .gallery-contract {
-    min-height: clamp(64px, 9vh, 116px);
-    padding: 7px 1.25vw;
-    font-size: clamp(21px, 2vw, 32px);
-  }
-  & .gallery-contract::before {
-    background: linear-gradient(105deg, #080b14f7 6%, #080a1275, #060710a3);
-  }
-  & .gallery-contract[aria-pressed='true'] {
-    border-color: var(--menu-red);
-    box-shadow:
-      inset 3px 0 var(--menu-red),
-      0 0 0 1px var(--menu-red);
-  }
-  & .gallery-contract strong {
-    display: block;
-    margin-top: 4px;
-  }
-  & .gallery-contract > .saga-ship {
-    position: absolute;
-    inset: -22% 0 0 23%;
-    width: 66%;
-    height: 145%;
-    object-fit: contain;
-    mix-blend-mode: screen;
-    filter: contrast(1.35);
-    pointer-events: none;
-  }
-  & .contract-state {
-    color: #8bf4ce;
+  & .tour-pair .gallery-heat[aria-pressed='false'] strong {
+    font-size: clamp(15px, min(1.65vw, 2.13vh), 25px);
   }
   & .saga-tour .saga-brief {
     min-height: clamp(170px, 19vh, 212px);
@@ -1466,7 +1355,7 @@
   }
 }
 
-/* Keep the two event rows and the launch control visible on shorter desktops. */
+/* Keep the map strip and launch control visible on shorter desktops. */
 @media (min-width: 961px) and (max-height: 820px) {
   #front-shell .career-page .gallery-tools button {
     min-height: 35px;
@@ -1500,12 +1389,8 @@
     & .saga-tour .saga-goal {
       margin-top: 5px;
     }
-    & .saga-invitations:has(+ .saga-heading) {
-      min-height: clamp(120px, 100vh - 596px, 154px);
-    }
-    & .saga-tour .gallery-contract {
-      min-height: clamp(56px, 8vh, 66px);
-      padding-block: 4px;
+    & .tour-rounds {
+      min-height: clamp(244px, 33vh, 270px);
     }
     & .apex-summary {
       padding-block: 5px;
@@ -1550,11 +1435,8 @@
       font-size: 18px;
       padding: 10px 13px;
     }
-    & .saga-stops .saga-medal {
-      font-size: 11px;
-    }
-    & .saga-invite {
-      font-size: 21px;
+    & .tour-pair h3 {
+      font-size: 15px;
     }
   }
 }
@@ -1583,13 +1465,11 @@
     & .gallery-heat[aria-pressed='true'] .gallery-order {
       font-size: 21px;
     }
-    & .saga-invite {
-      gap: 6px;
-      font-size: 19px;
+    & .tour-pair h3 svg {
+      display: none;
     }
-    & .saga-invite .saga-tag {
-      padding: 4px;
-      font-size: 11px;
+    & .tour-pair h3 {
+      font-size: 14px;
     }
     & .apex-summary {
       padding: 6px 10px;
@@ -1714,52 +1594,44 @@
       min-height: 44px;
       min-width: 0;
     }
-    & .saga-invitations,
-    & .saga-contracts {
-      grid-template-columns: 1fr;
-    }
-    & .saga-invite {
-      padding: 10px 12px;
-    }
-    & .saga-stops {
+    /* On narrow screens keep the one brief immediately below its map pair. */
+    & .saga-tour {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+    & .tour-rounds {
+      display: contents;
+    }
+    & .saga-tour .saga-brief {
+      margin-top: 0;
+    }
+    & .tour-pair:has([aria-pressed='true']) ~ .tour-pair {
+      order: 1;
+    }
+    & .tour-pair {
+      grid-column: auto;
       grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    & .saga-stops [data-beat] {
-      min-height: 44px;
       gap: 5px;
-      padding: 6px;
-      font-size: 13px;
     }
-    & .saga-stops [data-beat] + [data-beat] {
-      border-left: var(--line);
-    }
-    & .saga-stops b {
-      font-size: 12px;
-    }
-    & .saga-stops .saga-medal {
-      font-size: 0;
-      &::before {
-        font-size: 16px;
+    & .tour-pair .gallery-heat {
+      min-height: 88px;
+      padding: 9px;
+      font-size: 20px;
+      & .gallery-order {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 18px;
       }
-    }
-    & .saga-tour .saga-heading {
-      gap: 8px;
-    }
-    & .saga-tour .saga-heading .saga-tag {
-      font-size: 11px;
-      padding-left: 8px;
-    }
-    & .gallery-contract {
-      padding-inline: 12px;
-    }
-    & .gallery-contract > .saga-ship {
-      height: 120%;
-      top: -10%;
-    }
-    & .contract-state {
-      font-size: 11px;
-      padding: 5px;
+      &:not([aria-pressed='true']) strong {
+        writing-mode: horizontal-tb;
+        transform: none;
+        font-size: 18px;
+      }
+      &[aria-pressed='true'] {
+        min-height: 120px;
+      }
     }
     & .apex-summary {
       display: grid;

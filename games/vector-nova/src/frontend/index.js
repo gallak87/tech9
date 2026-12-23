@@ -96,7 +96,6 @@ import {
   nextEvent,
   licenseTier,
   pendingChampionship,
-  INVITATIONS,
   CONTRACTS,
   apexOpen,
   tourOpen,
@@ -3416,7 +3415,7 @@ export async function createFrontend(
     ) {
       // The menu is replaced on selection, so CSS transitions alone cannot
       // interpolate the widths of the same gallery's cards.
-      for (const selector of ['.saga-trials', '.apex-rounds']) {
+      for (const selector of ['.saga-trials', '.tour-rounds', '.apex-rounds']) {
         const grid = shell.querySelector(selector);
         if (grid)
           galleries.set(selector, getComputedStyle(grid).gridTemplateColumns);
@@ -4295,18 +4294,6 @@ export async function createFrontend(
       const edge = ['Home', 'End'].includes(e.code);
       const horizontal = ['ArrowLeft', 'ArrowRight'].includes(e.code);
       if (!control || (!vertical && !edge && !horizontal)) return;
-
-      if (horizontal && control.closest('[data-invitation]')) {
-        e.preventDefault();
-        const event = SAGA[control.dataset.beat];
-        const branch = invitationFor(event);
-        const index = INVITATIONS.indexOf(branch);
-        const step = e.code === 'ArrowRight' ? 1 : -1;
-        const next = INVITATIONS.at((index + step) % INVITATIONS.length);
-        const heat = next.events[branch.events.indexOf(event)];
-        focusMenu(`[data-beat="${SAGA.indexOf(heat)}"]`);
-        return;
-      }
 
       if (screen === 'online' && control.dataset.room) {
         e.preventDefault();

@@ -28,25 +28,25 @@ After Cindercoil, reopen **Pilot Trials** to replay races for medals. Races 2–
 
 ### World Tour
 
-World Tour opens after Cindercoil. Each invitation shows both races. Select a race to see its brief, objective, ship and equipment in the panel below the cards. Choose **Accept invitation** on the first race, then **Start heat** to race with your own ship. You can preview the second race before finishing the first. Finish both races in any position to complete the series.
+World Tour opens after Cindercoil. The map strip groups each invitation’s two races together. As in Pilot Trials, selecting a map expands it and updates the brief, objective, ship and equipment directly below. On narrow screens the brief sits under the selected pair. Choose **Accept invitation** on the first race, then **Start heat** to race with your own ship. You can preview the second race before finishing the first. Finish both races in any position to complete the series.
 
 - **Flight** — Shatterline → Alpine Rush
 - **Precision** — Zephyr Basilica → Momiji Pass
 - **Pursuit** — Neon Narrows → Tornado Alley
 
-Choose another race to switch series. Each series keeps its progress, so you can resume later or replay races for medals. Left and right move between invitations. From the action button, Escape or controller B returns focus to the selected race.
+Each series keeps its progress, so you can resume later or replay races for medals. Left and right move one map at a time across the strip. From the action button, Escape or controller B returns focus to the selected race.
 
 Your first completed invitation awards Handling I if still locked. Complete **any two** to reveal both factory contracts. The third invitation remains available. The chapter heading counts completed invitations until you qualify. It then shows **4 / 6 required races**, with two factory contracts left. Your career slot always counts individual races from your two furthest invitations and the contracts.
 
 #### Factory contracts
 
-Select **Needle** or **Kestrel** below the invitations to see the contract in the same race brief. Choose **Start contract** to begin. You can sign the contracts in either order and replay either race.
+Two factory maps join the strip when you qualify. They show the ship you can earn in place of a race number. Select either map to read the brief, then choose **Start contract**. You can sign the contracts in either order and replay either race.
 
 Finish in the top five at **Nightweir** to keep Needle and at **Saffron Leviathan** to keep Kestrel. Each factory supplies the ship and equipment for its race. Your Garage loadouts stay intact.
 
 ### Apex Cup
 
-Signing both contracts reveals the **Apex Cup** chapter. Select a track to preview it or review your score. Only the button below the cards starts or resumes a race. The five rounds run in order. If you preview another track, the button shows which round you’ll race. After a win, **Replay race** starts a new run at Helion Flare. If another cup is underway, **Manage saved cup** opens Cups so you can finish that run or confirm abandonment before starting Apex.
+Signing both contracts reveals the **Apex Cup** chapter. Select a map to read its race brief and review any score for that round. Only the button below the cards starts or resumes a race. The five rounds run in order. If you preview another track, the button shows which round you’ll race. After a win, **Replay race** starts a new run at Helion Flare. If another cup is underway, **Manage saved cup** opens Cups so you can finish that run or confirm abandonment before starting Apex.
 
 You can also enter Apex directly from Cups after the exhibition. Both routes share the same ship, difficulty, results, standings and trophy. An early win counts toward the campaign as soon as you sign both contracts.
 

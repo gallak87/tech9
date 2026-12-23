@@ -73,7 +73,7 @@ test('an earlier Apex win promotes the pilot immediately on the last contract', 
   assert.doesNotMatch(result, /Enter the Apex Cup/);
 });
 
-test('World Tour shows every unlocked series with one shared race brief', () => {
+test('World Tour pairs its maps above one race brief and reveals the factory ships together', () => {
   const { profile, store, finish } = career(3);
   const view = (chapter, selected) =>
     sagaView({
@@ -99,6 +99,7 @@ test('World Tour shows every unlocked series with one shared race brief', () => 
   assert.match(view().content, /data-chapter="tour" aria-expanded="true"/);
   assert.equal(view().content.match(/data-invitation=/g).length, 3);
   assert.match(view().content, /0 \/ 2 <span>invitations/);
+  assert.match(view().content, /Finish any two invitations/);
   assert.match(view().content, /<h2>Shatterline<\/h2>/);
   for (const branch of INVITATIONS.slice(0, 2)) {
     const opened = view('tour', branch.events[0]).content;
@@ -120,6 +121,9 @@ test('World Tour shows every unlocked series with one shared race brief', () => 
   }
   const qualified = view().content;
   assert.equal(qualified.match(/data-beat=/g).length, 8);
+  assert.equal(qualified.match(/class="tour-pair"/g).length, 4);
+  assert.match(qualified, /<small>Needle<\/small>/);
+  assert.match(qualified, /<small>Kestrel<\/small>/);
   assert.match(qualified, /<h2>Needle contract<\/h2>/);
   assert.ok(
     qualified.indexOf('saga-brief') > qualified.lastIndexOf('data-beat='),
@@ -162,6 +166,17 @@ test('Campaign launches only the first unscored Apex round and shows its actual 
     /Round 5 \/ 5 · glasswake · Joint P1 · 86 pts · Kestrel/,
   );
   assert.equal(content.match(/data-apex-round=/g).length, 5);
+  const cues = {
+    helion: /sunshield/i,
+    worldspire: /Hollow Mountain/i,
+    umbra: /gravity/i,
+    colossus: /presses/i,
+    glasswake: /currents/i,
+  };
+  for (const [apexRound, track] of cupDefinition('apex').tracks.entries()) {
+    const round = view({ apexRound }).content;
+    assert.match(round, cues[track], track);
+  }
   assert.match(
     content,
     /data-apex-round="4" aria-pressed="true" aria-current="step"/,

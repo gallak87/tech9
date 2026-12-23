@@ -26,8 +26,9 @@ export function cupArt(id) {
       background: encoreBackground,
     };
   const key = id === 'demo' ? 'founders' : id;
+  if (!Object.hasOwn(accents, key)) throw new Error(`Unknown cup art: ${id}`);
   return {
-    accent: accents[key] ?? accents.founders,
+    accent: accents[key],
     trophy: assetURL(`/assets/menu/cups/${key}-trophy.webp`),
     background: assetURL(`/assets/menu/cups/${key}-background.webp`),
   };

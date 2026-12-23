@@ -77,6 +77,9 @@
   margin-top: 4px;
   color: var(--cup-accent);
   font-size: 10px;
+  text-shadow:
+    0 1px 2px #000,
+    0 0 5px #000;
 }
 .menu-layout .cup-picker .cup-card.is-bonus,
 .cup-picker .cup-card.is-bonus {
@@ -115,7 +118,14 @@
   letter-spacing: 1px;
 }
 .cup-earned-mark {
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  background: #050609e0;
   color: var(--cup-accent);
+  font-weight: 700;
 }
 .menu-layout .cup-picker .cup-card[aria-pressed='true'] {
   border-color: #ffffff70;
@@ -395,6 +405,15 @@
     aspect-ratio: auto;
     padding: 12px 6px 12px 62px;
   }
+  .cup-card::before {
+    background: linear-gradient(
+      90deg,
+      #05060930,
+      #05060996 52%,
+      #05060990 76%,
+      #05060920
+    );
+  }
   .cup-card-trophy {
     left: 2px;
     width: 58px;
@@ -407,7 +426,7 @@
     font-size: 10px;
   }
   .cup-earned-mark {
-    inset: 5px 6px auto auto;
+    inset: 5px auto auto 6px;
     font-size: 10px;
   }
   .cup-victory {

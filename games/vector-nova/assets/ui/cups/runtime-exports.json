@@ -10,8 +10,8 @@
     {
       "source": "assets/ui/cups/founders-background.png",
       "file": "public/assets/menu/cups/founders-background.webp",
-      "bytes": 51526,
-      "sha256": "223c8cebecb02eca5e90d252b61fb55a7fe4454939a81e263e073252725aedef"
+      "bytes": 37326,
+      "sha256": "f951c62bf81a6ca859316357ab5bbbaed028e0ac7019d40a3c4f429517620133"
     },
     {
       "source": "assets/ui/cups/frontier-trophy.png",
@@ -22,8 +22,8 @@
     {
       "source": "assets/ui/cups/frontier-background.png",
       "file": "public/assets/menu/cups/frontier-background.webp",
-      "bytes": 15714,
-      "sha256": "a77bbdab0de39824dbb9460831ea3969c379f705e27bf761ad51015d26bb64ca"
+      "bytes": 53618,
+      "sha256": "9f3e9ffd00dd51729acbdfc6a52a38f635a7513425e31c999537d324f6b6fab7"
     },
     {
       "source": "assets/ui/cups/horizon-trophy.png",
@@ -34,8 +34,8 @@
     {
       "source": "assets/ui/cups/horizon-background.png",
       "file": "public/assets/menu/cups/horizon-background.webp",
-      "bytes": 59770,
-      "sha256": "4b066a5b3ee86355bc83f0abcf080927878f333cafe9ce3727d0e9d167a7dd1e"
+      "bytes": 52526,
+      "sha256": "18451eede46a2ffc53b3654f5e5a340b36d3be12bd67344dc6fafd619ba2685b"
     },
     {
       "source": "assets/ui/cups/high-stakes-trophy.png",
@@ -70,8 +70,8 @@
     {
       "source": "assets/ui/cups/apex-background.png",
       "file": "public/assets/menu/cups/apex-background.webp",
-      "bytes": 43116,
-      "sha256": "618052e431235ef13967c1906747f92eda71c36275b068e271e44b20c3c582b6"
+      "bytes": 33162,
+      "sha256": "7dfa4bfdb659052f926011a917c332cf35412211243b46bf1e8ffcb82ef4197c"
     },
     {
       "source": "assets/ui/cups/encore-trophy.png",

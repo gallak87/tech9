@@ -151,9 +151,14 @@ for (const [cupId, mode] of [
   });
 }
 
-for (const cupId of ['high-stakes', 'velocity'])
-  test(`${cupId} carries its own trophy from selection through a championship win`, () => {
-    const cup = cupDefinition(cupId);
+test('Demo uses Founders artwork and unknown cups have no fallback', () => {
+  assert.deepEqual(cupArt('demo'), cupArt('founders'));
+  assert.throws(() => cupArt('unknown'), /Unknown cup art/);
+});
+
+for (const cup of availableCups())
+  test(`${cup.id} carries its artwork from selection through a championship win`, () => {
+    const cupId = cup.id;
     const state = stateAt(1, { cupId, complete: true });
     const cups = { [cupId]: { earnedAt: 1 } };
     const art = cupArt(cupId);
@@ -171,8 +176,11 @@ for (const cupId of ['high-stakes', 'velocity'])
       cupVictoryView(state, { fresh: true }),
     ]) {
       assert.ok(view.includes(art.trophy));
+      assert.ok(view.includes(art.background));
       assert.ok(view.includes(art.accent));
-      assert.doesNotMatch(view, /cup-bonus-badge|cup-victory-unlock/);
+      assert.doesNotMatch(view, /cup-bonus-badge/);
+      if (['high-stakes', 'velocity', 'apex'].includes(cupId))
+        assert.doesNotMatch(view, /cup-victory-unlock/);
     }
   });
 test('High Stakes, Apex and Encore presentation does not promise another event mode', () => {

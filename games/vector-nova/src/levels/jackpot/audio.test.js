@@ -16,7 +16,20 @@ function createBuffer(channels, length, sampleRate) {
   };
 }
 
-test('mechanical voices have headroom and the four suit fundamentals survive the strike', () => {
+// The hammer lands just ahead of the bell, so measure both phases.
+function toneStrength(buffer, hz) {
+  const data = buffer.getChannelData(0);
+  const step = (2 * Math.PI * hz) / buffer.sampleRate;
+  let sine = 0,
+    cosine = 0;
+  for (let i = 0; i < data.length; i++) {
+    sine += data[i] * Math.sin(i * step);
+    cosine += data[i] * Math.cos(i * step);
+  }
+  return Math.hypot(sine, cosine) / data.length;
+}
+
+test('mechanical voices have headroom and suit bells emphasize the octave over the old delayed fifth', () => {
   const bank = createVoices({ sampleRate: 48000, createBuffer });
   for (const [name, buffer] of Object.entries(bank)) {
     const data = buffer.getChannelData(0);
@@ -32,13 +45,12 @@ test('mechanical voices have headroom and the four suit fundamentals survive the
     club: 880,
     diamond: 784,
   })) {
-    const buffer = bank[name],
-      data = buffer.getChannelData(0);
-    let projection = 0;
-    for (let i = 0; i < data.length; i++)
-      projection +=
-        data[i] * Math.sin((i * 2 * Math.PI * hz) / buffer.sampleRate);
-    assert.ok(projection / data.length > 0.005, name);
+    const buffer = bank[name];
+    assert.ok(toneStrength(buffer, hz) > 0.005, name);
+    assert.ok(
+      toneStrength(buffer, 2 * hz) > 4 * toneStrength(buffer, 1.5 * hz),
+      name,
+    );
   }
 });
 

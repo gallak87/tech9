@@ -403,6 +403,9 @@
   text-overflow: ellipsis;
 }
 .entry-campaign {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
   max-width: 420px;
   margin-top: 8px;
   font-size: 11px;
@@ -413,8 +416,15 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.entry-campaign > :first-child {
+.entry-campaign .license-badge {
+  grid-row: span 2;
+  width: 30px;
+  height: 30px;
+  align-self: center;
+}
+.entry-chapter {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 2px 8px;

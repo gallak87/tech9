@@ -1,5 +1,9 @@
 import { IS_DEMO } from '../progression/edition.js';
 import {
+  formatLicenseMark,
+  licenseBadgeImage,
+} from '../progression/license-badge.js';
+import {
   CONTRACTS,
   INVITATIONS,
   OPENING,
@@ -67,10 +71,11 @@ export function entryProgressView(profile, cup) {
   let campaign = '';
   if (!IS_DEMO) {
     const { chapter, completed, total } = campaignProgress(profile, cup);
-    const mark = licenseMark(profile);
-    details.unshift(`License ${['10', '01'].includes(mark) ? '#' : ''}${mark}`);
-    campaign = `<div class="entry-campaign" data-license-tier="${licenseTier(profile)}">
-      <div><strong>${escapeHTML(chapter)}</strong><span>${completed} / ${total} races</span></div>
+    const tier = licenseTier(profile);
+    details.unshift(`License ${formatLicenseMark(licenseMark(profile))}`);
+    campaign = `<div class="entry-campaign" data-license-tier="${tier}">
+      ${licenseBadgeImage(tier)}
+      <div class="entry-chapter"><strong>${escapeHTML(chapter)}</strong><span>${completed} / ${total} races</span></div>
       <div role="progressbar" aria-label="Campaign progress" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${completed}" aria-valuetext="${completed} of ${total} races" style="--campaign-fill:${(completed / total) * 100}%"></div>
     </div>`;
   }

@@ -680,6 +680,29 @@
       ]
     },
     {
+      "id": "pilot-license-badges",
+      "source": "assets/ui/badges/",
+      "creator": "OpenAI ImageGen for VECTOR//NOVA",
+      "provenance": "Five original transparent pilot insignia for license cards and ship paint. The Independent and Champion badges share the Glasswake comet design. Run node tools/export-license-badges.mjs to encode each PNG as an aspect-preserving 512 px WebP.",
+      "rights": "AI-generated artwork for this project. Original exports and prompts retained.",
+      "runtimeDependencies": [],
+      "runtimeAssets": [
+        "public/assets/menu/badges/factory.webp",
+        "public/assets/menu/badges/reserve.webp",
+        "public/assets/menu/badges/independent.webp",
+        "public/assets/menu/badges/tour.webp",
+        "public/assets/menu/badges/champion.webp"
+      ],
+      "sourceAssets": [
+        "assets/ui/badges/factory.png",
+        "assets/ui/badges/reserve.png",
+        "assets/ui/badges/independent.png",
+        "assets/ui/badges/tour.png",
+        "assets/ui/badges/champion.png"
+      ],
+      "provenanceRecords": ["assets/ui/badges/provenance.json"]
+    },
+    {
       "id": "cup-menu-art",
       "source": "public/assets/menu/cups/",
       "creator": "VECTOR//NOVA project contributors using approved imagegen sources",
@@ -2000,7 +2023,7 @@
       "id": "ship-picker-stills",
       "source": "public/assets/menu/ships/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "400\u00d7225 JPEG captures of the actual player GLBs in src/frontend/ship-preview.js, generated with tools/capture-ship-previews.mjs. No model or material changes.",
+      "provenance": "400\u00d7225 JPEG captures of the actual player GLBs in src/frontend/ship-preview.js, generated with tools/capture-ship-previews.mjs. Shared catalog stills use unnumbered panels. Live ships use the active pilot license badge.",
       "rights": "Project-authored model captures; underlying ship assets retain their registered provenance.",
       "runtimeDependencies": ["three"],
       "runtimeAssets": [

@@ -25,6 +25,10 @@ import {
 } from '../progression/saga.js';
 import { sessionBuild } from '../progression/profile.js';
 import { IS_DEMO } from '../progression/edition.js';
+import {
+  formatLicenseMark,
+  licenseBadgeImage,
+} from '../progression/license-badge.js';
 import { equipmentById } from '../progression/catalog.js';
 import { rewardIcon } from '../progression/view.js';
 import { cupDefinition, cupComplete } from '../race/cup.js';
@@ -90,7 +94,7 @@ function trophyRoom(cups, awards, profile) {
   );
   const title = worldChampion(profile)
     ? `<button class="champion-replay" data-action="saga-ceremony">
-        <img src="${cupArt('apex').trophy}" alt="">
+        ${licenseBadgeImage('champion')}
         <strong>#01 &nbsp; World Champion</strong>
         <span>Replay ceremony →</span>
       </button>`
@@ -452,6 +456,7 @@ export function sagaDebrief(event, before, after, place) {
   const previous = before.eventBests[event.id];
   const replay = before.saga.includes(event.id);
   const promoted = licenseName(before) !== licenseName(after);
+  const tier = licenseTier(after);
   const bonus = !IS_DEMO && !event.tutorial && !medal(previous) && medal(place);
   const best = after.eventBests[event.id];
   const reward = eventReward(event, before);
@@ -474,7 +479,7 @@ export function sagaDebrief(event, before, after, place) {
   }
   const next = branch ? nextInvitationEvent(branch, after) : nextEvent(after);
   return `<div class="saga-debrief">
-    ${promoted ? `<strong class="saga-promotion" data-license-tier="${licenseTier(after)}">${licenseMark(after)} &nbsp; / &nbsp; ${esc(licenseName(after))}</strong>` : ''}
+    ${promoted ? `<strong class="saga-promotion" data-license-tier="${tier}">${licenseBadgeImage(tier)}${formatLicenseMark(licenseMark(after))} &nbsp; / &nbsp; ${esc(licenseName(after))}</strong>` : ''}
     ${medalView(place)}${bonus ? tag('First podium · +2 XP') : ''}
     <p>${esc(message)}</p>
     ${next ? tag('Next  /  ' + (next.cup ? cupDefinition(next.cup).name : next.name)) : ''}

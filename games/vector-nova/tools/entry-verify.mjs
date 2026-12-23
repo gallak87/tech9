@@ -2436,6 +2436,9 @@ try {
           name: 'Campaign progress',
         });
         assert.equal(await progress.getAttribute('aria-valuenow'), '7');
+        await slot
+          .locator('.license-badge[src$="/badges/tour.webp"]')
+          .waitFor();
         assert.equal(await progress.getAttribute('aria-valuemax'), '18');
         assert.match(
           await slot.textContent(),

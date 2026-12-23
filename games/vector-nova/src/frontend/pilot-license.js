@@ -1,5 +1,9 @@
 import { assetURL } from '../assets/url.js';
 import { licenseMark, licenseTier } from '../progression/saga.js';
+import {
+  formatLicenseMark,
+  licenseBadgeImage,
+} from '../progression/license-badge.js';
 import { getShip } from '../ships/catalog.js';
 import { pilotPortrait } from '../ships/pilot-finishes.js';
 import { escapeHTML as esc } from '../ui/html.js';
@@ -33,11 +37,12 @@ export function licenseCard(profile, name, ship) {
   return `<section class="pilot-license" data-license="${mark}" data-license-tier="${tier}" aria-label="Pilot license">
     ${engraving()}
     <header>VECTOR<span>//</span>NOVA<small>Pilot license</small></header>
-    <img src="${portrait}" alt="">
+    <strong>${formatLicenseMark(mark)}</strong>
+    <img class="license-portrait" src="${portrait}" alt="">
     <dl><dt>Name</dt><dd class="license-name" style="--letters:${Math.max(9, Array.from(name).length)}">${esc(name)}</dd>
       <dt>Class</dt><dd>${rank}</dd>
       <dt>Issued at</dt><dd>${issued}</dd></dl>
-    <strong>${mark}</strong>
+    ${licenseBadgeImage(tier)}
     <footer aria-hidden="true"><i>//</i><span></span></footer>
   </section>`;
 }
@@ -55,7 +60,7 @@ function podium(trophy, ship, card) {
         <div class="champion-halo" aria-hidden="true"></div>
         <img class="champion-trophy" src="${cupArt('apex').trophy}" alt="Apex trophy">
         <div class="champion-ship"><img src="${assetURL('assets/menu/ships/' + ship + '.jpg')}" alt="${esc(getShip(ship).name)}"></div>
-        <div class="champion-number"><s>#10</s> → <b>#01</b></div>
+        <div class="champion-badge">${licenseBadgeImage('champion')}</div>
       </div>
     </div>`;
 }
@@ -147,7 +152,7 @@ export function openPilotLicense({
           autoRotate: !reduced,
         });
         dialog.querySelector('.champion-ship').append(preview.element);
-        return preview.setShip(ship);
+        return preview.setShip(ship, { licenseTier: licenseTier(profile) });
       })
       .catch(() => preview?.dispose());
   }

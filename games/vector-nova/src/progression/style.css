@@ -13,13 +13,18 @@
   --license-accent: #76edab;
 }
 [data-license-tier='independent'] {
-  --license-accent: #c099ff;
+  --license-accent: #67eafa;
 }
 [data-license-tier='tour'] {
   --license-accent: #65bbff;
 }
 [data-license-tier='champion'] {
   --license-accent: #ffcf66;
+}
+.license-badge {
+  object-fit: contain;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px #03050b80);
 }
 .rarity-0 {
   --rarity: #ddd;

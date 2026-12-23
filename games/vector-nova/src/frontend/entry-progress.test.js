@@ -19,6 +19,7 @@ test('career cards follow the next chapter and license, independently of collect
     total: 18,
   });
   assert.match(entryProgressView(profile), /License EX/);
+  assert.match(entryProgressView(profile), /badges\/factory\.webp/);
   profile.saga.push('delivery');
   profile.cups.push('frontier');
   profile.claims.push('speed-1');
@@ -28,9 +29,11 @@ test('career cards follow the next chapter and license, independently of collect
     total: 18,
   });
   assert.match(entryProgressView(profile), /License R/);
+  assert.match(entryProgressView(profile), /badges\/reserve\.webp/);
   profile.saga = ids(OPENING).slice(0, -1);
   assert.equal(campaignProgress(profile).chapter, 'World Tour');
   assert.match(entryProgressView(profile), /License #10/);
+  assert.match(entryProgressView(profile), /badges\/independent\.webp/);
 });
 
 test('only the two furthest invitations count, and only a qualified Apex win fills the meter', () => {
@@ -43,6 +46,7 @@ test('only the two furthest invitations count, and only a qualified Apex win fil
   assert.equal(campaignProgress(earlyWin).completed, 9);
   assert.doesNotMatch(entryProgressView(earlyWin), /World Champion|#01/);
   assert.match(entryProgressView(earlyWin), /data-license-tier="tour"/);
+  assert.match(entryProgressView(earlyWin), /badges\/tour\.webp/);
   profile.saga.push(branches[2][1], branches[1][1]);
   assert.deepEqual(campaignProgress(profile, apex(2)), {
     chapter: 'Factory contracts',
@@ -70,5 +74,6 @@ test('only the two furthest invitations count, and only a qualified Apex win fil
   });
   assert.equal(campaignProgress(profile, apex(1)).completed, 18);
   assert.match(entryProgressView(profile), /License #01/);
+  assert.match(entryProgressView(profile), /badges\/champion\.webp/);
   assert.doesNotMatch(entryProgressView(profile), /Unlocks/);
 });

@@ -1,4 +1,5 @@
 import { licenseName, licenseMark, licenseTier } from './saga.js';
+import { formatLicenseMark, licenseBadgeImage } from './license-badge.js';
 import { loadSettings } from './index.js';
 import { buttonName } from '../input/bindings.js';
 import { IS_DEMO } from './edition.js';
@@ -59,11 +60,14 @@ export function createProgressionMenu({
         : '';
     const heading = licenseName(state);
     const mark = licenseMark(state);
-    const number = `<span class="saga-number">${mark}</span>`;
+    const tier = licenseTier(state);
     const badge = IS_DEMO
-      ? number
-      : `<button class="license-open" data-license="${mark}" data-action="saga-license" aria-label="View pilot license, ${heading}, ${mark}">${number}</button>`;
-    const header = `<header class="progression-header"><div class="saga-id" data-license-tier="${licenseTier(state)}">${badge}<div><span class="kicker">${sandbox ? 'PLAYTEST' : 'VECTOR//NOVA'} · ${heading.toUpperCase()}</span><div class="career-name-heading"><h1 id="career-page-title" ${renaming ? 'class="sr-only"' : ''}>${title}</h1>${rename}</div></div></div>${campaign.header}</header>`;
+      ? `<span class="saga-number">${mark}</span>`
+      : `<button class="license-open" data-license="${mark}" data-action="saga-license" aria-label="View pilot license, ${heading}, ${mark}">
+          ${licenseBadgeImage(tier)}
+          <span class="saga-number">${formatLicenseMark(mark)}</span>
+        </button>`;
+    const header = `<header class="progression-header"><div class="saga-id" data-license-tier="${tier}">${badge}<div><span class="kicker">${sandbox ? 'PLAYTEST' : 'VECTOR//NOVA'} · ${heading.toUpperCase()}</span><div class="career-name-heading"><h1 id="career-page-title" ${renaming ? 'class="sr-only"' : ''}>${title}</h1>${rename}</div></div></div>${campaign.header}</header>`;
     career.innerHTML = `${header}${ask}<div class="progression-body">${notice}${campaign.content}</div>`;
     career.setAttribute('aria-labelledby', 'career-page-title');
     if (ask) career.querySelector('.progression-confirm').showModal();

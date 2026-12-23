@@ -8,7 +8,13 @@ import {
 } from '../src/progression/careers.js';
 import { setupDeveloperRace } from '../src/progression/developer-runtime.js';
 import { PROFILE_KEY, sessionBuild } from '../src/progression/profile.js';
-import { SAGA, eventBuild } from '../src/progression/saga.js';
+import {
+  CONTRACTS,
+  INVITATIONS,
+  SAGA,
+  eventBuild,
+  invitationFor,
+} from '../src/progression/saga.js';
 import { routeRuntimeProbe } from './runtime-probe.mjs';
 import {
   collectPageErrors,
@@ -80,7 +86,7 @@ const chapter = (page, id) => page.locator(`[data-chapter="${id}"]`);
 const beat = (page, id) =>
   page.locator(`[data-beat="${SAGA.findIndex((event) => event.id === id)}"]`);
 const invitation = (page, id) => page.locator(`[data-invitation="${id}"]`);
-const contractFocus = (page, id) =>
+const beatFocus = (page, id) =>
   beat(page, id).and(page.locator(':focus')).waitFor();
 const selectedDifficulty = (page, level, focused = false) =>
   page.locator(
@@ -205,13 +211,11 @@ async function heat(page, id, place, retry = false) {
     await home.press('Enter');
     if (id === 'kestrel') {
       // A paused contract takes priority over the first unsigned one.
+      await focusedBrief(page, id);
       await pad(page, 1);
-      await contractFocus(page, 'kestrel');
+      await beatFocus(page, id);
       await pad(page, 0);
-      assert.match(
-        await page.locator('.saga-brief h2').innerText(),
-        /kestrel/i,
-      );
+      await focusedBrief(page, id);
     }
     assert.match(await action(page, 'play').innerText(), /resume event/i);
     await action(page, 'play').press('Enter');
@@ -290,33 +294,88 @@ async function chapters(page, active, unlocked = active) {
 
 async function hub(page, qualified, signed = 0) {
   await chapters(page, 'tour', signed === 2 ? 'apex' : 'tour');
-  for (const id of ['flight', 'precision', 'pursuit'])
-    assert.equal(
-      await invitation(page, id).getAttribute('aria-expanded'),
-      'false',
+  const tour = page.locator('#gallery-tour');
+  assert.equal(await tour.locator('[data-invitation]').count(), 3);
+  assert.equal(
+    await tour
+      .locator(
+        'details, [aria-expanded], [data-invitation]:is(button, [role="button"], [tabindex])',
+      )
+      .count(),
+    0,
+    'World Tour has no nested disclosures',
+  );
+  assert.equal(await action(page, 'tour').count(), 0);
+  for (const branch of INVITATIONS) {
+    const group = invitation(page, branch.id);
+    assert.deepEqual(
+      await group
+        .locator('button[data-beat][aria-pressed]:enabled:visible')
+        .evaluateAll((buttons) =>
+          buttons.map((button) => Number(button.dataset.beat)),
+        ),
+      branch.events.map((event) => SAGA.indexOf(event)),
+      branch.name,
     );
-  for (const id of ['needle', 'kestrel']) {
+  }
+  for (const { id } of CONTRACTS) {
     const tile = beat(page, id);
-    if (qualified >= 2) assert.ok(await tile.isEnabled());
+    if (qualified >= 2)
+      assert.ok(
+        await tile
+          .and(page.locator('button[aria-pressed]:enabled'))
+          .isVisible(),
+      );
     else assert.equal(await tile.count(), 0, 'contracts stay hidden');
   }
   assert.equal(
     await page.locator('[data-beat]').count(),
-    qualified >= 2 ? 2 : 0,
+    qualified >= 2 ? 8 : 6,
   );
-  assert.equal(await action(page, 'play').count(), 0);
-}
-
-async function expandedInvitation(page, id) {
-  await invitation(page, id)
-    .and(page.locator('[aria-expanded="true"]'))
-    .waitFor();
-  assert.equal(await page.locator('[data-invitation]').count(), 3);
+  assert.equal(await page.locator('.saga-brief').count(), 1);
+  assert.equal(await tour.locator('[data-invitation] .saga-brief').count(), 0);
+  assert.ok(
+    await tour
+      .locator('[data-beat], .saga-brief')
+      .last()
+      .and(page.locator('.saga-brief'))
+      .isVisible(),
+    'one shared brief follows every race and contract',
+  );
   assert.equal(
-    await page.locator('[data-invitation][aria-expanded="true"]').count(),
+    await tour.locator('[data-beat][aria-pressed="true"]').count(),
     1,
   );
-  assert.equal(await page.locator('.saga-cta button').count(), 1);
+  assert.equal(await page.locator('.saga-brief .saga-cta button').count(), 1);
+}
+
+async function tourBrief(page, id, cta = 'play') {
+  const event = SAGA.find((step) => step.id === id);
+  assert.equal(
+    await page.evaluate(() => window.__VN_FRONTEND.getState().screen),
+    'career',
+    'selecting a race or accepting an invitation must never launch it',
+  );
+  assert.equal(
+    await page
+      .locator('[data-beat][aria-pressed="true"]')
+      .getAttribute('data-beat'),
+    String(SAGA.indexOf(event)),
+    id,
+  );
+  assert.equal(await page.locator('.saga-brief h2').textContent(), event.name);
+  const button = page.locator('.saga-brief .saga-cta button');
+  assert.equal(await button.getAttribute('data-action'), 'saga-' + cta);
+}
+
+async function focusedBrief(page, id, cta = 'play') {
+  await tourBrief(page, id, cta);
+  await page.locator('.saga-cta button:focus').waitFor();
+}
+
+async function defaultBeat(page, id, cta = 'play') {
+  await beat(page, id).and(page.locator('[data-tour-focus]:focus')).waitFor();
+  await tourBrief(page, id, cta);
 }
 
 async function license(page, tier, grade) {
@@ -331,16 +390,17 @@ async function license(page, tier, grade) {
   await page.locator('[data-action="saga-license"]:focus').waitFor();
 }
 
-async function accept(page, branch) {
-  await invitation(page, branch).click();
-  await expandedInvitation(page, branch);
+async function accept(page, id) {
+  const branch = invitationFor(SAGA.find((event) => event.id === id));
   const before = await profile(page);
-  await action(page, 'accept').press('Enter');
-  await action(page, 'play').waitFor();
-  await expandedInvitation(page, branch);
+  await beat(page, id).click();
+  await focusedBrief(page, id, 'accept');
+  assert.deepEqual((await profile(page)).invitations, before.invitations);
+  await page.keyboard.press('Enter');
+  await focusedBrief(page, id);
   assert.deepEqual((await profile(page)).invitations, [
     ...before.invitations,
-    branch,
+    branch.id,
   ]);
 }
 
@@ -358,6 +418,7 @@ async function campaign(page) {
   await license(page, 'independent', 'B');
   await heat(page, 'bastion', 5);
   await hub(page, 0);
+  await defaultBeat(page, 'shatterline', 'accept');
   await license(page, 'tour', 'A');
   await selectedDifficulty(page, 'medium').focus();
   await pad(page, 14);
@@ -371,32 +432,43 @@ async function campaign(page) {
   await chapter(page, 'tour').press('Enter');
   await hub(page, 0);
 
-  await invitation(page, 'flight').press('Enter');
-  await action(page, 'accept').waitFor();
-  await expandedInvitation(page, 'flight');
-  assert.equal(await page.locator('[data-beat]').count(), 2);
+  // A locked second race can be previewed even before accepting its series.
+  await beat(page, 'alpine').press('Enter');
+  await focusedBrief(page, 'alpine', 'current');
+  await page.keyboard.press('Enter');
+  await focusedBrief(page, 'shatterline', 'accept');
   assert.equal(await action(page, 'play').count(), 0);
-  await invitation(page, 'flight').press('ArrowRight');
-  await expandedInvitation(page, 'precision');
-  await page.locator('[data-invitation="precision"]:focus').waitFor();
-  assert.equal(await beat(page, 'shatterline').count(), 0);
-  await pad(page, 14);
-  await expandedInvitation(page, 'flight');
-  await page.locator('[data-invitation="flight"]:focus').waitFor();
+  await page.keyboard.press('Escape');
+  await beatFocus(page, 'shatterline');
+  await page.keyboard.press('ArrowRight');
+  await beatFocus(page, 'zephyr');
+  await page.keyboard.press('Enter');
+  await focusedBrief(page, 'zephyr', 'accept');
+  await hub(page, 0);
   await shot(page, 'invitation');
   await pad(page, 1);
-  await page.locator('[data-invitation="flight"]:focus').waitFor();
+  await beatFocus(page, 'zephyr');
+  await pad(page, 14);
+  await beatFocus(page, 'shatterline');
   assert.deepEqual((await profile(page)).invitations, []);
   await pad(page, 0);
-  await page.locator('[data-action="saga-accept"]:focus').waitFor();
+  await focusedBrief(page, 'shatterline', 'accept');
   await pad(page, 0);
-  await action(page, 'play').waitFor();
+  await focusedBrief(page, 'shatterline');
   assert.deepEqual((await profile(page)).invitations, ['flight']);
-  await expandedInvitation(page, 'flight');
-  await beat(page, 'alpine').click();
+  await page.keyboard.press('Escape');
+  await beatFocus(page, 'shatterline');
+  await page.keyboard.press('Tab');
+  await beatFocus(page, 'alpine');
+  await page.keyboard.press('Enter');
+  await focusedBrief(page, 'alpine', 'current');
+  await chapter(page, 'trials').press('Enter');
+  await chapters(page, 'trials', 'tour');
+  await chapter(page, 'tour').press('Enter');
+  await tourBrief(page, 'alpine', 'current');
   await action(page, 'current').press('Enter');
+  await focusedBrief(page, 'shatterline');
 
-  assert.equal(await page.locator('.saga-cta button').count(), 1);
   await action(page, 'ship').press('Enter');
   await page.locator('.garage-fleet').waitFor();
   await page
@@ -409,14 +481,16 @@ async function campaign(page) {
     /shatterline/i,
   );
   await heat(page, 'shatterline', 2);
-  await expandedInvitation(page, 'flight');
-  await accept(page, 'precision');
-  await heat(page, 'zephyr', 1);
-  await invitation(page, 'precision').click();
   await hub(page, 0);
+  await tourBrief(page, 'alpine');
+  await accept(page, 'zephyr');
+  await heat(page, 'zephyr', 1);
+  await hub(page, 0);
+  await tourBrief(page, 'momiji');
   const partial = await profile(page);
   await page.reload();
   await hub(page, 0);
+  await defaultBeat(page, 'alpine');
   assert.deepEqual(await profile(page), partial);
   await action(page, 'ship').click();
   await page.locator('.garage-fleet [data-ship="bastion"]').click();
@@ -435,22 +509,39 @@ async function campaign(page) {
   await heat(page, 'debut', 2);
   await hub(page, 0);
   assert.deepEqual((await profile(page)).invitations, partial.invitations);
-  await invitation(page, 'flight').click();
+  await beat(page, 'alpine').click();
+  await focusedBrief(page, 'alpine');
   await heat(page, 'alpine', 2);
   await hub(page, 1);
   assert.match(await invitation(page, 'flight').innerText(), /silver/i);
-  await invitation(page, 'precision').click();
+  await beat(page, 'momiji').click();
+  await focusedBrief(page, 'momiji');
   await heat(page, 'momiji', 1);
   await hub(page, 2);
-  await contractFocus(page, 'needle');
+  await defaultBeat(page, 'needle');
   assert.match(await invitation(page, 'precision').innerText(), /gold/i);
   await shot(page, 'contracts-open');
 
+  // Collection opens the requested contract, even when another is first.
+  await action(page, 'collection').press('Enter');
+  const kestrel = page.locator('[data-collection-item="ship-kestrel"]');
+  await kestrel.press('Enter');
+  await hub(page, 2);
+  await focusedBrief(page, 'kestrel');
+  await page.keyboard.press('Escape');
+  await kestrel.and(page.locator(':focus')).waitFor();
+  await action(page, 'story').press('Enter');
+  await defaultBeat(page, 'needle');
+
   await pad(page, 0);
-  assert.equal(await page.locator('[data-beat]').count(), 2);
-  assert.match(await page.locator('.saga-brief h2').innerText(), /needle/i);
+  await focusedBrief(page, 'needle');
+  await pad(page, 1);
+  await beatFocus(page, 'needle');
+  await pad(page, 0);
+  await focusedBrief(page, 'needle');
   await beat(page, 'kestrel').press('Enter');
-  assert.match(await page.locator('.saga-brief h2').innerText(), /kestrel/i);
+  await focusedBrief(page, 'kestrel');
+  await hub(page, 2);
   assert.match(
     await page.locator('.saga-brief').innerText(),
     /Saffron Leviathan/i,
@@ -459,9 +550,9 @@ async function campaign(page) {
   await heat(page, 'kestrel', 6);
   await heat(page, 'kestrel', 5, true);
   await hub(page, 2, 1);
-  await contractFocus(page, 'needle');
+  await defaultBeat(page, 'needle');
   await page.keyboard.press('Enter');
-  assert.match(await page.locator('.saga-brief h2').innerText(), /needle/i);
+  await focusedBrief(page, 'needle');
   await heat(page, 'needle', 4);
   await chapters(page, 'apex');
   await page.locator('[data-action="saga-apex"]:focus').waitFor();
@@ -470,11 +561,16 @@ async function campaign(page) {
   await chapter(page, 'tour').press('Enter');
   await hub(page, 2, 2);
   await beat(page, 'needle').press('Enter');
-  assert.match(await page.locator('.saga-brief h2').innerText(), /needle/i);
-  await action(page, 'tour').press('Enter');
-  await contractFocus(page, 'needle');
-  await accept(page, 'pursuit');
+  await focusedBrief(page, 'needle');
+  assert.match(await action(page, 'play').innerText(), /replay/i);
+  await page.keyboard.press('Escape');
+  await beatFocus(page, 'needle');
+  await beat(page, 'alpine').press('Enter');
+  await focusedBrief(page, 'alpine');
+  assert.match(await action(page, 'play').innerText(), /replay/i);
+  await accept(page, 'narrows');
   await heat(page, 'narrows', 3);
+  await tourBrief(page, 'tornado');
   await heat(page, 'tornado', 3);
   await chapters(page, 'apex');
   const complete = await profile(page);
@@ -588,30 +684,33 @@ async function touch(page, width) {
   await page.locator('.saga-difficulty [data-difficulty="medium"]').tap();
   await selectedDifficulty(page, 'medium').waitFor();
   await shot(page, 'hub-' + width);
-  await invitation(page, 'pursuit').tap();
-  await action(page, 'accept').waitFor();
-  await expandedInvitation(page, 'pursuit');
+  await beat(page, 'narrows').tap();
+  await focusedBrief(page, 'narrows', 'accept');
+  await hub(page, 2);
   await checkWidth();
   await shot(page, 'preview-' + width);
   await action(page, 'accept').tap();
-  await action(page, 'play').waitFor();
+  await focusedBrief(page, 'narrows');
+  await beat(page, 'tornado').tap();
+  await focusedBrief(page, 'tornado', 'current');
+  await checkWidth();
+  await action(page, 'current').tap();
+  await focusedBrief(page, 'narrows');
   await beat(page, 'needle').tap();
-  await action(page, 'play').waitFor();
-  assert.equal(
-    await invitation(page, 'pursuit').getAttribute('aria-expanded'),
-    'false',
-  );
-  assert.match(await page.locator('.saga-brief h2').innerText(), /needle/i);
+  await focusedBrief(page, 'needle');
+  await hub(page, 2);
   await checkWidth();
   await shot(page, 'needle-' + width);
   await beat(page, 'kestrel').tap();
+  await focusedBrief(page, 'kestrel');
   assert.match(
     await page.locator('.saga-brief').innerText(),
     /Saffron Leviathan/i,
   );
   await checkWidth();
   await shot(page, 'kestrel-' + width);
-  await action(page, 'tour').tap();
+  await beat(page, 'narrows').tap();
+  await focusedBrief(page, 'narrows');
   await hub(page, 2);
   assert.ok((await profile(page)).invitations.includes('pursuit'));
 }

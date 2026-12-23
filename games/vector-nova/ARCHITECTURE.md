@@ -185,7 +185,7 @@ The opt-in `src/physics/flight.js` model supplies ballistic flight, swept landin
 
 ### Career and equipped abilities
 
-[Road to Apex](docs/campaign.md) starts with Pilot Trials. The [campaign gallery](src/frontend/saga.js) renders only unlocked chapters. Finishing Cindercoil reveals World Tour. [Campaign progression](src/progression/saga.js) stores accepted invitation IDs in `profile.invitations`. Each invitation advances independently. Completing any two reveals both factory contracts. One invitation or contract expands inline at a time. Signing both contracts reveals the separate Apex Cup chapter.
+[Road to Apex](docs/campaign.md) starts with Pilot Trials. The [campaign gallery](src/frontend/saga.js) renders only unlocked chapters. Finishing Cindercoil reveals World Tour. [Campaign progression](src/progression/saga.js) stores accepted invitation IDs in `profile.invitations`. Each invitation advances independently. Completing any two reveals both factory contracts. World Tour displays all six races and any unlocked contracts as direct choices. A single brief below the cards shows the selected event and its action. Signing both contracts reveals the separate Apex Cup chapter.
 
 [Career slots](src/frontend/entry-progress.js) show the chapter, badge, pilot class and progress through 18 required races. The gallery and career slots share `worldTourProgress(profile)`, which counts both contracts and the two invitations with the most completed races. Save validation replays `profile.saga` in order, checks each placing against its objective and requires ship claims to match their events.
 

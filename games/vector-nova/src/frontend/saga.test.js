@@ -73,7 +73,7 @@ test('an earlier Apex win promotes the pilot immediately on the last contract', 
   assert.doesNotMatch(result, /Enter the Apex Cup/);
 });
 
-test('Road to Apex only renders earned chapters, with one invitation open at a time', () => {
+test('World Tour shows every unlocked series with one shared race brief', () => {
   const { profile, store, finish } = career(3);
   const view = (chapter, selected) =>
     sagaView({
@@ -99,17 +99,31 @@ test('Road to Apex only renders earned chapters, with one invitation open at a t
   assert.match(view().content, /data-chapter="tour" aria-expanded="true"/);
   assert.equal(view().content.match(/data-invitation=/g).length, 3);
   assert.match(view().content, /0 \/ 2 <span>invitations/);
+  assert.match(view().content, /<h2>Shatterline<\/h2>/);
   for (const branch of INVITATIONS.slice(0, 2)) {
     const opened = view('tour', branch.events[0]).content;
     assert.equal(opened.match(/data-invitation=/g).length, 3);
-    assert.equal(opened.match(/data-beat=/g).length, 2);
+    assert.equal(opened.match(/data-beat=/g).length, 6);
+    assert.equal(opened.match(/class="saga-brief"/g).length, 1);
+    assert.doesNotMatch(opened, /<details|data-action="saga-tour"/);
     assert.match(opened, /saga-accept/);
     assert.doesNotMatch(opened, /Factory contracts|data-chapter="apex"/);
+    const locked = view('tour', branch.events[1]).content;
+    assert.match(locked, /saga-current/);
+    assert.doesNotMatch(locked, /saga-accept|saga-play/);
     store.acceptInvitation(branch.id);
     finish(branch.events[0]);
+    assert.ok(
+      view().content.includes('<h2>' + branch.events[1].name + '</h2>'),
+    );
     finish(branch.events[1]);
   }
   const qualified = view().content;
+  assert.equal(qualified.match(/data-beat=/g).length, 8);
+  assert.match(qualified, /<h2>Needle contract<\/h2>/);
+  assert.ok(
+    qualified.indexOf('saga-brief') > qualified.lastIndexOf('data-beat='),
+  );
   assert.match(qualified, /Factory contracts/);
   assert.match(qualified, /4 \/ 6 <span>required races/);
   assert.match(qualified, /Optional/);

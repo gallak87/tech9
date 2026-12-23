@@ -90,7 +90,7 @@ import { readTrialRecords } from '../race/time-trial.js';
 import { formatTime, formatDelta } from '../race/timing.js';
 import { discoverLevels } from '../levels/catalog.js';
 import './saga.css';
-import { campaignChapter, sagaView, sagaDebrief } from './saga.js';
+import { campaignChapter, sagaView, sagaDebrief, tourEvent } from './saga.js';
 import { openPilotLicense } from './pilot-license.js';
 import {
   nextEvent,
@@ -598,8 +598,13 @@ export async function createFrontend(
     });
   const sagaFocus =
     '.saga-cta .primary, [data-tour-focus], [data-action="saga-apex"]';
+  const pausedEvent = () =>
+    sessionEvent && sessionNavigation.canResume() ? sessionEvent : null;
   const selectedEvent = () =>
-    SAGA[sagaPreview()] ?? nextEvent(profile(), cupStore.snapshot().state);
+    SAGA[sagaPreview()] ??
+    (campaignChapter(profile(), null, sagaChapter) === 'tour'
+      ? tourEvent(profile(), pausedEvent())
+      : nextEvent(profile(), cupStore.snapshot().state));
   const transfers =
     import.meta.env?.VN_EDITION === 'demo'
       ? null
@@ -619,8 +624,7 @@ export async function createFrontend(
     catalog,
     careerName: career?.name ?? (playtest ? 'Campaign preview' : 'Campaign'),
     renderCareer(state, collection) {
-      const resume =
-        sessionEvent && sessionNavigation.canResume() ? sessionEvent : null;
+      const resume = pausedEvent();
       return sagaView({
         profile: state,
         tab: sagaTab,
@@ -795,7 +799,6 @@ export async function createFrontend(
       'chapter',
       'apexRound',
       'beat',
-      'invitation',
       'collectionItem',
       'rewardInfo',
       'level',
@@ -1789,9 +1792,9 @@ export async function createFrontend(
       shell.className = 'cinematic-menu utility-shell';
       shell.innerHTML = `${topNavigation()}<main class="front-content utility-page" data-page="career"><section class="utility-content" aria-label="Campaign and saves"></section></main>`;
       menuBackdrop.mount(shell);
-      mountMenuHeader();
       const slot = shell.querySelector('.utility-content');
       progressionMenu.mountCareer(slot);
+      mountMenuHeader();
       desktopControls?.mount(shell);
       return;
     }
@@ -3346,8 +3349,18 @@ export async function createFrontend(
         '[data-apex-round][aria-current]',
         'apex',
       );
-    if (sagaTab === 'story' && sagaPreview() !== null) {
-      if (tourOpen(profile())) return actions['saga-tour']();
+    if (
+      sagaTab === 'story' &&
+      document.activeElement?.closest('.saga-tour .saga-cta')
+    )
+      return focusMenu('.saga-tour [data-beat][aria-pressed="true"]');
+    if (
+      sagaTab === 'story' &&
+      sagaChapter !== 'tour' &&
+      sagaPreview() !== null
+    ) {
+      if (tourOpen(profile()))
+        return sagaSection('story', null, '[data-chapter="trials"]', 'tour');
       if (!IS_DEMO && !eventAvailable(selectedEvent(), profile()))
         return actions['saga-current']();
     }
@@ -3393,13 +3406,6 @@ export async function createFrontend(
       (chapter === 'trials' && tourOpen(profile()) ? 0 : null);
     sagaSection('story', preview, `[data-chapter="${id}"]`, chapter);
   }
-  function openInvitation(branch, focus = sagaFocus) {
-    const event =
-      branch.events.includes(sessionEvent) && sessionNavigation.canResume()
-        ? sessionEvent
-        : (nextInvitationEvent(branch, profile()) ?? branch.events[0]);
-    sagaSection('story', SAGA.indexOf(event), focus);
-  }
   function sagaSection(tab, preview = null, focus, chapter = null) {
     const galleries = new Map();
     if (
@@ -3410,12 +3416,7 @@ export async function createFrontend(
     ) {
       // The menu is replaced on selection, so CSS transitions alone cannot
       // interpolate the widths of the same gallery's cards.
-      for (const selector of [
-        '.saga-trials',
-        '.apex-rounds',
-        '.saga-invitations',
-        '.saga-contracts',
-      ]) {
+      for (const selector of ['.saga-trials', '.apex-rounds']) {
         const grid = shell.querySelector(selector);
         if (grid)
           galleries.set(selector, getComputedStyle(grid).gridTemplateColumns);
@@ -3686,16 +3687,6 @@ export async function createFrontend(
       render();
       focusMenu('[data-action="toggle-exotic"]');
     },
-    'saga-tour'() {
-      const event = selectedEvent();
-      const branch = invitationFor(event);
-      const focus = branch
-        ? `[data-invitation="${branch.id}"]`
-        : CONTRACTS.includes(event)
-          ? `[data-beat="${sagaPreview()}"]`
-          : '[data-chapter="trials"]';
-      sagaSection('story', null, focus, 'tour');
-    },
     'saga-apex'() {
       if (screen !== 'career' || launching || !apexOpen(profile())) return;
       collectionLink = null;
@@ -3708,7 +3699,11 @@ export async function createFrontend(
     'saga-current'() {
       const branch = invitationFor(selectedEvent());
       const current = branch && nextInvitationEvent(branch, profile());
-      sagaSection('story', current ? SAGA.indexOf(current) : null, sagaFocus);
+      sagaSection(
+        'story',
+        current ? SAGA.indexOf(current) : null,
+        branch ? '.saga-cta .primary' : sagaFocus,
+      );
     },
     'saga-accept'() {
       const branch = invitationFor(selectedEvent());
@@ -4002,20 +3997,13 @@ export async function createFrontend(
           : Number(el.dataset.apexRound);
         return sagaSection('story', round, focusSelector(el), 'apex');
       }
-      if (el.dataset.invitation) {
-        if (el.getAttribute('aria-expanded') === 'true')
-          return actions['saga-tour']();
-        return openInvitation(
-          INVITATIONS.find((entry) => entry.id === el.dataset.invitation),
-        );
-      }
       if (el.dataset.beat !== undefined) {
         const beat = Number(el.dataset.beat);
-        if (CONTRACTS.includes(SAGA[beat])) {
-          if (beat === sagaPreview()) return actions['saga-tour']();
-          return sagaSection('story', beat, sagaFocus);
-        }
-        return sagaSection('story', beat);
+        return sagaSection(
+          'story',
+          beat,
+          el.closest('.saga-tour') ? '.saga-cta .primary' : undefined,
+        );
       }
       if (el.dataset.bind && showingShip()) return captureBinding(el);
       if (el.dataset.finish) {
@@ -4308,17 +4296,15 @@ export async function createFrontend(
       const horizontal = ['ArrowLeft', 'ArrowRight'].includes(e.code);
       if (!control || (!vertical && !edge && !horizontal)) return;
 
-      if (horizontal && control.dataset.invitation) {
+      if (horizontal && control.closest('[data-invitation]')) {
         e.preventDefault();
-        const index = INVITATIONS.findIndex(
-          (branch) => branch.id === control.dataset.invitation,
-        );
+        const event = SAGA[control.dataset.beat];
+        const branch = invitationFor(event);
+        const index = INVITATIONS.indexOf(branch);
         const step = e.code === 'ArrowRight' ? 1 : -1;
         const next = INVITATIONS.at((index + step) % INVITATIONS.length);
-        const heading = `[data-invitation="${next.id}"]`;
-        if (control.getAttribute('aria-expanded') === 'true')
-          openInvitation(next, heading);
-        else focusMenu(heading);
+        const heat = next.events[branch.events.indexOf(event)];
+        focusMenu(`[data-beat="${SAGA.indexOf(heat)}"]`);
         return;
       }
 

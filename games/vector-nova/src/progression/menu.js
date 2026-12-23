@@ -33,15 +33,13 @@ export function createProgressionMenu({
   const profile = () => store.snapshot().state;
   function close() {
     importSequence++;
-    if (careerMounted) {
-      unmountCareer();
-      onCareerBack();
-    }
+    // Back can return focus from the brief to its race. The shell unmounts
+    // the career only when navigation actually leaves the page.
+    if (careerMounted) onCareerBack();
   }
   function render(focus) {
     const state = profile();
     const rulesOpen = career.querySelector('.career-rules')?.open;
-    const openBrief = career.querySelector('.saga-brief details[open]')?.id;
     const title = escapeHTML(careerName);
     const incoming = imported ? careerUnlockProgress(imported.profile) : null;
     const collection = IS_DEMO
@@ -72,8 +70,6 @@ export function createProgressionMenu({
     career.innerHTML = `${header}${ask}<div class="progression-body">${notice}${campaign.content}</div>`;
     const rules = career.querySelector('.career-rules');
     if (rules && rulesOpen) rules.open = true;
-    const brief = career.querySelector('.saga-brief details');
-    if (openBrief && brief?.id === openBrief) brief.open = true;
     career.setAttribute('aria-labelledby', 'career-page-title');
     if (ask) career.querySelector('.progression-confirm').showModal();
     else if (focus !== false)
@@ -183,7 +179,8 @@ export function createProgressionMenu({
       const root = dialog ?? event.currentTarget;
       // The shell owns horizontal choice and invitation navigation.
       if (
-        (event.target.dataset.difficulty || event.target.dataset.invitation) &&
+        (event.target.dataset.difficulty ||
+          event.target.closest('[data-invitation]')) &&
         ['ArrowLeft', 'ArrowRight'].includes(event.key)
       )
         return;

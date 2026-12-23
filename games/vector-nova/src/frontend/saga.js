@@ -77,9 +77,9 @@ function opponentPicker(difficulty) {
   </div>`;
 }
 
-function sectionHeading(title, progress = '', controls = '') {
+function sectionHeading(title, progress = '') {
   return `<header class="saga-heading">
-    <h2>${esc(title)}</h2>${progress ? tag(progress) : ''}${controls}
+    <h2>${esc(title)}</h2>${progress ? tag(progress) : ''}
   </header>`;
 }
 
@@ -127,6 +127,7 @@ function loadout(model, equipment, factory, binding) {
 
 function objective(event, profile, done) {
   const prize = eventReward(event, profile);
+  const contractShip = CONTRACTS.includes(event) && prize?.kind === 'ship';
   const best = profile.eventBests[event.id];
   const bonus = !IS_DEMO && !event.tutorial && !medal(best);
   const label = done
@@ -138,9 +139,11 @@ function objective(event, profile, done) {
     ? best === 1
       ? 'Gold secured'
       : 'Improve your finish'
-    : (prize?.name ?? event.prize ?? invitationGoal(event));
+    : contractShip
+      ? 'Unlock ' + prize.name
+      : (prize?.name ?? event.prize ?? invitationGoal(event));
   return `<div class="saga-goal">
-  ${prize ? rewardIcon(prize.id) : !IS_DEMO && !done && event.tutorial ? shipArt('shrike') : ''}
+  ${prize && !contractShip ? rewardIcon(prize.id) : !IS_DEMO && !done && event.tutorial ? shipArt('shrike') : ''}
   <div>${tag(label)}<strong>${esc(title)}</strong>
   ${bonus ? `<small>${podiumBonus}</small>` : medalView(best)}</div></div>`;
 }
@@ -231,16 +234,15 @@ function heatColumns(steps, selected) {
     .join(' ');
 }
 
-function heatCards(steps, selected, profile, catalog) {
-  const trial = steps === OPENING;
-  return `<div class="${trial ? 'saga-trials' : 'invitation-heats'}" style="--heat-columns:${heatColumns(steps, selected)}">${steps
+function trialCards(selected, profile, catalog) {
+  const steps = OPENING;
+  return `<div class="saga-trials" style="--heat-columns:${heatColumns(steps, selected)}">${steps
     .map((step, index) => {
       const name =
         catalog.find((level) => level.id === step.track)?.name ?? step.name;
       const best = profile.eventBests[step.id];
       const finished = profile.saga.includes(step.id);
-      const available =
-        eventAvailable(step, profile) || (!trial && index === 0);
+      const available = eventAvailable(step, profile);
       const status = finished
         ? 'Completed'
         : available
@@ -256,52 +258,74 @@ function heatCards(steps, selected, profile, catalog) {
     })
     .join('')}</div>`;
 }
-function worldTour(profile, catalog, selected, resume, brief) {
-  const open = contractsOpen(profile);
-  const qualified = qualifiedCount(profile);
-  const current = invitationFor(selected);
-  const factory = CONTRACTS.includes(selected);
+// Both the brief and its action target this race before the first click.
+export function tourEvent(profile, resume) {
+  if (invitationFor(resume) || CONTRACTS.includes(resume)) return resume;
+  if (contractsOpen(profile)) {
+    const unsigned = CONTRACTS.find((step) => !profile.saga.includes(step.id));
+    if (unsigned) return unsigned;
+  }
   const pending = INVITATIONS.filter(
     (branch) => !invitationComplete(branch, profile),
   );
-  const accepted = (branch) => profile.invitations.includes(branch.id);
-  const target =
-    invitationFor(resume) ??
-    (CONTRACTS.includes(resume) ? resume : null) ??
-    (open ? CONTRACTS.find((step) => !profile.saga.includes(step.id)) : null) ??
-    pending.find(accepted) ??
-    pending[0] ??
-    INVITATIONS[0];
-  const focus = (item) =>
-    !selected && target === item ? ' data-tour-focus' : '';
+  const branch =
+    pending.find(({ id }) => profile.invitations.includes(id)) ?? pending[0];
+  return branch
+    ? nextInvitationEvent(branch, profile)
+    : INVITATIONS[0].events[0];
+}
+
+function worldTour(profile, catalog, selected, resume, brief, focusSelection) {
+  const open = contractsOpen(profile);
+  const qualified = qualifiedCount(profile);
+  const choice = (step) =>
+    `data-beat="${SAGA.indexOf(step)}" aria-pressed="${selected === step}"${focusSelection && selected === step ? ' data-tour-focus' : ''}`;
   const cards = INVITATIONS.map((branch) => {
-    const active = current === branch;
     const done = invitationComplete(branch, profile);
+    const [first, second] = branch.events;
     const state = branch.events.includes(resume)
       ? 'Paused'
       : done
         ? '✓ Complete'
-        : profile.saga.includes(branch.events[0].id)
+        : profile.saga.includes(first.id)
           ? '1 / 2'
-          : accepted(branch)
+          : profile.invitations.includes(branch.id)
             ? 'Accepted'
             : open
               ? 'Optional'
-              : '2 races';
+              : '';
+    const art = branch.events.includes(selected)
+      ? selected
+      : branch.id === 'pursuit'
+        ? first
+        : second;
     const stops = branch.events
-      .map(
-        (step, i) =>
-          `<span><b>${profile.saga.includes(step.id) ? '✓' : pad(i + 1)}</b> ${esc(step.name)} ${medalView(profile.eventBests[step.id])}</span>`,
-      )
+      .map((step, i) => {
+        const best = profile.eventBests[step.id];
+        const locked = i > 0 && !profile.saga.includes(first.id);
+        const finished = profile.saga.includes(step.id);
+        const marker = finished
+          ? medalView(best) || '<span class="gallery-tick">✓</span>'
+          : locked
+            ? lock
+            : '';
+        const status = finished
+          ? 'Completed'
+          : locked
+            ? 'Locked preview'
+            : 'Available';
+        return `<button ${choice(step)} aria-label="${esc(step.name)} · ${status}${best ? ' · P' + best : ''}">
+        <b>${pad(i + 1)}</b>${esc(step.name)}${marker}</button>`;
+      })
       .join('');
-    const art = branch.events[branch.id === 'pursuit' ? 0 : 1].track;
-    return `<div class="gallery-series${active ? ' expanded' : ''}">
- <button class="saga-invite${done ? ' complete' : ''}" data-invitation="${branch.id}" aria-expanded="${active}" aria-controls="series-${branch.id}"${focus(branch)}>
- ${active ? '' : still(art)}
- <svg class="invite-symbol" viewBox="0 0 50 43" aria-hidden="true"><path fill-rule="evenodd" d="${marks[branch.id]}"/></svg>
- <strong>${branch.name}</strong>${tag(state)}${chevron}
- ${active || factory ? '' : `<span class="saga-stops">${stops}</span>`}</button>
- <div id="series-${branch.id}" ${active ? '' : 'hidden'}>${active ? heatCards(branch.events, selected, profile, catalog) + brief : ''}</div></div>`;
+    return `<section class="gallery-series" data-invitation="${branch.id}" aria-label="${branch.name}">
+      ${still(art.track)}
+      <div class="saga-invite${done ? ' complete' : ''}">
+        <svg class="invite-symbol" viewBox="0 0 50 43" aria-hidden="true"><path fill-rule="evenodd" d="${marks[branch.id]}"/></svg>
+        <strong>${branch.name}</strong>${state ? tag(state) : ''}
+      </div>
+      <div class="saga-stops">${stops}</div>
+    </section>`;
   }).join('');
   let contracts = '';
   if (open) {
@@ -312,17 +336,18 @@ function worldTour(profile, catalog, selected, resume, brief) {
       sectionHeading(
         'Factory contracts',
         signed + ' / ' + CONTRACTS.length + ' signed',
-        factory ? '<button data-action="saga-tour">Close ×</button>' : '',
       ) +
       `<div class="saga-contracts">${CONTRACTS.map((step) => {
-        const active = selected === step;
-        const track =
-          catalog.find((level) => level.id === step.track)?.name ?? step.track;
-        return `<div class="gallery-contract${active ? ' expanded' : ''}">${still(step.track)}${shipArt(step.ship)}
- <button data-beat="${SAGA.indexOf(step)}" aria-pressed="${active}"${focus(step)}>
- <span>${tag(track)}<strong>${esc(shipName(step.ship))}</strong></span>
- <span class="contract-state">${resume === step ? 'Paused' : profile.saga.includes(step.id) ? '✓ Signed' : active ? '' : '→'}</span></button>
- ${active ? brief : ''}</div>`;
+        const track = catalog.find((level) => level.id === step.track).name;
+        const status =
+          resume === step
+            ? 'Paused'
+            : profile.saga.includes(step.id)
+              ? '✓ Signed'
+              : '';
+        return `<button class="gallery-contract" ${choice(step)}>${still(step.track)}${shipArt(step.ship)}
+          <span>${tag(track)}<strong>${esc(shipName(step.ship))}</strong></span>
+          ${status ? `<span class="contract-state">${status}</span>` : ''}</button>`;
       }).join('')}</div>`;
   }
   const prompt = open
@@ -330,12 +355,13 @@ function worldTour(profile, catalog, selected, resume, brief) {
     : qualified
       ? 'Finish one more series'
       : 'Finish any two series';
-  return `<div class="saga-tour">${sectionHeading('Invitations', prompt)}<div class="saga-invitations${factory ? ' compact' : ''}">${cards}</div>${contracts}</div>`;
+  return `<div class="saga-tour">${sectionHeading('Invitations', prompt)}<div class="saga-invitations">${cards}</div>${contracts}${brief}</div>`;
 }
 function gallery({
   profile,
   chapter,
   event,
+  focusSelection,
   brief,
   catalog,
   resume,
@@ -353,7 +379,7 @@ function gallery({
     count === OPENING.length ? '✓ Complete' : 'races',
     still(OPENING[0].track),
     chapter,
-    () => heatCards(OPENING, event, profile, catalog) + brief,
+    () => trialCards(event, profile, catalog) + brief,
   );
   if (tourOpen(profile)) {
     const open = contractsOpen(profile);
@@ -371,7 +397,7 @@ function gallery({
         : 'invitations',
       still('momiji'),
       chapter,
-      () => worldTour(profile, catalog, event, resume, brief),
+      () => worldTour(profile, catalog, event, resume, brief, focusSelection),
     );
   }
   if (apexOpen(profile)) {
@@ -401,7 +427,10 @@ function gallery({
 function eventBrief({ event, profile, catalog, shipId, binding, suspended }) {
   const branch = invitationFor(event);
   const contract = CONTRACTS.includes(event);
-  const offer = branch && !profile.invitations.includes(branch.id);
+  const offer =
+    branch &&
+    event === branch.events[0] &&
+    !profile.invitations.includes(branch.id);
   const locked = !eventAvailable(event, profile);
   const done = profile.saga.includes(event.id);
   const model = suspended?.ship.id ?? event.ship ?? shipId;
@@ -412,7 +441,10 @@ function eventBrief({ event, profile, catalog, shipId, binding, suspended }) {
   const [action, label] = offer
     ? ['saga-accept', 'Accept invitation']
     : locked
-      ? ['saga-current', 'Back to current event']
+      ? [
+          'saga-current',
+          branch ? 'View ' + branch.events[0].name : 'Back to current event',
+        ]
       : [
           'saga-play',
           suspended
@@ -426,11 +458,13 @@ function eventBrief({ event, profile, catalog, shipId, binding, suspended }) {
                   : 'Start heat',
         ];
   const facts = [heatLength(event), 'Grid P' + event.grid + ' / 10'];
-  const text = `<p>${esc(event.story)}</p>${objective(event, profile, done)}`;
-  const title = `${tag((locked && !offer ? 'Preview  /  ' : '') + event.chapter + '  /  ' + level.name)}<h2>${esc(event.name)}${contract ? ' · ' + esc(level.name) : ''}</h2>`;
+  const labelPath =
+    (locked && !offer ? 'Preview  /  ' : '') +
+    event.chapter +
+    (branch ? '' : '  /  ' + level.name);
   return `<article class="saga-brief">
- <div class="gallery-info">${title}
- ${branch ? `<details id="brief-${event.id}"><summary>Race brief · ${facts.join(' · ')}</summary>${text}</details>` : text}
+ <div class="gallery-info">${tag(labelPath)}<h2>${esc(event.name)}</h2>
+ <p>${esc(event.story)}</p>${objective(event, profile, done)}
  </div>
  <div class="gallery-setup">
  ${loadout(model, equipment, !!event.kit, binding)}
@@ -527,7 +561,9 @@ export function sagaView({
     return { header, content: trophyRoom(cups, awards, profile) };
   const opening = nextEvent(profile, savedCup);
   const chapter = IS_DEMO ? null : campaignChapter(profile, preview, requested);
-  const event = SAGA[preview] ?? opening;
+  const event =
+    SAGA[preview] ??
+    (chapter === 'tour' ? tourEvent(profile, resume) : opening);
   const suspended = event && resume === event ? resumeSnapshot : null;
   const held =
     chapter === 'apex' && savedCup?.cupId === 'apex' && !cupComplete(savedCup)
@@ -548,6 +584,7 @@ export function sagaView({
         profile,
         chapter,
         event,
+        focusSelection: preview == null,
         brief,
         catalog,
         resume,

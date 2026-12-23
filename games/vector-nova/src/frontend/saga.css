@@ -969,7 +969,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space);
   color: white;
-  & :is([data-chapter], .gallery-heat, .saga-invite, [data-beat], .saga-apex) {
+  & :is([data-chapter], .gallery-heat, [data-beat], .saga-apex) {
     position: relative;
     display: flex;
     align-items: center;
@@ -995,7 +995,7 @@
     border-color: white;
   }
   & .gallery-still,
-  & :is(.gallery-heat, .saga-invite, .gallery-contract)::before {
+  & :is(.gallery-heat, .gallery-series, .gallery-contract)::before {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -1004,7 +1004,7 @@
     z-index: -2;
     pointer-events: none;
   }
-  & :is(.gallery-heat, .saga-invite, .gallery-contract)::before {
+  & :is(.gallery-heat, .gallery-series, .gallery-contract)::before {
     content: '';
     background:
       linear-gradient(160deg, #050912bf, transparent 45%),
@@ -1078,14 +1078,7 @@
   & .gallery-chapter > div:not([hidden]) {
     margin-top: var(--space);
   }
-  &
-    :is(
-      .saga-trials,
-      .apex-rounds,
-      .saga-invitations,
-      .saga-contracts,
-      .invitation-heats
-    ) {
+  & :is(.saga-trials, .apex-rounds, .saga-invitations, .saga-contracts) {
     display: grid;
     gap: var(--space);
     width: 100%;
@@ -1283,7 +1276,7 @@
   & .saga-tour .saga-heading {
     min-height: 0;
     gap: 12px;
-    margin-bottom: var(--space);
+    margin: 0 0 var(--space);
   }
   & .saga-tour .saga-heading::after {
     content: '';
@@ -1291,337 +1284,185 @@
     height: 1px;
     background: #fff3;
   }
-  & .saga-tour .saga-heading button {
-    order: 2;
-  }
-  & .saga-tour h2 {
-    font-size: clamp(21px, 1.9vw, 30px);
-  }
-  & .saga-tour h2::before {
-    display: none;
+  & .saga-tour .saga-heading h2 {
+    font-size: clamp(20px, 1.75vw, 28px);
+    &::before {
+      display: none;
+    }
   }
   & .saga-invitations {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    min-height: clamp(218px, 32vh, 435px);
+    min-height: clamp(202px, 29vh, 350px);
   }
-  & .saga-invitations:has(.expanded:first-child) {
-    grid-template-columns: 2.65fr 1fr 1fr;
+  & .saga-invitations:has(+ .saga-heading) {
+    min-height: clamp(136px, 19vh, 240px);
   }
-  & .saga-invitations:has(.expanded:nth-child(2)) {
-    grid-template-columns: 1fr 2.65fr 1fr;
-  }
-  & .saga-invitations:has(.expanded:last-child) {
-    grid-template-columns: 1fr 1fr 2.65fr;
-  }
-  & .gallery-series,
-  & .gallery-contract {
-    min-width: 0;
+  & .gallery-series {
     display: flex;
     flex-direction: column;
     position: relative;
     isolation: isolate;
     overflow: hidden;
-    border-radius: 4px;
-    border: var(--line);
-    background: var(--panel);
-  }
-  & .gallery-series:hover,
-  & .gallery-contract:hover {
-    border-color: #fffc;
-  }
-  & .expanded {
-    border-color: var(--menu-red);
-    box-shadow: 0 0 0 1px var(--menu-red);
-  }
-  & .saga-invite {
-    display: grid;
-    flex: 1;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: 1fr auto auto;
-    border: none;
-    padding: clamp(12px, 1.4vw, 24px);
-    gap: 10px 6px;
-  }
-  & .saga-invite .saga-tag {
-    grid-area: 1/2;
-    align-self: start;
-    background: #0a0d16dd;
     border: var(--line);
     border-radius: 3px;
-    letter-spacing: 0.065em;
-    padding: 4px 8px;
-    font-size: clamp(12px, 1vw, 14px);
+    background: var(--panel);
   }
-  & .invite-symbol path {
-    fill: currentColor;
-    stroke: none;
+  & .gallery-series::before {
+    background:
+      linear-gradient(120deg, #050713d9, transparent 73%),
+      linear-gradient(0deg, #060816bb, transparent 60%);
+  }
+  & .saga-invite {
+    display: flex;
+    gap: clamp(7px, 0.8vw, 14px);
+    align-items: center;
+    flex: 1;
+    padding: clamp(9px, 1vw, 18px);
+    font: var(--display);
+    line-height: 1;
+    text-transform: uppercase;
+    text-shadow: 0 2px 8px #000;
   }
   & .invite-symbol {
-    width: clamp(33px, 3.5vw, 56px);
-    align-self: start;
+    width: 1.1em;
     filter: drop-shadow(0 2px 5px #050812);
+    & path {
+      fill: currentColor;
+      stroke: none;
+    }
   }
-  & .saga-invite strong {
-    font-size: clamp(28px, 3.3vw, 49px);
-    grid-area: 2/1/3/3;
-  }
-  & .saga-invite .gallery-chevron {
-    grid-area: 2/2;
-    justify-self: end;
+  & .saga-invite .saga-tag {
+    margin-left: auto;
+    background: #0a0d16cc;
+    border-radius: 3px;
+    letter-spacing: 0.06em;
+    padding: 4px 7px;
+    font: 600 clamp(12px, 1vw, 14px)/1.1 var(--hud-font);
   }
   & .saga-invite.complete .saga-tag {
     color: #8bf4ce;
     background: #061e1bef;
-    border-color: #8bf4ce77;
   }
   & .saga-stops {
-    display: grid;
-    grid-column: 1/-1;
-    gap: 5px;
-    color: #f4f4f5;
-    font: 500 clamp(13px, 1.15vw, 17px)/1.3 var(--ui-font, sans-serif);
+    background: #0b0c13bc;
+  }
+  & .saga-stops [data-beat] {
+    width: 100%;
+    border: none;
+    border-top: var(--line);
+    border-radius: 0;
+    padding: 6px clamp(10px, 1.2vw, 20px);
+    min-height: clamp(35px, 4.9vh, 56px);
+    gap: 12px;
+    background: transparent;
+    font: 600 clamp(14px, 1.1vw, 17px)/1.2 var(--ui-font, sans-serif);
     text-transform: none;
   }
   & .saga-stops b {
-    font: 600 13px var(--hud-font);
-    color: #b4c3cf;
-    margin-right: 6px;
+    font: 600 15px var(--hud-font);
+    color: #bcc6d5;
   }
-  & .saga-stops .saga-medal {
-    margin-left: 4px;
-  }
-  & .saga-invitations:has(.expanded) .saga-invite strong,
-  & .compact .saga-invite strong {
-    font-size: clamp(20px, 2.25vw, 34px);
-  }
-  & .expanded .saga-invite {
-    display: flex;
-    flex: none;
-    gap: 12px;
-    padding: 8px 1vw;
-    min-height: 46px;
-    background: var(--panel);
-  }
-  & .expanded .saga-invite .saga-tag {
+  & .saga-stops :is(.saga-medal, .gallery-tick, .gallery-lock) {
     margin-left: auto;
-    align-self: center;
   }
-  & .expanded .saga-invite .invite-symbol {
-    width: 34px;
-    align-self: center;
+  & .saga-stops .gallery-lock {
+    color: #b4bbc9;
+    width: 17px;
+    height: 17px;
   }
-
-  & .expanded > div:not([hidden]) {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
+  & .saga-stops .gallery-tick {
+    line-height: 20px;
+    width: 20px;
   }
-  & .invitation-heats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 2px;
-    flex: 1;
-    min-height: clamp(117px, 17vh, 245px);
+  & .saga-stops [data-beat]:has(.gallery-lock):not([aria-pressed='true']) {
+    color: #bac1ce;
   }
-  & .invitation-heats .gallery-heat {
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    padding: 1.1vw;
-    font-size: clamp(20px, 2vw, 31px);
+  & .saga-stops [aria-pressed='false']:hover {
+    background: #ffffff1a;
   }
-  & .invitation-heats .gallery-order {
-    justify-content: space-between;
-    font-size: clamp(19px, 1.8vw, 29px);
-  }
-  & .invitation-heats [aria-pressed='true']::after {
-    position: absolute;
-    inset: auto 0 0;
-    height: 8px;
-    background: var(--menu-red);
-    content: '';
-    clip-path: polygon(
-      0 55%,
-      48% 55%,
-      50% 0,
-      52% 55%,
-      100% 55%,
-      100% 100%,
-      0 100%
-    );
-  }
-  & .invitation-heats [aria-pressed='false']::before {
-    background: linear-gradient(#03071899, #06091755, #070910e8);
-  }
-  & .saga-tour .saga-brief {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 6px;
-    padding: 10px 1.25vw 14px;
-    margin: 0;
-    border: 0;
-    background: none;
-  }
-  & .saga-tour .gallery-info > h2 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    margin: 0;
-  }
-  & .gallery-info summary {
-    cursor: pointer;
-    font: 600 14px/1.25 var(--hud-font);
-    color: #c7d0db;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-  }
-  & .saga-tour .gallery-setup {
-    justify-content: space-between;
-    gap: 8px;
-  }
-  & .saga-tour .saga-loadout {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  & .saga-tour .saga-loadout > div {
-    border: 0;
-    padding: 0;
-  }
-  & .saga-tour .saga-loadout > span {
-    display: none;
-  }
-  & .gallery-series:has(details[open]) .saga-loadout {
-    flex-wrap: wrap;
-  }
-  & .gallery-series:has(details[open]) .saga-loadout > span {
-    display: flex;
-  }
-  & .gallery-series:has(details[open]) .saga-loadout > div {
-    width: 100%;
-  }
-  & .saga-tour .saga-cta .primary {
-    min-width: 0;
-  }
-  & .saga-tour .saga-cta small {
-    display: none;
+  & .saga-stops [aria-pressed='true'] {
+    background: linear-gradient(100deg, #9d1922e6, #3d1016a6);
+    box-shadow: inset 3px 0 var(--menu-red);
+    & b {
+      color: white;
+    }
   }
   & .saga-invitations + .saga-heading {
     margin-top: var(--space);
   }
-  & .saga-invitations.compact {
-    min-height: 0;
-  }
-  & .compact .saga-invite {
-    grid-template-rows: auto auto;
-    grid-template-columns: auto 1fr auto;
-    gap: 4px 12px;
-    padding: 10px 1.3vw;
-  }
-  & .compact .invite-symbol {
-    grid-area: 1/1/3;
-    align-self: center;
-    width: 32px;
-  }
-  & .compact .saga-invite .saga-tag {
-    grid-area: 2/2;
-    padding: 0;
-    border: 0;
-    background: none;
-  }
-  & .compact .saga-invite strong {
-    grid-area: 1/2;
-  }
-  & .compact .saga-invite .gallery-chevron {
-    grid-area: 1/3/3;
-  }
   & .saga-contracts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  & .saga-contracts:has(.expanded:first-child) {
-    grid-template-columns: 2fr 1fr;
-  }
-  & .saga-contracts:has(.expanded:last-child) {
-    grid-template-columns: 1fr 2fr;
+  & .gallery-contract {
+    min-height: clamp(64px, 9vh, 116px);
+    padding: 7px 1.25vw;
+    font-size: clamp(21px, 2vw, 32px);
   }
   & .gallery-contract::before {
-    background: linear-gradient(110deg, #080b14f7 7%, #080a12ab, #060710bf);
+    background: linear-gradient(105deg, #080b14f7 6%, #080a1275, #060710a3);
   }
-  & .gallery-contract > button {
-    flex: 1;
-    background: none;
-    min-height: clamp(78px, 10vh, 142px);
-    border: none;
-    padding: 1.45vw;
-    justify-content: space-between;
+  & .gallery-contract[aria-pressed='true'] {
+    border-color: var(--menu-red);
+    box-shadow:
+      inset 3px 0 var(--menu-red),
+      0 0 0 1px var(--menu-red);
   }
-  & .gallery-contract > button strong {
+  & .gallery-contract strong {
     display: block;
-    margin-top: 5px;
-  }
-  & .contract-state:empty {
-    display: none;
+    margin-top: 4px;
   }
   & .gallery-contract > .saga-ship {
     position: absolute;
-    inset: -22% 0 0 21%;
-    width: 69%;
+    inset: -22% 0 0 23%;
+    width: 66%;
     height: 145%;
     object-fit: contain;
     mix-blend-mode: screen;
     filter: contrast(1.35);
     pointer-events: none;
   }
-  & .saga-contracts:has(.expanded) .gallery-contract > .saga-ship {
-    width: 60%;
-    height: 82%;
-    top: -6%;
-    left: 44%;
+  & .contract-state {
+    color: #8bf4ce;
   }
-  & .saga-contracts:has(.expanded) .gallery-contract:not(.expanded) {
-    & > button {
-      align-items: end;
-    }
-    & > .saga-ship {
-      left: 0;
-      width: 100%;
-    }
+  & .saga-tour .saga-brief {
+    min-height: clamp(170px, 19vh, 212px);
   }
-  & .gallery-contract.expanded > button {
-    padding: 14px 1.25vw 0;
-    flex: none;
-    min-height: 0;
-  }
-  & .gallery-contract .saga-brief {
-    background: linear-gradient(transparent, #0c0d14fa 70%);
-  }
-  & .gallery-contract .gallery-info > .saga-tag {
-    display: none;
-  }
-  & .gallery-series .gallery-info > .saga-tag {
-    display: none;
-  }
-  & .gallery-contract .saga-brief p {
-    max-width: 53%;
-  }
-  & .gallery-contract .saga-loadout > div {
-    display: none;
-  }
-  & .gallery-contract .saga-loadout > span {
-    display: flex;
-    gap: 5px;
-  }
-  & .gallery-contract .saga-loadout {
-    flex-wrap: wrap;
+  & .saga-tour .saga-cta .primary {
+    min-width: clamp(210px, 20vw, 284px);
+    /* Include the lap and grid line when focus brings the brief into view. */
+    scroll-margin-bottom: 44px;
   }
 }
 
-@media (min-width: 1160px) and (max-width: 1300px) and (max-height: 820px) {
+@media (min-width: 961px) and (max-width: 1300px) and (max-height: 820px) {
   #front-shell:has(.campaign-gallery) .menu-topbar:not(:has(.session-return)) {
     flex-direction: row;
-    gap: 16px;
+    gap: 10px;
     right: 380px;
+    & .menu-top-tabs {
+      gap: 2px;
+    }
+    & .menu-top-tabs button {
+      font-size: 14px;
+      padding-inline: clamp(3px, 2vw - 17px, 9px);
+    }
+    @media (max-width: 1159px) {
+      & .menu-wordmark {
+        font-size: 20px;
+      }
+      & .menu-switch-career-suffix {
+        display: none;
+      }
+    }
+    @media (max-width: 1039px) {
+      & .menu-top-tabs button {
+        font-size: 13px;
+        padding-inline: 3px;
+      }
+      & .menu-switch-career svg {
+        display: none;
+      }
+    }
   }
 }
 
@@ -1645,41 +1486,26 @@
       min-height: 43px;
       font-size: 28px;
     }
-    & .saga-invitations:not(.compact):has(+ .saga-heading) {
-      min-height: clamp(190px, 27vh, 222px);
-    }
-    & .invitation-heats {
-      min-height: clamp(105px, 15vh, 125px);
-    }
-    & .expanded .saga-invite {
-      min-height: 40px;
-      padding-block: 5px;
-    }
     & .saga-tour .saga-brief {
+      min-height: 148px;
       padding-block: 7px;
-      gap: 3px;
     }
-    & .saga-tour .saga-cta .primary {
-      padding-block: 9px;
+    & .saga-tour .saga-brief h2 {
+      margin-block: 3px;
+      font-size: 26px;
     }
-    & .gallery-contract > button {
-      padding-block: 8px;
-      min-height: 74px;
+    & .saga-tour .saga-brief p {
+      margin-block: 4px;
     }
-    & .gallery-contract.expanded > button {
-      min-height: 0;
-      padding-top: 3px;
-      padding-bottom: 0;
+    & .saga-tour .saga-goal {
+      margin-top: 5px;
     }
-    & .compact .saga-invite {
-      padding-block: 6px;
+    & .saga-invitations:has(+ .saga-heading) {
+      min-height: clamp(120px, 100vh - 596px, 154px);
     }
-    & .saga-contracts .gallery-setup {
-      margin-top: 2px;
-    }
-    & .saga-tour .saga-heading > button {
-      padding-block: 6px;
-      min-height: 34px;
+    & .saga-tour .gallery-contract {
+      min-height: clamp(56px, 8vh, 66px);
+      padding-block: 4px;
     }
     & .apex-summary {
       padding-block: 5px;
@@ -1706,13 +1532,6 @@
 }
 @media (max-width: 1120px) {
   #front-shell .campaign-gallery {
-    & .saga-contracts:has(.expanded) .gallery-setup {
-      align-items: end;
-    }
-    & .gallery-contract.expanded .saga-loadout {
-      flex-direction: column;
-      align-items: start;
-    }
     & .saga-trials + .saga-brief {
       align-items: flex-start;
     }
@@ -1734,29 +1553,17 @@
     & .saga-stops .saga-medal {
       font-size: 11px;
     }
-    & .saga-invitations:has(.expanded) .saga-stops .saga-medal {
-      font-size: 0;
-      &::before {
-        font-size: 13px;
-      }
-    }
-    & .saga-invitations:has(.expanded) .saga-invite .saga-tag {
-      font-size: 11px;
-      padding: 4px;
-    }
-    &
-      .saga-invitations:has(.expanded)
-      .saga-invite:not([aria-expanded='true'])
-      .gallery-chevron {
-      display: none;
-    }
-    & .saga-invitations:has(.expanded) .saga-stops {
-      font-size: 12px;
+    & .saga-invite {
+      font-size: 21px;
     }
   }
 }
 @media (max-width: 960px) {
   #front-shell .campaign-gallery {
+    & .saga-tour .gallery-setup {
+      flex-direction: column;
+      align-items: stretch;
+    }
     & .gallery-count {
       font-size: 12px;
     }
@@ -1772,49 +1579,17 @@
         font-size: 18px;
       }
     }
-    & .gallery-series.expanded .saga-ship {
-      display: none;
-    }
     & .gallery-order,
     & .gallery-heat[aria-pressed='true'] .gallery-order {
       font-size: 21px;
     }
-    & .saga-invitations:has(.expanded) .saga-invite[aria-expanded='false'] {
-      grid-template-rows: auto 1fr auto auto;
-      grid-template-columns: minmax(0, 1fr);
-      & .saga-tag {
-        grid-area: 2/1;
-        justify-self: start;
-      }
-      & strong {
-        grid-area: 3/1;
-        font-size: 21px;
-      }
-    }
-    & .expanded .saga-invite {
+    & .saga-invite {
       gap: 6px;
+      font-size: 19px;
     }
-    & .saga-invitations .saga-invite {
-      padding: 11px;
-    }
-    & .saga-invite .gallery-chevron {
-      width: 16px;
-    }
-    & .saga-tour .saga-heading {
-      display: flex;
-      gap: 9px;
-    }
-    & .saga-tour .saga-heading .saga-tag {
-      padding-left: 9px;
-    }
-    & .compact .saga-invite {
-      gap: 3px 8px;
-    }
-    & .gallery-contract .saga-brief p {
-      max-width: 65%;
-    }
-    & .saga-tour h2 {
-      font-size: 21px;
+    & .saga-invite .saga-tag {
+      padding: 4px;
+      font-size: 11px;
     }
     & .apex-summary {
       padding: 6px 10px;
@@ -1909,7 +1684,7 @@
       display: block;
       margin: 3px 0 0;
     }
-    & .saga-trials + .saga-brief .gallery-setup {
+    & .saga-brief .gallery-setup {
       border-top: var(--line);
       padding-top: 10px;
     }
@@ -1924,7 +1699,7 @@
       border: 0;
       padding-bottom: 0;
     }
-    & .saga-trials + .saga-brief .saga-loadout > div {
+    & .saga-brief .saga-loadout > div {
       width: 100%;
       margin-bottom: 4px;
     }
@@ -1939,158 +1714,52 @@
       min-height: 44px;
       min-width: 0;
     }
-    & .saga-invitations {
-      display: flex;
-      flex-direction: column;
+    & .saga-invitations,
+    & .saga-contracts {
+      grid-template-columns: 1fr;
     }
-    & .saga-invitations .saga-invite,
-    & .saga-invitations:has(.expanded) .saga-invite[aria-expanded='false'] {
-      grid-template-columns: 34px minmax(0, 1fr) auto;
-      grid-template-rows: auto auto;
-      gap: 6px 9px;
-      padding: 10px;
-      min-height: 48px;
-      align-items: center;
-      & .invite-symbol {
-        width: 30px;
-        grid-area: 1/1/3;
-        align-self: center;
-      }
-      & strong {
-        grid-area: 1/2;
-        font-size: 22px;
-      }
-      & .saga-tag {
-        grid-area: 1/3;
-        justify-self: end;
-        font-size: 11px;
-        padding: 4px 6px;
-      }
-      & .saga-stops {
-        grid-area: 2/2/3/4;
-        font-size: 13px;
-        gap: 3px;
-      }
-      & .gallery-chevron {
-        display: none;
-      }
-      &::before {
-        background: linear-gradient(90deg, #05060ef4, #080a1399 60%, #0a0a1080);
-      }
+    & .saga-invite {
+      padding: 10px 12px;
     }
-    & .saga-invitations .saga-invite[aria-expanded='true'] {
-      display: flex;
-      & .gallery-chevron {
-        display: block;
-      }
+    & .saga-stops {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    & .saga-invitations:has(.expanded) .saga-invite[aria-expanded='false'],
-    & .compact .saga-invite {
-      grid-template-rows: auto;
-      gap: 0 8px;
-      & .saga-stops {
-        display: none;
-      }
-    }
-    & .invitation-heats .gallery-heat {
-      padding: 11px;
-    }
-    & .saga-tour .saga-brief {
-      padding: 10px;
-    }
-    & .saga-tour .gallery-setup {
-      align-items: center;
-    }
-    & .saga-tour .saga-loadout {
-      width: auto;
-      flex: 1;
-    }
-    & .saga-tour .saga-cta {
-      width: auto;
-      flex: none;
-    }
-    & .saga-tour .saga-cta .primary {
-      padding-inline: 10px;
-      font-size: 17px;
-    }
-    & .gallery-info summary {
+    & .saga-stops [data-beat] {
       min-height: 44px;
-      line-height: 44px;
+      gap: 5px;
+      padding: 6px;
+      font-size: 13px;
+    }
+    & .saga-stops [data-beat] + [data-beat] {
+      border-left: var(--line);
+    }
+    & .saga-stops b {
+      font-size: 12px;
+    }
+    & .saga-stops .saga-medal {
+      font-size: 0;
+      &::before {
+        font-size: 16px;
+      }
     }
     & .saga-tour .saga-heading {
-      gap: 7px;
+      gap: 8px;
     }
     & .saga-tour .saga-heading .saga-tag {
-      padding-left: 6px;
-      letter-spacing: 0.025em;
+      font-size: 11px;
+      padding-left: 8px;
     }
-    & .saga-tour .saga-heading > button {
-      padding: 6px;
-      min-height: 44px;
-    }
-    & .gallery-contract > button {
-      min-height: 112px;
-      align-items: end;
-      padding: 9px;
-    }
-    & .gallery-contract > button strong {
-      font-size: 22px;
-    }
-    & .gallery-contract > button .saga-tag {
-      font-size: 10px;
-      letter-spacing: 0.05em;
+    & .gallery-contract {
+      padding-inline: 12px;
     }
     & .gallery-contract > .saga-ship {
-      height: 95%;
-      width: 100%;
-      top: -15%;
-      left: 0;
+      height: 120%;
+      top: -10%;
     }
     & .contract-state {
-      position: absolute;
-      right: 6px;
-      top: 7px;
       font-size: 11px;
-      padding: 4px;
-    }
-    & .saga-contracts:has(.expanded) {
-      display: flex;
-      flex-direction: column;
-    }
-    & .gallery-contract.expanded > button {
-      min-height: 62px;
-      padding: 12px;
-    }
-    & .saga-contracts .gallery-contract.expanded > .saga-ship {
-      width: 50%;
-      left: 48%;
-      height: 94px;
-      top: -12px;
-    }
-    & .gallery-contract.expanded .saga-brief p {
-      max-width: none;
-      margin-top: 0;
-    }
-    & .gallery-contract.expanded .saga-brief {
-      background: linear-gradient(#080a1199, #080a11e6);
-    }
-    & .saga-contracts:has(.expanded) .gallery-contract:not(.expanded) > button {
-      min-height: 75px;
-    }
-    &
-      .saga-contracts:has(.expanded)
-      .gallery-contract:not(.expanded)
-      > .saga-ship {
-      left: 31%;
-      width: 65%;
-      height: 130%;
-      top: -12%;
-    }
-    & .gallery-contract .gallery-setup {
-      flex-wrap: wrap;
-    }
-    & .gallery-contract .saga-cta {
-      width: 100%;
+      padding: 5px;
     }
     & .apex-summary {
       display: grid;

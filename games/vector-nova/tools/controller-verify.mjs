@@ -920,26 +920,32 @@ try {
     await focused(tour + '[aria-expanded="false"]');
     assert.equal(await page.locator('[data-invitation]').count(), 0);
     await tap(0);
-    await navigate('[data-invitation="precision"]');
+    await navigate('[data-beat="9"]');
     await tap(15);
-    await focused('[data-invitation="pursuit"][aria-expanded="false"]');
+    await focused('[data-beat="11"]');
     await tap(0);
     await focused('[data-action="saga-accept"]');
     assert.equal(await page.locator('[data-invitation]').count(), 3);
+    assert.equal(await page.locator('.saga-tour [data-beat]').count(), 8);
+    assert.equal(await page.locator('.saga-tour details').count(), 0);
+    assert.equal(
+      await page.locator('.saga-brief h2').textContent(),
+      'Neon Narrows',
+    );
     await tap(0);
     await settingsRoundTrip('[data-action="saga-play"]');
-    await tap(12);
-    const brief = '.saga-brief details';
-    await focused(brief + ' summary');
-    await tap(0);
-    await settingsRoundTrip(brief + '[open] summary');
-    await navigate('[data-invitation="pursuit"]');
-    await tap(14);
-    await focused('[data-invitation="precision"][aria-expanded="true"]');
-    await tap(15);
-    await focused('[data-invitation="pursuit"][aria-expanded="true"]');
     await tap(1);
-    await focused('[data-invitation="pursuit"][aria-expanded="false"]');
+    await focused('[data-beat="11"][aria-pressed="true"]');
+    await tap(13);
+    await focused('[data-beat="12"]');
+    await tap(14);
+    await focused('[data-beat="10"]');
+    await tap(15);
+    await focused('[data-beat="12"]');
+    await tap(0);
+    await settingsRoundTrip('[data-action="saga-current"]');
+    await tap(1);
+    await focused('[data-beat="12"][aria-pressed="true"]');
     await navigate('[data-beat="13"]');
     await tap(0);
     await focused('[data-action="saga-play"]');
@@ -970,7 +976,7 @@ try {
     await tap(1);
     await focused(license);
     console.log(
-      'PASS Career: pilot license, Pilot Trials, chapter toggles, inline invitations, contracts, trophies, collection help, completed groups and Settings return focus',
+      'PASS Career: pilot license, Pilot Trials, chapter toggles, World Tour race selection, contracts, trophies, collection help, completed groups and Settings return focus',
     );
   } else if (tunes) {
     const releasedTunes = async (selector) => {

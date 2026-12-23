@@ -201,6 +201,87 @@ async function collectionShortcuts(page) {
   assert.equal((await state(page)).selectedCup, 'frontier');
 }
 
+async function ceremonyPreview(browser) {
+  const page = await browser.newPage({ reducedMotion: 'no-preference' });
+  await page.routeWebSocket('**/*', () => {});
+  const errors = collectPageErrors(page, [], console.error);
+  // Observe the live Web Audio graph while Chrome's host output stays muted.
+  await page.addInitScript(() => {
+    const contexts = [],
+      cues = [];
+    window.__ceremony = { contexts, cues };
+    window.AudioContext = class extends AudioContext {
+      constructor(...args) {
+        super(...args);
+        contexts.push(this);
+      }
+      createBufferSource() {
+        const source = super.createBufferSource();
+        const start = source.start.bind(source);
+        source.start = (...args) => {
+          start(...args);
+          const { buffer } = source;
+          cues.push(
+            Array.from({ length: buffer.numberOfChannels }, (_, channel) =>
+              buffer
+                .getChannelData(channel)
+                .some((sample) => Math.abs(sample) > 0.001),
+            ),
+          );
+        };
+        return source;
+      }
+    };
+  });
+  const title = page.locator('.champion-dialog[open]');
+  const replay = title.locator('[data-celebrate]');
+  await page.goto(new URL('?campaign=8&music=0', url).href);
+  await title.locator('[autofocus]:focus').waitFor();
+  assert.equal(await title.getAttribute('data-motion'), 'on');
+  await title
+    .locator('canvas.champion-confetti')
+    .waitFor({ state: 'attached' });
+  // A fresh browser can either autoplay or require a real user gesture.
+  await page.waitForFunction(
+    () =>
+      window.__ceremony.cues.length ||
+      /play with sound/i.test(
+        document.querySelector('[data-celebrate]')?.textContent,
+      ),
+  );
+  if (/play with sound/i.test(await replay.innerText())) await replay.click();
+  await replay.filter({ hasText: /Replay/i }).waitFor();
+  await page.waitForFunction(() => window.__ceremony.cues.length === 1);
+  await replay.press('Enter');
+  await page.waitForFunction(() => window.__ceremony.cues.length >= 2);
+  assert.deepEqual(await page.evaluate(() => window.__ceremony.cues), [
+    [true, true],
+    [true, true],
+  ]);
+  assert.equal(
+    (await state(page)).career.state.championship.acknowledged,
+    false,
+  );
+  await page.keyboard.press('Escape');
+  await title.waitFor({ state: 'detached' });
+  await page.waitForFunction(() =>
+    window.__ceremony.contexts.every((ctx) => ctx.state === 'closed'),
+  );
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() =>
+    localStorage.setItem('vector-nova.settings', JSON.stringify({ volume: 0 })),
+  );
+  await page.reload();
+  await title.locator('[autofocus]:focus').waitFor();
+  assert.equal(await replay.isVisible(), false);
+  assert.equal(await title.getAttribute('data-motion'), 'off');
+  assert.equal(await title.locator('canvas.champion-confetti').count(), 0);
+  assert.equal(await page.evaluate(() => window.__ceremony.contexts.length), 0);
+  await page.close();
+  assert.deepEqual(errors, []);
+}
+
 const browser = await launchVerificationBrowser();
 try {
   const page = await browser.newPage({
@@ -213,8 +294,10 @@ try {
   await awards(page);
   await collectionShortcuts(page);
   assert.deepEqual(errors, []);
+  await page.close();
+  await ceremonyPreview(browser);
   console.log(
-    'PASS World Champion, collection completion, Encore and Collection shortcuts',
+    'PASS World Champion, Encore, Collection shortcuts, ceremony audio, replay and reduced motion',
   );
 } finally {
   await browser.close();

@@ -4,6 +4,8 @@ import { getShip } from '../ships/catalog.js';
 import { pilotPortrait } from '../ships/pilot-finishes.js';
 import { escapeHTML as esc } from '../ui/html.js';
 import { cupArt } from './cup-art.js';
+import { createChampionAudio } from './champion-audio.js';
+import { championConfetti } from './champion-confetti.js';
 import './pilot-license.css';
 
 const classes = {
@@ -46,10 +48,11 @@ function podium(trophy, ship, card) {
     <div class="champion-layout">
       <section class="champion-copy">
         <div class="champion-series">Apex Cup${points}</div>
-        <h1>World <br>Champion</h1>
+        <h1><span>World</span> <br><em>Champion</em></h1>
         <div class="champion-license">${card}</div>
       </section>
       <div class="champion-stage">
+        <div class="champion-halo" aria-hidden="true"></div>
         <img class="champion-trophy" src="${cupArt('apex').trophy}" alt="Apex trophy">
         <div class="champion-ship"><img src="${assetURL('assets/menu/ships/' + ship + '.jpg')}" alt="${esc(getShip(ship).name)}"></div>
         <div class="champion-number"><s>#10</s> → <b>#01</b></div>
@@ -57,8 +60,8 @@ function podium(trophy, ship, card) {
     </div>`;
 }
 
-// A real modal gives keyboard, touch and controller users the same single
-// exit. Acknowledgement belongs to the owner, never to a timer or disposal.
+// Only dismissing the modal acknowledges the title. Replay restarts just
+// the presentation, keeping the winning ship and the next award intact.
 export function openPilotLicense({
   host,
   profile,
@@ -66,7 +69,8 @@ export function openPilotLicense({
   shipId,
   trophy,
   ceremony = false,
-  reducedMotion,
+  settings,
+  onFanfare,
   label,
   signal,
   onClose,
@@ -74,7 +78,8 @@ export function openPilotLicense({
   const ship = ceremony ? profile.championship.shipId : shipId;
   const card = licenseCard(profile, name, ship);
   const reduced =
-    reducedMotion || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    settings.reducedMotion ||
+    matchMedia('(prefers-reduced-motion: reduce)').matches;
   const dialog = document.createElement('dialog');
   dialog.className = 'pilot-dialog' + (ceremony ? ' champion-dialog' : '');
   dialog.setAttribute(
@@ -82,11 +87,22 @@ export function openPilotLicense({
     ceremony ? 'World Champion' : 'Pilot license',
   );
   dialog.dataset.motion = reduced ? 'off' : 'on';
-  dialog.innerHTML = `${ceremony ? podium(trophy, ship, card) : card}
-    <button type="button" autofocus>${esc(label)}</button>`;
-  let preview;
+  const dismiss = `<button type="button" autofocus>${esc(label)}</button>`;
+  dialog.innerHTML = ceremony
+    ? `${podium(trophy, ship, card)}
+    <div class="champion-actions">${dismiss}
+      <button type="button" data-celebrate>Replay</button>
+    </div>`
+    : card + dismiss;
+  let preview, audio, confetti;
+  function silence() {
+    if (document.hidden) audio?.stop();
+  }
   function dispose() {
     signal.removeEventListener('abort', dispose);
+    document.removeEventListener('visibilitychange', silence);
+    audio?.dispose();
+    confetti?.dispose();
     preview?.dispose();
     dialog.remove();
   }
@@ -100,11 +116,28 @@ export function openPilotLicense({
     event.preventDefault();
     close();
   });
-  dialog.querySelector('button').addEventListener('click', close);
+  dialog.querySelector('[autofocus]').addEventListener('click', close);
   signal.addEventListener('abort', dispose, { once: true });
   host.append(dialog);
   dialog.showModal();
   if (ceremony) {
+    const replay = dialog.querySelector('[data-celebrate]');
+    audio = createChampionAudio(settings, onFanfare, (blocked) => {
+      replay.textContent = blocked ? 'Play with sound' : 'Replay';
+    });
+    if (!reduced) confetti = championConfetti(dialog);
+    replay.hidden = reduced && !audio;
+    replay.addEventListener('click', () => {
+      for (const animation of dialog.getAnimations({ subtree: true })) {
+        animation.currentTime = 0;
+        animation.play();
+      }
+      confetti?.burst();
+      audio?.play();
+    });
+    document.addEventListener('visibilitychange', silence);
+    confetti?.burst();
+    if (!document.hidden) audio?.play();
     // Keep the matching ship still visible during the lazy studio load.
     void import('./ship-preview.js')
       .then(({ createShipPreview }) => {

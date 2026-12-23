@@ -568,6 +568,12 @@ try {
   });
   assert.match(await ceremony.innerText(), /view standings/i);
   assert.equal(await page.locator('.cup-victory').count(), 0);
+  await pad(15);
+  await ceremony.locator('[data-celebrate]:focus').waitFor();
+  await pad(0);
+  assert.deepEqual((await state()).career.state, awarded.career.state);
+  await pad(14);
+  await ceremony.locator('[autofocus]:focus').waitFor();
   await pad(0);
   await ceremony.waitFor({ state: 'detached' });
   assert.equal((await state()).career.state.championship.acknowledged, true);

@@ -1014,7 +1014,6 @@ export async function createFrontend(
       name: career?.name ?? (playtest ? 'Campaign preview' : 'Campaign'),
       trophy: cupCollection.snapshot().cups.apex,
       ceremony: celebrate,
-      reducedMotion: settings.reducedMotion,
       label: !first
         ? 'Close'
         : collectionNext
@@ -1023,6 +1022,8 @@ export async function createFrontend(
             ? 'View standings →'
             : 'Continue →',
       signal: life.signal,
+      settings,
+      onFanfare: (playing) => music?.setSuspended(playing),
       onClose() {
         licenseOpen = false;
         if (!first || disposed) return;
@@ -2687,7 +2688,6 @@ export async function createFrontend(
             sessionCup &&
             cupStore.snapshot().state?.runId === pendingCupCelebration.runId
           ) {
-            const delay = game?.celebrateCup() ?? 0.6;
             // The first eligible Apex win gets a single reveal. Defenses
             // and pre-qualification Cups wins keep the ordinary trophy.
             cupCelebration =
@@ -2695,7 +2695,7 @@ export async function createFrontend(
                 ? null
                 : {
                     fresh: pendingCupCelebration.fresh,
-                    delay,
+                    delay: game?.celebrateCup() ?? 0.6,
                   };
             pendingCupCelebration = null;
           }

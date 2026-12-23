@@ -62,7 +62,7 @@ Sign both contracts and win Apex overall, in either order, to advance from **#10
 
 In Campaign, select the badge beside your name to view your pilot license. The license, promotion and career slot share five colors. Factory test starts in translucent white, Reserve is green, Independent is purple, World Tour through Apex is blue and World Champion is gold. You keep #10 when the tour opens.
 
-The ceremony runs automatically once. If interrupted, it returns when you reopen the career. Choose **Campaign → Trophy room → Replay ceremony** to see it again.
+The ceremony runs automatically once. If interrupted, it returns when you reopen the career. Choose **Campaign → Trophy room → Replay ceremony** to see it again. **Replay** on the card repeats the fanfare and the #01 reveal without awarding another win. If the browser blocks audio on a direct link, use **Play with sound**. The fanfare follows master and effects volume. Reduced motion keeps the trophy, ship and license still.
 
 ### Progress displays
 

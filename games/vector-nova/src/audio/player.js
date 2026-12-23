@@ -545,7 +545,7 @@ export function createMusicPlayer(
         playRequest++;
         starting = false;
         audio.pause();
-      } else if (wantsPlayback) void start();
+      } else if (wantsPlayback && !document.hidden) void start();
     },
     startWithGame() {
       if (!disposed && wantsPlayback && audio.paused) void start();

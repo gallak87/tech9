@@ -164,7 +164,7 @@
       "src/pickups/vector-deck.js": "0691be05c086945e935519a31eb78d0baebf59759b3e90d5ee1201a0e5a37980",
       "src/progression/catalog.js": "bbe652101fab245acbbebf2aab91fbe22b0f47ac514629e6a8e0c2612e242c77",
       "src/progression/edition.js": "76d4e3bef4172a540f2b324140c05fa7762bba78c2ddbb26c33b6fa1a44506f8",
-      "src/progression/license-badge.js": "8cffa2a77327eb4d41cf70d3258e49b714ff7e6f8c5608bc87ce00a85975358f",
+      "src/progression/license-badge.js": "753c504b980c6cc9bb5686867bbc356a3f2e23996ae4ebe56ead278f7b5c3674",
       "src/race/ai-course.js": "aa122868ebd74784f06bb7770f161eeed74c19f6225726d84df5a9d1b72ba109",
       "src/race/ai-driver.js": "0152dd4710e044e905f2b2a099f2246f3dd4814ae48b473fa64088121af8549b",
       "src/race/checkpoint.js": "c53235fdaf50ce84ca0c988a2b5792b3eef0a3cb0ac036e2f9f056507a817f1a",

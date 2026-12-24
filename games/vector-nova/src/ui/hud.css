@@ -1,39 +1,6 @@
 @import './action-banner.css';
 
-@font-face {
-  font-family: 'Barlow Condensed';
-  src: url('./fonts/barlow-condensed-600-normal.woff2') format('woff2');
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Barlow Condensed';
-  src: url('./fonts/barlow-condensed-600-italic.woff2') format('woff2');
-  font-style: italic;
-  font-weight: 600;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Barlow Condensed';
-  src: url('./fonts/barlow-condensed-700-italic.woff2') format('woff2');
-  font-style: italic;
-  font-weight: 700;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Barlow Condensed';
-  src: url('./fonts/barlow-condensed-800-italic.woff2') format('woff2');
-  font-style: italic;
-  font-weight: 800;
-  font-display: swap;
-}
-
 #app {
-  --hud-font: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   --hud-accent: #ef3939;
   --hud-accent-deep: #a81010;
   --hud-side: max(13px, 4vw);
@@ -94,17 +61,12 @@
     #last-lap,
     #sprint-finish-actions
   ) {
-  font-family: var(--hud-font);
+  font-family: var(--font-ui);
   font-weight: 600;
-}
-
-:where(#app) #interface :is(#hud, #legend, #start-lights, #race-finish) {
-  font-style: italic;
 }
 
 :where(#app) #interface #legend kbd {
   font-family: inherit;
-  font-style: normal;
 }
 
 /* Separate the clipped shell from its contents so controls retain their focus rings. */
@@ -147,7 +109,7 @@
 }
 
 :where(#app) .hud-card {
-  font-family: var(--hud-font);
+  font-family: var(--font-ui);
 }
 
 :where(#app) .classification-row {
@@ -269,7 +231,7 @@
   pointer-events: none;
   text-align: center;
   text-transform: uppercase;
-  font: italic 700 clamp(17px, 2.3vmin, 25px) / 1 var(--hud-font);
+  font: 600 clamp(17px, 2.3vmin, 25px) / 1 var(--font-ui);
   text-shadow:
     0 0.07em 0.25em #000c,
     0 0 0.5em #131023aa;
@@ -283,15 +245,15 @@
   border: 0;
   padding: 0 0 0.1em;
   color: #fff;
-  font: italic 800 1.22em / 1 var(--hud-font);
+  font: 600 1.12em / 1 var(--font-ui);
   letter-spacing: 0.03em;
 }
 :where(#app) .action-hint strong {
   position: absolute;
   top: calc(100% + 1.25em);
   width: 100%;
-  font: italic 700 0.74em / 1 var(--hud-font);
-  letter-spacing: 0.1em;
+  font: 600 0.7em / 1 var(--font-ui);
+  letter-spacing: 0.05em;
   color: var(--hint-accent);
   text-shadow:
     0 1px 3px #171123,

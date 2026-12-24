@@ -31,9 +31,8 @@
   padding: 0 0 5px 7px;
   border-bottom: 1px solid #ffffff26;
   box-shadow: inset 2px 0 var(--hud-accent, #ef3939);
-  font-size: 19px;
-  font-style: italic;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
   line-height: 1;
   letter-spacing: 0.1em;
 }
@@ -51,14 +50,20 @@
 }
 .ic-distances span {
   color: #e0d7cf;
-  font-size: 13px;
+  font-size: 12px;
+  letter-spacing: 0.045em;
 }
 .ic-target {
   display: flex;
   align-items: baseline;
   gap: 11px;
   margin: 6px 0 5px;
+}
+.ic-boss-strip strong,
+.ic-target strong {
+  font-family: var(--font-display);
   font-style: italic;
+  font-weight: 700;
 }
 .ic-target strong {
   font-size: 25px;
@@ -69,17 +74,25 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 9px;
-  font-style: italic;
   font-variant-numeric: tabular-nums;
 }
 .ic-distances > div {
-  display: flex;
+  display: grid;
+  grid-template-columns: max-content 1fr;
   align-items: baseline;
-  gap: 5px;
+  gap: 3px 5px;
   white-space: nowrap;
 }
+.ic-distances > div > span {
+  grid-column: 1 / -1;
+}
+.ic-hull-value,
 .ic-distances b {
-  font-size: 20px;
+  font-family: var(--font-digits);
+  font-weight: 525;
+}
+.ic-distances b {
+  font-size: 17px;
   line-height: 1.05;
 }
 .ic-escape {
@@ -96,7 +109,7 @@
   width: min(100%, 520px);
   pointer-events: none;
   color: #fff1ed;
-  font-family: var(--hud-font, system-ui);
+  font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
   text-shadow: 0 2px 6px #000;
 }
@@ -109,8 +122,7 @@
   gap: 14px;
   padding: 7px 17px 9px;
   font-size: 23px;
-  font-style: italic;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.1;
   letter-spacing: 0.055em;
 }
@@ -226,7 +238,6 @@
   );
   color: #ffce9e;
   font-size: 14px;
-  font-style: italic;
   line-height: 1.15;
   letter-spacing: 0.095em;
   text-align: center;
@@ -255,7 +266,7 @@
 .ic-controls b {
   margin-right: 3px;
   color: #f1eae0;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 .interceptor-hud[data-close='true'] .ic-gap {
@@ -287,10 +298,11 @@
   font-size: 11px;
 }
 .interceptor-result-stats b {
+  font-family: var(--font-digits);
+  font-weight: 525;
   display: block;
   margin-bottom: 5px;
   font-size: 25px;
-  font-weight: 650;
   color: #edcba5;
 }
 .interceptor-contributions {
@@ -311,8 +323,9 @@
   color: #b1afa6;
 }
 .interceptor-contributions b {
+  font-family: var(--font-digits);
+  font-weight: 525;
   font-size: 20px;
-  font-weight: 600;
   color: #e9cb9c;
 }
 .interceptor-contributions > div + div b {
@@ -334,6 +347,8 @@
   letter-spacing: 0.1em;
 }
 .interceptor-target-health b {
+  font-family: var(--font-digits);
+  font-weight: 525;
   color: #edcba5;
   font-size: 16px;
   font-variant-numeric: tabular-nums;
@@ -360,7 +375,7 @@
     font-size: 19px;
   }
   .ic-distances b {
-    font-size: 17px;
+    font-size: 15px;
   }
   .ic-distances span {
     font-size: 11px;

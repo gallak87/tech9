@@ -79,6 +79,7 @@
   color: var(--menu-muted);
   font-size: 11px;
   text-align: right;
+  font-family: var(--font-digits);
   font-variant-numeric: tabular-nums;
 }
 .completion-credits {
@@ -126,7 +127,7 @@
   height: 45px;
   border: 1px solid currentColor;
   clip-path: polygon(0 0, 100% 0, 100% 70%, 50% 100%, 0 70%);
-  font: italic 700 26px/1 var(--menu-display);
+  font: italic 700 26px/1 var(--font-display);
   background: color-mix(in srgb, currentColor 8%, transparent);
   padding-bottom: 4px;
 }

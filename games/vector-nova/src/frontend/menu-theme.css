@@ -1,5 +1,4 @@
 #app {
-  --menu-display: var(--hud-font);
   --menu-red: var(--hud-accent);
   --menu-surface: linear-gradient(146deg, #27292c, #1a1b1d 57%, #111214);
   --menu-edge: linear-gradient(
@@ -28,14 +27,12 @@
 :where(#app)
   :is(
     .front-heading h1,
-    .utility-heading h1,
-    .career-page .progression-header h1,
     .cup-victory h1,
     .cup-hero-caption .cup-title,
     .completion-loading h1,
     .completion-card h1
   ) {
-  font-family: var(--menu-display);
+  font-family: var(--font-display);
   font-style: italic;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -43,15 +40,14 @@
 }
 
 :where(#app) :is(.utility-heading h1, .career-page .progression-header h1) {
-  font-size: clamp(33px, 4.2vw, 55px);
+  font: 600 clamp(30px, 3.7vw, 48px)/1.1 var(--font-ui);
+  letter-spacing: -0.02em;
 }
 
 :where(#app) .menu-top-tabs button {
-  font-family: var(--menu-display);
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 600 15px/1.1 var(--font-ui);
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 :where(#app) .menu-top-tabs button[aria-pressed='true'] {
@@ -64,10 +60,7 @@
 }
 
 :where(#app) .session-return-copy strong {
-  font-family: var(--menu-display);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.035em;
+  font: 600 14px/1.1 var(--font-ui);
 }
 
 :where(#app)
@@ -80,11 +73,9 @@
   border-color: #ffffff42;
   border-radius: 3px;
   background: var(--menu-grain), var(--menu-button-surface);
-  font-family: var(--menu-display);
-  font-size: 15px;
-  font-weight: 700;
-  letter-spacing: 0.075em;
-  text-transform: uppercase;
+  font: 600 15px/1.15 var(--font-ui);
+  letter-spacing: normal;
+  text-transform: none;
 }
 
 :where(#app)
@@ -147,10 +138,6 @@
   content: none;
 }
 
-:where(#app) .music-player :is(.music-eyebrow, .music-times) {
-  font-family: var(--menu-display);
-}
-
 :where(#app) .music-player :is(button:hover, :focus-visible) {
   border-color: var(--menu-focus);
   outline-color: var(--menu-focus);
@@ -206,14 +193,13 @@
 :where(#app) .career-page .career-summary strong {
   flex: auto;
   padding-right: 16px;
-  font: italic 800 34px/1 var(--menu-display);
+  font: 500 30px/1 var(--font-digits);
   white-space: nowrap;
 }
 
 :where(#app) .career-page .career-summary small {
-  font: italic 600 16px/1 var(--menu-display);
+  font: 500 14px/1 var(--font-ui);
   color: #e2e2e2;
-  text-transform: uppercase;
 }
 
 :where(#app) .career-page .career-summary > span {
@@ -221,9 +207,7 @@
   padding-inline: 15px;
   border-left: 1px solid #ffffff4a;
   color: #e2e2e2;
-  font: italic 600 clamp(14px, 1.4vw, 20px)/1.15 var(--menu-display);
-  letter-spacing: 0.025em;
-  text-transform: uppercase;
+  font: 500 clamp(13px, 1.25vw, 18px)/1.15 var(--font-ui);
   white-space: nowrap;
 }
 
@@ -265,9 +249,7 @@
 }
 
 :where(#app) .career-page .career-collection-heading h2 {
-  font: italic 700 25px/1 var(--menu-display);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font: 600 23px/1.1 var(--font-ui);
 }
 
 :where(#app) .career-page .career-reward-group > header,
@@ -277,9 +259,7 @@
 }
 
 :where(#app) .career-reward-group h2 {
-  font: italic 700 20px/1.2 var(--menu-display);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 600 19px/1.2 var(--font-ui);
 }
 
 :where(#app) .career-page .reward-milestone {
@@ -287,7 +267,7 @@
 }
 
 :where(#app) .career-page .reward-milestone strong {
-  font: 600 15px/1.2 var(--menu-display);
+  font: 600 15px/1.2 var(--font-ui);
 }
 
 :where(#app) .career-page .reward-milestone.locked > div {
@@ -331,18 +311,12 @@
 }
 
 :where(#app) .progression-confirm h3 {
-  font: italic 700 28px/1.1 var(--menu-display);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 600 25px/1.1 var(--font-ui);
 }
 
 :where(#app)
   :is(.cup-card-label strong, .cup-table caption, .cup-confirm strong) {
-  font-family: var(--menu-display);
-  font-size: clamp(16px, 1.5vw, 22px);
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font: 600 clamp(15px, 1.36vw, 20px)/1.1 var(--font-ui);
 }
 
 :where(#app) .menu-layout .cup-picker .cup-card[aria-pressed='true'] {
@@ -373,7 +347,7 @@
 }
 
 :where(#app) .cup-victory .front-actions button {
-  font: 700 15px/1.15 var(--menu-display);
+  font: 600 15px/1.15 var(--font-ui);
   white-space: normal;
 }
 
@@ -408,8 +382,8 @@
   min-height: 44px;
   border: 1px solid #ffffff37;
   background: var(--menu-grain), var(--menu-button-surface);
-  font: 600 15px/1.1 var(--menu-display);
-  letter-spacing: 0.06em;
+  font: 600 15px/1.1 var(--font-ui);
+  letter-spacing: normal;
 }
 
 :where(#app)
@@ -455,7 +429,6 @@
 
 :where(#app) .front-content .career-page .career-transfer button {
   min-width: min(136px, 100%);
-  font-style: italic;
   text-align: left;
 }
 
@@ -505,7 +478,6 @@
     min-width: 0;
     padding-inline: clamp(4px, 1vw, 8px);
     font-size: clamp(13px, 3.55vw, 15px);
-    letter-spacing: 0.025em;
     text-align: center;
   }
 
@@ -541,7 +513,6 @@
     min-width: 0;
     padding-inline: 6px;
     font-size: 14px;
-    letter-spacing: 0.03em;
     text-align: center;
   }
 }

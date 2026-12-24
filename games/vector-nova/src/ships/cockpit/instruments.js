@@ -61,8 +61,8 @@ export function createInstruments(screen, spec, lifetime) {
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  function label(text, x, y, size, width, color, weight = 800) {
-    ctx.font = `italic ${weight} ${size}px "Barlow Condensed", sans-serif`;
+  function label(text, x, y, size, width, color, family = 'Barlow') {
+    ctx.font = `600 ${size}px ${family}, sans-serif`;
     ctx.fillStyle = color;
     ctx.fillText(text, x, y, width);
   }
@@ -113,11 +113,12 @@ export function createInstruments(screen, spec, lifetime) {
       String(speed).padStart(3, '0'),
       384,
       217,
-      speed > 999 ? 68 : 82,
+      speed > 999 ? 58 : 72,
       129,
       white,
+      'Saira',
     );
-    label('KM/H', 384, 270, 30, 75, muted, 700);
+    label('KM/H', 384, 270, 28, 75, muted);
   }
 
   function modePanel(status) {
@@ -143,7 +144,7 @@ export function createInstruments(screen, spec, lifetime) {
       ctx.lineTo(103, 229);
       ctx.fill();
     }
-    label(status, 156, 202, 45, active ? 86 : 107, active ? ink : muted, 700);
+    label(status, 156, 202, 32, active ? 86 : 107, active ? ink : muted);
   }
 
   function rails(reserve, color) {
@@ -172,15 +173,31 @@ export function createInstruments(screen, spec, lifetime) {
       color === cyan ? 'CORE' : 'LOW',
       612,
       113,
-      42,
+      38,
       105,
       color === cyan ? muted : color,
-      700,
     );
-    label(reserve + '%', 612, 178, 80, 106, color);
+    label(
+      reserve + '%',
+      612,
+      178,
+      reserve >= 100 ? 44 : 54,
+      106,
+      color,
+      'Saira',
+    );
   }
 
   let previous = '';
+  // A parked craft can hold the same reading while the fonts load.
+  if (document.fonts) {
+    Promise.allSettled([
+      document.fonts.load('600 16px Barlow'),
+      document.fonts.load('600 16px Saira'),
+    ]).then(() => {
+      previous = '';
+    });
+  }
   return ({ state, motion, boostSpeed = spec.handling.boostSpeed }) => {
     const speed = Math.round(state.speed * 3.6);
     const reserve = Math.round(state.energy);

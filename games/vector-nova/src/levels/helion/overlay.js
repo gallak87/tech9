@@ -15,8 +15,8 @@ export function createHelionOverlay(host, telemetry, track) {
     padding: '0',
     textShadow: '0 1px 4px #000, 0 0 8px #000',
     color: '#f5ede0',
-    font: 'italic 700 13px/1.15 var(--hud-font, system-ui)',
-    letterSpacing: '.08em',
+    font: '600 12px/1.15 var(--font-ui)',
+    letterSpacing: '.02em',
     pointerEvents: 'none',
     zIndex: '6',
     display: 'none',
@@ -31,6 +31,8 @@ export function createHelionOverlay(host, telemetry, track) {
   readout.innerHTML =
     '<span>HEAT <b>0</b> / 100</span><span>THRUST <b>100%</b></span>';
   const [heatValue, thrustValue] = readout.querySelectorAll('b');
+  for (const value of [heatValue, thrustValue])
+    value.style.font = '500 13px/1.15 var(--font-digits)';
   const rail = document.createElement('div');
   Object.assign(rail.style, {
     height: '4px',

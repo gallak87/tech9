@@ -12,9 +12,6 @@
     --menu-selection-padding: 12px;
   }
 }
-body {
-  font-family: Arial, Helvetica, sans-serif;
-}
 :where(#app) button,
 :where(#app) select {
   border-radius: 0;
@@ -60,6 +57,7 @@ body {
   border: 0;
   padding: 0;
   background: none;
+  font-family: Arial, sans-serif;
   font-size: 23px;
   letter-spacing: -1px;
   white-space: nowrap;
@@ -116,7 +114,7 @@ body {
   color: #999;
 }
 :where(#app) .kicker {
-  font-weight: 700;
+  font-weight: 600;
 }
 :where(#app) .front-content {
   flex: 1 0 auto;
@@ -134,7 +132,7 @@ body {
 :where(#app) .front-heading h1 {
   font-size: clamp(28px, 3vw, 44px);
   line-height: 1;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.045em;
   margin: 8px 0 0;
   outline: none;
@@ -385,7 +383,6 @@ body {
   font-size: 10px;
   color: #999;
   letter-spacing: 0.12em;
-  text-transform: uppercase;
   margin: 18px 0 10px;
 }
 :where(#app) .keyboard-guide dl {
@@ -436,9 +433,24 @@ body {
 }
 :where(#app) .audio-volume-control output {
   color: #aaa;
+  font-family: var(--font-digits);
   font-size: 12px;
   min-width: 4ch;
   text-align: right;
+}
+:where(#app)
+  :is(
+    .results-list li > span,
+    .trial-best b,
+    .trial-splits li,
+    .cup-table td,
+    .cup-personal dd,
+    .cup-event-number,
+    .stick-test b
+  ) {
+  font-family: var(--font-digits);
+  font-weight: 475;
+  font-variant-numeric: tabular-nums;
 }
 :where(#app) .results-layout {
   display: grid;
@@ -448,9 +460,7 @@ body {
 }
 :where(#app) .result-personal > strong {
   display: block;
-  font-size: clamp(40px, 5vw, 72px);
-  font-weight: 400;
-  letter-spacing: -0.05em;
+  font: 500 clamp(34px, 4.8vw, 62px)/1 var(--font-digits);
   margin: 20px 0;
   font-variant-numeric: tabular-nums;
 }
@@ -467,8 +477,7 @@ body {
 :where(#app) .lap-splits b {
   color: #eee;
   display: block;
-  font-size: 21px;
-  font-weight: 400;
+  font: 475 20px/1.15 var(--font-digits);
   letter-spacing: 0;
   margin-top: 10px;
 }
@@ -597,10 +606,7 @@ body[data-screen='results'] :where(#app) .front-footer {
   margin: 0;
 }
 :where(#app) .result-panel .result-personal > strong {
-  font-size: clamp(34px, 4.4vw, 49px);
-  font-style: italic;
-  font-weight: 800;
-  letter-spacing: 0;
+  font-size: clamp(26px, 4vw, 44px);
   line-height: 1;
 }
 :where(#app) .result-panel .result-personal > p {
@@ -620,8 +626,6 @@ body[data-screen='results'] :where(#app) .front-footer {
 :where(#app) .result-panel .lap-splits b {
   margin-top: 3px;
   font-size: 16px;
-  font-style: italic;
-  font-weight: 700;
 }
 :where(#app) .result-panel .results-list li {
   grid-template-columns: 24px 1fr auto;
@@ -678,9 +682,8 @@ body[data-screen='results'] :where(#app) .front-footer {
   color: inherit;
   font-size: clamp(12px, 1.8vw, 16px);
   font-weight: 600;
-  letter-spacing: 0.075em;
+  letter-spacing: normal;
   line-height: 1.12;
-  text-transform: uppercase;
 }
 :where(#app)
   :is(#front-shell, .reward-preview)
@@ -689,8 +692,6 @@ body[data-screen='results'] :where(#app) .front-footer {
   button.primary {
   border-color: var(--hud-accent-deep);
   background: linear-gradient(104deg, #ad1c1c, #561919 92%);
-  font-style: italic;
-  font-weight: 700;
 }
 :where(#app)
   :is(#front-shell, .reward-preview)
@@ -857,7 +858,7 @@ body[data-screen='results'] :where(#app) #interface {
   height: 30px;
   color: #eee;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.1em;
 }
 :where(#app) .music-player.is-compact #music-panel {
@@ -1004,7 +1005,7 @@ body[data-screen='results'] :where(#app) #interface {
 }
 :where(#app) .cup-table .you th {
   color: var(--racer-color);
-  font-weight: 700;
+  font-weight: 600;
 }
 :where(#app) .cup-panel summary {
   cursor: pointer;
@@ -1167,7 +1168,7 @@ body[data-screen='results'] :where(#app) #interface {
   color: #fff;
 }
 :where(#app) .cup-results-panel .cup-standings tbody td:last-child {
-  font-weight: 700;
+  font-weight: 600;
 }
 :where(#app) .cup-results-panel .cup-race-details {
   margin-bottom: 8px;
@@ -1345,7 +1346,6 @@ body[data-screen='results'] :where(#app) #interface {
 }
 :where(#app) .stick-test b {
   color: #ddd;
-  font-weight: 400;
 }
 @media (max-width: 600px) {
   :where(#app) .settings-form :is(label, .settings-choice-row) {

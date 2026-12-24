@@ -1009,7 +1009,7 @@ export function createUI(
       for (const { x, y, label, color } of mapEndpoints) {
         ctx.fillStyle = color;
         ctx.fillRect(x - 3, y - 3, 6, 6);
-        ctx.font = 'bold 9px sans-serif';
+        ctx.font = '600 9px Barlow, sans-serif';
         ctx.fillText(
           label,
           x < 155 ? x + 7 : x - 39,

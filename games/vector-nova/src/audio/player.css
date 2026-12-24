@@ -11,9 +11,7 @@
   border-radius: 12px;
   box-shadow: 0 8px 28px #0005;
   pointer-events: auto;
-  font:
-    12px/1.4 system-ui,
-    sans-serif;
+  font: 12px/1.4 var(--font-ui);
   color-scheme: dark;
 }
 .music-heading {
@@ -97,9 +95,7 @@
   border: 1px solid #a9c4d340;
   border-radius: 3px;
   color: #b0c2cc;
-  font:
-    600 11px/14px ui-monospace,
-    monospace;
+  font: 600 11px/14px var(--font-ui);
   text-align: center;
 }
 .music-eyebrow {
@@ -133,9 +129,7 @@
   background: transparent;
   border: 0;
   border-radius: 2px;
-  font:
-    600 14px/1.4 system-ui,
-    sans-serif;
+  font: 600 14px/1.4 var(--font-ui);
   cursor: pointer;
 }
 .music-song option {
@@ -205,6 +199,7 @@
   justify-content: space-between;
   color: #93aab9;
   font-size: 10px;
+  font-family: var(--font-digits);
   font-variant-numeric: tabular-nums;
 }
 .music-elapsed {
@@ -232,6 +227,7 @@
 .music-volume output {
   min-width: 28px;
   font-size: 10px;
+  font-family: var(--font-digits);
   font-variant-numeric: tabular-nums;
 }
 .music-order {

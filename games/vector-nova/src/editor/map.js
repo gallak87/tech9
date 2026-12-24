@@ -149,7 +149,7 @@ export function createRouteMap(
     const bank = [x < 150 * viewScale ? 38 : -38, vertical * 19];
     const label = ([x, y], text, color, side) => {
       const offset = side > 0 ? 15 : -91;
-      return `<g transform="translate(${x + offset} ${y})" pointer-events="none"><rect x="0" y="-10" width="76" height="20" rx="3" fill="#12202b" stroke="${color}"/><text x="38" y="0" text-anchor="middle" dominant-baseline="central" fill="${color}" font-size="12" font-family="system-ui,sans-serif">${text}</text></g>`;
+      return `<g transform="translate(${x + offset} ${y})" pointer-events="none"><rect x="0" y="-10" width="76" height="20" rx="3" fill="#12202b" stroke="${color}"/><text x="38" y="0" text-anchor="middle" dominant-baseline="central" fill="${color}" font-size="12" font-family="var(--font-ui)">${text}</text></g>`;
     };
     const hit = (kind, offset, cursor, graphic, description) =>
       `<g data-map-handle="${kind}" transform="translate(${offset[0]} ${offset[1]})" style="cursor:${cursor}"><circle r="15" fill="transparent"/>${graphic}<title>${description}</title></g>`;
@@ -400,7 +400,7 @@ export function createRouteMap(
                   : 3.1) / scale;
       const variant = badge ? 'badge' : 'dot';
       const label = badge
-        ? `<text text-anchor="middle" dominant-baseline="central" style="font-size:${(current || hover ? 11 : 9) / scale}px">${index + 1}</text>`
+        ? `<text text-anchor="middle" dominant-baseline="central" style="font:500 ${(current || hover ? 11 : 9) / scale}px var(--font-digits)">${index + 1}</text>`
         : '';
       const tagInward = x > W - 100 / scale;
       const landmark = tag

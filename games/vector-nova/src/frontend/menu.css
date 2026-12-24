@@ -35,8 +35,7 @@
   position: relative;
   padding: 14px 22px;
   text-align: center;
-  font: italic 800 clamp(20px, 2vw, 28px)/1.25 var(--menu-display);
-  text-transform: uppercase;
+  font: 600 clamp(19px, 1.8vw, 26px)/1.25 var(--font-ui);
 }
 .front-content[data-preparing-circuits] button {
   display: block;
@@ -77,6 +76,7 @@
 .menu-wordmark {
   white-space: nowrap;
   font-size: 32px;
+  font-family: Arial, sans-serif;
   font-weight: 900;
   font-style: italic;
   letter-spacing: -0.055em;
@@ -112,6 +112,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.menu-selection[data-action='ship-step'] strong {
+  font: italic 700 19px/1.1 var(--font-display);
+  text-transform: uppercase;
 }
 .menu-selection small {
   display: block;
@@ -165,12 +169,6 @@
 .race-actions button strong {
   font-size: 15px;
   font-weight: 500;
-}
-.race-actions button.primary strong {
-  font-size: 20px;
-  font-weight: 700;
-  text-transform: uppercase;
-  font-style: italic;
 }
 .race-actions button small {
   margin-left: auto;
@@ -334,8 +332,7 @@
   white-space: nowrap;
 }
 .circuit-hero .track-caption h2 {
-  font: italic 700 clamp(25px, 2.8vw, 37px) / 1.05
-    var(--menu-display, 'Barlow Condensed', sans-serif);
+  font: italic 700 clamp(25px, 2.8vw, 37px)/1.05 var(--font-display);
   text-transform: uppercase;
   letter-spacing: 0.01em;
 }
@@ -562,6 +559,7 @@
   padding: 0;
   min-height: 38px;
   font-size: 32px;
+  font-family: Arial, sans-serif;
   font-weight: 900;
   font-style: italic;
   letter-spacing: -0.055em;
@@ -576,8 +574,7 @@
     --menu-button-surface,
     linear-gradient(135deg, #28292c, #17181b)
   );
-  font: italic 700 16px/1 var(--menu-display, 'Barlow Condensed', sans-serif);
-  text-transform: uppercase;
+  font: 600 15px/1 var(--font-ui);
 }
 .menu-layout .picker-header > button:last-child:is(:hover, :focus-visible) {
   border-color: var(--menu-red, #ed2832);
@@ -832,7 +829,7 @@
   background: #ffffff0d;
   color: #dedee0;
   font-size: 10px;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-digits);
   font-style: normal;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -873,8 +870,7 @@
     0 2px 18px #db263c75;
 }
 .menu-layout .race-actions > .primary strong {
-  font: italic 700 25px/1 var(--menu-display, 'Barlow Condensed', sans-serif);
-  letter-spacing: 0.02em;
+  font: 600 22px/1.1 var(--font-ui);
 }
 .menu-layout .mode-description {
   font-size: 12px;
@@ -911,9 +907,7 @@
 }
 .menu-layout .menu-extras [data-action='records']::after {
   content: '›' / '';
-  font:
-    normal 20px/0.8 Arial,
-    sans-serif;
+  font: 20px/0.8 var(--font-ui);
 }
 .race-menu > .cup-save {
   width: min(100%, var(--race-control-width));
@@ -931,9 +925,8 @@
   border-bottom: 1px solid #ffffff30;
 }
 .cups-heading h1 {
-  font: italic 800 36px/1 var(--menu-display);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font: 600 32px/1.1 var(--font-ui);
+  letter-spacing: -0.02em;
   margin: 0;
 }
 .cups-heading > span {
@@ -954,9 +947,7 @@
   padding: 8px 10px;
   border: 1px solid #ffffff38;
   border-radius: 3px;
-  font: 600 14px/1 var(--menu-display);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font: 600 14px/1 var(--font-ui);
 }
 .menu-layout .cups-heading button {
   margin-left: auto;
@@ -1015,6 +1006,7 @@
   background: #ffffff09;
 }
 .cup-menu-panel .cup-route li > span {
+  font-family: var(--font-digits);
   grid-row: 1 / 3;
   color: #aaa;
   font-size: 12px;
@@ -1100,8 +1092,7 @@
   height: auto;
 }
 .menu-layout .picker-tabs .records-heading {
-  font: italic 800 21px/1.2 var(--menu-display, 'Barlow Condensed', sans-serif);
-  text-transform: uppercase;
+  font: 600 20px/1.2 var(--font-ui);
   padding: 0 0 13px;
   min-height: 43px;
   display: flex;
@@ -1120,8 +1111,7 @@
   min-width: 0;
 }
 .records-panel > .records-heading {
-  font: italic 800 30px/1.1 var(--menu-display, 'Barlow Condensed', sans-serif);
-  text-transform: uppercase;
+  font: 600 27px/1.1 var(--font-ui);
   margin-bottom: 16px;
 }
 .menu-layout .records-intro {
@@ -1198,8 +1188,7 @@
   flex: none;
 }
 .records-list h3 {
-  font: italic 700 17px/1.4 var(--menu-display, 'Barlow Condensed', sans-serif);
-  text-transform: uppercase;
+  font: 600 16px/1.25 var(--font-ui);
 }
 .menu-layout .record-course p {
   margin-top: 4px;
@@ -1211,7 +1200,7 @@
   font-size: 11px;
 }
 .records-list strong {
-  font: italic 700 26px/1.1 var(--menu-display, 'Barlow Condensed', sans-serif);
+  font: 475 23px/1.1 var(--font-digits);
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -1225,8 +1214,7 @@
     --menu-button-surface,
     linear-gradient(135deg, #28292c, #17181b)
   );
-  font: italic 700 16px/1 var(--menu-display, 'Barlow Condensed', sans-serif);
-  text-transform: uppercase;
+  font: 600 15px/1 var(--font-ui);
 }
 .records-list button {
   align-self: start;
@@ -1281,15 +1269,13 @@
   background: var(--menu-grain), var(--menu-button-surface);
 }
 .event-guide .event-boss {
-  font: italic 700 18px/1.1 var(--menu-display, 'Barlow Condensed', sans-serif);
+  font: italic 700 18px/1.1 var(--font-display);
   text-transform: uppercase;
   margin: 6px 0;
 }
 .event-boss > span {
   color: #b7b7b7;
-  font:
-    600 11px/1 system-ui,
-    sans-serif;
+  font: 600 11px/1 var(--font-ui);
 }
 .event-guide p {
   font-size: 12px;
@@ -1305,8 +1291,7 @@
   line-height: 1.55;
 }
 .records-empty h3 {
-  font: italic 800 25px/1.05 var(--menu-display, 'Barlow Condensed', sans-serif);
-  text-transform: uppercase;
+  font: 600 23px/1.1 var(--font-ui);
 }
 .menu-layout .records-empty p {
   font-size: 13px;
@@ -1426,9 +1411,7 @@
   border: 1px solid #b69a4e82;
   background: #d6b65c10;
   color: #f3d783;
-  font:
-    600 12px/1.2 Arial,
-    sans-serif;
+  font: 600 12px/1.2 var(--font-ui);
   letter-spacing: normal;
   text-align: left;
   white-space: nowrap;
@@ -1536,6 +1519,19 @@
 .menu-top-tabs button {
   white-space: nowrap;
 }
+@media (1300px < width < 1360px) {
+  .menu-top-tabs button {
+    padding-inline: 9px;
+  }
+}
+@media (1380px < width < 1550px) {
+  .menu-topbar:has(> .session-return) .menu-top-tabs {
+    gap: 2px;
+  }
+  .menu-topbar:has(> .session-return) .menu-top-tabs button {
+    padding-inline: clamp(4px, 5vw - 65px, 12px);
+  }
+}
 .menu-top-tabs .menu-switch-career {
   display: inline-flex;
   align-items: center;
@@ -1626,10 +1622,7 @@
 }
 .custom-library-empty h2 {
   margin: 0;
-  font: italic 800 clamp(24px, 2.5vw, 34px) / 1
-    var(--menu-display, 'Barlow Condensed', sans-serif);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
+  font: 600 clamp(22px, 2.25vw, 31px)/1.1 var(--font-ui);
 }
 .custom-library-empty p {
   margin: 0;
@@ -1651,8 +1644,7 @@
     --menu-button-surface,
     linear-gradient(135deg, #28292c, #17181b)
   );
-  font: italic 700 16px/1 var(--menu-display, 'Barlow Condensed', sans-serif);
-  text-transform: uppercase;
+  font: 600 15px/1 var(--font-ui);
 }
 .menu-layout .custom-library-empty .primary {
   background: linear-gradient(110deg, #a9141d, #5d181d);
@@ -1747,9 +1739,7 @@
   background: #111e;
   color: #fff;
   z-index: 40;
-  font:
-    600 19px 'Barlow Condensed',
-    sans-serif;
+  font: 500 18px var(--font-digits);
   pointer-events: none;
   border-left: 4px solid #ff6954;
 }

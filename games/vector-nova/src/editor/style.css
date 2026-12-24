@@ -6,7 +6,7 @@
   background: #090909;
   color: #e8e8e8;
   color-scheme: dark;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
 }
 .track-editor-host[hidden] {
   display: none;
@@ -57,15 +57,13 @@
   outline-offset: 1px;
 }
 .track-workshop button.workshop-primary {
+  font-size: 14px;
   background: linear-gradient(106deg, #a81e1e, #551415);
   border-color: var(--workshop-accent, #eb4b44);
   color: #fff;
-  font-family: var(--workshop-display);
-  font-size: 15px;
-  font-weight: 700;
-  font-style: italic;
-  letter-spacing: 0.045em;
-  text-transform: uppercase;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  letter-spacing: 0.005em;
 }
 .track-workshop button.workshop-primary:enabled:hover {
   background: linear-gradient(106deg, #c12626, #72191b);
@@ -251,6 +249,7 @@
   font-size: 11px;
 }
 .track-workshop input[type='number'] {
+  font-family: var(--font-digits);
   font-variant-numeric: tabular-nums;
 }
 .track-workshop select {
@@ -298,6 +297,7 @@
 .workshop-range output {
   font-size: 11px;
   color: #e6e6e6;
+  font-family: var(--font-digits);
   font-variant-numeric: tabular-nums;
 }
 .track-workshop input[type='range'] {
@@ -420,7 +420,7 @@
   fill: #ffcf79;
 }
 .workshop-map-point text {
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
   fill: #f0f4f5;
   font-size: 11px;
   font-weight: bold;
@@ -441,9 +441,7 @@
 }
 .workshop-map-scale {
   fill: #8da4b0;
-  font:
-    10px Arial,
-    sans-serif;
+  font: 10px var(--font-ui);
   letter-spacing: 1px;
   pointer-events: none;
 }
@@ -644,9 +642,7 @@
 }
 .workshop-map-roll-key {
   fill: #b4a1dc;
-  font:
-    10px Arial,
-    sans-serif;
+  font: 10px var(--font-ui);
   letter-spacing: 1px;
   pointer-events: none;
 }
@@ -745,9 +741,7 @@
 }
 .workshop-map-gap text {
   fill: #a8d3e3;
-  font:
-    11px Arial,
-    sans-serif;
+  font: 11px var(--font-ui);
   letter-spacing: 1px;
 }
 .workshop-map-flight {
@@ -759,9 +753,7 @@
 }
 .workshop-map-cruise-key,
 .workshop-map-boost-key {
-  font:
-    10px Arial,
-    sans-serif;
+  font: 10px var(--font-ui);
   letter-spacing: 1px;
   pointer-events: none;
 }
@@ -782,9 +774,7 @@
 }
 .workshop-map-finish text {
   fill: #d7f2e7;
-  font:
-    11px Arial,
-    sans-serif;
+  font: 11px var(--font-ui);
   letter-spacing: 1px;
 }
 
@@ -836,7 +826,6 @@
   --workshop-muted: #bcbdbd;
   --workshop-accent: var(--menu-red, #eb4b44);
   --workshop-focus: var(--menu-focus, #ff8a80);
-  --workshop-display: var(--menu-display, 'Barlow Condensed', sans-serif);
   --workshop-text: var(--menu-text, #e8e8e8);
   --workshop-selected: #352123;
   height: 100dvh;
@@ -859,7 +848,7 @@
 }
 .workshop-strip-editor .workshop-wordmark {
   flex-shrink: 0;
-  font-family: var(--workshop-display);
+  font-family: var(--font-display);
   font-size: 24px;
   margin-right: 10px;
 }
@@ -1262,6 +1251,7 @@
   color: #eee;
   text-align: start;
   font-size: 12px;
+  font-family: var(--font-digits);
   font-variant-numeric: tabular-nums;
 }
 .workshop-viewport-hint {
@@ -1523,6 +1513,7 @@
   background: #282828;
   color: #c4c4c4;
   text-align: center;
+  font-family: var(--font-digits);
   font-variant-numeric: tabular-nums;
 }
 .workshop-warnings-toggle[data-has-warnings='true'] span {
@@ -1934,11 +1925,9 @@
     .workshop-profile h2,
     .workshop-empty-hint strong
   ) {
-  font-family: var(--workshop-display);
-  font-style: italic;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-family: var(--font-ui);
+  font-weight: 600;
+  letter-spacing: 0.005em;
 }
 .workshop-map-heading button {
   min-height: 24px;
@@ -2085,7 +2074,7 @@
   margin: 0 0 12px;
 }
 .workshop-recovery-copy h1 {
-  font-family: var(--workshop-display);
+  font-family: var(--font-display);
   font-size: clamp(34px, 4.9vw, 76px);
   font-weight: 800;
   font-style: italic;

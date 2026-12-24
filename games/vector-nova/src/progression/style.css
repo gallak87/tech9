@@ -65,6 +65,8 @@
   font-size: 11px;
 }
 .performance-label b {
+  font-family: var(--font-digits);
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
   white-space: nowrap;
   font-weight: 500;
@@ -418,9 +420,7 @@
   padding: 7px 4px;
   background: #090909a8;
   color: #e8e8e8;
-  font:
-    16px Arial,
-    sans-serif;
+  font: 16px var(--font-ui);
 }
 .career-name-editor input:focus-visible {
   outline-offset: 0;
@@ -538,13 +538,12 @@
   align-items: baseline;
   justify-content: space-between;
   color: #bbb;
-  font: italic 700 20px/1.2 var(--menu-display);
-  text-transform: uppercase;
+  font: 600 18px/1.2 var(--font-ui);
   margin: 0 0 7px;
 }
 .career-course-group h3 span {
   color: #bbb;
-  font: 600 14px/1.2 var(--menu-display);
+  font: 500 14px/1.2 var(--font-digits);
 }
 .career-course-grid {
   display: grid;
@@ -572,7 +571,7 @@
   display: flex;
   justify-content: space-between;
   color: #ddd;
-  font: 600 17px/1.2 var(--menu-display);
+  font: 600 16px/1.2 var(--font-ui);
   margin-top: 10px;
 }
 .career-course-card.is-available {
@@ -872,7 +871,7 @@
   background: none;
   color: #fff;
   text-align: left;
-  text-transform: uppercase;
+  text-transform: none;
   touch-action: none;
   user-select: none;
 }
@@ -898,16 +897,14 @@
   box-shadow: 0 3px #95a5b1;
   background: #f7fcff;
   color: #101823;
-  font: 800 20px/1 var(--hud-font);
+  font: 600 18px/1 var(--font-ui);
   text-align: center;
   white-space: nowrap;
   letter-spacing: 0;
 }
 .equipment-hud-slot [data-shape='face'] {
   border-radius: 50%;
-  font:
-    800 19px/1 Arial,
-    sans-serif;
+  font: 600 18px/1 var(--font-ui);
 }
 .equipment-hud-slot [data-shape='pad'] {
   border-radius: 12px;
@@ -925,15 +922,11 @@
   line-height: 1;
 }
 .equipment-hud-copy strong {
-  font-size: 19px;
-  font-style: italic;
-  font-weight: 800;
-  letter-spacing: 0.015em;
+  font: 600 15px/1.05 var(--font-ui);
+  letter-spacing: normal;
 }
 .equipment-hud-copy em {
-  font-size: 14px;
-  font-weight: 700;
-  font-style: normal;
+  font: 500 13px/1 var(--font-digits);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   color: var(--equipment-state);

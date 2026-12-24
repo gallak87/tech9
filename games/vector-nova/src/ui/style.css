@@ -1,5 +1,5 @@
 #app {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-ui);
   color: #edf0e9;
   font-synthesis: none;
   font-weight: 400;
@@ -197,7 +197,7 @@ body {
   padding: 17px 21px;
   letter-spacing: 0.11em;
   font-size: 11px;
-  font-weight: bold;
+  font-weight: 600;
   text-align: left;
   transition:
     background 0.15s,
@@ -297,9 +297,10 @@ body {
   }
 }
 :where(#app) .wordmark {
-  font-size: 25px;
-  font-weight: 900;
-  letter-spacing: -1.2px;
+  font:
+    italic 900 25px/1 Arial,
+    sans-serif;
+  letter-spacing: -0.055em;
   color: #edf0e9;
   text-decoration: none;
 }
@@ -443,7 +444,7 @@ body {
 }
 :where(#app) #legend span {
   font-size: 8px;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.06em;
   color: #d0d6d2;
   margin-left: 6px;
 }
@@ -543,7 +544,7 @@ body {
   background: none;
   box-shadow: none;
   filter: drop-shadow(0 0 4px #cdd7df30) drop-shadow(0 7px 16px #000a);
-  font-family: var(--hud-font, inherit);
+  font-family: var(--font-ui);
   color: #f0efec;
 }
 :where(#app) .pause-brand {
@@ -551,7 +552,6 @@ body {
   align-items: center;
   color: #dad9d6;
   font-size: 15px;
-  font-style: italic;
   font-weight: 600;
   letter-spacing: 0.12em;
   white-space: nowrap;
@@ -570,6 +570,7 @@ body {
 }
 :where(#app) #pause-panel h2 {
   margin: 12px 0 0;
+  font-family: var(--font-display);
   font-size: clamp(40px, 7vw, 60px);
   font-style: italic;
   font-weight: 700;
@@ -597,9 +598,8 @@ body {
   color: inherit;
   font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.075em;
+  letter-spacing: 0.01em;
   line-height: 1.12;
-  text-transform: uppercase;
 }
 :where(#app)
   :is(#pause-panel, #pause-restart-confirm)
@@ -624,9 +624,7 @@ body {
   min-height: 52px;
   border-color: #a81010;
   background: linear-gradient(104deg, #ad1c1c, #561919 92%);
-  font-size: 26px;
-  font-style: italic;
-  font-weight: 700;
+  font-size: 24px;
 }
 :where(#app) #pause-panel #resume:is(:hover, :focus) {
   border-color: #ff8d88;
@@ -649,10 +647,9 @@ body {
   display: flex;
   align-items: center;
   margin: 2px 0;
-  font-size: 16px;
-  font-style: italic;
-  font-weight: 700;
-  letter-spacing: 0.095em;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.07em;
   text-transform: uppercase;
 }
 :where(#app) #pause-panel :is(label, .pause-setting-row) {
@@ -668,8 +665,7 @@ body {
   background: linear-gradient(95deg, #ffffff0b, #ffffff07);
   font-size: 14px;
   font-weight: 600;
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
 }
 @supports (mask-composite: exclude) {
   :where(#app)
@@ -806,9 +802,8 @@ body {
 }
 :where(#app) #pause-restart-confirm h2 {
   margin: 0;
-  font-size: clamp(25px, 6vw, 32px);
-  font-style: italic;
-  text-transform: uppercase;
+  font-size: clamp(20px, 6vw, 26px);
+  font-weight: 600;
 }
 :where(#app) #pause-restart-description {
   margin: 8px 0 20px;
@@ -959,14 +954,16 @@ body {
 :where(#app) .position b {
   display: block;
   margin-top: 2px;
-  font-size: clamp(25px, 4.4vw, 41px);
-  font-weight: 800;
+  font-family: var(--font-digits);
+  font-size: clamp(20px, 3.9vw, 34px);
+  font-weight: 550;
+  letter-spacing: -0.015em;
   line-height: 1;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
 :where(#app) .lap b {
-  font-size: clamp(23px, 3.5vw, 31px);
+  font-size: clamp(18px, 3.2vw, 27px);
 }
 :where(#app) .lap-progress {
   display: flex;
@@ -991,8 +988,9 @@ body {
   display: block;
   width: max-content;
   color: #fff;
-  font-size: clamp(20px, 3.9vw, 28px);
-  font-weight: 800;
+  font-family: var(--font-digits);
+  font-size: clamp(16px, 3.1vw, 24px);
+  font-weight: 500;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   margin-top: 4px;
@@ -1011,9 +1009,11 @@ body {
 :where(#app) .timing small {
   display: block;
   margin-top: 3px;
+  font-family: var(--font-digits);
   font-size: 11px;
+  font-weight: 475;
   line-height: 1.1;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.02em;
   color: #dfdfdf;
 }
 :where(#app) .timing :is(#last, #best):empty,
@@ -1021,7 +1021,7 @@ body {
   display: none;
 }
 :where(#app) #time-split {
-  font-weight: 700;
+  font-weight: 575;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.08em;
 }
@@ -1048,13 +1048,12 @@ body {
   --reserve-gauge-scale: 0.9;
   width: calc(var(--reserve-gauge-width) * var(--reserve-gauge-scale));
   padding-inline: 4px;
-  font-family: var(--hud-font, sans-serif);
+  font-family: var(--font-ui);
 }
 :where(#app) .energy span {
   display: block;
   padding-left: 7px;
   font-size: 10px;
-  font-style: italic;
   font-weight: 600;
   letter-spacing: 0.1em;
 }
@@ -1127,7 +1126,7 @@ body {
   flex: 0 0 auto;
   width: var(--speed-gauge-size);
   aspect-ratio: 1;
-  font-family: var(--hud-font, sans-serif);
+  font-family: var(--font-ui);
   text-align: center;
 }
 :where(#app) .speed-gauge-face,
@@ -1242,20 +1241,20 @@ body {
 }
 :where(#app) #speed {
   color: #f6fbfd;
-  font-size: calc(var(--speed-gauge-size) * 0.27);
-  font-style: italic;
-  font-weight: 800;
-  line-height: 0.92;
+  font-family: var(--font-digits);
+  font-size: calc(var(--speed-gauge-size) * 0.24);
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   text-shadow: 0 1px 3px #0b1016;
 }
 :where(#app) .speed.has-four-digits #speed {
-  font-size: calc(var(--speed-gauge-size) * 0.22);
+  font-size: calc(var(--speed-gauge-size) * 0.2);
 }
 :where(#app) .speed-gauge-unit {
   color: #dce6e9;
   font-size: clamp(7px, calc(var(--speed-gauge-size) * 0.066), 18px);
-  font-style: italic;
   font-weight: 600;
   line-height: 1;
   letter-spacing: 0.09em;
@@ -1264,8 +1263,7 @@ body {
   margin-top: 1px;
   color: #c3ced4;
   font-size: clamp(6px, calc(var(--speed-gauge-size) * 0.048), 14px);
-  font-style: normal;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
   letter-spacing: 0.06em;
   white-space: nowrap;
@@ -1382,11 +1380,10 @@ body {
     inset 0 0 20px #ff9c9c14,
     0 3px 14px #0008;
   color: #f0efec;
-  font-family: var(--hud-font, inherit);
+  font-family: var(--font-ui);
   font-size: 12px;
-  font-style: italic;
-  font-weight: 700;
-  letter-spacing: 0.09em;
+  font-weight: 600;
+  letter-spacing: 0.03em;
   touch-action: none;
   pointer-events: auto;
   -webkit-touch-callout: none;
@@ -1766,7 +1763,6 @@ body {
   }
   :where(#app) #legend .legend-boost span {
     color: #fff;
-    font-weight: 700;
   }
   :where(#app) kbd {
     min-width: 24px;
@@ -1776,6 +1772,17 @@ body {
   }
   :where(#app) .energy span {
     font-size: 14px;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 900px) {
+  :where(#app) #legend {
+    gap: 9px;
+  }
+  :where(#app) #legend span,
+  :where(#app) #legend kbd {
+    margin-left: 0;
+    font-size: 10px;
   }
 }
 
@@ -1877,13 +1884,13 @@ body {
 /* Shared racing and expansion review use disjoint short-landscape HUD regions. */
 @media (max-height: 570px) and (orientation: landscape) {
   :where(#app) #interface:is(.compact-landscape, .has-racing).driving .lap b {
-    font-size: clamp(22px, 4.2vw, 32px);
+    font-size: clamp(18px, 3.4vw, 25px);
   }
   :where(#app)
     #interface:is(.compact-landscape, .has-racing).driving
     .timing
     b {
-    font-size: 23px;
+    font-size: clamp(16px, 3.1vw, 20px);
   }
   :where(#app)
     #interface:is(.compact-landscape, .has-racing).driving
@@ -2342,7 +2349,10 @@ body {
   min-height: 0;
   height: var(--ship-row-height);
 }
+:where(#app) .dev-metrics dd,
 :where(#app) .ship-stat-label b {
+  font-family: var(--font-digits);
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 :where(#app) #inspection-panel .inspect-title {
@@ -2469,7 +2479,7 @@ body {
 }
 :where(#app) #race-roster li {
   display: grid;
-  grid-template-columns: 22px 1fr auto;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
   align-items: center;
   gap: 8px;
   padding: 8px 5px 8px 8px;
@@ -2477,8 +2487,19 @@ body {
   font-size: 11px;
 }
 :where(#app) #race-roster:not(.in-paddock) li {
+  line-height: 1.15;
   padding-block: 3px;
   margin-bottom: 2px;
+}
+:where(#app) #race-roster li > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(#app) #race-roster li > :is(b, small),
+:where(#app) .roster-laps b {
+  font-family: var(--font-digits);
+  font-weight: 500;
 }
 :where(#app) #race-roster li > b {
   color: #a9a9a9;
@@ -2498,7 +2519,7 @@ body {
 }
 :where(#app) #race-roster li.is-player > span {
   color: var(--racer-color);
-  font-weight: 700;
+  font-weight: 600;
 }
 :where(#app) .roster-laps {
   margin-top: 8px;
@@ -2515,9 +2536,6 @@ body {
 }
 :where(#app) .roster-laps span {
   color: #bfbfbf;
-}
-:where(#app) .roster-laps b {
-  font-weight: 400;
 }
 :where(#app) .roster-hint {
   margin: 12px 0 0;
@@ -2552,9 +2570,7 @@ body {
   text-transform: uppercase;
   white-space: nowrap;
   letter-spacing: 0.09em;
-  font:
-    italic 800 clamp(12px, 2vmin, 18px) 'Barlow Condensed',
-    sans-serif;
+  font: italic 800 clamp(12px, 2vmin, 18px) var(--font-display);
 }
 :where(#app) .start-light-housing {
   position: relative;
@@ -2605,6 +2621,8 @@ body {
 }
 :where(#app) #start-lights b {
   display: block;
+  font-family: var(--font-digits);
+  font-weight: 550;
   margin-top: 5px;
   color: #fff;
   font-size: clamp(24px, 5.4vmin, 34px);
@@ -2618,6 +2636,11 @@ body {
   --start-light-color: #3bbf69;
   --start-light-edge: #c3ffd6;
   --start-light-glow: #66ec93;
+}
+:where(#app) #start-lights.go b {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
 }
 :where(#app) #start-lights.go i.lit {
   animation: start-light-release 220ms ease-out;
@@ -2635,6 +2658,14 @@ body {
 @media (prefers-reduced-motion: reduce) {
   :where(#app) #start-lights.go i.lit {
     animation: none;
+  }
+}
+@media (max-width: 1100px) and (min-height: 571px) {
+  :where(#app) #start-lights {
+    top: calc(var(--hud-top) + 95px);
+  }
+  :where(#app) #start-lights[data-apex] {
+    top: calc(var(--hud-top) + 130px);
   }
 }
 @media (max-height: 570px) and (orientation: landscape) {
@@ -2720,6 +2751,9 @@ body {
 }
 :where(#app) :is(#race-finish, #last-lap) strong {
   display: block;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
   font-size: clamp(30px, 5vw, 66px);
   line-height: 1;
   letter-spacing: -0.04em;
@@ -2727,8 +2761,6 @@ body {
 }
 :where(#app) #last-lap strong {
   font-size: clamp(25px, 4vw, 51px);
-  font-style: italic;
-  font-weight: 800;
   letter-spacing: 0.015em;
 }
 @keyframes finish-reveal {
@@ -2770,22 +2802,42 @@ body {
     );
   }
 }
-@media (max-width: 400px) and (orientation: portrait) {
+@media (max-width: 500px) and (orientation: portrait) {
+  :where(#app) #start-lights {
+    top: calc(var(--hud-top) + 142px);
+  }
+  :where(#app) #start-lights[data-apex] {
+    top: calc(var(--hud-top) + 174px);
+  }
   :where(#app) .top-telemetry.hud-card {
+    display: grid;
+    grid-template-columns: auto auto;
+    row-gap: 6px;
     padding-inline: 7px;
   }
   :where(#app) .top-telemetry > div {
     padding-inline: 4px;
   }
+  :where(#app) .top-telemetry .timing,
+  :where(#app) .top-telemetry .position.hidden + .lap {
+    grid-column: 1 / -1;
+  }
+  :where(#app) .top-telemetry > .timing::before {
+    display: none;
+  }
+  :where(#app) .timing small {
+    max-width: none;
+  }
   :where(#app) .top-telemetry span {
-    font-size: 10px;
+    font-size: 9px;
+    letter-spacing: 0.025em;
   }
   :where(#app) .position b {
-    font-size: 22px;
+    font-size: 20px;
   }
   :where(#app) .lap b,
   :where(#app) .timing b {
-    font-size: 19px;
+    font-size: 17px;
   }
 }
 @media (max-width: 360px) and (orientation: portrait) {
@@ -2819,7 +2871,7 @@ body {
     padding-top: 4px;
   }
   :where(#app) #race-roster:not(.in-paddock) li {
-    grid-template-columns: 14px 1fr auto;
+    grid-template-columns: 14px minmax(0, 1fr) auto;
     gap: 4px;
     margin-bottom: 1px;
     padding: 1px 4px;
@@ -2904,7 +2956,7 @@ body {
   }
 }
 #inspection-panel .inspect-title {
-  font-family: var(--menu-display, 'Barlow Condensed', sans-serif);
+  font-family: var(--font-display);
   font-style: italic;
   font-weight: 800;
   letter-spacing: 0.005em;
@@ -2931,9 +2983,12 @@ body {
   );
 }
 #inspection-panel
-  :is(.inspection-tabs button, .actions button, #inspection-tools button),
+  :is(.inspection-tabs button, .actions button, #inspection-tools button) {
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
 #inspection-panel .ship-picker button b {
-  font-family: var(--menu-display, 'Barlow Condensed', sans-serif);
+  font-family: var(--font-display);
   font-style: italic;
   font-weight: 700;
   letter-spacing: 0.035em;

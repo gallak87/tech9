@@ -50,7 +50,7 @@
   font-weight: 500;
 }
 .online-search b {
-  font: italic 700 24px/1 var(--menu-display);
+  font: 500 23px/1 var(--font-digits);
   font-variant-numeric: tabular-nums;
   vertical-align: middle;
   margin-left: 4px;
@@ -198,15 +198,14 @@
   text-overflow: ellipsis;
 }
 .strip-course strong {
-  font: italic 700 21px/1 var(--menu-display);
-  text-transform: uppercase;
+  font: 600 18px/1.1 var(--font-ui);
 }
 .strip-course small {
   color: #ddd;
   font-size: 12px;
 }
 .strip-count {
-  font: 600 19px var(--menu-display);
+  font: 500 18px var(--font-digits);
 }
 .strip-count small {
   font-size: 15px;
@@ -215,7 +214,7 @@
 .race-strip b {
   min-width: 46px;
   text-align: right;
-  font: italic 700 17px var(--menu-display);
+  font: 500 16px var(--font-digits);
   text-transform: uppercase;
 }
 .online-layout .race-strip:disabled {
@@ -274,7 +273,7 @@
   object-fit: cover;
 }
 .online-grid b {
-  font: italic 700 18px var(--menu-display);
+  font: italic 700 18px var(--font-display);
   text-transform: uppercase;
   min-width: 62px;
   text-align: right;
@@ -293,7 +292,7 @@
   background: #111e;
   border-bottom: 2px solid var(--menu-red, #ef5249);
   color: #fff;
-  font: 600 16px var(--menu-display, 'Barlow Condensed', sans-serif);
+  font: 600 16px var(--font-ui);
   padding: 6px 12px;
 }
 .vn-network {

@@ -1181,7 +1181,7 @@
       "id": "ui-brand",
       "source": "src/ui/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original Vector Nova wordmark and layout. The race HUD and Garage fonts are registered separately.",
+      "provenance": "Original Vector Nova wordmark and layout. The game fonts are registered separately.",
       "rights": "Project-authored",
       "runtimeDependencies": []
     },
@@ -1189,7 +1189,7 @@
       "id": "race-hud-font",
       "source": "src/ui/fonts/",
       "creator": "The Barlow Project Authors",
-      "provenance": "Barlow Condensed Latin WOFF2 (semibold upright, semibold italic, bold italic and extrabold italic) and Barlow Latin WOFF2 (regular, medium and semibold upright for the Garage). Google Fonts v13. https://github.com/google/fonts/tree/main/ofl/barlowcondensed and https://github.com/google/fonts/tree/main/ofl/barlow",
+      "provenance": "Barlow Condensed Latin WOFF2 (semibold upright, semibold italic, bold italic and extrabold italic) and Barlow Latin WOFF2 (regular, medium and semibold upright across the game). Google Fonts v13. https://github.com/google/fonts/tree/main/ofl/barlowcondensed and https://github.com/google/fonts/tree/main/ofl/barlow",
       "rights": "SIL Open Font License 1.1, included in public/assets/licenses/barlow-condensed.txt",
       "runtimeDependencies": [],
       "runtimeAsset": "public/assets/licenses/barlow-condensed.txt"
@@ -1198,7 +1198,7 @@
       "id": "garage-numerals",
       "source": "src/ui/fonts/saira-variable-normal.woff2",
       "creator": "The Saira Project Authors",
-      "provenance": "Saira Latin variable upright WOFF2, weights 400–700. Google Fonts v23. https://github.com/google/fonts/tree/main/ofl/saira",
+      "provenance": "Saira Latin variable upright WOFF2 for menu and race numerals, weights 400–700. Google Fonts v23. https://github.com/google/fonts/tree/main/ofl/saira",
       "rights": "SIL Open Font License 1.1, included in public/assets/licenses/saira.txt",
       "runtimeDependencies": [],
       "runtimeAsset": "public/assets/licenses/saira.txt"

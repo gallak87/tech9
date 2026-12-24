@@ -198,7 +198,7 @@ export function createEditorViewport(
       issueLabel,
     ]) {
       label.style.cssText =
-        'position:absolute;z-index:4;pointer-events:none;padding:4px 7px;border-radius:4px;background:#10212be8;color:#dcf5ff;font:12px system-ui,sans-serif;white-space:nowrap;border:1px solid #76d9ff88;';
+        'position:absolute;z-index:4;pointer-events:none;padding:4px 7px;border-radius:4px;background:#10212be8;color:#dcf5ff;font:12px var(--font-ui);white-space:nowrap;border:1px solid #76d9ff88;';
       label.hidden = true;
       host.append(label);
     }

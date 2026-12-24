@@ -1,28 +1,3 @@
-@font-face {
-  font-family: Barlow;
-  src: url('../ui/fonts/barlow-400-normal.woff2') format('woff2');
-  font-weight: 400;
-  font-display: swap;
-}
-@font-face {
-  font-family: Barlow;
-  src: url('../ui/fonts/barlow-500-normal.woff2') format('woff2');
-  font-weight: 500;
-  font-display: swap;
-}
-@font-face {
-  font-family: Barlow;
-  src: url('../ui/fonts/barlow-600-normal.woff2') format('woff2');
-  font-weight: 600;
-  font-display: swap;
-}
-@font-face {
-  font-family: Saira;
-  src: url('../ui/fonts/saira-variable-normal.woff2') format('woff2');
-  font-weight: 400 700;
-  font-display: swap;
-}
-
 .front-content.dedicated-garage {
   width: min(1320px, 100%);
   min-height: 100%;
@@ -58,7 +33,7 @@
   width: clamp(50px, 16vw, 112px);
   padding: 3px;
   gap: 5px;
-  font: italic 800 16px/1 var(--menu-display);
+  font: italic 800 16px/1 var(--font-display);
   text-transform: uppercase;
   border: 1px solid #ffffff40;
   border-radius: 4px;
@@ -111,7 +86,7 @@
 .garage-fleet button strong {
   display: block;
   padding: 0 10px;
-  font: italic 800 16px/1 var(--menu-display, 'Barlow Condensed', sans-serif);
+  font: italic 800 16px/1 var(--font-display);
   text-transform: uppercase;
   margin-top: 4px;
 }
@@ -123,7 +98,7 @@
   gap: 8px 16px;
   margin: 0 auto 16px;
   color: var(--menu-focus);
-  font: 700 18px/1.2 var(--menu-display);
+  font: 600 16px/1.2 var(--font-ui);
   letter-spacing: 0.03em;
 }
 #front-shell .garage-cup-lock button {
@@ -147,8 +122,7 @@
 }
 .cup-dialog-card h2 {
   margin: 0;
-  font: italic 800 28px/1.05 var(--menu-display);
-  text-transform: uppercase;
+  font: 600 25px/1.1 var(--font-ui);
 }
 .cup-dialog-card p {
   margin: 8px 0 20px;
@@ -166,8 +140,7 @@
 }
 .dedicated-garage h1 {
   margin: 0;
-  font: italic 800 clamp(44px, 4.8vw, 68px) / 0.95
-    var(--menu-display, 'Barlow Condensed', sans-serif);
+  font: italic 800 clamp(44px, 4.8vw, 68px) / 0.95 var(--font-display);
   letter-spacing: 0.015em;
   text-transform: uppercase;
 }
@@ -213,16 +186,12 @@
   min-height: 44px;
   background: var(--menu-grain), var(--menu-button-surface);
   border-color: #ffffff42;
-  font: 700 15px/1 var(--menu-display);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font: 600 14px/1 var(--font-ui);
 }
 #front-shell :is(.pilot-heading, .garage-empty) .primary {
   min-height: 44px;
   padding: 10px clamp(16px, 2vw, 26px);
-  font: italic 800 18px/1 var(--menu-display);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font: 600 16px/1 var(--font-ui);
   border-radius: 2px;
   background: var(--menu-grain), linear-gradient(115deg, #d92b28, #af1916);
 }
@@ -355,15 +324,12 @@
 }
 .pilot-finishes strong {
   display: block;
-  font: italic 800 clamp(22px, 2.2vw, 30px)/1 var(--menu-display);
-  text-transform: uppercase;
+  font: 600 clamp(19px, 2vw, 26px)/1.05 var(--font-ui);
 }
 .pilot-finishes small {
   display: block;
   margin-top: 5px;
-  font:
-    500 13px/1.25 Arial,
-    sans-serif;
+  font: 500 13px/1.25 var(--font-ui);
   color: #c7c9ce;
 }
 .finish-check {
@@ -371,9 +337,7 @@
   place-items: center;
   width: 32px;
   height: 24px;
-  font:
-    bold 16px/1 Arial,
-    sans-serif;
+  font: bold 16px/1 var(--font-ui);
   background: var(--menu-red);
   clip-path: polygon(16% 0, 100% 0, 84% 100%, 0 100%);
 }
@@ -524,7 +488,7 @@
 }
 .garage-upgrades-heading h2 {
   margin: 0;
-  font: 600 15px/1.1 var(--garage-text);
+  font: 600 15px/1.1 var(--font-ui);
 }
 .garage-upgrades-heading > span {
   color: #999;
@@ -590,10 +554,10 @@
   margin-top: 14px;
 }
 .garage-performance .performance-label {
-  font: 500 14px/1.1 var(--garage-text);
+  font: 500 14px/1.1 var(--font-ui);
 }
 .garage-performance .performance-label b {
-  font: 475 17px/1 var(--garage-digits);
+  font: 475 17px/1 var(--font-digits);
   font-variant-numeric: tabular-nums;
 }
 .garage-legend {
@@ -630,7 +594,7 @@
   color: #eee;
 }
 .garage-equipment-count b {
-  font: 475 15px/1 var(--garage-digits);
+  font: 475 15px/1 var(--font-digits);
   color: #eee;
   font-variant-numeric: tabular-nums;
 }
@@ -675,7 +639,7 @@
 }
 .garage-equipment-card strong {
   display: block;
-  font: 600 15px/1.1 var(--garage-text);
+  font: 600 15px/1.1 var(--font-ui);
 }
 .garage-equipment-card .garage-equipment-status {
   display: block;
@@ -798,9 +762,7 @@
   border-bottom: 2px solid transparent;
   padding: 10px 12px;
   background: transparent;
-  font:
-    15px/20px Arial,
-    sans-serif;
+  font: 15px/20px var(--font-ui);
   color: #aaa;
 }
 .menu-top-tabs button:is(:hover, :focus-visible) {
@@ -954,7 +916,7 @@
 .garage-role,
 .garage-entry span {
   display: block;
-  font: 600 clamp(14px, 1vw, 18px)/1.1 var(--menu-display);
+  font: 600 clamp(12px, 0.94vw, 16px)/1.1 var(--font-ui);
   color: #d0d2d6;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -966,7 +928,7 @@
 .garage-entry strong {
   display: block;
   margin-top: 4px;
-  font: italic 800 clamp(20px, 1.8vw, 32px)/1 var(--menu-display);
+  font: italic 800 clamp(20px, 1.8vw, 32px)/1 var(--font-display);
   text-transform: uppercase;
 }
 .garage-top .garage-fleet button img {
@@ -1017,10 +979,7 @@
   align-self: start;
   width: 100%;
   container-type: inline-size;
-  --garage-text: Barlow, Arial, sans-serif;
-  --garage-digits: Saira, var(--garage-text);
-  font-family: var(--garage-text);
-  -webkit-font-smoothing: antialiased;
+  font-family: var(--font-ui);
   --hud-card-cut: 14px;
   --hud-card-surface: linear-gradient(140deg, #25272afa, #101115f5 90%);
   min-width: 0;
@@ -1038,7 +997,7 @@
   padding: 0;
   min-width: 0;
   min-height: clamp(40px, 5dvh, 54px);
-  font: 600 clamp(11px, 3.45cqw, 17px)/1 var(--garage-text);
+  font: 600 clamp(11px, 3.45cqw, 17px)/1 var(--font-ui);
   text-transform: none;
   background: transparent;
   border: 0;
@@ -1067,7 +1026,7 @@
   gap: 6px;
 }
 .garage-heading h2 {
-  font: 600 clamp(18px, 5.12cqw, 25px)/1.1 var(--garage-text);
+  font: 600 clamp(18px, 5.12cqw, 25px)/1.1 var(--font-ui);
   letter-spacing: -0.017em;
   margin: 0;
 }
@@ -1075,7 +1034,7 @@
 .garage-pane .garage-stats p,
 .garage-pane .garage-paint p,
 .garage-pane .hull-description {
-  font: 400 clamp(12px, 3.15cqw, 15px)/1.36 var(--garage-text);
+  font: 400 clamp(12px, 3.15cqw, 15px)/1.36 var(--font-ui);
   margin: 0;
   color: #c6cad1;
 }
@@ -1162,11 +1121,11 @@
   padding: 2px;
   min-width: 0;
   overflow-wrap: anywhere;
-  font: 600 clamp(12px, 3.2cqw, 15px)/1.1 var(--garage-text);
+  font: 600 clamp(12px, 3.2cqw, 15px)/1.1 var(--font-ui);
 }
 .garage-layout .garage-slot b {
   margin: 0;
-  font: 475 0.9em/1 var(--garage-digits);
+  font: 475 0.9em/1 var(--font-digits);
 }
 .garage-layout .garage-slot .reward-icon {
   width: clamp(19px, 1.5vw, 26px);
@@ -1223,7 +1182,7 @@
   border: 1px solid #ffffff2b;
   border-radius: 3px;
   color: #ddd;
-  font: 600 clamp(12px, 3.2cqw, 15px)/1.1 var(--garage-text);
+  font: 600 clamp(12px, 3.2cqw, 15px)/1.1 var(--font-ui);
 }
 #front-shell .garage-paint button[aria-pressed='true'] {
   background: #ef39391c;
@@ -1307,7 +1266,7 @@
 .paint-options h3,
 .garage-number,
 .garage-stats dt {
-  font: 500 clamp(12px, 3.06cqw, 15px)/1.14 var(--garage-text);
+  font: 500 clamp(12px, 3.06cqw, 15px)/1.14 var(--font-ui);
   letter-spacing: 0.01em;
   margin: 0;
   color: #d4d6da;
@@ -1361,11 +1320,11 @@
 .garage-stats dd {
   margin: 5px 0 0;
   overflow-wrap: anywhere;
-  font: 475 clamp(17px, 5cqw, 24px)/1 var(--garage-digits);
+  font: 475 clamp(17px, 5cqw, 24px)/1 var(--font-digits);
   font-variant-numeric: tabular-nums;
 }
 .garage-stats dd small {
-  font: 430 0.55em/1 var(--garage-digits);
+  font: 430 0.55em/1 var(--font-digits);
   color: #bfc1c7;
 }
 .garage-stats ul {
@@ -1382,7 +1341,7 @@
   font-size: 14px;
 }
 .garage-stats li b {
-  font: 475 clamp(14px, 3.8cqw, 18px)/1 var(--garage-digits);
+  font: 475 clamp(14px, 3.8cqw, 18px)/1 var(--font-digits);
   font-variant-numeric: tabular-nums;
   color: #a8efd6;
 }
@@ -1402,7 +1361,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font: 475 12px/1 var(--garage-digits);
+  font: 475 12px/1 var(--font-digits);
   font-variant-numeric: tabular-nums;
 }
 #front-shell .garage-pager button {

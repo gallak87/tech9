@@ -11,7 +11,7 @@
   gap: 0.18em;
   min-width: 9em;
   padding: 0.35em 0.95em 0.45em;
-  font: italic 800 clamp(23px, 3.5vmin, 40px) / 1 var(--hud-font);
+  font: italic 800 clamp(23px, 3.5vmin, 40px) / 1 var(--font-display);
   text-transform: uppercase;
   white-space: nowrap;
   color: white;
@@ -20,9 +20,9 @@
   clip-path: polygon(4% 0, 100% 0, 96% 100%, 0 100%);
 }
 .action-banner small {
-  font: italic 700 0.54em / 1 var(--hud-font);
+  font: 600 0.5em / 1 var(--font-ui);
   color: var(--signal);
-  letter-spacing: 0.13em;
+  letter-spacing: 0.06em;
 }
 .action-banner strong {
   font: inherit;

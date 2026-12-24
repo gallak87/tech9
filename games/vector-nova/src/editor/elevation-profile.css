@@ -114,6 +114,7 @@
 .workshop-profile-controls output {
   flex: 1 0 auto;
   color: #ccc;
+  font-family: var(--font-digits);
   font-variant-numeric: tabular-nums;
 }
 .track-workshop [data-editor-action='profile-issue'] {

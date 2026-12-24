@@ -8,7 +8,7 @@
   border: none;
   background: transparent;
   color: white;
-  font-family: var(--hud-font);
+  font-family: var(--font-ui);
 }
 .pilot-dialog::backdrop {
   background: #060609cf;
@@ -28,8 +28,7 @@
   background: linear-gradient(100deg, #dc2825, #831317);
   padding: 10px 28px;
   color: #fff;
-  font: italic 800 20px/1 var(--hud-font);
-  text-transform: uppercase;
+  font: 600 18px/1.1 var(--font-ui);
   cursor: pointer;
 }
 .pilot-dialog button:is(:focus-visible, :hover, [data-controller-focus]) {
@@ -130,9 +129,7 @@
   display: flex;
   align-items: center;
   gap: 1.7cqw;
-  font:
-    700 1.65cqw/1 Arial,
-    sans-serif;
+  font: 600 1.75cqw/1 var(--font-ui);
   letter-spacing: 0.35cqw;
   color: #d8d7de;
 }
@@ -144,7 +141,7 @@
 }
 .pilot-license dd {
   margin: 0;
-  font: italic 800 4.45cqw/1 var(--hud-font);
+  font: 600 4cqw/1 var(--font-ui);
   overflow: hidden;
   overflow-wrap: anywhere;
 }
@@ -156,7 +153,7 @@
   position: absolute;
   top: 4%;
   right: 5%;
-  font: italic 800 7.7cqw/1 var(--hud-font);
+  font: italic 800 7.7cqw/1 var(--font-display);
 }
 .pilot-license .license-badge {
   position: absolute;
@@ -255,10 +252,9 @@
   height: clamp(33px, 3.1vw, 44px);
 }
 #front-shell .license-open span {
-  font: 600 clamp(11px, 0.95vw, 13px)/1.1 var(--hud-font);
+  font: 600 clamp(11px, 0.95vw, 13px)/1.1 var(--font-ui);
   letter-spacing: 0.04em;
   text-align: left;
-  text-transform: uppercase;
 }
 #front-shell
   .saga-id
@@ -334,8 +330,8 @@
   z-index: 1;
 }
 .champion-series {
-  font: 700 clamp(14px, 2.45vmin, 25px)/1 var(--hud-font);
-  letter-spacing: 0.15em;
+  font: 600 clamp(13px, 2.25vmin, 22px)/1 var(--font-ui);
+  letter-spacing: 0.08em;
   color: #ffdfa0;
 }
 .champion-series::before {
@@ -350,7 +346,7 @@
   mask-image: linear-gradient(90deg, #000, #0003);
 }
 .champion-dialog h1 {
-  font: italic 800 min(9vw, 13.6dvh, 135px)/0.82 var(--hud-font);
+  font: italic 800 min(9vw, 13.6dvh, 135px)/0.82 var(--font-display);
   margin: 2.2vh 0 4vh;
   letter-spacing: -0.025em;
   filter: drop-shadow(0 4px 1px #190e32) drop-shadow(0 6px 18px #100c26bb);
@@ -631,8 +627,7 @@
   color: white;
   border: 1px solid #dab2ff6e;
   text-align: left;
-  font: italic 700 clamp(15px, 1.4vw, 21px)/1 var(--hud-font);
-  text-transform: uppercase;
+  font: 600 clamp(14px, 1.3vw, 19px)/1.1 var(--font-ui);
 }
 #front-shell .champion-replay strong {
   color: #f9d99e;

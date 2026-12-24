@@ -78,10 +78,7 @@
   padding: 10px var(--menu-selection-padding);
   border: 0;
   border-bottom: 2px solid transparent;
-  font: italic 700 17px/20px
-    var(--menu-display, 'Arial Narrow', Arial, sans-serif);
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font: 600 16px/20px var(--font-ui);
   white-space: nowrap;
   color: #aaa;
   box-shadow: none;
@@ -102,10 +99,8 @@
   box-shadow:
     inset 0 1px rgb(255 220 214 / 20%),
     0 8px 32px #a3191929;
-  font: italic 800 27px/1 var(--menu-display, 'Arial Narrow', Arial, sans-serif);
-  letter-spacing: 0.08em;
+  font: 600 24px/1 var(--font-ui);
   text-align: center;
-  text-transform: uppercase;
 }
 #front-shell.entry-shell button.entry-continue:is(:hover, :focus-visible) {
   border-color: #ff8a82;
@@ -116,7 +111,7 @@
 }
 .entry-continue > span {
   margin-inline-start: 0.16em;
-  font-family: Arial, sans-serif;
+  font-family: var(--font-ui);
   font-style: normal;
 }
 .entry-ship {
@@ -154,10 +149,8 @@
 }
 .entry-page-heading h1 {
   margin: 0;
-  font: italic 800 clamp(35px, 4vw, 54px)/1
-    var(--menu-display, 'Arial Narrow', Arial, sans-serif);
-  letter-spacing: 0.035em;
-  text-transform: uppercase;
+  font: 600 clamp(32px, 3.6vw, 48px)/1.05 var(--font-ui);
+  letter-spacing: -0.02em;
 }
 .entry-careers .entry-page-heading {
   margin-bottom: 26px;
@@ -299,8 +292,7 @@
 }
 [data-career-delete-dialog] h2 {
   margin: 0;
-  font: italic 800 28px/1.1 var(--menu-display);
-  text-transform: uppercase;
+  font: 600 25px/1.1 var(--font-ui);
 }
 [data-career-delete-dialog] p {
   margin: 12px 0 0;
@@ -331,9 +323,7 @@
   padding: 7px 8px;
   background: #090909a8;
   color: var(--entry-paper);
-  font:
-    16px Arial,
-    sans-serif;
+  font: 16px var(--font-ui);
 }
 .entry-profile-row input[data-career-name]:focus-visible {
   outline: 2px solid #ff7067;
@@ -389,15 +379,12 @@
 }
 .entry-slot-number {
   color: #aaa;
-  font-size: 12px;
+  font: 500 12px var(--font-digits);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.15em;
 }
 .entry-careers .entry-profile-title {
-  font: italic 800 23px/1.15
-    var(--menu-display, 'Arial Narrow', Arial, sans-serif);
-  letter-spacing: 0.025em;
-  text-transform: uppercase;
+  font: 600 21px/1.15 var(--font-ui);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -413,8 +400,7 @@
   font-variant-numeric: tabular-nums;
   line-height: 1.25;
   color: #bbb;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  letter-spacing: 0.015em;
 }
 .entry-campaign .license-badge {
   grid-row: span 2;
@@ -428,6 +414,10 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 2px 8px;
+}
+.entry-chapter > span {
+  font-family: var(--font-digits);
+  font-weight: 475;
 }
 .entry-campaign strong {
   color: var(--license-accent);
@@ -453,9 +443,7 @@
   margin-inline: 4px;
 }
 .entry-careers .entry-profile-action {
-  font: italic 700 19px/1 var(--menu-display, 'Arial Narrow', Arial, sans-serif);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font: 600 17px/1 var(--font-ui);
   white-space: nowrap;
   color: #e8e8e8;
 }
@@ -470,9 +458,7 @@
   border: 1px solid #55565a;
   border-radius: 3px;
   background: var(--menu-button-surface, #222326);
-  font: italic 700 17px/1 var(--menu-display, 'Arial Narrow', Arial, sans-serif);
-  letter-spacing: 0.055em;
-  text-transform: uppercase;
+  font: 600 16px/1 var(--font-ui);
 }
 .entry-notice {
   color: #eab78a;

@@ -73,9 +73,8 @@
   border-radius: 4px;
   background: var(--menu-button-surface, #202020);
   color: inherit;
-  font: italic 700 13px var(--hud-font, sans-serif);
-  letter-spacing: 0.035em;
-  text-transform: uppercase;
+  font: 600 13px var(--font-ui);
+  letter-spacing: 0.01em;
 }
 #inspection-auditions button:not(:disabled):hover {
   border-color: var(--menu-red, #ed2832);

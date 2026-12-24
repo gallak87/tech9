@@ -247,6 +247,8 @@ Keep the distant ridges a muted storm blue. Leave the brightest amber for local 
 
 ## UI and feedback
 
+Use the shared faces in `src/ui/typography.css`. Set menus, descriptions, controls and HUD labels in upright Barlow. Use upright Saira with tabular digits for timers, speeds, scores and statistics. Reserve bold italic Barlow Condensed for ship names, event titles and big race moments. Keep the VECTOR//NOVA wordmark distinct.
+
 Track challenge groups use fine labelled dividers in dim green (Easy), pale yellow (Medium) and soft red (Hard), without enclosing boxes or fills. Track names stay on one line with no subtitle. Neutral outlined Circuit/Sprint badges sit in each card’s upper-right corner and appear larger in the preview image’s upper-right corner; the route outline remains separate. Groups never scroll independently.
 
 Keep Graphics, Effects volume and Reduced motion directly accessible in the pause panel, synchronized with the standalone Settings page. Resume is the primary action; opponent difficulty sits beside Restart with its restart-only behavior explained. Electron adds a synchronized Fullscreen checkbox to pause quick settings and a compact fullscreen icon immediately left of Tunes in menus and the inspector; hide that floating control during races and pause. Settings uses one header label and a nearby left-aligned Back button that remains visible while scrolling.

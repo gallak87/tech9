@@ -249,6 +249,7 @@
 }
 .cup-victory .cup-victory-score {
   font-size: 18px;
+  font-family: var(--font-digits);
   color: #dedee2;
 }
 .cup-victory-score span {
@@ -628,14 +629,13 @@
   }
   .cup-menu-panel[data-apex] .cup-route li > span:first-child {
     margin-bottom: auto;
-    font: italic 700 15px/1 var(--menu-display);
+    font: 500 15px/1 var(--font-digits);
     color: #fff;
     padding: 3px 5px;
     background: #08080bbf;
   }
   .cup-menu-panel[data-apex] .cup-route strong {
-    font: 600 clamp(12px, 2.35cqw, 19px)/1.1 var(--menu-display);
-    text-transform: uppercase;
+    font: 600 clamp(12px, 2.2cqw, 18px)/1.1 var(--font-ui);
   }
   .cup-menu-panel[data-apex] .cup-route small {
     color: #dadade;

@@ -35,16 +35,15 @@
   box-shadow: inset 2px 0 var(--hud-accent, #ef3939);
   color: #f0e8df;
   font-size: 16px;
-  font-style: italic;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.08;
 }
 .fs-score > strong {
+  font-family: var(--font-digits);
+  font-weight: 525;
   display: block;
-  font-size: 38px;
+  font-size: 32px;
   line-height: 1.12;
-  font-style: italic;
-  font-weight: 800;
   text-shadow: 0 0 calc(var(--fs-score-glow, 0) * 20px)
     var(--fs-grade-color, #8ff5c4);
 }
@@ -56,8 +55,9 @@
   color: #c7bdb5;
 }
 .fs-score small b {
-  font-size: 21px;
-  font-style: italic;
+  font-family: var(--font-digits);
+  font-weight: 525;
+  font-size: 19px;
   letter-spacing: 0;
   color: #f4867b;
   margin-left: 4px;
@@ -68,6 +68,8 @@
   margin: 6px 2px 8px;
 }
 .fs-links i {
+  font-family: var(--font-digits);
+  font-weight: 525;
   flex: 1;
   min-width: 0;
   height: 21px;
@@ -107,7 +109,6 @@
 }
 .fs-transfer {
   font-size: 20px;
-  font-style: italic;
   line-height: 1.1;
   margin: 3px 0 0;
 }
@@ -119,7 +120,7 @@
   transform: translate(-50%, -100%);
   pointer-events: none;
   color: #d9f8ff;
-  font-family: var(--hud-font, system-ui);
+  font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
   text-shadow:
     0 2px 4px #000,
@@ -150,10 +151,10 @@
   color: #b2ccd5;
 }
 .fs-air-score > strong {
+  font-family: var(--font-digits);
+  font-weight: 525;
   font-size: 30px;
   line-height: 1;
-  font-style: italic;
-  font-weight: 800;
   letter-spacing: -0.035em;
   text-shadow:
     0 2px 5px #000c,
@@ -192,7 +193,7 @@
   justify-items: center;
   pointer-events: none;
   color: var(--fs-grade-color);
-  font-family: var(--hud-font, system-ui);
+  font-family: var(--font-ui);
   font-variant-numeric: tabular-nums;
   text-align: center;
   text-shadow:
@@ -206,16 +207,17 @@
 }
 .fs-grade {
   font-size: clamp(30px, 3.4vw, 52px);
-  font-weight: 850;
+  font-family: var(--font-display);
   font-style: italic;
+  font-weight: 800;
   letter-spacing: -0.025em;
   line-height: 1.1;
   text-transform: uppercase;
 }
 .fs-bank-points {
+  font-family: var(--font-digits);
+  font-weight: 525;
   font-size: clamp(32px, 3.5vw, 56px);
-  font-weight: 800;
-  font-style: italic;
   letter-spacing: -0.055em;
   line-height: 1.1;
   transform: translate(
@@ -228,7 +230,7 @@
   margin-top: 6px;
   color: #e0e8e8;
   font-size: 10px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.2em;
 }
 .freestyle-payoff[data-grade='perfect'] .fs-grade {
@@ -340,8 +342,9 @@
   display: none !important;
 }
 .freestyle-results .fs-result-score {
+  font-family: var(--font-digits);
+  font-weight: 525;
   font-size: 72px;
-  font-weight: 750;
   letter-spacing: -0.055em;
   margin: 10px 0;
   color: #f1d6ae;
@@ -353,6 +356,8 @@
   color: #aebec2;
 }
 .freestyle-results .fs-result-summary b {
+  font-family: var(--font-digits);
+  font-weight: 525;
   color: #f1eee8;
   font-size: 22px;
   margin-right: 7px;
@@ -375,6 +380,8 @@
   color: #e4eee9;
 }
 .freestyle-results li span:last-child {
+  font-family: var(--font-digits);
+  font-weight: 525;
   color: #dfbd8f;
 }
 @media (max-height: 750px) {
@@ -389,7 +396,7 @@
     padding-top: 10px;
   }
   .fs-score > strong {
-    font-size: 34px;
+    font-size: 30px;
   }
 }
 @media (max-width: 760px) {
@@ -398,7 +405,7 @@
     padding: 12px;
   }
   .fs-score > strong {
-    font-size: 30px;
+    font-size: 27px;
   }
   .fs-controls {
     display: none;

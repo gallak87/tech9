@@ -1,8 +1,6 @@
 .sound-panel {
   color-scheme: dark;
-  font:
-    12px/1.4 system-ui,
-    sans-serif;
+  font: 12px/1.4 var(--font-ui);
 }
 .sound-panel [hidden],
 .sound-panel [data-clear-sounds]:not([hidden]) + .sound-panel-hint {
@@ -22,6 +20,7 @@
 .sound-panel-heading {
   font-size: 10px;
   color: #bbb;
+  font-family: var(--font-digits);
   font-variant-numeric: tabular-nums;
 }
 .sound-panel-heading label {
@@ -68,9 +67,7 @@
   padding: 4px 8px;
   color: #eee;
   background: #101010;
-  font:
-    12px/1.4 system-ui,
-    sans-serif;
+  font: 12px/1.4 var(--font-ui);
   text-transform: none;
   text-indent: 0;
   letter-spacing: normal;

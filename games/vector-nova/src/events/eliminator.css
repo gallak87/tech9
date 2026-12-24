@@ -20,7 +20,6 @@
   border-bottom: 1px solid #ffffff24;
   box-shadow: inset 2px 0 var(--hud-accent, #ef3939);
   font-size: 12px;
-  font-style: italic;
   letter-spacing: 0.18em;
   color: #c6beb5;
 }
@@ -30,16 +29,17 @@
   gap: 12px;
   margin-top: 3px;
   white-space: nowrap;
-  font-size: 18px;
-  font-style: italic;
-  font-weight: 650;
+  font-size: 16px;
+  font-weight: 600;
   letter-spacing: 0.065em;
 }
 .elim-countdown strong {
+  font-family: var(--font-digits);
+  font-weight: 525;
   min-width: 0;
   padding-left: 13px;
   border-left: 1px solid #ffffff35;
-  font-size: 47px;
+  font-size: 40px;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
@@ -76,7 +76,6 @@
   border: 1px solid #ffffff38;
   border-radius: 3px;
   font-size: 15px;
-  font-style: italic;
   letter-spacing: 0.045em;
   line-height: 1.2;
   color: #c5bab4;
@@ -97,10 +96,11 @@
   gap: 12px;
   margin-top: 9px;
   font-size: 14px;
-  font-style: italic;
   line-height: 1;
 }
 .elim-order {
+  font-family: var(--font-digits);
+  font-weight: 525;
   font-size: 20px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -137,6 +137,8 @@
   color: #afa9a1;
 }
 .eliminator-summary b {
+  font-family: var(--font-digits);
+  font-weight: 525;
   margin-right: 7px;
   font-size: 25px;
   color: #f0d0aa;
@@ -157,6 +159,8 @@
   color: #c9c3ba;
 }
 .eliminator-results li > b {
+  font-family: var(--font-digits);
+  font-weight: 525;
   font-variant-numeric: tabular-nums;
   color: #e8d2b9;
 }
@@ -166,7 +170,7 @@
 }
 .eliminator-results li.is-player > span {
   color: var(--racer-color);
-  font-weight: 700;
+  font-weight: 600;
 }
 .eliminator-results li[data-status='winner'] > small {
   color: #adcfb3;
@@ -176,7 +180,7 @@
     padding-block: 11px;
   }
   .elim-countdown strong {
-    font-size: 40px;
+    font-size: 35px;
   }
 }
 @media (max-width: 760px) {
@@ -185,10 +189,10 @@
     padding-inline: 12px;
   }
   .elim-countdown {
-    font-size: 16px;
+    font-size: 14px;
   }
   .elim-countdown strong {
-    font-size: 36px;
+    font-size: 30px;
   }
   .eliminator-results li {
     grid-template-columns: 20px 1fr;

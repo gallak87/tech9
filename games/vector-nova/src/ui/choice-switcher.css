@@ -8,10 +8,10 @@
   border: 1px solid #ffffff36;
   border-radius: 4px;
   background: linear-gradient(100deg, #ffffff06, #ffffff12);
-  font: 600 16px/1.1 var(--menu-display, 'Arial Narrow', Arial, sans-serif);
-  letter-spacing: 0.055em;
+  font: 600 15px/1.1 var(--font-ui);
+  letter-spacing: 0.01em;
   text-align: center;
-  text-transform: uppercase;
+  text-transform: none;
 }
 .choice-switcher:has([data-choice]:focus-visible) {
   outline: 2px solid #ff7067;

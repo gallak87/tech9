@@ -12,6 +12,7 @@ import {
 import { IS_DEMO, DEMO_LOADOUT, quadCoreWins } from './edition.js';
 import { CUP_IDS } from '../race/cup.js';
 import { SHIPS } from '../ships/catalog.js';
+import { TUNING_KEYS, TUNING_LIMIT } from '../ships/tuning.js';
 import {
   FACTORY_APPEARANCE,
   LOOK_SLOTS,
@@ -53,6 +54,23 @@ export const equipmentCapacity = (profile, shipId) =>
     ? MAX_EQUIPMENT_SLOTS
     : STANDARD_EQUIPMENT_SLOTS;
 const copy = (value) => structuredClone(value);
+// Only non-centre notches are saved. Use a stable order for run identities,
+// independent of the order in which the pilot moved the sliders.
+function readTuning(values) {
+  if (!values || typeof values !== 'object' || Array.isArray(values))
+    return null;
+  for (const [key, value] of Object.entries(values)) {
+    if (
+      !TUNING_KEYS.includes(key) ||
+      !Number.isInteger(value) ||
+      Math.abs(value) > TUNING_LIMIT
+    )
+      return null;
+  }
+  return Object.fromEntries(
+    TUNING_KEYS.filter((key) => values[key]).map((key) => [key, values[key]]),
+  );
+}
 const validLookSlot = (index) =>
   Number.isInteger(index) && index >= 0 && index < LOOK_SLOTS;
 function readSavedLooks(slots, profile) {
@@ -73,6 +91,7 @@ export function freshProfile() {
     pilotStyle: null,
     appearances: {},
     savedLooks: {},
+    tuning: {},
     shipStats: {},
     saga: [],
     eventBests: {},
@@ -313,8 +332,8 @@ export function validateProfile(value, { developer = false } = {}) {
   }
   if (next.exoticShip && !next.claims.includes('exotic-slot')) return null;
   // Older careers may lack garage fields. Factory loan drives count toward
-  // the hull's history, but only owned hulls can receive persistent paint.
-  for (const key of ['shipStats', 'appearances', 'savedLooks']) {
+  // the hull's history, but only owned hulls can be customized.
+  for (const key of ['shipStats', 'appearances', 'savedLooks', 'tuning']) {
     if (!Object.hasOwn(value, key)) continue;
     const records = value[key];
     if (!records || typeof records !== 'object' || Array.isArray(records))
@@ -326,7 +345,11 @@ export function validateProfile(value, { developer = false } = {}) {
         if (!validShipStats(record)) return null;
       } else {
         if (!shipUnlocked(next, id, developer)) return null;
-        if (key === 'savedLooks') {
+        if (key === 'tuning') {
+          record = readTuning(raw);
+          if (!record) return null;
+          if (!Object.keys(record).length) continue;
+        } else if (key === 'savedLooks') {
           record = readSavedLooks(raw, next);
           if (!record) return null;
         } else {
@@ -380,10 +403,13 @@ export function equippedItems(profile, shipId) {
     );
 }
 export function sessionBuild(profile, shipId, { stock = false, event } = {}) {
+  const tuning =
+    !stock && !event?.ship && !event?.tutorial && profile.tuning?.[shipId];
   const build = {
     version: 1,
     enhancements: stock ? {} : enhancementRanks(profile),
     equipment: stock ? [] : equippedItems(profile, shipId),
+    ...(tuning && { tuning: { ...tuning } }),
   };
   return event && !stock ? eventBuild(event, build, profile) : build;
 }
@@ -395,9 +421,12 @@ export function sessionRivalSetup(profile, shipId) {
   };
 }
 export function buildIdentity(build) {
+  const tuning = readTuning(build?.tuning);
+  const tuned = tuning && Object.keys(tuning).length > 0;
   if (
     !build ||
-    (!Object.values(build.enhancements ?? {}).some(Boolean) &&
+    (!tuned &&
+      !Object.values(build.enhancements ?? {}).some(Boolean) &&
       !build.equipment?.some(Boolean))
   )
     return null;
@@ -407,6 +436,7 @@ export function buildIdentity(build) {
       ENHANCEMENTS.map(({ id }) => [id, build.enhancements?.[id] ?? 0]),
     ),
     equipment: [...(build.equipment ?? [])],
+    ...(tuned && { tuning }),
   };
 }
 export const progressPoints = (profile, requirement) =>
@@ -539,6 +569,15 @@ export function createProfileStore(
       return true;
     },
     setAppearance,
+    setTuning(id, values) {
+      const next = readTuning(values);
+      if (!next || !shipUnlocked(state, id, developer)) return false;
+      const tuning = { ...state.tuning };
+      if (Object.keys(next).length) tuning[id] = next;
+      else delete tuning[id];
+      persist({ ...state, tuning });
+      return true;
+    },
     saveLook(id, index) {
       if (!validLookSlot(index) || !shipUnlocked(state, id, developer))
         return false;

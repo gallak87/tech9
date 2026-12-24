@@ -414,6 +414,9 @@ export async function createGame({
           ? {
               enhancements: { ...playerBuild.enhancements },
               equipment: [...playerBuild.equipment],
+              ...(!online && playerBuild.tuning
+                ? { tuning: { ...playerBuild.tuning } }
+                : {}),
             }
           : {}),
     });

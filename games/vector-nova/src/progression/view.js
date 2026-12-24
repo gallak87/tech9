@@ -2,6 +2,7 @@ import { DEMO_KIT_ICONS, IS_DEMO } from './edition.js';
 import { availableCups, cupDefinition } from '../race/cup.js';
 import { assetURL } from '../assets/url.js';
 import { SHIPS } from '../ships/catalog.js';
+import { tunedHandling, tuningDeltas } from '../ships/tuning.js';
 import {
   ENHANCEMENTS,
   enhancementRanks,
@@ -55,9 +56,10 @@ const statValue = (handling, id) =>
     boost: 100 / handling.boostDrain,
     toughness: 0,
   })[id];
-export function performanceView(ship, profile, { stock = false } = {}) {
+export function performanceView(ship, profile, { stock = false, tuning } = {}) {
   const ranks = stock ? {} : enhancementRanks(profile);
   const effective = upgradedHandling(ship.handling, ranks);
+  const tuned = stock ? effective : tunedHandling(effective, tuning);
   return `<div class="performance-grid" aria-label="Ship performance">${ENHANCEMENTS.map(
     (stat) => {
       const rank = ranks[stat.id] ?? 0;
@@ -75,24 +77,101 @@ export function performanceView(ship, profile, { stock = false } = {}) {
             (1 + stat.gains.at(-1));
       const value =
         stat.id === 'toughness' ? gain * 100 : statValue(effective, stat.id);
-      const digits = stat.id === 'toughness' ? 0 : 1;
-      const display = (v) => (rated ? (v / maximum) * 10 : v).toFixed(digits);
+      const adjusted =
+        stat.id === 'toughness' ? value : statValue(tuned, stat.id);
+      const changed = adjusted !== value;
+      // A tuned leader can exceed the ten-point fleet benchmark. Give its
+      // cyan segment headroom without changing anyone's stock rating.
+      const scale = Math.max(maximum, adjusted);
+      const rating = (v) => (rated ? (v / maximum) * 10 : v);
+      const digits =
+        stat.id === 'toughness'
+          ? 0
+          : changed && rating(value).toFixed(1) === rating(adjusted).toFixed(1)
+            ? 2
+            : 1;
+      const display = (v) => rating(v).toFixed(digits);
       // Round endpoints before subtracting so the visible parts add up to
       // the announced total. Keep the actual ratios for the segmented bar.
       const stockValue = display(base);
-      const total = display(value);
-      const delta = (Number(total) - Number(stockValue)).toFixed(digits);
-      const baseWidth = (base / maximum) * 100;
+      const fleet = display(value);
+      const total = display(adjusted);
+      const delta = (Number(fleet) - Number(stockValue)).toFixed(digits);
+      const offset = Number(total) - Number(fleet);
+      const signed =
+        (offset > 0 ? '+' : '−') + Math.abs(offset).toFixed(digits);
+      const baseWidth = (base / scale) * 100;
       const notchScale = stat.id === 'toughness' ? 100 : baseWidth;
       const notches = Array.from({ length: rank }, (_, i) => {
         const width = notchScale * (stat.gains[i + 1] - stat.gains[i]);
         return `<span class="stat-notch" style="width:${width}%" title="${name} ${i + 1}"></span>`;
       }).join('');
-      const label = `${name} ${total} ${unit}, ${rank ? `${Math.round(gain * 100)}% fleet improvement` : 'stock'}`;
-      return `<div class="performance-stat" data-stat="${stat.id}"><div class="performance-label"><span>${name}</span><b>${stockValue}${rank ? `<em> +${delta}</em>` : ''} <small>${unit}</small></b></div><div class="enhancement-meter" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${rated ? 10 : maximum}" aria-valuenow="${total}" aria-valuetext="${label}"><span class="stat-base" style="width:${baseWidth}%"></span>${notches}</div></div>`;
+      const label = `${name} ${total} ${unit}, ${rank ? `${Math.round(gain * 100)}% fleet improvement` : 'stock'}${changed ? `, tuning ${signed}` : ''}`;
+      const marker = changed
+        ? `<span class="stat-tuning ${offset < 0 ? 'loss' : 'gain'}" style="left:${(Math.min(adjusted, value) / scale) * 100}%;width:${(Math.abs(adjusted - value) / scale) * 100}%"></span>`
+        : '';
+      return `<div class="performance-stat" data-stat="${stat.id}"><div class="performance-label"><span>${name}</span><b>${stockValue}${rank ? `<em> +${delta}</em>` : ''}${changed ? `<span class="tune-value"> ${signed}</span>` : ''} <small>${unit}</small></b></div><div class="enhancement-meter" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${Math.max(rated ? 10 : maximum, Number(total))}" aria-valuenow="${total}" aria-valuetext="${label}"><span class="stat-base" style="width:${baseWidth}%"></span>${notches}${marker}</div></div>`;
     },
   ).join('')}</div>`;
 }
+// Compare the earned fleet build against its tuned handling. These are chassis
+// values before course pacing, road devices, gradients or drafting.
+const tuningStats = {
+  power: [
+    ['thrust', 'Launch thrust', 'm/s²', 1, (h) => h.thrust],
+    ['speed', 'Cruise speed', 'km/h', 0, (h) => h.cruiseSpeed * 3.6],
+  ],
+  grip: [
+    ['grip', 'Magnetic grip', '×', 2, (h) => h.grip],
+    ['turn', 'Turn rate', '×', 2, (h) => h.turn],
+  ],
+  boost: [
+    ['intensity', 'Boost kick', 'm/s²', 1, (h) => h.boostThrust - h.thrust],
+    ['duration', 'Boost duration', 's', 2, (h) => 100 / h.boostDrain],
+  ],
+  airbrake: [
+    [
+      'airbrake',
+      'Airbrake response & drag',
+      '×',
+      2,
+      (h) => h.airbrakeResponse ?? 1,
+    ],
+  ],
+  air: [['air', 'Air steering', '×', 2, (h) => h.airControl ?? 1]],
+};
+export function tuningStatsView(ship, profile, values, active) {
+  const fleet = upgradedHandling(ship.handling, enhancementRanks(profile));
+  const tuned = tunedHandling(fleet, values);
+  const deltas = tuningDeltas(values);
+  return `<div class="tune-pair">${tuningStats[active]
+    .map(([stat, label, unit, precision, read]) => {
+      const change = deltas[stat];
+      const before = read(fleet).toFixed(precision);
+      const after = read(tuned).toFixed(precision);
+      return `<div class="tune-stat" data-metric="${stat}">
+      <div>${label}${change ? `<span>${change > 0 ? '+' : '−'}${Math.abs(change)}%</span>` : ''}</div>
+      <div>${change ? `<span>${before} → </span>` : ''}<b>${after}</b> <small>${unit}</small></div>
+    </div>`;
+    })
+    .join('')}</div>`;
+}
+
+// Only show effects that do not have a matching performance bar. Airbrake
+// response is separate from the ship's normal braking force.
+export function tuningSummary(values) {
+  const delta = tuningDeltas(values);
+  const extra = {
+    grip: 'Magnetic grip',
+    intensity: 'Boost kick',
+    airbrake: 'Airbrake',
+    air: 'Air steering',
+  };
+  const rows = Object.entries(extra).filter(([key]) => delta[key]);
+  if (!rows.length) return '';
+  return `<div class="tune-summary">${rows.map(([key, name]) => `<span>${name}<b>${delta[key] > 0 ? '+' : '−'}${Math.abs(delta[key])}%</b></span>`).join('')}</div>`;
+}
+
 // The results panel and on-track notices share one reveal order. Give Quad
 // Core its own entrance, then fit the remaining cards before the toast fades.
 export function rewardSequence(rewards) {

@@ -26,6 +26,7 @@ async function run({
   speed = 170,
   steer = 1,
   airbrake = false,
+  tuning,
   surface,
   shove = 0,
   ticks = 60,
@@ -34,6 +35,7 @@ async function run({
     actor = world.createActor(),
     body = createMagneticBody({ track, dynamics: world, actor });
   const state = { ...createVehicleState(shipId), speed };
+  if (tuning) state.tuning = tuning;
   try {
     body.reset(state);
     if (shove) {
@@ -100,6 +102,19 @@ test('normal grip keeps approved yaw while airbraking and slippery surfaces reta
     slick.slip > normal.slip * 1.5,
     'authored low-grip surfaces still affect handling',
   );
+});
+
+test('player adjustments trade magnetic grip for rotation and sharper airbraking for speed', async () => {
+  const planted = await run({ tuning: { grip: -3 } });
+  const agile = await run({ tuning: { grip: 3 } });
+  assert.ok(agile.slip > planted.slip);
+  assert.ok(Math.abs(agile.state.heading) > Math.abs(planted.state.heading));
+  const brake = (airbrake) =>
+    run({ speed: 80, steer: 0.45, airbrake: true, tuning: { airbrake } });
+  const gradual = await brake(-3);
+  const sharp = await brake(3);
+  assert.ok(Math.abs(sharp.state.heading) > Math.abs(gradual.state.heading));
+  assert.ok(sharp.state.speed < gradual.state.speed);
 });
 
 test('grip gradually dissipates a lateral shove instead of replacing collision velocity', async () => {

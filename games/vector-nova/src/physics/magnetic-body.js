@@ -596,6 +596,7 @@ export function createMagneticBody({
       const fence = laneFence?.ground(state, f, rawSteer);
       const steer = fence?.steer ?? rawSteer;
       const airbrake = Boolean(input?.airbrake);
+      const airbrakeScale = handling.airbrakeResponse ?? 1;
       const boost = updateBoostState(state, input, events);
       const resolvedPace = getVehiclePace(state.shipId, options.pace, handling);
       const pace = resolvedPace ?? handling;
@@ -639,7 +640,7 @@ export function createMagneticBody({
       const resistance =
         brake * handling.braking +
         drag +
-        (airbrake ? 7 : 0) +
+        (airbrake ? 7 * airbrakeScale : 0) +
         finite(surface.drag);
       // Bounded braking opposes existing momentum, including a backwards shove.
       const deceleration =
@@ -686,15 +687,15 @@ export function createMagneticBody({
       );
       const oldSteering = finite(state.steeringHeading);
       const target = -steer * (airbrake ? 0.27 : 0.18) * assist * handling.turn;
+      const response =
+        (airbrake ? 10.5 * airbrakeScale : 8.5) * handling.response;
       const nextSteering =
-        oldSteering +
-        (target - oldSteering) *
-          -Math.expm1(-(airbrake ? 10.5 : 8.5) * handling.response * dt);
+        oldSteering + (target - oldSteering) * -Math.expm1(-response * dt);
       const yawTarget =
         (nextSteering - oldSteering) / dt -
         (1 - assist) *
           steer *
-          (airbrake ? 2.1 : 1.5) *
+          (airbrake ? 2.1 * airbrakeScale : 1.5) *
           handling.turn *
           clamp(Math.abs(speed) / 30, 0.85, 1) +
         assist * finite(f.curvature) * forwardSpeed;

@@ -2542,6 +2542,7 @@ try {
     assert.equal((await state(page)).shipId, 'kestrel');
     assert.equal((await state(page)).career.state.exoticShip, 'kestrel');
     const restart = page.locator('[data-action="restart-loadout"]');
+    const tune = page.locator('[data-tune="power"]');
     const reachRestart = async (down) => {
       await down();
       assert.equal(
@@ -2559,12 +2560,35 @@ try {
     await page.locator('#home').click();
     await action(page, 'garage-tab');
     assert.equal(await restart.count(), 0);
+    assert.ok(
+      await page.locator('#front-shell').evaluate((shell) => {
+        const canvas = shell.querySelector('.menu-backdrop canvas');
+        const cover = canvas.getBoundingClientRect();
+        return (
+          cover.top === 0 &&
+          cover.width === innerWidth &&
+          cover.bottom >= shell.getBoundingClientRect().top &&
+          canvas.getContext('2d').getContextAttributes().alpha === false
+        );
+      }),
+      'The opaque wave canvas covers the paused race behind the Garage header',
+    );
+    await page.locator('button[data-section="tuning"]').click();
+    await tune.press('ArrowRight');
+    assert.ok(await restart.isVisible());
+    await page.locator('[data-reset-tuning]').click();
+    assert.equal(await restart.count(), 0);
+    await tune.press('ArrowLeft');
     await openEquipment(page);
     await page.locator('[data-equip="lance"]').click();
     await page.locator('[data-equip="stabilizer"]').click();
     await reachRestart(() => key(page, 'ArrowDown'));
     await action(page, 'race-tab');
     await action(page, 'resume-session');
+    assert.equal(
+      await page.evaluate(() => window.__VN.getSnapshot().vehicle.tuning),
+      undefined,
+    );
     assert.deepEqual(
       await page.evaluate(() =>
         window.__VN
@@ -2587,6 +2611,10 @@ try {
     await pad(page, 0);
     await page.waitForFunction(
       () => window.__VN_FRONTEND.getState().screen === 'race',
+    );
+    assert.deepEqual(
+      await page.evaluate(() => window.__VN.getSnapshot().vehicle.tuning),
+      { power: -1 },
     );
     assert.deepEqual(
       await page.evaluate(() =>

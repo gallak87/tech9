@@ -35,6 +35,15 @@ test('a race seed is reproducible and another race can choose different loadouts
   assert.deepEqual(replayRivalBuild(structuredClone(first), context), first);
 });
 
+test('player tuning changes run identity without changing the rival field', () => {
+  const setup = { ...build, tuning: { power: 3, air: -1 } };
+  assert.notDeepEqual(buildIdentity(setup), buildIdentity(build));
+  const field = raceRivalBuild({ ...context, seed: 194 });
+  const tuned = { ...context, build: setup };
+  assert.deepEqual(raceRivalBuild({ ...tuned, seed: 194 }), field);
+  assert.deepEqual(replayRivalBuild(field, tuned), field);
+});
+
 test('replay cannot change stat ranks, equipment eligibility, slots or difficulty', () => {
   const recorded = raceRivalBuild({ ...context, seed: 194 });
   for (const missing of [undefined, null])

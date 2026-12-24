@@ -133,6 +133,7 @@ export function updateBoostState(state, input, events) {
 function integrate(s, controls, track, dt, events) {
   const { throttle, brake, steer, airbrake, steeringAssist } = controls;
   const handling = vehicleHandling(s);
+  const airbrakeScale = handling.airbrakeResponse ?? 1;
   const surface = track.sampleSurface?.(s.distance, s.lateral);
   const frame = surface ?? track.sample(s.distance);
   const longitudinalMetric = surface?.longitudinalMetric ?? 1;
@@ -163,13 +164,13 @@ function integrate(s, controls, track, dt, events) {
     steeringAssist === 1 ? s.heading : finite(s.steeringHeading);
   const targetHeading =
     -steer * (airbrake ? 0.27 : 0.18) * steeringAssist * handling.turn;
-  const response = (airbrake ? 10.5 : 8.5) * handling.response;
+  const response = (airbrake ? 10.5 * airbrakeScale : 8.5) * handling.response;
   const yawBlend = -Math.expm1(-response * dt);
   s.steeringHeading =
     previousSteering + (targetHeading - previousSteering) * yawBlend;
   const manualYawRate =
     -steer *
-    (airbrake ? 2.1 : 1.5) *
+    (airbrake ? 2.1 * airbrakeScale : 1.5) *
     handling.turn *
     clamp(previousSpeed / 30, 0, 1);
   const manualYawStep = (1 - steeringAssist) * manualYawRate * dt;
@@ -265,7 +266,7 @@ function integrate(s, controls, track, dt, events) {
       driveThrottle * engine * controls.surface.thrustScale -
       brake * handling.braking -
       drag -
-      (airbrake ? 7 : 0) -
+      (airbrake ? 7 * airbrakeScale : 0) -
       controls.surface.drag +
       controls.surface.forwardAcceleration +
       (parking ? 0 : forwardGravity);

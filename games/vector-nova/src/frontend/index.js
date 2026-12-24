@@ -1,7 +1,10 @@
 import { captureBinding, updateBindingButtons } from './rebind.js';
 import { appearancePanel, paintChange } from './garage-customization.js';
+import { mountTuning } from './garage-tuning.js';
+import { TUNING_KEYS } from '../ships/tuning.js';
 import {
   emptyGarageView,
+  garageFooter,
   garageView,
   navigateGarage,
   pilotsView,
@@ -361,6 +364,7 @@ export async function createFrontend(
   };
   let screen = 'home',
     intent = eventTypeFor(selected) ?? 'race';
+  let historyKey = screen;
   let racingTrack = eventTypeFor(selected)
     ? catalog.find((entry) => !entry.freestyle && !entry.eventType).id
     : selected;
@@ -948,8 +952,12 @@ export async function createFrontend(
     workshopHost.hidden = next !== 'editor';
     if (next === 'editor' || loadingWorkshop) gameHost.remove();
     else if (!gameHost.isConnected) host.prepend(gameHost);
+    // Compact Cups and Quick Race both render on "home". Keep their scroll
+    // and focus independent even when the tab change reuses that screen.
+    const nextKey = next === 'home' && intent === 'cup' ? 'cup-setup' : next;
+    const pageChanged = nextKey !== historyKey;
     if (!shell.hidden)
-      menuHistory.remember(screen, {
+      menuHistory.remember(historyKey, {
         scroll: shell.scrollTop,
         focus: document.activeElement.closest?.('.menu-top-tabs')
           ? null
@@ -958,12 +966,13 @@ export async function createFrontend(
     const savedPage =
       next === 'settings' && settingsBack === 'race'
         ? null
-        : menuHistory.recall(next);
+        : menuHistory.recall(nextKey);
     if (navigating) music?.close();
     if (screen === 'career' && next !== 'career')
       progressionMenu.unmountCareer();
     if (next !== 'results') cupCelebration = null;
     screen = next;
+    historyKey = nextKey;
     previewLevelId = selected;
     if (!showingShip()) disposeShipPreview();
     document.body.classList.toggle('reduced-motion', settings.reducedMotion);
@@ -983,7 +992,7 @@ export async function createFrontend(
             ? null
             : shell,
     );
-    if (navigating) shell.scrollTop = savedPage?.scroll ?? 0;
+    if (pageChanged) shell.scrollTop = savedPage?.scroll ?? 0;
     const focus =
       next === 'records'
         ? '[data-record-filter="track"]'
@@ -1256,6 +1265,11 @@ export async function createFrontend(
     const running = vehicle.equipment ?? [];
     return (
       vehicle.shipId !== shipId ||
+      TUNING_KEYS.some(
+        (key) =>
+          (vehicle.tuning?.[key] ?? 0) !==
+          (career.tuning?.[shipId]?.[key] ?? 0),
+      ) ||
       saved.length !== running.length ||
       saved.some((item, i) => item !== running[i])
     );
@@ -1498,6 +1512,8 @@ export async function createFrontend(
     if (previewLevelId !== track.id || !picker.querySelector('.detail-image'))
       showDetail(track.id);
   }
+  const usesStockShip = () =>
+    ['time-trial', 'freestyle', 'interceptor'].includes(intent);
   const setupControls = (savedCup, cup) => {
     if (screen === 'online') return '<div class="online-controls"></div>';
     const selectedCraft = lockedCup()
@@ -1505,6 +1521,8 @@ export async function createFrontend(
       : selectedShip();
     const custom = customSource && !cup;
     let shipDetail = lockedCup() ? 'Locked for this cup' : selectedCraft.role;
+    if (!usesStockShip() && profile().tuning[selectedCraft.id])
+      shipDetail += ' · Tuned';
     if (cup?.id === 'apex' && !savedCup) {
       const fitted = equippedItems(profile(), selectedCraft.id).filter(Boolean);
       shipDetail =
@@ -1659,6 +1677,14 @@ export async function createFrontend(
         '--menu-header-clearance',
         `${Math.ceil(header.getBoundingClientRect().bottom + 20)}px`,
       );
+    // Size the preview from the viewport and fleet rail, independent of
+    // console content, notices, and the outer page's current scroll offset.
+    const studio = shell.querySelector('.garage-studio');
+    if (studio)
+      studio.style.setProperty(
+        '--studio-top',
+        `${Math.round(studio.getBoundingClientRect().top + shell.scrollTop)}px`,
+      );
   }
   function mountMenuHeader() {
     headerObserver.disconnect();
@@ -1667,6 +1693,8 @@ export async function createFrontend(
       music?.setCompactMenu(true);
       updateHeaderClearance();
       headerObserver.observe(header);
+      for (const row of shell.querySelectorAll('.garage-top, .garage-cup-lock'))
+        headerObserver.observe(row);
     }
   }
   function renderMenu() {
@@ -1677,6 +1705,14 @@ export async function createFrontend(
       mountMenuHeader();
       updateBindingButtons(shell, settings);
       mountShipPreview();
+      mountTuning(shell, profileStore, () => {
+        const footer = shell.querySelector('.garage-footer');
+        const restart = canRestartWithLoadout(profile());
+        if (
+          restart !== !!footer.querySelector('[data-action="restart-loadout"]')
+        )
+          footer.innerHTML = garageFooter(garageNotice, restart);
+      });
       shell.querySelector('.ship-transfer')?.append(transfer);
       updateStatus();
       desktopControls?.mount(shell);
@@ -1799,9 +1835,7 @@ export async function createFrontend(
         !completionPending &&
         !shell.hidden &&
         menuVisible(),
-      paused:
-        screen === 'loading' ||
-        (showingShip() && !previewFinish && fleetAvailable()),
+      paused: screen === 'loading',
       reducedMotion: settings.reducedMotion,
     });
   }
@@ -3178,7 +3212,7 @@ export async function createFrontend(
         heatSetup = null;
         current.setBuild?.(
           sessionBuild(career, shipId, {
-            stock: ['time-trial', 'freestyle', 'interceptor'].includes(intent),
+            stock: usesStockShip(),
           }),
           {
             rivals: ['race', 'cup', 'eliminator'].includes(intent)
@@ -4283,7 +4317,7 @@ export async function createFrontend(
         );
       if (e.target.closest('.front-content')) {
         const focus = focusSelector(e.target);
-        if (focus) menuHistory.remember(screen, { focus });
+        if (focus) menuHistory.remember(historyKey, { focus });
       }
       showGarageEquipment(shell, e.target.closest('[data-equip]'));
       const cup = e.target.closest('button[data-cup]');

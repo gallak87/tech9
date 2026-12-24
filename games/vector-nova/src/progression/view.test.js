@@ -5,6 +5,8 @@ import {
   careerView,
   courseResultsView,
   performanceView,
+  tuningStatsView,
+  tuningSummary,
 } from './view.js';
 import { freshProfile } from './profile.js';
 import { collectionTarget } from './collection-target.js';
@@ -229,6 +231,55 @@ test('only Specials results advance a sequence, even for previously collected co
     courseResultsView(middle, complete, catalog),
     /All three courses in this mode are complete/,
   );
+});
+
+test('live tuning compares actual fleet handling to the same numbers shown in Overview', () => {
+  const profile = freshProfile();
+  profile.claims = ['speed-3', 'acceleration-3', 'boost-3'];
+  const ship = getShip('kestrel');
+  const setup = { power: 2, boost: 3 };
+  const power = tuningStatsView(ship, profile, setup, 'power');
+  assert.match(
+    power,
+    /Launch thrust<span>−4%[\s\S]*47\.0 → <\/span><b>45\.2<\/b>/,
+  );
+  assert.match(power, /Cruise speed<span>\+2%[\s\S]*484 → <\/span><b>494<\/b>/);
+  const boost = tuningStatsView(ship, profile, setup, 'boost');
+  assert.match(
+    boost,
+    /Boost kick<span>−18%[\s\S]*19\.0 → <\/span><b>15\.6<\/b>/,
+  );
+  assert.match(
+    boost,
+    /Boost duration<span>\+9%[\s\S]*5\.71 → <\/span><b>6\.23<\/b>/,
+  );
+  const summary = tuningSummary(setup);
+  assert.match(summary, /Boost kick<b>−18%/);
+  assert.doesNotMatch(summary, /duration|thrust|speed/i);
+  assert.equal(tuningSummary({}), '');
+  assert.match(
+    tuningStatsView(ship, profile, {}, 'air'),
+    /Air steering[\s\S]*1\.00/,
+  );
+  const fastest = tuningStatsView(
+    getShip('needle'),
+    profile,
+    { power: 3 },
+    'power',
+  );
+  assert.match(fastest, /544 → <\/span><b>561<\/b>/);
+  const bars = performanceView(ship, profile, { tuning: setup });
+  assert.match(bars, /Speed 9\.1 \/10, 20% fleet improvement, tuning \+0\.2/);
+  assert.equal(bars.match(/stat-tuning gain/g).length, 2);
+  assert.equal(bars.match(/stat-tuning loss/g).length, 1);
+  assert.doesNotMatch(
+    performanceView(ship, profile, { stock: true, tuning: setup }),
+    /stat-tuning|tune-value/,
+  );
+  const leader = performanceView(getShip('needle'), profile, {
+    tuning: { power: 3 },
+  });
+  assert.match(leader, /aria-valuemax="10.3" aria-valuenow="10.3"/);
 });
 
 test('Garage compares stock ratings against the fully upgraded fleet', () => {

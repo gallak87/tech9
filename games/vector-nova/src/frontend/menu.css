@@ -8,6 +8,7 @@
   position: fixed;
   inset: 0;
   z-index: -1;
+  background: #090909;
   pointer-events: none;
 }
 .menu-backdrop canvas {

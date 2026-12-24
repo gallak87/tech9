@@ -1,0 +1,243 @@
+.garage-tuning {
+  font: 500 clamp(12px, 3.45cqw, 16px)/1.2 var(--font-ui);
+  color: #ececee;
+  font-variant-numeric: tabular-nums;
+}
+#front-shell .garage-tuning button {
+  font: inherit;
+  font-size: 0.94em;
+  min-height: var(--bay-button);
+  padding: 0 0.78em;
+  text-transform: none;
+  border: 1px solid #ffffff45;
+  border-radius: 3px;
+  background: #ffffff04;
+}
+#front-shell .garage-tuning button:is(:hover, :focus-visible) {
+  border-color: white;
+  background: #ffffff14;
+}
+.tune-dial {
+  display: block;
+  width: 100%;
+  height: clamp(184px, 28dvh, 63cqw);
+  margin: var(--bay-gap) 0;
+  touch-action: none;
+  user-select: none;
+}
+.tune-dial [data-spoke] {
+  cursor: pointer;
+  color: #bec1c7;
+}
+.tune-dial [data-spoke]:is(.active, :hover) {
+  color: white;
+}
+.tune-dial text {
+  fill: currentColor;
+  font: 600 15px var(--font-ui);
+}
+.tune-dial tspan {
+  font: 500 14px var(--font-digits);
+}
+.tune-knob {
+  fill: white;
+  stroke: #191a1b;
+  stroke-width: 2;
+}
+.tune-dial :is(.active, [data-spoke]:hover) .tune-knob {
+  fill: #e62420;
+  stroke: white;
+  r: 6px;
+}
+.garage-console {
+  --tune-color: #69deff;
+}
+.garage-performance .enhancement-meter:has(.stat-tuning) {
+  position: relative;
+  padding: 0;
+  gap: 0;
+}
+.garage-performance .stat-tuning {
+  position: absolute;
+  inset-block: 0;
+  min-width: 2px;
+  box-sizing: border-box;
+  transform: skewX(-24deg);
+  background: var(--tune-color);
+  border-right: 1px solid #e8ffff;
+  box-shadow: 0 0 6px #65dfff80;
+}
+.garage-performance .stat-tuning.loss {
+  background: repeating-linear-gradient(
+    90deg,
+    #12212cd9 0 2px,
+    var(--tune-color) 2px 3px
+  );
+  border: 1px solid var(--tune-color);
+  border-left: 2px solid #e8ffff;
+}
+.tune-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 6%;
+  color: #c9cbd0;
+  font: 500 clamp(12px, 3.2cqw, 15px)/1.2 var(--font-ui);
+  margin-top: var(--bay-gap);
+}
+.tune-summary > span {
+  display: flex;
+  justify-content: space-between;
+}
+.tune-summary b,
+.tune-value {
+  color: var(--tune-color);
+  font: 500 1em/1.15 var(--font-digits);
+}
+@media (max-height: 800px) {
+  .garage-performance:has(.tune-value) .performance-label {
+    flex-direction: column;
+    gap: 3px;
+  }
+  .garage-performance:has(.tune-value) .enhancement-meter {
+    margin-top: 4px;
+  }
+}
+.tune-readout {
+  border-left: 2px solid var(--tune-color);
+  background: #09090aba;
+  font: 500 clamp(11px, 3.1cqw, 15px)/1.15 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 4px;
+  color: #c9cbd0;
+}
+.tune-pair {
+  display: flex;
+  padding-block: 0.48em;
+}
+.tune-stat {
+  flex: 1;
+  padding-inline: 0.82em;
+}
+.tune-stat + .tune-stat {
+  border-left: 1px solid var(--menu-divider);
+}
+.tune-stat div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.tune-stat div:first-child span {
+  color: var(--tune-color);
+  font-family: var(--font-digits);
+}
+.tune-stat div:last-child {
+  font: 400 1.1em/1.2 var(--font-digits);
+  white-space: nowrap;
+  margin-top: 0.15em;
+  color: #adb0b6;
+}
+.tune-stat b {
+  font-size: 1.22em;
+  font-weight: 500;
+  color: white;
+}
+.tune-stat small {
+  color: #d3d3d5;
+  font: 500 0.82em var(--font-ui);
+}
+.tune-row {
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: 24% 1fr 24%;
+  align-items: center;
+  gap: 1%;
+  min-height: clamp(30px, 4.35dvh, 44px);
+  color: #bfc1c5;
+  border-bottom: 1px solid #ffffff14;
+}
+.tune-row span:last-child {
+  text-align: right;
+}
+.tune-row:is(.active, :hover) {
+  color: white;
+}
+.tune-row input {
+  appearance: none;
+  cursor: ew-resize;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  border: none;
+  background:
+    linear-gradient(#eee 0 0) center / 2px 13px no-repeat,
+    repeating-linear-gradient(
+        to right,
+        #aaa 0 1px,
+        transparent 1px calc((100% - 1px) / 6)
+      )
+      center / calc(100% - 12px) 7px no-repeat,
+    linear-gradient(#656569 0 0) center / calc(100% - 12px) 1px no-repeat;
+  --knob: #d6d7d9;
+}
+.tune-row:is(.active, :hover) input {
+  --knob: var(--menu-red);
+}
+.tune-row input:focus-visible {
+  outline: 1px solid white;
+  outline-offset: -2px;
+}
+.tune-row input::-webkit-slider-thumb {
+  appearance: none;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  background: var(--knob);
+  border: 2px solid white;
+  border-radius: 50%;
+}
+.tune-row input::-moz-range-thumb {
+  width: 9px;
+  height: 9px;
+  background: var(--knob);
+  border: 2px solid white;
+  border-radius: 50%;
+}
+.garage-pane .garage-tuning p {
+  margin: var(--bay-gap) 0 0;
+  font: 400 0.95em/1.35 var(--font-ui);
+  color: #bec1c7;
+}
+@media (max-height: 760px) and (pointer: fine) {
+  .garage-tuning {
+    --bay-gap: 4px;
+  }
+  .tune-dial {
+    height: clamp(158px, calc(100dvh - 539px), 202px);
+  }
+  .tune-row {
+    min-height: 26px;
+  }
+  .tune-pair {
+    padding-block: 0.28em;
+  }
+}
+@container (max-width: 340px) {
+  .tune-row {
+    grid-template-columns: 26% 1fr 26%;
+  }
+  .tune-stat {
+    padding-inline: 0.55em;
+  }
+  .tune-stat div:last-child {
+    font-size: 1em;
+  }
+}
+@media (pointer: coarse) {
+  .tune-row {
+    min-height: 44px;
+  }
+  .tune-dial {
+    height: 65cqw;
+  }
+}

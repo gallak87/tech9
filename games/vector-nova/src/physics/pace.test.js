@@ -8,6 +8,7 @@ import {
   STEERING_ASSIST,
 } from './index.js';
 import { SHIPS, vehicleHandling } from '../ships/catalog.js';
+import { tuningDeltas } from '../ships/tuning.js';
 import { VECTOR_PROPULSION } from '../pickups/simulation.js';
 import { SHATTERLINE_PACE } from '../levels/shatterline/pace.js';
 import { getRacerControl } from '../race/racers.js';
@@ -86,6 +87,67 @@ test('omitted and neutral pace reproduce the committed fleet controls exactly', 
     baseline,
   );
   assert.equal(STEERING_ASSIST, 0.3);
+});
+
+test('tuning is bounded, relative to fleet upgrades and keeps each ship’s specialty', () => {
+  assert.deepEqual(
+    tuningDeltas({ power: 40, grip: -4, boost: 0.5, airbrake: NaN, air: '3' }),
+    {
+      thrust: -6,
+      speed: 3,
+      grip: 9,
+      turn: -6,
+      intensity: 0,
+      duration: 0,
+      airbrake: 0,
+      air: 0,
+    },
+  );
+  const enhancements = { speed: 3, acceleration: 3, boost: 3, handling: 3 };
+  const setup = (shipId, notch) =>
+    vehicleHandling({
+      shipId,
+      enhancements,
+      tuning: { power: notch, boost: notch, grip: notch },
+    });
+  for (const { id: shipId } of SHIPS) {
+    const base = vehicleHandling({ shipId, enhancements });
+    assert.deepEqual(setup(shipId, 0), base);
+    const plus = setup(shipId, 3);
+    const minus = setup(shipId, -3);
+    assert.equal(plus.cruiseSpeed, base.cruiseSpeed * 1.03);
+    assert.equal(plus.boostSpeed, base.boostSpeed * 1.03);
+    assert.equal(plus.thrust, base.thrust * 0.94);
+    assert.equal(plus.boostDrain, base.boostDrain / 1.09);
+    assert.equal(plus.turn, base.turn * 1.06);
+    assert.equal(plus.grip, base.grip * 0.91);
+    if (shipId !== 'needle') {
+      assert.ok(plus.cruiseSpeed < setup('needle', -3).cruiseSpeed);
+      assert.ok(plus.boostSpeed < setup('needle', -3).boostSpeed);
+    }
+    if (shipId !== 'shrike')
+      assert.ok(minus.thrust < setup('shrike', 3).thrust);
+    if (shipId !== 'bastion')
+      assert.ok(plus.boostDrain > setup('bastion', -3).boostDrain);
+  }
+});
+
+test('tuned controls change acceleration, course pace and braking only when engaged', () => {
+  const drive = (tuning, controls = {}, speed = 0) => {
+    const state = { ...createVehicleState('kestrel'), speed, tuning };
+    advance(state, { throttle: 1, ...controls }, 0.25);
+    return state;
+  };
+  assert.ok(drive({ power: -3 }).speed > drive({ power: 3 }).speed);
+  const target = getVehiclePace('kestrel', SHATTERLINE_PACE).cruiseSpeed * 1.03;
+  assert.equal(drive({ power: 3 }, {}, target).speed, target);
+  const turn = (airbrake, held) =>
+    drive({ airbrake }, { airbrake: held, steer: 0.45 }, 80);
+  assert.equal(turn(-3, false).heading, turn(3, false).heading);
+  const gradual = turn(-3, true),
+    sharp = turn(3, true);
+  assert.ok(Math.abs(sharp.heading) > Math.abs(gradual.heading));
+  assert.ok(sharp.speed < gradual.speed);
 });
 
 test('course pace preserves distinct fleet equilibria, reserve costs and launch thrust', () => {

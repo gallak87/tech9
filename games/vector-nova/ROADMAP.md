@@ -77,7 +77,7 @@ Audition 30-second sketches in [Tunes](docs/audio/README.md#in-game-audition). G
 
 ### Worlds, effects and presentation
 
-- [x] **Garage.** [Factory 07](public/assets/ships/factory-07.webp) with a live ship and floor reflection, Overview, Equipment with binding and slot controls, Appearance and Statistics. Paint, three saved looks and driving history save per ship. The backdrop can be swapped independently of the preview.
+- [x] **Garage.** [Factory 07](public/assets/ships/factory-07.webp) with a live ship and floor reflection, Overview, Equipment with binding and slot controls, [Tuning](src/frontend/garage-tuning.js), Appearance and Statistics. Each ship remembers its power, grip, boost, airbrake and flight settings alongside paint, three saved looks and driving history. Time Trials stay stock. The backdrop can be swapped independently of the preview.
 - [ ] Playtest the cockpit changes across all four ships. Review boost kick, braking, cornering and crest motion for comfort at race speed. Check road visibility, gauge readability and glove clearance at full steering lock, then compare with Reduced Motion enabled.
 - [ ] Refactor pickup placement on the remaining built-in courses, using Nacre Tempest as the reference. Pace combat around launch traffic, jumps and track landmarks. Pair offensive gates with readable Aegis routes where appropriate, preserve useful boost strips and mode-specific mechanics, and playtest each layout before committing it.
 - [ ] Broaden static collision coverage where driving reveals missing scenery contacts outside current deck/jump corridors. Add sparks for actual contacts and consider bounded scrape marks; the shared physical racer-contact system already exists.

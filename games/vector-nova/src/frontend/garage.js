@@ -1,4 +1,5 @@
 import { appearancePanel, statisticsPanel } from './garage-customization.js';
+import { tuningPanel } from './garage-tuning.js';
 import { SHIPS } from '../ships/catalog.js';
 import {
   PILOT_FINISHES,
@@ -26,6 +27,7 @@ import { bindingButton } from './rebind.js';
 import {
   escapeHTML,
   performanceView,
+  tuningSummary,
   rewardIcon,
   shipLockText,
 } from '../progression/view.js';
@@ -118,7 +120,17 @@ function fleetUpgradesView(profile, stock) {
   return `<section class="garage-upgrades${stock ? ' is-inactive' : ''}" data-reward-fit aria-label="Fleet upgrades"><div class="garage-upgrades-heading"><h2>Fleet upgrades</h2><span>${stock ? 'Inactive · Stock rules' : 'All ships'}</span></div><div class="garage-upgrade-list">${upgrades.join('')}</div></section>`;
 }
 
-const garageSections = ['Overview', 'Equipment', 'Appearance', 'Statistics'];
+const garageSections = [
+  'Overview',
+  'Equipment',
+  'Tuning',
+  'Appearance',
+  'Statistics',
+];
+
+export function garageFooter(notice, restart) {
+  return `<span class="garage-notice" role="status" aria-live="polite">${escapeHTML(notice)}${restart ? ' Resume keeps your current setup. Restart to apply changes.' : ''}</span>${restart ? '<button type="button" class="primary" data-action="restart-loadout">Restart with new loadout</button>' : ''}`;
+}
 
 export function garageView({
   section = 'overview',
@@ -158,6 +170,7 @@ export function garageView({
     shipUnlocked(profile, ship.id, developer),
   );
   const equipment = availableEquipment(profile);
+  const tuned = !!profile.tuning?.[craft.id];
   const hint = stock
     ? 'Stock Time Trial · Equipment and fleet upgrades are inactive.'
     : '';
@@ -168,10 +181,11 @@ export function garageView({
   const panels = {
     overview:
       () => `<section class="garage-performance" aria-label="Performance">
-      <div class="garage-heading"><h2>Performance</h2><span>${craft.role}</span></div>
+      <div class="garage-heading"><h2>Performance</h2><span>${tuned && raceRule ? 'Tuning inactive' : craft.role}</span></div>
       <p class="hull-description">${craft.description}</p>
-      ${performanceView(craft, profile, { stock })}
-      <div class="garage-legend"><span>Stock</span><span>Fleet upgrades</span></div>
+      ${performanceView(craft, profile, { stock, tuning: profile.tuning?.[craft.id] })}
+      <div class="garage-legend"><span>Stock</span><span>Fleet upgrades</span>${tuned ? '<span>Tuning</span>' : ''}</div>
+      ${tuned ? tuningSummary(profile.tuning[craft.id]) : ''}
       ${fleetUpgradesView(profile, stock)}${coreControl}
     </section>`,
     equipment:
@@ -202,6 +216,7 @@ export function garageView({
         )}</div><p class="garage-equipment-detail">${initial ? escapeHTML(detail(initial)) : ''}</p><p class="garage-equipment-hint">${hint || (!disabled && equipment.length ? 'Select a slot, then an item. Rebind keys and buttons for all ships.' : '')}</p>
       ${coreControl}
     </section>`,
+    tuning: () => tuningPanel(craft, raceRule),
     appearance: () => appearancePanel(profile, craft, channel, lookSlot),
     statistics: () => statisticsPanel(profile, craft, tracks, page),
   };
@@ -242,7 +257,7 @@ export function garageView({
         <div class="garage-pane">${panels[section]()}</div>
       </div>
     </div>
-    <footer class="garage-footer"><span class="garage-notice" role="status" aria-live="polite">${escapeHTML(notice)}${restart ? ' Resume keeps your original gear. Restart to use the new loadout.' : ''}</span>${restart ? '<button type="button" class="primary" data-action="restart-loadout">Restart with new loadout</button>' : ''}</footer></div>`;
+    <footer class="garage-footer">${garageFooter(notice, restart)}</footer></div>`;
 }
 
 export function showGarageEquipment(root, button) {
@@ -253,7 +268,9 @@ export function showGarageEquipment(root, button) {
 
 // Keyboard and gamepad share this spatial path, including exits from each grid.
 export function navigateGarage(event, root) {
-  const button = event.target.closest('button');
+  const button = event.target.closest('button, input[data-tune]');
+  const vertical = ['ArrowUp', 'ArrowDown'].includes(event.code);
+  if (button?.matches('input') && !vertical) return false;
   if (
     !button ||
     !root.contains(button) ||
@@ -268,7 +285,9 @@ export function navigateGarage(event, root) {
   )
     return false;
   const controls = [
-    ...root.querySelectorAll('button, canvas[tabindex], select[data-number]'),
+    ...root.querySelectorAll(
+      'button, canvas[tabindex], select[data-number], input[data-tune]',
+    ),
   ].filter((item) => !item.disabled && item.getClientRects().length);
   const group = button.closest(
     '.garage-fleet, .garage-sections, .garage-upgrade-list, .garage-equipment-grid, .garage-choices, .pilot-finishes',
@@ -276,7 +295,6 @@ export function navigateGarage(event, root) {
   const items = group
     ? [...group.querySelectorAll('button')].filter((item) => !item.disabled)
     : controls;
-  const vertical = ['ArrowUp', 'ArrowDown'].includes(event.code);
   const columns = group
     ? getComputedStyle(group).gridTemplateColumns.split(' ').length
     : 1;

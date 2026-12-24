@@ -575,8 +575,11 @@
   background: #bd2424;
   margin-right: 5px;
 }
-.garage-legend span:last-child::before {
+.garage-legend span:nth-child(2)::before {
   background: #ff994d;
+}
+.garage-legend span:nth-child(3)::before {
+  background: var(--tune-color);
 }
 .garage-equipment {
   text-shadow: 0 2px 6px black;
@@ -846,22 +849,31 @@
    turntable to the model, even when the console wraps or moves under it.
    The shell owns scrolling. Clip the excess beyond the edges of the page. */
 .front-content.dedicated-garage:has(.garage-layout) {
+  --bay-fade: clamp(48px, 9dvh, 96px);
   width: 100%;
   padding-inline: max(clamp(20px, 3.2vw, 64px), calc(50% - 816px));
   padding-bottom: 0;
   overflow: clip;
-  background: #05060a;
+  background: linear-gradient(transparent, #05060a var(--bay-fade));
   isolation: isolate;
-}
-.garage-page:has(.garage-layout) .menu-backdrop {
-  display: none;
 }
 .garage-bay {
   --height: min(128cqh, 101cqw);
+  /* Start the blend at the page edge, even when the oversized bay is
+     cropped above the fleet rail. Only the scenery fades into the waves. */
+  --anchor: 61%;
+  --edge: calc(
+    var(--anchor) - 50cqh + var(--menu-header-clearance, 88px) -
+      var(--studio-top, 175px)
+  );
+  mask-image: linear-gradient(
+    transparent var(--edge),
+    black calc(var(--edge) + var(--bay-fade))
+  );
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-38%, -61%);
+  transform: translate(-38%, calc(-1 * var(--anchor)));
   width: calc(2.5 * var(--height));
   height: var(--height);
   z-index: -1;
@@ -950,7 +962,8 @@
 }
 .garage-model {
   container-type: size;
-  align-self: stretch;
+  align-self: start;
+  height: calc(100dvh - var(--studio-top, 175px) - var(--bay-gap));
   position: relative;
   min-height: 360px;
   margin-left: -2vw;
@@ -986,7 +999,7 @@
 }
 .garage-sections {
   display: grid;
-  grid-template-columns: 1fr 1.1fr 1.15fr 1fr;
+  grid-template-columns: 1fr 1.14fr 0.78fr 1.2fr 1fr;
   margin: 1px;
   padding: 0 7px;
   background: #0c0e1196;
@@ -997,7 +1010,7 @@
   padding: 0;
   min-width: 0;
   min-height: clamp(40px, 5dvh, 54px);
-  font: 600 clamp(11px, 3.45cqw, 17px)/1 var(--font-ui);
+  font: 600 clamp(10px, 3.2cqw, 15px)/1 var(--font-ui);
   text-transform: none;
   background: transparent;
   border: 0;
@@ -1124,6 +1137,8 @@
   font: 600 clamp(12px, 3.2cqw, 15px)/1.1 var(--font-ui);
 }
 .garage-layout .garage-slot b {
+  flex: none;
+  white-space: nowrap;
   margin: 0;
   font: 475 0.9em/1 var(--font-digits);
 }
@@ -1492,6 +1507,8 @@
     align-items: stretch;
   }
   .garage-model {
+    height: auto;
+    align-self: stretch;
     min-height: clamp(205px, 33dvh, 360px);
     margin: 0;
   }

@@ -189,14 +189,14 @@
 :where(#app) #front-shell .choice-switcher [data-choice]:focus-visible {
   outline: none;
 }
-:where(#app) #front-shell svg path {
+:where(#app) #front-shell svg:where(:not(.tune-dial)) path {
   stroke: #ddd;
   stroke-width: 2.2;
   fill: none;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-:where(#app) #front-shell svg circle {
+:where(#app) #front-shell svg:where(:not(.tune-dial)) circle {
   stroke: #090909;
   fill: #d01818;
   stroke-width: 1.5;

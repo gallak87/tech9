@@ -24,20 +24,21 @@ import { COURSE_IDS } from '../levels/access.js';
 
 const PAINT_KEY = 'vector-nova.dev2.paint.v1';
 
-// Keep only cosmetics across reloads of this tab. Race state and URL overrides
+// Keep paint and tuning across reloads of this tab. Race state and URL overrides
 // always come from the new session, even if storage is stale or unavailable.
-function restorePaint(state, tabStorage) {
+function restoreGarage(state, tabStorage) {
   try {
     const saved = JSON.parse(tabStorage()?.getItem(PAINT_KEY) ?? 'null');
     if (!saved) return;
-    const { appearances, savedLooks } = saved;
+    const { appearances, savedLooks, tuning = {} } = saved;
     const restored = validateProfile(
-      { ...state, appearances, savedLooks },
+      { ...state, appearances, savedLooks, tuning },
       { developer: true },
     );
     if (restored) {
       state.appearances = restored.appearances;
       state.savedLooks = restored.savedLooks;
+      state.tuning = restored.tuning;
     }
   } catch {
     // Opening a sandbox must still work with blocked or malformed storage.
@@ -173,17 +174,17 @@ export function createDeveloperSession(
     CUP_COLLECTION_KEY,
     JSON.stringify({ version: 1, cups: trophies }),
   );
-  const keepPaint = fullCollection && !completionShowcase;
-  if (keepPaint) restorePaint(state, tabStorage);
+  const keepGarage = fullCollection && !completionShowcase;
+  if (keepGarage) restoreGarage(state, tabStorage);
   storage.setItem(PROFILE_KEY, JSON.stringify(state));
   const profileStore = createProfileStore(() => storage, { developer: true });
   if (completionShowcase) profileStore.queueCompletion(shipId);
-  if (keepPaint)
-    profileStore.subscribe(({ appearances, savedLooks }) => {
+  if (keepGarage)
+    profileStore.subscribe(({ appearances, savedLooks, tuning }) => {
       try {
         tabStorage()?.setItem(
           PAINT_KEY,
-          JSON.stringify({ appearances, savedLooks }),
+          JSON.stringify({ appearances, savedLooks, tuning }),
         );
       } catch {
         // Keep editing the in-memory look if the browser denies writes.

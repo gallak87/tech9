@@ -876,8 +876,12 @@ try {
                 const h = header.getBoundingClientRect(),
                   s = shell.getBoundingClientRect();
                 const backdrop = shell
-                  .querySelector('.menu-backdrop')
+                  .querySelector('.menu-backdrop canvas')
                   .getBoundingClientRect();
+                const bay = shell.querySelector('.garage-bay');
+                const model = shell
+                  .querySelector('.garage-model')
+                  ?.getBoundingClientRect();
                 const wheelTarget = document.elementFromPoint(
                   innerWidth / 2,
                   (s.top + innerHeight) / 2,
@@ -899,6 +903,8 @@ try {
                     backdrop.right,
                     backdrop.bottom,
                   ],
+                  bay: bay?.getBoundingClientRect().toJSON(),
+                  model: model?.toJSON(),
                   viewport: [0, 0, innerWidth, innerHeight],
                   leaks,
                   scrollTop: shell.scrollTop,
@@ -925,6 +931,17 @@ try {
               ),
               `${label}: fixed backdrop still covers the full viewport`,
             );
+            if (before.bay) {
+              const { bay, model } = before;
+              const middle = model.top + model.height / 2;
+              assert.ok(
+                bay.left <= model.left &&
+                  bay.right >= model.right &&
+                  bay.top <= middle &&
+                  bay.bottom >= middle,
+                'Hangar spans the ship preview',
+              );
+            }
             await page.mouse.move(
               viewport.width / 2,
               (before.shellTop + viewport.height) / 2,
@@ -1269,7 +1286,68 @@ try {
         await section('overview').click();
         await page.mouse.move(0, 0);
         await kestrel.focus();
-        for (const key of [13, 15, 15, 0, 13, 15, 0]) await tap(key);
+        for (const key of [13, 15, 15, 0, 13, 13, 15, 13, 14]) await tap(key);
+        assert.deepEqual((await career()).tuning.kestrel, {
+          power: 1,
+          grip: -1,
+        });
+        await page.locator('[data-tune="grip"]').press('ArrowLeft');
+        const knob = page.locator('[data-spoke="power"] circle');
+        assert.equal(
+          await page.locator('.tune-dial [stroke-dasharray]').count(),
+          0,
+        );
+        const point = await knob.evaluate((el) => {
+          const m = el.getScreenCTM();
+          return [m.e, m.f + m.d * el.cy.baseVal.value, m.d];
+        });
+        await page.mouse.move(point[0], point[1]);
+        await page.mouse.down();
+        await page.mouse.move(point[0] + 10, point[1] - 50 * point[2], {
+          steps: 5,
+        });
+        await page.mouse.up();
+        assert.deepEqual((await career()).tuning.kestrel, {
+          power: 3,
+          grip: -2,
+        });
+        assert.match(
+          await page.locator('[data-metric="speed"]').textContent(),
+          /\+3%/,
+        );
+        assert.match(
+          await page.locator('[data-metric="thrust"]').textContent(),
+          /−6%/,
+        );
+        const bay = page.locator('.garage-bay');
+        const framing = await bay.boundingBox();
+        await section('overview').click();
+        assert.deepEqual(await bay.boundingBox(), framing);
+        assert.equal(
+          await page.locator('[data-stat="speed"] .stat-tuning.gain').count(),
+          1,
+        );
+        assert.equal(
+          await page
+            .locator('[data-stat="acceleration"] .stat-tuning.loss')
+            .count(),
+          1,
+        );
+        await section('tuning').click();
+        await needle.press('Enter');
+        assert.equal(
+          await page.locator('[data-tune="power"]').inputValue(),
+          '0',
+        );
+        await kestrel.press('Enter');
+        assert.equal(
+          await page.locator('[data-tune="power"]').inputValue(),
+          '3',
+        );
+        await page.locator('[data-reset-tuning]').press('Enter');
+        assert.deepEqual((await career()).tuning, {});
+        await section('tuning').focus();
+        for (const key of [15, 0, 13, 15, 0]) await tap(key);
         assert.equal(
           await section('appearance').getAttribute('aria-pressed'),
           'true',
@@ -1511,7 +1589,7 @@ try {
           await page.locator('.ship-preview[data-state="ready"]').waitFor();
           assert.deepEqual(
             await page.locator('.garage-sections button').allTextContents(),
-            ['Overview', 'Equipment', 'Appearance', 'Statistics'],
+            ['Overview', 'Equipment', 'Tuning', 'Appearance', 'Statistics'],
           );
           assert.equal(
             await page
@@ -1618,7 +1696,12 @@ try {
           );
           if (action === 'ship-step') {
             await garage();
-            for (const name of ['equipment', 'appearance', 'statistics']) {
+            for (const name of [
+              'equipment',
+              'tuning',
+              'appearance',
+              'statistics',
+            ]) {
               const button = page.locator(`button[data-section="${name}"]`);
               if (viewport.width < 760 || viewport.height < 500)
                 await button.tap();
@@ -2503,6 +2586,20 @@ try {
             ),
             'menu renders retain the same background',
           );
+          if (action === 'garage-tab') {
+            await page.locator('.garage-bay').waitFor();
+            assert.ok(
+              await canvas.isVisible(),
+              'The Garage header retains the wave canvas',
+            );
+            const garageFrame = await frame();
+            await page.waitForTimeout(250);
+            assert.notEqual(
+              await frame(),
+              garageFrame,
+              'The waves keep moving above the hangar',
+            );
+          }
         }
         await page.locator('[data-action="settings"]').click();
         const settingsFrame = await frame();

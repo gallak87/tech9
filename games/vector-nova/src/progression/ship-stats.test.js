@@ -5,6 +5,8 @@ import {
   createProfileStore,
   validateProfile,
   freshProfile,
+  sessionBuild,
+  buildIdentity,
 } from './profile.js';
 import { createShipRun, shipStats } from './ship-stats.js';
 import { createSaveTransfer } from './save-transfer.js';
@@ -157,8 +159,10 @@ test('paint, saved looks and stats stay with one career and round-trip in a save
     jacket: '#667788',
   };
   assert.equal(store.setAppearance('needle', paint), false);
+  assert.equal(store.setTuning('needle', { power: 1 }), false);
   assert.equal(store.saveLook('needle', 0), false);
   earnFleet(store);
+  assert.equal(store.setTuning('needle', { air: -3, grip: 1 }), true);
   assert.equal(store.setAppearance('needle', paint), true);
   assert.equal(store.saveLook('needle', 1), true);
   paint.number = 99;
@@ -170,11 +174,13 @@ test('paint, saved looks and stats stay with one career and round-trip in a save
   drive.finish(result(3));
   const before = store.snapshot().state;
   const backup = transfer.export();
+  assert.ok(store.setTuning('needle', {}));
   assert.equal(store.setAppearance('needle', null), true);
   assert.equal(store.saveLook('needle', 1), true);
   assert.equal(store.snapshot().state.appearances.needle, undefined);
   transfer.replace(transfer.parse(backup));
   assert.deepEqual(store.snapshot().state, before);
+  assert.deepEqual(before.tuning, { needle: { grip: 1, air: -3 } });
   assert.equal(before.appearances.needle.number, 0);
   assert.deepEqual(before.savedLooks.needle, [
     null,
@@ -185,6 +191,66 @@ test('paint, saved looks and stats stay with one career and round-trip in a save
   assert.deepEqual(before.shipStats.needle.bests, { worldspire: 49 });
   const other = createProfileStore(() => careers.storageFor(2));
   assert.deepEqual(other.snapshot().state, freshProfile());
+});
+
+test('tuning is per hull, bounded, and frozen at launch with stock and loan builds exempt', () => {
+  const memory = createMemoryStorage();
+  const store = createProfileStore(() => memory);
+  earnFleet(store);
+  const saved = () => createProfileStore(() => memory).snapshot().state;
+  const old = saved();
+  delete old.tuning;
+  assert.deepEqual(validateProfile(old).tuning, {});
+  assert.ok(store.setTuning('needle', { air: -1, power: 3, boost: 0 }));
+  assert.ok(store.setTuning('kestrel', { airbrake: 2 }));
+  const profile = saved();
+  const build = sessionBuild(profile, 'needle');
+  assert.deepEqual(build.tuning, { power: 3, air: -1 });
+  assert.deepEqual(Object.keys(build.tuning), ['power', 'air']);
+  assert.deepEqual(
+    buildIdentity({ tuning: build.tuning }).tuning,
+    build.tuning,
+  );
+  assert.equal(buildIdentity({ tuning: { boost: 0 } }), null);
+  assert.equal(
+    buildIdentity(sessionBuild(profile, 'needle', { stock: true })),
+    null,
+  );
+  assert.equal(
+    sessionBuild(profile, 'needle', { event: { ship: 'needle' } }).tuning,
+    undefined,
+  );
+  assert.equal(
+    sessionBuild(profile, 'needle', { event: { tutorial: true, kit: [] } })
+      .tuning,
+    undefined,
+  );
+  assert.deepEqual(
+    sessionBuild(profile, 'needle', { event: { id: 'tour' } }).tuning,
+    build.tuning,
+  );
+  for (const values of [
+    { boost: -4 },
+    { air: 0.5 },
+    { grip: '2' },
+    { speed: 1 },
+    [],
+    null,
+  ]) {
+    assert.equal(store.setTuning('needle', values), false);
+    assert.equal(
+      validateProfile({ ...profile, tuning: { needle: values } }),
+      null,
+    );
+  }
+  profile.tuning.needle.air = 1;
+  assert.equal(build.tuning.air, -1);
+  assert.ok(store.setTuning('needle', {}));
+  assert.deepEqual(saved().tuning, { kestrel: { airbrake: 2 } });
+  assert.deepEqual(
+    sessionBuild(saved(), 'needle'),
+    sessionBuild(old, 'needle'),
+  );
 });
 
 test('saved looks survive a factory reset, restore independently and never touch equipment', () => {

@@ -404,7 +404,7 @@ test('developer careers clone only the supplied slot and never mutate it', () =>
   );
 });
 
-test('dev=2 retains only paint and saved slots across same-tab reloads', () => {
+test('dev=2 retains only paint, saved slots and tuning across same-tab reloads', () => {
   const tab = memory();
   const source = memory();
   const open = (query = 'dev=2', storage = () => tab) =>
@@ -414,15 +414,18 @@ test('dev=2 retains only paint and saved slots across same-tab reloads', () => {
   const store = open();
   assert.ok(store.setAppearance('kestrel', paint));
   assert.ok(store.saveLook('kestrel', 0));
+  assert.ok(store.setTuning('kestrel', { air: -2 }));
   assert.ok(store.setAppearance('kestrel', null));
   const reloaded = open('dev=2&ship=needle');
   assert.equal(reloaded.snapshot().state.exoticShip, 'needle');
   assert.deepEqual(reloaded.snapshot().state.appearances, {});
+  assert.deepEqual(reloaded.snapshot().state.tuning, { kestrel: { air: -2 } });
   assert.ok(reloaded.loadLook('kestrel', 0));
   assert.deepEqual(open().snapshot().state.appearances.kestrel, paint);
   assert.deepEqual(Object.keys(JSON.parse(tab.getItem(tab.key(0)))), [
     'appearances',
     'savedLooks',
+    'tuning',
   ]);
   assert.equal(source.length, 0);
   for (const session of [

@@ -96,6 +96,28 @@ async function fixture(t, solver, shipId = 'kestrel') {
 }
 
 for (const solver of ['ballistic', 'rapier']) {
+  test(`${solver}: airborne steering scales lateral control while boost trades thrust for reserve`, async (t) => {
+    const fly = async (tuning, input) => {
+      const { state, runtime, step } = await fixture(t, solver);
+      state.tuning = tuning;
+      step(input, 30);
+      return {
+        velocity: runtime.snapshot().flight.velocity,
+        energy: state.energy,
+      };
+    };
+    const planted = await fly({ air: -3 }, { steer: 1 });
+    const agile = await fly({ air: 3 }, { steer: 1 });
+    assert.deepEqual(agile.velocity.slice(1), planted.velocity.slice(1));
+    assert.ok(
+      Math.abs(agile.velocity[0] / planted.velocity[0] - 1.18 / 0.82) < 1e-5,
+    );
+    const punch = await fly({ boost: -3 }, BOOST);
+    const duration = await fly({ boost: 3 }, BOOST);
+    assert.ok(punch.velocity[2] > duration.velocity[2]);
+    assert.ok(punch.energy < duration.energy);
+  });
+
   test(`${solver}: every ship can engage boost midair, spend reserve and release without losing momentum`, async (t) => {
     for (const ship of SHIPS) {
       const boosted = await fixture(t, solver, ship.id);

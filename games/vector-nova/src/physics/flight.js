@@ -1640,8 +1640,7 @@ export function createFlightModel(overrides = {}) {
       guide.forceRise = (guide.forceRise ?? 0) + acceleration * dt;
     }
 
-    function airPropulsion(state, input, dt, events) {
-      const handling = vehicleHandling(state);
+    function airPropulsion(state, input, dt, events, handling) {
       state.speed = flight.velocity.length();
       const boost = updateBoostState(
         state,
@@ -1702,7 +1701,8 @@ export function createFlightModel(overrides = {}) {
       const wasRecovering = mode === 'recovery';
       if (wasRecovering && automaticRecovery)
         flight.remaining = Math.max(0, flight.remaining - dt);
-      const acceleration = airPropulsion(state, input, dt, events);
+      const handling = vehicleHandling(state);
+      const acceleration = airPropulsion(state, input, dt, events, handling);
       if (stepModifiers.airDamping)
         acceleration.addScaledVector(
           equipmentFrame?.right ?? flight.launchRight,
@@ -1715,6 +1715,7 @@ export function createFlightModel(overrides = {}) {
           equipmentFrame?.right ?? flight.launchRight,
           -state.steer *
             R.airAcceleration *
+            (handling.airControl ?? 1) *
             (stepModifiers.airControl ?? 1) *
             (flight.equipmentControl ? EQUIPMENT_JUMP_RULES.airControl : 1),
         );
@@ -2146,7 +2147,8 @@ export function createFlightModel(overrides = {}) {
       state.impact = Math.max(0, state.impact - dt * 2.4);
       state.steer = clamp(Number(input?.steer) || 0, -1, 1);
       state.distance = flight.from;
-      const acceleration = airPropulsion(state, input, dt, events);
+      const handling = vehicleHandling(state);
+      const acceleration = airPropulsion(state, input, dt, events, handling);
       if (stepModifiers.airDamping)
         acceleration.addScaledVector(
           equipmentFrame?.right ?? flight.launchRight,
@@ -2182,6 +2184,7 @@ export function createFlightModel(overrides = {}) {
         equipmentFrame?.right ?? flight.launchRight,
         -state.steer *
           R.airAcceleration *
+          (handling.airControl ?? 1) *
           (stepModifiers.airControl ?? 1) *
           (flight.equipmentControl ? EQUIPMENT_JUMP_RULES.airControl : 1),
       );

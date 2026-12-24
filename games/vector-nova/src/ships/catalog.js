@@ -1,4 +1,5 @@
 import { upgradedHandling } from '../progression/catalog.js';
+import { tunedHandling } from './tuning.js';
 // Asset-free fleet identity and deterministic handling. Reserve is displayed
 // as a percentage; endurance is expressed through drain/recharge rates.
 const baseline = {
@@ -137,9 +138,10 @@ export function saveShipSelection(id, storage = null) {
 // Session bonuses never mutate the chassis catalog. Stock trials omit them;
 // rivals can carry the same earned ranks at their declared difficulty scale.
 export function vehicleHandling(state) {
-  return upgradedHandling(
+  const base = upgradedHandling(
     getShip(state.shipId).handling,
     state.enhancements,
     state.enhancementScale ?? 1,
   );
+  return tunedHandling(base, state.tuning);
 }

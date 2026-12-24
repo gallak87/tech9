@@ -4,10 +4,11 @@ import { equipmentById } from '../progression/catalog.js';
 
 const clamp = T.MathUtils.clamp;
 const tails = { jump: 0.58, injector: 1.15, lance: 0.34 };
+const noSlots = [];
 
 // Shared by the race and studio: effects stay in the craft's local frame and
 // sample the equipment clock, so pause, replay and isolated auditions agree.
-export function createEquipmentEffects(airframe) {
+export function createEquipmentEffects(airframe, { fieldParent } = {}) {
   const group = new T.Group();
   group.name = 'Player equipment effects';
   // The parent supplies the transform. World pose is only needed for
@@ -147,6 +148,7 @@ export function createEquipmentEffects(airframe) {
 
   const slipstream = branch('Slipstream Drive / trailing airflow');
   const slipMaterial = flowMaterial(0xa6d3ff, 'airflow');
+  slipMaterial.forceSinglePass = true;
   const slipRibbons = [];
   for (const side of [-1, 1]) {
     for (const lane of [0, 1]) {
@@ -185,7 +187,7 @@ export function createEquipmentEffects(airframe) {
     }
   }
 
-  const fields = createFieldEffects(group);
+  const fields = createFieldEffects(fieldParent ?? group);
 
   const lance = branch('Lance / rail recoil');
   const railMaterial = basic(0xff7124);
@@ -222,18 +224,25 @@ export function createEquipmentEffects(airframe) {
     reset,
     update({
       equipment,
+      time = equipment?.time ?? 0,
       pose,
       mode,
       suspended = false,
+      visible = !suspended &&
+        ['racing', 'countdown', 'paused'].includes(mode) &&
+        !!pose,
       reducedMotion = false,
       settings = {},
       events = [],
       motion = {},
     } = {}) {
       if (disposed) return;
-      const slots = equipment?.slots ?? [],
-        time = equipment?.time ?? 0;
-      const next = slots.map((slot) => slot?.id ?? '').join(',');
+      // Rival frames carry scalar timers and activation events instead of
+      // cloning the inventory and its HUD data for each ship every frame.
+      const slots = equipment?.slots ?? noSlots;
+      const next = slots.length
+        ? slots.map((slot) => slot?.id ?? '').join(',')
+        : '';
       if (key !== next || time < lastTime) {
         reset();
         key = next;
@@ -256,13 +265,10 @@ export function createEquipmentEffects(airframe) {
       }
       for (const event of events) {
         if (event.type === 'equipment-activate')
-          activation.set(event.payload?.kind, time);
+          activation.set(event.payload?.kind, event.payload?.time ?? time);
       }
       lastTime = time;
-      group.visible =
-        !suspended &&
-        ['racing', 'countdown', 'paused'].includes(mode) &&
-        !!pose;
+      group.visible = visible;
       const age = (kind) => time - (activation.get(kind) ?? -Infinity);
       const pulse = (kind) => clamp(1 - age(kind) / tails[kind], 0, 1);
       const active = (kind) =>
@@ -289,7 +295,7 @@ export function createEquipmentEffects(airframe) {
       injector.children.forEach((node, i) => {
         node.visible = !low || i % 2 === 0;
       });
-      const slip = active('slipstream');
+      const slip = equipment?.slipstreamRemaining ?? active('slipstream');
       slipstream.visible = slip > 0;
       tune(
         slipMaterial,
@@ -304,8 +310,11 @@ export function createEquipmentEffects(airframe) {
         low,
         reduced,
         events,
-        shieldRemaining: equipment?.shield ? active('deflector') : 0,
-        stabilizerRemaining: active('stabilizer'),
+        shieldRemaining:
+          equipment?.shieldRemaining ??
+          (equipment?.shield ? active('deflector') : 0),
+        stabilizerRemaining:
+          equipment?.stabilizerRemaining ?? active('stabilizer'),
         airborne: motion.airborne,
         lateralSpeed: motion.lateralSpeed,
       });

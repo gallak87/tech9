@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Group, Mesh, BoxGeometry, MeshStandardMaterial } from 'three';
 import { createRivalPropulsion } from './rival-propulsion.js';
-import { SLIPSTREAM_COLOR } from './engine-response.js';
 import { DEVICE_COLORS } from '../pickups/theme.js';
 import { createWraithTarget } from './wraith-target.js';
 
@@ -164,37 +163,6 @@ test('Vector turns the real rival nozzle amber in both tiers and restores blue o
   } finally {
     f.close();
   }
-});
-
-test('Slipstream keeps rival surge pressure, with cyan beside normal boost and gold on Vector', (t) => {
-  const f = fixture('high');
-  t.after(() => f.close());
-  const surge = { speed: 120, slipstream: true, energy: 0, time: 1 };
-  const high = f.propulsion.group.children[0].material.uniforms;
-  f.propulsion.update(surge);
-  assert.equal(high.glowColor.value.getHex(), SLIPSTREAM_COLOR);
-  assert.equal(high.boostMix.value, 1);
-  f.propulsion.update({ ...surge, catapulting: true });
-  assert.equal(high.glowColor.value.getHex(), DEVICE_COLORS.vector);
-  f.propulsion.update({ ...surge, boost: true, energy: 1 });
-  assert.equal(high.glowColor.value.getHex(), SLIPSTREAM_COLOR);
-  const low = { ...surge, quality: 'low' };
-  f.propulsion.update(low);
-  const colors = f.propulsion.group.children[0].geometry.attributes.color;
-  const cyan = colors.array.slice();
-  for (let i = 0; i < colors.count; i++)
-    assert.ok(
-      colors.getX(i) < 0.1 && colors.getY(i) > 0.9 && colors.getZ(i) > 0.9,
-    );
-  const version = colors.version;
-  f.propulsion.update(low);
-  assert.equal(colors.version, version);
-  f.propulsion.update({ ...low, catapulting: true });
-  assert.ok(colors.getX(0) > colors.getZ(0));
-  f.propulsion.update(low);
-  assert.deepEqual(colors.array, cyan);
-  f.propulsion.update({ ...low, slipstream: false });
-  assert.notDeepEqual(colors.array, cyan);
 });
 
 function driveView(propulsion, material) {

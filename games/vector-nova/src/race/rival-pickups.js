@@ -1,5 +1,5 @@
 import { Group } from 'three';
-import { createFieldEffects } from '../equipment/field-effects.js';
+import { createEquipmentEffects } from '../equipment/effects.js';
 import { createShipFeedbackPresentation } from '../pickups/ship-feedback.js';
 
 // All racers share the player's ship-local pickup effects. This owner only
@@ -23,16 +23,17 @@ export function createRivalPickups(ship, runtime, settings) {
     root.position.z = (bounds.min[2] + bounds.max[2]) / 2;
   }
   root.add(feedback.group);
-  const fields = createFieldEffects(root);
+  // Keep the fields fitted to the hull. Mount jets, conduits, rails and
+  // airflow in the same unscaled ship frame used in the inspector.
+  const equipment = createEquipmentEffects(ship, { fieldParent: root });
+  equipment.group.name = 'Rival / equipment';
   ship.add(root);
-  const events = [],
-    feedbackEvents = [];
+  const events = [];
   let previousTime = null;
   function reset() {
     events.length = 0;
-    feedbackEvents.length = 0;
     previousTime = null;
-    fields.reset();
+    equipment.reset();
     feedback.reset();
   }
   const detach = runtime.observePresentation?.({
@@ -51,31 +52,21 @@ export function createRivalPickups(ship, runtime, settings) {
           : Math.max(0, Math.min(0.1, time - previousTime));
       const gear = effects.equipment;
       if (visible)
-        fields.update({
+        equipment.update({
+          equipment: gear,
           time: gear?.time ?? time,
-          shieldRemaining: gear?.shieldRemaining ?? 0,
-          stabilizerRemaining: gear?.stabilizerRemaining ?? 0,
+          visible,
           events,
           pose,
-          low: settings.quality === 'low',
-          reduced: !!settings.reducedMotion,
-          airborne: pose?.grounded === false,
-          lateralSpeed: state.lateralSpeed,
+          settings,
+          motion: {
+            airborne: pose?.grounded === false,
+            lateralSpeed: state.lateralSpeed,
+          },
         });
-      for (const event of events) {
-        if (
-          event.type === 'equipment-activate' &&
-          ['jump', 'injector'].includes(event.payload?.kind)
-        )
-          feedbackEvents.push({
-            type: 'pickup-activate',
-            payload: { kind: 'vector' },
-          });
-        else feedbackEvents.push(event);
-      }
       feedback.update({
         effects,
-        events: feedbackEvents,
+        events,
         racing:
           visible &&
           (['racing', 'results'].includes(mode) || events.length > 0),
@@ -86,14 +77,12 @@ export function createRivalPickups(ship, runtime, settings) {
         settings,
       });
       events.length = 0;
-      feedbackEvents.length = 0;
       previousTime = visible ? time : null;
     },
     dispose() {
       detach?.();
       events.length = 0;
-      feedbackEvents.length = 0;
-      fields.dispose();
+      equipment.dispose();
       feedback.dispose();
       root.removeFromParent();
     },

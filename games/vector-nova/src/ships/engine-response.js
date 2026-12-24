@@ -1,16 +1,5 @@
 import { MathUtils } from 'three';
 
-export const ION_COLOR = 0x2376ff;
-export const SLIPSTREAM_COLOR = 0x00f5ff;
-
-// Rivals provide compact readiness. The player and snapshots carry full slots.
-export function slipstreamActive(equipment) {
-  return (
-    (equipment?.slipstreamRemaining ??
-      equipment?.slots?.find((slot) => slot?.id === 'slipstream')?.active) > 0
-  );
-}
-
 // Presentation follows simulation time: pause holds still, a reset or explicit
 // seek snaps to its new state, and boost pressure decays after the command ends.
 export function createEngineResponse() {

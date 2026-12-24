@@ -42,7 +42,6 @@ import { raceRivalBuild, replayRivalBuild } from './rival-setup.js';
 import { interpolateSurfaceLateral } from '../track/surface.js';
 import * as T from 'three';
 import { createFleetShip } from '../ships/fleet.js';
-import { slipstreamActive } from '../ships/engine-response.js';
 import { createRivalPreview, rivalModelURL } from '../ships/rivals.js';
 import { loadCockpit } from '../ships/cockpit/index.js';
 import { createRenderer } from '../renderer/index.js';
@@ -1936,7 +1935,7 @@ export async function createGame({
       forwardAxis = new T.Vector3(0, 0, 1),
       mapForward = new T.Vector3(),
       wakePosition = new T.Vector3();
-    function pose(s, alpha = 1, feedback = {}, equipment, catapulting) {
+    function pose(s, alpha = 1, feedback = {}) {
       const worldPose = runtime.pose?.(alpha);
       const activeRoad = track.forSurface?.(worldPose?.surfaceId) ?? track;
       const surface = activeRoad.sampleSurface?.(s.distance, s.lateral);
@@ -1967,8 +1966,6 @@ export async function createGame({
         cockpit: camera.userData.cockpit,
         speed: s.speed,
         boost: s.boosting,
-        catapulting,
-        slipstream: slipstreamActive(equipment),
         steer: s.steer,
         time: s.time,
         energy: s.energy / 100,
@@ -2110,10 +2107,6 @@ export async function createGame({
       ship.group.visible = mode !== 'fly';
       const motionFeedback = readRuntimeFrame(runtime) ?? {};
       const catapulting = motionFeedback.vectorActive === true;
-      // Use one post-tick sample for the exhaust, airflow, lesson and HUD.
-      const equipment = runtime.equipment?.(
-        mode === 'racing' && !suspended ? s : null,
-      );
       const thermal = motionFeedback.motion ?? motionFeedback;
       let feedback = raceFeedback.update({
         state: s,
@@ -2139,13 +2132,7 @@ export async function createGame({
           mode,
         });
       camera.clearViewOffset();
-      const { worldPose, roadFrame } = pose(
-        s,
-        alpha,
-        feedback,
-        equipment,
-        catapulting,
-      );
+      const { worldPose, roadFrame } = pose(s, alpha, feedback);
       {
         const reviewing = mode === 'overview' || (blockout && mode === 'title');
         if (mode === 'fly') {
@@ -2272,6 +2259,11 @@ export async function createGame({
       audio.setEnvironment(frame);
       landingVfx?.update(frame);
       eventPresentation?.update(frame);
+      const equipment = runtime.equipment?.(
+        mode === 'racing' && !suspended ? s : null,
+      );
+      // Sample once after the physics ticks. The hint must never disagree
+      // with the equipment strip, even on a frame that loses the draft.
       if (
         lesson &&
         !lesson.finished &&

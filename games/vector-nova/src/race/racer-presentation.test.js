@@ -599,10 +599,11 @@ test('rival shield consumes real combat hits, cracks once, freezes on pause and 
 });
 
 for (const quality of ['high', 'low'])
-  test(`${quality} rival equipment renders distinct fields without snapshot cloning`, async () => {
+  test(`${quality} rivals render all six equipment effects without snapshot cloning`, async () => {
     const group = new Group();
     const frames = [];
     const equipment = {
+      time: 5,
       shield: true,
       shieldRemaining: 2,
       stabilizerRemaining: 3,
@@ -646,43 +647,117 @@ for (const quality of ['high', 'low'])
     try {
       const nodes = [];
       group.traverse((node) => nodes.push(node));
-      observer.events([
-        { type: 'equipment-activate', payload: { kind: 'deflector' } },
-        { type: 'equipment-activate', payload: { kind: 'slipstream' } },
-      ]);
-      presentation.update({ mode: 'racing', settings: { quality } });
-      const aegis = group.getObjectByName(
-        quality === 'low' ? 'Low Aegis / field' : 'Aegis / tessellated shell',
-      );
-      const shield = group.getObjectByName('Deflector / cobalt vanes');
-      const jets = group.getObjectByName('Magnetic Stabilizer / vector jets');
-      assert.equal(aegis.visible, false);
-      assert.equal(shield.visible, true);
-      assert.equal(jets.visible, true);
-      assert.equal(frames.at(-1).catapulting, false);
-      assert.equal(frames.at(-1).slipstream, true);
+      const draw = (mode = 'racing', reducedMotion = false) =>
+        presentation.update({ mode, settings: { quality, reducedMotion } });
+      const advance = (dt) => {
+        state.time += dt;
+        equipment.time += dt;
+        draw();
+      };
+      const activate = (...kinds) => {
+        observer.events(
+          kinds.map((kind, slot) => ({
+            type: 'equipment-activate',
+            payload: { kind, slot, time: equipment.time },
+          })),
+        );
+        draw();
+      };
       const flash = group.getObjectByName(
         quality === 'low'
           ? 'Low pickup / activation'
           : 'Device collection / shaped energy transfer',
       );
-      assert.equal(flash.visible, false, 'Slipstream emits no Vector flash');
+      const aegis = group.getObjectByName(
+        quality === 'low' ? 'Low Aegis / field' : 'Aegis / tessellated shell',
+      );
+      const shield = group.getObjectByName('Deflector / cobalt vanes');
+      const jets = group.getObjectByName('Magnetic Stabilizer / vector jets');
+      const wind = group.getObjectByName('Slipstream Drive / trailing airflow');
+      const jump = group.getObjectByName('Jump Drive / underside impulse jets');
+      const injector = group.getObjectByName(
+        'Reserve Injector / inward energy conduits',
+      );
+      const lance = group.getObjectByName('Lance / rail recoil');
+      const checkLanes = (branch) => {
+        const visible = [];
+        group.traverseVisible((node) => {
+          if (node.parent === branch) visible.push(node);
+        });
+        assert.equal(visible.length, quality === 'low' ? 2 : 4, branch.name);
+        assert.ok(visible[0].material.uniforms.strength.value > 0);
+      };
+
+      activate('deflector', 'stabilizer', 'slipstream');
+      assert.equal(flash.visible, false, 'no Vector flash for active fields');
+      assert.equal(aegis.visible, false);
+      assert.equal(shield.visible, true);
+      assert.equal(jets.visible, true);
+      checkLanes(wind);
+      assert.equal(frames.at(-1).catapulting, true);
+      const flow = wind.children[0].material.uniforms;
+      assert.equal(flow.time.value, equipment.time);
+      draw('paused', true);
+      checkLanes(wind);
+      assert.equal(flow.motion.value, 0);
+      assert.equal(flow.time.value, 0);
+
       equipment.shield = false;
       equipment.shieldRemaining = equipment.slipstreamRemaining = 0;
       equipment.stabilizerRemaining = 0;
-      state.time += 0.1;
       observer.events([
         { type: 'equipment-block', payload: { kind: 'deflector' } },
       ]);
-      presentation.update({ mode: 'racing', settings: { quality } });
+      advance(0.1);
       assert.equal(
         shield.visible,
         true,
         'a real Deflector block retains the strike tail',
       );
       assert.equal(jets.visible, false);
+      assert.equal(wind.visible, false);
       assert.equal(frames.at(-1).catapulting, false);
-      assert.equal(frames.at(-1).slipstream, false);
+
+      // The three short bursts depend on the activation events.
+      activate('jump', 'injector', 'lance');
+      assert.equal(flash.visible, false, 'no substitute pickup flash');
+      advance(0.1);
+      checkLanes(jump);
+      checkLanes(injector);
+      assert.ok(lance.visible && lance.position.z < 0);
+      const recoil = lance.position.z;
+      draw('paused');
+      assert.equal(lance.position.z, recoil);
+      advance(0.6);
+      assert.equal(shield.visible, false);
+      assert.equal(lance.visible, false);
+      assert.equal(jump.visible, false);
+      assert.equal(injector.visible, true);
+      advance(0.5);
+      assert.equal(injector.visible, false);
+
+      activate('jump');
+      assert.equal(jump.visible, true);
+      observer.reset();
+      draw();
+      assert.equal(jump.visible, false, 'reset drops earlier impulses');
+      observer.events([
+        {
+          type: 'equipment-activate',
+          payload: { kind: 'injector', slot: 1, time: equipment.time - 2 },
+        },
+      ]);
+      draw();
+      assert.equal(
+        injector.visible,
+        false,
+        'a replay seek skips bursts that ended before this frame',
+      );
+      observer.events([
+        { type: 'pickup-activate', payload: { kind: 'vector' } },
+      ]);
+      draw();
+      assert.equal(flash.visible, true, 'a real Vector pickup still flashes');
       const after = [];
       group.traverse((node) => after.push(node));
       assert.deepEqual(

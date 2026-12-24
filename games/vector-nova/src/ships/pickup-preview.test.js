@@ -86,8 +86,6 @@ test('utility demonstrations show launch, correction, reserve restoration and a 
   assert.equal(pickupPreviewFrame('injector', 0).demo.reserve.value, 25);
   assert.equal(pickupPreviewFrame('injector', 0.7).demo.reserve.value, 70);
   const surge = pickupPreviewFrame('slipstream', 3).demo;
-  assert.equal(surge.slipstream, true);
-  assert.equal(pickupPreviewFrame('slipstream', 4).demo.slipstream, false);
   assert.ok(surge.target[2] < PREVIEW_TARGET_DISTANCE - 10);
   assert.ok(surge.target[2] > 13);
 });

@@ -361,14 +361,11 @@ export async function createInspector({
       inspectionFrame.rotation.set(0, rotation, 0);
       subject?.position.set(0, 0, 0);
       subject?.quaternion.identity();
-      pickupTools?.update(dt);
-      const slipstream = pickupTools?.demonstration?.slipstream;
       if (tab === 'fleet')
         fleet?.update({
           cockpit: preview.cockpit,
           speed: preview.driving ? INSPECTION_DRIVING_SPEED : 0,
           boost: preview.boost,
-          slipstream,
           steer: 0,
           time,
           energy: 1,
@@ -378,12 +375,12 @@ export async function createInspector({
         rival?.update({
           speed: preview.driving ? INSPECTION_DRIVING_SPEED : 0,
           boost: preview.boost,
-          slipstream,
           time,
           energy: 1,
           quality: settings.quality,
           reducedMotion: settings.reducedMotion,
         });
+      pickupTools?.update(dt);
       speedPreview.update({
         active:
           tab === 'fleet' &&

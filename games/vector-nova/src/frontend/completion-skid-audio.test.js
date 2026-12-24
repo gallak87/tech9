@@ -229,8 +229,10 @@ test('completion audio uses regular boost through drift and retains shared mix a
     audio = createCompletionAudio(() => settings);
     const master = context.nodes[0].gain;
     const level = lastGain(context).gain;
+    // The narrow intake band runs at cruise. Boost uses the broad noise band.
     const boostLevel = context.nodes.find(
-      (node) => node.kind === 'filter' && node.type === 'bandpass',
+      (node) =>
+        node.kind === 'filter' && node.type === 'bandpass' && node.Q.value < 1,
     ).destination.gain;
     const sample = { time: 14.5, hero: sliding(), events: [] };
     audio.update(sample);

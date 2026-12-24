@@ -78,6 +78,7 @@ export function createThermalPreview({
       audio ??= createRaceAudio({
         engine: false,
         samples: {},
+        loadLanding: false,
         environment: (context, bus) =>
           createContactAudio(context, bus, {
             readFeedback: (frame) => frame.feedback,

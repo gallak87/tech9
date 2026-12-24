@@ -1320,8 +1320,9 @@ test('Master scales race and device cues exactly once and Tunes remains independ
           createContext: () => context,
           fetchAudio,
         })),
-      createDeviceAudio: () =>
+      createDeviceAudio: (options) =>
         (driver = createPickupAudio({
+          ...options,
           createContext: () => context,
           fetchAudio,
         })),
@@ -1701,9 +1702,13 @@ test('every Sounds entry reaches a live cue or bed, using the current sample whe
     getSettings: () => ({ volume: 0.35 }),
     createContactAudio: (context, bus, options) =>
       createHazardContactAudio(context, bus, { ...options, fetchAudio }),
-    createDeviceAudio: () => {
+    createDeviceAudio: (options) => {
       context = sampleContext();
-      driver = createPickupAudio({ createContext: () => context, fetchAudio });
+      driver = createPickupAudio({
+        ...options,
+        createContext: () => context,
+        fetchAudio,
+      });
       return driver;
     },
     createRaceAudio: (options) => {
@@ -1720,6 +1725,14 @@ test('every Sounds entry reaches a live cue or bed, using the current sample whe
   });
   for (const sound of soundEffects) {
     assert.equal(await preview.play(sound.id), true, sound.id);
+    const status = driver.getStatus();
+    assert.ok(status.loadedSamples.length <= 1, sound.id);
+    if (sound.bus !== 'devices')
+      assert.equal(
+        status.landing.loaded,
+        sound.id === 'landing-catch',
+        sound.id,
+      );
     if (sound.bus === 'devices') {
       if (sound.event) {
         assert.equal(driver.getStatus().shots, 1, sound.id);

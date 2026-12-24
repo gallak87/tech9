@@ -133,6 +133,7 @@ export function createFleetUpgradeInspector({
     const audio = createAudio({
       engine: false,
       samples: FLEET_UPGRADE_SAMPLES,
+      loadLanding: false,
     });
     const toasts = createRewardToasts({ overlay: dialog, getSettings, audio });
     session = { audio, toasts, rewards, ready: false };

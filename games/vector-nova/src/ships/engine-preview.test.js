@@ -18,7 +18,9 @@ function harness() {
   const preview = createEnginePreview({
     getState: () => state,
     getSettings: () => settings,
-    createEngine() {
+    createEngine(options) {
+      assert.deepEqual(options.samples, {});
+      assert.equal(options.loadLanding, false);
       creations++;
       return {
         unlock: () => unlock(),

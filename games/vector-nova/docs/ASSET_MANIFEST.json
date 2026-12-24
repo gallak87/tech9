@@ -750,16 +750,6 @@
       "provenanceRecord": "docs/audio/sfx.md"
     },
     {
-      "id": "sfx-fleet-upgrade-preview",
-      "source": "assets/audio/sfx/previews/fleet-upgrade.wav",
-      "promptRecord": "assets/audio/sfx/previews/fleet-upgrade.json",
-      "creator": "VECTOR//NOVA project contributors with Stable Audio 3 Small-SFX",
-      "provenance": "Shared Uncommon and Rare audition with a short upbeat and chord, edited from the original Small-SFX take.",
-      "rights": "Project edit of Small-SFX output. See the audio guide for model licence links.",
-      "runtimeDependencies": [],
-      "provenanceRecord": "docs/audio/sfx.md"
-    },
-    {
       "id": "sfx-fleet-upgrade-tier-3-preview",
       "source": "assets/audio/sfx/previews/fleet-upgrade-tier-3.wav",
       "promptRecord": "assets/audio/sfx/previews/fleet-upgrade-tier-3.json",

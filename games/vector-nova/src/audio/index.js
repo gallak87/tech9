@@ -22,6 +22,7 @@ export function createAudio({
   immersion = false,
   engine = true,
   samples = RACE_SAMPLES,
+  loadLanding = true,
   fetchAudio = (url, options) => fetch(url, options),
 } = {}) {
   let resources;
@@ -127,7 +128,7 @@ export function createAudio({
           await resources.context.resume();
           if (!disposed && resources.context.state === 'running') {
             await resources.samples.prepare();
-            await resources.landing.prepare?.();
+            if (loadLanding) await resources.landing.prepare();
             await resources.environment?.prepare?.();
           }
           return !disposed && resources.context.state === 'running';

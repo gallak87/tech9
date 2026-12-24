@@ -1,7 +1,7 @@
 import { createAudio } from './index.js';
 import { createPickupAudio } from '../pickups/audio.js';
-import { deviceSample } from '../pickups/sample-cues.js';
-import { raceSample } from './sample-cues.js';
+import { DEVICE_SAMPLES, deviceSample } from '../pickups/sample-cues.js';
+import { RACE_SAMPLES, raceSample } from './sample-cues.js';
 import { soundEffects } from './sounds.js';
 import { effectsVolume } from '../progression/index.js';
 import { createFreestyleAudio } from '../freestyle/audio.js';
@@ -20,7 +20,6 @@ export function createSoundPreview({
   createDeviceAudio = createPickupAudio,
   createContactAudio = createHazardContactAudio,
   createGradedAudio = createFreestyleAudio,
-  now = () => performance.now(),
   schedule = setTimeout,
   cancel = clearTimeout,
 } = {}) {
@@ -49,7 +48,7 @@ export function createSoundPreview({
     const { sound, audio } = current;
     if (sound.bus === 'devices') audio.update(settings, true);
     else {
-      audio.update(current.state ?? {}, volume, true);
+      audio.update(sound.state ?? {}, volume, true);
       if (sound.hazard)
         audio.setEnvironment({
           mode: 'racing',
@@ -68,30 +67,32 @@ export function createSoundPreview({
       const sound = soundEffects.find((entry) => entry.id === id);
       if (!sound) return false;
       stop();
-      const audio =
-        sound.bus === 'devices'
-          ? createDeviceAudio()
-          : createRaceAudio({
-              engine: Boolean(sound.state),
-              samples: sound.samples,
-              ...(sound.circuit
-                ? { samples: {}, environment: sound.circuit }
-                : {}),
-              ...(sound.id === 'landing-catch' ? { samples: {} } : {}),
-              ...(sound.freestyle
-                ? { samples: {}, environment: createGradedAudio }
-                : {}),
-              ...(sound.hazard
-                ? {
-                    samples: {},
-                    environment: (context, bus) =>
-                      createContactAudio(context, bus, {
-                        readFeedback: (frame) => frame.feedback,
-                      }),
-                  }
-                : {}),
-            });
-      const preview = { sound, audio, state: sound.state, releasing: false };
+      // Each audition owns one cue. Avoid decoding the whole race or pickup
+      // bank on every click, especially for fully procedural previews.
+      const device = sound.bus === 'devices';
+      const sample =
+        sound.event &&
+        (device ? deviceSample(sound.event) : raceSample(sound.event));
+      const bank = sound.samples ?? (device ? DEVICE_SAMPLES : RACE_SAMPLES);
+      const samples = sample ? { [sample.id]: bank[sample.id] } : {};
+      const audio = device
+        ? createDeviceAudio({ samples })
+        : createRaceAudio({
+            engine: Boolean(sound.state),
+            samples,
+            loadLanding: sound.id === 'landing-catch',
+            ...(sound.circuit ? { environment: sound.circuit } : {}),
+            ...(sound.freestyle ? { environment: createGradedAudio } : {}),
+            ...(sound.hazard
+              ? {
+                  environment: (context, bus) =>
+                    createContactAudio(context, bus, {
+                      readFeedback: (frame) => frame.feedback,
+                    }),
+                }
+              : {}),
+          });
+      const preview = { sound, audio, releasing: false };
       current = preview;
       onStatus('Loading');
       const unlocked = await audio.unlock();
@@ -101,11 +102,6 @@ export function createSoundPreview({
         onStatus('Audio unavailable');
         return false;
       }
-      const sample =
-        sound.event &&
-        (sound.bus === 'devices'
-          ? deviceSample(sound.event)
-          : raceSample(sound.event));
       if (sample && !audio.getStatus().loadedSamples.includes(sample.id)) {
         stop();
         onStatus(`Sample unavailable: ${sample.id}`);
@@ -136,24 +132,6 @@ export function createSoundPreview({
         return false;
       }
       onStatus('Playing');
-      if (sound.windupSpeed) {
-        // Start the clock after unlock so each hull gets the same speed sweep.
-        const start = now();
-        const tick = () => {
-          if (current !== preview) return;
-          const time = Math.min(sound.seconds, (now() - start) / 1000);
-          preview.state = {
-            ...sound.state,
-            time,
-            speed: sound.windupSpeed * (time / sound.seconds),
-          };
-          if (!configure()) return;
-          if (time === sound.seconds) stop();
-          else timer = schedule(tick, 1000 / 60);
-        };
-        timer = schedule(tick, 1000 / 60);
-        return true;
-      }
       timer = schedule(
         () => {
           if (current !== preview) return;

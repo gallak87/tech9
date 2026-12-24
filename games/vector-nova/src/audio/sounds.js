@@ -1,7 +1,5 @@
 import { circuitSounds } from './circuit-sounds.js';
 import { EQUIPMENT } from '../progression/catalog.js';
-import { SHIPS } from '../ships/catalog.js';
-import { SPEED_CUE_MAX_KMH } from '../presentation/speed.js';
 import { FLEET_UPGRADE_SAMPLES } from './sample-cues.js';
 
 // Shared gameplay cues appear once. Continuous effects have short previews,
@@ -348,16 +346,6 @@ export const soundEffects = [
     bus: 'race',
     state: { time: 0, steer: 0, boosting: false, ...state },
     seconds: 3,
-  })),
-  ...SHIPS.map(({ id, name }) => ({
-    id: `engine-${id}-windup`,
-    label: `Windup · ${name} · 0–${SPEED_CUE_MAX_KMH} km/h`,
-    group: 'Propulsion',
-    bus: 'race',
-    samples: {},
-    state: { shipId: id, speed: 0, time: 0, steer: 0, boosting: false },
-    windupSpeed: SPEED_CUE_MAX_KMH / 3.6,
-    seconds: 6,
   })),
 ].sort(
   (a, b) =>

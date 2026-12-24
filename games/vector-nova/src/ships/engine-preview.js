@@ -35,7 +35,7 @@ export function createEnginePreview({
   async function changed() {
     update();
     if (disposed || !active(getState())) return;
-    audio ??= createEngine();
+    audio ??= createEngine({ samples: {}, loadLanding: false });
     ready = await audio.unlock();
     update(); // Recheck current controls after a delayed browser resume.
   }

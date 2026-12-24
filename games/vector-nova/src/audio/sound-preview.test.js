@@ -1,15 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSoundPreview } from './sound-preview.js';
-import { RACE_SAMPLES } from './sample-cues.js';
-import { DEVICE_SAMPLES, deviceSample } from '../pickups/sample-cues.js';
+import { deviceSample } from '../pickups/sample-cues.js';
 
 function harness() {
   const drivers = [];
   const timers = new Set();
   const settings = { volume: 0.35 };
   const statuses = [];
-  let time = 0;
   let nextUnlock;
   const createDriver = (options) => {
     const driver = {
@@ -17,7 +15,7 @@ function harness() {
       events: [],
       updates: [],
       disposals: 0,
-      loadedSamples: Object.keys({ ...DEVICE_SAMPLES, ...RACE_SAMPLES }),
+      loadedSamples: Object.keys(options.samples),
       cueDuration: 0,
       presentation: { loaded: true },
       getStatus() {
@@ -54,7 +52,6 @@ function harness() {
     onStatus: (status) => statuses.push(status),
     createRaceAudio: createDriver,
     createDeviceAudio: createDriver,
-    now: () => time,
     schedule(callback, duration) {
       const timer = { callback, duration };
       timers.add(timer);
@@ -68,13 +65,6 @@ function harness() {
     timers,
     settings,
     statuses,
-    advance(ms) {
-      time += ms;
-      assert.equal(timers.size, 1);
-      const [timer] = timers;
-      timers.delete(timer);
-      timer.callback();
-    },
     deferUnlock() {
       let resolve;
       nextUnlock = new Promise((done) => {
@@ -145,56 +135,23 @@ test('muting during audition releases audio and a late unlock cannot restart a s
   assert.equal(await h.preview.play('arc-fire'), false);
 });
 
-test('race cues omit propulsion while engine presets acquire it; removed environment previews do nothing', async () => {
+test('only the steady propulsion presets remain and they need no recordings', async () => {
   const { preview, drivers } = harness();
+  for (const id of ['bastion', 'shrike', 'kestrel', 'needle'])
+    assert.equal(await preview.play(`engine-${id}-windup`), false);
   assert.equal(await preview.play('nacre-thunder-submerged'), false);
   assert.equal(await preview.play('glasswake-shelf'), false);
   assert.equal(drivers.length, 0);
   await preview.play('countdown-go');
   assert.equal(drivers[0].options.engine, false);
-  await preview.play('engine-boost');
-  assert.equal(drivers[1].options.engine, true);
-  assert.equal(drivers[1].updates[0][0].boosting, true);
-  preview.dispose();
-});
-
-test('Propulsion compares each ship over the same six-second windup', async () => {
-  const { preview, drivers, advance, timers } = harness();
-  for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
-    assert.equal(await preview.play(`engine-${shipId}-windup`), true);
-    const driver = drivers.at(-1);
-    assert.equal(driver.options.engine, true);
-    const state = () => driver.updates.at(-1)[0];
-    assert.equal(state().shipId, shipId);
-    assert.equal(state().speed, 0);
-    advance(3000);
-    assert.equal(state().time, 3);
-    assert.equal(state().speed, 650 / 3.6);
-    preview.configure();
-    assert.equal(state().speed, 650 / 3.6);
-    advance(3010);
-    assert.equal(state().shipId, shipId);
-    assert.equal(state().time, 6);
-    assert.equal(state().speed, 1300 / 3.6);
-    assert.equal(state().boosting, false);
-    assert.equal(driver.disposals, 1);
-    assert.equal(timers.size, 0);
+  for (const id of ['engine-idle', 'engine-cruise', 'engine-boost']) {
+    assert.equal(await preview.play(id), true);
+    const { options, updates } = drivers.at(-1);
+    assert.equal(options.engine, true);
+    assert.equal(options.loadLanding, false);
+    assert.deepEqual(options.samples, {});
+    assert.equal(updates[0][0].boosting, id === 'engine-boost');
   }
-  preview.dispose();
-});
-
-test('replacing or muting a windup cancels its updates', async () => {
-  const { preview, drivers, timers, settings, advance } = harness();
-  await preview.play('engine-bastion-windup');
-  const [stale] = timers;
-  await preview.play('engine-shrike-windup');
-  stale.callback();
-  assert.equal(drivers[0].disposals, 1);
-  assert.equal(drivers[1].updates.length, 1);
-  settings.volume = 0;
-  advance(20);
-  assert.equal(drivers[1].disposals, 1);
-  assert.equal(timers.size, 0);
   preview.dispose();
 });
 

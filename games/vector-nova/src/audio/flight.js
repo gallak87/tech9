@@ -1,3 +1,5 @@
+import { SPEED_CUE_MAX_KMH, speedCue } from '../presentation/speed.js';
+import { feedbackOutput } from './environment-mix.js';
 import { smooth } from './propulsion.js';
 
 const unit = (x) => Math.max(0, Math.min(x, 1));
@@ -5,14 +7,17 @@ const unit = (x) => Math.max(0, Math.min(x, 1));
 // Calibrated against absolute ship speed, independently of a circuit's
 // cruise/boost multipliers. Leave the existing drive's upper hiss alone.
 function airMix(speed, airborne, cockpit) {
-  const pace = unit((speed * 3.6 - 240) / 560);
+  const pace = speedCue(speed, 240 / 3.6);
   const sink = airborne ? unit(Math.abs(airborne.velocity[1]) / 65) : 0;
   const lift = airborne ? unit(airborne.elapsed / 0.48) : 0;
   const air = lift * (0.25 + 0.36 * pace + 0.39 * sink);
+  // Pressure and turbulence overlap on long descents. Ease both back by
+  // 6 dB as the second band opens, leaving the grounded mix untouched.
+  const windGain = 1 - 0.5 * lift;
   return {
-    pressure: pace * (cockpit ? 0.14 : 0.22),
+    pressure: pace * (cockpit ? 0.14 : 0.22) * windGain,
     bodyHz: (110 + pace * 190) * (cockpit ? 0.72 : 1),
-    turbulence: air * (cockpit ? 0.1 : 0.155),
+    turbulence: air * (cockpit ? 0.1 : 0.155) * windGain,
     flutterHz: (290 + 540 * pace + 940 * sink) * (cockpit ? 0.49 : 1),
   };
 }
@@ -104,7 +109,8 @@ export function createFlightAudio(context, bus, { track, flybys }) {
     source.playbackRate.value = pitch;
     gain.gain.value = level;
     stereo.pan.value = pan;
-    source.connect(gain).connect(stereo).connect(bus);
+    source.connect(gain).connect(stereo);
+    stereo.connect(id === 'pass' ? bus : feedbackOutput(bus));
     function disconnect() {
       source.onended = null;
       shots.delete(source);
@@ -222,7 +228,7 @@ export function createFlightAudio(context, bus, { track, flybys }) {
         const t = i / 12;
         const at = now + 0.08 + t * 2.66;
         const mix = airMix(
-          (400 + 400 * t) / 3.6,
+          (400 + (SPEED_CUE_MAX_KMH - 400) * t) / 3.6,
           {
             elapsed: t * 3,
             velocity: [0, 32 - 103 * t, 0],

@@ -547,6 +547,7 @@ export async function createInspector({
         getSettings: () => settings,
         getDriving: () => ({
           ...preview,
+          shipId: fleet.selected.id,
           time,
           available: tab === 'fleet' && !loading && !disposed,
         }),

@@ -1,5 +1,6 @@
 import { MathUtils } from 'three';
 import { applyLandingImpulse } from '../presentation/landing-feedback.js';
+import { speedCue } from '../presentation/speed.js';
 import {
   combatDisruption,
   sampleCombatDisruption,
@@ -153,7 +154,7 @@ export function createRaceFeedback() {
         last = empty();
         return last;
       }
-      const speed = MathUtils.smoothstep(state.speed, 35, 155);
+      const speed = speedCue(state.speed, 35);
       let kick = 0,
         sideways = 0,
         surge = 0,

@@ -21,6 +21,7 @@ import { createJackpotAudio, jackpotSamples } from '../levels/jackpot/audio.js';
 import { createTornadoAudio, tornadoSamples } from '../levels/tornado/audio.js';
 import { createNarrowsAudio, narrowsSamples } from '../levels/narrows/audio.js';
 import { createFlightAudio } from './flight.js';
+import { SPEED_CUE_MAX_KMH } from '../presentation/speed.js';
 import { createSampleBank } from './sample-bank.js';
 
 // Auditions have their own owners. No synthetic race events are injected
@@ -238,7 +239,7 @@ export const circuitSounds = [
     ['wire', 'Power line · live wire', 2.5],
   ]),
   ...group('flight', 'Speed & flight', createFlightAudio, {}, [
-    ['speed', 'Air pressure · 400 to 800 km/h', 3],
+    ['speed', `Air pressure · 400 to ${SPEED_CUE_MAX_KMH} km/h`, 3],
     ['cockpit', 'Air pressure · cockpit', 3],
     ['release', 'Jump · magnetic release', 0.56],
     ['turbulence', 'Jump · airborne turbulence', 3],

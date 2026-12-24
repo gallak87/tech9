@@ -1,4 +1,5 @@
 import { Euler, MathUtils, Quaternion, Vector3 } from 'three';
+import { speedCue } from '../presentation/speed.js';
 
 // Eyes in the sloping canopy, in the same +Z-forward metres as the hull.
 // Look through the windscreen along the interpolated ship axis. The road's
@@ -63,9 +64,7 @@ export function createPilotView(camera, pilotOffset) {
     camera.fov =
       66 +
       MathUtils.clamp(1.24 - camera.aspect, 0, 0.85) * 28 +
-      (reducedMotion
-        ? 0
-        : MathUtils.smoothstep(state.speed, 0, 150) * 4 + (motion?.fov ?? 0));
+      (reducedMotion ? 0 : speedCue(state.speed) * 4 + (motion?.fov ?? 0));
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
   };

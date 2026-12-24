@@ -7,6 +7,40 @@ import { createLevel2Track as createTrack } from '../src/levels/orbital/track/mo
 import { createVesperTrack } from '../src/levels/vesper-forest/track/model.js';
 import { createGlasswakeTrack } from '../src/levels/glasswake/track/model.js';
 
+test('both driving lenses widen through draft speeds within their own FOV limits', () => {
+  const track = createTrack();
+  const camera = new THREE.PerspectiveCamera(64, 16 / 9);
+  const rig = createCameraRig(camera);
+  const subject = new THREE.Group();
+  for (const [mode, base, peak] of [
+    ['chase', 61, 68],
+    ['cockpit', 66, 70],
+  ]) {
+    const lens = (kmh, reducedMotion = false) => {
+      rig.reset();
+      const state = {
+        shipId: 'kestrel',
+        distance: 100,
+        lateral: 0,
+        time: 0,
+        speed: kmh / 3.6,
+      };
+      rig.update(track, state, 1 / 60, { mode, subject, reducedMotion });
+      return camera.fov;
+    };
+    assert.equal(lens(0), base);
+    let previous = base;
+    for (const kmh of [400, 600, 800, 1000, 1200, 1300]) {
+      const fov = lens(kmh);
+      assert.ok(fov > previous, `${mode} at ${kmh} km/h`);
+      previous = fov;
+    }
+    assert.equal(previous, peak);
+    assert.equal(lens(1500), peak);
+    assert.equal(lens(1300, true), base);
+  }
+});
+
 test('the Apex dolly leaves the driving pose intact and respects reduced motion', () => {
   const track = createGlasswakeTrack();
   const state = { distance: -48, lateral: -4, speed: 0 };

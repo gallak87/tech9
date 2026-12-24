@@ -1,4 +1,5 @@
 import { createSampleBank } from './sample-bank.js';
+import { feedbackOutput } from './environment-mix.js';
 
 const texture = new URL(
   '../../assets/audio/sfx/fire-contact.wav',
@@ -77,7 +78,7 @@ export function createHazardContactAudio(
         source.buffer = buffer;
         source.loop = true;
         gain.gain.setValueAtTime(0, now);
-        source.connect(gain).connect(destination);
+        source.connect(gain).connect(feedbackOutput(destination));
         voice = { source, gain };
         source.onended = () => {
           if (voice?.source === source) stop();

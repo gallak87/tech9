@@ -1,6 +1,7 @@
 import { createPropulsion, smooth } from './propulsion.js';
 import { createNacreThunder } from './nacre-thunder.js';
 import { createImmersionMix } from './immersion.js';
+import { createEnvironmentMix } from './environment-mix.js';
 import { createLandingAudio } from './landing.js';
 import { createSampleBank } from './sample-bank.js';
 import {
@@ -40,6 +41,7 @@ export function createAudio({
     owned.propulsion?.dispose();
     owned.thunder?.dispose();
     owned.environment?.dispose();
+    owned.environmentMix?.dispose();
     owned.landing.dispose();
     for (const shot of owned.shots) shot.stop();
     owned.shots.clear();
@@ -95,6 +97,12 @@ export function createAudio({
             const cueBus = context.createGain();
             cueBus.gain.value = 1;
             cueBus.connect(compressor);
+            // Isolated Sounds auditions have no engine to compete with.
+            const environmentMix =
+              engine && (environment || nacre)
+                ? createEnvironmentMix(context, bus)
+                : null;
+            const worldBus = environmentMix?.input ?? bus;
             resources = {
               context,
               samples: createSampleBank(context, samples, { fetchAudio }),
@@ -104,13 +112,14 @@ export function createAudio({
               propulsionBus,
               propulsion,
               cueBus,
+              environmentMix,
               immersion: waterMix,
               thunder: nacre
-                ? createNacreThunder(context, bus, {
+                ? createNacreThunder(context, worldBus, {
                     immersionAtOutput: Boolean(waterMix),
                   })
                 : null,
-              environment: environment?.(context, bus, { fetchAudio }),
+              environment: environment?.(context, worldBus, { fetchAudio }),
               landing: createLandingAudio(context, bus, { fetchAudio }),
               shots: new Set(),
             };
@@ -139,7 +148,12 @@ export function createAudio({
       state,
       volume,
       running,
-      { countdown = false, results = false, practiceComplete = false } = {},
+      {
+        countdown = false,
+        results = false,
+        practiceComplete = false,
+        pace,
+      } = {},
     ) {
       resultsActive = results;
       active = (!!running || countdown || results) && !disposed;
@@ -177,7 +191,7 @@ export function createAudio({
         );
       mixReady = audible;
       smooth(propulsionBus.gain, running ? 1 : 0, context.currentTime, 0.012);
-      if (running) propulsion?.update(state);
+      if (running) propulsion?.update(state, context.currentTime, pace);
       if (!environmentActive && !practiceFeedback) {
         resources.landing.stop();
         resources.environment?.stop();

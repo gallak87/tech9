@@ -37,6 +37,8 @@ Search by circuit name or **flight** to audition cues without loading a race. Fu
 
 The [circuit catalog](../../src/audio/circuit-sounds.js) lists all the layer and sequence previews. The [mastering recipes](sfx.md#circuit-recordings) cover the shared recordings. The level mixers use the regular effects volume, pause and retry controls.
 
+During races, the [environment mixer](../../src/audio/environment-mix.js) compresses wind, weather, flybys and course sounds together before they meet the engine. This keeps overlapping effects in check while preserving quiet details. Sustained flight also eases wind pressure and turbulence down by 6 dB over the first 0.48 seconds. Shared launch, touchdown, heat contact and Freestyle feedback use the direct effects path. Isolated circuit auditions play without the environment compressor.
+
 ## Shared sound effects
 
 | Picker entry                   | When heard in game                                                | Current character                                            |
@@ -76,6 +78,7 @@ The [circuit catalog](../../src/audio/circuit-sounds.js) lists all the layer and
 | Ship · cruise                  | Ship travelling at speed                                          | Engine harmonics plus airflow; preview at 112 m/s            |
 | Ship · hover / idle            | Stationary running ship                                           | Hover fundamental and paired engine harmonics                |
 | Ship · manual boost            | Manual boost held at speed                                        | Brighter engine and additional rush; preview at 157 m/s      |
+| Windup · ship · 0–1300 km/h    | Each ship accelerates without manual boost                        | Six-second sweep using the selected ship’s engine profile    |
 | Countdown · 3 / 2 / 1          | Each red start light                                              | Same short 480 Hz tone                                       |
 | Countdown · go                 | Green start light                                                 | Longer 960 Hz tone                                           |
 | Cup · champion                 | First place overall, except the first World Champion ceremony     | Generated warm impact, rising swell and resolved synth chord |
@@ -101,7 +104,13 @@ Bulwark's eight recordings under Interceptor · Bulwark use a warm moving-vault 
 
 The cup reward starts at least 0.6 seconds into its reveal and 0.25 seconds after any remaining race-finish voice. It follows effects volume, cancels when leaving results, and does not replay when reopening saved standings. Reduced motion keeps the trophy visible without the entrance animation.
 
-The propulsion bed continuously responds to acceleration, braking, steering and speed; its three presets are representative states, not separate recordings. A shielded `combat-hit` is silent because `shield-hit` supplies the audible cue. Arc, Lance, Repulsor and Ion blocked-hit confirmations share the Aegis break sound. Expiry, cancellation and attacker confirmation use quieter gains in gameplay; the inspector auditions those event sequences.
+In **Propulsion**, search for **Windup** to compare Bastion, Kestrel, Needle and Shrike. Each uses the same six-second acceleration from 0 to 1,300 km/h. The idle, cruise and manual boost presets hold Kestrel steady. To hear a specific ship cruising or boosting, select it in Ship inspector and enable **Engine sound**.
+
+The [engine profiles](../../src/audio/propulsion.js) drive five continuous oscillators and filtered airflow. Each profile sets pitch and gain at five evenly spaced points on the [speed curve](../../src/presentation/speed.js). Acceleration, braking and boost change the balance between the low body and upper tones. Steering pans only the upper tones. Gameplay and auditions share the same synthesis with no engine recordings to load.
+
+The six-second audition covers the regular speed range. Above 1,300 km/h, the engine continues winding up with actual speed, including during flight. Ships with higher course-adjusted cruise and boost speeds spread that extra pitch rise over a wider range. Slowing back through 1,300 rejoins the same curve on every course.
+
+A shielded `combat-hit` is silent because `shield-hit` supplies the audible cue. Arc, Lance, Repulsor and Ion blocked-hit confirmations share the Aegis break sound. Expiry, cancellation and attacker confirmation use quieter gains in gameplay. The inspector auditions those event sequences.
 
 Arc and Repulsor finish through their existing tails, with no extra expiry cue. Aegis has no sustained audio layer; its lock, block and release leave room for propulsion.
 

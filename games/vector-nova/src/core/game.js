@@ -2004,11 +2004,15 @@ export async function createGame({
           !online?.inMenu &&
           (mode === 'racing' || mode === 'countdown'),
       );
+      const handling = vehicleHandling(state);
+      const pace =
+        getVehiclePace(state.shipId, track.pace, handling) ?? handling;
       audio.update(
         state,
         effectsVolume(settings),
         mode === 'racing' && !finishing,
         {
+          pace,
           countdown: mode === 'countdown',
           results: mode === 'results' || (mode === 'racing' && finishing),
           practiceComplete:
@@ -2223,8 +2227,6 @@ export async function createGame({
           camera.updateProjectionMatrix();
         }
       }
-      const handling = vehicleHandling(s);
-      const pace = getVehiclePace(s.shipId, track.pace, handling) ?? handling;
       const frame = {
         state: s,
         boostSpeed: pace.boostSpeed,

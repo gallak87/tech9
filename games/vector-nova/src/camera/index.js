@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { speedCue } from '../presentation/speed.js';
 import { createSafeFrame } from './safe-frame.js';
 import { createPilotView } from './cockpit.js';
 import { createPilotMotion } from './pilot-motion.js';
@@ -383,9 +384,7 @@ export function createCameraRig(
       }
       const baseFov =
         61 +
-        (reducedMotion
-          ? 0
-          : Math.min(state.speed / 157, 1) * 7 + (feedback?.fov ?? 0));
+        (reducedMotion ? 0 : speedCue(state.speed) * 7 + (feedback?.fov ?? 0));
       // A level can opt into more vertical room in narrow portrait viewports.
       const portraitScale =
         portraitAspect > 0

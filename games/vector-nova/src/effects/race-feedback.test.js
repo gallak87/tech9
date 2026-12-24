@@ -42,6 +42,20 @@ test('wall/racer impacts are directional and bounded even with overlapping weapo
   );
 });
 
+test('speed feedback keeps its onset and four-degree limit through a fast descent', () => {
+  const controller = createRaceFeedback();
+  const at = (speed) =>
+    controller.update(frame(0, { state: { time: 0, speed } }));
+  assert.equal(at(35).speed, 0);
+  const cruise = at(155);
+  const draft = at(1000 / 3.6);
+  const peak = at(1300 / 3.6);
+  assert.ok(cruise.speed > 0 && cruise.speed < draft.speed && draft.speed < 1);
+  assert.equal(peak.speed, 1);
+  assert.equal(peak.fov, 4);
+  assert.equal(at(400).fov, peak.fov);
+});
+
 test('speed, boost and Vector have distinct FOV levels; reduced motion removes all added movement', () => {
   const controller = createRaceFeedback();
   const cruise = controller.update(frame(0));

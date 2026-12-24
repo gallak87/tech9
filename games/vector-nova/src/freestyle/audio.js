@@ -1,5 +1,6 @@
 import { freestyleLandingGrade } from './arcade.js';
 import { createSampleBank } from '../audio/sample-bank.js';
+import { feedbackOutput } from '../audio/environment-mix.js';
 
 export const FREESTYLE_SAMPLES = Object.freeze({
   good: new URL(
@@ -194,7 +195,7 @@ export function createFreestyleAudio(
       source.buffer = buffer;
       source.playbackRate.value = cue.playbackRate;
       envelope.gain.setValueAtTime(cue.gain, time);
-      source.connect(envelope).connect(destination);
+      source.connect(envelope).connect(feedbackOutput(destination));
       let released = false;
       const release = () => {
         if (released) return;

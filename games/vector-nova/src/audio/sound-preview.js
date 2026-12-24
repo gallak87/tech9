@@ -20,6 +20,7 @@ export function createSoundPreview({
   createDeviceAudio = createPickupAudio,
   createContactAudio = createHazardContactAudio,
   createGradedAudio = createFreestyleAudio,
+  now = () => performance.now(),
   schedule = setTimeout,
   cancel = clearTimeout,
 } = {}) {
@@ -48,7 +49,7 @@ export function createSoundPreview({
     const { sound, audio } = current;
     if (sound.bus === 'devices') audio.update(settings, true);
     else {
-      audio.update(sound.state ?? {}, volume, true);
+      audio.update(current.state ?? {}, volume, true);
       if (sound.hazard)
         audio.setEnvironment({
           mode: 'racing',
@@ -90,7 +91,7 @@ export function createSoundPreview({
                   }
                 : {}),
             });
-      const preview = { sound, audio, releasing: false };
+      const preview = { sound, audio, state: sound.state, releasing: false };
       current = preview;
       onStatus('Loading');
       const unlocked = await audio.unlock();
@@ -135,6 +136,24 @@ export function createSoundPreview({
         return false;
       }
       onStatus('Playing');
+      if (sound.windupSpeed) {
+        // Start the clock after unlock so each hull gets the same speed sweep.
+        const start = now();
+        const tick = () => {
+          if (current !== preview) return;
+          const time = Math.min(sound.seconds, (now() - start) / 1000);
+          preview.state = {
+            ...sound.state,
+            time,
+            speed: sound.windupSpeed * (time / sound.seconds),
+          };
+          if (!configure()) return;
+          if (time === sound.seconds) stop();
+          else timer = schedule(tick, 1000 / 60);
+        };
+        timer = schedule(tick, 1000 / 60);
+        return true;
+      }
       timer = schedule(
         () => {
           if (current !== preview) return;

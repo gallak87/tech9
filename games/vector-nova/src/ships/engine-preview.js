@@ -21,6 +21,7 @@ export function createEnginePreview({
     const settings = getSettings();
     audio.update(
       {
+        shipId: state.shipId,
         speed: state.driving ? 400 / 3.6 : 0,
         boosting: state.boost,
         steer: 0,

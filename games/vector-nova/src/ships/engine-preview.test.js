@@ -3,7 +3,13 @@ import assert from 'node:assert/strict';
 import { createEnginePreview } from './engine-preview.js';
 
 function harness() {
-  const state = { available: true, driving: false, boost: false, time: 1 };
+  const state = {
+    shipId: 'kestrel',
+    available: true,
+    driving: false,
+    boost: false,
+    time: 1,
+  };
   const settings = { volume: 0.35, muted: false };
   const updates = [];
   let creations = 0,
@@ -58,7 +64,7 @@ test('engine opt-in follows both preview buttons and shares the effects volume/m
   await h.preview.changed();
   assert.equal(h.creations, 1);
   assert.deepEqual(h.updates.at(-1), [
-    { speed: 400 / 3.6, boosting: false, steer: 0, time: 1 },
+    { shipId: 'kestrel', speed: 400 / 3.6, boosting: false, steer: 0, time: 1 },
     0.35,
     true,
   ]);
@@ -93,6 +99,33 @@ test('engine opt-in follows both preview buttons and shares the effects volume/m
   h.preview.dispose();
   h.preview.dispose();
   assert.equal(h.disposals, 1);
+});
+
+test('engine follows ship selection during unlock and ongoing boost', async (t) => {
+  const h = harness();
+  t.after(() => h.preview.dispose());
+  h.state.shipId = 'shrike';
+  h.state.driving = true;
+  const finish = h.defer();
+  h.preview.setEnabled(true);
+  const pending = h.preview.changed();
+  h.state.shipId = 'bastion';
+  finish();
+  await pending;
+  assert.equal(h.updates.at(-1)[0].shipId, 'bastion');
+  assert.equal(h.updates.at(-1)[2], true);
+  h.state.boost = true;
+  h.preview.update();
+  h.state.shipId = 'needle';
+  h.preview.update();
+  assert.deepEqual(h.updates.at(-1)[0], {
+    shipId: 'needle',
+    speed: 400 / 3.6,
+    boosting: true,
+    steer: 0,
+    time: 1,
+  });
+  assert.equal(h.creations, 1);
 });
 
 test('loading, non-fleet tabs and losing focus silence propulsion independently of powerups', async () => {

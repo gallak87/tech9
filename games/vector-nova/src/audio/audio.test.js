@@ -22,6 +22,9 @@ import {
 } from './landing.js';
 import { createFreestyleAudio, FREESTYLE_SAMPLES } from '../freestyle/audio.js';
 import { createPropulsion } from './propulsion.js';
+import { WORLDSPIRE_PACE } from '../levels/worldspire/track/model.js';
+import { getVehiclePace } from '../physics/index.js';
+import { vehicleHandling } from '../ships/catalog.js';
 import { createPickupAudio } from '../pickups/audio.js';
 import { DEVICE_SAMPLES, deviceSample } from '../pickups/sample-cues.js';
 import { deviceCue } from '../pickups/sound-design.js';
@@ -156,6 +159,13 @@ class Context {
   }
 }
 const state = { speed: 0, time: 0, steer: 0, boosting: false };
+function compressorsFrom(source) {
+  const compressors = [];
+  for (let node = source; node; node = node.destination)
+    if (node.kind === 'compressor') compressors.push(node);
+  return compressors;
+}
+
 const fetchAudio = async (url) => ({
   ok: true,
   arrayBuffer: async () => new TextEncoder().encode(url).buffer,
@@ -317,7 +327,6 @@ test('Freestyle sounds the supported touchdown before its separate graded points
   const audio = createAudio({
     createContext: () => context,
     fetchAudio,
-    engine: false,
     samples: {},
     environment: createFreestyleAudio,
   });
@@ -335,7 +344,9 @@ test('Freestyle sounds the supported touchdown before its separate graded points
   audio.event(feedback.sample({ clock: 1, grounded: true }));
   assert.equal(audio.getStatus().landing.triggerCount, 1);
   assert.equal(audio.getPresentation().triggerCount, 0);
-  const touchdown = context.nodes.filter((node) => node.kind === 'buffer');
+  const shots = () =>
+    context.nodes.filter((node) => node.kind === 'buffer' && !node.loop);
+  const touchdown = shots();
   assert.equal(touchdown.length, 1);
   assert.deepEqual(touchdown[0].startTimes, [1]);
   context.currentTime = 1.3;
@@ -345,13 +356,12 @@ test('Freestyle sounds the supported touchdown before its separate graded points
   };
   audio.event(event);
   audio.event(event);
-  assert.equal(
-    context.nodes.filter((node) => node.kind === 'buffer').length,
-    2,
-  );
+  assert.equal(shots().length, 2);
   assert.equal(audio.getPresentation().lastGrade, 'good');
   assert.equal(audio.getStatus().landing.triggerCount, 1);
-  const reward = context.nodes.filter((node) => node.kind === 'buffer').at(-1);
+  const reward = shots().at(-1);
+  assert.equal(compressorsFrom(reward).length, 1);
+  assert.deepEqual(compressorsFrom(reward), compressorsFrom(touchdown[0]));
   assert.deepEqual(reward.startTimes, [1.3]);
   assert.notEqual(reward.buffer.sampleUrl, touchdown[0].buffer.sampleUrl);
   assert.equal(audio.duration({ type: 'landing-catch' }), 0.5);
@@ -1986,6 +1996,7 @@ test('listener immersion filters the complete propulsion/cue/thunder graph and d
   audio.event({ type: 'nacre-thunder', id: 'wet', submerged: 1 });
   audio.event({ type: 'impact' });
   const thunder = context.nodes.filter((node) => node.kind === 'buffer').at(-1);
+  assert.equal(compressorsFrom(thunder).length, 2);
   let destination = thunder.destination;
   for (let n = 0; n < 10 && destination !== waterFilter; n++)
     destination = destination.destination;
@@ -2102,6 +2113,101 @@ test('audio-device failure releases its graph and allows a later gesture to retr
   assert.ok(failed.nodes.every((node) => node.disconnected));
   assert.equal(await audio.unlock(), true);
   await audio.dispose();
+});
+
+test('each ship has its own drive and keeps winding up through fast descents', (t) => {
+  const context = new Context();
+  const propulsion = createPropulsion(context, context.destination);
+  t.after(() => propulsion.dispose());
+  const voices = context.nodes.filter((node) => node.kind === 'oscillator');
+  const body = voices[0];
+  const filter = context.nodes.find((node) => node.kind === 'filter');
+  const initialNodes = context.nodes.length;
+  const signatures = new Set();
+  for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+    let previous = 0;
+    const sweep = [400, 720, 1000, 1200, 1300, 1500, 1700, 1800, 2100];
+    for (const [time, kmh] of sweep.entries()) {
+      // Space updates apart to isolate steady pitch from engine load.
+      propulsion.update({ ...state, shipId, speed: kmh / 3.6, time });
+      assert.ok(body.frequency.value > previous, shipId);
+      previous = body.frequency.value;
+    }
+    signatures.add(voices.map((voice) => voice.frequency.value).join(','));
+    propulsion.update({ ...state, shipId, speed: 400, time: 10 });
+    assert.ok(body.frequency.value < previous);
+    propulsion.update({ ...state, shipId, speed: 395, time: 10.1 });
+    const braking = filter.frequency.value;
+    propulsion.update({ ...state, shipId, speed: 395, time: 11 });
+    assert.ok(braking < filter.frequency.value, shipId);
+  }
+  assert.equal(signatures.size, 4);
+  assert.equal(context.nodes.length, initialNodes);
+  assert.ok(voices.every((voice) => voice.starts === 1));
+});
+
+test('race audio keeps the road sweep and scales only the extra pitch by upgraded course pace', async (t) => {
+  const context = sampleContext();
+  const audio = createAudio({ createContext: () => context, fetchAudio });
+  t.after(() => audio.dispose());
+  assert.ok(await audio.unlock());
+  const voices = context.nodes.filter((node) => node.kind === 'oscillator');
+  for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+    const stock = vehicleHandling({ shipId });
+    const course = getVehiclePace(shipId, WORLDSPIRE_PACE, stock);
+    const upgraded = getVehiclePace(
+      shipId,
+      WORLDSPIRE_PACE,
+      vehicleHandling({ shipId, enhancements: { speed: 3, boost: 3 } }),
+    );
+    const pitch = (kmh, pace) => {
+      const time = ++context.currentTime;
+      audio.update({ ...state, time, speed: kmh / 3.6, shipId }, 1, true, {
+        pace,
+      });
+      return voices.map((v) => v.frequency.value);
+    };
+    for (const speed of [400, 900, 1300]) {
+      assert.deepEqual(pitch(speed, upgraded), pitch(speed, stock));
+    }
+    const top = pitch(1300, stock)[0];
+    const extended = pitch(1700, upgraded)[0];
+    assert.ok(top < extended && extended < pitch(1700, course)[0], shipId);
+    assert.ok(pitch(1700, course)[0] < pitch(1700, stock)[0], shipId);
+    assert.ok(pitch(2100, upgraded)[0] > extended, shipId);
+    assert.ok(pitch(1e6, upgraded)[0] <= top * 1.37);
+    assert.deepEqual(pitch(900, upgraded), pitch(900, stock));
+    if (shipId === 'bastion') {
+      const idle = pitch(0, stock);
+      const cruise = pitch(900, stock);
+      assert.ok(cruise[0] > 3 * idle[0], 'Bastion core spools up');
+      assert.ok(cruise[2] > 5 * idle[2], 'Bastion upper voice emerges');
+    }
+  }
+});
+
+test('changing hulls clears load and a held speed keeps the same voice targets', (t) => {
+  const context = new Context();
+  const propulsion = createPropulsion(context, context.destination);
+  t.after(() => propulsion.dispose());
+  const targets = () =>
+    context.nodes
+      .filter((node) => node.kind === 'oscillator')
+      .map((node) => [node.frequency.value, node.destination.gain.value]);
+  const drive = (shipId, speed, time) => {
+    propulsion.update({ ...state, shipId, speed, time });
+    return targets();
+  };
+  const steady = drive('kestrel', 140, 0);
+  drive('shrike', 130, 0.05);
+  drive('shrike', 139, 0.1);
+  assert.deepEqual(drive('kestrel', 140, 0.15), steady);
+  assert.deepEqual(drive(undefined, 140, 0.2), steady);
+  assert.deepEqual(drive('unknown', 140, 0.25), steady);
+  for (let i = 1; i <= 360; i++) {
+    propulsion.update({ ...state, speed: 140, time: 0.25 + i / 60 });
+  }
+  assert.deepEqual(targets(), steady);
 });
 
 test('propulsion rises with speed/boost, eases under braking and sanitizes discontinuities', () => {
@@ -2560,12 +2666,19 @@ test('circuit wind tracks absolute speed, view and flight and releases on pause'
     return read();
   }
   assert.equal(step(50, 72).pressure, 0);
+  assert.equal(step(240, 72).pressure, 0);
   const cruise = step(400, 74).pressure;
   const fast = step(700, 78).pressure;
   assert.ok(cruise > 0 && fast > cruise);
   assert.ok(step(700, 82, null, true).pressure < fast);
   assert.equal(read().passes, 1);
   assert.equal(step(700, 82).passes, 1);
+  const draft = step(1000, 82).pressure;
+  const peak = step(1300, 82).pressure;
+  assert.ok(fast < draft && draft < peak);
+  assert.equal(peak, 0.22);
+  assert.equal(step(1500, 82).pressure, peak);
+  assert.equal(step(1300, 82, null, true).pressure, 0.14);
   assert.equal(step(700, 1095).passes, 1, 'no flyby on seek');
   const jump = { elapsed: 0.1, velocity: [0, 19, 170] };
   audio.event({ type: 'jump-launch', payload: { id: 'highline', speed: 170 } });
@@ -2577,6 +2690,10 @@ test('circuit wind tracks absolute speed, view and flight and releases on pause'
   assert.ok(
     lift > 0 && level > lift && step(700, 1096, jump).turbulence > level,
   );
+  const dive = step(1700, 1096, { elapsed: 2, velocity: [0, -90, 450] });
+  assert.equal(dive.pressure, peak / 2);
+  assert.equal(dive.turbulence, 0.155 / 2);
+  assert.equal(step(1300, 1097).pressure, peak);
   assert.equal(step(700, 1300).turbulence, 0);
   audio.event({ type: 'jump-transfer', payload: { outcome: 'landed' } });
   assert.equal(read().lastCue, 'release', 'no sound on tentative contact');
@@ -3213,7 +3330,6 @@ test('Worldspire follows the hull through the airborne Awakening, closes out sha
     ...worldspireAudio(() => track, mineralLayout),
     createContext: () => context,
     fetchAudio,
-    engine: false,
   });
   assert.ok(await audio.unlock());
   const read = () => audio.getPresentation();
@@ -3252,6 +3368,26 @@ test('Worldspire follows the hull through the airborne Awakening, closes out sha
   assert.equal(read().triggerCount, 2, 'no retrigger on small corrections');
   const clips = context.nodes.filter((n) => n.kind === 'buffer' && !n.loop);
   assert.equal(clips.length, 2);
+  const [environment, master] = compressorsFrom(clips[0]);
+  assert.ok(environment.threshold.value < master.threshold.value);
+  assert.ok(environment.destination.gain.value < 1);
+  const wind = context.nodes.filter(
+    (n) => n.kind === 'buffer' && n.loop && n.buffer.duration === 2.3,
+  );
+  assert.equal(wind.length, 2);
+  for (const source of [...wind, ...clips])
+    assert.deepEqual(compressorsFrom(source), [environment, master]);
+  const engine = context.nodes.find((n) => n.kind === 'oscillator');
+  assert.deepEqual(compressorsFrom(engine), [master]);
+  audio.event({ type: 'jump-launch', payload: { id: jump.id, speed: 224 } });
+  audio.event({
+    type: 'landing-catch',
+    payload: { id: jump.id, at: 5, strength: 1 },
+  });
+  const feedback = context.nodes.filter((n) => n.kind === 'buffer' && !n.loop);
+  assert.equal(feedback.length, 5, 'two rocks, launch, catch and compression');
+  for (const source of feedback.slice(2))
+    assert.deepEqual(compressorsFrom(source), [master]);
   assert.equal(
     Math.round(1000 * (clips[1].startTimes[0] - clips[0].startTimes[0])),
     380,
@@ -3295,6 +3431,7 @@ test('Worldspire follows the hull through the airborne Awakening, closes out sha
     assert.ok(peak > 0.1 && peak < 1);
   }
   await audio.dispose();
+  assert.ok(environment.disconnected && environment.destination.disconnected);
   assert.ok(context.nodes.every((node) => node.disconnected));
 });
 

@@ -1,5 +1,6 @@
 import { appearancePanel, statisticsPanel } from './garage-customization.js';
 import { tuningPanel } from './garage-tuning.js';
+import { factoryBay, factoryRotor } from './factory-07.js';
 import { SHIPS } from '../ships/catalog.js';
 import {
   PILOT_FINISHES,
@@ -67,17 +68,15 @@ export function pilotsView(
   const finishes = firstPilot ? STARTER_FINISHES : PILOT_FINISHES;
   // Relative URLs in CSS variables resolve against the bundled stylesheet.
   const previewURL = (path) => new URL(assetURL(path), document.baseURI).href;
-  return `<div class="pilot-layout">
-    <header class="pilot-heading">
+  const header = `<header class="pilot-heading">
       <h1>${firstPilot ? 'Choose pilot' : 'Pilots'}</h1>
       ${
         firstPilot
           ? '<button class="primary" data-action="pilots-finish">Finish</button>'
           : `<button data-action="pilots-back">← ${directPilot ? 'Campaign' : 'Back to ships'}</button>`
       }
-    </header>
-    <div class="ship-preview-slot" style="--pilot-bay:url('${previewURL('assets/ships/pilot-garage.png')}');--pilot-still:url('${previewURL(pilotPortrait(preview, craft.id))}')"><p role="status">Loading pilot preview…</p></div>
-    <section class="pilot-finishes" aria-label="Choose helmet">
+    </header>`;
+  const picker = `<section class="pilot-finishes" aria-label="Choose helmet">
       ${finishes
         .map(({ id, name, description }) => {
           const locked = !pilotFinishAvailable(id, profile);
@@ -92,8 +91,14 @@ export function pilotsView(
         })
         .join('')}
       <p class="pilot-jacket">${loan ? 'Jacket trim · Factory loan' : 'Jacket trim ·'} <strong style="--pilot-accent:${accent}">${craft.name}</strong></p>
-      <span class="garage-notice" role="status"></span>
-    </section>
+      ${firstPilot || directPilot || loan ? '<span class="garage-notice" role="status"></span>' : ''}
+    </section>`;
+  if (!firstPilot && !directPilot && !loan)
+    return `<div class="garage-helmets">${header}${picker}</div>`;
+  return `<div class="pilot-layout">
+    ${header}
+    <div class="ship-preview-slot" style="--pilot-bay:url('${previewURL('assets/ships/pilot-garage.png')}');--pilot-still:url('${previewURL(pilotPortrait(preview, craft.id))}')"><p role="status">Loading pilot preview…</p></div>
+    ${picker}
   </div>`;
 }
 
@@ -133,12 +138,13 @@ export function garageFooter(notice, restart) {
 }
 
 export function garageView({
+  helmets,
   section = 'overview',
   channel = 'primary',
   lookSlot = 0,
   page = 0,
   tracks = [],
-  backdrop = 'assets/ships/factory-07.webp',
+  backdrop = factoryBay,
   raceRule = '',
   profile,
   craft,
@@ -242,19 +248,22 @@ export function garageView({
     }
     <div class="garage-studio">
       <div class="garage-model">
-        <div class="garage-bay" aria-hidden="true" style="--garage-bay:url('${new URL(assetURL(backdrop), document.baseURI).href}')"></div>
+        <div class="garage-bay" aria-hidden="true" style="--garage-bay:url('${new URL(assetURL(backdrop), document.baseURI).href}')">${backdrop === factoryBay ? factoryRotor : ''}</div>
         <div class="ship-preview-slot"><p role="status">Loading ship preview…</p></div>
         <span class="garage-ship-status">${!unlocked ? shipLockText(profile, craft.id) : ''}</span>
         <div class="transfer-slot ship-transfer"></div>
       </div>
       <div class="garage-console menu-card">
-        <nav class="garage-sections" aria-label="Garage sections">${garageSections
-          .map(
-            (label) =>
-              `<button data-section="${label.toLowerCase()}" aria-pressed="${section === label.toLowerCase()}">${label}</button>`,
-          )
-          .join('')}</nav>
-        <div class="garage-pane">${panels[section]()}</div>
+        ${
+          helmets ??
+          `<nav class="garage-sections" aria-label="Garage sections">${garageSections
+            .map(
+              (label) =>
+                `<button data-section="${label.toLowerCase()}" aria-pressed="${section === label.toLowerCase()}">${label}</button>`,
+            )
+            .join('')}</nav>
+        <div class="garage-pane">${panels[section]()}</div>`
+        }
       </div>
     </div>
     <footer class="garage-footer">${garageFooter(notice, restart)}</footer></div>`;
@@ -314,6 +323,7 @@ export function navigateGarage(event, root) {
           root.querySelector('[data-action="garage-tab"]'))
         : (root.querySelector('.garage-empty [data-action="career"]') ??
           root.querySelector('[data-action="garage-cup-abandon"]') ??
+          root.querySelector('[data-finish][aria-pressed="true"]') ??
           root.querySelector('.garage-sections [aria-pressed=true]') ??
           root.querySelector('.garage-equipment-card:not(:disabled)') ??
           root.querySelector('.ship-preview canvas'));
@@ -338,7 +348,7 @@ export function navigateGarage(event, root) {
         root.querySelector('[data-action="pilots-back"]');
   }
   const activeSection = root.querySelector(
-    '.garage-sections [aria-pressed=true]',
+    '.garage-sections [aria-pressed=true], [data-finish][aria-pressed=true]',
   );
   const activeHull = root.querySelector('.garage-fleet [aria-pressed=true]');
   const panel = root.querySelector('.garage-pane');

@@ -1277,8 +1277,9 @@ export async function createFrontend(
   const shipPanel = () => {
     const career = profile();
     const loan = !fleetAvailable(career);
+    let helmets;
     if (previewFinish) {
-      return pilotsView(garageShip(career), {
+      helmets = pilotsView(garageShip(career), {
         profile: career,
         selected: selectedFinish,
         preview: previewFinish,
@@ -1286,9 +1287,11 @@ export async function createFrontend(
         firstPilot,
         loan,
       });
+      if (firstPilot || directPilot || loan) return helmets;
     }
     if (loan) return emptyGarageView();
     return garageView({
+      helmets,
       section: garageSection,
       channel: paintChannel,
       lookSlot,
@@ -2123,20 +2126,19 @@ export async function createFrontend(
         slot.replaceChildren(shipPreview.element);
       const career = profile();
       const { id } = garageShip(career);
-      const suit =
-        garageSection === 'appearance' &&
-        ['jacket', 'gloves'].includes(paintChannel);
-      if (previewFinish || suit) {
-        void shipPreview.setPilot(
-          id,
-          previewFinish ?? career.pilotStyle ?? PILOT_FINISHES[0].id,
-          career.appearances?.[id],
-          !previewFinish,
-        );
+      if (
+        previewFinish &&
+        (firstPilot || directPilot || !fleetAvailable(career))
+      ) {
+        void shipPreview.setPilot(id, previewFinish, career.appearances?.[id]);
       } else
         void shipPreview.setShip(id, {
           licenseTier: licenseTier(career),
           appearance: career.appearances?.[id],
+          pilotStyle:
+            previewFinish ?? career.pilotStyle ?? PILOT_FINISHES[0].id,
+          inspectingPilot: !!previewFinish,
+          reducedMotion: settings.reducedMotion,
           channel: garageSection === 'appearance' ? paintChannel : null,
         });
       updateGarageLoading();
@@ -3765,7 +3767,7 @@ export async function createFrontend(
       focusMenu('[data-action="garage-tab"]');
     },
     pilots() {
-      showGaragePilots(true);
+      showGaragePilots(!previewFinish);
     },
     'pilots-back': goHome,
     'pilots-finish'() {

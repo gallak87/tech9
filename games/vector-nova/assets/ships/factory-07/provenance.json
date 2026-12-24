@@ -2,7 +2,7 @@
   "creator": "VECTOR//NOVA",
   "asset": "public/assets/ships/factory-07.webp",
   "source": "factory-07.blend",
-  "description": "Original industrial service bay modeled in Blender. All meshes, procedural materials, signage and lighting are created by the included scripts. No external textures, linked models or reference images are required.",
+  "description": "Original industrial service bay modeled in Blender. The saved scene and reflection probe include the assembled turntable. The bay render omits the rotor hardware, which src/frontend/factory-07.js projects at the original lens angle and ring heights. All geometry, procedural materials, signage and lighting are original to this project.",
   "generator": ["build.py", "service.py", "skyline.py"],
   "version": "Blender 5.2.3 LTS / Cycles",
   "rebuild": "From games/vector-nova run blender -b --factory-startup --python-exit-code 1 -P assets/ships/factory-07/build.py -- --save then copy the reviewed .blend and .webp from .experiments/factory-07 to the source and runtime locations. Append --gpu on Apple Silicon for Metal, or --preview for a low resolution proof.",

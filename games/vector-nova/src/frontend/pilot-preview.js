@@ -5,6 +5,7 @@ import { resourcesFor } from '../ships/index.js';
 import { loadFleetGLTF } from '../ships/texture-loader.js';
 import { fitSeat, dressYoke } from '../ships/cockpit/seat.js';
 import { createPilot } from '../ships/cockpit/driver.js';
+import { fitLap } from './pilot-lap.js';
 import { PILOT_FINISHES } from '../ships/pilot-finishes.js';
 
 // Keep the actual wheel, its pivot and the driver's eye-space rig together.
@@ -23,7 +24,17 @@ async function loadYoke(id, life) {
   return scene.getObjectByName('Yoke');
 }
 
-export async function loadPilotPreview(id) {
+// The exterior models have reclined buckets and lower roofs than the
+// first-person camera. Measure the eye and steering spindle in hull metres.
+const seating = {
+  //          scale, eye Y, eye Z, grip Y, grip Z
+  kestrel: [0.97, 0.76, -0.165, 0.55, 0.389],
+  shrike: [0.92, 0.663, -0.11, 0.5, 0.403],
+  bastion: [0.9, 0.66, -0.145, 0.515, 0.368],
+  needle: [0.96, 0.78, -0.17, 0.59, 0.379],
+};
+
+export async function loadPilotPreview(id, inHull = false) {
   const life = createLifetime();
   try {
     // Settle both loads before cleanup so either can fail without leaking the other.
@@ -37,6 +48,8 @@ export async function loadPilotPreview(id) {
     const panorama = life.own(bay.value);
     if (wheel.status === 'rejected') throw wheel.reason;
     const yoke = wheel.value;
+    const [scale, y, z, gripY, gripZ] = seating[id];
+    if (inHull) yoke.position.set(0, (gripY - y) / scale, (z - gripZ) / scale);
     panorama.wrapS = T.RepeatWrapping;
     panorama.colorSpace = T.SRGBColorSpace;
     panorama.mapping = T.EquirectangularReflectionMapping;
@@ -50,11 +63,30 @@ export async function loadPilotPreview(id) {
     fitSeat(body, life, trim);
     group.add(yoke);
     group.rotation.y = Math.PI;
-    yoke.rotation.z = -0.085;
+    if (inHull) {
+      fitLap(body, group.getObjectByName('Pilot').material, scale, life);
+      group.scale.setScalar(scale);
+      group.position.set(0, y, z);
+    } else yoke.rotation.z = -0.085;
     update();
+    const pilot = {
+      group,
+      panorama,
+      setAppearance,
+      setFinish(id) {
+        setFinish(PILOT_FINISHES.find((style) => style.id === id));
+        if (fill) fill.shadow.needsUpdate = true;
+      },
+      dispose() {
+        group.removeFromParent();
+        life.dispose();
+      },
+    };
+    let fill;
+    if (inHull) return pilot;
     const rim = new T.DirectionalLight(0xffcea5, 2.75);
     rim.position.set(2.5, 0.8, 2.8);
-    const fill = new T.DirectionalLight(0xe2ebff, 1.5);
+    fill = new T.DirectionalLight(0xe2ebff, 1.5);
     fill.position.set(2.8, 3, -1.5);
     fill.castShadow = true;
     fill.shadow.mapSize.set(1024, 1024);
@@ -75,19 +107,7 @@ export async function loadPilotPreview(id) {
       if (mesh.isMesh) mesh.castShadow = mesh.receiveShadow = true;
     });
     group.add(rim, fill);
-    return {
-      group,
-      panorama,
-      setAppearance,
-      setFinish(id) {
-        setFinish(PILOT_FINISHES.find((style) => style.id === id));
-        fill.shadow.needsUpdate = true;
-      },
-      dispose() {
-        group.removeFromParent();
-        life.dispose();
-      },
-    };
+    return pilot;
   } catch (error) {
     life.dispose();
     throw error;

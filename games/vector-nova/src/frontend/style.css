@@ -196,7 +196,7 @@
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-:where(#app) #front-shell svg:where(:not(.tune-dial)) circle {
+:where(#app) #front-shell svg:where(:not(.tune-dial, .garage-rotor)) circle {
   stroke: #090909;
   fill: #d01818;
   stroke-width: 1.5;

@@ -1243,6 +1243,70 @@ try {
           page.locator(`[data-paint="${key}"][data-value="${value}"]`);
         const kestrel = page.locator('button[data-ship="kestrel"]');
         const needle = page.locator('button[data-ship="needle"]');
+        const previewCanvas = page.locator('.ship-preview canvas');
+        const rotorAngles = () =>
+          page.locator('.garage-rotor').evaluateAll((rings) =>
+            rings.map((ring) => {
+              const m = new DOMMatrix(getComputedStyle(ring).transform);
+              // The depth components share the lens tilt and ignore screen offsets.
+              return Number(Math.atan2(m.m13, m.m23).toFixed(3));
+            }),
+          );
+        const homeAngles = await rotorAngles();
+        assert.equal(homeAngles.length, 3);
+        assert.ok(homeAngles.every((angle) => angle === 0));
+        assert.equal(
+          await page
+            .locator('.garage-rotor circle')
+            .first()
+            .evaluate((el) => getComputedStyle(el).fill),
+          'none',
+          'Track map styles must not fill in the turntable',
+        );
+        const frame = await previewCanvas.boundingBox();
+        const cx = frame.x + frame.width / 2;
+        const cy = frame.y + frame.height / 2;
+        await page.mouse.move(cx, cy);
+        await page.mouse.down();
+        await page.mouse.move(cx + 100, cy, { steps: 6 });
+        await page.mouse.up();
+        const turned = await rotorAngles();
+        assert.ok(turned[0] < -0.1 && turned.every((a) => a === turned[0]));
+        // Inspect the seated pilot from a turned hull. Preserve both the
+        // renderer and the driver's view when applying a different helmet.
+        const originalCanvas = await previewCanvas.elementHandle();
+        const pilots = page.locator('.garage-pilots');
+        await pilots.press('Enter');
+        await page.locator('.garage-helmets [data-finish]:focus').waitFor();
+        await tap(13);
+        const focused = page.locator('[data-finish]:focus');
+        const helmet = await focused.getAttribute('data-finish');
+        await tap(0);
+        assert.equal((await career()).pilotStyle, helmet);
+        assert.ok(await originalCanvas.evaluate((el) => el.isConnected));
+        await previewCanvas.press('ArrowUp');
+        await tap(1);
+        await page.locator('.garage-pilots:focus').waitFor();
+        await page.waitForFunction((yaw) => {
+          const rotor = document.querySelector('.garage-rotor');
+          const m = new DOMMatrix(getComputedStyle(rotor).transform);
+          return Math.abs(Math.atan2(m.m13, m.m23) - yaw) < 0.001;
+        }, turned[0]);
+        assert.ok(await originalCanvas.evaluate((el) => el.isConnected));
+        await originalCanvas.dispose();
+        await section('statistics').click();
+        assert.deepEqual(
+          await rotorAngles(),
+          turned,
+          'Tabs keep the deck angle',
+        );
+        await previewCanvas.press('Home');
+        await section('overview').click();
+        const resetAngles = await rotorAngles();
+        assert.ok(
+          resetAngles.length === 3 && resetAngles.every((a) => a === 0),
+          'Home resets all rings',
+        );
         const expectKestrel = async () => {
           const { shipId, preview } = await front(page);
           assert.equal(shipId, 'kestrel');
@@ -1587,6 +1651,10 @@ try {
         };
         const garage = async () => {
           await page.locator('.ship-preview[data-state="ready"]').waitFor();
+          assert.ok(
+            (await page.locator('.garage-bay').boundingBox()).height > 100,
+            'The turntable has a visible area behind the hull',
+          );
           assert.deepEqual(
             await page.locator('.garage-sections button').allTextContents(),
             ['Overview', 'Equipment', 'Tuning', 'Appearance', 'Statistics'],

@@ -187,6 +187,13 @@ def turntable():
     ring('Induction deck',deck,6.565,6.565,.088,.004)
     ring('Inner etch',iron,5.74,.025,.001,.093)
     ring('Sight mark',rail,5.65,.011,.001,.093)
+    for x in (-10.7,10.7):
+        for y in range(-6,14,2):
+            box('Flush service hatch',iron,(x,y,.008),(.75,1.93,.018),.006)
+            for j in range(9):
+                box('Louvre',char,(x,y+.075*j-.24,.02),(.46,.044,.01))
+
+def rotor():
     for i in range(16):
         a=2*pi*i/16
         ring('Radial clamp',iron if i%4 else enamel,7.47,.24,.041,.005,a,.31)
@@ -200,11 +207,6 @@ def turntable():
         ring('Red ceramic',enamel,6.30,.075,.002,.093,a,.64)
         for j in range(3):
             ring('Lock stripe',ceramic,6.30,.075,.002,.093,a+.66+j*.038,.023)
-    for x in (-10.7,10.7):
-        for y in range(-6,14,2):
-            box('Flush service hatch',iron,(x,y,.008),(.75,1.93,.018),.006)
-            for j in range(9):
-                box('Louvre',char,(x,y+.075*j-.24,.02),(.46,.044,.01))
 
 def girder(y,z,w):
     for dz in (0,1):
@@ -441,6 +443,11 @@ import skyline
 camera()
 lighting()
 turntable()
+# Keep the reference hardware in the editable scene and reflection probe.
+# In the game the projected rotor turns over the stationary titanium deck.
+before=set(scene.objects)
+rotor()
+moving=set(scene.objects)-before
 bay()
 details()
 if not args.probe:
@@ -465,4 +472,7 @@ if args.probe:
     scene.render.filepath=str(args.out.resolve()/'factory-07-light.webp')
 elif args.save:
     bpy.ops.wm.save_as_mainfile(filepath=str(args.out.resolve()/'factory-07.blend'), compress=True)
+if not args.probe:
+    for obj in moving:
+        obj.hide_render=True
 bpy.ops.render.render(write_still=True)

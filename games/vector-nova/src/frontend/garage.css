@@ -878,6 +878,27 @@
   height: var(--height);
   z-index: -1;
   pointer-events: none;
+  overflow: clip;
+  background: var(--garage-bay) center / cover no-repeat;
+}
+.garage-rotor {
+  /* 2.5:1 render, 2.08 sensor widths of coverage, 12% horizontal shift. */
+  --lens: calc(var(--height) * 2.5 / 2.08);
+  position: absolute;
+  top: 50%;
+  left: 38%;
+  width: calc(var(--lens) * var(--scale));
+  aspect-ratio: 1;
+  /* Soften the distant light strips before perspective foreshortening. */
+  filter: blur(clamp(0.55px, calc(var(--height) * 0.001), 1.2px));
+  transform: translate(-50%, -50%) perspective(var(--lens))
+    translateY(calc(var(--lens) * var(--down))) rotateX(var(--incline))
+    rotateZ(var(--rotor-angle, 0rad));
+}
+.garage-bay::after {
+  content: '';
+  position: absolute;
+  inset: 0;
   background:
     linear-gradient(
       180deg,
@@ -893,11 +914,28 @@
       transparent 17%,
       transparent 65%,
       #05060a 100%
-    ),
-    var(--garage-bay) center / cover no-repeat;
+    );
 }
-.garage-model:has([data-pilot]) .garage-bay {
-  filter: brightness(0.5);
+.garage-helmets {
+  padding: var(--bay-padding);
+}
+.garage-helmets .pilot-heading {
+  margin-bottom: var(--bay-gap);
+}
+.garage-helmets .pilot-heading h1 {
+  font: 600 25px/1 var(--font-ui);
+  text-transform: none;
+}
+.garage-helmets .pilot-finishes:has(button) {
+  --finish-height: clamp(58px, 9.6dvh, 96px);
+  gap: var(--bay-gap);
+}
+.garage-helmets .pilot-finishes strong {
+  font-size: clamp(16px, 4.6cqw, 22px);
+}
+#front-shell .garage-layout:has(.garage-helmets) .garage-pilots {
+  border-color: var(--menu-red);
+  box-shadow: inset 3px 0 var(--menu-red);
 }
 .garage-layout {
   --bay-gap: clamp(8px, 1dvh, 16px);
@@ -985,8 +1023,11 @@
   bottom: 30px;
   width: 100%;
 }
-.garage-model .ship-preview[data-pilot] canvas {
-  mask-image: linear-gradient(to bottom, #000 82%, transparent 98%);
+.garage-model .ship-preview canvas {
+  mask-image:
+    linear-gradient(transparent, black 5% 92%, transparent),
+    linear-gradient(90deg, transparent, black 4% 96%, transparent);
+  mask-composite: intersect;
 }
 .garage-console.menu-card {
   align-self: start;
@@ -1507,9 +1548,10 @@
     align-items: stretch;
   }
   .garage-model {
-    height: auto;
+    flex: none;
+    height: clamp(205px, 33dvh, 360px);
     align-self: stretch;
-    min-height: clamp(205px, 33dvh, 360px);
+    min-height: 0;
     margin: 0;
   }
   .garage-console .garage-pane {

@@ -8,6 +8,45 @@ import { createShip } from '../ships/index.js';
 import { configureShipTextures } from '../ships/texture-loader.js';
 import { getShip } from '../ships/catalog.js';
 import { createGarageFloor } from './garage-floor.js';
+import { createGarageCamera } from './garage-camera.js';
+import { createGarageCanopy, removeProxyInterior } from './garage-canopy.js';
+
+async function loadGarageShip(options) {
+  const [hull, seat] = await Promise.allSettled([
+    createShip(options),
+    import('./pilot-preview.js').then(({ loadPilotPreview }) =>
+      loadPilotPreview(options.id, true),
+    ),
+  ]);
+  if (hull.status === 'rejected' || seat.status === 'rejected') {
+    hull.value?.dispose();
+    seat.value?.dispose();
+    throw hull.reason ?? seat.reason;
+  }
+  const ship = hull.value;
+  const driver = seat.value;
+  removeProxyInterior(ship.hull);
+  ship.hull.traverse(({ material }) => {
+    if (material?.name.endsWith('_Glass')) material.opacity *= 0.7;
+  });
+  const canopy = createGarageCanopy(ship);
+  ship.group.add(driver.group);
+  return {
+    group: ship.group,
+    driver,
+    canopy,
+    update: ship.update,
+    setAppearance: ship.setAppearance,
+    get liveryAccent() {
+      return ship.liveryAccent;
+    },
+    dispose() {
+      canopy.dispose();
+      driver.dispose();
+      ship.dispose();
+    },
+  };
+}
 
 // The on-demand studio switches between the ship and its seated pilot. It never loads a
 // circuit or runs a second game loop, and releases its context on leaving setup.
@@ -25,12 +64,15 @@ export function createShipPreview({
   const status = element.querySelector('.ship-preview-status');
   const life = new AbortController();
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.localClippingEnabled = !presentation;
   configureShipTextures(renderer);
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   const canvas = renderer.domElement;
-  let inspectingSuit = false;
+  let inspectingSuit = false,
+    cabinView = null,
+    reducedMotion = false;
   canvas.tabIndex = presentation ? -1 : 0;
   let updateHint;
   if (presentation) canvas.style.pointerEvents = 'none';
@@ -109,17 +151,24 @@ export function createShipPreview({
   const deckOffset = 0.2;
   let inspection = null;
   const wakeView = new THREE.Vector3(1.1, 0.81, -1).normalize();
-  const suitView = new THREE.Vector3(-0.56, 0.62, 1).normalize();
   const portraitView = new THREE.Vector3(-0.935, 0.07, 1).normalize();
 
   // Hold the normal viewing distance throughout a turn. Only the close-up
   // exhaust view needs to back out as the camera rises above the deck.
   const orbit = new THREE.Vector3();
-  function fitGarage() {
+  let bay;
+  function syncTurntable() {
+    bay?.style.setProperty('--rotor-angle', `${lights.rotation.y}rad`);
+  }
+  function turnBay() {
     orbit.copy(camera.position).sub(controls.target).normalize();
     // Keep the light sources fixed in the bay as the hull turns beneath them.
     lights.rotation.y = Math.atan2(orbit.x, orbit.z) - initialHeading;
     scene.environmentRotation.y = lights.rotation.y;
+    syncTurntable();
+  }
+  function fitGarage() {
+    turnBay();
     const up = inspection === 'exhaust' ? Math.min(orbit.y, view.y) : view.y;
     const forward = Math.sqrt(1 - up * up);
     const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -141,13 +190,12 @@ export function createShipPreview({
     camera.position.copy(controls.target).addScaledVector(orbit, distance);
   }
 
+  const garage = createGarageCamera(camera, controls, fitGarage, rearView);
   function fit(reset = false) {
     if (!current) return;
     if (current.setFinish) {
       const direction = reset
-        ? inspectingSuit
-          ? suitView
-          : portraitView
+        ? portraitView
         : camera.position.clone().sub(controls.target).normalize();
       // Lifting the camera widens the framing to include both grips.
       const wide = THREE.MathUtils.smoothstep(direction.y, 0.09, 0.46);
@@ -159,6 +207,11 @@ export function createShipPreview({
       );
       const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       camera.position.copy(center).addScaledVector(direction, radius / tangent);
+      controls.update();
+      return;
+    }
+    if (!presentation && garage.inspecting) {
+      garage.fitSeat(reset);
       controls.update();
       return;
     }
@@ -218,14 +271,23 @@ export function createShipPreview({
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
-      if (!current.setFinish) fit();
+      if (!current.setFinish && (presentation || controls.enabled)) fit();
     }
     if (current.setFinish) fit();
-    controls.update(Math.min((time - lastTime) / 1000, 0.05));
+    const moving = current.driver && garage.step(time);
+    if (!moving) controls.update(Math.min((time - lastTime) / 1000, 0.05));
     lastTime = time;
-    if (!presentation && !current.setFinish) fitGarage();
+    if (current.driver) {
+      if (moving || garage.inspecting) {
+        if (!moving) garage.fitSeat();
+        turnBay();
+      } else {
+        fitGarage();
+        if (footprintDirty) captureFootprint();
+      }
+    }
     renderer.render(scene, camera);
-    if (controls.autoRotate) invalidate();
+    if (moving || controls.autoRotate) invalidate();
   }
   function invalidate() {
     if (!disposed && !frame) frame = requestAnimationFrame(draw);
@@ -237,6 +299,7 @@ export function createShipPreview({
     'keydown',
     (event) => {
       if (presentation || !current || loading) return;
+      if (current.driver) garage.finish();
       if (
         [
           'Home',
@@ -261,7 +324,7 @@ export function createShipPreview({
             : event.code === 'ArrowRight'
               ? 0.15
               : 0;
-        const tilt = current.setFinish ? 0.5 : 0.05;
+        const tilt = current.setFinish || garage.inspecting ? 0.5 : 0.05;
         spherical.phi = THREE.MathUtils.clamp(
           spherical.phi +
             (event.code === 'ArrowUp'
@@ -296,24 +359,39 @@ export function createShipPreview({
     }
   }
 
-  let finish, requestedTier;
+  let finish,
+    requestedTier,
+    portrait = false;
+  let footprintDirty = false;
+  function captureFootprint() {
+    floor.capture(center, size, current.group.userData.bounds.min[1]);
+    footprintDirty = false;
+  }
 
   function updatePaint() {
     if (presentation) return;
+    current.driver.setFinish(finish);
+    current.driver.setAppearance(appearance);
+    invalidate();
     floor ??= createGarageFloor(renderer, scene);
     const paint = JSON.stringify(appearance);
     if (paint === appliedPaint) return;
     current.setAppearance(appearance);
     current.update({ reducedMotion: true });
     floor.previewWake(inspection === 'wake', current.liveryAccent);
-    floor.capture(center, size, current.group.userData.bounds.min[1]);
+    // Keep the raised canopy out of the permanent floor reflection.
+    if (appliedPaint === null) captureFootprint();
+    else footprintDirty = true;
     appliedPaint = paint;
-    invalidate();
   }
 
   async function select(id, pilot, licenseTier) {
     if (disposed) return;
-    const sameView = !!element.dataset.pilot === pilot;
+    const sameView = portrait === pilot;
+    portrait = pilot;
+    if (pilot || cabinView) element.dataset.pilot = 'true';
+    else delete element.dataset.pilot;
+    updateHint?.();
     if (
       sameView &&
       requested === id &&
@@ -330,11 +408,7 @@ export function createShipPreview({
         return;
       }
     }
-    if (pilot) {
-      inspection = null;
-      element.dataset.pilot = 'true';
-    } else delete element.dataset.pilot;
-    updateHint?.();
+    if (pilot) inspection = null;
     const name = pilot ? 'Pilot' : getShip(id).name;
     requested = id;
     requestedTier = licenseTier;
@@ -348,9 +422,12 @@ export function createShipPreview({
     status.textContent = `Loading ${name}…`;
     let loaded;
     try {
+      const options = { id, licenseTier, appearance };
       loaded = pilot
         ? await (await import('./pilot-preview.js')).loadPilotPreview(id)
-        : await createShip({ id, licenseTier, appearance });
+        : presentation
+          ? await createShip(options)
+          : await loadGarageShip(options);
       if (disposed || token !== generation) return;
       // Compile the selected helmet with the real light and shadow setup.
       // Only ship hulls need the separate softbox environment.
@@ -375,6 +452,8 @@ export function createShipPreview({
             panorama?.dispose();
           }
         }
+        loaded.driver?.setFinish(finish);
+        loaded.driver?.setAppearance(appearance);
         loaded.update({ reducedMotion: true });
       }
       scene.environment = pilot ? loaded.panorama : environment.texture;
@@ -396,6 +475,7 @@ export function createShipPreview({
       selected = id;
       scene.add(current.group);
       controls.autoRotate = false;
+      garage.attach(current);
       controls.minAzimuthAngle = pilot ? -1.21 : -Infinity;
       controls.maxAzimuthAngle = pilot ? 1.21 : Infinity;
       // The hangar has a fixed horizon. Keep the camera above the floor and
@@ -426,7 +506,6 @@ export function createShipPreview({
         if (!presentation) {
           center.y -= size.y * deckOffset;
           appliedPaint = null;
-          updatePaint();
         }
       }
       controls.target.copy(center);
@@ -434,13 +513,12 @@ export function createShipPreview({
       controls.autoRotate = !pilot && !inspection && autoRotate;
       element.dataset.state = 'ready';
       element.dataset.ship = id;
-      if (!presentation && !pilot)
-        canvas.setAttribute(
-          'aria-label',
-          `${name} 3D preview. Drag or use arrow keys to rotate; Home resets the view.`,
-        );
       canvas.style.visibility = '';
       controls.enabled = !presentation;
+      if (current.driver) {
+        updatePaint();
+        garage.show(cabinView, reducedMotion);
+      }
       status.textContent = '';
       invalidate();
     } catch {
@@ -469,26 +547,58 @@ export function createShipPreview({
   }
   return {
     element,
-    setShip(id, { licenseTier, appearance: paint, channel } = {}) {
+    setShip(
+      id,
+      {
+        licenseTier,
+        appearance: paint,
+        channel,
+        pilotStyle = 'carbon',
+        inspectingPilot,
+        reducedMotion: reduced,
+      } = {},
+    ) {
+      // The preview persists across Garage tabs, but the bay is remounted.
+      bay = element.closest('.garage-model')?.querySelector('.garage-bay');
+      syncTurntable();
       appearance = paint;
+      finish = pilotStyle;
+      reducedMotion =
+        reduced || matchMedia('(prefers-reduced-motion: reduce)').matches;
+      inspectingSuit =
+        !inspectingPilot && ['gloves', 'jacket'].includes(channel);
+      cabinView = inspectingPilot ? 'helmet' : inspectingSuit ? 'suit' : null;
       const next = channel === 'wake' || channel === 'exhaust' ? channel : null;
-      if (inspection !== next) {
-        inspection = next;
-        if (current && !current.setFinish && !loading) {
+      const changed = inspection !== next;
+      inspection = next;
+      if (current?.driver && !loading && selected === id) {
+        if (changed) {
           floor?.previewWake(inspection === 'wake', current.liveryAccent);
           controls.autoRotate = false;
-          fit(true);
-          invalidate();
+          if (!garage.inspecting) {
+            // A newly requested engine view supersedes a pending zoom-out.
+            garage.finish();
+            fit(true);
+          }
         }
+        garage.show(
+          cabinView,
+          reducedMotion,
+          changed
+            ? next === 'wake'
+              ? wakeView
+              : next === 'exhaust'
+                ? rearView
+                : view
+            : null,
+        );
       }
       return select(id, false, licenseTier);
     },
-    setPilot(id, style, paint, suit = false) {
-      if (inspectingSuit !== suit) {
-        inspectingSuit = suit;
-        updateHint?.();
-        if (current?.setFinish && !loading) fit(true);
-      }
+    setPilot(id, style, paint) {
+      bay = null;
+      cabinView = null;
+      inspectingSuit = false;
       appearance = paint;
       finish = style;
       return select(id, true);

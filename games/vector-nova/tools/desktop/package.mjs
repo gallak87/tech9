@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { buildDesktop, root, files } from './build.mjs';
 import { createHash } from 'node:crypto';
 import { auditPackage } from './audit.mjs';
-import { barlowNoticeFile } from './notices.mjs';
+import { fontNoticeFiles } from './notices.mjs';
 
 const [edition, ...args] = process.argv.slice(2);
 const option = (name, fallback) => {
@@ -18,7 +18,7 @@ const arch = option('--arch', process.arch);
 if (!['darwin', 'win32'].includes(platform) || !['x64', 'arm64'].includes(arch))
   throw new Error('Supported targets: darwin/win32 and x64/arm64');
 const { stage, policy, manifest } = await buildDesktop(edition);
-const extras = [resolve(stage, 'notices', barlowNoticeFile)];
+const extras = fontNoticeFiles.map((file) => resolve(stage, 'notices', file));
 if (args.includes('--steam')) {
   if (
     edition !== 'full' ||

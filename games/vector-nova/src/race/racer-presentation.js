@@ -1,5 +1,6 @@
 import { Quaternion, Vector3, MathUtils } from 'three';
 import { createRivalPreview } from '../ships/rivals.js';
+import { slipstreamActive } from '../ships/engine-response.js';
 import { createHitFeedback } from '../pickups/hit-feedback.js';
 import { createRivalPickups } from './rival-pickups.js';
 import { readRuntimeFrame } from '../core/session-runtime.js';
@@ -177,13 +178,13 @@ export async function createRacerPresentation({
           state.speed,
           blend,
         );
-        const catapulting =
-          effects.vectorActive === true ||
-          effects.equipment?.slipstreamRemaining > 0;
+        const catapulting = effects.vectorActive === true;
+        const slipstream = slipstreamActive(effects.equipment);
         ship.update?.({
           speed,
           boost: state.boosting,
           catapulting,
+          slipstream,
           time: state.time,
           energy: state.energy / 100,
           quality: settings.quality,
@@ -243,7 +244,7 @@ export async function createRacerPresentation({
             wakeVisibility: pose?.wakeVisibility,
             blend,
             speed,
-            boost: Number(Boolean(catapulting || state.boosting)),
+            boost: Number(Boolean(catapulting || slipstream || state.boosting)),
             mode,
             reducedMotion: settings.reducedMotion,
             cameraPosition,

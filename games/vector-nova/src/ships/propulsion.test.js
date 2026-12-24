@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createShip } from './index.js';
+import { slipstreamActive, SLIPSTREAM_COLOR } from './engine-response.js';
 
 const bytes = await readFile(
   new URL('../../public/assets/ships/kestrel/kestrel.glb', import.meta.url),
@@ -153,6 +154,36 @@ test('boost releases without moving the hull or leaving nonfinite presentation s
     assert.ok(ship.group.quaternion.equals(pose.quaternion));
     ship.dispose();
   }
+});
+
+test('Slipstream tints the player nozzles and spill only for the active slot, yielding to Vector', async (t) => {
+  const ship = await createShip({ model });
+  t.after(() => ship.dispose());
+  const plume = ship.group.getObjectByName('Ion exhaust');
+  const light = ship.group.getObjectByName(
+    'Ion throat / local ceramic and titanium spill',
+  );
+  const slot = { id: 'slipstream', active: 3, remaining: 17 };
+  const equipment = { slots: [null, slot] };
+  const draw = (catapulting = false) => {
+    ship.update({
+      speed: 120,
+      energy: 0,
+      slipstream: slipstreamActive(equipment),
+      catapulting,
+      reducedMotion: true,
+    });
+    return [
+      plume.material.uniforms.glowColor.value.getHex(),
+      light.color.getHex(),
+    ];
+  };
+  assert.deepEqual(draw(), [SLIPSTREAM_COLOR, SLIPSTREAM_COLOR]);
+  assert.equal(plume.material.uniforms.boostMix.value, 0);
+  assert.deepEqual(draw(true), [0x2376ff, 0x55bfff]);
+  assert.deepEqual(draw(), [SLIPSTREAM_COLOR, SLIPSTREAM_COLOR]);
+  slot.active = 0;
+  assert.deepEqual(draw(), [0x2376ff, 0x55bfff]);
 });
 
 test('cruise has a full pressure plume, with a larger boost and a quiet stationary throat', async () => {

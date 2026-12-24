@@ -62,14 +62,10 @@ export function createRivalPickups(ship, runtime, settings) {
           airborne: pose?.grounded === false,
           lateralSpeed: state.lateralSpeed,
         });
-      const slipstream =
-        gear?.slipstreamRemaining ??
-        gear?.slots?.find((slot) => slot?.id === 'slipstream')?.active ??
-        0;
       for (const event of events) {
         if (
           event.type === 'equipment-activate' &&
-          !['lance', 'deflector', 'stabilizer'].includes(event.payload?.kind)
+          ['jump', 'injector'].includes(event.payload?.kind)
         )
           feedbackEvents.push({
             type: 'pickup-activate',
@@ -78,12 +74,7 @@ export function createRivalPickups(ship, runtime, settings) {
         else feedbackEvents.push(event);
       }
       feedback.update({
-        effects: gear
-          ? {
-              ...effects,
-              vectorActive: effects.vectorActive || slipstream > 0,
-            }
-          : effects,
+        effects,
         events: feedbackEvents,
         racing:
           visible &&

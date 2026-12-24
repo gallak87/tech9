@@ -648,6 +648,7 @@ for (const quality of ['high', 'low'])
       group.traverse((node) => nodes.push(node));
       observer.events([
         { type: 'equipment-activate', payload: { kind: 'deflector' } },
+        { type: 'equipment-activate', payload: { kind: 'slipstream' } },
       ]);
       presentation.update({ mode: 'racing', settings: { quality } });
       const aegis = group.getObjectByName(
@@ -658,7 +659,14 @@ for (const quality of ['high', 'low'])
       assert.equal(aegis.visible, false);
       assert.equal(shield.visible, true);
       assert.equal(jets.visible, true);
-      assert.equal(frames.at(-1).catapulting, true);
+      assert.equal(frames.at(-1).catapulting, false);
+      assert.equal(frames.at(-1).slipstream, true);
+      const flash = group.getObjectByName(
+        quality === 'low'
+          ? 'Low pickup / activation'
+          : 'Device collection / shaped energy transfer',
+      );
+      assert.equal(flash.visible, false, 'Slipstream emits no Vector flash');
       equipment.shield = false;
       equipment.shieldRemaining = equipment.slipstreamRemaining = 0;
       equipment.stabilizerRemaining = 0;
@@ -674,6 +682,7 @@ for (const quality of ['high', 'low'])
       );
       assert.equal(jets.visible, false);
       assert.equal(frames.at(-1).catapulting, false);
+      assert.equal(frames.at(-1).slipstream, false);
       const after = [];
       group.traverse((node) => after.push(node));
       assert.deepEqual(

@@ -1,10 +1,27 @@
 import * as T from 'three';
-import { createEngineResponse } from './engine-response.js';
+import {
+  createEngineResponse,
+  ION_COLOR,
+  SLIPSTREAM_COLOR,
+} from './engine-response.js';
 import { DEVICE_COLORS } from '../pickups/theme.js';
 import {
   createOrbitalPlumeGeometry,
   createOrbitalPlumeMaterial,
 } from './orbital-plume.js';
+
+function plumeGradient(position, start, end) {
+  const root = new T.Color(start);
+  const tip = new T.Color(end);
+  const color = new T.Color();
+  const colors = new Float32Array(position.count * 4);
+  for (let i = 0; i < position.count; i++) {
+    const aft = -position.getZ(i);
+    color.lerpColors(root, tip, aft).toArray(colors, i * 4);
+    colors[i * 4 + 3] = (1 - aft) ** 1.4;
+  }
+  return colors;
+}
 
 // Rival exhaust uses the exported nozzle anchors. No per-rival lights, heat
 // targets or textures; Low owns only ordinary unlit tapered meshes.
@@ -32,7 +49,7 @@ export function createRivalPropulsion(hull, settings = {}) {
     geometry,
     material,
     lowColors,
-    vectorTint,
+    previousTint,
     plumes = [],
     disposed = false;
   const respond = createEngineResponse();
@@ -46,7 +63,7 @@ export function createRivalPropulsion(hull, settings = {}) {
     if (next === tier) return;
     release();
     tier = next;
-    vectorTint = null;
+    previousTint = null;
     lowColors = null;
     if (tier === 'high') {
       geometry = createOrbitalPlumeGeometry();
@@ -55,22 +72,20 @@ export function createRivalPropulsion(hull, settings = {}) {
       geometry = new T.ConeGeometry(0.28, 1, 6, 2, true);
       geometry.rotateX(-Math.PI / 2);
       geometry.translate(0, 0, -0.5);
-      const colors = [],
-        amberColors = [];
-      const blueRoot = new T.Color(0x9ee9ff),
-        blueTip = new T.Color(0x144eb6);
-      const amberRoot = new T.Color(0xffe8b2),
-        amberTip = new T.Color(DEVICE_COLORS.vector);
-      const color = new T.Color();
-      for (let i = 0; i < geometry.attributes.position.count; i++) {
-        const aft = -geometry.attributes.position.getZ(i);
-        color.lerpColors(blueRoot, blueTip, aft);
-        colors.push(color.r, color.g, color.b, (1 - aft) ** 1.4);
-        color.lerpColors(amberRoot, amberTip, aft);
-        amberColors.push(color.r, color.g, color.b, (1 - aft) ** 1.4);
-      }
-      geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 4));
-      lowColors = [new Float32Array(colors), new Float32Array(amberColors)];
+      const { position } = geometry.attributes;
+      lowColors = {
+        [ION_COLOR]: plumeGradient(position, 0x9ee9ff, 0x144eb6),
+        [DEVICE_COLORS.vector]: plumeGradient(
+          position,
+          0xffe8b2,
+          DEVICE_COLORS.vector,
+        ),
+        [SLIPSTREAM_COLOR]: plumeGradient(position, 0x48ffff, SLIPSTREAM_COLOR),
+      };
+      geometry.setAttribute(
+        'color',
+        new T.Float32BufferAttribute(lowColors[ION_COLOR], 4),
+      );
       material = new T.MeshBasicMaterial({
         vertexColors: true,
         side: T.DoubleSide,
@@ -94,6 +109,7 @@ export function createRivalPropulsion(hull, settings = {}) {
     speed = 0,
     boost = false,
     catapulting = false,
+    slipstream = false,
     time = 0,
     energy = 1,
     quality = settings.quality,
@@ -107,7 +123,7 @@ export function createRivalPropulsion(hull, settings = {}) {
     const velocity = T.MathUtils.clamp(speed / 150, 0, 1);
     const { pressure, flowTime } = respond({
       time,
-      boosting: catapulting || (boost && energy > 0),
+      boosting: catapulting || slipstream || (boost && energy > 0),
       reducedMotion,
     });
     const thrust = T.MathUtils.lerp(
@@ -123,6 +139,11 @@ export function createRivalPropulsion(hull, settings = {}) {
     for (const [mat, intensity] of power)
       mat.emissiveIntensity =
         intensity * (0.8 + thrust * 0.4 + pressure * 0.7) * powerScale;
+    const tint = catapulting
+      ? DEVICE_COLORS.vector
+      : slipstream
+        ? SLIPSTREAM_COLOR
+        : ION_COLOR;
     if (tier === 'high') {
       const u = material.uniforms;
       u.strength.value = (0.1 + thrust * 0.95 + pressure * 0.8) * powerScale;
@@ -130,14 +151,14 @@ export function createRivalPropulsion(hull, settings = {}) {
       u.reducedMotion.value = reducedMotion ? 1 : 0;
       u.boostMix.value = pressure;
       u.thrustMix.value = thrust;
-      u.glowColor.value.setHex(catapulting ? DEVICE_COLORS.vector : 0x2376ff);
-    } else if (vectorTint !== catapulting) {
+      u.glowColor.value.setHex(tint);
+    } else if (previousTint !== tint) {
       // Recolor the existing nozzles only on entry/exit, without extra draws.
-      geometry.attributes.color.array.set(lowColors[catapulting ? 1 : 0]);
+      geometry.attributes.color.array.set(lowColors[tint]);
       geometry.attributes.color.needsUpdate = true;
     }
     if (tier === 'low') material.opacity = 0.85 * powerScale;
-    vectorTint = catapulting;
+    previousTint = tint;
     for (const plume of plumes)
       plume.scale.set(
         1 + thrust * 0.15 + pressure * 0.32,

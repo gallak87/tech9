@@ -2,6 +2,7 @@ import { Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { fetchModelBytes } from '../assets/level-model.js';
 import { createShip } from '../ships/index.js';
+import { slipstreamActive } from '../ships/engine-response.js';
 import { getShip } from '../ships/catalog.js';
 import { createRivalPreview } from '../ships/rivals.js';
 import { createRenderer } from '../renderer/index.js';
@@ -99,7 +100,7 @@ export function createCompletionStage({
         recovering: actor.recovering,
         blend: 1,
         speed: state.speed,
-        boost: effects.equipment?.slipstreamRemaining > 0 ? 1 : boost,
+        boost: slipstreamActive(effects.equipment) ? 1 : boost,
         mode: 'racing',
         reducedMotion,
         cameraPosition: view.camera.position,
@@ -151,6 +152,7 @@ export function createCompletionStage({
         speed: actor.state.speed,
         boost: actor.state.boosting,
         catapulting: actor.effects.vectorActive,
+        slipstream: slipstreamActive(actor.effects.equipment),
         steer: actor.state.steer,
         time: sample.time,
         energy: actor.state.energy / 100,

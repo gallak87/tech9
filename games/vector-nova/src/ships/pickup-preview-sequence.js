@@ -95,6 +95,7 @@ export function pickupPreviewFrame(
       : [],
     shield: kind === 'deflector' && time < (breakShield ? 1.5 : item.duration),
   };
+  if (kind === 'slipstream') demo.slipstream = equipment.slots[0].active > 0;
   let targetShield = shielded;
   const crossed = (at) => previous < at && time >= at;
   function targetHit(at, position, confirmed = true, hitKind = kind) {

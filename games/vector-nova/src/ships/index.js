@@ -2,7 +2,11 @@ import * as THREE from 'three';
 import { getShip } from './catalog.js';
 import { loadShipModel } from './model-cache.js';
 import { createLicenseDecal } from './license-decal.js';
-import { createEngineResponse } from './engine-response.js';
+import {
+  createEngineResponse,
+  ION_COLOR,
+  SLIPSTREAM_COLOR,
+} from './engine-response.js';
 import {
   createOrbitalPlumeGeometry,
   createOrbitalPlumeMaterial,
@@ -160,6 +164,8 @@ export async function createShip({
     cockpit = false,
     speed = 0,
     boost = false,
+    slipstream = false,
+    catapulting = false,
     time = 0,
     energy = 1,
     reducedMotion = false,
@@ -201,7 +207,11 @@ export async function createShip({
     plumeMaterial.uniforms.reducedMotion.value = reducedMotion ? 1 : 0;
     plumeMaterial.uniforms.boostMix.value = pressure;
     plumeMaterial.uniforms.thrustMix.value = thrust;
-    plumeMaterial.uniforms.glowColor.value.setHex(0x2376ff);
+    // Vector has its own gold nozzle overlay on the player.
+    const cyan = slipstream && !catapulting;
+    plumeMaterial.uniforms.glowColor.value.setHex(
+      cyan ? SLIPSTREAM_COLOR : ION_COLOR,
+    );
     for (let index = 0; index < plumes.length; index++) {
       const pulse = reducedMotion
         ? 1
@@ -221,6 +231,7 @@ export async function createShip({
         velocity,
         time: flowTime,
       });
+      nozzleLights[index].color.setHex(cyan ? SLIPSTREAM_COLOR : 0x55bfff);
       nozzleLights[index].intensity = 0.2 + thrust * 0.48 + pressure * 0.7;
       nozzleLights[index].distance = 1.35 + thrust * 0.45 + pressure * 0.55;
     }

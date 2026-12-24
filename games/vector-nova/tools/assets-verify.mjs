@@ -77,7 +77,7 @@ for (const file of runtime) {
   const path = relative(root, file);
   assert.match(
     path,
-    /^public\/assets\/(music\/[a-z0-9-]+\.mp3$|track\/asphalt\/(?:arm|color|normal)\.ktx2$|levels\/[a-z][a-z0-9-]*\/|editor\/(?:environments|surfaces|nightweir)\/|ships\/pilot-garage\.png$|ships\/(?:rivals\/)?[a-z][a-z0-9-]*\/|rewards\/icons-v2\/|completion\/[a-z][a-z0-9-]*-v[1-9][0-9]*\/|menu\/|licenses\/[a-z0-9-]+\.txt$)/,
+    /^public\/assets\/(music\/[a-z0-9-]+\.mp3$|track\/asphalt\/(?:arm|color|normal)\.ktx2$|levels\/[a-z][a-z0-9-]*\/|editor\/(?:environments|surfaces|nightweir)\/|ships\/(?:pilot-garage\.png|factory-07(?:-light)?\.webp)$|ships\/(?:rivals\/)?[a-z][a-z0-9-]*\/|rewards\/icons-v2\/|completion\/[a-z][a-z0-9-]*-v[1-9][0-9]*\/|menu\/|licenses\/[a-z0-9-]+\.txt$)/,
     `canonical ownership: ${path}`,
   );
   assert.ok(listed.has(path), `unindexed or obsolete runtime export: ${path}`);

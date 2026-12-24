@@ -163,7 +163,10 @@ export function openPilotLicense({
           autoRotate: !reduced,
         });
         dialog.querySelector('.champion-ship').append(preview.element);
-        return preview.setShip(ship, { licenseTier: licenseTier(profile) });
+        return preview.setShip(ship, {
+          licenseTier: licenseTier(profile),
+          appearance: profile.appearances?.[ship],
+        });
       })
       .catch(() => preview?.dispose());
   }

@@ -44,8 +44,12 @@ for (const { id, liveryAccent } of SHIPS) {
     const yoke = await cabinYoke(id);
     const cabin = new Group();
     cabin.add(yoke);
-    const steer = fitPilot(yoke, id, life);
-    const { group, body, trim, update } = createPilot(yoke, id, life);
+    const cockpit = fitPilot(yoke, id, life);
+    const { group, body, trim, update, setAppearance } = createPilot(
+      yoke,
+      id,
+      life,
+    );
     const skin = group.getObjectByName('Pilot');
     const arms = cabin.getObjectByName('Pilot');
     assert.equal(trim.getHex(), liveryAccent);
@@ -54,6 +58,32 @@ for (const { id, liveryAccent } of SHIPS) {
     for (const [name, attribute] of Object.entries(skin.geometry.attributes)) {
       assert.deepEqual(attribute.array, arms.geometry.attributes[name].array);
     }
+    const sleeves = skin.geometry.attributes.color;
+    const jacket = body.children.find((mesh) => mesh.material === skin.material)
+      .geometry.attributes.color;
+    const factory = sleeves.array.slice();
+    const chest = jacket.array.slice();
+    function paint(style) {
+      setAppearance(style);
+      cockpit.setAppearance(style);
+      assert.deepEqual(sleeves.array, arms.geometry.attributes.color.array);
+    }
+    paint({ gloves: '#000000' });
+    const gloves = sleeves.array.slice();
+    assert.ok(gloves.some((value, i) => value !== factory[i]));
+    assert.deepEqual(jacket.array, chest);
+    paint({ gloves: '#000000', jacket: '#00ff00' });
+    assert.ok(jacket.array.some((value, i) => value !== chest[i]));
+    assert.ok(sleeves.array.some((value, i) => value !== gloves[i]));
+    for (let i = 0; i < gloves.length; i++)
+      if (gloves[i] !== factory[i]) assert.equal(sleeves.array[i], 0);
+    const version = sleeves.version;
+    paint({ gloves: '#000000', jacket: '#00ff00', wake: '#ff00ff' });
+    assert.equal(sleeves.version, version);
+    paint({ gloves: null });
+    assert.deepEqual(sleeves.array, factory);
+    assert.deepEqual(jacket.array, chest);
+    assert.equal(trim.getHex(), liveryAccent);
     let skins = 0;
     group.traverse((node) => {
       if (node.isSkinnedMesh) skins++;
@@ -70,7 +100,7 @@ for (const { id, liveryAccent } of SHIPS) {
     for (const angle of [0, -0.155, 0.155, 0]) {
       yoke.rotation.z = angle;
       update();
-      steer();
+      cockpit.update();
       group.updateMatrixWorld();
       cabin.updateMatrixWorld();
       const { bones } = skin.skeleton;

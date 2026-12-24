@@ -1207,6 +1207,161 @@ try {
       { width: 820, height: 900 },
     );
   }
+  if (!flags.includes('--responsive')) {
+    await fleetCheck(
+      'Garage paint, ship history and controller round trip',
+      async (page) => {
+        await seedMenuPad(page, 'garagePad');
+        const tap = (index) => tapMenuPad(page, 'garagePad', index);
+        const career = async () => (await front(page)).career.state;
+        const openGarage = async () => {
+          await page.goto(url('level=orbital&tab=race&music=0'));
+          await page.locator('.race-menu [data-action="ship-step"]').click();
+          await page.locator('.ship-preview[data-state="ready"]').waitFor();
+        };
+        await openGarage();
+        const section = (name) =>
+          page.locator(`button[data-section="${name}"]`);
+        const paint = (key, value) =>
+          page.locator(`[data-paint="${key}"][data-value="${value}"]`);
+        await page.mouse.move(0, 0);
+        await page.locator('button[data-ship="kestrel"]').press('Enter');
+        for (const key of [13, 15, 15, 0, 13, 15, 0]) await tap(key);
+        assert.equal(
+          await section('appearance').getAttribute('aria-pressed'),
+          'true',
+        );
+        assert.equal((await career()).appearances.kestrel.livery, 'ember');
+        await paint('livery', 'aureus').press('Enter');
+        assert.match(
+          await page.locator('.paint-status').textContent(),
+          /World Champion/,
+        );
+        assert.equal((await career()).appearances.kestrel.livery, 'ember');
+        await paint('color', 9).press('Enter');
+        await paint('channel', 'secondary').press('Enter');
+        await paint('color', 5).press('Enter');
+        await paint('channel', 'exhaust').click();
+        await paint('color', 8).click();
+        assert.equal((await career()).appearances.kestrel.wake, '#ff7929');
+        await paint('channel', 'wake').press('Enter');
+        await paint('color', 6).press('Enter');
+        await paint('channel', 'gloves').press('Enter');
+        await page
+          .locator('.ship-preview[data-pilot][data-state="ready"]')
+          .waitFor();
+        await paint('color', 7).press('Enter');
+        await paint('channel', 'jacket').press('Enter');
+        await paint('color', 10).press('Enter');
+        await paint('finish', 'metallic').press('Enter');
+        await page
+          .locator('.ship-preview:not([data-pilot])[data-state="ready"]')
+          .waitFor();
+        await paint('stripe', 'twin').press('Enter');
+        await paint('decal', 'star').press('Enter');
+        await tap(13);
+        await page.locator('select[data-number]:focus').waitFor();
+        await tap(15);
+        const look = {
+          primary: '#3156e4',
+          secondary: '#ffc234',
+          exhaust: '#4bd3ff',
+          wake: '#a5ee45',
+          gloves: '#05ceac',
+          jacket: '#9650e8',
+          finish: 'metallic',
+          stripe: 'twin',
+          decal: 'star',
+          number: 0,
+          livery: 'custom',
+        };
+        assert.deepEqual((await career()).appearances.kestrel, look);
+        await page.locator('select[data-number]').press('ArrowRight');
+        look.number = 1;
+        const control = (name) => page.locator('[data-look="' + name + '"]');
+        for (const key of [13, 13, 15, 0, 15, 15, 0]) await tap(key);
+        assert.deepEqual((await career()).savedLooks.kestrel[1], look);
+        await control('reset').press('Enter');
+        assert.equal((await career()).appearances.kestrel, undefined);
+        await control('load').press('Enter');
+        assert.deepEqual((await career()).appearances.kestrel, look);
+        await page.locator('button[data-ship="needle"]').focus();
+        assert.equal(await control('load').isDisabled(), true);
+        assert.match(
+          await page.locator('.garage-entry').innerText(),
+          /racing kestrel/i,
+        );
+        await paint('livery', 'tidal').press('Enter');
+        assert.equal((await front(page)).shipId, 'kestrel');
+        await openGarage();
+        const saved = await career();
+        assert.deepEqual(saved.appearances.kestrel, look);
+        assert.equal(saved.appearances.needle.livery, 'tidal');
+        assert.deepEqual(saved.savedLooks.kestrel, [null, look, null]);
+        await section('appearance').press('Enter');
+        assert.equal(
+          await page.locator('select[data-number]').inputValue(),
+          '1',
+        );
+        await paint('livery', 'factory').press('Enter');
+        assert.equal((await career()).appearances.kestrel, undefined);
+        await paint('livery', 'tidal').press('Enter');
+        await section('appearance').focus();
+        await tap(15);
+        await tap(0);
+        await page.locator('.garage-stats-empty').waitFor();
+        await tap(1);
+        await page.locator('[data-action="ship-step"]:focus').waitFor();
+        await page.locator('[data-action="launch"]').click();
+        await booted(page);
+        await page.keyboard.down('w');
+        await page.waitForFunction(
+          () => window.__VN.getSnapshot().vehicle.speed > 8,
+        );
+        await page.keyboard.up('w');
+        await page.evaluate(() => window.__VN.pause());
+        const run = (await career()).shipStats.kestrel;
+        assert.equal(run.entries, 1);
+        assert.ok(run.distanceM > 0 && run.peakKmh > 0);
+        assert.equal(run.wins, 0);
+        await openGarage();
+        await section('statistics').press('Enter');
+        assert.equal(
+          await page.locator('.garage-stats dd').first().textContent(),
+          '1',
+        );
+        assert.deepEqual((await career()).shipStats.kestrel, run);
+        await page.locator('button[data-ship="needle"]').focus();
+        assert.equal(
+          await page.locator('.garage-stats dd').first().textContent(),
+          '0',
+        );
+        // Populate a second page through the real profile reader, without driving five laps.
+        await page.evaluate((key) => {
+          const profile = JSON.parse(localStorage.getItem(key));
+          profile.shipStats.kestrel.bests = {
+            orbital: 45,
+            nacre: 52,
+            worldspire: 61,
+            zephyr: 72,
+            shatterline: 41,
+          };
+          localStorage.setItem(key, JSON.stringify(profile));
+        }, careerPrefix + PROFILE_KEY);
+        await openGarage();
+        await section('statistics').press('Enter');
+        const records = page.locator('.garage-stats li');
+        assert.equal(await records.count(), 4);
+        for (const key of [13, 15, 0]) await tap(key);
+        assert.equal(await records.count(), 1);
+        assert.equal(await page.locator('[data-dir=next]:focus').count(), 1);
+        await page.keyboard.press('ArrowLeft');
+        await page.keyboard.press('Enter');
+        assert.equal(await records.count(), 4);
+      },
+    );
+  }
+
   const summaryViewports = [
     ...(!flags.includes('--responsive')
       ? [
@@ -1287,10 +1442,9 @@ try {
         };
         const garage = async () => {
           await page.locator('.ship-preview[data-state="ready"]').waitFor();
-          assert.equal(
-            await page.locator('.garage-top').count(),
-            0,
-            'the removed chooser heading does not retain a spacing band',
+          assert.deepEqual(
+            await page.locator('.garage-sections button').allTextContents(),
+            ['Overview', 'Equipment', 'Appearance', 'Statistics'],
           );
           assert.equal(
             await page
@@ -1395,7 +1549,17 @@ try {
             (await front(page)).screen,
             action === 'ship-step' ? 'setup' : 'circuits',
           );
-          if (action === 'ship-step') await garage();
+          if (action === 'ship-step') {
+            await garage();
+            for (const name of ['equipment', 'appearance', 'statistics']) {
+              const button = page.locator(`button[data-section="${name}"]`);
+              if (viewport.width < 760 || viewport.height < 500)
+                await button.tap();
+              else await button.press('Enter');
+              assert.equal(await button.getAttribute('aria-pressed'), 'true');
+              await layout();
+            }
+          }
           await layout();
           await page.keyboard.press('Escape');
           assert.equal((await front(page)).screen, 'home');
@@ -1415,6 +1579,10 @@ try {
             await garage();
             if (viewport.width === 1440) {
               await tap(13);
+              await page
+                .locator('button[data-section="overview"]:focus')
+                .waitFor();
+              await tap(13);
               await page.locator('.garage-upgrade:focus').waitFor();
               await tap(14);
               const preview = page.locator('.ship-preview canvas');
@@ -1433,6 +1601,10 @@ try {
                 'ArrowLeft Enter ',
                 'controller rotates and resets the focused preview',
               );
+              await tap(13);
+              await page
+                .locator('button[data-section="overview"]:focus')
+                .waitFor();
               await tap(13);
               await page.locator('.garage-upgrade:focus').waitFor();
               await tap(1);

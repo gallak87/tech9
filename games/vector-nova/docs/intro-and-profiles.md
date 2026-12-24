@@ -29,6 +29,7 @@ Both developer modes skip first-time setup. The [demo campaign](campaign.md#demo
 Each career owns:
 
 - Profile progress (including ordered `saga` event IDs, `eventBests` finishing positions and `heatPoints` for separating free-play milestones), reward claims, finished course IDs, ship enhancements and equipment/loadouts. Full careers also store `apexFinished`, campaign clears in `specials` and per-course records in `specialBests`. Older v5 saves retain previously earned access as `legacyCourseCredits` until each credited course is cleared. These credits preserve Encore eligibility. Badges and the Triple Crown helmet depend only on campaign clears.
+- Each hull’s active paint, three optional appearance snapshots and driving history live in `appearances`, `savedLooks` and `shipStats`. Reset defaults restores factory paint, wake and pilot trim for the selected hull. It preserves snapshots, equipment and helmet choice. Existing saves start with factory paint and blank histories. Earlier wins and times remain in their original records. Earned liveries reflect the career’s existing milestones immediately.
 - Active cup and earned trophies.
 - Time Trial records and ghosts.
 - Save-import backup in the full game.

@@ -4,13 +4,17 @@ import { getShip } from './catalog.js';
 
 // Keep the root stable: level effects and the renderer borrow this same object
 // for the whole session. Only one loaded chassis owns resources at a time.
-export async function createFleetShip({ id = 'kestrel', ...options } = {}) {
+export async function createFleetShip({
+  id = 'kestrel',
+  appearance,
+  ...options
+} = {}) {
   const group = new Group();
   // The chassis and its surface effects travel together between cameras.
   // Keep the attachment stable across selection, as with the pose root.
   const airframe = new Group();
   airframe.name = 'Player airframe';
-  let current = await createShip({ ...options, id });
+  let current = await createShip({ ...options, id, appearance });
   let selected = getShip(id);
   let generation = 0;
   let disposed = false;
@@ -30,10 +34,13 @@ export async function createFleetShip({ id = 'kestrel', ...options } = {}) {
     get selected() {
       return selected;
     },
+    get liveryAccent() {
+      return current.liveryAccent;
+    },
     update(frame) {
       if (!disposed) current.update(frame);
     },
-    async select(id, fitHull, licenseTier = options.licenseTier) {
+    async select(id, fitHull, licenseTier = options.licenseTier, paint) {
       const next = getShip(id);
       const request = ++generation;
       if (disposed) return false;
@@ -41,10 +48,16 @@ export async function createFleetShip({ id = 'kestrel', ...options } = {}) {
         // A retained circuit can host another race after a promotion.
         await current.setLicenseTier(licenseTier);
         if (disposed || request !== generation) return false;
+        current.setAppearance(paint);
         options.licenseTier = licenseTier;
         return true;
       }
-      const loaded = await createShip({ ...options, id: next.id, licenseTier });
+      const loaded = await createShip({
+        ...options,
+        id: next.id,
+        licenseTier,
+        appearance: paint,
+      });
       if (disposed || request !== generation) {
         loaded.dispose();
         return false;

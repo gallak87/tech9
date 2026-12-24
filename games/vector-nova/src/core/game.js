@@ -2,6 +2,7 @@ import { flightLesson } from './flight-lesson.js';
 import { createActionHint, flightHint } from '../ui/action-hint.js';
 import { createEquipmentPresentation } from '../equipment/presentation.js';
 import { buildIdentity } from '../progression/profile.js';
+import { createShipRun } from '../progression/ship-stats.js';
 import {
   getShip,
   saveShipSelection,
@@ -108,6 +109,7 @@ export async function createGame({
   host,
   shipId,
   licenseTier,
+  appearance,
   parameters = new URLSearchParams(),
   signal,
   onProgress = () => {},
@@ -118,6 +120,7 @@ export async function createGame({
   onResults,
   onTrialRecord,
   onTrialFinish,
+  onShipStats,
   online = null,
   onAttempt,
   trialStorage,
@@ -368,6 +371,7 @@ export async function createGame({
         ...definition.ship,
         id: shipId,
         licenseTier,
+        appearance,
       }),
     );
     let shipLoading = false;
@@ -392,7 +396,8 @@ export async function createGame({
         if (material?.isMeshStandardMaterial) material.envMap = cityReflection;
     });
     world.setReflection(cityReflection);
-    const pilotCabin = await loadCockpit(ship.selected, cityReflection);
+    let pilotCabin = await loadCockpit(ship.selected, cityReflection);
+    pilotCabin.setAppearance(appearance);
     view.setCabin(pilotCabin);
     pilotCabin.fitHull(ship);
     let playerBuild = { version: 1, enhancements: {}, equipment: [] };
@@ -740,6 +745,8 @@ export async function createGame({
       pausedCountdown = false,
       goUntil = 0;
     const countdown = createStartCountdown();
+    let shipRun = null;
+    lifetime.defer(() => shipRun?.flush());
     let onlineBeat = null;
     const makeRace = () =>
       createRace(track, {
@@ -751,6 +758,22 @@ export async function createGame({
     const resetRuntime = (reason) => {
       pendingMissionFire.length = 0;
       if (reason !== 'manual-recover') {
+        shipRun?.flush();
+        shipRun =
+          reason === 'fresh-lap' &&
+          onShipStats &&
+          !online &&
+          !playtest &&
+          !customCourse
+            ? createShipRun(
+                {
+                  shipId: state.shipId,
+                  trackId: metadata.id,
+                  ranked: competition && !interceptor,
+                },
+                onShipStats,
+              )
+            : null;
         eliminator?.reset();
         if (interceptor) {
           if (interceptor.snapshot().difficulty !== raceDifficulty)
@@ -839,6 +862,7 @@ export async function createGame({
       };
     }
     function finishEvent() {
+      shipRun?.finish(lastResults);
       // Commit rewards at the event finish, while the circuit is still visible.
       ui.setResultsAvailable(true);
       onResults?.(lastResults, { present: false });
@@ -872,8 +896,10 @@ export async function createGame({
         race,
         runtime,
       });
+      const support = runtime.pose(1);
+      if (mode === 'racing' && finishAt === null)
+        shipRun?.sample(state.speed, support, race.best, 1 / 120);
       if (landingFeedback) {
-        const support = runtime.pose(1);
         const cue = landingFeedback.sample({
           clock: state.time,
           grounded: support?.grounded,
@@ -1051,6 +1077,7 @@ export async function createGame({
         };
         cupClassifier?.dispose();
         cupClassifier = null;
+        shipRun?.finish(cupFinalResult);
         // Saving scores and rewards cannot depend on remaining on this screen.
         onResults?.(cupFinalResult, { present: false });
       }
@@ -1315,6 +1342,7 @@ export async function createGame({
       if (practiceComplete) audio.finishPracticeFeedback();
       else audio.cancelFeedbackTail();
       if (!['racing', 'countdown'].includes(mode)) return;
+      shipRun?.flush();
       pausedCountdown = mode === 'countdown';
       if (pausedCountdown) {
         countdown.pause();
@@ -1649,10 +1677,14 @@ export async function createGame({
       ui.setMode(mode);
       if (mode === 'countdown') armCountdown(true);
     }
-    async function selectShip(id, tier) {
+    async function selectShip(id, tier, paint) {
       if (shipLoading || !['title', 'overview'].includes(mode)) return false;
       const next = getShip(id);
-      if (next.id === ship.selected.id) return ship.select(id, undefined, tier);
+      if (next.id === ship.selected.id) {
+        const selected = await ship.select(id, undefined, tier, paint);
+        if (selected) pilotCabin.setAppearance(paint);
+        return selected;
+      }
       shipLoading = true;
       input.clear();
       let pendingCabin;
@@ -1662,11 +1694,13 @@ export async function createGame({
         pendingCabin = await loadCockpit(next, cityReflection);
         if (
           !active ||
-          !(await ship.select(id, pendingCabin.fitHull, tier)) ||
+          !(await ship.select(id, pendingCabin.fitHull, tier, paint)) ||
           !active
         )
           return false;
+        pendingCabin.setAppearance(paint);
         view.setCabin(pendingCabin);
+        pilotCabin = pendingCabin;
         pendingCabin = null;
         shipBounds.min.fromArray(ship.group.userData.bounds.min);
         shipBounds.max.fromArray(ship.group.userData.bounds.max);
@@ -2345,7 +2379,7 @@ export async function createGame({
         position: airborne ? ship.group.position : wakePosition,
         quaternion: airborne ? ship.group.quaternion : wakeQuaternion,
         bounds: ship.group.userData.bounds,
-        accent: ship.selected.liveryAccent,
+        accent: ship.liveryAccent,
         speed: s.speed,
         boost: glideBoost,
         reducedMotion: settings.reducedMotion,
@@ -2414,7 +2448,7 @@ export async function createGame({
               onError: fail,
             });
             advanceCupFinish();
-          }
+          } else shipRun?.finish(lastResults);
           onResults(lastResults, { present: false });
         }
         const finalCupRace = cupRace?.eventIndex === cupRace?.eventCount - 1;
@@ -2467,6 +2501,8 @@ export async function createGame({
                   'Start a session before using developer setup.',
                 );
               cancelCountdown();
+              // A seeded finish or arbitrary initial velocity is not a drive.
+              shipRun = null;
               developerSetup(
                 { track, state, race, runtime, racers, timeTrial, singleLap },
                 options,
@@ -2877,6 +2913,7 @@ export async function createGame({
               validateReplayInputs(replay.inputs);
               if (mode === 'fly') leaveFly();
               const retained = {
+                shipRun,
                 state,
                 prev,
                 race,
@@ -2951,6 +2988,7 @@ export async function createGame({
                 cupFinish?.dispose();
                 cupClassifier?.dispose();
                 ({
+                  shipRun,
                   state,
                   prev,
                   race,
@@ -3014,6 +3052,7 @@ export async function createGame({
               }
               retained.cupFinish?.dispose();
               retained.cupClassifier?.dispose();
+              shipRun = null;
               prev = { ...state };
               for (const entry of replay.inputs) {
                 advanceTick(entry.input);

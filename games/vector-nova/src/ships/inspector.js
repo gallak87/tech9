@@ -186,6 +186,7 @@ export async function createInspector({
       try {
         next = await loadCockpit(fleet.selected, stage.scene.environment);
         check();
+        next.setAppearance(getProfile?.().appearances?.[fleet.selected.id]);
         next.fitHull(fleet);
         cabin = next;
         next = null;
@@ -235,19 +236,29 @@ export async function createInspector({
       ui.shipError('');
       ui.setShipLoading(true);
       const changing = id !== fleet.selected.id;
+      const appearance = getProfile?.().appearances?.[id];
       let nextCabin;
       try {
         if (changing && preview.cockpit) {
           nextCabin = await loadCockpit(getShip(id), stage.scene.environment);
           check();
         }
-        if (!(await fleet.select(id, nextCabin?.fitHull)) || disposed)
+        if (
+          !(await fleet.select(
+            id,
+            nextCabin?.fitHull,
+            licenseTier,
+            appearance,
+          )) ||
+          disposed
+        )
           return false;
         if (changing) {
           cabin?.dispose();
           cabin = nextCabin;
           nextCabin = null;
         }
+        cabin?.setAppearance(appearance);
         fit(fleet.group);
         ui.setShip(fleet.selected);
         refreshProgression();
@@ -392,7 +403,7 @@ export async function createInspector({
         time,
         dt,
         heading: inspectionFrame.quaternion,
-        accent: fleet.selected.liveryAccent,
+        accent: fleet.liveryAccent,
         settings,
       });
       const size = `${innerWidth}x${innerHeight}@${settings.quality}`;
@@ -511,7 +522,11 @@ export async function createInspector({
       );
     }
     await progress('Preparing ships');
-    const loaded = await createFleetShip({ id: shipId, licenseTier });
+    const loaded = await createFleetShip({
+      id: shipId,
+      licenseTier,
+      appearance: getProfile?.().appearances?.[shipId],
+    });
     if (disposed || signal.aborted) {
       loaded.dispose();
       check();

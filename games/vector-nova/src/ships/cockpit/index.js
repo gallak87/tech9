@@ -166,7 +166,7 @@ export function createCockpit(spec, reflection, model, optics) {
       throw new Error(
         `${spec.name} cockpit is missing its steering pivot, display UVs or shift lights.`,
       );
-    const updatePilot = fitPilot(yoke, spec.id, lifetime);
+    const pilot = fitPilot(yoke, spec.id, lifetime);
     const updateLamps = createLamps(lamps, spec.liveryAccent, lifetime);
     const updateScreen = createInstruments(screen, spec, lifetime);
     const scene = new T.Scene();
@@ -184,6 +184,7 @@ export function createCockpit(spec, reflection, model, optics) {
     return {
       scene,
       id: spec.id,
+      setAppearance: pilot.setAppearance,
       // Each cabin binds once, before the chassis is accepted for racing.
       fitHull(ship) {
         if (airframe) throw new Error('Cockpit already fitted');
@@ -218,7 +219,7 @@ export function createCockpit(spec, reflection, model, optics) {
         // Ease the last degrees of lock so the outside glove stays clear of
         // the reserve rail when cornering moves the pilot toward that side.
         yoke.rotation.z = -steer * (0.205 - 0.05 * steer * steer);
-        updatePilot();
+        pilot.update();
         local.copy(eye.quaternion).invert().premultiply(camera.quaternion);
         scene.environmentRotation.setFromQuaternion(local);
         key.position

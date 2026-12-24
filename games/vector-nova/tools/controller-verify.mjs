@@ -288,6 +288,7 @@ try {
     assert.equal(await find('airbrake', 'pad').textContent(), '○');
     await tap(1);
     await page.locator('[data-action="garage-tab"]').click();
+    await page.locator('button[data-section="equipment"]').press('Enter');
     const slot = (i) => page.locator('.garage-slot').nth(i);
     await slot(1).locator('[data-slot]').press('Enter');
     const item = (i) => page.locator('[data-equip]').nth(i);
@@ -297,13 +298,15 @@ try {
     await tap(15);
     await tap(0);
     const names = await page.locator('[data-equip] strong').allTextContents();
-    assert.ok((await slot(0).innerText()).includes(names[1]));
-    assert.ok((await slot(1).innerText()).includes(names[0]));
+    const fitted = (index) =>
+      slot(index).locator('[data-slot] span').textContent();
+    assert.equal(await fitted(0), names[1]);
+    assert.equal(await fitted(1), names[0]);
     await slot(0).locator('[data-slot]').focus();
     await tap(0);
     await tap(0);
-    assert.ok((await slot(0).innerText()).includes(names[0]));
-    assert.ok((await slot(1).innerText()).includes(names[1]));
+    assert.equal(await fitted(0), names[0]);
+    assert.equal(await fitted(1), names[1]);
     await slot(0).locator('[data-device=keyboard]').press('Enter');
     await press('v');
     await focused('[data-bind=equipment1][data-device=keyboard]');
@@ -778,6 +781,10 @@ try {
       0,
       'compiled desktop omits developer inspector',
     );
+    // A packaged career can boot into Campaign. Back returns to the page
+    // that opened the garage, so enter from Quick Race explicitly.
+    await page.locator('[data-action="race-tab"]').click();
+    await page.locator('.race-menu').waitFor();
     await page.locator('[data-action="garage-tab"]').click();
     await page.locator('.dedicated-garage').waitFor();
     await navigate(floating);
@@ -787,6 +794,7 @@ try {
       'true',
     );
     await tap(1);
+    await page.locator('.race-menu').waitFor();
     await page.locator('[data-action="practice"]').click();
     await page.locator('[data-action="launch"]').click();
     await page.waitForFunction(

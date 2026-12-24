@@ -7,6 +7,7 @@ import { completionPlaybackTiming } from './completion-timeline.js';
 export function createCompletionCinematic({
   overlay,
   licenseTier,
+  appearance,
   settings = {},
   onState,
 } = {}) {
@@ -143,6 +144,7 @@ export function createCompletionCinematic({
         mount: stageHost,
         shipId,
         licenseTier,
+        appearance,
         settings,
         signal: life.signal,
         onProgress: setProgress,

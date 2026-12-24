@@ -3,7 +3,7 @@ import { getShip } from '../catalog.js';
 import { fitHelmet } from './helmet.js';
 import { fitJacket } from './jacket.js';
 import { createArmRig } from './arm-rig.js';
-import { createSuitMaterial } from './fabric.js';
+import { createSuitDye, createSuitMaterial } from './fabric.js';
 
 // Millimetres from the spindle, +Z toward the pilot. Tilt is the inward
 // slope of the grip. Pad depths run from index to little finger, measured
@@ -54,7 +54,7 @@ const seam = new T.Color(0x100e14);
 const ivory = new T.Color(0xf5eee1);
 const graphite = new T.Color(0x444854);
 
-function tailor() {
+function tailor(gloves, sleeves) {
   const positions = [],
     colors = [],
     uv = [],
@@ -71,6 +71,8 @@ function tailor() {
       for (let j = 0; j <= cols; j++) {
         const [p, c, light, u, v, bone = 0, mix = 0] = point(i, j);
         positions.push(side * p.x * 0.001, p.y * 0.001, p.z * 0.001);
+        if (c === gloves.color) gloves.mark(colors.length / 3, light);
+        if (c === sleeves.color) sleeves.mark(colors.length / 3, light);
         colors.push(c.r * light, c.g * light, c.b * light);
         uv.push(u, v);
         joints.push(first + bone, first + bone + (mix > 0 ? 1 : 0), 0, 0);
@@ -608,21 +610,23 @@ export function createPilot(
     new V(side * palm.x, palm.y, palm.z).multiplyScalar(0.001),
   );
   const rig = createArmRig(yoke, palms, lifetime);
-  const cut = tailor();
+  const gloves = createSuitDye(cloth);
+  const sleeves = createSuitDye(cloth);
+  const cut = tailor(gloves, sleeves);
   for (const [i, side] of sides.entries()) {
     cut.arm(i);
     const mm = new V(side * 1000, 1000, 1000);
     const wrist = rig.wrists[i].clone().multiply(mm);
     const elbow = rig.elbows[i].clone().multiply(mm);
     const lower = elbow.clone().sub(wrist).normalize();
-    glove(cut, fit, grip, wrist, lower, cloth);
+    glove(cut, fit, grip, wrist, lower, gloves.color);
     sleeve(
       cut,
       wrist,
       lower,
       elbow,
       rig.shoulders[i].clone().multiply(mm),
-      cloth,
+      sleeves.color,
     );
   }
   const material = createSuitMaterial(lifetime);
@@ -631,7 +635,9 @@ export function createPilot(
   rig.bind(pilot);
   group.add(pilot);
 
-  let body, setFinish;
+  const setGloves = gloves.bind(pilot.geometry.attributes.color);
+  const setSleeves = sleeves.bind(pilot.geometry.attributes.color);
+  let body, setFinish, setJacket;
   if (!firstPerson) {
     // The jacket and helmet are tailored in millimetres facing +Z. Match
     // the seam at (±180, 65, −12) to the fixed shoulders in cabin space.
@@ -641,16 +647,21 @@ export function createPilot(
     body.rotation.y = PI;
     body.scale.setScalar(0.001);
     group.add(body);
-    fitJacket(body, lifetime, material, graphite, cloth, ivory);
+    setJacket = fitJacket(body, lifetime, material, graphite, cloth, ivory);
     setFinish = fitHelmet(body, lifetime, panorama);
   }
-  return { group, body, trim, setFinish, update: rig.update };
+  function setAppearance(appearance) {
+    setGloves(appearance?.gloves);
+    setSleeves(appearance?.jacket);
+    setJacket?.(appearance?.jacket);
+  }
+  return { group, body, trim, setFinish, setAppearance, update: rig.update };
 }
 
 export function fitPilot(yoke, ship, lifetime) {
-  const { group, update } = createPilot(yoke, ship, lifetime, {
+  const { group, update, setAppearance } = createPilot(yoke, ship, lifetime, {
     firstPerson: true,
   });
   yoke.parent.add(group);
-  return update;
+  return { update, setAppearance };
 }

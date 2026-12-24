@@ -40,7 +40,7 @@ export async function loadPilotPreview(id) {
     panorama.wrapS = T.RepeatWrapping;
     panorama.colorSpace = T.SRGBColorSpace;
     panorama.mapping = T.EquirectangularReflectionMapping;
-    const { group, setFinish, update, body, trim } = createPilot(
+    const { group, setFinish, setAppearance, update, body, trim } = createPilot(
       yoke,
       id,
       life,
@@ -78,6 +78,7 @@ export async function loadPilotPreview(id) {
     return {
       group,
       panorama,
+      setAppearance,
       setFinish(id) {
         setFinish(PILOT_FINISHES.find((style) => style.id === id));
         fill.shadow.needsUpdate = true;

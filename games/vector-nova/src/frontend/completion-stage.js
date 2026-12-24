@@ -2,7 +2,6 @@ import { Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { fetchModelBytes } from '../assets/level-model.js';
 import { createShip } from '../ships/index.js';
-import { getShip } from '../ships/catalog.js';
 import { createRivalPreview } from '../ships/rivals.js';
 import { createRenderer } from '../renderer/index.js';
 import { createGlideWake } from '../renderer/glide-wake.js';
@@ -24,6 +23,7 @@ export function createCompletionStage({
   mount,
   shipId,
   licenseTier,
+  appearance,
   settings,
   signal,
   onProgress,
@@ -38,7 +38,6 @@ export function createCompletionStage({
   const localRoll = new Quaternion(),
     wakeOrientation = new Quaternion(),
     forward = new Vector3(0, 0, 1);
-  const { liveryAccent } = getShip(shipId);
   let disposed = false,
     prepared = false,
     view,
@@ -87,7 +86,7 @@ export function createCompletionStage({
         position: model.group.position,
         quaternion,
         bounds: model.group.userData.bounds,
-        accent: liveryAccent,
+        accent: model.liveryAccent,
         speed: state.speed,
         boost,
         reducedMotion,
@@ -309,7 +308,7 @@ export function createCompletionStage({
         onProgress?.(0.62 + models.size * 0.06);
       }
       await Promise.all([
-        load('hero', () => createShip({ id: shipId, licenseTier })),
+        load('hero', () => createShip({ id: shipId, licenseTier, appearance })),
         load('rook', () =>
           createRivalPreview('rook', { loadAsset, settings: renderSettings }),
         ),

@@ -1,5 +1,36 @@
 import * as T from 'three';
 
+// Keep the shaded inlays in the same draw as the neutral cloth. Remember
+// their vertices while cutting so any swatch, even black, can be undone.
+export function createSuitDye(factory) {
+  const color = factory.clone();
+  const inlays = [];
+  return {
+    color,
+    mark(index, shade) {
+      inlays.push(index, shade);
+    },
+    bind(attribute) {
+      let current = null;
+      return (value = null) => {
+        if (current === value) return;
+        current = value;
+        color.set(value ?? factory);
+        for (let i = 0; i < inlays.length; i += 2) {
+          const shade = inlays[i + 1];
+          attribute.setXYZ(
+            inlays[i],
+            color.r * shade,
+            color.g * shade,
+            color.b * shade,
+          );
+        }
+        attribute.needsUpdate = true;
+      };
+    },
+  };
+}
+
 // Derive tangent normals from the same relief as the thread highlights.
 // Wrap the differences at the repeat boundary so the weave stays seamless.
 export function textile(life, name, size, roughness, sample) {

@@ -1,4 +1,5 @@
 import { captureBinding, updateBindingButtons } from './rebind.js';
+import { appearancePanel, paintChange } from './garage-customization.js';
 import {
   emptyGarageView,
   garageView,
@@ -379,6 +380,10 @@ export async function createFrontend(
   let previewLevelId = selected;
   let previewShipId = null;
   let garageBack = 'home',
+    garageSection = 'overview',
+    paintChannel = 'primary',
+    lookSlot = 0,
+    bestsPage = 0,
     garageFocus = null,
     directPilot = false,
     garageNotice = '';
@@ -1140,6 +1145,7 @@ export async function createFrontend(
         return createCompletionCinematic({
           overlay,
           licenseTier: licenseTier(current),
+          appearance: current.appearances?.[overlay.shipId],
           settings: () => settings,
         }).ready;
       })
@@ -1269,6 +1275,19 @@ export async function createFrontend(
     }
     if (loan) return emptyGarageView();
     return garageView({
+      section: garageSection,
+      channel: paintChannel,
+      lookSlot,
+      page: bestsPage,
+      tracks: catalog,
+      raceRule:
+        garageBack === 'career'
+          ? ''
+          : {
+              'time-trial': 'Time Trial uses stock ships',
+              freestyle: 'Freestyle uses stock ships',
+              interceptor: 'Interceptor uses issued gear',
+            }[intent],
       profile: career,
       developer: !!developer,
       craft: ship(),
@@ -1781,7 +1800,9 @@ export async function createFrontend(
         !completionPending &&
         !shell.hidden &&
         menuVisible(),
-      paused: screen === 'loading',
+      paused:
+        screen === 'loading' ||
+        (showingShip() && !previewFinish && fleetAvailable()),
       reducedMotion: settings.reducedMotion,
     });
   }
@@ -2067,10 +2088,21 @@ export async function createFrontend(
     if (shipPreview) {
       if (slot.firstElementChild !== shipPreview.element)
         slot.replaceChildren(shipPreview.element);
-      if (previewFinish) void shipPreview.setPilot(garageShipId, previewFinish);
-      else
+      const suit =
+        garageSection === 'appearance' &&
+        ['jacket', 'gloves'].includes(paintChannel);
+      if (previewFinish || suit) {
+        const id = previewFinish ? garageShipId : ship().id;
+        void shipPreview.setPilot(
+          id,
+          previewFinish ?? profile().pilotStyle ?? PILOT_FINISHES[0].id,
+          profile().appearances?.[id],
+          !previewFinish,
+        );
+      } else
         void shipPreview.setShip(ship().id, {
           licenseTier: licenseTier(profile()),
+          appearance: profile().appearances?.[ship().id],
         });
       updateGarageLoading();
       return;
@@ -2095,9 +2127,9 @@ export async function createFrontend(
         )
           return;
         shipPreview = createShipPreview({
-          autoRotate: !settings.reducedMotion,
           onLoadingChange: updateGarageLoading,
         });
+        if (paintChannel === 'exhaust') shipPreview.showExhaust();
         previewStarting = false;
         mountShipPreview();
       })
@@ -2128,16 +2160,18 @@ export async function createFrontend(
     const next = id === shipId ? null : id;
     if (previewShipId === next) return;
     previewShipId = next;
+    lookSlot = 0;
+    bestsPage = 0;
+    garageNotice = '';
     // Keep the buttons and studio renderer mounted while swapping the preview
     // details, so hover never steals focus or commits a chassis selection.
     const template = document.createElement('template');
     template.innerHTML = shipPanel();
     for (const selector of [
-      '.ship-details > h1',
-      '.garage-role',
+      '.ship-details',
+      '.garage-entry',
       '.garage-ship-status',
-      '.garage-performance',
-      '.garage-equipment',
+      '.garage-pane',
       '.garage-footer',
     ]) {
       shell
@@ -2150,6 +2184,76 @@ export async function createFrontend(
     mountShipPreview();
     shell.querySelector('.ship-transfer')?.append(transfer);
     updateStatus();
+  }
+  function changeGarageSection(section) {
+    if (garageSection === section) return;
+    if (paintChannel === 'exhaust') shipPreview?.resetView();
+    paintChannel = 'primary';
+    garageSection = section;
+    garageNotice = '';
+    render();
+  }
+  function paintShip(key, value) {
+    const craft = ship();
+    if (key === 'channel') {
+      if (paintChannel === 'exhaust' && value !== 'exhaust')
+        shipPreview?.resetView();
+      paintChannel = value;
+    } else {
+      const appearance = paintChange(
+        profile(),
+        craft.id,
+        paintChannel,
+        key,
+        value,
+      );
+      if (!profileStore.setAppearance(craft.id, appearance)) return;
+      if (key !== 'color' && ['jacket', 'gloves'].includes(paintChannel))
+        paintChannel = 'primary';
+    }
+    refreshPaint(
+      key === 'number'
+        ? 'select[data-number]'
+        : `[data-paint="${key}"][data-value="${value}"]`,
+    );
+    if (key === 'channel' && value === 'exhaust') shipPreview?.showExhaust();
+  }
+  function refreshPaint(focus, message) {
+    mountShipPreview();
+    const panel = shell.querySelector('.garage-pane');
+    panel.innerHTML = appearancePanel(
+      profile(),
+      ship(),
+      paintChannel,
+      lookSlot,
+    );
+    focusMenu(focus);
+    const status = profileStore.snapshot().notice || message;
+    if (status) panel.querySelector('.paint-status').textContent = status;
+  }
+  function handleLook(action, value) {
+    const id = ship().id;
+    let message;
+    if (action === 'slot') {
+      lookSlot = Number(value);
+      return refreshPaint(
+        `[data-look="slot"][data-value="${lookSlot}"]`,
+        profile().savedLooks?.[id]?.[lookSlot]
+          ? 'Load this look or replace it with your current colors.'
+          : 'Empty slot. Save a copy of your current look.',
+      );
+    }
+    if (action === 'save') {
+      if (!profileStore.saveLook(id, lookSlot)) return;
+      message = `Saved ${ship().name} look ${lookSlot + 1}.`;
+    } else if (action === 'load') {
+      if (!profileStore.loadLook(id, lookSlot)) return;
+      message = `Loaded ${ship().name} look ${lookSlot + 1}.`;
+    } else if (action === 'reset') {
+      if (!profileStore.setAppearance(id, null)) return;
+      message = 'Factory colors restored. Saved looks kept.';
+    }
+    refreshPaint(`[data-look="${action}"]`, message);
   }
   function showDetail(id) {
     if (!circuitSelectable(id)) return;
@@ -2467,6 +2571,9 @@ export async function createFrontend(
         host: gameHost,
         shipId,
         licenseTier: artPass ? undefined : licenseTier(profile()),
+        appearance: artPass ? undefined : profile().appearances?.[shipId],
+        onShipStats:
+          special || tool || custom ? undefined : profileStore.recordShipStats,
         contentAccess: contentAccess(),
         parameters: params,
         trialStorage: careerStorage(),
@@ -2855,7 +2962,11 @@ export async function createFrontend(
       }
       if (
         !current.hasSession() &&
-        !(await current.selectShip(shipId, licenseTier(profile())))
+        !(await current.selectShip(
+          shipId,
+          licenseTier(profile()),
+          profile().appearances?.[shipId],
+        ))
       )
         throw new Error('Ship could not be loaded. Try again.');
       if (attempt !== launchGeneration || screen !== 'loading') return;
@@ -2952,6 +3063,7 @@ export async function createFrontend(
         document: workshopDraft,
         shipId,
         licenseTier: licenseTier(profile()),
+        appearance: profile().appearances?.[shipId],
         onExit: closeWorkshop,
         onDriving: (driving) => music?.setDriving(driving),
         onTunes: music ? (opener) => music.open(opener) : null,
@@ -3219,6 +3331,10 @@ export async function createFrontend(
         : 'home';
     garageFocus = focusSelector();
     garageNotice = '';
+    garageSection = 'overview';
+    lookSlot = 0;
+    paintChannel = 'primary';
+    bestsPage = 0;
     garageShipId = fleetAvailable() ? id : SAGA[0].ship;
     directPilot = pilots;
     selectedFinish = previewFinish = pilots ? profile().pilotStyle : null;
@@ -4060,6 +4176,26 @@ export async function createFrontend(
         );
       }
       if (el.dataset.bind && showingShip()) return captureBinding(el);
+      if (showingShip() && el.closest('.garage-layout')) {
+        if (el.dataset.section) {
+          changeGarageSection(el.dataset.section);
+          return focusMenu(`button[data-section="${garageSection}"]`);
+        }
+        if (el.dataset.bests !== undefined) {
+          bestsPage = Number(el.dataset.bests);
+          render();
+          return focusMenu(`[data-dir="${el.dataset.dir}"]`);
+        }
+        if (el.dataset.locked) {
+          shell.querySelector('.paint-status').textContent =
+            el.dataset.locked + ' to unlock this livery.';
+          return;
+        }
+        if (el.dataset.look)
+          return handleLook(el.dataset.look, el.dataset.value);
+        if (el.dataset.paint)
+          return paintShip(el.dataset.paint, el.dataset.value);
+      }
       if (el.dataset.finish) {
         const id = el.dataset.finish;
         showFinish(id);
@@ -4074,9 +4210,16 @@ export async function createFrontend(
         return;
       }
       if (el.dataset.slot !== undefined) {
+        changeGarageSection('equipment');
         for (const slot of shell.querySelectorAll('[data-slot]'))
-          slot.setAttribute('aria-pressed', String(slot === el));
-        focusMenu('.garage-equipment-card:not(:disabled)');
+          slot.setAttribute(
+            'aria-pressed',
+            String(slot.dataset.slot === el.dataset.slot),
+          );
+        focusMenu(
+          shell.querySelector('.garage-equipment-card:not(:disabled)') ??
+            shell.querySelector('button[data-section="equipment"]'),
+        );
         return;
       }
       if (el.dataset.recordTrack) {
@@ -4129,6 +4272,7 @@ export async function createFrontend(
         focusMenu(`[data-equip="${el.dataset.equip}"]`);
       } else if (el.dataset.ship) {
         const id = el.dataset.ship;
+        if (ship().id !== id) bestsPage = 0;
         if (!ownsShip(id) || (lockedCup() && lockedCup().shipId !== id)) {
           showShip(id);
           return;
@@ -4240,6 +4384,8 @@ export async function createFrontend(
   shell.addEventListener(
     'change',
     (e) => {
+      if (e.target.matches('select[data-number]') && showingShip())
+        return paintShip('number', e.target.value);
       if (e.target.dataset.recordFilter) {
         const key = e.target.dataset.recordFilter;
         board.page = 0;
@@ -4264,7 +4410,21 @@ export async function createFrontend(
         e.altKey
       )
         return;
-      const recordFilter = e.target.closest('select[data-record-filter]');
+      const recordFilter = e.target.closest(
+        'select[data-record-filter], select[data-number]',
+      );
+      if (
+        recordFilter?.hasAttribute('data-number') &&
+        ['ArrowUp', 'ArrowDown'].includes(e.code)
+      ) {
+        e.preventDefault();
+        focusMenu(
+          e.code === 'ArrowDown'
+            ? '[data-look="reset"]'
+            : '[data-paint="decal"][aria-pressed=true]',
+        );
+        return;
+      }
       if (
         recordFilter &&
         ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.code)

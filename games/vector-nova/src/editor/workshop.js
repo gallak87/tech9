@@ -12,6 +12,7 @@ export function createWorkshop(
     document: initialDocument = null,
     shipId = 'kestrel',
     licenseTier,
+    appearance,
     onExit,
     onSettings,
     onTunes,
@@ -133,6 +134,7 @@ export function createWorkshop(
         host: sessionHost,
         shipId,
         licenseTier,
+        appearance,
         customCourse: documentData,
         parameters: new URLSearchParams(),
         signal,
@@ -161,7 +163,7 @@ export function createWorkshop(
       gameKey = key;
       if (
         game.getSnapshot().ship.id !== shipId &&
-        !(await game.selectShip(shipId))
+        !(await game.selectShip(shipId, licenseTier, appearance))
       )
         throw new Error('The selected ship could not be loaded.');
       signal.throwIfAborted();

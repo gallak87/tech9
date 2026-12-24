@@ -12,7 +12,14 @@ import {
 import { IS_DEMO, DEMO_LOADOUT, quadCoreWins } from './edition.js';
 import { CUP_IDS } from '../race/cup.js';
 import { SHIPS } from '../ships/catalog.js';
+import {
+  FACTORY_APPEARANCE,
+  LOOK_SLOTS,
+  migrateAppearance,
+  validAppearance,
+} from '../ships/appearance.js';
 import { pilotFinishAvailable } from '../ships/pilot-finishes.js';
+import { addShipStats, shipStats, validShipStats } from './ship-stats.js';
 import { isCareerComplete } from './completion.js';
 import {
   COURSE_IDS,
@@ -46,6 +53,12 @@ export const equipmentCapacity = (profile, shipId) =>
     ? MAX_EQUIPMENT_SLOTS
     : STANDARD_EQUIPMENT_SLOTS;
 const copy = (value) => structuredClone(value);
+const validLookSlot = (index) =>
+  Number.isInteger(index) && index >= 0 && index < LOOK_SLOTS;
+const validSavedLooks = (slots, profile) =>
+  Array.isArray(slots) &&
+  slots.length === LOOK_SLOTS &&
+  [...slots].every((look) => look === null || validAppearance(look, profile));
 const knownInvitation = (id) => INVITATIONS.some((branch) => branch.id === id);
 export const starterShip = () => (IS_DEMO ? 'kestrel' : 'shrike');
 export function freshProfile() {
@@ -53,6 +66,9 @@ export function freshProfile() {
     version: CAREER_VERSION,
     // Only Finish commits the first helmet. Closing setup leaves it pending.
     pilotStyle: null,
+    appearances: {},
+    savedLooks: {},
+    shipStats: {},
     saga: [],
     eventBests: {},
     heatPoints: 0,
@@ -291,6 +307,27 @@ export function validateProfile(value, { developer = false } = {}) {
     next.completion = copy(value.completion);
   }
   if (next.exoticShip && !next.claims.includes('exotic-slot')) return null;
+  // Older careers may lack garage fields. Factory loan drives count toward
+  // the hull's history, but only owned hulls can receive persistent paint.
+  for (const key of ['shipStats', 'appearances', 'savedLooks']) {
+    if (!Object.hasOwn(value, key)) continue;
+    const records = value[key];
+    if (!records || typeof records !== 'object' || Array.isArray(records))
+      return null;
+    for (const [id, raw] of Object.entries(records)) {
+      if (!CAREER_SHIPS.includes(id)) return null;
+      const record = key === 'appearances' ? migrateAppearance(raw) : raw;
+      if (key === 'shipStats') {
+        if (!validShipStats(record)) return null;
+      } else {
+        if (!shipUnlocked(next, id, developer)) return null;
+        if (key === 'savedLooks') {
+          if (!validSavedLooks(record, next)) return null;
+        } else if (!validAppearance(record, next)) return null;
+      }
+      next[key][id] = copy(record);
+    }
+  }
   const equipment = availableEquipment(next);
   for (const shipId of CAREER_SHIPS) {
     const slots = value.loadouts[shipId];
@@ -458,6 +495,18 @@ export function createProfileStore(
     persist(next);
     return copy(rewards);
   }
+  function setAppearance(id, appearance) {
+    if (
+      !shipUnlocked(state, id, developer) ||
+      (appearance !== null && !validAppearance(appearance, state))
+    )
+      return false;
+    const appearances = { ...state.appearances };
+    if (appearance === null) delete appearances[id];
+    else appearances[id] = copy(appearance);
+    persist({ ...state, appearances });
+    return true;
+  }
   return {
     snapshot: () => ({ state: copy(state), saved, notice }),
     reload() {
@@ -478,6 +527,31 @@ export function createProfileStore(
       if (!pilotFinishAvailable(id, state) || state.pilotStyle === id)
         return false;
       persist({ ...state, pilotStyle: id });
+      return true;
+    },
+    setAppearance,
+    saveLook(id, index) {
+      if (!validLookSlot(index) || !shipUnlocked(state, id, developer))
+        return false;
+      const slots = [...(state.savedLooks[id] ?? Array(LOOK_SLOTS).fill(null))];
+      // An empty slot is null. Saving a factory hull is a real, usable look.
+      slots[index] = copy(state.appearances[id] ?? FACTORY_APPEARANCE);
+      persist({ ...state, savedLooks: { ...state.savedLooks, [id]: slots } });
+      return true;
+    },
+    loadLook(id, index) {
+      if (!validLookSlot(index)) return false;
+      const look = state.savedLooks[id]?.[index];
+      return (
+        !!look && setAppearance(id, look.livery === 'factory' ? null : look)
+      );
+    },
+    recordShipStats({ shipId, delta } = {}) {
+      if (!CAREER_SHIPS.includes(shipId) || !validShipStats(delta, true))
+        return false;
+      const stats = addShipStats(shipStats(state, shipId), delta);
+      if (!validShipStats(stats)) return false;
+      persist({ ...state, shipStats: { ...state.shipStats, [shipId]: stats } });
       return true;
     },
     acknowledgeChampionship() {

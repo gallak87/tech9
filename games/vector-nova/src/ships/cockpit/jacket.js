@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { assembly, contour, ring, surface } from './pilot-geometry.js';
+import { createSuitDye } from './fabric.js';
 import { createWebbing } from './webbing.js';
 
 const { PI, sin, cos, abs, exp, sqrt } = Math;
@@ -35,7 +36,10 @@ function hardware(width, height, radius, depth, bevel, slots = []) {
   return frame;
 }
 
-export function fitJacket(body, life, cloth, graphite, dye, ivory) {
+export function fitJacket(body, life, cloth, graphite, factory, ivory) {
+  const trim = createSuitDye(factory);
+  const dye = trim.color;
+  let clothVertices = 0;
   const material = (color, roughness, metalness) =>
     life.own(new T.MeshStandardMaterial({ color, roughness, metalness }));
   const suit = graphite.clone().multiply(new T.Color(0xcac1b3));
@@ -58,11 +62,14 @@ export function fitJacket(body, life, cloth, graphite, dye, ivory) {
       const u = uv.getX(i),
         v = uv.getY(i);
       const [color, shade] = tint(u, v);
+      // Assembly concatenates each material's panels in cutting order.
+      if (color === dye) trim.mark(clothVertices + i, shade);
       colors.push(color.r * shade, color.g * shade, color.b * shade);
       const repeat = textile === twill ? 50 : 36;
       uv.setXY(i, (u * width) / repeat, (v * length) / repeat);
     }
     panel.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+    if (textile === cloth) clothVertices += uv.count;
     add(panel, textile);
   }
   function seam(material, path, radius) {
@@ -551,4 +558,6 @@ export function fitJacket(body, life, cloth, graphite, dye, ivory) {
   stroke(-37, -32, 5, -2, ivory);
   stroke(-31, -26, 0, 4, ivory);
   finish();
+  const jacket = body.children.find((mesh) => mesh.material === cloth);
+  return trim.bind(jacket.geometry.attributes.color);
 }

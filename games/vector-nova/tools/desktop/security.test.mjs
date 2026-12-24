@@ -609,7 +609,10 @@ test('demo finale includes fleet stills but only the Kestrel model', () => {
 test('Garage portraits match the available ships and Triple Crown stays in the full edition', async () => {
   const { PILOT_FINISHES, pilotPortrait } =
     await import('../../src/ships/pilot-finishes.js');
-  const images = new Map([['assets/ships/pilot-garage.png', true]]);
+  const images = new Map([
+    ['assets/ships/pilot-garage.png', true],
+    ['assets/ships/factory-07.png', true],
+  ]);
   for (const ship of editionPolicy('full').ships)
     for (const helmet of PILOT_FINISHES)
       images.set(

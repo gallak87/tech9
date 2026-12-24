@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { getShip } from './catalog.js';
 import { loadShipModel } from './model-cache.js';
 import { createLicenseDecal } from './license-decal.js';
+import { FACTORY_APPEARANCE } from './appearance.js';
+import { appendShaderPatch, replaceShader } from '../renderer/shader-patch.js';
 import { createEngineResponse } from './engine-response.js';
 import {
   createOrbitalPlumeGeometry,
@@ -63,6 +65,7 @@ function cloneModel(source) {
 export async function createShip({
   id = 'kestrel',
   licenseTier,
+  appearance,
   plumeExposure = 1,
   model,
 } = {}) {
@@ -156,6 +159,39 @@ export async function createShip({
     .map((material) => ({ material, intensity: material.emissiveIntensity }));
 
   let disposed = false;
+  let accent = specification.liveryAccent;
+  const glow = plumeMaterial.uniforms.glowColor.value;
+  const tint = { value: new THREE.Vector4(0, 0, 0, 0) };
+  for (const { material } of power) {
+    // Keep the baked nozzle's hot centre and intensity profile. The blue
+    // channel of the guide is the brightness ramp on all four airframes.
+    appendShaderPatch(material, '/ion-tint', (shader) => {
+      shader.uniforms.uIonTint = tint;
+      shader.fragmentShader = replaceShader(
+        'uniform vec4 uIonTint;\n' + shader.fragmentShader,
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+         if (uIonTint.a > 0.)
+           totalEmissiveRadiance = totalEmissiveRadiance.b *
+             mix(uIonTint.rgb,vec3(1.),.45*totalEmissiveRadiance.g/max(emissive.g,.001));`,
+      );
+    });
+  }
+  function setAppearance(value) {
+    if (disposed) return;
+    const style = value ?? FACTORY_APPEARANCE;
+    decal.setAppearance(style);
+    accent = style.wake
+      ? new THREE.Color(style.wake).getHex()
+      : specification.liveryAccent;
+    glow.set(style.exhaust ?? 0x2376ff);
+    if (style.exhaust)
+      glow.multiplyScalar(1 / Math.max(glow.r, glow.g, glow.b, 0.025));
+    tint.value.set(glow.r, glow.g, glow.b, style.exhaust ? 1 : 0);
+    for (const light of nozzleLights)
+      light.color.set(style.exhaust ? glow : 0x55bfff);
+  }
+  setAppearance(appearance);
   function update({
     cockpit = false,
     speed = 0,
@@ -201,7 +237,6 @@ export async function createShip({
     plumeMaterial.uniforms.reducedMotion.value = reducedMotion ? 1 : 0;
     plumeMaterial.uniforms.boostMix.value = pressure;
     plumeMaterial.uniforms.thrustMix.value = thrust;
-    plumeMaterial.uniforms.glowColor.value.setHex(0x2376ff);
     for (let index = 0; index < plumes.length; index++) {
       const pulse = reducedMotion
         ? 1
@@ -242,6 +277,10 @@ export async function createShip({
     exterior,
     hull,
     update,
+    get liveryAccent() {
+      return accent;
+    },
+    setAppearance,
     setLicenseTier: decal.setTier,
     dispose,
   };

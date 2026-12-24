@@ -197,6 +197,7 @@ async function garage(page) {
     ).sort(),
     upgrades,
   );
+  await page.locator('button[data-section="equipment"]').press('Enter');
   assert.deepEqual(
     (await values(page.locator('[data-equip]:enabled'), 'data-equip')).sort(),
     ['deflector', ...equipment],
@@ -488,6 +489,8 @@ async function responsive(origin, localStorage, complete) {
       await fits('[data-action="saga-play"]');
       await shot(page, 'exhibition-' + viewport.width);
       await action(page, 'garage-tab').tap();
+      await fits('button[data-section="equipment"]');
+      await page.locator('button[data-section="equipment"]').tap();
       await fits('[data-equip="deflector"]');
       await shot(page, 'garage-' + viewport.width);
       await checkMenu(page);

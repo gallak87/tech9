@@ -99,6 +99,10 @@ export async function verifyWorldkitBiomeAssets(files, edition) {
   }
 }
 const musicFiles = new Set(musicTracks.map(({ path }) => path));
+const garageBackdrops = new Set([
+  'assets/ships/pilot-garage.png',
+  'assets/ships/factory-07.png',
+]);
 // The closing showcase gets stills only. Ship models, cockpit portraits
 // and world modules remain restricted to the playable edition catalog.
 const showcaseStills = new Set([
@@ -157,7 +161,7 @@ export function includePublic(path, edition) {
   if (policy.levels.some((id) => path === `assets/menu/${id}.webp`))
     return true;
   if (showcaseStills.has(path)) return true;
-  if (path === 'assets/ships/pilot-garage.png') return true;
+  if (garageBackdrops.has(path)) return true;
   if (careerArt.has(path)) return edition === 'full';
   if (path.startsWith('assets/menu/pilots/'))
     return policy.ships.some((ship) =>
@@ -184,6 +188,9 @@ export function includePublic(path, edition) {
 export function verifyEditionContent({ edition, modules, files }) {
   const full = edition === 'full';
   const paths = new Set(files.map(({ path }) => path));
+  for (const path of garageBackdrops)
+    if (!paths.has(`dist/${path}`))
+      throw new Error(`${edition} is missing ${path}`);
   if (modules.includes('src/progression/save-transfer.js') !== full)
     throw new Error('Save transfer must ship in the full game only.');
   for (const path of careerArt)
@@ -203,7 +210,6 @@ export function verifyEditionContent({ edition, modules, files }) {
       ...DEMO_LEVELS.map((id) => `assets/menu/${id}.webp`),
       ...DEMO_KIT_ICONS.map((id) => `assets/rewards/icons-v2/${id}.png`),
       ...STARTER_FINISHES.map(({ id }) => pilotPortrait(id, 'kestrel')),
-      'assets/ships/pilot-garage.png',
       'assets/menu/cups/founders-background.webp',
       'assets/menu/cups/founders-trophy.webp',
     ])

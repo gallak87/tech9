@@ -5,6 +5,7 @@ import {
   freshProfile,
   PROFILE_KEY,
   createProfileStore,
+  validateProfile,
   equipmentCapacity,
   starterShip,
 } from './profile.js';
@@ -20,7 +21,34 @@ import {
   saveShipSelection,
 } from '../ships/catalog.js';
 import { COURSE_IDS } from '../levels/access.js';
-export function createDeveloperSession(parameters, sourceStorage = null) {
+
+const PAINT_KEY = 'vector-nova.dev2.paint.v1';
+
+// Keep only cosmetics across reloads of this tab. Race state and URL overrides
+// always come from the new session, even if storage is stale or unavailable.
+function restorePaint(state, tabStorage) {
+  try {
+    const saved = JSON.parse(tabStorage()?.getItem(PAINT_KEY) ?? 'null');
+    if (!saved) return;
+    const { appearances, savedLooks } = saved;
+    const restored = validateProfile(
+      { ...state, appearances, savedLooks },
+      { developer: true },
+    );
+    if (restored) {
+      state.appearances = restored.appearances;
+      state.savedLooks = restored.savedLooks;
+    }
+  } catch {
+    // Opening a sandbox must still work with blocked or malformed storage.
+  }
+}
+
+export function createDeveloperSession(
+  parameters,
+  sourceStorage = null,
+  tabStorage = () => globalThis.sessionStorage,
+) {
   const storage = createMemoryStorage();
   const completionShowcase =
     !IS_DEMO &&
@@ -145,10 +173,24 @@ export function createDeveloperSession(parameters, sourceStorage = null) {
     CUP_COLLECTION_KEY,
     JSON.stringify({ version: 1, cups: trophies }),
   );
+  const keepPaint = fullCollection && !completionShowcase;
+  if (keepPaint) restorePaint(state, tabStorage);
   storage.setItem(PROFILE_KEY, JSON.stringify(state));
-  if (completionShowcase)
-    createProfileStore(() => storage).queueCompletion(shipId);
+  const profileStore = createProfileStore(() => storage, { developer: true });
+  if (completionShowcase) profileStore.queueCompletion(shipId);
+  if (keepPaint)
+    profileStore.subscribe(({ appearances, savedLooks }) => {
+      try {
+        tabStorage()?.setItem(
+          PAINT_KEY,
+          JSON.stringify({ appearances, savedLooks }),
+        );
+      } catch {
+        // Keep editing the in-memory look if the browser denies writes.
+      }
+    });
   return {
+    profileStore,
     storage: () => storage,
     parameters: new URLSearchParams(parameters),
   };

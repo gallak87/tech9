@@ -1929,10 +1929,13 @@
     {
       "id": "factory-07",
       "source": "assets/ships/factory-07/",
-      "creator": "VECTOR//NOVA with OpenAI ImageGen",
-      "provenance": "Empty service bay derived from the project's garage concept. The ship and menu are rendered separately.",
-      "rights": "Original generated artwork.",
-      "runtimeAssets": ["public/assets/ships/factory-07.png"],
+      "creator": "VECTOR//NOVA",
+      "provenance": "Original Factory 07 Blender scene, including the service arm, pit equipment, induction pad and skyline. Rendered in Cycles.",
+      "rights": "Original project geometry and materials.",
+      "runtimeAssets": [
+        "public/assets/ships/factory-07.webp",
+        "public/assets/ships/factory-07-light.webp"
+      ],
       "runtimeDependencies": [],
       "provenanceRecord": "assets/ships/factory-07/provenance.json"
     },

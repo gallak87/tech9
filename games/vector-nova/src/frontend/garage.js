@@ -126,11 +126,10 @@ export function garageView({
   lookSlot = 0,
   page = 0,
   tracks = [],
-  backdrop = 'assets/ships/factory-07.png',
+  backdrop = 'assets/ships/factory-07.webp',
   raceRule = '',
   profile,
   craft,
-  selectedShip,
   lockedShip,
   developer = false,
   stock = false,
@@ -138,11 +137,10 @@ export function garageView({
   restart = false,
 }) {
   const unlocked = shipUnlocked(profile, craft.id, developer);
-  const cupLocked = !!lockedShip && lockedShip !== craft.id;
   const capacity = equipmentCapacity(profile, craft.id);
   const loadout = equippedItems(profile, craft.id);
   const count = loadout.filter(Boolean).length;
-  const disabled = !unlocked || cupLocked || stock ? 'disabled' : '';
+  const disabled = !unlocked || stock ? 'disabled' : '';
 
   const coreShip = SHIPS.find((ship) => ship.id === profile.exoticShip);
   const coreFitted = coreShip?.id === craft.id;
@@ -154,7 +152,7 @@ export function garageView({
       : coreAction;
   const coreControl =
     !IS_DEMO && profile.claims.includes('exotic-slot') && unlocked
-      ? `<section class="garage-quad-core" aria-label="Quad Core"><button type="button" class="garage-core-toggle" data-action="toggle-exotic" aria-pressed="${coreFitted}" aria-label="${escapeHTML(coreAction)}" aria-describedby="garage-core-hint" title="${escapeHTML(coreTitle)}" ${stock || cupLocked ? 'disabled' : ''}>${rewardIcon('exotic-slot')}<span class="garage-core-label"><strong>Quad Core</strong><small>${coreFitted ? 'Equipped on this ship' : 'Equip on this ship'}</small></span><span class="garage-core-state" aria-hidden="true">${coreFitted ? '✓' : '+'}</span></button><p id="garage-core-hint">${stock ? 'Inactive in stock Time Trial.' : 'Four equipment slots'}</p>${coreShip && !coreFitted ? `<p class="core-warning">Moving it clears slots 3–4 on ${coreShip.name}.</p>` : ''}</section>`
+      ? `<section class="garage-quad-core" aria-label="Quad Core"><button type="button" class="garage-core-toggle" data-action="toggle-exotic" aria-pressed="${coreFitted}" aria-label="${escapeHTML(coreAction)}" aria-describedby="garage-core-hint" title="${escapeHTML(coreTitle)}" ${disabled}>${rewardIcon('exotic-slot')}<span class="garage-core-label"><strong>Quad Core</strong><small>${coreFitted ? 'Equipped on this ship' : 'Equip on this ship'}</small></span><span class="garage-core-state" aria-hidden="true">${coreFitted ? '✓' : '+'}</span></button><p id="garage-core-hint">${stock ? 'Inactive in stock Time Trial.' : 'Four equipment slots'}</p>${coreShip && !coreFitted ? `<p class="core-warning">Moving it clears slots 3–4 on ${coreShip.name}.</p>` : ''}</section>`
       : '';
   const unlockedFleet = fleet.filter((ship) =>
     shipUnlocked(profile, ship.id, developer),
@@ -162,15 +160,11 @@ export function garageView({
   const equipment = availableEquipment(profile);
   const hint = stock
     ? 'Stock Time Trial · Equipment and fleet upgrades are inactive.'
-    : cupLocked
-      ? 'Select your cup ship to change its equipment.'
-      : '';
+    : '';
   const detail = (item) =>
     `${item.name} · ${item.detail} · ${item.cooldown}s cooldown`;
   const initial =
     equipment.find((item) => loadout.includes(item.id)) ?? equipment[0];
-  const current = fleet.find(({ id }) => id === selectedShip);
-  const preview = craft.id !== selectedShip;
   const panels = {
     overview:
       () => `<section class="garage-performance" aria-label="Performance">
@@ -201,7 +195,7 @@ export function garageView({
         .map((item) => {
           const index = loadout.indexOf(item.id),
             equipped = index >= 0;
-          return `<button class="garage-equipment-card rarity-${item.rarity}" data-equip="${item.id}" data-equipment-detail="${escapeHTML(detail(item))}" aria-label="${escapeHTML(detail(item))}${equipped && !stock ? ` · Equipped: Slot ${index + 1}` : ''}" aria-pressed="${equipped && !stock}" ${!unlocked || cupLocked || stock ? 'disabled' : ''}>${rewardIcon(`equipment-${item.id}`)}<span><strong>${item.name}</strong><span class="garage-equipment-status">${equipped && !stock ? `✓ Slot ${index + 1}` : `${item.cooldown}s`}</span></span></button>`;
+          return `<button class="garage-equipment-card rarity-${item.rarity}" data-equip="${item.id}" data-equipment-detail="${escapeHTML(detail(item))}" aria-label="${escapeHTML(detail(item))}${equipped && !stock ? ` · Equipped: Slot ${index + 1}` : ''}" aria-pressed="${equipped && !stock}" ${disabled}>${rewardIcon(`equipment-${item.id}`)}<span><strong>${item.name}</strong><span class="garage-equipment-status">${equipped && !stock ? `✓ Slot ${index + 1}` : `${item.cooldown}s`}</span></span></button>`;
         })
         .join(
           '',
@@ -212,18 +206,17 @@ export function garageView({
     statistics: () => statisticsPanel(profile, craft, tracks, page),
   };
   return `<div class="garage-layout" data-section="${section}">
-    <div class="garage-bay" aria-hidden="true" style="--garage-bay:url('${new URL(assetURL(backdrop), document.baseURI).href}')"></div>
     <div class="garage-top">
       <section class="ship-details"><h1>${craft.name}</h1><p class="garage-role">${craft.role}</p></section>
       <div class="garage-rail">${pilotsButton}<nav class="garage-fleet" aria-label="Choose ship" style="--garage-ships:${unlockedFleet.length}">${unlockedFleet
         .map(
           (ship) =>
-            `<button data-ship="${ship.id}" aria-pressed="${ship.id === selectedShip}" data-preview="${ship.id === craft.id}" aria-label="Select ${ship.name}"><img src="${assetURL(`assets/menu/ships/${ship.id}.jpg`)}" alt=""><strong>${ship.name}${ship.id === selectedShip ? ' ✓' : ''}</strong></button>`,
+            `<button data-ship="${ship.id}" aria-pressed="${ship.id === craft.id}" ${lockedShip && lockedShip !== ship.id ? 'disabled' : ''} aria-label="Select ${ship.name}"><img src="${assetURL(`assets/menu/ships/${ship.id}.jpg`)}" alt=""><strong>${ship.name}${ship.id === craft.id ? ' ✓' : ''}</strong></button>`,
         )
         .join('')}</nav></div>
       <div class="garage-entry" aria-live="polite">
-        <span>${preview ? 'Previewing ' + craft.name : 'Race entry'}</span>
-        <strong>${preview ? 'Racing ' : '✓ '}${current?.name ?? craft.name}</strong>
+        <span>Race entry</span>
+        <strong>✓ ${craft.name}</strong>
       </div>
     </div>
     ${
@@ -234,6 +227,7 @@ export function garageView({
     }
     <div class="garage-studio">
       <div class="garage-model">
+        <div class="garage-bay" aria-hidden="true" style="--garage-bay:url('${new URL(assetURL(backdrop), document.baseURI).href}')"></div>
         <div class="ship-preview-slot"><p role="status">Loading ship preview…</p></div>
         <span class="garage-ship-status">${!unlocked ? shipLockText(profile, craft.id) : ''}</span>
         <div class="transfer-slot ship-transfer"></div>
@@ -328,7 +322,7 @@ export function navigateGarage(event, root) {
   const activeSection = root.querySelector(
     '.garage-sections [aria-pressed=true]',
   );
-  const activeHull = root.querySelector('.garage-fleet [data-preview=true]');
+  const activeHull = root.querySelector('.garage-fleet [aria-pressed=true]');
   const panel = root.querySelector('.garage-pane');
   const panelItems = controls.filter((item) => panel?.contains(item));
   const preview = root.querySelector('.ship-preview canvas');

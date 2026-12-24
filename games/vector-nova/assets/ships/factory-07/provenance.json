@@ -1,6 +1,17 @@
 {
-  "creator": "VECTOR//NOVA with OpenAI ImageGen",
-  "asset": "public/assets/ships/factory-07.png",
-  "source": "Built-in imagegen edit of the project's Factory 07 Garage concept with its ship and interface removed. The runtime uses a separate live 3D ship.",
-  "prompt": "Use case: precise-object-edit. Create a clean background plate for the supplied original VECTOR//NOVA racing game garage. High resolution landscape 16:9. Match the reference camera, atmospheric lighting, vanishing point, polished dark graphite concrete floor with soft reflections, the track visible at far right, red-and-charcoal factory pit bay, illuminated horizontal strips, red mechanical service arm at the far LEFT, workbench and tiny triple telemetry screens deep at far left, red slash graphic and large painted 07 on the back wall. Remove the entire spacecraft AND its reflection and shadow. Remove ALL game interface, menu panels, buttons, headers, overlays, labels, icons, text, and logo. Reconstruct the underlying garage scene naturally out to all four edges, including the floor and ceiling. Preserve the 07 marking painted on the wall as the only lettering. This is an EMPTY service garage awaiting a ship. Main open empty center, bare highly realistic slightly glossy industrial floor with reflections of the overhead lighting and thin painted white pit guide lines to either side, open floor in the entire lower 55 percent with no podium or objects. Keep camera looking down slightly towards the floor. The rightmost quarter should have a dark structural column, cable storage, high-end race team tool carts and a glimpse of pit lane at dusk. Clear realistic sharp photographic detail, strong values, restrained red task lights, cool neutral white key light. No aircraft, no people, no vehicles, no 2D overlays or watermarks, no borders, no lettering except 07."
+  "creator": "VECTOR//NOVA",
+  "asset": "public/assets/ships/factory-07.webp",
+  "source": "factory-07.blend",
+  "description": "Original industrial service bay modeled in Blender. All meshes, procedural materials, signage and lighting are created by the included scripts. No external textures, linked models or reference images are required.",
+  "generator": ["build.py", "service.py", "skyline.py"],
+  "version": "Blender 5.2.3 LTS / Cycles",
+  "rebuild": "From games/vector-nova run blender -b --factory-startup --python-exit-code 1 -P assets/ships/factory-07/build.py -- --save then copy the reviewed .blend and .webp from .experiments/factory-07 to the source and runtime locations. Append --gpu on Apple Silicon for Metal, or --preview for a low resolution proof.",
+  "resolution": [3840, 1536],
+  "samples": 40,
+  "reflectionProbe": {
+    "asset": "public/assets/ships/factory-07-light.webp",
+    "resolution": [1024, 512],
+    "samples": 16,
+    "rebuild": "Replace --save with --probe in the rebuild command and copy .experiments/factory-07/factory-07-light.webp to public/assets/ships/."
+  }
 }

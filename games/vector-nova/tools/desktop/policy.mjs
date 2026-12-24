@@ -101,7 +101,8 @@ export async function verifyWorldkitBiomeAssets(files, edition) {
 const musicFiles = new Set(musicTracks.map(({ path }) => path));
 const garageBackdrops = new Set([
   'assets/ships/pilot-garage.png',
-  'assets/ships/factory-07.png',
+  'assets/ships/factory-07.webp',
+  'assets/ships/factory-07-light.webp',
 ]);
 // The closing showcase gets stills only. Ship models, cockpit portraits
 // and world modules remain restricted to the playable edition catalog.

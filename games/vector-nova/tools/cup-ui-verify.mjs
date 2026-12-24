@@ -473,7 +473,8 @@ await (async () => {
         'Locked for this cup',
       );
       if (await alternate.count()) {
-        await alternate.click();
+        assert.ok(await alternate.isDisabled());
+        await alternate.hover();
         assert.equal((await state()).shipId, 'shrike');
       }
       await page.mouse.move(0, 0);

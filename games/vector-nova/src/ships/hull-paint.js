@@ -53,10 +53,14 @@ export const paintBody = `
 export const paintMarks = `
   vec2 port = sheet - vec2(-uPanel.x,uPanel.y);
   bool onPort = uMark.y > 0. && all(lessThan(abs(port), uPanel.zw*.5));
-  vec2 markUv = .5 + (onPort ? port / uPanel.zw : pos / span);
-  markUv.x = .5 * (markUv.x + (onPort ? 1. : 0.));
-  vec2 dxMark = dFdx(markUv), dyMark = dFdy(markUv);
+  // Differentiate each print before choosing an atlas half. A jump between
+  // halves inside a pixel quad otherwise blurs ink into the decal's border.
+  vec2 numberUv = vec2(.25, .5) + pos / span * vec2(.5, 1.);
+  vec2 decalUv = vec2(.75, .5) + port / uPanel.zw * vec2(.5, 1.);
+  vec2 dxMark = mix(dFdx(numberUv), dFdx(decalUv), float(onPort));
+  vec2 dyMark = mix(dFdy(numberUv), dFdy(decalUv), float(onPort));
   if (onPort || (onPlate && uMark.x > 0.)) {
+    vec2 markUv = onPort ? decalUv : numberUv;
     float coverage = textureGrad(uStencil, markUv, dxMark, dyMark).a;
     float luma = dot(baseCoat, vec3(.213,.715,.072));
     vec3 ink = luma > .23 ? vec3(.009,.014,.020) : vec3(.88,.90,.95);
@@ -87,6 +91,14 @@ function finishMaterial(material) {
 export function createHullPaint(materials, id) {
   const trim = materials.find((m) => /_(accent|Vermilion)$/.test(m.name));
   const originalTrim = trim?.color.clone() ?? new Color();
+  const service = materials.find((m) => m.name.endsWith('_CeramicService'));
+  const factoryPanel = service?.color.clone();
+  // Kestrel stores its panel colour on the material. The other hulls bake
+  // this linear base into the service map (build_fleet.py, pearl2). Divide
+  // out that base to retain grain and shading without tinting the new paint.
+  const panelTint = service?.map
+    ? new Color(1 / 0.214, 1 / 0.268, 1 / 0.314)
+    : null;
   const applyFinish = materials
     .filter((m) => /_(Ceramic|CeramicService|accent|Vermilion)$/.test(m.name))
     .map(finishMaterial);
@@ -108,6 +120,12 @@ export function createHullPaint(materials, id) {
     },
     update(style) {
       for (const apply of applyFinish) apply(style.finish);
+      if (service) {
+        if (style.panel) {
+          service.color.set(style.panel);
+          if (panelTint) service.color.multiply(panelTint);
+        } else service.color.copy(factoryPanel);
+      }
       const base = new Color(style.primary ?? 0xffffff);
       const accent = style.secondary
         ? new Color(style.secondary)

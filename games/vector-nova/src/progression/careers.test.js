@@ -16,6 +16,7 @@ import { createCupStore, CUP_STORAGE_KEY } from '../race/cup.js';
 import { createCupCollection, CUP_COLLECTION_KEY } from './cup-collection.js';
 import { createSaveTransfer, SAVE_BACKUP_KEY } from './save-transfer.js';
 import { createDeveloperSession } from './developer.js';
+import { FACTORY_APPEARANCE } from '../ships/appearance.js';
 import { careerUnlockProgress } from './completion.js';
 import { createRace } from '../race/index.js';
 import {
@@ -401,6 +402,41 @@ test('developer careers clone only the supplied slot and never mutate it', () =>
       .collected,
     37,
   );
+});
+
+test('dev=2 retains only paint and saved slots across same-tab reloads', () => {
+  const tab = memory();
+  const source = memory();
+  const open = (query = 'dev=2', storage = () => tab) =>
+    createDeveloperSession(new URLSearchParams(query), source, storage)
+      .profileStore;
+  const paint = { ...FACTORY_APPEARANCE, livery: 'custom', panel: '#252b36' };
+  const store = open();
+  assert.ok(store.setAppearance('kestrel', paint));
+  assert.ok(store.saveLook('kestrel', 0));
+  assert.ok(store.setAppearance('kestrel', null));
+  const reloaded = open('dev=2&ship=needle');
+  assert.equal(reloaded.snapshot().state.exoticShip, 'needle');
+  assert.deepEqual(reloaded.snapshot().state.appearances, {});
+  assert.ok(reloaded.loadLook('kestrel', 0));
+  assert.deepEqual(open().snapshot().state.appearances.kestrel, paint);
+  assert.deepEqual(Object.keys(JSON.parse(tab.getItem(tab.key(0)))), [
+    'appearances',
+    'savedLooks',
+  ]);
+  assert.equal(source.length, 0);
+  for (const session of [
+    open('dev=1'),
+    open('dev=2&showcase=1'),
+    open('dev=2', () => memory()),
+  ])
+    assert.deepEqual(session.snapshot().state.savedLooks, {});
+  tab.setItem(tab.key(0), '{');
+  assert.deepEqual(open().snapshot().state.savedLooks, {});
+  const blocked = open('dev=2', () => {
+    throw new Error('blocked');
+  });
+  assert.ok(blocked.saveLook('kestrel', 0));
 });
 
 test('dev=2 equips the selected ship by default and respects explicit overrides', () => {

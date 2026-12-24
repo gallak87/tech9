@@ -214,9 +214,8 @@ export async function createFrontend(
   const hasBoards = () =>
     platform.status.online && platform.status.appId !== 480;
   const careerStorage = () => developer?.storage?.() ?? storage;
-  const profileStore = createProfileStore(careerStorage, {
-    developer: !!developer,
-  });
+  const profileStore =
+    developer?.profileStore ?? createProfileStore(careerStorage);
   const profile = () => profileStore.snapshot().state;
   const fleetAvailable = (state = profile()) => hasFleet(state, !!developer);
   // Campaign uses the saved course images. Only race setup needs every
@@ -378,7 +377,6 @@ export async function createFrontend(
   let recordShip = 'all',
     recordTrack = 'all';
   let previewLevelId = selected;
-  let previewShipId = null;
   let garageBack = 'home',
     garageSection = 'overview',
     paintChannel = 'primary',
@@ -394,17 +392,14 @@ export async function createFrontend(
       )?.id ?? loadShipSelection(careerStorage(), starterShip()).id,
     settings = loadSettings();
   if (!ownsShip(shipId)) shipId = starterShip();
-  // A campaign or cup can open a specific hull. Hovering the fleet never
-  // changes which jacket the pilot wears.
-  let garageShipId = shipId,
-    firstPilot = false,
+  let firstPilot = false,
     selectedFinish = null,
     previewFinish = null;
   const garageChoice = () =>
     previewFinish
       ? 'button[data-finish][aria-pressed="true"]'
       : fleetAvailable()
-        ? `button[data-ship="${shipId}"]`
+        ? '.garage-fleet [aria-pressed="true"]'
         : '[data-action="pilots"]';
   let sagaTab = 'story',
     sagaChapter = null;
@@ -742,7 +737,14 @@ export async function createFrontend(
       : `[data-level="${selected}"]`;
   const transferCount = (id = selected) => route(id)?.transfers ?? 0;
   const selectedShip = () => SHIPS.find((s) => s.id === shipId);
-  const ship = () => SHIPS.find((s) => s.id === (previewShipId ?? shipId));
+  // The model, pilot suit and edits share one confirmed hull. A running cup
+  // can own a different hull from the saved Quick Race selection.
+  const garageShip = (career = profile()) => {
+    const id = fleetAvailable(career)
+      ? (lockedCup()?.shipId ?? shipId)
+      : SAGA[0].ship;
+    return SHIPS.find((craft) => craft.id === id);
+  };
   const isSprint = (id = selected) => route(id)?.closed === false;
   const sessionName = (id = selected, practice = intent === 'practice') =>
     eventTypeFor(id) === 'freestyle'
@@ -962,7 +964,6 @@ export async function createFrontend(
       progressionMenu.unmountCareer();
     if (next !== 'results') cupCelebration = null;
     screen = next;
-    previewShipId = null;
     previewLevelId = selected;
     if (!showingShip()) disposeShipPreview();
     document.body.classList.toggle('reduced-motion', settings.reducedMotion);
@@ -1243,7 +1244,7 @@ export async function createFrontend(
       !developer ||
       parameters.get('dev') !== '2' ||
       tool ||
-      ship().id !== shipId ||
+      garageShip(career).id !== shipId ||
       intent !== sessionIntent ||
       selected !== loadedId ||
       !['race', 'practice', 'cup', 'eliminator'].includes(intent) ||
@@ -1263,8 +1264,7 @@ export async function createFrontend(
     const career = profile();
     const loan = !fleetAvailable(career);
     if (previewFinish) {
-      const craft = SHIPS.find((s) => s.id === garageShipId);
-      return pilotsView(craft, {
+      return pilotsView(garageShip(career), {
         profile: career,
         selected: selectedFinish,
         preview: previewFinish,
@@ -1290,8 +1290,7 @@ export async function createFrontend(
             }[intent],
       profile: career,
       developer: !!developer,
-      craft: ship(),
-      selectedShip: shipId,
+      craft: garageShip(career),
       lockedShip: lockedCup()?.shipId,
       notice: garageNotice,
       restart: canRestartWithLoadout(career),
@@ -1898,7 +1897,7 @@ export async function createFrontend(
         (inspecting ? 'PREPARING STUDIO' : 'LOADING CIRCUIT');
       const title =
         workshopLoad?.title ?? (inspecting ? 'Ship inspector' : level().name);
-      content.innerHTML = `<section class="loading-copy menu-card">${loadingRoute ? `<div class="loading-card">${picture(loadingRoute)}${routeArt(loadingRoute)}</div>` : ''}<div class="transfer-slot loading-transfer"></div>${heading(kicker, escape(title))}${circuit ? `<div class="session-facts">${pendingEvent ? `${heatLength(pendingEvent).toUpperCase()} · 10 PILOTS · ${ship().name}` : facts()}</div><div class="loading-rewards">${pendingEvent ? '' : goalBadges()}</div>` : ''}<div class="front-actions">${button('cancel', 'Cancel')}${button('retry', 'Try again', true)}</div></section>`;
+      content.innerHTML = `<section class="loading-copy menu-card">${loadingRoute ? `<div class="loading-card">${picture(loadingRoute)}${routeArt(loadingRoute)}</div>` : ''}<div class="transfer-slot loading-transfer"></div>${heading(kicker, escape(title))}${circuit ? `<div class="session-facts">${pendingEvent ? `${heatLength(pendingEvent).toUpperCase()} · 10 PILOTS · ${selectedShip().name}` : facts()}</div><div class="loading-rewards">${pendingEvent ? '' : goalBadges()}</div>` : ''}<div class="front-actions">${button('cancel', 'Cancel')}${button('retry', 'Try again', true)}</div></section>`;
     } else if (screen === 'settings') {
       content.innerHTML = `${settingsView(settings, {
         loadout: equippedItems(profile(), shipId),
@@ -2088,21 +2087,23 @@ export async function createFrontend(
     if (shipPreview) {
       if (slot.firstElementChild !== shipPreview.element)
         slot.replaceChildren(shipPreview.element);
+      const career = profile();
+      const { id } = garageShip(career);
       const suit =
         garageSection === 'appearance' &&
         ['jacket', 'gloves'].includes(paintChannel);
       if (previewFinish || suit) {
-        const id = previewFinish ? garageShipId : ship().id;
         void shipPreview.setPilot(
           id,
-          previewFinish ?? profile().pilotStyle ?? PILOT_FINISHES[0].id,
-          profile().appearances?.[id],
+          previewFinish ?? career.pilotStyle ?? PILOT_FINISHES[0].id,
+          career.appearances?.[id],
           !previewFinish,
         );
       } else
-        void shipPreview.setShip(ship().id, {
-          licenseTier: licenseTier(profile()),
-          appearance: profile().appearances?.[ship().id],
+        void shipPreview.setShip(id, {
+          licenseTier: licenseTier(career),
+          appearance: career.appearances?.[id],
+          channel: garageSection === 'appearance' ? paintChannel : null,
         });
       updateGarageLoading();
       return;
@@ -2129,7 +2130,6 @@ export async function createFrontend(
         shipPreview = createShipPreview({
           onLoadingChange: updateGarageLoading,
         });
-        if (paintChannel === 'exhaust') shipPreview.showExhaust();
         previewStarting = false;
         mountShipPreview();
       })
@@ -2156,48 +2156,16 @@ export async function createFrontend(
     }
     mountShipPreview();
   }
-  function showShip(id) {
-    const next = id === shipId ? null : id;
-    if (previewShipId === next) return;
-    previewShipId = next;
-    lookSlot = 0;
-    bestsPage = 0;
-    garageNotice = '';
-    // Keep the buttons and studio renderer mounted while swapping the preview
-    // details, so hover never steals focus or commits a chassis selection.
-    const template = document.createElement('template');
-    template.innerHTML = shipPanel();
-    for (const selector of [
-      '.ship-details',
-      '.garage-entry',
-      '.garage-ship-status',
-      '.garage-pane',
-      '.garage-footer',
-    ]) {
-      shell
-        .querySelector(selector)
-        ?.replaceWith(template.content.querySelector(selector));
-    }
-    for (const item of shell.querySelectorAll('button[data-ship]'))
-      item.dataset.preview = String(item.dataset.ship === ship().id);
-    updateBindingButtons(shell, settings);
-    mountShipPreview();
-    shell.querySelector('.ship-transfer')?.append(transfer);
-    updateStatus();
-  }
   function changeGarageSection(section) {
     if (garageSection === section) return;
-    if (paintChannel === 'exhaust') shipPreview?.resetView();
     paintChannel = 'primary';
     garageSection = section;
     garageNotice = '';
     render();
   }
   function paintShip(key, value) {
-    const craft = ship();
+    const craft = garageShip();
     if (key === 'channel') {
-      if (paintChannel === 'exhaust' && value !== 'exhaust')
-        shipPreview?.resetView();
       paintChannel = value;
     } else {
       const appearance = paintChange(
@@ -2216,14 +2184,14 @@ export async function createFrontend(
         ? 'select[data-number]'
         : `[data-paint="${key}"][data-value="${value}"]`,
     );
-    if (key === 'channel' && value === 'exhaust') shipPreview?.showExhaust();
   }
   function refreshPaint(focus, message) {
     mountShipPreview();
     const panel = shell.querySelector('.garage-pane');
+    const career = profile();
     panel.innerHTML = appearancePanel(
-      profile(),
-      ship(),
+      career,
+      garageShip(career),
       paintChannel,
       lookSlot,
     );
@@ -2232,23 +2200,18 @@ export async function createFrontend(
     if (status) panel.querySelector('.paint-status').textContent = status;
   }
   function handleLook(action, value) {
-    const id = ship().id;
+    const { id, name } = garageShip();
     let message;
     if (action === 'slot') {
       lookSlot = Number(value);
-      return refreshPaint(
-        `[data-look="slot"][data-value="${lookSlot}"]`,
-        profile().savedLooks?.[id]?.[lookSlot]
-          ? 'Load this look or replace it with your current colors.'
-          : 'Empty slot. Save a copy of your current look.',
-      );
+      return refreshPaint(`[data-look="slot"][data-value="${lookSlot}"]`);
     }
     if (action === 'save') {
       if (!profileStore.saveLook(id, lookSlot)) return;
-      message = `Saved ${ship().name} look ${lookSlot + 1}.`;
+      message = `Saved ${name} look ${lookSlot + 1}.`;
     } else if (action === 'load') {
       if (!profileStore.loadLook(id, lookSlot)) return;
-      message = `Loaded ${ship().name} look ${lookSlot + 1}.`;
+      message = `Loaded ${name} look ${lookSlot + 1}.`;
     } else if (action === 'reset') {
       if (!profileStore.setAppearance(id, null)) return;
       message = 'Factory colors restored. Saved looks kept.';
@@ -3308,15 +3271,11 @@ export async function createFrontend(
   function startPilotSelection() {
     firstPilot = true;
     directPilot = false;
-    garageShipId = fleetAvailable() ? shipId : SAGA[0].ship;
     selectedFinish = previewFinish = PILOT_FINISHES[0].id;
     setScreen('setup');
     focusMenu(garageChoice());
   }
-  function openGarage({
-    id = lockedCup()?.shipId ?? shipId,
-    pilots = false,
-  } = {}) {
+  function openGarage({ pilots = false } = {}) {
     if (showingShip()) {
       if (previewFinish) return showGaragePilots(false);
       focusPicker();
@@ -3335,23 +3294,15 @@ export async function createFrontend(
     lookSlot = 0;
     paintChannel = 'primary';
     bestsPage = 0;
-    garageShipId = fleetAvailable() ? id : SAGA[0].ship;
     directPilot = pilots;
     selectedFinish = previewFinish = pilots ? profile().pilotStyle : null;
     setScreen('setup');
-    if (pilots || !fleetAvailable()) {
-      shell.scrollTop = 0;
-      focusMenu(garageChoice());
-    } else {
-      showShip(id);
-      focusMenu(`[data-ship="${id}"]`);
-    }
+    if (pilots || !fleetAvailable()) shell.scrollTop = 0;
+    focusMenu(garageChoice());
   }
   function showGaragePilots(open) {
     directPilot = false;
     selectedFinish = previewFinish = open ? profile().pilotStyle : null;
-    previewShipId =
-      !fleetAvailable() || garageShipId === shipId ? null : garageShipId;
     render();
     shell.scrollTop = 0;
     focusMenu(open ? garageChoice() : '[data-action="pilots"]');
@@ -3802,16 +3753,13 @@ export async function createFrontend(
     'garage-cup-confirm'() {
       const state = lockedCup();
       if (!showingShip() || !state) return;
-      const previewed = ship().id;
       abandonCup(state);
-      garageShipId = shipId;
       garageNotice = 'Cup abandoned.';
       render();
-      focusMenu(`.garage-fleet [data-ship="${previewed}"]`);
+      focusMenu(garageChoice());
     },
     'toggle-exotic'() {
-      if (lockedCup() && lockedCup().shipId !== ship().id) return;
-      const id = ship().id;
+      const { id, name } = garageShip();
       const fitted = profile().exoticShip === id;
       const changed = fitted
         ? profileStore.removeExotic()
@@ -3819,7 +3767,7 @@ export async function createFrontend(
       if (!changed) return;
       garageNotice = fitted
         ? 'Quad Core removed. Extra equipment slots unequipped.'
-        : `Quad Core equipped on ${ship().name}.`;
+        : `Quad Core equipped on ${name}.`;
       render();
       focusMenu('[data-action="toggle-exotic"]');
     },
@@ -4246,8 +4194,7 @@ export async function createFrontend(
       } else if (el.dataset.level) {
         selectCircuit(el.dataset.level);
       } else if (el.dataset.equip) {
-        if (lockedCup() && lockedCup().shipId !== ship().id) return;
-        const id = ship().id;
+        const { id } = garageShip();
         const selectedSlot = shell.querySelector(
           '[data-slot][aria-pressed=true]',
         );
@@ -4272,14 +4219,13 @@ export async function createFrontend(
         focusMenu(`[data-equip="${el.dataset.equip}"]`);
       } else if (el.dataset.ship) {
         const id = el.dataset.ship;
-        if (ship().id !== id) bestsPage = 0;
-        if (!ownsShip(id) || (lockedCup() && lockedCup().shipId !== id)) {
-          showShip(id);
-          return;
+        const activeCup = lockedCup();
+        if (!ownsShip(id) || (activeCup && activeCup.shipId !== id)) return;
+        if (shipId !== id) {
+          lookSlot = 0;
+          bestsPage = 0;
         }
         shipId = id;
-        garageShipId = id;
-        previewShipId = null;
         saveShipSelection(id, careerStorage());
         remember();
         garageNotice = '';
@@ -4309,8 +4255,6 @@ export async function createFrontend(
         );
       if (e.pointerType !== 'touch')
         showGarageEquipment(shell, e.target.closest('[data-equip]'));
-      const chassis = e.target.closest('button[data-ship]');
-      if (chassis && e.pointerType !== 'touch') showShip(chassis.dataset.ship);
     },
     { signal: life.signal },
   );
@@ -4356,7 +4300,6 @@ export async function createFrontend(
         for (const item of shell.querySelectorAll(selector))
           item.tabIndex = item === card ? 0 : -1;
       if (card.dataset.level) showDetail(card.dataset.level);
-      else showShip(card.dataset.ship);
     },
     { signal: life.signal },
   );

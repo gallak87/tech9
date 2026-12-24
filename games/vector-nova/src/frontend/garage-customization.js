@@ -9,14 +9,18 @@ import { shipStats } from '../progression/ship-stats.js';
 import { formatTime } from '../race/timing.js';
 import { escapeHTML } from '../progression/view.js';
 
-const channels = {
+const hull = {
   primary: 'Primary',
   secondary: 'Secondary',
+  panel: 'Panel',
+};
+const effectsAndSuit = {
   exhaust: 'Exhaust',
   wake: 'Wake',
   gloves: 'Gloves',
   jacket: 'Jacket',
 };
+const channels = { ...hull, ...effectsAndSuit };
 const finishes = { ceramic: 'Ceramic', metallic: 'Metallic', matte: 'Matte' };
 const stripes = {
   factory: 'Factory',
@@ -32,10 +36,9 @@ const choice = (
   options,
   value,
   chip = () => '',
-  columns = Object.keys(options).length,
 ) => `<div class="paint-options">
   <h3>${label}</h3>
-  <div class="garage-choices" style="--options:${columns}" role="group" aria-label="${label}">
+  <div class="garage-choices" style="--options:${Object.keys(options).length}" role="group" aria-label="${label}">
     ${Object.entries(options)
       .map(
         ([id, title]) =>
@@ -51,11 +54,14 @@ export function appearancePanel(profile, craft, channel, lookSlot = 0) {
   const accent = '#' + craft.liveryAccent.toString(16).padStart(6, '0');
   const saved = profile.savedLooks?.[craft.id] ?? [];
   const factory = {
+    panel: craft.id === 'kestrel' ? '#8a959d' : '#7f8d98',
     wake: accent,
     jacket: accent,
     gloves: accent,
     exhaust: '#2376ff',
   };
+  const chip = (id) =>
+    `<i class="paint-sample" style="--pigment:${paint[id] ?? factory[id] ?? 'var(--factory-paint)'}"></i>`;
   const color = paint[channel];
   const colorName = colors.get(color) ?? color.toUpperCase();
   const number = paint.number;
@@ -72,15 +78,10 @@ export function appearancePanel(profile, craft, channel, lookSlot = 0) {
       }).join('')}
     </div>
     <div class="garage-heading paint-caption"><h2>Paint</h2><span>${colorName}</span></div>
-    ${choice(
-      'channel',
-      'Paint area',
-      channels,
-      channel,
-      (id) =>
-        `<i class="paint-sample" style="--pigment:${paint[id] ?? factory[id] ?? 'var(--factory-paint)'}"></i>`,
-      3,
-    )}
+    <div class="paint-areas">
+      ${choice('channel', 'Hull paint', hull, channel, chip)}
+      ${choice('channel', 'Effects and suit', effectsAndSuit, channel, chip)}
+    </div>
     <div class="garage-choices paint-palette" style="--options:6" role="group" aria-label="${channels[channel]} color">
       ${PALETTE.map(
         ({ name, color: value }, index) =>
@@ -103,13 +104,13 @@ export function appearancePanel(profile, craft, channel, lookSlot = 0) {
       ${Array.from({ length: LOOK_SLOTS }, (_, i) => {
         const look = saved[i];
         return `<button data-look="slot" data-value="${i}" aria-pressed="${lookSlot === i}" aria-label="Look ${i + 1}, ${look?.livery ?? 'empty'}">
-          ${numberLabel(i + 1)} ${look ? `<i style="--paint:${look.primary ?? '#eceeea'};--trim:${look.secondary ?? accent};--wake:${look.wake ?? accent}"></i>` : 'Empty'}
+          ${numberLabel(i + 1)} ${look ? `<i style="--paint:${look.primary ?? '#eceeea'};--trim:${look.secondary ?? accent};--panel:${look.panel ?? factory.panel};--wake:${look.wake ?? accent}"></i>` : 'Empty'}
         </button>`;
       }).join('')}
       <button data-look="save">${saved[lookSlot] ? 'Replace' : 'Save'}</button>
       <button data-look="load" ${saved[lookSlot] ? '' : 'disabled'}>Load</button>
     </div>
-    <p class="paint-status" role="status">${craft.name} autosaves. Save a copy in a slot.</p>
+    <p class="paint-status" role="status"></p>
   </section>`;
 }
 

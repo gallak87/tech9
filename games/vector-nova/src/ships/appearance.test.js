@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   BoxGeometry,
+  Color,
   Group,
   Mesh,
   MeshPhysicalMaterial,
@@ -17,6 +18,7 @@ import {
 import { CONTRACTS } from '../progression/saga.js';
 import { createFleetShip } from './fleet.js';
 import { createShip } from './index.js';
+import { createHullPaint } from './hull-paint.js';
 
 const style = (patch) => ({
   ...FACTORY_APPEARANCE,
@@ -38,7 +40,12 @@ test('earned liveries follow existing milestones and validate the complete saved
   for (const { id, appearance } of LIVERIES) {
     assert.equal(liveryAvailable(id, pilot), true);
     assert.equal(appearance.wake, appearance.secondary);
+    assert.equal(appearance.panel, null);
     assert.equal(validAppearance(appearance, pilot), true);
+    assert.equal(
+      validAppearance({ ...appearance, panel: '#204060' }, pilot),
+      false,
+    );
     assert.equal(validAppearance({ ...appearance, number: 11 }, pilot), false);
   }
   for (const patch of [
@@ -47,6 +54,9 @@ test('earned liveries follow existing milestones and validate the complete saved
     { number: 0.25 },
     { primary: 'url(paint)' },
     { secondary: 'blue' },
+    { panel: 'red' },
+    { panel: '#12345678' },
+    { panel: undefined },
     { exhaust: '#zzz000' },
     { wake: '#fff' },
     { gloves: 0xff00ff },
@@ -59,6 +69,38 @@ test('earned liveries follow existing milestones and validate the complete saved
     assert.equal(validAppearance(style(patch), pilot), false);
   for (const number of [null, 0, 99])
     assert.equal(validAppearance(style({ number }), pilot), true);
+  assert.equal(validAppearance(style({ panel: '#aBc123' }), pilot), true);
+});
+
+test('Panel neutralizes baked service tint, preserves hardware and restores the exact factory material', () => {
+  for (const id of ['needle', 'kestrel']) {
+    const mapped = id === 'needle';
+    const base = mapped ? new Color(0.214, 0.268, 0.314) : new Color(1, 1, 1);
+    const panel = new MeshPhysicalMaterial({
+      name: id + '_CeramicService',
+      map: mapped ? new Texture() : null,
+      color: mapped ? 0xffffff : new Color(0.255, 0.302, 0.335),
+    });
+    const hardware = new MeshPhysicalMaterial({
+      name: id + '_Metal',
+      color: 0x626970,
+    });
+    const original = panel.color.clone();
+    const paint = createHullPaint([panel, hardware], id);
+    for (const color of ['#252b36', '#ff7929', '#eceeea']) {
+      paint.update(
+        style({ panel: color, secondary: '#ed3a2c', finish: 'metallic' }),
+      );
+      assert.equal(
+        panel.color.clone().multiply(base).getHexString(),
+        color.slice(1),
+      );
+      assert.equal(hardware.color.getHex(), 0x626970);
+    }
+    paint.update(style({ primary: '#ff00ff', finish: 'matte' }));
+    assert.deepEqual(panel.color, original);
+    paint.dispose();
+  }
 });
 
 function model() {

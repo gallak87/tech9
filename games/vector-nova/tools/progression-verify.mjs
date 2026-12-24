@@ -1790,6 +1790,9 @@ try {
         before.loadedId,
         'browsing does not construct a level',
       );
+      assert.equal((await state(page)).preview.selected, 'kestrel');
+      await pad(page, 0);
+      assert.equal((await state(page)).shipId, 'needle');
       await pad(page, 13);
       assert.equal(
         await page.evaluate(() => document.activeElement.dataset.section),
@@ -1841,14 +1844,13 @@ try {
       );
       await pad(page, 1);
       assert.equal((await state(page)).screen, 'home');
-      assert.equal((await state(page)).shipId, 'kestrel');
+      assert.equal((await state(page)).shipId, 'needle');
       assert.equal(
         await page.evaluate(() => document.activeElement.dataset.action),
         'ship-step',
       );
       await key(page, 'Enter');
-      await page.locator('button[data-ship="needle"]').focus();
-      await pad(page, 0);
+      await page.locator('button[data-ship="kestrel"]').focus();
       await page.locator('[data-action="race-tab"]').focus();
       await pad(page, 0);
       assert.equal((await state(page)).shipId, 'needle');
@@ -2065,16 +2067,17 @@ try {
           ];
         });
         await page.locator('button[data-ship="kestrel"]').hover();
+        await coreState(true);
+        assert.equal((await state(page)).shipId, 'shrike');
+        await matchesProfile();
+        await page.mouse.move(10, 10);
+        await activate('button[data-ship="kestrel"]');
         await coreState(false);
         assert.match(
           await core.getAttribute('title'),
           /Shrike.*slots 3–4 will be unequipped/,
         );
-        assert.equal(
-          (await state(page)).shipId,
-          'shrike',
-          'hover only previews a hull',
-        );
+        assert.equal((await state(page)).shipId, 'kestrel');
         await matchesProfile();
         const inactiveTone = await core.evaluate((button) => {
           const style = getComputedStyle(button);
@@ -2091,11 +2094,9 @@ try {
           'the fitted hull has a brighter toggle',
         );
         await page.locator('button[data-ship="shrike"]').hover();
-        await coreState(true);
+        await coreState(false);
         await matchesProfile();
         await page.mouse.move(10, 10);
-        await activate('button[data-ship="kestrel"]');
-        await coreState(false);
         assert.match(
           await page.locator('.garage-equipment-count').innerText(),
           /2 \/ 2 equipped/,
@@ -2311,26 +2312,22 @@ try {
       await open(page, 'dev=2&ship=shrike&cup=founders&event=final');
       await action(page, 'cup-hub');
       await action(page, 'ship-step');
-      await page.locator('button[data-ship="needle"]').click();
+      const needle = page.locator('button[data-ship="needle"]');
+      assert.ok(await needle.isDisabled());
+      await needle.hover();
+      await needle.evaluate((button) => button.click());
       assert.equal((await state(page)).shipId, 'shrike');
+      assert.equal(
+        await page
+          .locator('.garage-fleet [aria-pressed="true"]')
+          .getAttribute('data-ship'),
+        'shrike',
+      );
       await openEquipment(page);
       assert.equal(
-        await page.locator('[data-action="toggle-exotic"]:disabled').count(),
-        1,
-      );
-      assert.equal(
-        await page.locator('[data-action="toggle-exotic"]:enabled').count(),
-        0,
-      );
-      assert.equal(
-        await page.locator('.garage-equipment-card:disabled').count(),
+        await page.locator('.garage-equipment-card:enabled').count(),
         6,
       );
-      assert.equal(
-        await page.locator('.garage-equipment-card:enabled').count(),
-        0,
-      );
-      await page.locator('button[data-ship="shrike"]').click();
       assert.equal(
         await page.locator('[data-action="toggle-exotic"]:enabled').count(),
         1,
@@ -2688,11 +2685,17 @@ try {
         await open(page, 'dev=2&ship=shrike');
         await action(page, 'ship-step');
         await page.locator('button[data-section="appearance"]').tap();
+        await page.locator('[data-paint="channel"][data-value="panel"]').tap();
+        await page.locator('[data-paint="color"][data-value="9"]').tap();
         await page.locator('[data-paint="channel"][data-value="wake"]').tap();
         await page.locator('[data-paint="color"][data-value="5"]').tap();
         await page.locator('[data-look="save"]').tap();
         await page.locator('[data-look="reset"]').tap();
         await page.locator('[data-look="load"]').tap();
+        assert.equal(
+          (await state(page)).career.state.appearances.shrike.panel,
+          '#3156e4',
+        );
         assert.equal(
           (await state(page)).career.state.appearances.shrike.wake,
           '#ffc234',

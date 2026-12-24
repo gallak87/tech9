@@ -7,6 +7,7 @@ export const LOOK_SLOTS = 3;
 export const FACTORY_APPEARANCE = Object.freeze({
   primary: null,
   secondary: null,
+  panel: null,
   finish: 'ceramic',
   stripe: 'factory',
   decal: 'none',
@@ -121,17 +122,29 @@ const color = (value) =>
   value === null ||
   (typeof value === 'string' && /^#[0-9a-f]{6}$/i.test(value));
 
-// Before the three independent channels, wake followed secondary paint and
-// the suit used the hull's original accent. Migrate only complete old looks.
-export function migrateAppearance(value) {
+// Earlier recipes left the panels at their factory finish. In the oldest
+// recipes, wake also followed secondary paint and the suit used the hull accent.
+export function migrateAppearance(value, { slot = false } = {}) {
   if (
-    value &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    Object.hasOwn(value, 'panel')
+  )
+    return value;
+  // Slots have always included all three channels.
+  if (
+    !slot &&
     ['wake', 'gloves', 'jacket'].every((key) => !Object.hasOwn(value, key))
   )
-    return { ...value, wake: value.secondary, gloves: null, jacket: null };
-  return value;
+    return {
+      ...value,
+      panel: null,
+      wake: value.secondary,
+      gloves: null,
+      jacket: null,
+    };
+  return { ...value, panel: null };
 }
 
 export function validAppearance(value, profile) {
@@ -155,6 +168,7 @@ export function validAppearance(value, profile) {
   return (
     color(value.primary) &&
     color(value.secondary) &&
+    color(value.panel) &&
     color(value.exhaust) &&
     color(value.wake) &&
     color(value.gloves) &&

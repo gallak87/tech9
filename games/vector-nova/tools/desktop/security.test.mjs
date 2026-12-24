@@ -611,7 +611,8 @@ test('Garage portraits match the available ships and Triple Crown stays in the f
     await import('../../src/ships/pilot-finishes.js');
   const images = new Map([
     ['assets/ships/pilot-garage.png', true],
-    ['assets/ships/factory-07.png', true],
+    ['assets/ships/factory-07.webp', true],
+    ['assets/ships/factory-07-light.webp', true],
   ]);
   for (const ship of editionPolicy('full').ships)
     for (const helmet of PILOT_FINISHES)

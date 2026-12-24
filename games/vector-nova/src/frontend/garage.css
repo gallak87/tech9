@@ -839,9 +839,10 @@
   opacity: 0.45;
   pointer-events: none;
 }
-.front-content.dedicated-garage .garage-fleet button[data-preview='true'] {
-  border-color: #aaaab28c;
-  background: var(--menu-grain), #2a2a2d;
+.front-content.dedicated-garage .garage-fleet button:disabled {
+  filter: grayscale(1);
+  opacity: 0.5;
+  cursor: default;
 }
 .front-content.dedicated-garage
   :is(.garage-fleet button, .garage-equipment-card)[aria-pressed='true'] {
@@ -865,33 +866,50 @@
   letter-spacing: normal;
 }
 
-/* The bay is a noninteractive plate, separate from the transparent studio.
-   The shell owns the only scroll area, including on short screens. */
+/* Factory 07 was rendered with 12% horizontal lens shift. Anchor the
+   turntable to the model, even when the console wraps or moves under it.
+   The shell owns scrolling. Clip the excess beyond the edges of the page. */
 .front-content.dedicated-garage:has(.garage-layout) {
-  width: min(1760px, 100%);
-  padding-inline: clamp(20px, 3.2vw, 64px);
+  width: 100%;
+  padding-inline: max(clamp(20px, 3.2vw, 64px), calc(50% - 816px));
   padding-bottom: 0;
+  overflow: clip;
+  background: #05060a;
+  isolation: isolate;
 }
 .garage-page:has(.garage-layout) .menu-backdrop {
   display: none;
 }
 .garage-bay {
-  position: fixed;
-  inset: 0;
+  --height: min(128cqh, 101cqw);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-38%, -61%);
+  width: calc(2.5 * var(--height));
+  height: var(--height);
   z-index: -1;
   pointer-events: none;
   background:
     linear-gradient(
       180deg,
-      #050608f5,
-      #07080bc4 12%,
-      transparent 33%,
-      transparent 69%,
-      #060608e6 94%,
-      #060608
+      #05060a,
+      #07080cbd 10%,
+      transparent 27%,
+      transparent 75%,
+      #05060a 100%
     ),
-    var(--garage-bay) center 48% / cover no-repeat,
-    #15171a;
+    linear-gradient(
+      90deg,
+      #05060a,
+      transparent 17%,
+      transparent 65%,
+      #05060a 100%
+    ),
+    var(--garage-bay) center / cover no-repeat;
+}
+.garage-model:has([data-pilot]) .garage-bay {
+  filter: brightness(0.5);
 }
 .garage-layout {
   --bay-gap: clamp(8px, 1dvh, 16px);
@@ -904,6 +922,7 @@
   gap: var(--bay-gap);
 }
 .garage-top {
+  z-index: 1;
   display: grid;
   grid-template-columns: 1fr minmax(0, min(54%, 705px)) 1fr;
   align-items: center;
@@ -954,6 +973,7 @@
   align-items: center;
 }
 .garage-model {
+  container-type: size;
   align-self: stretch;
   position: relative;
   min-height: 360px;
@@ -1228,7 +1248,11 @@
   border: 1px solid #ffffff54;
   background: var(--pigment);
 }
-.paint-options:has([data-paint='channel']) h3 {
+.paint-areas {
+  display: grid;
+  gap: 5px;
+}
+.paint-areas h3 {
   display: none;
 }
 #front-shell .garage-paint .paint-palette button {
@@ -1246,7 +1270,7 @@
   text-shadow: 0 1px 4px #000;
   font-weight: 900;
 }
-.paint-options:not(:has([data-paint='channel'])),
+.garage-paint > .paint-options,
 .garage-number {
   display: grid;
   grid-template-columns: 19% 1fr;
@@ -1287,9 +1311,10 @@
   width: 26px;
   background: linear-gradient(
     110deg,
-    var(--paint) 40%,
-    var(--trim) 40% 70%,
-    var(--wake) 70%
+    var(--paint) 34%,
+    var(--trim) 34% 56%,
+    var(--panel) 56% 78%,
+    var(--wake) 78%
   );
 }
 #front-shell .garage-paint [data-look='load']:disabled {
@@ -1515,6 +1540,14 @@
   }
   #front-shell .garage-paint button {
     font-size: 12px;
+  }
+  #front-shell .paint-areas button {
+    gap: 3px;
+    padding-inline: 1px;
+  }
+  .paint-sample {
+    width: 10px;
+    height: 10px;
   }
   .livery-grid i {
     width: 13px;

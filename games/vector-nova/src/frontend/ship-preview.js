@@ -1,3 +1,4 @@
+import { assetURL } from '../assets/url.js';
 import { buttonName, usingPad } from '../input/bindings.js';
 import { loadSettings } from '../progression/index.js';
 import * as THREE from 'three';
@@ -106,7 +107,8 @@ export function createShipPreview({
   const initialHeading = Math.atan2(view.x, view.z);
   // Frame slightly below the hull centre to leave space for its shadow.
   const deckOffset = 0.2;
-  let inspectingExhaust = false;
+  let inspection = null;
+  const wakeView = new THREE.Vector3(1.1, 0.81, -1).normalize();
   const suitView = new THREE.Vector3(-0.56, 0.62, 1).normalize();
   const portraitView = new THREE.Vector3(-0.935, 0.07, 1).normalize();
 
@@ -118,7 +120,7 @@ export function createShipPreview({
     // Keep the light sources fixed in the bay as the hull turns beneath them.
     lights.rotation.y = Math.atan2(orbit.x, orbit.z) - initialHeading;
     scene.environmentRotation.y = lights.rotation.y;
-    const up = inspectingExhaust ? Math.min(orbit.y, view.y) : view.y;
+    const up = inspection === 'exhaust' ? Math.min(orbit.y, view.y) : view.y;
     const forward = Math.sqrt(1 - up * up);
     const tangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const radius = Math.hypot(size.x, size.z) / 2;
@@ -161,7 +163,15 @@ export function createShipPreview({
       return;
     }
     if (reset)
-      camera.position.copy(center).add(inspectingExhaust ? rearView : view);
+      camera.position
+        .copy(center)
+        .add(
+          inspection === 'exhaust'
+            ? rearView
+            : inspection === 'wake'
+              ? wakeView
+              : view,
+        );
     if (!presentation) {
       fitGarage();
       controls.update();
@@ -220,14 +230,6 @@ export function createShipPreview({
   function invalidate() {
     if (!disposed && !frame) frame = requestAnimationFrame(draw);
   }
-  function inspectExhaust(rear) {
-    if (disposed || presentation || element.dataset.pilot) return;
-    inspectingExhaust = rear;
-    if (!current || loading) return;
-    controls.autoRotate = false;
-    fit(true);
-    invalidate();
-  }
   controls.addEventListener('change', invalidate);
   const observer = new ResizeObserver(invalidate);
   observer.observe(element);
@@ -247,7 +249,6 @@ export function createShipPreview({
       )
         controls.autoRotate = false;
       if (event.code === 'Home' || event.code === 'Enter') {
-        inspectingExhaust = false;
         fit(true);
       } else if (
         ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.code)
@@ -299,11 +300,12 @@ export function createShipPreview({
 
   function updatePaint() {
     if (presentation) return;
+    floor ??= createGarageFloor(renderer, scene);
     const paint = JSON.stringify(appearance);
     if (paint === appliedPaint) return;
     current.setAppearance(appearance);
     current.update({ reducedMotion: true });
-    floor ??= createGarageFloor(renderer, scene);
+    floor.previewWake(inspection === 'wake', current.liveryAccent);
     floor.capture(center, size, current.group.userData.bounds.min[1]);
     appliedPaint = paint;
     invalidate();
@@ -329,7 +331,7 @@ export function createShipPreview({
       }
     }
     if (pilot) {
-      inspectingExhaust = false;
+      inspection = null;
       element.dataset.pilot = 'true';
     } else delete element.dataset.pilot;
     updateHint?.();
@@ -356,13 +358,32 @@ export function createShipPreview({
         loaded.setFinish(finish);
         loaded.setAppearance(appearance);
       } else {
-        environment ??= createStudioEnvironment(renderer);
+        if (!environment) {
+          const panorama = presentation
+            ? null
+            : await new THREE.TextureLoader()
+                .loadAsync(assetURL('assets/ships/factory-07-light.webp'))
+                .catch(() => null);
+          try {
+            if (disposed || token !== generation) return;
+            environment = createStudioEnvironment(
+              renderer,
+              panorama,
+              initialHeading,
+            );
+          } finally {
+            panorama?.dispose();
+          }
+        }
         loaded.update({ reducedMotion: true });
       }
       scene.environment = pilot ? loaded.panorama : environment.texture;
       scene.environmentIntensity = pilot ? 1.85 : presentation ? 0.9 : 1.06;
       key.intensity = pilot ? 0.73 : presentation ? 1.5 : 1.75;
       rim.intensity = pilot ? 1.4 : presentation ? 0.8 : 1.72;
+      rim.color.set(pilot || presentation ? '#e0edff' : '#ffcfaa');
+      if (!presentation && !pilot) rim.position.set(-6, 2.3, -3.2);
+      else rim.position.set(6, 4, -5);
       renderer.shadowMap.enabled = pilot;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       // The displayed hull keeps its shader programs alive until the new hull
@@ -410,7 +431,7 @@ export function createShipPreview({
       }
       controls.target.copy(center);
       fit(true);
-      controls.autoRotate = !pilot && !inspectingExhaust && autoRotate;
+      controls.autoRotate = !pilot && !inspection && autoRotate;
       element.dataset.state = 'ready';
       element.dataset.ship = id;
       if (!presentation && !pilot)
@@ -448,10 +469,18 @@ export function createShipPreview({
   }
   return {
     element,
-    showExhaust: () => inspectExhaust(true),
-    resetView: () => inspectExhaust(false),
-    setShip(id, { licenseTier, appearance: paint } = {}) {
+    setShip(id, { licenseTier, appearance: paint, channel } = {}) {
       appearance = paint;
+      const next = channel === 'wake' || channel === 'exhaust' ? channel : null;
+      if (inspection !== next) {
+        inspection = next;
+        if (current && !current.setFinish && !loading) {
+          floor?.previewWake(inspection === 'wake', current.liveryAccent);
+          controls.autoRotate = false;
+          fit(true);
+          invalidate();
+        }
+      }
       return select(id, false, licenseTier);
     },
     setPilot(id, style, paint, suit = false) {

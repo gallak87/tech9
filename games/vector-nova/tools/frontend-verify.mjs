@@ -1224,8 +1224,51 @@ try {
           page.locator(`button[data-section="${name}"]`);
         const paint = (key, value) =>
           page.locator(`[data-paint="${key}"][data-value="${value}"]`);
+        const kestrel = page.locator('button[data-ship="kestrel"]');
+        const needle = page.locator('button[data-ship="needle"]');
+        const expectKestrel = async () => {
+          const { shipId, preview } = await front(page);
+          assert.equal(shipId, 'kestrel');
+          assert.equal(preview.selected, 'kestrel');
+          assert.equal(await kestrel.getAttribute('aria-pressed'), 'true');
+          assert.equal(await needle.getAttribute('aria-pressed'), 'false');
+          assert.equal(
+            await page.locator('.ship-details h1').textContent(),
+            'Kestrel',
+          );
+          assert.match(
+            await page.locator('.garage-entry').innerText(),
+            /kestrel/i,
+          );
+        };
+        // Cross another hull and the gap on the way to Appearance. Every edit
+        // must still go to the confirmed race entry.
+        await kestrel.click();
+        await page.waitForFunction(
+          () => window.__VN_FRONTEND.getState().preview?.selected === 'kestrel',
+        );
+        await needle.hover();
+        await expectKestrel();
+        const left = await needle.boundingBox();
+        const right = await kestrel.boundingBox();
+        const tab = await section('appearance').boundingBox();
+        await page.mouse.move(
+          (left.x + left.width + right.x) / 2,
+          left.y + left.height / 2,
+        );
+        await expectKestrel();
+        await needle.hover();
+        await page.mouse.move(tab.x + tab.width / 2, tab.y + tab.height / 2, {
+          steps: 12,
+        });
+        await section('appearance').click();
+        await paint('livery', 'tidal').click();
+        await expectKestrel();
+        assert.equal((await career()).appearances.kestrel.livery, 'tidal');
+        assert.equal((await career()).appearances.needle, undefined);
+        await section('overview').click();
         await page.mouse.move(0, 0);
-        await page.locator('button[data-ship="kestrel"]').press('Enter');
+        await kestrel.focus();
         for (const key of [13, 15, 15, 0, 13, 15, 0]) await tap(key);
         assert.equal(
           await section('appearance').getAttribute('aria-pressed'),
@@ -1241,6 +1284,14 @@ try {
         await paint('color', 9).press('Enter');
         await paint('channel', 'secondary').press('Enter');
         await paint('color', 5).press('Enter');
+        await paint('channel', 'secondary').focus();
+        await tap(15);
+        await tap(0);
+        assert.equal(
+          await paint('channel', 'panel').getAttribute('aria-pressed'),
+          'true',
+        );
+        await paint('color', 2).press('Enter');
         await paint('channel', 'exhaust').click();
         await paint('color', 8).click();
         assert.equal((await career()).appearances.kestrel.wake, '#ff7929');
@@ -1265,6 +1316,7 @@ try {
         const look = {
           primary: '#3156e4',
           secondary: '#ffc234',
+          panel: '#252b36',
           exhaust: '#4bd3ff',
           wake: '#a5ee45',
           gloves: '#05ceac',
@@ -1285,14 +1337,23 @@ try {
         assert.equal((await career()).appearances.kestrel, undefined);
         await control('load').press('Enter');
         assert.deepEqual((await career()).appearances.kestrel, look);
-        await page.locator('button[data-ship="needle"]').focus();
-        assert.equal(await control('load').isDisabled(), true);
-        assert.match(
-          await page.locator('.garage-entry').innerText(),
-          /racing kestrel/i,
+        await kestrel.focus();
+        await page.keyboard.press('ArrowLeft');
+        assert.equal(
+          await needle.evaluate((el) => document.activeElement === el),
+          true,
         );
+        await expectKestrel();
+        assert.equal(await control('load').isEnabled(), true);
+        await paint('color', 2).press('Enter');
+        assert.equal((await career()).appearances.kestrel.primary, '#252b36');
+        assert.equal((await career()).appearances.needle, undefined);
+        await control('load').press('Enter');
+        await needle.press('Enter');
+        assert.equal(await control('load').isDisabled(), true);
         await paint('livery', 'tidal').press('Enter');
-        assert.equal((await front(page)).shipId, 'kestrel');
+        assert.equal((await front(page)).shipId, 'needle');
+        await kestrel.press('Enter');
         await openGarage();
         const saved = await career();
         assert.deepEqual(saved.appearances.kestrel, look);
@@ -1331,11 +1392,17 @@ try {
           '1',
         );
         assert.deepEqual((await career()).shipStats.kestrel, run);
-        await page.locator('button[data-ship="needle"]').focus();
+        await needle.focus();
+        assert.equal(
+          await page.locator('.garage-stats dd').first().textContent(),
+          '1',
+        );
+        await tap(0);
         assert.equal(
           await page.locator('.garage-stats dd').first().textContent(),
           '0',
         );
+        await kestrel.click();
         // Populate a second page through the real profile reader, without driving five laps.
         await page.evaluate((key) => {
           const profile = JSON.parse(localStorage.getItem(key));
@@ -3132,12 +3199,14 @@ try {
           false,
           'track selection must not construct a world',
         );
-        await page.locator('button[data-ship="shrike"]').hover();
         await page.waitForFunction(
-          () => window.__VN_FRONTEND.getState().preview?.selected === 'shrike',
+          () => window.__VN_FRONTEND.getState().preview?.selected === 'kestrel',
         );
+        await page.locator('button[data-ship="shrike"]').hover();
+        assert.equal((await front(page)).preview.selected, 'kestrel');
         assert.equal((await front(page)).shipId, 'kestrel');
         await page.locator('button[data-ship="bastion"]').focus();
+        assert.equal((await front(page)).preview.selected, 'kestrel');
         await page.keyboard.press('Enter');
         assert.equal((await front(page)).shipId, 'bastion');
         await page.locator('[data-action="race-tab"]').click();

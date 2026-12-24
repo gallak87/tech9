@@ -151,6 +151,7 @@ test('paint, saved looks and stats stay with one career and round-trip in a save
     ...FACTORY_APPEARANCE,
     livery: 'custom',
     number: 0,
+    panel: '#dd6600',
     wake: '#112233',
     gloves: '#445566',
     jacket: '#667788',
@@ -197,7 +198,12 @@ test('saved looks survive a factory reset, restore independently and never touch
   }
   assert.equal(store.loadLook('shrike', 0), false);
   assert.deepEqual(store.snapshot().state, original);
-  const paint = { ...FACTORY_APPEARANCE, livery: 'custom', jacket: '#123456' };
+  const paint = {
+    ...FACTORY_APPEARANCE,
+    livery: 'custom',
+    panel: '#d412ab',
+    jacket: '#123456',
+  };
   assert.equal(store.saveLook('shrike', 0), true);
   assert.equal(store.setAppearance('shrike', paint), true);
   assert.equal(store.saveLook('shrike', 2), true);
@@ -234,6 +240,7 @@ test('pre-slot paint preserves its secondary wake and factory suit on migration'
     },
   ]) {
     const legacy = { ...look };
+    delete legacy.panel;
     delete legacy.wake;
     delete legacy.gloves;
     delete legacy.jacket;
@@ -242,6 +249,38 @@ test('pre-slot paint preserves its secondary wake and factory suit on migration'
     legacy.wake = look.wake;
     assert.equal(validateProfile(old), null);
   }
+});
+
+test('old paint and saved slots keep existing colors and use factory panels', () => {
+  const memory = createMemoryStorage();
+  const store = createProfileStore(() => memory);
+  store.completeEvent('delivery', 1);
+  const profile = store.snapshot().state;
+  const preset = LIVERIES.find(({ id }) => id === 'tidal').appearance;
+  const custom = {
+    ...FACTORY_APPEARANCE,
+    livery: 'custom',
+    primary: '#aaaaaa',
+    secondary: '#bbbbbb',
+    wake: '#cccccc',
+    gloves: '#dddddd',
+    jacket: '#eeeeee',
+  };
+  profile.appearances.shrike = custom;
+  profile.savedLooks.shrike = [preset, null, custom];
+  const old = structuredClone(profile);
+  delete old.appearances.shrike.panel;
+  delete old.savedLooks.shrike[0].panel;
+  delete old.savedLooks.shrike[2].panel;
+  assert.deepEqual(validateProfile(old), profile);
+  assert.equal(Object.hasOwn(old.savedLooks.shrike[0], 'panel'), false);
+  old.savedLooks.shrike[0].panel = 'invalid';
+  assert.equal(validateProfile(old), null);
+  old.savedLooks.shrike[0] = null;
+  delete old.savedLooks.shrike[2].wake;
+  delete old.savedLooks.shrike[2].gloves;
+  delete old.savedLooks.shrike[2].jacket;
+  assert.equal(validateProfile(old), null);
 });
 
 test('pre-garage careers stay readable and imports reject broken history or unearned paint', () => {

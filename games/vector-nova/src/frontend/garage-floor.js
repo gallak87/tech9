@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { wakeProfileGLSL } from '../renderer/wake-profile.js';
 
 // Capture the actual painted silhouette once per finish. Project its mip levels
 // into the deck, sharing one small texture for soft occlusion and the reflection.
@@ -15,6 +16,9 @@ export function createGarageFloor(renderer, scene) {
       footprint: { value: imprint.texture },
       extent: { value: 1 },
       height: { value: 1 },
+      wake: { value: new THREE.Color() },
+      width: { value: 0 },
+      showWake: { value: false },
     },
     transparent: true,
     premultipliedAlpha: true,
@@ -34,6 +38,10 @@ export function createGarageFloor(renderer, scene) {
       uniform sampler2D footprint;
       uniform float extent;
       uniform float height;
+      uniform vec3 wake;
+      uniform float width;
+      uniform bool showWake;
+      ${wakeProfileGLSL}
       varying vec2 deck;
       varying vec3 sight;
       varying vec4 clip;
@@ -54,6 +62,12 @@ export function createGarageFloor(renderer, scene) {
         float shine = .34 * (1. - .7 * shadow);
         gl_FragColor = vec4(reflected * shine,
             shadow + (1. - shadow) * gloss.a * shine) * fade;
+        // Short, stationary swatch of the race shader on the real deck.
+        if (showWake) {
+          vec4 profile = wakeProfile(wake, (deck.x - .5) * extent / width);
+          float light = smoothstep(.49,.63,deck.y) * (1. - smoothstep(.84,1.11,deck.y));
+          gl_FragColor.rgb += sqrt(profile.rgb) * min(1., profile.a * light) * fade;
+        }
       }`,
   });
   const geometry = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -64,6 +78,10 @@ export function createGarageFloor(renderer, scene) {
   scene.add(deck);
 
   return {
+    previewWake(active, accent) {
+      material.uniforms.showWake.value = active;
+      material.uniforms.wake.value.set(accent);
+    },
     capture(center, size, base) {
       const extent = Math.max(size.x, size.z) * 1.45;
       above.zoom = 2 / extent;
@@ -81,6 +99,7 @@ export function createGarageFloor(renderer, scene) {
       deck.position.set(center.x, base - 0.32, center.z);
       deck.scale.setScalar(extent * 1.75);
       material.uniforms.extent.value = extent;
+      material.uniforms.width.value = size.x * 0.26;
       material.uniforms.height.value = 0.32 + size.y * 0.13;
       deck.visible = true;
     },

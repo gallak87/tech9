@@ -55,10 +55,15 @@ export const equipmentCapacity = (profile, shipId) =>
 const copy = (value) => structuredClone(value);
 const validLookSlot = (index) =>
   Number.isInteger(index) && index >= 0 && index < LOOK_SLOTS;
-const validSavedLooks = (slots, profile) =>
-  Array.isArray(slots) &&
-  slots.length === LOOK_SLOTS &&
-  [...slots].every((look) => look === null || validAppearance(look, profile));
+function readSavedLooks(slots, profile) {
+  if (!Array.isArray(slots) || slots.length !== LOOK_SLOTS) return null;
+  const looks = Array.from(slots, (look) =>
+    migrateAppearance(look, { slot: true }),
+  );
+  return looks.every((look) => look === null || validAppearance(look, profile))
+    ? looks
+    : null;
+}
 const knownInvitation = (id) => INVITATIONS.some((branch) => branch.id === id);
 export const starterShip = () => (IS_DEMO ? 'kestrel' : 'shrike');
 export function freshProfile() {
@@ -316,14 +321,18 @@ export function validateProfile(value, { developer = false } = {}) {
       return null;
     for (const [id, raw] of Object.entries(records)) {
       if (!CAREER_SHIPS.includes(id)) return null;
-      const record = key === 'appearances' ? migrateAppearance(raw) : raw;
+      let record = raw;
       if (key === 'shipStats') {
         if (!validShipStats(record)) return null;
       } else {
         if (!shipUnlocked(next, id, developer)) return null;
         if (key === 'savedLooks') {
-          if (!validSavedLooks(record, next)) return null;
-        } else if (!validAppearance(record, next)) return null;
+          record = readSavedLooks(raw, next);
+          if (!record) return null;
+        } else {
+          record = migrateAppearance(raw);
+          if (!validAppearance(record, next)) return null;
+        }
       }
       next[key][id] = copy(record);
     }

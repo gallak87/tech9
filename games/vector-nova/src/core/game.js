@@ -1996,7 +1996,9 @@ export async function createGame({
       }
       time += dt;
       const finishing = finishAt !== null && !resultsDismissed;
-      // Observe button releases during countdown/pause, without advancing physics.
+      // The GO frame can run the first tick with this sample. Discard queued
+      // countdown taps before sampling so only equipment still held fires.
+      if (mode === 'countdown') input.consumeEquipment();
       const sampledInput = input.sample(
         !suspended &&
           !online?.inMenu &&

@@ -3487,10 +3487,10 @@ try {
     await check(
       'held countdown controls survive green and release normally',
       async (page) => {
-        // The stock Shrike needs a higher dial limit for Orbital's 1.296× boost scale.
+        // Stock Shrike with Orbital's 1.8× and Nacre's 1.6× boost scales.
         for (const [level, boostKey, dialLimit] of [
-          ['orbital', 'ShiftLeft', 900],
-          ['nacre', 'ShiftRight', 800],
+          ['orbital', 'ShiftLeft', 1300],
+          ['nacre', 'ShiftRight', 1100],
         ]) {
           await page.goto(url(`level=${level}&music=0`));
           await page.locator('[data-action="launch"]').click();
@@ -3500,6 +3500,8 @@ try {
           );
           await page.keyboard.down('w');
           await page.keyboard.down(boostKey);
+          await page.keyboard.press('q');
+          await page.keyboard.down('e');
           const waiting = await snapshot(page);
           assert.equal(waiting.input.throttle, 1);
           assert.equal(waiting.input.boost, true);
@@ -3532,6 +3534,17 @@ try {
             null,
             { timeout: 4000 },
           );
+          const start = await page.evaluate(
+            () => window.__VN.getInputLog()[0].input,
+          );
+          assert.equal(
+            start.equipment1,
+            false,
+            'countdown tap carried into GO',
+          );
+          assert.equal(start.equipment2, true, 'held equipment lost at GO');
+          await page.keyboard.up('e');
+          assert.equal((await snapshot(page)).input.equipment2, false);
           const hud = await page.evaluate(() => {
             const { vehicle } = window.__VN.getSnapshot();
             const gauge = document.querySelector('.telemetry .speed');

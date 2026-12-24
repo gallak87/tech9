@@ -11,6 +11,7 @@ export function createCameraRig(
     maxPortraitScale = 1.5,
     chaseHeight = 5,
     chaseDistance = 12.5,
+    chaseUsesSurface = true,
     lookAhead = 35,
     safeFrame,
     safeFrameInset = 0,
@@ -102,8 +103,13 @@ export function createCameraRig(
       track = track?.forSurface?.(worldPose?.surfaceId) ?? track;
       const worldMotion = !!worldPose && !worldPose.grounded;
       const viewQuaternion = worldPose?.viewQuaternion ?? worldPose?.quaternion;
+      // A track may expose a surface solely to narrow the legal lane.
+      // Keep the same reference for transport and aim across those bounds.
+      const useSurface = mode !== 'chase' || chaseUsesSurface;
       const surface =
-        !worldMotion && track.sampleSurface?.(state.distance, state.lateral);
+        !worldMotion &&
+        useSurface &&
+        track.sampleSurface?.(state.distance, state.lateral);
       const f = worldMotion
         ? {
             position: worldPose.position.clone(),
@@ -255,7 +261,8 @@ export function createCameraRig(
         // offset. Follow the same circumference on the look-ahead/back samples;
         // the authored transition blends ordinary road composition into it.
         const aimFrame = (distance, lateralScale) => {
-          const running = track.sampleSurface?.(distance, state.lateral);
+          const running =
+            useSurface && track.sampleSurface?.(distance, state.lateral);
           if (running) {
             const scale = T.MathUtils.lerp(
               lateralScale,

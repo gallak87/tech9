@@ -45,6 +45,8 @@ export default function createLevel({ shape = false } = {}) {
     },
     camera: {
       preserveFlightView: true,
+      // The islands change the usable width of the same planar deck.
+      chaseUsesSurface: false,
       chaseHeight: 7.0,
       chaseDistance: 17,
       lookAhead: 56,

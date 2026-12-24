@@ -1,6 +1,16 @@
 import test from 'node:test';
-import { Matrix4, Quaternion } from 'three';
+import {
+  Box3,
+  Matrix4,
+  Object3D,
+  PerspectiveCamera,
+  Quaternion,
+  Vector3,
+} from 'three';
 import assert from 'node:assert/strict';
+import createLevel from './index.js';
+import { createCameraRig } from '../../camera/index.js';
+import { getCollisionHull } from '../../ships/collision-hulls.js';
 import { createOrielTrack } from './track/model.js';
 import { createOrielRoad } from './track/index.js';
 import { createOrielCollisionWorld } from './collision.js';
@@ -102,6 +112,56 @@ test('visible civic islands preserve the forty-metre base and clear consistent 1
         device.lateral + device.width / 2 < bounds.max - 0.6,
         device.id,
       );
+    }
+  }
+});
+
+test('Oriel chase follows the same line before, through and after every narrowing as on open road', () => {
+  const open = { ...track, sampleSurface: undefined };
+  const { camera } = createLevel();
+  const { min, max } = getCollisionHull('kestrel').bounds;
+  const bounds = new Box3(new Vector3(...min), new Vector3(...max));
+  const subject = new Object3D();
+  const cameras = [track, open].map(() => new PerspectiveCamera(61, 16 / 9));
+  const rigs = cameras.map((eye) => createCameraRig(eye, camera, bounds));
+  const [actual, expected] = cameras;
+  // A single still misses the frame-to-frame handoff. Move across the
+  // available lane while the forward, ship and rear samples cross each end.
+  for (const zone of track.challenges) {
+    if (zone.kind === 'launch' && zone.side < 0) continue;
+    for (const speed of [190, 250]) {
+      rigs.forEach((rig) => rig.reset());
+      const lane = zone.kind === 'garden' ? -11 * zone.side : 0;
+      const end = zone.end + (zone.kind === 'garden' ? 120 : 5);
+      for (
+        let distance = zone.start - 135;
+        distance < end;
+        distance += speed / 60
+      ) {
+        const lateral = lane + 3 * Math.sin((distance - zone.start) / 36);
+        const frame = track.sample(distance);
+        subject.position
+          .copy(frame.position)
+          .addScaledVector(frame.right, lateral)
+          .addScaledVector(frame.up, 0.76);
+        subject.quaternion.copy(frame.quaternion);
+        const state = { distance, lateral, speed };
+        const options = {
+          subject,
+          worldPose: { grounded: true, position: subject.position },
+        };
+        rigs[0].update(track, state, 1 / 60, options);
+        rigs[1].update(open, state, 1 / 60, options);
+        const at = `${zone.id} at ${distance.toFixed(1)} m, ${speed} m/s`;
+        assert.ok(
+          actual.position.distanceTo(expected.position) < 1e-8,
+          `eye shifted at ${at}`,
+        );
+        assert.ok(
+          actual.quaternion.angleTo(expected.quaternion) < 1e-7,
+          `aim shifted at ${at}`,
+        );
+      }
     }
   }
 });

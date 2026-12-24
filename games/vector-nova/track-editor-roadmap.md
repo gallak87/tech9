@@ -22,6 +22,10 @@ Review older assets that only Workshop still uses. If a preset is retired, give 
 - After a local road edit, recompute terrain, scenery placement and clearance only in affected regions. Include nearby decks at crossings and jump corridors. Check that both visible scenery and collision match a full rebuild.
 - Identify which distant scenery costs the most on 20 km courses, including downhill. Measure warm driving views on Low and High against the 60 FPS target, then simplify or cull the costly distant assemblies. [Existing measurements](docs/TRACK_EDITOR.md)
 
+## Steam Workshop sharing
+
+Follow the [Steam Workshop plan](docs/steam/release.md#steam-workshop) for publishing, updates and subscriptions. Verify stable course identity and asset compatibility across runtimes before sharing. Keep [local files and recovery drafts](docs/TRACK_EDITOR.md#saves-and-limits) independent of subscriptions. Test the packaged editor with physical Steam Input.
+
 ## Parked ideas
 
 - **Campaign remixes.** Borrow a carve, wall ride or jump sequence from a shipped circuit. Reshape its connections to fit the seed and course length, then verify the racing line and landing on the generated road.
@@ -29,4 +33,4 @@ Review older assets that only Workshop still uses. If a preset is retired, give 
 - **Mixed environments and skies.** Extend per-span editing to the surrounding scenery, supports and foundations. Blend adjacent kits across the seam. Allow a separate sky choice with its matching light, fog and reflections.
 - **Manual scenery and hazards.** Revisit area painting or placement of complete assemblies if seeded fill still leaves a gap. For functional hazards, start with one readable effect such as Vesper sap slowing a ship on a banked deck. Its visible footprint, collision and gameplay effect should agree before adding moving machinery.
 - **Road pieces and scoring.** Explore editable wave, pitch and roll curves, branches, tubes and moving road. Keep optional Freestyle trick scoring separate from race time and position.
-- **Sharing and release.** Make course identities reproducible across runtimes before sharing tracks through Steam Workshop or syncing them through Steam Cloud. Verify file and asset compatibility, then complete the editor workflow on the packaged game with physical Steam Input. [Steam release checklist](docs/steam/release.md)
+- **Steam Cloud for authored tracks.** Reuse the course compatibility checks before syncing local files across devices. Handle edit conflicts separately from Workshop updates.

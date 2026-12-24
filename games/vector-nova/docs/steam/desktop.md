@@ -23,6 +23,8 @@ npm run package:full -- --platform win32 --arch x64
 
 Packaging rebuilds and [audits](../../tools/desktop/audit.mjs) each offline app, producing a directory and ZIP under `release/<edition>/`. Ship the entire directory. For cached Electron archives append `--electron-zip-dir <directory>`. The muted verifier checks startup, careers, driving, saves and synthetic input. Use `VN_PROBE_LEVELS=orbital,nacre` for a subset or `VN_PROBE_WINDOW_ONLY=1` for window checks.
 
+For the Steam-enabled full game, [packaging](../../tools/desktop/package.mjs) accepts `--steam` only on the target OS and architecture. On Windows x64 with the SDK and build tools installed, use `npm run package:full -- --platform win32 --arch x64 --steam`. Before shipping, complete the [single-player release checks](release.md#phase-7--production-steam-integration). Local Track Workshop files already work offline. [Steam Workshop subscriptions](release.md#steam-workshop) are planned separately.
+
 For local Mac testing use `--platform darwin --arch arm64`. To verify a packaged archive run
 
 ```sh
@@ -30,6 +32,8 @@ npm run verify:desktop -- full --archive "release/full/Vector Nova-darwin-arm64/
 ```
 
 ## Online racing
+
+Development only. Live racing and the two-machine test below are [parked for launch](release.md#multiplayer-validation).
 
 **Race → Online** appears in the connected full game. Choose Combat or Pure Racing, a stock ship and a built-in course. Combat enables pickups and contact. Circuits run two laps, sprints one descent.
 
@@ -49,7 +53,9 @@ Use the same commit, two Steam accounts and two machines. Start Steam and VN on 
 
 ## Local checks
 
-Run `node --test src/online/*.test.js`. For sample boards and local rooms open `?online=Host&intro=0` and `?online=Guest&intro=0` on one Vite origin in one browser profile. This development provider uses BroadcastChannel.
+Run `node --test src/online/boards.test.js` for local ranking checks. In Vite development, `?online=1` selects the [sample provider](../../src/online/local.js) with pilot name `1`. Its in-memory scores never reach Steam. Packaged builds ignore the query flag.
+
+For multiplayer development, `node --test src/online/*.test.js` covers the broader suite. Local rooms use `?online=Host&intro=0` and `?online=Guest&intro=0` on one Vite origin in one browser profile. This development provider uses BroadcastChannel.
 
 With `VN_URL` set to the Vite origin, run `node tools/online-verify.mjs --headed` for the muted side-by-side menu check. Add `--race --combat` to drive under simulated delay, jitter and loss, `--four` for four clients, `--auto` to wait for launch or `--duel --sprint` for a smaller sprint without fill. These checks bypass Steam.
 

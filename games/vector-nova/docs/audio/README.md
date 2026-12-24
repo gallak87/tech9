@@ -56,7 +56,9 @@ The encoder reads [tracks.js](../../src/audio/tracks.js), derives each master by
 
 ## In-game audition
 
-Tunes is enabled on every circuit by default; `?music=0` disables it for development. Browsing circuits, choosing a ship and opening settings do not start music. Start race/practice starts music if it is not already playing; a manual pause is respected on subsequent starts in that page session, and restarting a race never starts music. Already-playing music continues through launch without restarting. **M** plays/pauses, **,** and **.** change songs, and **/** expands/collapses. Repeat is off initially: songs advance through the list, and Shuffle changes that order. Repeat loops the current song when enabled. Song, volume, repeat, shuffle and collapsed state are saved locally. Refresh or switch away/back after replacing an MP3.
+Tunes starts each launch on Blue Hour and remembers the player's play or pause choice. Browsers may wait for the first interaction before starting playback. The same player continues through menus, race starts and retries. Use `?music=0` to disable it during development.
+
+**M** plays or pauses, **,** and **.** change songs, and **/** expands or collapses the player. Shuffle changes the queue order. Repeat loops the current song. Volume, repeat, shuffle and collapsed state persist locally. Refresh or switch away and back after replacing an MP3. See the [Tunes expansion plan](../../ROADMAP.md#tunes-expansion).
 
 The audition mix is independent of game pause/restarts and environment effects; hiding the tab pauses it.
 

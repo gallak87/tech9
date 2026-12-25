@@ -558,6 +558,15 @@ export async function createFrontend(
           if (root === shell && screen === 'career')
             progressionMenu.renameCareer();
         },
+        onShoulder(root, step) {
+          if (root !== shell) return false;
+          const active = activeChallenge();
+          if (!active) return false;
+          const inGrid = document.activeElement.closest('.circuit-grid');
+          moveChallenge(active, step);
+          if (inGrid) focusPicker();
+          return true;
+        },
       });
   });
   // Match CSS: one picker at a time beside the menu, separate pages below.
@@ -737,12 +746,16 @@ export async function createFrontend(
     customCourses.has(selected) &&
     !libraryLoading &&
     !libraryError;
+  const activeChallenge = () =>
+    shell.querySelector('[data-track-challenge][aria-pressed="true"]');
   const courseFocus = () =>
     customSource && !hasCustomSelection()
       ? shell.querySelector('[data-action="create-level"]')
         ? '[data-action="create-level"]'
         : '[data-action="custom-levels"]'
-      : `[data-level="${selected}"]`;
+      : activeChallenge() && !shell.querySelector('.track-browser .selected')
+        ? '.track-browser [data-level]'
+        : `[data-level="${selected}"]`;
   const transferCount = (id = selected) => route(id)?.transfers ?? 0;
   const selectedShip = () => SHIPS.find((s) => s.id === shipId);
   // The model, pilot suit and edits share one confirmed hull. A running cup
@@ -778,8 +791,14 @@ export async function createFrontend(
                   : 'Quick Race';
   const loadedLevel = () =>
     loadedCustom ?? catalog.find((l) => l.id === loadedId) ?? level();
-  const difficultyControls = () =>
-    `<fieldset class="race-difficulty"${intent === 'interceptor' ? '' : ' aria-describedby="race-difficulty-description"'}>${intent === 'interceptor' ? '<legend>Encounter difficulty</legend>' : '<legend class="sr-only">Opponent difficulty</legend>'}${difficultyButtons(settings.difficulty)}</fieldset>${intent === 'interceptor' ? '' : difficultyDescriptionView(settings.difficulty, 'race-difficulty-description')}`;
+  const difficultyControls = () => {
+    const encounter = intent === 'interceptor';
+    const legend = encounter ? 'Encounter difficulty' : 'Opponent difficulty';
+    return `<fieldset class="race-difficulty"${encounter ? '' : ' aria-describedby="race-difficulty-description"'}>
+      <legend${encounter || intent === 'race' ? '' : ' class="sr-only"'}>${legend}</legend>
+      ${difficultyButtons(settings.difficulty)}
+    </fieldset>${encounter ? '' : difficultyDescriptionView(settings.difficulty, 'race-difficulty-description')}`;
+  };
   const facts = () =>
     `<span>${route() ? (route().length / 1000).toFixed(2) + ' KM' : 'CIRCUIT'}</span> <span>${intent === 'freestyle' ? `${transferCount()} TRANSFERS` : intent === 'eliminator' ? 'SURVIVE THE CUT' : intent === 'interceptor' ? '2-LAP PURSUIT' : route()?.closed === false ? 'POINT TO POINT' : intent === 'practice' ? 'OPEN PRACTICE' : intent === 'time-trial' ? 'UNLIMITED LAPS' : '2 LAPS'}</span> <span>${intent === 'interceptor' ? '4 HUNTERS · 1 TARGET' : ['race', 'cup', 'eliminator'].includes(intent) ? `${RACE_FIELD_SIZE} PILOTS` : 'SOLO'}</span>`;
   function remember() {
@@ -836,6 +855,7 @@ export async function createFrontend(
       'beat',
       'collectionItem',
       'rewardInfo',
+      'trackChallenge',
       'level',
       'ship',
       'finish',
@@ -1180,16 +1200,21 @@ export async function createFrontend(
       specialistMode(type)?.label ?? (isSprint(id) ? 'Sprint' : 'Circuit');
     return `<span class="track-type-badge" data-type="${type}">${label}</span>`;
   };
-  const trackCard = (l) => {
+  const trackCard = (l, { featured = false, focusId = selected } = {}) => {
     if (l.fileId) {
       const active = selected === l.id;
       return `<button class="circuit-card ${active ? 'selected' : ''}" data-level="${l.id}" tabindex="${active ? 0 : -1}" aria-pressed="${active}"><span class="track-icon">${picture(l)}${routeArt(l.route)}</span><span class="card-name"><span class="card-title">${escape(l.name)}</span><small>${l.reason ? 'Draft' : l.closed ? 'Circuit' : 'Downhill'}</small></span></button>`;
     }
     const completed = profile().finishedCourses?.includes(l.id);
     const challenge = trackChallenge(l.id);
-    return `<button class="circuit-card ${l.id === selected ? 'selected' : ''}" data-level="${l.id}" tabindex="${l.id === selected ? 0 : -1}" aria-pressed="${l.id === selected}" title="${escape(l.name)}" aria-label="${escape(l.name)}, ${challenge}, ${eventTypeFor(l.id) ?? (isSprint(l.id) ? 'downhill sprint' : 'circuit')}.${completed ? ' Completed.' : ''} Select track to preview."><span class="track-icon">${picture(route(l.id))}${routeArt(route(l.id))}</span><span class="card-name"><span class="card-title">${escape(l.name)}</span>${completed ? '<small class="course-card-status">Completed</small>' : ''}</span>${trackBadge(l.id)}<span class="track-selected" aria-hidden="true">${l.id === selected ? '✓' : ''}</span></button>`;
+    const r = route(l.id);
+    const distance = featured && r ? `${(r.length / 1000).toFixed(2)} km` : '';
+    const facts = featured
+      ? `<span class="track-facts">${trackBadge(l.id)}<span>${distance}</span></span>`
+      : '';
+    return `<button class="circuit-card ${l.id === selected ? 'selected' : ''}" data-level="${l.id}" tabindex="${l.id === focusId ? 0 : -1}" aria-pressed="${l.id === selected}" title="${escape(l.name)}" aria-label="${escape(l.name)}, ${challenge}, ${eventTypeFor(l.id) ?? (isSprint(l.id) ? 'downhill sprint' : 'circuit')}${distance ? ', ' + distance : ''}.${completed ? ' Completed.' : ''}"><span class="track-icon">${picture(r)}${routeArt(r)}</span><span class="card-name"><span class="card-title">${escape(l.name)}</span>${completed ? '<small class="course-card-status">Completed</small>' : ''}${facts}</span>${featured ? '' : trackBadge(l.id)}<span class="track-selected" aria-hidden="true">${l.id === selected ? '✓' : ''}</span></button>`;
   };
-  const circuitPanel = (online = false) => {
+  function circuitGroups(online = false) {
     const mode = online ? 'race' : intent;
     const groups = new Map();
     for (const track of previewCircuits()
@@ -1210,6 +1235,64 @@ export async function createFrontend(
       if (!groups.has(group)) groups.set(group, []);
       groups.get(group).push(track);
     }
+    return groups;
+  }
+  function trackGroup(challenge, tracks, featured = false) {
+    const focusId =
+      featured && !tracks.some((t) => t.id === selected)
+        ? tracks[0].id
+        : selected;
+    const label = featured
+      ? ''
+      : `<span class="track-group-label" aria-hidden="true">${challenge}</span>`;
+    return `<div class="track-group" data-challenge="${challenge.toLowerCase()}" role="group" aria-label="${challenge} tracks">${label}${tracks.map((track) => trackCard(track, { featured, focusId })).join('')}</div>`;
+  }
+  function trackLibrary(online) {
+    const groups = circuitGroups(online);
+    const entries = [...groups];
+    if (online || specialistMode(intent) || IS_DEMO || groups.size < 2)
+      return `<div class="circuit-grid" role="group" aria-label="Tracks">${entries.map(([name, tracks]) => trackGroup(name, tracks)).join('')}</div>`;
+
+    const current = trackChallenge(selected);
+    const active = groups.has(current) ? current : entries[0][0];
+    const controls = entries
+      .map(
+        ([name, tracks]) =>
+          `<button data-track-challenge="${name}" aria-label="${name}, ${tracks.length} tracks" aria-pressed="${name === active}" tabindex="${name === active ? 0 : -1}">${name}<span>${tracks.length}</span></button>`,
+      )
+      .join('');
+    // Reserve the tallest group so switching difficulty never moves the controls.
+    const largest = Math.max(...entries.map(([, tracks]) => tracks.length));
+    return `<div class="track-challenges" role="group" aria-label="Track difficulty"><span>Track difficulty</span>${controls}</div>
+      <div class="circuit-grid track-browser" role="group" aria-label="Tracks" style="--track-rows:${Math.ceil(largest / 3)};--narrow-rows:${Math.ceil(largest / 2)}">${trackGroup(active, groups.get(active), true)}</div>`;
+  }
+  function selectChallenge(button) {
+    if (button.getAttribute('aria-pressed') === 'true') return;
+    const name = button.dataset.trackChallenge;
+    const tracks = circuitGroups().get(name);
+    for (const item of button.parentElement.querySelectorAll('button')) {
+      item.setAttribute('aria-pressed', String(item === button));
+      item.tabIndex = item === button ? 0 : -1;
+    }
+    const grid = shell.querySelector('.track-browser');
+    grid.innerHTML = trackGroup(name, tracks, true);
+    showDetail(grid.querySelector('[tabindex="0"]').dataset.level);
+  }
+  function moveChallenge(from, step) {
+    const buttons = [...from.parentElement.querySelectorAll('button')];
+    const next =
+      step === 'Home'
+        ? buttons[0]
+        : step === 'End'
+          ? buttons.at(-1)
+          : buttons[
+              (buttons.indexOf(from) + step + buttons.length) % buttons.length
+            ];
+    focusMenu(next);
+    next.click();
+  }
+  const circuitPanel = (online = false) => {
+    const mode = online ? 'race' : intent;
     const key = (...actions) =>
       `<b data-hint="${actions.join(' ')}">${hintText(actions)}</b>`;
     const guide =
@@ -1220,16 +1303,7 @@ export async function createFrontend(
           : mode === 'interceptor'
             ? `<aside class="event-guide" aria-label="Interceptor objective and controls"><h3 class="event-boss"><span>Boss:</span> <strong class="event-boss-name">${escape(encounterBoss().name)}</strong></h3><p>Stop the boss within <b>2 laps</b>.</p><p>Hold ${key('equipment1')} ${pursuitLabels[0]} · ${key('equipment2')} ${pursuitLabels[1]} · ${key('boost')} Boost</p><p class="mode-build-status">Stock ship · issued ${pursuitLabels.join(' + ')}</p></aside>`
             : '';
-    return `<section class="circuit-picker-panel" aria-label="Choose a track"><div class="circuit-hero" aria-live="polite"></div>${guide}${online ? '<div class="online-content"></div>' : ''}<div class="circuit-grid" role="group" aria-label="Tracks">${[
-      ...groups,
-    ]
-      .map(
-        ([challenge, tracks]) =>
-          `<div class="track-group" data-challenge="${challenge.toLowerCase()}" role="group" aria-label="${challenge} tracks"><span class="track-group-label" aria-hidden="true">${challenge}</span>${tracks.map(trackCard).join('')}</div>`,
-      )
-      .join(
-        '',
-      )}</div><div class="transfer-slot track-transfer"></div></section>`;
+    return `<section class="circuit-picker-panel" aria-label="Choose a track"><div class="circuit-hero" aria-live="polite"></div>${guide}${online ? '<div class="online-content"></div>' : ''}${trackLibrary(online)}<div class="transfer-slot track-transfer"></div></section>`;
   };
   function hintText(actions) {
     const pad = usingPad(),
@@ -1759,7 +1833,9 @@ export async function createFrontend(
     const backLabel =
       records && recordsBack === 'results'
         ? '← Back to results'
-        : '← Back to setup';
+        : !cup && !records && libraryEnabled()
+          ? '← Back'
+          : '← Back to setup';
     const pickerHeader = online
       ? '<div class="online-header"></div>'
       : wide
@@ -2292,7 +2368,9 @@ export async function createFrontend(
       node = shell.querySelector('.circuit-hero');
     if (!node) return;
     previewLevelId = id;
-    node.innerHTML = `<div class="detail-image">${picture(l.fileId ? l : r)}${routeArt(r)}${screen === 'online' ? '' : goalBadges(id)}${trackBadge(id)}<div class="track-caption"><h2>${escape(l.name)}</h2><p>${l.fileId ? escape(l.biome) : trackChallenge(id)}${r ? ' · ' + (r.length / 1000).toFixed(2) + ' km' : ''}</p></div></div>`;
+    const preview =
+      id !== selected && activeChallenge() ? '<strong>Preview</strong> · ' : '';
+    node.innerHTML = `<div class="detail-image">${picture(l.fileId ? l : r)}${routeArt(r)}${screen === 'online' ? '' : goalBadges(id)}${trackBadge(id)}<div class="track-caption"><h2>${escape(l.name)}</h2><p>${preview}${l.fileId ? escape(l.biome) : trackChallenge(id)}${r ? ' · ' + (r.length / 1000).toFixed(2) + ' km' : ''}</p></div></div>`;
     const bossName = shell.querySelector('.event-boss-name');
     if (bossName) bossName.textContent = encounterBoss(id).name;
     const cadence = shell.querySelector('.cut-interval');
@@ -4166,6 +4244,7 @@ export async function createFrontend(
         if (el.dataset.action === 'circuits') return lobby.click('select');
         if (el.dataset.action === 'ship-step') return lobby.click('ships');
       }
+      if (el.dataset.trackChallenge) return selectChallenge(el);
       if (el.dataset.collectionItem)
         return openCollectionGoal(el.dataset.collectionItem);
       if (el.dataset.chapter) return toggleChapter(el.dataset.chapter);
@@ -4302,7 +4381,10 @@ export async function createFrontend(
         if (screen !== 'career' && lockedCup()) return;
         settings.difficulty = el.dataset.difficulty;
         saveSettings(settings);
-        if (screen === 'career') return el.focus({ preventScroll: true });
+        // The settings subscription updates the buttons and launch summary in
+        // place. Keep the track group being browsed when changing opponents.
+        if (screen === 'career' || activeChallenge())
+          return el.focus({ preventScroll: true });
         render();
         shell
           .querySelector(`[data-difficulty="${settings.difficulty}"]`)
@@ -4381,7 +4463,11 @@ export async function createFrontend(
       !circuitList.contains(e.relatedTarget) &&
       !e.relatedTarget?.closest?.('.reward-badges')
     )
-      showDetail(screen === 'online' ? lobby.track : selected);
+      showDetail(
+        screen === 'online'
+          ? lobby.track
+          : (shell.querySelector(courseFocus())?.dataset.level ?? selected),
+      );
     const cupList = e.target.closest('.cup-picker');
     if (
       cupList &&
@@ -4548,8 +4634,10 @@ export async function createFrontend(
         const chips = [
           ...control.closest('.reward-badges').querySelectorAll('button'),
         ];
-        if (e.code === 'ArrowDown') focusPicker();
-        else if (e.code === 'ArrowUp') focusPickerHeader();
+        if (e.code === 'ArrowDown') {
+          if (activeChallenge()) focusMenu(activeChallenge());
+          else focusPicker();
+        } else if (e.code === 'ArrowUp') focusPickerHeader();
         else
           focusMenu(
             chips[
@@ -4687,6 +4775,18 @@ export async function createFrontend(
         }
         return;
       }
+      if (control.dataset.trackChallenge) {
+        e.preventDefault();
+        if (horizontal) moveChallenge(control, e.code === 'ArrowLeft' ? -1 : 1);
+        else if (edge) moveChallenge(control, e.code);
+        else if (e.code === 'ArrowDown') focusPicker();
+        else {
+          const reward = shell.querySelector('.detail-image .reward-chip');
+          if (reward) focusMenu(reward);
+          else focusPickerHeader();
+        }
+        return;
+      }
       if (control.closest('.course-sources')) {
         if (['ArrowLeft', 'ArrowRight'].includes(e.code)) {
           e.preventDefault();
@@ -4698,7 +4798,8 @@ export async function createFrontend(
           if (e.code === 'ArrowUp') focusMenu('[data-action="race-tab"]');
           else
             focusMenu(
-              shell.querySelector('[data-level][aria-pressed="true"]') ??
+              activeChallenge() ??
+                shell.querySelector('[data-level][aria-pressed="true"]') ??
                 shell.querySelector('[data-action="create-level"]'),
             );
         }
@@ -4797,6 +4898,7 @@ export async function createFrontend(
         if (next === card && e.code === 'ArrowUp') {
           if (screen === 'online')
             return focusMenu('.map-preset [aria-pressed="true"]');
+          if (activeChallenge()) return focusMenu(activeChallenge());
           const reward = shell.querySelector('.detail-image .reward-chip');
           if (reward) focusMenu(reward);
           else focusPickerHeader();

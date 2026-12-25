@@ -481,22 +481,36 @@ async function run() {
     await import('../../src/levels/access.js');
   const { DEFAULT_LEVEL, DEMO_DEFAULT_LEVEL, DEMO_CUP_TRACKS } =
     await import('../../src/progression/edition.js');
+  const { TRACK_CHALLENGES, trackChallenge } =
+    await import('../../src/frontend/track-challenge.js');
   const defaultLevel = demo ? DEMO_DEFAULT_LEVEL : DEFAULT_LEVEL;
   const selectedLevel = () =>
     evaluate(
       `document.querySelector('button[data-level][aria-pressed="true"]')?.dataset.level`,
     );
+  const visibleLevels = () =>
+    evaluate(
+      `[...document.querySelectorAll('button[data-level]')].map(b=>b.dataset.level).sort()`,
+    );
+  const raceLevels = async () => {
+    if (demo) return visibleLevels();
+    const levels = [];
+    for (const challenge of TRACK_CHALLENGES) {
+      await click(`[data-track-challenge="${challenge}"]`);
+      levels.push(...(await visibleLevels()));
+    }
+    return levels.sort();
+  };
+  const chooseLevel = async (id) => {
+    if (!demo) await click(`[data-track-challenge="${trackChallenge(id)}"]`);
+    await click(`[data-level="${id}"]`);
+  };
   // Orbital is packaged for the exhibition only.
   const expected = demo
     ? [...DEMO_CUP_TRACKS].sort()
     : manifest.levels.filter((id) => !COURSE_IDS.includes(id)).sort();
   const initialLevels = expected.filter((id) => !BONUS_LEVEL_IDS.includes(id));
-  assert.deepEqual(
-    await evaluate(
-      `[...document.querySelectorAll('button[data-level]')].map(b=>b.dataset.level).sort()`,
-    ),
-    initialLevels,
-  );
+  assert.deepEqual(await raceLevels(), initialLevels);
   if (demo)
     assert.equal(await selectedLevel(), defaultLevel, 'fresh demo selection');
   // No trophies or earlier specialist clears are required in Quick Race.
@@ -509,12 +523,7 @@ async function run() {
     );
     if (demo) continue;
     await click(selector);
-    assert.deepEqual(
-      await evaluate(
-        `[...document.querySelectorAll('button[data-level]')].map(b=>b.dataset.level).sort()`,
-      ),
-      levelIds.toSorted(),
-    );
+    assert.deepEqual(await visibleLevels(), levelIds.toSorted());
     await click(`[data-level="${levelIds.at(-1)}"]`);
     assert.equal(await selectedLevel(), levelIds.at(-1));
     assert.equal(
@@ -555,12 +564,7 @@ async function run() {
       defaultLevel,
       'exhibition excluded from Quick Race',
     );
-  assert.deepEqual(
-    await evaluate(
-      `[...document.querySelectorAll('button[data-level]')].map(b=>b.dataset.level).sort()`,
-    ),
-    expected,
-  );
+  assert.deepEqual(await raceLevels(), expected);
   assert.deepEqual(
     await evaluate(`Object.keys(window).filter(k => k.startsWith('__VN'))`),
     [],
@@ -609,7 +613,7 @@ async function run() {
     ? process.env.VN_PROBE_LEVELS.split(',')
     : expected;
   for (const level of levels) {
-    await click(`[data-level="${level}"]`);
+    await chooseLevel(level);
     await click('[data-action="practice"]');
     await click('[data-action="launch"]');
     await wait(racing, 180000);
@@ -694,7 +698,7 @@ async function run() {
     );
     await click('[data-action="circuits"]');
   }
-  await click(`[data-level="${defaultLevel}"]`);
+  await chooseLevel(defaultLevel);
   await click('[data-action="quick-race"]');
   await click('[data-action="launch"]');
   await wait(racing);

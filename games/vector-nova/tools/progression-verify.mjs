@@ -1082,9 +1082,14 @@ try {
         ),
       );
       for (const controller of [false, true]) {
+        const up = () => (controller ? pad(page, 12) : key(page, 'ArrowUp'));
+        const down = () =>
+          controller ? pad(page, 13) : key(page, 'ArrowDown');
+        const challenge = page.locator('[data-track-challenge="Easy"]:focus');
         await page.locator('[data-level="orbital"]').focus();
-        if (controller) await pad(page, 12);
-        else await key(page, 'ArrowUp');
+        await up();
+        assert.ok(await challenge.isVisible());
+        await up();
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.rewardInfo),
           'speed-1',
@@ -1113,8 +1118,9 @@ try {
           await page.evaluate(() => document.activeElement.dataset.rewardInfo),
           'speed-2',
         );
-        if (controller) await pad(page, 13);
-        else await key(page, 'ArrowDown');
+        await down();
+        assert.ok(await challenge.isVisible());
+        await down();
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.level),
           'orbital',
@@ -2493,6 +2499,10 @@ try {
       assert.equal((await state(page)).screen, 'home');
       assert.equal(await page.locator('.menu-picker .picker-tabs').count(), 0);
       await page.locator('[data-level="orbital"]').focus();
+      await key(page, 'ArrowUp');
+      assert.ok(
+        await page.locator('[data-track-challenge="Easy"]:focus').isVisible(),
+      );
       await key(page, 'ArrowUp');
       assert.equal(
         await page.evaluate(() => document.activeElement.dataset.rewardInfo),

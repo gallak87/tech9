@@ -1,4 +1,4 @@
-/* Keep normal spacing; shorter windows scroll the outer page. */
+/* The menu shell owns any overflow after flexible previews reach their minimum. */
 #front-shell.cinematic-menu:not([hidden]) {
   --menu-inset: clamp(20px, 2.6vw, 58px);
   isolation: isolate;
@@ -74,6 +74,11 @@
 }
 .front-content.menu-wide .race-menu {
   padding-top: 8px;
+}
+.front-content.menu-wide:not(.online-layout):has(> .menu-track-picker) {
+  grid-template-columns: clamp(282px, 31vw, 400px) minmax(0, 1fr);
+  gap: clamp(24px, 2.8vw, 48px);
+  padding-inline: var(--menu-inset);
 }
 .menu-wordmark {
   white-space: nowrap;
@@ -240,6 +245,25 @@
   height: auto;
   display: flex;
   flex-direction: column;
+}
+.menu-wide:not(.online-layout) .menu-track-picker {
+  padding-top: 8px;
+}
+.menu-track-picker:has(.track-browser) {
+  container-type: inline-size;
+  max-height: calc(
+    100dvh - var(--menu-header-clearance, 88px) - var(--track-bottom, 24px)
+  );
+}
+.menu-track-picker:has(.track-browser) > .course-sources {
+  flex: none;
+}
+.circuit-picker-panel:has(.track-browser) {
+  flex: 1 1 auto;
+}
+.circuit-picker-panel:has(.track-browser) .circuit-hero {
+  flex: 0 1 340px;
+  min-height: 180px;
 }
 .picker-tabs {
   display: flex;
@@ -525,6 +549,254 @@
   width: 10px;
   flex-shrink: 0;
   font-size: 11px;
+}
+
+/* Keep browsing a difficulty separate from entering a track. */
+.track-challenges {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  border-bottom: 1px solid #ffffff26;
+}
+.track-challenges > span,
+.menu-layout:has(.track-browser) .race-difficulty legend {
+  font-size: 12px;
+  font-weight: 600;
+  color: #c8c8c8;
+}
+.track-challenges > span {
+  order: 1;
+  margin-left: auto;
+}
+.menu-layout .track-challenges button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 6px clamp(10px, 2cqw, 22px);
+  border-bottom: 3px solid transparent;
+  font: 600 15px var(--font-ui);
+  color: #bcbcbc;
+}
+.track-challenges button > span {
+  min-width: 21px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #ffffff13;
+  font: 500 12px/1.4 var(--font-digits);
+}
+.menu-layout .track-challenges button[aria-pressed='true'] {
+  border-color: var(--menu-red, #ed2832);
+  background: linear-gradient(transparent, #d018181c);
+  color: #fff;
+}
+.track-browser .track-group {
+  grid-template-rows: repeat(
+    var(--track-rows),
+    clamp(50px, 13dvh - 42px, 86px)
+  );
+  gap: clamp(6px, 1dvh, 10px) 10px;
+}
+.menu-layout .track-browser .circuit-card {
+  isolation: isolate;
+  padding: 0 19% 0 31%;
+  gap: 0;
+  border: 1px solid #ffffff30;
+  border-radius: 4px;
+  background: #191919;
+  overflow: hidden;
+}
+.menu-layout .track-browser .circuit-card::before {
+  display: none;
+}
+.menu-layout .track-browser .circuit-card:is(:hover, :focus-visible) {
+  background: #292929;
+  border-color: #ffffffb0;
+}
+.menu-layout .track-browser .circuit-card.selected {
+  background: #252525;
+  border-color: #ed3434;
+  box-shadow: inset 0 0 0 1px #ed3434;
+}
+.menu-layout .track-browser .circuit-card:not(.selected)::after {
+  display: none;
+}
+.menu-layout .track-browser .track-icon {
+  position: absolute;
+  inset: 1px;
+  width: auto;
+  background: none;
+  z-index: -1;
+}
+.track-browser .track-icon img {
+  width: 47%;
+  opacity: 0.9;
+  mask-image: linear-gradient(100deg, black 25%, #000b 51%, transparent 94%);
+}
+.track-browser .track-icon svg {
+  inset: 0 2% 0 auto;
+  margin-block: auto;
+  width: 17%;
+  height: 80%;
+  opacity: 0.85;
+}
+#front-shell .track-browser .track-icon svg path {
+  stroke-width: 6;
+}
+.track-browser .card-title {
+  font: 600 clamp(14px, 1.75cqw, 18px)/1.15 var(--font-ui);
+  color: #fff;
+  text-shadow: 0 1px 4px #000;
+}
+.track-facts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 5px;
+  color: #cdcdcd;
+  font: 500 11px/1.2 var(--font-digits);
+  white-space: nowrap;
+}
+.track-facts .track-type-badge {
+  position: static;
+  padding: 0 8px 0 0;
+  border: none;
+  border-right: 1px solid #ffffff42;
+  background: none;
+  font: 600 10px/1.1 var(--font-ui);
+  letter-spacing: 0.08em;
+}
+.track-browser .track-selected:not(:empty) {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 26px;
+  height: 22px;
+  padding: 0 4px 2px 0;
+  color: #fff;
+  background: #d01818;
+  clip-path: polygon(0 0, 100% 0, 100% 65%, 70% 100%, 0 100%);
+  font-size: 13px;
+}
+@container (width < 807px) {
+  .menu-layout .track-browser .circuit-card {
+    padding-inline: 33% 4px;
+  }
+  .track-browser .track-icon svg {
+    left: 3%;
+    width: 24%;
+    height: 68%;
+    filter: drop-shadow(0 1px 3px black);
+  }
+  .track-browser .track-icon img {
+    opacity: 0.58;
+  }
+  .track-facts {
+    gap: 5px;
+    font-size: 10px;
+  }
+  .track-facts .track-type-badge {
+    padding-right: 5px;
+    font-size: 9px;
+  }
+}
+@container (width < 565px) {
+  .menu-layout .track-browser .circuit-card {
+    padding-left: 29%;
+  }
+  .track-browser .card-title {
+    font-size: 13px;
+  }
+  .menu-layout .track-challenges button {
+    gap: 6px;
+    font-size: 14px;
+    padding-inline: 7px;
+  }
+}
+@media (max-height: 749px) {
+  .track-challenges {
+    margin-top: 6px;
+  }
+  .menu-layout .track-challenges button {
+    min-height: 35px;
+  }
+  .track-browser {
+    margin-top: 8px;
+  }
+}
+@media (min-width: 900px) and (max-height: 675px) {
+  .front-content.menu-wide:has(.track-browser) {
+    --track-bottom: 6px;
+    padding-bottom: var(--track-bottom);
+  }
+  .menu-wide:has(.track-browser) :is(.race-menu, .menu-track-picker) {
+    padding-top: 0;
+  }
+  .menu-wide:has(.track-browser) .mode-picker {
+    margin-bottom: 8px;
+  }
+  .menu-wide:has(.track-browser) .mode-picker button {
+    min-height: 34px;
+    padding-block: 5px;
+  }
+  .menu-wide:has(.track-browser) button.menu-selection {
+    min-height: 48px;
+    padding-block: 5px;
+  }
+  .menu-wide:has(.track-browser) .race-actions {
+    margin-top: 8px;
+    gap: 5px;
+  }
+  .menu-wide:has(.track-browser) .course-sources {
+    margin-bottom: 6px;
+  }
+  .menu-wide:has(.track-browser)
+    :is(.course-sources, .track-challenges)
+    button {
+    min-height: 32px;
+    padding-block: 3px;
+  }
+  .track-browser .track-group {
+    grid-template-rows: repeat(var(--track-rows), 44px);
+    row-gap: 4px;
+  }
+}
+@container (width < 430px) {
+  .track-challenges > span {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .menu-layout .track-challenges button {
+    flex: 1;
+    padding-inline: 1px;
+  }
+  .track-browser .track-group {
+    gap: 6px;
+  }
+  .track-browser .card-title {
+    white-space: normal;
+  }
+  .track-facts {
+    gap: 3px;
+    margin-top: 3px;
+    font-size: 9px;
+  }
+  .track-facts .track-type-badge {
+    padding-right: 3px;
+    letter-spacing: 0;
+  }
+}
+.menu-narrow .track-browser .track-group {
+  grid-template-rows: repeat(var(--track-rows), clamp(48px, 6dvh, 68px));
+}
+@media (max-width: 599px) {
+  .track-browser .track-group {
+    --track-rows: var(--narrow-rows);
+  }
 }
 .menu-layout .picker-hint {
   font-size: 11px;
@@ -1615,6 +1887,29 @@
   color: #fff;
   border-color: var(--menu-red, #ed2832);
   font-weight: 600;
+}
+.menu-narrow .menu-track-picker:has(> .course-sources) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: 12px;
+}
+.menu-narrow
+  .menu-track-picker:has(> .course-sources)
+  > :not(.picker-header, .course-sources) {
+  grid-column: 1 / -1;
+}
+.menu-narrow .course-sources {
+  gap: clamp(8px, 3vw, 22px);
+  justify-content: flex-end;
+}
+@media (max-width: 370px) {
+  .menu-narrow .menu-track-picker .picker-header button {
+    padding-inline: 8px;
+  }
+  .menu-narrow .course-sources button {
+    font-size: 13px;
+  }
 }
 .custom-library-empty {
   min-height: clamp(180px, 28vh, 300px);

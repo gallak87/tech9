@@ -18,6 +18,8 @@ export function menuIntent(pad, { stickNavigation = true } = {}) {
     accept: pressed(0),
     back: pressed(1),
     secondary: pressed(3),
+    leftShoulder: pressed(4),
+    rightShoulder: pressed(5),
     pause: pressed(9),
     music: pressed(8),
     x: pressed(14)
@@ -38,7 +40,7 @@ export function menuIntent(pad, { stickNavigation = true } = {}) {
 }
 export function bindMenuGamepad(
   signal,
-  { toggleMusic = () => {}, onSecondaryAction = () => {} } = {},
+  { toggleMusic = () => {}, onSecondaryAction = () => {}, onShoulder } = {},
 ) {
   let previous = {},
     direction = '',
@@ -328,7 +330,11 @@ export function bindMenuGamepad(
         toggleMusic();
       if (intent.pause && !previous.pause) back(root);
       else if (root) {
+        const left = intent.leftShoulder && !previous.leftShoulder;
+        const right = intent.rightShoulder && !previous.rightShoulder;
         if (intent.back && !previous.back) back(root);
+        else if (left !== right && onShoulder?.(root, left ? -1 : 1))
+          showControllerFocus();
         else {
           if (intent.secondary && !previous.secondary) onSecondaryAction(root);
           if (intent.accept && !previous.accept) activate(root);

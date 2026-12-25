@@ -158,6 +158,44 @@ test('Y secondary actions are menu-only edges and require release on reconnect',
   assert.equal(calls, 2);
 });
 
+test('shoulder shortcuts step once per press and respect the active menu', (t) => {
+  const h = harness(t);
+  const steps = [];
+  h.press(4, true);
+  bindMenuGamepad(h.life.signal, {
+    onShoulder(root, step) {
+      if (root !== h.root) return false;
+      steps.push(step);
+      return true;
+    },
+  });
+  h.frame(0);
+  h.press(4, false);
+  h.frame(20);
+  h.press(5, true);
+  h.frame(40);
+  h.frame(480);
+  assert.deepEqual(steps, [1], 'connecting and holding never advance a group');
+  h.press(5, false);
+  h.frame(500);
+  h.press(4, true);
+  h.frame(520);
+  assert.deepEqual(steps, [1, -1]);
+  h.press(4, false);
+  h.frame(540);
+  h.document.dialogs = [{ ...h.root, id: 'confirmation' }];
+  h.press(5, true);
+  h.frame(560);
+  h.document.dialogs = [];
+  h.frame(580);
+  h.root.shown = false;
+  h.press(4, true);
+  h.frame(600);
+  h.root.shown = true;
+  h.frame(620);
+  assert.deepEqual(steps, [1, -1], 'no covered, driving or carried-over input');
+});
+
 test('controller-only skip leaves native Tab eligibility intact and avoids an extra icon stop', (t) => {
   const h = harness(t, [{}, { skip: true }, {}]);
   bindMenuGamepad(h.life.signal);

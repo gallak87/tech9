@@ -29,6 +29,7 @@ import {
 } from '../src/progression/completion.js';
 import { createEliminatorEvent } from '../src/events/eliminator.js';
 import { createInterceptorEvent } from '../src/events/interceptor.js';
+import { TRACK_CHALLENGES } from '../src/frontend/track-challenge.js';
 
 // Maintained release-flow integration checks. Use an existing development server:
 // VN_URL=http://127.0.0.1:5179 node tools/release-verify.mjs
@@ -133,10 +134,17 @@ async function checkTrackCards(page, complete) {
   const expected = filterAvailableLevels(routes, { complete }).filter(
     ({ id }) => !COURSE_IDS.includes(id),
   );
-  const cards = await page
-    .locator('[data-level]')
-    .evaluateAll((nodes) => nodes.map((node) => node.dataset.level));
+  const cards = [];
+  for (const challenge of TRACK_CHALLENGES) {
+    await page.locator(`[data-track-challenge="${challenge}"]`).click();
+    cards.push(
+      ...(await page
+        .locator('[data-level]')
+        .evaluateAll((nodes) => nodes.map((node) => node.dataset.level))),
+    );
+  }
   assert.deepEqual(cards.sort(), expected.map(({ id }) => id).sort());
+  return cards;
 }
 const ready = (page) =>
   page.waitForFunction(
@@ -837,9 +845,9 @@ try {
       async (page) => {
         await page.goto(url('dev=1'));
         await ready(page);
+        const cards = await checkTrackCards(page, true);
         for (const id of ['ravel', 'nomad', 'oriel'])
-          assert.equal(await page.locator(`[data-level="${id}"]`).count(), 1);
-        await checkTrackCards(page, true);
+          assert.ok(cards.includes(id));
         assert.equal((await state(page)).developer, true);
         await page.goto(url());
         await ready(page);

@@ -5,22 +5,8 @@ import { createVehicleState } from '../src/physics/index.js';
 import { createMagneticBody } from '../src/physics/magnetic-body.js';
 import { createRapierWorld } from '../src/physics/rapier-world.js';
 import { SHIPS } from '../src/ships/catalog.js';
+import { DT, measureTurn, track } from './handling-probe.mjs';
 
-const DT = 1 / 120;
-const track = {
-  id: 'handling-runway',
-  length: 10000,
-  width: 1000,
-  closed: false,
-  sample: (distance) => ({
-    position: new T.Vector3(0, 0, distance),
-    quaternion: new T.Quaternion(),
-    tangent: new T.Vector3(0, 0, 1),
-    right: new T.Vector3(1, 0, 0),
-    up: new T.Vector3(0, 1, 0),
-    curvature: 0,
-  }),
-};
 async function run({
   shipId = 'kestrel',
   speed = 170,
@@ -65,6 +51,27 @@ async function run({
     world.dispose();
   }
 }
+
+test('at matched entry a tap places each ship earlier and a hold carries a longer slide', async (t) => {
+  for (const { id } of SHIPS) {
+    await t.test(id, async () => {
+      const steer = await measureTurn(id, 'steer');
+      const brake = await measureTurn(id, 'brake');
+      const tap = await measureTurn(id, 'tap');
+      const hold = await measureTurn(id, 'hold');
+      assert.ok(steer.firstDegMs <= 60 && tap.firstDegMs < steer.firstDegMs);
+      assert.ok(tap.yaw125Deg > steer.yaw125Deg);
+      assert.ok(
+        tap.shift250M > steer.shift250M && tap.shift250M > hold.shift250M,
+      );
+      assert.ok(hold.turnMs < tap.turnMs && tap.turnMs < steer.turnMs);
+      assert.ok(hold.peakSlipDeg > 1.5 * tap.peakSlipDeg);
+      assert.ok(hold.settleMs > tap.settleMs && hold.settleMs < 350);
+      assert.ok(tap.exitKmh > hold.exitKmh && hold.exitKmh > brake.exitKmh);
+      assert.ok(tap.sectorMs < hold.sectorMs && hold.sectorMs < brake.sectorMs);
+    });
+  }
+});
 
 test('boost speed preserves turning grip for every handling profile and steering direction', async () => {
   for (const { id: shipId } of SHIPS)

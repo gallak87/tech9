@@ -58,12 +58,12 @@ import { createTimeTrial, trialIdentity } from '../race/time-trial.js';
 import { createPersonalGhost } from '../race/ghost.js';
 import { courseIdentity } from '../race/course.js';
 import { createFinishMarker } from '../race/finish-marker.js';
-import { createInput } from '../input/index.js';
+import { canUseRoadAirbrake, createInput } from '../input/index.js';
 import { nextDrivingCamera } from '../camera/modes.js';
 import { createCameraRig } from '../camera/index.js';
 import { createAudio } from '../audio/index.js';
 import { createEffects } from '../effects/index.js';
-import { createRaceFeedback } from '../effects/race-feedback.js';
+import { airbrakeSlide, createRaceFeedback } from '../effects/race-feedback.js';
 import { createUI } from '../ui/index.js';
 import { createRewardToasts } from '../progression/reward-toasts.js';
 import '../progression/reward-toasts.css';
@@ -440,12 +440,16 @@ export async function createGame({
       effects = lifetime.own(createEffects(scene, definition.effects));
     let rig = createCameraRig(camera, definition.camera, shipBounds);
     const raceFeedback = createRaceFeedback();
+    let roadSteering = false,
+      slide = 0;
     const landingFeedback = createLandingFeedback();
     const landingVfx = freestyle
       ? null
       : lifetime.own(createLandingVfx({ track }));
     if (landingVfx) scene.add(landingVfx.group);
-    function resetLandingFeedback() {
+    function resetMotionFeedback() {
+      roadSteering = canUseRoadAirbrake(runtime.pose(1), freestyle);
+      slide = 0;
       landingFeedback?.reset(state.time);
       landingVfx?.reset();
     }
@@ -829,7 +833,7 @@ export async function createGame({
       glideWake?.reset();
       if (reason !== 'manual-recover') racerPresentation?.resetWakes();
       raceFeedback.reset();
-      resetLandingFeedback();
+      resetMotionFeedback();
       world.reset();
     };
     const advance = (control) => {
@@ -900,6 +904,10 @@ export async function createGame({
         runtime,
       });
       const support = runtime.pose(1);
+      roadSteering = canUseRoadAirbrake(support, freestyle);
+      slide = roadSteering
+        ? airbrakeSlide(slide, support, state.speed, 1 / 120)
+        : 0;
       if (mode === 'racing' && finishAt === null)
         shipRun?.sample(state.speed, support, race.best, 1 / 120);
       if (landingFeedback) {
@@ -2053,6 +2061,7 @@ export async function createGame({
         mode === 'racing' && !finishing,
         {
           pace,
+          slide,
           countdown: mode === 'countdown',
           results: mode === 'results' || (mode === 'racing' && finishing),
           practiceComplete:
@@ -2117,7 +2126,11 @@ export async function createGame({
           // contain that trajectory and enter advanceTick directly.
           advanceTick({
             ...control,
-            steer: input.stepSteering(control.steer, 1 / 120),
+            steer: input.stepSteering(
+              control.steer,
+              1 / 120,
+              control.airbrake && roadSteering,
+            ),
           });
           input.consumeEquipment();
           if (accumulator >= 1 / 120 && performance.now() >= deadline) break;
@@ -2394,6 +2407,7 @@ export async function createGame({
         accent: ship.liveryAccent,
         speed: s.speed,
         boost: glideBoost,
+        slide,
         reducedMotion: settings.reducedMotion,
       });
       finishMarker?.update();
@@ -2519,7 +2533,7 @@ export async function createGame({
                 { track, state, race, runtime, racers, timeTrial, singleLap },
                 options,
               );
-              resetLandingFeedback();
+              resetMotionFeedback();
               audio.resetEnvironment();
               prev = { ...state };
               initial = captureInitial(state, runtime, dynamics);
@@ -3054,7 +3068,7 @@ export async function createGame({
                 if (mode === 'countdown' && !retained.countdown.running)
                   armCountdown(true);
                 world.reset();
-                resetLandingFeedback();
+                resetMotionFeedback();
                 audio.resetEnvironment();
                 inputLog.splice(0, inputLog.length, ...retained.inputs);
                 events.splice(0, events.length, ...retained.events);
@@ -3076,7 +3090,7 @@ export async function createGame({
               for (const entry of replay.inputs) {
                 advanceTick(entry.input);
               }
-              resetLandingFeedback();
+              resetMotionFeedback();
               audio.resetEnvironment();
               pause();
               return this.getSnapshot();

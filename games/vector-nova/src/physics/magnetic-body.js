@@ -751,6 +751,8 @@ export function createMagneticBody({
       headingOffset = nextOffset;
       pending = {
         events,
+        airbrake,
+        slip,
         shield: options.shield === true,
         supportHeight: options.supportHeight,
         beforeDistance: state.distance,
@@ -838,6 +840,9 @@ export function createMagneticBody({
         capture && !capture.aligning
           ? landingPresentation(body, f, state, pending.presentationHeight)
           : poseCopy(body);
+      // Presentation only. This is velocity across the nose, not the road.
+      current.airbraking = pending?.airbrake;
+      current.slipSpeed = pending?.slip;
       for (const hit of contactFeedback.collect(body.contacts, state.time)) {
         const key = hit.shape.id;
         const impact = mitigateHazardImpact(
@@ -970,6 +975,8 @@ export function createMagneticBody({
         grounded: !roadRecovery,
         recovering: Boolean(roadRecovery),
         steeringBank: !roadRecovery,
+        airbraking: current.airbraking ?? false,
+        slipSpeed: current.slipSpeed ?? 0,
         position: before.position.clone().lerp(current.position, blend),
         quaternion: before.quaternion.clone().slerp(current.quaternion, blend),
         ...(drivingFacing

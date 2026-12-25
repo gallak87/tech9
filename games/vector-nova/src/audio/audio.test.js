@@ -2252,6 +2252,30 @@ test('propulsion rises with speed/boost, eases under braking and sanitizes disco
   );
 });
 
+test('airbrake noise tracks the sliding side and clears without retriggering a voice', (t) => {
+  const context = new Context();
+  const drive = createPropulsion(context, context.destination);
+  t.after(() => drive.dispose());
+  const filter = context.nodes.find(
+    (node) =>
+      node.type === 'bandpass' &&
+      node.destination?.destination?.kind === 'panner',
+  );
+  const gain = filter.destination.gain;
+  const pan = filter.destination.destination.pan;
+  const size = context.nodes.length;
+  const update = (slide) => drive.update({ speed: 112 }, 1, undefined, slide);
+  update(0.5);
+  const half = gain.value;
+  assert.ok(half > 0 && pan.value < 0);
+  update(-1);
+  assert.ok(gain.value > half && gain.value <= 0.045 && pan.value > 0);
+  update(0);
+  assert.equal(gain.value, 0);
+  assert.equal(Math.abs(pan.value), 0);
+  assert.equal(context.nodes.length, size);
+});
+
 test('collision samples keep their attack, share the voice budget and release on end/disposal', async () => {
   const context = sampleContext();
   const audio = createAudio({ createContext: () => context, fetchAudio });

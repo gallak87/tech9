@@ -178,6 +178,10 @@ export function createMomijiRuntime(context, { rival = false } = {}) {
       }
       return events;
     },
+    pose(alpha) {
+      const pose = base.pose(alpha);
+      return pose && sling?.active ? { ...pose, airbrakeOverride: true } : pose;
+    },
     readFrame() {
       return { ...base.readFrame(), sling: copy() };
     },

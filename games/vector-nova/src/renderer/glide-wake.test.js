@@ -54,6 +54,24 @@ function drawnRows(mesh) {
   return rows;
 }
 
+test('airbrake flare only widens new wake samples and respects reduced motion', (t) => {
+  const { mesh, state, tick, fly } = harness(t);
+  const { position } = mesh.geometry.attributes;
+  const width = (index) =>
+    Math.abs(position.getX(index) - position.getX(index + 1));
+  fly(3);
+  const base = width(0);
+  state.position.z++;
+  tick({ slide: -1 });
+  assert.ok(Math.abs(width(0) / base - 1.2) < 1e-5);
+  assert.equal(width(4), base);
+  fly(1);
+  assert.equal(width(0), base);
+  assert.ok(width(4) > base);
+  tick({ slide: 1, reducedMotion: true });
+  assert.equal(mesh.visible, false);
+});
+
 test('The world-space wake follows the banked underside along a bounded curved path', (t) => {
   const { mesh, state, tick } = harness(t);
   for (let step = 0; step < 64; step++) {

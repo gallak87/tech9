@@ -240,14 +240,25 @@ export function createPropulsion(context, destination) {
   const boostFilter = filter('bandpass', 1100, 0.65);
   const boostGain = gain();
   noise.connect(boostFilter).connect(boostGain).connect(destination);
+  // Reuse the drive noise for a short, directional rush on the sliding
+  // side. Positive lateral motion is to the pilot's left.
+  const slideFilter = filter('bandpass', 420, 1.4);
+  const slideGain = gain();
+  const slidePan = own(context.createStereoPanner());
+  noise
+    .connect(slideFilter)
+    .connect(slideGain)
+    .connect(slidePan)
+    .connect(destination);
   for (const source of sources) source.start();
 
   let previousTime, previousEngine;
   let previousSpeed = 0;
+  let previousSlide = 0;
   let load = 0;
   let disposed = false;
   return {
-    update(state, time = context.currentTime, pace) {
+    update(state, time = context.currentTime, pace, slide = 0) {
       if (disposed) return;
       const velocity = Math.max(0, finite(state?.speed));
       const simulationTime = finite(state?.time);
@@ -307,6 +318,15 @@ export function createPropulsion(context, destination) {
       smooth(airGain.gain, speed ** 1.8 * 0.12 * engine.air, time, 0.16);
       smooth(boostFilter.frequency, 1000 + speed * 1000, time, 0.15);
       smooth(boostGain.gain, boost * 0.045, time, boost ? 0.09 : 0.18);
+      const driftSide = clamp(finite(slide), -1, 1);
+      if (driftSide !== previousSlide) {
+        previousSlide = driftSide;
+        const amount = Math.abs(driftSide);
+        smooth(slideFilter.frequency, 420 + amount * 880, time, 0.025);
+        // Keep the initial scrub audible but leave headroom under Shrike.
+        smooth(slideGain.gain, amount * (0.06 - amount * 0.015), time, 0.025);
+        smooth(slidePan.pan, -driftSide * 0.55, time, 0.035);
+      }
     },
     dispose() {
       if (disposed) return;

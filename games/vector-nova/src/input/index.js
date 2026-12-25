@@ -2,6 +2,31 @@ import { bindings, setDevice, slots, usingPad } from './bindings.js';
 import { createGamepadReader } from './gamepad.js';
 import { createTouchControls } from './touch.js';
 
+// Course maneuvers still receive the original button press and release.
+export function canUseRoadAirbrake(support, freestyle) {
+  return Boolean(
+    !freestyle &&
+    support?.grounded &&
+    !support.recovering &&
+    !support.airbrakeOverride,
+  );
+}
+
+// At 120 Hz, full lock takes ten ticks (eight with the road airbrake).
+// Spend only the time needed to unwind before building the opposite lock.
+export function advanceSteering(steer, target, dt, airbrake = false) {
+  const unwind = 20;
+  if (steer * target < 0 && Math.abs(steer) <= unwind * dt) {
+    dt -= Math.abs(steer) / unwind;
+    steer = 0;
+  }
+  const delta = target - steer;
+  const step = (steer * delta < 0 ? unwind : airbrake ? 15 : 12) * dt;
+  if (Math.abs(delta) <= step + 1e-10) return target;
+  const next = steer + Math.sign(delta) * step;
+  return Math.abs(next) < 1e-10 ? 0 : next;
+}
+
 export function createInput(
   onCommand,
   onBlur,
@@ -92,14 +117,9 @@ export function createInput(
   return {
     clear,
     resetSteering,
-    // Take about 110 ms to turn fully and 67 ms to unwind. Small stick
-    // corrections pass through immediately. Keep course assists out of this
-    // value so their corrections never feed back into the driver's input.
-    stepSteering(target, dt) {
-      const delta = target - steer;
-      const step = (steer * delta < 0 ? 15 : 9) * dt;
-      steer =
-        Math.abs(delta) <= step ? target : steer + Math.sign(delta) * step;
+    // Only live input ramps. Course assists never feed back into the stick.
+    stepSteering(target, dt, airbrake) {
+      steer = advanceSteering(steer, target, dt, airbrake);
       return steer;
     },
     activateEquipment(slot, held) {

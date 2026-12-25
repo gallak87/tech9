@@ -1,6 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRaceFeedback } from './race-feedback.js';
+import { airbrakeSlide, createRaceFeedback } from './race-feedback.js';
+
+test('airbrake feedback follows sideslip and fades as grip returns', () => {
+  const road = { grounded: true, airbraking: true, slipSpeed: 25 };
+  const sample = (previous, patch = {}, speed = 100) =>
+    airbrakeSlide(previous, { ...road, ...patch }, speed, 1 / 120);
+  assert.equal(sample(0, { slipSpeed: 0 }), 0);
+  assert.equal(sample(0, { airbraking: false }), 0);
+  assert.equal(sample(0), 1);
+  assert.equal(sample(0, { slipSpeed: -50 }, 200), -1);
+  assert.equal(sample(0, {}, 10), 0);
+  const off = { airbraking: false };
+  const tail = sample(1, { ...off, slipSpeed: 12 });
+  assert.ok(tail > 0 && tail < 0.5);
+  assert.equal(sample(tail, { ...off, slipSpeed: -12 }), 0);
+  let level = 1;
+  for (let i = 0; i < 31; i++) level = sample(level, off);
+  assert.equal(level, 0);
+});
 
 const frame = (time, extra = {}) => ({
   state: { time, speed: 112, boosting: false },

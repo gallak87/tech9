@@ -223,6 +223,7 @@ export function createGlideWake({
       accent = 0x9ed9ec,
       speed,
       boost = 0,
+      slide = 0,
       visibility = 1,
       reducedMotion = false,
     }) {
@@ -244,7 +245,8 @@ export function createGlideWake({
         .applyQuaternion(quaternion)
         .add(position);
       const halfWidth = (bounds.max[0] - left) * (0.25 + 0.021 * pressure);
-      edge.set(halfWidth * 1.16, 0, 0).applyQuaternion(quaternion);
+      const flare = 1 + Math.min(1, Math.abs(slide)) * 0.2;
+      edge.set(halfWidth * 1.16 * flare, 0, 0).applyQuaternion(quaternion);
       depth.set(0, halfWidth * 0.24, 0).applyQuaternion(quaternion);
       const fade =
         (0.34 + 0.1 * pressure) *

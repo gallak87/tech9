@@ -7,6 +7,23 @@ import {
 } from '../pickups/combat-consequences.js';
 
 const clamp = MathUtils.clamp;
+
+// Measure slip relative to forward speed so a downhill run reads like the
+// same corner at cruise. On release, follow grip back to centre and let the
+// cue die out even if the driver keeps steering through the next bend.
+export function airbrakeSlide(previous, support, speed, dt) {
+  if (!(speed > 12) || !support.slipSpeed) return 0;
+  if (!support.airbraking && !previous) return 0;
+  const ratio = support.slipSpeed / speed;
+  const amount =
+    MathUtils.smoothstep(speed, 12, 40) *
+    MathUtils.smoothstep(Math.abs(ratio), 0.02, 0.25);
+  if (support.airbraking) return Math.sign(ratio) * amount;
+  if (previous * ratio <= 0) return 0;
+  const tail = Math.max(0, Math.abs(previous) - dt * 4);
+  return Math.sign(ratio) * Math.min(amount, tail);
+}
+
 const empty = () => ({
   fov: 0,
   position: [0, 0, 0],

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createInput } from './index.js';
+import { advanceSteering, canUseRoadAirbrake, createInput } from './index.js';
 import * as T from 'three';
 import { createFreestyleController } from '../freestyle/controller.js';
 
@@ -79,26 +79,68 @@ test('live steering builds to full lock, unwinds faster and crosses centre on re
   key('keydown', 'KeyD');
   // Queries between ticks must not advance the steering.
   for (let i = 0; i < 10; i++) assert.equal(input.sample().steer, 1);
-  const turn = Array.from({ length: 15 }, tick);
-  assert.ok(turn[0] > 0 && turn[0] < 0.1);
-  assert.ok(turn[5] > 0.3 && turn[5] < 0.6);
+  const turn = Array.from({ length: 10 }, tick);
+  assert.equal(turn[0], 0.1);
+  assert.equal(turn[4], 0.5);
+  assert.ok(turn[8] < 1);
   assert.equal(turn.at(-1), 1);
 
   key('keyup', 'KeyD');
   key('keydown', 'ArrowLeft');
-  const reverse = Array.from({ length: 24 }, tick);
+  const reverse = Array.from({ length: 16 }, tick);
   let previous = 1;
   for (const value of reverse) {
-    assert.ok(value <= previous && previous - value <= 0.13);
+    assert.ok(value < previous && previous - value <= 1 / 6 + 1e-10);
     previous = value;
   }
-  assert.equal(reverse[7], 0);
+  assert.equal(reverse[5], 0);
+  assert.equal(reverse[6], -0.1);
   assert.equal(reverse.at(-1), -1);
 
   key('keyup', 'ArrowLeft');
-  const release = Array.from({ length: 9 }, tick);
+  const release = Array.from({ length: 6 }, tick);
   assert.ok(release[0] < 0 && release[0] > -1);
+  assert.ok(release[4] < 0);
   assert.equal(release.at(-1), 0);
+});
+
+test('airbrake quickens turn-in while boost stays held and releases on the next tick', (t) => {
+  const { input, key } = harness(t);
+  for (const code of ['KeyA', 'Space', 'ShiftLeft']) key('keydown', code);
+  const tick = () => {
+    const { steer, boost, airbrake } = input.sample();
+    assert.equal(boost, true);
+    return input.stepSteering(steer, 1 / 120, airbrake);
+  };
+  assert.equal(tick(), -0.125);
+  for (let i = 1; i < 7; i++) tick();
+  assert.equal(tick(), -1);
+  key('keyup', 'Space');
+  key('keyup', 'KeyA');
+  assert.equal(input.sample().airbrake, false);
+  for (let i = 0; i < 6; i++) tick();
+  key('keydown', 'KeyD');
+  assert.equal(tick(), 0.1);
+});
+
+test('road airbrake response excludes brace, flight, transfer, tether and recovery', () => {
+  const road = { grounded: true };
+  assert.ok(canUseRoadAirbrake(road, false));
+  assert.ok(!canUseRoadAirbrake(road, true));
+  assert.ok(!canUseRoadAirbrake({ grounded: false }));
+  assert.ok(!canUseRoadAirbrake({ ...road, airbrakeOverride: true }));
+  assert.ok(!canUseRoadAirbrake({ ...road, recovering: true }));
+  assert.ok(!canUseRoadAirbrake(null));
+});
+
+test('partial reversals use only the remaining tick to turn past centre', () => {
+  for (const airbrake of [false, true]) {
+    const step = (initial, target) =>
+      advanceSteering(initial, target, 1 / 120, airbrake);
+    const halfTick = (airbrake ? 0.125 : 0.1) / 2;
+    assert.ok(Math.abs(step(1 / 12, -1) + halfTick) < 1e-10);
+    assert.equal(step(-0.03, 0.04), 0.04);
+  }
 });
 
 test('steering tracks fine analog changes and clears on blur, suspension and recovery', (t) => {

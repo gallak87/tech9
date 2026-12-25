@@ -64,6 +64,7 @@ test('replay across release keeps a single capture per pass and resets on recove
   );
   const saved = structuredClone(runtime.snapshot());
   assert.ok(saved.sling.active);
+  assert.equal(runtime.pose(1).airbrakeOverride, true);
   assert.throws(() =>
     runtime.restore({ ...saved, sling: { ...saved.sling, id: 'unknown' } }),
   );
@@ -79,6 +80,7 @@ test('replay across release keeps a single capture per pass and resets on recove
       ['momiji-release'],
     );
     assert.equal(events[0].payload.timed, false);
+    assert.ok(!runtime.pose(1).airbrakeOverride);
     assert.equal(runtime.advance(state, hold, dt).length, 0);
     return { state, events, snapshot: runtime.snapshot() };
   }

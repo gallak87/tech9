@@ -2827,7 +2827,14 @@ export async function createGame({
       ...(!import.meta.env?.VN_DESKTOP
         ? {
             getTrack: () => track,
-            getScene: () => ({ scene, camera, renderer }),
+            getScene: () => ({
+              scene,
+              camera,
+              renderer,
+              quality: appliedQuality,
+              // Draw a staged, frozen frame through the same passes as gameplay.
+              renderFrame: () => view.render(performance.now()),
+            }),
             restart: () => (playtest ? repeatPlaytest() : restart()),
             resume,
             home,

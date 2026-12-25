@@ -3,8 +3,9 @@ import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 const appRoot = resolve(import.meta.dirname, '..');
-export const previewPreset = 'route-overview-v1';
+export const previewPreset = 'route-overview-v2';
 export const previewSize = { width: 640, height: 400 };
+export const heroPreviewSize = { width: 2048, height: 1280 };
 
 export function webpSize(bytes) {
   if (
@@ -61,6 +62,30 @@ export async function readPreviewManifest(directory) {
     throw new Error('Invalid menu preview manifest');
   return manifest;
 }
+
+async function savedPreview(directory, id, file, size, record) {
+  if (
+    record &&
+    (record.file !== file ||
+      record.width !== size.width ||
+      record.height !== size.height)
+  )
+    throw new Error(`Invalid menu preview record: ${id} (${file})`);
+  let bytes;
+  try {
+    bytes = await readFile(resolve(directory, file));
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    throw error;
+  }
+  const { width, height } = webpSize(bytes);
+  if (width !== size.width || height !== size.height)
+    throw new Error(
+      `Menu preview ${file} must be ${size.width}×${size.height}; got ${width}×${height}`,
+    );
+  return `assets/menu/${file}`;
+}
+
 // Generated from CPU route models at dev/build time. The menu never imports worlds.
 export async function menuCatalog({
   root = appRoot,
@@ -117,37 +142,34 @@ export async function menuCatalog({
       .slice(0, 16);
     const file = `${meta.id}.webp`;
     const record = manifest.images[meta.id];
-    if (
-      record &&
-      (record.file !== file ||
-        record.width !== previewSize.width ||
-        record.height !== previewSize.height)
-    )
-      throw new Error(`Invalid menu preview record: ${meta.id}`);
-    let bytes;
-    try {
-      bytes = await readFile(resolve(directory, file));
-    } catch (error) {
-      if (error.code !== 'ENOENT') throw error;
-    }
-    if (bytes) {
-      const size = webpSize(bytes);
-      if (
-        size.width !== previewSize.width ||
-        size.height !== previewSize.height
-      )
-        throw new Error(
-          `Menu preview ${file} must be 640×400; got ${size.width}×${size.height}`,
-        );
+    const preview = await savedPreview(
+      directory,
+      meta.id,
+      file,
+      previewSize,
+      record,
+    );
+    const heroPreview = await savedPreview(
+      directory,
+      meta.id,
+      `hero/${file}`,
+      heroPreviewSize,
+      record?.hero,
+    );
+    if (record?.hero && !heroPreview)
+      warn(`Missing menu preview hero/${file}; falling back to the card.`);
+    if (preview || heroPreview) {
       if (
         !record ||
+        (heroPreview && !record.hero) ||
         record.preset !== previewPreset ||
         (record.routeSignature && record.routeSignature !== routeSignature)
       )
         warn(
           `Menu preview ${meta.id} may be outdated. Refresh with npm run previews -- ${meta.id}; keeping the saved image.`,
         );
-    } else if (record) {
+    }
+    if (!preview && record) {
       warn(`Missing menu preview ${file}; using its route outline.`);
     }
     entries.push({
@@ -162,7 +184,8 @@ export async function menuCatalog({
         (track.closed === false ? '' : ' Z'),
       start: xy[0],
       routeSignature,
-      preview: bytes ? `assets/menu/${file}` : null,
+      preview,
+      heroPreview,
     });
   }
   return entries;

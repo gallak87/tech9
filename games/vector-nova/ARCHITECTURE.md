@@ -56,16 +56,18 @@ The Garage uses a [compact pilot](src/frontend/closed-pilot.js) behind closed gl
 
 ### Circuit preview refresh
 
-Circuit thumbnails are saved **640×400 WebP captures of the real pulled-back free camera at Low quality**. They are runtime assets, not live views or verification evidence. The capture hides racers/effects, backs away from the grid, lifts the camera and aims toward the route centre. Nacre uses a first-jump camera and advances the scenery clock at the 112 m/s reference speed to the authored breach pose after suspending the free camera. Hover only switches the saved image. `tools/menu-catalog.mjs` generates SVG outlines/facts from CPU route models; it never imports world factories or recursively scans/hashes source or asset trees.
+[`tools/capture-menu-previews.mjs`](tools/capture-menu-previews.mjs) freezes the in-game free camera at **2560×1600 on High** with racers hidden. It draws through the gameplay renderer so antialiasing, lighting, water and clouds survive capture. It exports two WebPs directly from that frame. The track picker and loading screen use the **2048×1280** image in `public/assets/menu/hero/`. Small cards use the **640×400** image in `public/assets/menu/` so browsing a grid only loads one large preview at a time. Hover never builds a world. [The catalog](tools/menu-catalog.mjs) generates route outlines and facts from CPU models.
 
-Saved images remain visible across source changes. A genuinely missing file falls back to the route outline with a developer warning; malformed WebPs, incorrect dimensions or invalid manifest paths fail the build. Route-signature/preset differences are **advisory** warnings, never visibility gates. They cannot detect scenery, lighting or borrowed-asset changes: explicit refresh remains the author’s responsibility.
+Frame landmarks near the centre so they survive the wide hero crop. Worldspire looks across Crown Flight toward the summit above the clouds. Nacre uses a first-jump camera and advances the scenery clock at the 112 m/s reference speed to the authored breach pose after suspending the free camera.
+
+Saved images remain visible across source changes. A missing hero falls back to the card and a missing card to the route outline. Malformed WebPs, incorrect dimensions or invalid manifest paths fail the build. Changes to route signatures and capture presets produce warnings. Refresh scenery, lighting and borrowed assets explicitly.
 
 After final visual changes, from this app directory:
 
 1. Use Node 22 and an existing dev server, or start one on a free port: `npm run dev -- --port 5197`. Preserve servers owned by other sessions.
-2. Refresh named circuits explicitly: `VN_URL=http://127.0.0.1:5197 npm run previews -- orbital nacre`. Named circuits are always recaptured. No IDs refreshes all circuits; `--missing` only fills missing stills. The old `--force` spelling remains accepted.
+2. Run `VN_URL=http://127.0.0.1:5197 npm run previews` for the entire catalog. Append `-- orbital nacre` to recapture specific circuits or `-- --missing` to recapture pairs missing either size.
 3. Refresh consumers of borrowed/shared art too. Shared visual changes need an all-circuit refresh. Unrelated code or formatting changes do not require recapture.
-4. Inspect the changed images, build, and commit each WebP with `public/assets/menu/previews.json`. Close your own server/browser. Do not keep parallel captures, reports or audit JSON.
+4. Inspect both crops, run `npm run build` and commit both WebPs with `public/assets/menu/previews.json`. Close your own server/browser. Do not keep parallel captures, reports or audit JSON.
 
 The version-1 manifest records each filename, dimensions, capture preset, source revision/dirty flag and CPU route signature. Migrated images retain their old fingerprint as provenance with `sourceRevision: null` because the original exact revision was not recorded; no new capture is implied. The tool updates each record immediately after its image is saved. Source revision is provenance, not an automatic freshness test. Capture uses `?level=<id>&artPass=1&music=0` through the current direct art-view entry. The shipped stills and user-requested art concepts remain registered in [the asset manifest](docs/ASSET_MANIFEST.json).
 

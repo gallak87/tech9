@@ -1087,6 +1087,17 @@ try {
         async (page) => {
           await page.goto(url('level=orbital'));
           await fleetReady(page);
+          const previewWidths = await page.evaluate(async () => {
+            const hero = document.querySelector('.circuit-hero img');
+            const card = document.querySelector('.circuit-card.selected img');
+            await Promise.all([hero.decode(), card.decode()]);
+            return [hero.naturalWidth, card.naturalWidth];
+          });
+          assert.deepEqual(
+            previewWidths,
+            [2048, 640],
+            'high-resolution hero and lightweight track card',
+          );
           assert.equal(
             await page.locator('.race-menu img[src$="-trophy.webp"]').count(),
             0,

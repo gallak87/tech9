@@ -100,6 +100,15 @@ test('full packages every original and bonus course without exposing bonus conte
     assert.equal(includePublic(`assets/levels/${id}/world.glb`, 'demo'), false);
   }
 });
+test('large track previews ship only for the playable levels in each edition', () => {
+  for (const edition of ['demo', 'full']) {
+    const playable = new Set(editionPolicy(edition).levels);
+    for (const id of [...editionPolicy('full').levels, 'unlisted']) {
+      const path = `assets/menu/hero/${id}.webp`;
+      assert.equal(includePublic(path, edition), playable.has(id), path);
+    }
+  }
+});
 test('Workshop assets ship in full only, with registered runtime files', () => {
   for (const path of [
     'assets/editor/environments/oriel-civic-gardens-v1.webp',

@@ -159,7 +159,13 @@ export function includePublic(path, edition) {
     )
   )
     return true;
-  if (policy.levels.some((id) => path === `assets/menu/${id}.webp`))
+  if (
+    policy.levels.some(
+      (id) =>
+        path === `assets/menu/${id}.webp` ||
+        path === `assets/menu/hero/${id}.webp`,
+    )
+  )
     return true;
   if (showcaseStills.has(path)) return true;
   if (garageBackdrops.has(path)) return true;
@@ -192,6 +198,13 @@ export function verifyEditionContent({ edition, modules, files }) {
   for (const path of garageBackdrops)
     if (!paths.has(`dist/${path}`))
       throw new Error(`${edition} is missing ${path}`);
+  for (const id of editionPolicy(edition).levels)
+    for (const path of [
+      `assets/menu/${id}.webp`,
+      `assets/menu/hero/${id}.webp`,
+    ])
+      if (!paths.has(`dist/${path}`))
+        throw new Error(`${edition} is missing ${path}`);
   if (modules.includes('src/progression/save-transfer.js') !== full)
     throw new Error('Save transfer must ship in the full game only.');
   for (const path of careerArt)
@@ -208,7 +221,6 @@ export function verifyEditionContent({ edition, modules, files }) {
   if (!full) {
     for (const path of [
       ...showcaseStills,
-      ...DEMO_LEVELS.map((id) => `assets/menu/${id}.webp`),
       ...DEMO_KIT_ICONS.map((id) => `assets/rewards/icons-v2/${id}.png`),
       ...STARTER_FINISHES.map(({ id }) => pilotPortrait(id, 'kestrel')),
       'assets/menu/cups/founders-background.webp',

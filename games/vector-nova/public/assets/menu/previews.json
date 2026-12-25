@@ -5,8 +5,13 @@
       "file": "cindercoil.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "c284781d21da9c0b325aeb01cfdd285d044f260f",
+      "hero": {
+        "file": "hero/cindercoil.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "d98c2338f016f6e7"
     },
@@ -14,8 +19,13 @@
       "file": "glasswake.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "28b5750b5b983a8f62a7bbceced465a6fe2380d5",
+      "hero": {
+        "file": "hero/glasswake.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "17322c5214ede882"
     },
@@ -23,8 +33,13 @@
       "file": "helion.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "0baefc7258c21adf1f64b7d69b25ab70701eef46",
+      "hero": {
+        "file": "hero/helion.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "ffc4f3d010c66875"
     },
@@ -32,8 +47,13 @@
       "file": "nacre.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "3fb893f78b442463bae64b789af2ee52e01a67ff",
+      "hero": {
+        "file": "hero/nacre.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "9930a79dcbbdd8c7"
     },
@@ -41,8 +61,13 @@
       "file": "orbital.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "afa6c6c93de48d4e590144ff7418955a462400b8",
+      "hero": {
+        "file": "hero/orbital.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "7b4f970272666de7"
     },
@@ -50,8 +75,13 @@
       "file": "saffron.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "303f4b8ddaf0b117f1a09c35e4204a43281cbf8e",
+      "hero": {
+        "file": "hero/saffron.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "bafbb53fdf9e6322"
     },
@@ -59,8 +89,13 @@
       "file": "umbra.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "7d866f4fd88a6b172c0308b490501ff3a4fab443",
+      "hero": {
+        "file": "hero/umbra.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "7622d6730ce42158"
     },
@@ -68,8 +103,13 @@
       "file": "zephyr.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "4ac708677f40b9c651373bb80f018751bd07417f",
+      "hero": {
+        "file": "hero/zephyr.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "28831f1c487321a4"
     },
@@ -77,8 +117,13 @@
       "file": "shatterline.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "ac5033eacff3d4ce354aa7e2b35bb66ebff22982",
+      "hero": {
+        "file": "hero/shatterline.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "954a403332d35811"
     },
@@ -86,8 +131,13 @@
       "file": "worldspire.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "56050fcaa9ad0f9b3e9a6968eda541e30e422803",
+      "hero": {
+        "file": "hero/worldspire.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "7d4b7ec6f29f3c79"
     },
@@ -95,8 +145,13 @@
       "file": "nightweir.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "370d1aadb4f92895ec452158ac2a399601f145c8",
+      "hero": {
+        "file": "hero/nightweir.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "86a35898d8cfa3e1"
     },
@@ -104,8 +159,13 @@
       "file": "vesper-forest.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "82ffc8d131c89e5b0dd330999af0c0e1709b7d90",
+      "hero": {
+        "file": "hero/vesper-forest.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "fff4fd19ed6a4cfd"
     },
@@ -113,8 +173,13 @@
       "file": "colossus.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "b2faf2903a6cee31b3bf72c750b784dd6b69f809",
+      "hero": {
+        "file": "hero/colossus.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "c8c6664ea5211434"
     },
@@ -122,8 +187,13 @@
       "file": "zephyr-skywell.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "7d099c437d4309c355637c5f6eb09b0d83c2acc1",
+      "hero": {
+        "file": "hero/zephyr-skywell.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "479e230c74decc05"
     },
@@ -131,8 +201,13 @@
       "file": "interceptor.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "8b2a385348f9da6445a7e092df858a8d3f7a0675",
+      "hero": {
+        "file": "hero/interceptor.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "f8cc38fa9e1c7492"
     },
@@ -140,8 +215,13 @@
       "file": "interceptor-helion.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "0baefc7258c21adf1f64b7d69b25ab70701eef46",
+      "hero": {
+        "file": "hero/interceptor-helion.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "ffc4f3d010c66875"
     },
@@ -149,8 +229,13 @@
       "file": "interceptor-nightweir.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "0085a72b1de9675ab49ea2eafee30105ce029ccc",
+      "hero": {
+        "file": "hero/interceptor-nightweir.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "6714b13d3b3cdec1"
     },
@@ -158,8 +243,13 @@
       "file": "ravel.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "2584bfa9f05f82d8d23dca155e3e1656f80b6acc",
+      "hero": {
+        "file": "hero/ravel.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "40a0f8844c5633df"
     },
@@ -167,8 +257,13 @@
       "file": "nomad.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "a34af08af33ebe452f6b96383377ae77b2179f58",
+      "hero": {
+        "file": "hero/nomad.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "885ed11b2f6b1d52"
     },
@@ -176,8 +271,13 @@
       "file": "oriel.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "90336a3f2b0ff87aad644762bda537ffe1e3aeab",
+      "hero": {
+        "file": "hero/oriel.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "3907198964f5aafd"
     },
@@ -185,8 +285,13 @@
       "file": "freestyle-oriel.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "2b1e202e2427b5b8a22111f09f331755e0f0fa09",
+      "hero": {
+        "file": "hero/freestyle-oriel.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "80aaf4bd23e3cb80"
     },
@@ -194,8 +299,13 @@
       "file": "freestyle-ravel.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "8c92e83f19ad65289a9f4a1d984d0b006f7e5817",
+      "hero": {
+        "file": "hero/freestyle-ravel.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "e69594abdeaee283"
     },
@@ -203,8 +313,13 @@
       "file": "eliminator-glasswake.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "28b5750b5b983a8f62a7bbceced465a6fe2380d5",
+      "hero": {
+        "file": "hero/eliminator-glasswake.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "2ddcf9f54829d68a"
     },
@@ -212,8 +327,13 @@
       "file": "eliminator-saffron.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "5a4fd11c6a5b314ae8eef7519140785cb1703868",
+      "hero": {
+        "file": "hero/eliminator-saffron.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "6ea85cbb4d3f1359"
     },
@@ -221,8 +341,13 @@
       "file": "eliminator-nomad.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "a34af08af33ebe452f6b96383377ae77b2179f58",
+      "hero": {
+        "file": "hero/eliminator-nomad.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "885ed11b2f6b1d52"
     },
@@ -230,8 +355,13 @@
       "file": "tornado.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "0b4a7c745844c21fb7719e54d6b77cbc557faf6e",
+      "hero": {
+        "file": "hero/tornado.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "ccef61e1baf0a343"
     },
@@ -239,8 +369,13 @@
       "file": "jackpot.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "390bd1f0d143b56488019ec06ccb6422d5f5708e",
+      "hero": {
+        "file": "hero/jackpot.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "4cbee0bfc7a69a2c"
     },
@@ -248,8 +383,13 @@
       "file": "costa.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "c09ffaff2f82e58714e6ba8e85f09fd8ee0a3f84",
+      "hero": {
+        "file": "hero/costa.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "1681d1c234aafbd4"
     },
@@ -257,8 +397,13 @@
       "file": "momiji.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "ae1dcd65fb4237ee7731f2075ae92ff5db2feadb",
+      "hero": {
+        "file": "hero/momiji.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "69e0305d875edca0"
     },
@@ -266,8 +411,13 @@
       "file": "alpine.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "a2b59e4e8f04e45d63430abf3470568dba570cd6",
+      "hero": {
+        "file": "hero/alpine.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "0ab122ccf7036fc8"
     },
@@ -275,8 +425,13 @@
       "file": "narrows.webp",
       "width": 640,
       "height": 400,
-      "preset": "route-overview-v1",
-      "sourceRevision": "be3e2f1964d4edfd6a38af6861c18112110d3a97",
+      "hero": {
+        "file": "hero/narrows.webp",
+        "width": 2048,
+        "height": 1280
+      },
+      "preset": "route-overview-v2",
+      "sourceRevision": "ba3fb857a9e532b935545fdaf9ff9ad8fd291630",
       "sourceDirty": true,
       "routeSignature": "43e56e3e9d00e858"
     }

@@ -3,7 +3,12 @@ import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { menuCatalog, previewPreset, webpSize } from './menu-catalog.mjs';
+import {
+  heroPreviewSize,
+  menuCatalog,
+  previewPreset,
+  webpSize,
+} from './menu-catalog.mjs';
 import { editionPolicy } from './desktop/policy.mjs';
 import { ALL_CUPS, availableCups } from '../src/race/cup.js';
 import {
@@ -35,6 +40,8 @@ test('saved previews survive source/artifact changes and stale routes; only miss
   };
   await write('src/levels/example/metadata.js', '// metadata');
   await write('public/assets/menu/example.webp', header());
+  const heroPath = 'public/assets/menu/hero/example.webp';
+  await write(heroPath, header(2048, 1280));
   let length = 100;
   const warnings = [];
   const options = {
@@ -60,6 +67,7 @@ test('saved previews survive source/artifact changes and stale routes; only miss
         file: 'example.webp',
         width: 640,
         height: 400,
+        hero: { file: 'hero/example.webp', ...heroPreviewSize },
         preset: previewPreset,
         routeSignature: first.routeSignature,
         sourceRevision: null,
@@ -72,10 +80,9 @@ test('saved previews survive source/artifact changes and stale routes; only miss
   warnings.length = 0;
   await write('src/ships/index.js', '// unrelated source change');
   await write('src/ships/evidence/local.png', 'an accidental local capture');
-  assert.equal(
-    (await menuCatalog(options))[0].preview,
-    'assets/menu/example.webp',
-  );
+  const [saved] = await menuCatalog(options);
+  assert.equal(saved.preview, 'assets/menu/example.webp');
+  assert.equal(saved.heroPreview, 'assets/menu/hero/example.webp');
   assert.equal(warnings.length, 0);
   length = 125;
   assert.equal(
@@ -83,6 +90,17 @@ test('saved previews survive source/artifact changes and stale routes; only miss
     'assets/menu/example.webp',
   );
   assert.match(warnings.at(-1), /outdated/);
+  await write(heroPath, header());
+  await assert.rejects(menuCatalog(options), /must be 2048×1280/);
+  await rm(join(root, heroPath));
+  const [cardOnly] = await menuCatalog(options);
+  assert.equal(cardOnly.heroPreview, null);
+  assert.equal(cardOnly.preview, saved.preview);
+  manifest.images.example.hero.file = '../elsewhere.webp';
+  await save();
+  await assert.rejects(menuCatalog(options), /Invalid menu preview record/);
+  delete manifest.images.example.hero;
+  await save();
   await rm(join(root, 'public/assets/menu/example.webp'));
   assert.equal((await menuCatalog(options))[0].preview, null);
   assert.match(warnings.at(-1), /Missing/);
@@ -144,28 +162,26 @@ test('the full desktop catalogue and every championship resolve to the active wo
     new Set(policy.levels),
     new Set(routes.map((route) => route.id)),
   );
+  for (const route of routes) {
+    assert.equal(route.preview, `assets/menu/${route.id}.webp`);
+    assert.equal(route.heroPreview, `assets/menu/hero/${route.id}.webp`);
+  }
   const casino = routes.find((route) => route.id === 'jackpot');
   assert.equal(casino.name, 'Jackpot Boulevard');
   assert.equal(casino.closed, true);
-  assert.equal(casino.preview, 'assets/menu/jackpot.webp');
   const prairie = routes.find((route) => route.id === 'tornado');
-  assert.equal(prairie.preview, 'assets/menu/tornado.webp');
   const alpine = routes.find((route) => route.id === 'alpine');
   assert.equal(alpine.name, 'Alpine Rush');
   assert.equal(alpine.closed, false);
-  assert.equal(alpine.preview, 'assets/menu/alpine.webp');
   const narrows = routes.find((route) => route.id === 'narrows');
   assert.equal(narrows.name, 'Neon Narrows');
   assert.equal(narrows.closed, true);
-  assert.equal(narrows.preview, 'assets/menu/narrows.webp');
   const pass = routes.find((route) => route.id === 'momiji');
   assert.equal(pass.name, 'Momiji Pass');
   assert.equal(pass.closed, true);
-  assert.equal(pass.preview, 'assets/menu/momiji.webp');
   const coast = routes.find((route) => route.id === 'costa');
   assert.equal(coast.name, 'Costa Aurea');
   assert.equal(coast.closed, true);
-  assert.equal(coast.preview, 'assets/menu/costa.webp');
   assert.deepEqual(ALL_CUPS.find((cup) => cup.id === 'high-stakes').tracks, [
     coast.id,
     casino.id,
@@ -173,7 +189,6 @@ test('the full desktop catalogue and every championship resolve to the active wo
   ]);
   const forest = routes.find((route) => route.id === 'vesper-forest');
   assert.equal(forest.name, 'Vesper Forest');
-  assert.equal(forest.preview, 'assets/menu/vesper-forest.webp');
   assert.equal(
     ALL_CUPS.find((cup) => cup.id === 'frontier').tracks[0],
     forest.id,

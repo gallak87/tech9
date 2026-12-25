@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { launchVerificationBrowser } from './verification-browser.mjs';
 import { levelAvailable } from '../src/levels/access.js';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
@@ -8,6 +8,8 @@ import {
   readPreviewManifest,
   previewPreset,
   previewSize,
+  heroPreviewSize,
+  webpSize,
 } from './menu-catalog.mjs';
 
 // Explicitly refreshed runtime assets. Source changes never hide saved images.
@@ -26,7 +28,7 @@ if (unknown.length) throw new Error(`Unknown circuits: ${unknown.join(', ')}`);
 const routes = catalog.filter(
   (r) => !requested.length || requested.includes(r.id),
 );
-await mkdir(output, { recursive: true });
+await mkdir(resolve(output, 'hero'), { recursive: true });
 const manifest = await readPreviewManifest(output);
 const sourceRevision = execFileSync('git', ['rev-parse', 'HEAD'], {
   cwd: root,
@@ -39,19 +41,15 @@ const sourceDirty = Boolean(
     { cwd: root, encoding: 'utf8' },
   ).trim(),
 );
-const browser = await chromium.launch({
-  channel: 'chrome',
-  headless: true,
-  args: ['--mute-audio'],
-});
+const browser = await launchVerificationBrowser();
 try {
   for (const route of routes) {
-    if (missingOnly && route.preview) {
+    if (missingOnly && route.preview && route.heroPreview) {
       console.log(`Saved: ${route.id}`);
       continue;
     }
     const context = await browser.newContext({
-      viewport: { width: 1280, height: 800 },
+      viewport: { width: 2560, height: 1600 },
       deviceScaleFactor: 1,
     });
     try {
@@ -59,7 +57,7 @@ try {
         localStorage.setItem(
           'vector-nova.settings',
           JSON.stringify({
-            quality: 'low',
+            quality: 'high',
             volume: 0,
             reducedMotion: true,
             difficulty: 'easy',
@@ -85,10 +83,16 @@ try {
       await page.waitForFunction(
         () => window.__VN?.ready && window.__VN.getSnapshot().mode === 'fly',
       );
-      const data = await page.evaluate(async (id) => {
+      const capture = {
+        id: route.id,
+        card: previewSize,
+        hero: heroPreviewSize,
+      };
+      const data = await page.evaluate(async ({ id, card, hero }) => {
         const game = window.__VN;
         const track = game.getTrack();
-        const { scene, camera, renderer } = game.getScene();
+        const { scene, camera, renderer, renderFrame, quality } =
+          game.getScene();
         // Free camera already hides the player, rivals and driving effects.
         // Pull back from the grid and turn into the circuit, rather than taking
         // the title camera's close-up of the starting ship.
@@ -164,8 +168,8 @@ try {
             .copy(vista.position)
             .addScaledVector(vista.tangent, 660)
             .addScaledVector(vista.right, -112);
-          target.y = camera.position.y + 115;
-          camera.fov = 42;
+          target.y = camera.position.y + 149;
+          camera.fov = 48;
         }
         if (id === 'umbra') {
           // Look over the outside of the opening climb. The return and
@@ -210,8 +214,8 @@ try {
             .addScaledVector(right, 12);
           camera.position.y += 62;
           target.copy(frame.position).addScaledVector(forward, 600);
-          target.y -= 22;
-          camera.fov = 52;
+          target.y -= 6;
+          camera.fov = 72;
         }
         if (id === 'freestyle-oriel' || id === 'freestyle-ravel') {
           // Look from the open flight corridor toward a formed pipe arrival;
@@ -283,15 +287,10 @@ try {
           camera.fov = 48;
         }
         if (id === 'worldspire') {
-          // The last bank before the ivory road tips into the Heart.
-          const frame = track.sample(10900);
-          camera.position
-            .copy(frame.position)
-            .addScaledVector(frame.tangent, 10);
-          camera.position.y += 68;
-          target.copy(track.sample(11460).position);
-          target.y += 16;
-          camera.fov = 67;
+          // Keep the summit, Crown Flight and the cloud deck in the wide crop.
+          camera.position.set(2580, 12040, 3500);
+          target.set(-605, 11620, 470);
+          camera.fov = 60;
         }
         if (id === 'nightweir') {
           // Look across the lit receiving pylons into the generating district.
@@ -403,14 +402,14 @@ try {
             .copy(village.position)
             .addScaledVector(village.up, 15);
           target.copy(track.sample(track.churchStation + 22).position);
-          target.y += 33;
-          camera.fov = 54;
+          target.y += 64;
+          camera.fov = 61;
         }
         if (id === 'momiji') {
           // Enter the first sling with the whole bell against the caldera.
           camera.position.set(6, 161, -104);
-          target.set(-30, 156, 10);
-          camera.fov = 61;
+          target.set(-30, 175, 10);
+          camera.fov = 72;
         }
         if (id === 'jackpot') {
           // See the spindle, pockets and star sign before the first bank.
@@ -449,8 +448,8 @@ try {
             .addScaledVector(approach.right, -83);
           camera.position.y = 92;
           target.copy(track.sample(lip + 88).position);
-          target.y = 101;
-          camera.fov = 52;
+          target.y = 126;
+          camera.fov = 64;
         }
         if (id === 'glasswake') {
           // Look down Breakaway toward the planet and crossing tails.
@@ -468,8 +467,8 @@ try {
         if (id === 'cindercoil') {
           // Look through the diagonal crossing to the erupting chimney.
           camera.position.set(-71, -251, 840);
-          target.set(-178, -207, 336);
-          camera.fov = 65;
+          target.set(-178, -184, 336);
+          camera.fov = 93;
         }
         camera.lookAt(target);
         camera.updateProjectionMatrix();
@@ -502,51 +501,53 @@ try {
             });
           }
           world.updateScene(scene, camera.position, heroAge, {
-            quality: 'low',
+            quality: 'high',
           });
           if (!world.getLeviathanPresentation().visible)
             throw new Error('Nacre preview missed the first breach');
         }
-        // Preserve the ordinary composer result for owned water/cloud passes
-        // and the mission worlds’ authored presentation.
+        // Read both sizes from the same composed frame, including world passes
+        // and antialiasing. Never upscale a smaller buffer or a Low fallback.
+        renderFrame();
+        const source = renderer.domElement;
         if (
-          ![
-            'nightweir',
-            'umbra',
-            'zephyr',
-            'worldspire',
-            'shatterline',
-            'vesper-forest',
-            'saffron',
-            'costa',
-            'momiji',
-            'alpine',
-            'narrows',
-            'interceptor',
-            'helion',
-            'interceptor-helion',
-            'interceptor-nightweir',
-            'freestyle-oriel',
-            'freestyle-ravel',
-            'eliminator-glasswake',
-            'eliminator-saffron',
-            'eliminator-nomad',
-          ].includes(id)
+          renderer.getContext().isContextLost() ||
+          quality !== 'high' ||
+          source.width < hero.width ||
+          source.height < hero.height
         )
-          renderer.render(scene, camera);
-        const canvas = document.createElement('canvas');
-        canvas.width = 640;
-        canvas.height = 400;
-        canvas.getContext('2d').drawImage(renderer.domElement, 0, 0, 640, 400);
-        return canvas.toDataURL('image/webp', 0.82).split(',')[1];
-      }, route.id);
-      await writeFile(
-        resolve(output, `${route.id}.webp`),
-        Buffer.from(data, 'base64'),
-      );
+          throw new Error(
+            `Invalid High capture for ${id}: ${source.width}×${source.height}`,
+          );
+        function encode({ width, height }, compressionQuality) {
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const context = canvas.getContext('2d');
+          context.imageSmoothingQuality = 'high';
+          context.drawImage(source, 0, 0, width, height);
+          return canvas
+            .toDataURL('image/webp', compressionQuality)
+            .split(',')[1];
+        }
+        return { card: encode(card, 0.9), hero: encode(hero, 0.93) };
+      }, capture);
+      const file = `${route.id}.webp`;
+      const hero = { file: `hero/${file}`, ...heroPreviewSize };
+      for (const [name, size, encoded] of [
+        [file, previewSize, data.card],
+        [hero.file, hero, data.hero],
+      ]) {
+        const bytes = Buffer.from(encoded, 'base64');
+        const { width, height } = webpSize(bytes);
+        if (width !== size.width || height !== size.height)
+          throw new Error(`Invalid capture dimensions for ${name}`);
+        await writeFile(resolve(output, name), bytes);
+      }
       manifest.images[route.id] = {
-        file: `${route.id}.webp`,
+        file,
         ...previewSize,
+        hero,
         preset: previewPreset,
         sourceRevision,
         sourceDirty,

@@ -958,10 +958,11 @@
       "id": "circuit-menu-previews",
       "source": "public/assets/menu/",
       "creator": "VECTOR//NOVA runtime via tools/capture-menu-previews.mjs",
-      "provenance": "One 640\u00d7400 WebP ship-free circuit still per circuit, captured from project-owned game assets at Low quality. Regenerate with npm run previews; capture provenance is stored alongside the images; freshness warnings never hide saved stills. These files are served menu assets, not verification evidence.",
+      "provenance": "Each circuit uses a 2048\u00d71280 hero and a 640\u00d7400 card WebP from the same ship-free 2560\u00d71600 High graphics frame. Regenerate both with npm run previews. The capture manifest records each pair and its source revision.",
       "rights": "Derived from this project\u2019s registered level and ship assets; their original provenance and rights apply",
       "runtimeDependencies": [
         "public/assets/menu/*.webp",
+        "public/assets/menu/hero/*.webp",
         "public/assets/menu/previews.json"
       ],
       "provenanceRecord": "public/assets/menu/previews.json"

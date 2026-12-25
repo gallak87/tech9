@@ -168,10 +168,16 @@ function routeArt(route) {
     ? `<svg viewBox="0 0 300 190" aria-label="Circuit outline"><path d="${route.path}"/><circle cx="${route.start[0]}" cy="${route.start[1]}" r="3.5"/></svg>`
     : '';
 }
-function picture(route, className = '') {
-  return route?.preview
-    ? `<img class="${className}" src="${assetURL(route.preview)}" alt="" loading="eager">`
-    : '';
+function picture(route, { hero = false } = {}) {
+  const large = hero && route?.heroPreview;
+  const file = large || route?.preview;
+  if (!file) return '';
+  // The visible card can paint immediately while the larger still decodes.
+  const placeholder =
+    large && route.preview
+      ? ` style="background: center / cover url('${assetURL(route.preview)}')"`
+      : '';
+  return `<img src="${assetURL(file)}"${placeholder} alt="" loading="eager">`;
 }
 
 export async function createFrontend(
@@ -2027,7 +2033,7 @@ export async function createFrontend(
         (inspecting ? 'PREPARING STUDIO' : 'LOADING CIRCUIT');
       const title =
         workshopLoad?.title ?? (inspecting ? 'Ship inspector' : level().name);
-      content.innerHTML = `<section class="loading-copy menu-card">${loadingRoute ? `<div class="loading-card">${picture(loadingRoute)}${routeArt(loadingRoute)}</div>` : ''}<div class="transfer-slot loading-transfer"></div>${heading(kicker, escape(title))}${circuit ? `<div class="session-facts">${pendingEvent ? `${heatLength(pendingEvent).toUpperCase()} · 10 PILOTS · ${selectedShip().name}` : facts()}</div><div class="loading-rewards">${pendingEvent ? '' : goalBadges()}</div>` : ''}<div class="front-actions">${button('cancel', 'Cancel')}${button('retry', 'Try again', true)}</div></section>`;
+      content.innerHTML = `<section class="loading-copy menu-card">${loadingRoute ? `<div class="loading-card">${picture(loadingRoute, { hero: true })}${routeArt(loadingRoute)}</div>` : ''}<div class="transfer-slot loading-transfer"></div>${heading(kicker, escape(title))}${circuit ? `<div class="session-facts">${pendingEvent ? `${heatLength(pendingEvent).toUpperCase()} · 10 PILOTS · ${selectedShip().name}` : facts()}</div><div class="loading-rewards">${pendingEvent ? '' : goalBadges()}</div>` : ''}<div class="front-actions">${button('cancel', 'Cancel')}${button('retry', 'Try again', true)}</div></section>`;
     } else if (screen === 'settings') {
       content.innerHTML = `${settingsView(settings, {
         loadout: equippedItems(profile(), shipId),
@@ -2370,7 +2376,7 @@ export async function createFrontend(
     previewLevelId = id;
     const preview =
       id !== selected && activeChallenge() ? '<strong>Preview</strong> · ' : '';
-    node.innerHTML = `<div class="detail-image">${picture(l.fileId ? l : r)}${routeArt(r)}${screen === 'online' ? '' : goalBadges(id)}${trackBadge(id)}<div class="track-caption"><h2>${escape(l.name)}</h2><p>${preview}${l.fileId ? escape(l.biome) : trackChallenge(id)}${r ? ' · ' + (r.length / 1000).toFixed(2) + ' km' : ''}</p></div></div>`;
+    node.innerHTML = `<div class="detail-image">${picture(l.fileId ? l : r, { hero: true })}${routeArt(r)}${screen === 'online' ? '' : goalBadges(id)}${trackBadge(id)}<div class="track-caption"><h2>${escape(l.name)}</h2><p>${preview}${l.fileId ? escape(l.biome) : trackChallenge(id)}${r ? ' · ' + (r.length / 1000).toFixed(2) + ' km' : ''}</p></div></div>`;
     const bossName = shell.querySelector('.event-boss-name');
     if (bossName) bossName.textContent = encounterBoss(id).name;
     const cadence = shell.querySelector('.cut-interval');

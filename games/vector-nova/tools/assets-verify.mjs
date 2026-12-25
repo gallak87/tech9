@@ -28,7 +28,13 @@ if (manifest.assets.some((asset) => asset.id === 'circuit-menu-previews')) {
   listed.add('public/assets/menu/previews.json');
   for (const [id, record] of Object.entries(previews.images)) {
     assert.equal(record.file, `${id}.webp`, `menu filename: ${id}`);
+    assert.equal(
+      record.hero?.file,
+      `hero/${id}.webp`,
+      `menu hero filename: ${id}`,
+    );
     listed.add(`public/assets/menu/${record.file}`);
+    listed.add(`public/assets/menu/${record.hero.file}`);
   }
 }
 // Editor style images have their own bounded, reproducible capture manifest.

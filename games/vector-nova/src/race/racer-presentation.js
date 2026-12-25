@@ -230,6 +230,8 @@ export async function createRacerPresentation({
           ship.group.quaternion.copy(trackOrientation).multiply(roll);
           wakeOrientation = trackOrientation;
         }
+        if (effects.visualYaw && !settings.reducedMotion)
+          ship.group.rotateY(effects.visualYaw);
         if (disabled) wake?.reset();
         else {
           // Share the rendered hull and the motion read already used for pickups.

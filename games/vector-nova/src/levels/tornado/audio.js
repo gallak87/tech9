@@ -6,6 +6,7 @@ import {
   lightningStations,
   storms,
 } from './environment/signals.js';
+import { hazardZones, sampleVortex } from './hazards.js';
 import { createPrairieVoices } from './audio/voices.js';
 
 export const tornadoSamples = {
@@ -30,6 +31,7 @@ export function createTornadoAudio(context, bus, { track, sample }) {
   const voices = createPrairieVoices(context, bus, sample);
   const phase = track && createStormPhase(track);
   const flashes = track && lightningStations(track);
+  const zones = track && hazardZones(track);
   let disposed = false,
     previousRun,
     previousTime,
@@ -145,13 +147,39 @@ export function createTornadoAudio(context, bus, { track, sample }) {
       side * 0.77,
       0.9 + 0.13 * tornado,
     );
-    voices.follow(
-      'swirl',
-      proximity(range, 336, 626),
-      side * 0.56 + 0.43 * turn,
-      1 + 0.13 * turn,
-      930 + 340 * turn,
-    );
+    // Crossfade the farm's circling wind into the nearest roadside funnel.
+    // A passing ship hears the pitch fall as it clears the spinning core.
+    let swirl = proximity(range, 336, 626);
+    let sweep = side * 0.56 + 0.43 * turn;
+    let rate = 1 + 0.13 * turn;
+    let cutoff = 930 + 340 * turn;
+    for (const zone of zones) {
+      const gap = zone.distance - distance;
+      if (zone.kind !== 'vortex' || Math.abs(gap) > 120) continue;
+      // Share one voice across the row. The columns on opposite sides
+      // of an opening balance each other instead of snapping the pan.
+      let total = 0;
+      let panSum = 0;
+      let nearest = Infinity;
+      for (let i = 0; i < zone.count; i++) {
+        const v = sampleVortex(zone, time, lap + 1, i);
+        const offset = (state.lateral ?? 0) - v.lateral;
+        const strength = 1 / (1 + (offset / v.core) ** 2);
+        panSum += strength * clamp(offset / v.core, -1, 1);
+        total += strength;
+        nearest = Math.min(nearest, Math.abs(offset));
+      }
+      const weight = proximity(Math.hypot(gap, nearest), 5, 120);
+      swirl = MathUtils.lerp(swirl, 1.4, weight);
+      sweep = MathUtils.lerp(sweep, (0.85 * panSum) / total, weight);
+      rate = MathUtils.lerp(
+        rate,
+        0.84 + 0.53 * smoothstep(gap, -20, 20),
+        weight,
+      );
+      cutoff = MathUtils.lerp(cutoff, 1800, weight);
+    }
+    voices.follow('swirl', swirl, sweep, rate, cutoff);
     if (
       crossed(track.landmarks.highline + 258) ||
       crossed(track.landmarks.inversion - 750)
@@ -189,7 +217,19 @@ export function createTornadoAudio(context, bus, { track, sample }) {
 
   return {
     update,
-    trigger: () => false,
+    trigger({ type, payload }) {
+      if (disposed || !track || context.state !== 'running') return false;
+      if (type === 'tornado-skim') {
+        strike('skim', 0);
+      } else if (type === 'tornado-core') {
+        strike('debris', 0.85 * payload.spin, 0.9, 0, 1.25);
+      } else if (type === 'tornado-debris') {
+        const pitch =
+          payload.kind === 'hay' ? 0.67 : payload.kind === 'roof' ? 1.2 : 0.9;
+        strike('debris', -0.4, 1, 0, pitch);
+      } else return false;
+      return true;
+    },
     audition: (id) => !disposed && voices.audition(id),
     stop,
     getPresentation: () => ({

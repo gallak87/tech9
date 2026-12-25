@@ -34,7 +34,7 @@ export default function createLevel({ shape = false } = {}) {
               fetchAudio,
             }),
         },
-    version: '0.2.0-tornado',
+    version: '0.4.0-tornado',
     renderer: {
       world: 'tornado',
       background: '#be9582',

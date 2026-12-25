@@ -43,6 +43,7 @@ export function createStorm({ track, settings = {}, heightAt, shape = false }) {
   update();
   return {
     group,
+    field,
     update,
     dispose() {
       if (disposed) return;

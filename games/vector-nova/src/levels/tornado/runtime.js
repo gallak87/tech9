@@ -1,4 +1,8 @@
 import { createFlightModel } from '../../physics/flight.js';
+import { wrapStagedRuntime } from '../../physics/staged-runtime.js';
+import { HAZARD_RULES, hazardZones } from './hazards.js';
+import { createHazardHooks, hazardWind, RESPONSE } from './hazard-contact.js';
+import { AVOIDANCE, createHazardPlanner } from './avoidance.js';
 
 // Match the long downhill transfers. Keep the launch straight and the
 // entire airborne arc out of the pressure field, including emergency hops.
@@ -15,22 +19,26 @@ const flight = createFlightModel({
 
 export function createTornadoRuntime(context) {
   const { track } = context;
-  return flight.createRuntime(context, {
+  const zones = hazardZones(track);
+  const motion = flight.createRuntime(context, {
     id: 'tornado-alley-flight',
-    version: 1,
+    version: 3,
     rulesId:
-      'tornado-wind-v1:' +
+      'tornado-wind-v3:' +
       JSON.stringify({
         geometry: track.geometryVersion,
         pace: track.pace,
         rules: flight.rules,
         jumps: track.jumps,
         gusts: track.gusts,
+        zones,
+        hazards: HAZARD_RULES,
+        response: RESPONSE,
       }),
     groundOptions: ({ state }) => ({
       pace: track.pace,
       surface: {
-        lateralAcceleration: track.windAt(state.distance, state.time),
+        lateralAcceleration: hazardWind(track, zones, state),
       },
     }),
     testLaunch: Boolean(context.playtest),
@@ -38,4 +46,10 @@ export function createTornadoRuntime(context) {
     supportHeight: 0.04,
     forgivingContacts: true,
   });
+  motion.aiRulesId = JSON.stringify({
+    ...AVOIDANCE,
+    laneSpeedLimit: track.aiLaneSpeedLimit,
+  });
+  motion.aiHazardPlan = createHazardPlanner(track, zones);
+  return wrapStagedRuntime(motion, createHazardHooks(track, zones, motion));
 }

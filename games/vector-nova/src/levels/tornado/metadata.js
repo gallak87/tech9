@@ -11,11 +11,11 @@ export default {
     edition: 'TORNADO ALLEY',
     subtitle: 'PRAIRIE CIRCUIT / 19',
     intro:
-      'Chase the freight line across the wheat fields, climb the grain elevators and dive beneath a supercell.',
+      'Dodge dust devils on the Freight S-Bend, weave through a kilometre of twisters and outrun flying farm debris.',
     detail:
-      'Watch the windsocks and steer against the gusts. Straighten up before the amber launch marks, then aim between the paired lights on the lower road.',
+      'Skim the golden side of a funnel for speed. Follow the clear lane under the tumbling roof panels. The gaps switch sides on lap two.',
     tag: 'TORNADO ALLEY',
-    tagDetail: 'CROSSWINDS / THREE JUMPS',
+    tagDetail: 'TWISTERS / THREE JUMPS',
     shape: {
       intro:
         'Trace the turbine switch, inverted gantry and spillway wall. Inspect three open jumps and their landing roads.',

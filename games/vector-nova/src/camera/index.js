@@ -82,6 +82,7 @@ export function createCameraRig(
         roadFrame = null,
         catapulting = false,
         subject = null,
+        cameraOrbit = null,
         paused = false,
         gridReveal = 0,
         finish = 0,
@@ -436,16 +437,38 @@ export function createCameraRig(
           gridReveal,
         );
         feedbackApplied = true;
-      } else if (feedback && !reducedMotion && mode === 'chase') {
+      } else if (
+        !reducedMotion &&
+        (cameraOrbit || (feedback && mode === 'chase'))
+      ) {
         cleanPosition.copy(camera.position);
         cleanRotation.copy(camera.quaternion);
-        camera.position.add(
-          offset.fromArray(feedback.position).applyQuaternion(cleanRotation),
-        );
-        feedbackEuler.set(...feedback.rotation);
-        camera.quaternion.multiply(
-          feedbackRotation.setFromEuler(feedbackEuler),
-        );
+        if (feedback && mode === 'chase') {
+          camera.position.add(
+            offset.fromArray(feedback.position).applyQuaternion(cleanRotation),
+          );
+          feedbackEuler.set(...feedback.rotation);
+          camera.quaternion.multiply(
+            feedbackRotation.setFromEuler(feedbackEuler),
+          );
+        }
+        if (cameraOrbit) {
+          // Rotate both the eye and its aim around the craft in the banked
+          // frame. Never feed this turn back into the next chase update.
+          const pivot = subject?.position ?? craftAnchor;
+          offset.set(1, 0, 0).applyQuaternion(camera.quaternion);
+          feedbackRotation
+            .setFromAxisAngle(f.up, cameraOrbit.yaw)
+            .multiply(
+              desiredRotation.setFromAxisAngle(offset, -cameraOrbit.pitch),
+            );
+          camera.position
+            .sub(pivot)
+            .applyQuaternion(feedbackRotation)
+            .add(pivot);
+          camera.quaternion.premultiply(feedbackRotation);
+          if (framing) fitSubject(camera, subject);
+        }
         feedbackApplied = true;
       }
       camera.up.copy(localUp).applyQuaternion(camera.quaternion);

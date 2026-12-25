@@ -12,6 +12,7 @@ const levels = {
 const shots = {
   thunder: 0.36,
   debris: 0.31,
+  skim: 0.21,
   horn: 0.23,
   roof: 0.53,
   pole: 0.48,
@@ -123,6 +124,10 @@ export function createPrairieVoices(context, bus, sample) {
       const v = play(sounds.horn, volume, 2.2, rate, 3100);
       v.rate.setValueAtTime(rate, at + 0.5);
       v.rate.linearRampToValueAtTime(rate * 0.955, at + 1.6);
+    } else if (id === 'skim') {
+      const v = play(sounds.swirl, volume, 0.33, 0.82, 3400);
+      v.rate.setValueAtTime(0.82, at);
+      v.rate.linearRampToValueAtTime(1.65, at + 0.28);
     } else if (id === 'debris') {
       const v = play(sounds.debris, volume, 1.3, rate);
       v.pan.setValueAtTime(pan, at);

@@ -145,7 +145,7 @@ test('rivals follow their own speed, boost/Vector, simulation clock and live gra
     state,
     prev: { speed: 100 },
     runtime: {
-      snapshot: () => ({ vectorActive }),
+      snapshot: () => ({ vectorActive, visualYaw: Math.PI / 2 }),
       pose: () => ({ position: new Vector3(), quaternion: new Quaternion() }),
     },
   };
@@ -171,6 +171,7 @@ test('rivals follow their own speed, boost/Vector, simulation clock and live gra
     assert.equal(visible.length, 1);
     assert.equal(visible[0].ship, presentation.getShip('rook'));
     assert.equal(visible[0].state, state);
+    assert.ok(Math.abs(visible[0].ship.group.rotation.y - Math.PI / 2) < 1e-6);
     assert.equal(visible[0].motion.vectorActive, false);
     assert.equal(frames.at(-1).speed, 110);
     assert.equal(frames.at(-1).boost, true);
@@ -183,6 +184,7 @@ test('rivals follow their own speed, boost/Vector, simulation clock and live gra
       settings: { quality: 'high', reducedMotion: true },
     });
     assert.equal(paused[0].motion.vectorActive, true);
+    assert.equal(paused[0].ship.group.rotation.y, 0);
     assert.equal(frames.at(-1).boost, false);
     assert.equal(frames.at(-1).catapulting, true);
     assert.equal(frames.at(-1).time, 8);

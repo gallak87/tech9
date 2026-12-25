@@ -2,7 +2,7 @@ import * as T from 'three';
 
 // A periodic, filtered billow field. Precompute the gradients so shading the
 // folds needs no extra marches toward the light. The four channels are linear.
-function cellNoise() {
+export function cellNoise() {
   const size = 64;
   const density = new Float32Array(size ** 3);
   let seed = 139;

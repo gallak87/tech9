@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Matrix4, Vector3 } from 'three';
 import { createTornadoAudio } from './audio.js';
+import { hazardZones, sampleVortex } from './hazards.js';
 import { createFreightTrain } from './environment/farms.js';
 import { createTornadoTrack } from './track/model.js';
 
@@ -96,12 +97,12 @@ test('wind cues lead the three signed crosswinds from the side of each windsock'
       Math.sign(sources.at(-1).next.next.next.pan.value),
       Math.sign(peak),
     );
+    const startIndex = sources.length;
     const gust = tick(start + 110);
     assert.ok(!gust.warning && gust.crosswind);
-    assert.equal(
-      Math.sign(sources.at(-1).next.next.pan.value),
-      Math.sign(peak),
-    );
+    // The passing funnel can open a filtered swirl on this same frame.
+    const hiss = sources.slice(startIndex).find((s) => s.loop && !s.next.type);
+    assert.equal(Math.sign(hiss.next.next.pan.value), Math.sign(peak));
     assert.equal(tick(end).crosswind, false);
   }
 });
@@ -239,4 +240,33 @@ test('every Tornado picker entry schedules a bounded, isolated real voice withou
   assert.equal(audio.audition('unknown'), false);
   audio.dispose();
   assert.equal(audio.audition('horn'), false);
+});
+
+test('roadside funnels pan across the ship and impacts reuse the debris voice', (t) => {
+  const { track, tick, audio, sources } = scene(t);
+  function pass(distance, lateral) {
+    tick(distance, { state: { distance, speed: 145, lateral, time: 0 } });
+    // The first pair shares the approach with a separate windsock warning.
+    const swirl = sources.findLast((s) => s.next.type === 'bandpass');
+    return swirl.next.next.next.pan.value;
+  }
+  for (const zone of hazardZones(track).slice(0, 2)) {
+    const { distance, lateral } = sampleVortex(zone, 0, 1, zone.count - 1);
+    assert.ok(pass(distance, -21) < 0);
+    assert.ok(pass(distance, 21) > 0);
+    assert.ok(pass(distance, lateral - 2) < 0);
+    assert.ok(pass(distance, lateral + 2) > 0);
+  }
+  assert.ok(audio.trigger({ type: 'tornado-core', payload: { spin: -1 } }));
+  const core = sources.at(-1);
+  assert.ok(
+    audio.trigger({ type: 'tornado-debris', payload: { kind: 'hay' } }),
+  );
+  assert.equal(sources.at(-1).buffer, core.buffer);
+  assert.ok(sources.at(-1).playbackRate.value < core.playbackRate.value);
+  assert.ok(audio.trigger({ type: 'tornado-skim' }));
+  assert.ok(sources.at(-1).end - sources.at(-1).at < 0.4);
+  assert.equal(audio.getPresentation().triggerCount, 3);
+  audio.stop();
+  assert.ok(sources.every((s) => s.disconnected));
 });

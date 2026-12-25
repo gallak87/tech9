@@ -5,6 +5,7 @@ import { createCameraRig } from '../../camera/index.js';
 import { getCollisionHull } from '../../ships/collision-hulls.js';
 import { createVehicleState } from '../../physics/index.js';
 import { createStorm } from './environment/storm/index.js';
+import { hazardZones, sampleVortex } from './hazards.js';
 import { prairieLand } from './environment/land.js';
 import createLevel from './index.js';
 
@@ -79,4 +80,85 @@ test('the chase eye frames the Highline twister and clears all three lips to sho
         );
       }
     }
+});
+
+test('a wipeout orbits the displayed ship, clears the bank and returns to the original chase path', (t) => {
+  const level = createLevel();
+  const track = level.createTrack();
+  const { min, max } = getCollisionHull('kestrel').bounds;
+  const bounds = new T.Box3(new T.Vector3(...min), new T.Vector3(...max));
+  const subject = new T.Group();
+  const runtime = level.createRuntime({ track });
+  t.after(() => runtime.dispose());
+  const row = hazardZones(track).find((zone) => zone.id === 'ridge-g');
+  const state = createVehicleState();
+  const makeView = () => {
+    const camera = new T.PerspectiveCamera(
+      61,
+      16 / 9,
+      level.renderer.near,
+      17000,
+    );
+    const rig = createCameraRig(camera, level.camera, bounds);
+    return {
+      camera,
+      advance(options) {
+        rig.update(track, state, 1 / 60, { subject, ...options });
+        camera.updateMatrixWorld();
+      },
+    };
+  };
+  const samePose = (a, b) => {
+    assert.ok(a.position.distanceTo(b.position) < 1e-7);
+    assert.ok(a.quaternion.angleTo(b.quaternion) < 1e-7);
+  };
+  // At this change of bank a flat orbit runs into the next guardrail.
+  for (const lap of [1, 2]) {
+    const base = makeView(),
+      turning = makeView();
+    // Reduced motion uses a narrower field of view and its own hull framing.
+    const steady = makeView(),
+      reduced = makeView();
+    const v = sampleVortex(row, 0, lap, lap === 1 ? 1 : 0);
+    Object.assign(state, createVehicleState(), {
+      distance: (lap - 1) * track.length + row.distance - 1,
+      lateral: v.lateral,
+      speed: 214,
+    });
+    runtime.reset({ state });
+    const step = () =>
+      runtime.advance(state, { throttle: 1, steer: 0 }, 1 / 120);
+    assert.ok(step().some((e) => e.type === 'tornado-core'));
+    for (let i = 0; i <= 48; i++) {
+      const f = track.sample(state.distance);
+      const { cameraOrbit, visualYaw } = runtime.readFrame();
+      subject.position
+        .copy(f.position)
+        .addScaledVector(f.right, state.lateral)
+        .addScaledVector(f.up, 0.72);
+      subject.quaternion.copy(f.quaternion);
+      subject.rotateY(visualYaw);
+      base.advance({});
+      turning.advance({ cameraOrbit });
+      reduced.advance({ cameraOrbit, reducedMotion: true });
+      steady.advance({ reducedMotion: true });
+      samePose(steady.camera, reduced.camera);
+      if (i === 21) {
+        const offset = turning.camera.position.clone().sub(subject.position);
+        assert.ok(offset.dot(f.tangent) > 8);
+        assert.ok(offset.dot(f.up) > 9);
+        const projected = subject.position.clone().project(turning.camera);
+        assert.ok(Math.abs(projected.x) < 0.86 && Math.abs(projected.y) < 0.6);
+        const frozen = turning.camera.clone();
+        turning.advance({ paused: true });
+        samePose(turning.camera, frozen);
+      }
+      if (i === 48) {
+        assert.equal(cameraOrbit, null);
+        samePose(base.camera, turning.camera);
+      }
+      step();
+      step();
+    }
+  }
 });

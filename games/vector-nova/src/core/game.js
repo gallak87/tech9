@@ -1833,7 +1833,10 @@ export async function createGame({
           next.reducedMotion !== appliedMotion;
         if (next.cameraMode !== settings.cameraMode)
           changeDrivingCamera(next.cameraMode);
-        if (cameraMode === 'cockpit' && next.reducedMotion !== appliedMotion)
+        if (
+          next.reducedMotion !== appliedMotion &&
+          (cameraMode === 'cockpit' || readRuntimeFrame(runtime)?.cameraOrbit)
+        )
           rig.reset();
         Object.assign(settings, next);
         if (graphicsChanged) {
@@ -2174,6 +2177,11 @@ export async function createGame({
         });
       camera.clearViewOffset();
       const { worldPose, roadFrame } = pose(s, alpha, feedback);
+      // The cockpit sits in the rendered hull. Keep its eye on the driving
+      // pose in reduced motion, while external views still see the wipeout.
+      const visualYaw = motionFeedback.visualYaw;
+      if (visualYaw && (!cockpit || !settings.reducedMotion))
+        ship.group.rotateY(visualYaw);
       {
         const reviewing = mode === 'overview' || (blockout && mode === 'title');
         if (mode === 'fly') {
@@ -2236,6 +2244,7 @@ export async function createGame({
             roadFrame,
             catapulting,
             subject: ship.group,
+            cameraOrbit: motionFeedback.cameraOrbit,
             gridReveal:
               mode === 'countdown' && cupRace?.cupId === 'apex'
                 ? T.MathUtils.smoothstep(
@@ -2420,7 +2429,7 @@ export async function createGame({
         mapPosition: ship.group.position,
         mapForward: mapForward
           .copy(forwardAxis)
-          .applyQuaternion(ship.group.quaternion),
+          .applyQuaternion(visualYaw ? wakeQuaternion : ship.group.quaternion),
         lastResults,
         gamepad: input.usingGamepad,
         trial: trial?.snapshot(),

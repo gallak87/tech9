@@ -261,6 +261,8 @@ export function createTornadoTrack() {
     sample,
     sampleSurface,
     aiSurfacePreview: true,
+    // The short ridge switch requires crossing two lanes between funnels.
+    aiLaneSpeedLimit: 22,
     bounds,
     landmarks,
     jumps,

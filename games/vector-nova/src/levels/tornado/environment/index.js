@@ -5,6 +5,9 @@ import { createLifetime } from '../../../core/lifecycle.js';
 import { fadeSunShadowEdges } from '../../../renderer/sun-shadow-edge.js';
 import { prairieLand } from './land.js';
 import { createFarms } from './farms.js';
+import { createDebris } from './storm/debris.js';
+import { createVortices } from './storm/vortices.js';
+import { cellNoise } from './storm/funnel.js';
 import { createStorm } from './storm/index.js';
 import { createWindsocks } from './windsocks.js';
 import { createWorks } from './works.js';
@@ -33,7 +36,10 @@ export async function createPrairie({ track, settings = {}, shape = false }) {
       heightAt: land.heightAt,
       reserve: (x, z, r) => plots.push({ x, z, r }),
     };
-    if (!shape) {
+    let field;
+    if (shape) {
+      field = life.own(cellNoise());
+    } else {
       const farms = await createFarms(context);
       add(farms);
       add(createWorks(context));
@@ -42,9 +48,14 @@ export async function createPrairie({ track, settings = {}, shape = false }) {
       add(await createFields({ ...context, solids: farms.solids }));
       add(createGrain(context));
       fadeSunShadowEdges(group);
-      add(createStorm(context));
+      const storm = createStorm(context);
+      add(storm);
       add(createWindsocks(context));
+      field = storm.field;
     }
+    // Driving hazards and their cues remain visible in the shape tool.
+    add(createVortices({ ...context, field }));
+    add(createDebris(context));
     return {
       group,
       update(frame) {

@@ -13,6 +13,7 @@ import { createTornadoTrack } from './track/model.js';
 import { createTornadoCollisionWorld } from './collision.js';
 import { createTornadoRuntime } from './runtime.js';
 import { createDevices } from './devices.js';
+import { hazardZones, sampleDebris, sampleVortex } from './hazards.js';
 
 const track = createTornadoTrack();
 const dt = 1 / 120;
@@ -30,11 +31,12 @@ test('crosswinds build progressively, reverse direction and leave true shelter',
     [-14, 21, -29],
   );
   const { windAt, length } = track;
-  for (const { start, end, peak, warning } of track.gusts) {
+  for (const { id, start, end, peak, warning } of track.gusts) {
     assert.ok(start - warning >= 100);
     for (const s of [warning, start, end, end + 100])
       assert.equal(windAt(s), 0);
-    const sample = start + 125;
+    // Keep the half-second comparison between funnels to isolate the gust.
+    const sample = start + (id === 'ridge' ? 102 : 175);
     assert.ok(Math.abs(windAt(start + 20)) < Math.abs(peak) * 0.2);
     assert.ok(Math.abs(windAt(end - 20)) < Math.abs(peak) * 0.2);
     for (const time of [0, 1, 5, 17.5]) {
@@ -186,6 +188,73 @@ test('production transfers and offset racing lines use shared Rapier contacts', 
   });
   t.after(() => dynamics.dispose());
   const context = { track, collisionWorld, dynamics };
+  await t.test(
+    'staged gust and debris hits change real velocity and leave the driving pose intact',
+    () => {
+      const zones = hazardZones(track);
+      const v = sampleVortex(zones[0], 0, 1, 1);
+      const spillway = zones.find((zone) => zone.kind === 'debris');
+      const low = sampleDebris(spillway, 0, 1).find(
+        (piece) => piece.height < 1.44,
+      );
+      const runtime = createTornadoRuntime(context);
+      function step(state) {
+        runtime.beginAdvance(state, drive, dt);
+        dynamics.step(dt);
+        return runtime.finishAdvance(state);
+      }
+      try {
+        for (const [piece, type] of [
+          [v, 'tornado-core'],
+          [low, 'tornado-debris'],
+        ]) {
+          const state = {
+            ...createVehicleState(),
+            distance: piece.distance - 1,
+            lateral: piece.lateral,
+            speed: 182,
+          };
+          dynamics.reset();
+          runtime.reset({ state });
+          const hit = step(state).find((event) => event.type === type);
+          assert.ok(hit, type);
+          const remaining = state.speed;
+          assert.ok(remaining < 180 && remaining > 145);
+          if (piece === v) assert.ok(state.lateralSpeed * v.spin < -8);
+          assert.ok(!step(state).some((event) => event.type === type));
+          assert.ok(Math.abs(state.speed - remaining) < 2);
+          for (let i = 0; i < 35; i++) step(state);
+          const yaw = runtime.readFrame().visualYaw;
+          if (piece === v) assert.ok(Math.abs(yaw) > 2.6);
+          else assert.equal(yaw, 0);
+          const pose = runtime.pose(1);
+          assert.ok(pose.grounded);
+          assert.ok(
+            pose.quaternion.angleTo(track.sample(state.distance).quaternion) <
+              0.7,
+          );
+        }
+        const airborne = {
+          ...createVehicleState(),
+          distance: v.distance - 1,
+          lateral: v.lateral,
+          speed: 180,
+        };
+        dynamics.reset();
+        runtime.reset({ state: airborne });
+        assert.ok(runtime.jump(airborne));
+        for (let i = 0; i < 24; i++) {
+          assert.ok(
+            !step(airborne).some((event) => event.type.startsWith('tornado-')),
+          );
+          assert.equal(runtime.readFrame().visualYaw, 0);
+        }
+      } finally {
+        runtime.dispose();
+      }
+    },
+  );
+
   for (const jump of track.jumps) {
     await t.test(
       jump.id + ' accepts cruise and held boost across the fleet',

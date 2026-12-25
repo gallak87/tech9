@@ -49,9 +49,35 @@ const choice = (
 
 const numberLabel = (number) => String(number).padStart(2, '0');
 
+const accentColor = (craft) =>
+  '#' + craft.liveryAccent.toString(16).padStart(6, '0');
+
+export function liveryPanel(profile, craft) {
+  const current = profile.appearances?.[craft.id]?.livery ?? 'factory';
+  const lock =
+    '<svg aria-hidden="true" viewBox="0 0 18 20"><rect x="2" y="9" width="14" height="10" rx="2"/><path d="M5 9V6a4 4 0 0 1 8 0v3"/></svg>';
+  return `<div class="garage-heading"><h2>Liveries</h2>${current === 'custom' ? '<span>Custom</span>' : ''}</div>
+    <div class="garage-choices livery-grid">
+      ${LIVERIES.map(({ id, name, requirement, appearance }) => {
+        const locked = !liveryAvailable(id, profile);
+        const detail = locked
+          ? requirement
+          : id === 'factory'
+            ? 'Original paint'
+            : finishes[appearance.finish] + ' · ' + stripes[appearance.stripe];
+        return `<button data-paint="livery" data-value="${id}" aria-pressed="${current === id}"
+          ${locked ? `data-locked="${requirement}" aria-label="${name} locked. ${requirement}" title="${requirement}"` : ''}>
+          <i style="--hull:${appearance.primary ?? '#eceeea'}; --accent:${appearance.secondary ?? accentColor(craft)}"></i>
+          <span>${name}<small>${detail}</small></span>
+          ${locked ? lock : current === id ? '<b aria-hidden="true">✓</b>' : ''}
+        </button>`;
+      }).join('')}
+    </div>`;
+}
+
 export function appearancePanel(profile, craft, channel, lookSlot = 0) {
   const paint = profile.appearances?.[craft.id] ?? FACTORY_APPEARANCE;
-  const accent = '#' + craft.liveryAccent.toString(16).padStart(6, '0');
+  const accent = accentColor(craft);
   const saved = profile.savedLooks?.[craft.id] ?? [];
   const factory = {
     panel: craft.id === 'kestrel' ? '#8a959d' : '#7f8d98',
@@ -66,18 +92,7 @@ export function appearancePanel(profile, craft, channel, lookSlot = 0) {
   const colorName = colors.get(color) ?? color.toUpperCase();
   const number = paint.number;
   return `<section class="garage-paint" aria-label="${craft.name} appearance">
-    <div class="garage-heading"><h2>Liveries</h2><span>${paint.livery === 'custom' ? 'Custom' : 'Select to apply'}</span></div>
-    <div class="garage-choices livery-grid" style="--options:3">
-      ${LIVERIES.map(({ id, name, requirement, appearance }) => {
-        const locked = !liveryAvailable(id, profile);
-        return `<button data-paint="livery" data-value="${id}" aria-pressed="${paint.livery === id}"
-          style="--hull:${appearance.primary ?? '#eceeea'}; --accent:${appearance.secondary ?? accent}"
-          ${locked ? `data-locked="${requirement}" aria-label="${name} locked. ${requirement}" title="${requirement}"` : ''}>
-          <i></i>${name}${locked ? '<svg aria-hidden="true" viewBox="0 0 18 20"><rect x="2" y="9" width="14" height="10" rx="2"/><path d="M5 9V6a4 4 0 0 1 8 0v3"/></svg>' : ''}
-        </button>`;
-      }).join('')}
-    </div>
-    <div class="garage-heading paint-caption"><h2>Paint</h2><span>${colorName}</span></div>
+    <div class="garage-heading"><h2>Paint</h2><span>${colorName}</span></div>
     <div class="paint-areas">
       ${choice('channel', 'Hull paint', hull, channel, chip)}
       ${choice('channel', 'Effects and suit', effectsAndSuit, channel, chip)}

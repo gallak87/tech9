@@ -1,6 +1,6 @@
 import { TUNING_KEYS, TUNING_LIMIT } from '../ships/tuning.js';
 import { getShip } from '../ships/catalog.js';
-import { tuningStatsView } from '../progression/view.js';
+import { performanceRows } from '../progression/view.js';
 import './garage-tuning.css';
 
 const axes = {
@@ -52,7 +52,6 @@ export function tuningPanel(craft, raceRule) {
   return `<section class="garage-tuning" data-tuning-ship="${craft.id}" aria-label="Ship tuning">
     <div class="garage-heading"><h2>${craft.name} tuning</h2><button type="button" data-reset-tuning>Reset defaults</button></div>
     ${dial()}
-    <div class="tune-readout" role="status" aria-label="Performance with tuning"></div>
     ${TUNING_KEYS.map((key) => {
       const { name, low, high } = axes[key];
       return `<label class="tune-row"><span>${low}</span>
@@ -77,6 +76,41 @@ export function mountTuning(shell, store, onChange) {
   const ship = getShip(id);
   const profile = store.snapshot().state;
   let values = profile.tuning[id] ?? {};
+  const meters = new Map(
+    [...shell.querySelectorAll('.garage-performance [data-stat]')].map(
+      (row) => [row.dataset.stat, row],
+    ),
+  );
+
+  // Patch the endpoints in place. The stock and fleet bands stay fixed while
+  // the same dial, pointer capture and controller focus survive every notch.
+  function updateMeters() {
+    const changes = [];
+    for (const stat of performanceRows(ship, profile, { tuning: values })) {
+      if (!stat.axis) continue;
+      const row = meters.get(stat.id);
+      const related = active?.key === stat.axis;
+      row.classList.toggle('is-tuning', related);
+      if (related) changes.push(stat.label);
+      const meter = row.querySelector('[role="meter"]');
+      if (meter.getAttribute('aria-valuetext') === stat.label) continue;
+      row.querySelector('.stat-total').textContent = stat.total;
+      row.querySelector('.tune-value').textContent = stat.delta;
+      const marker = row.querySelector('.stat-tuning');
+      marker.className = 'stat-tuning ' + stat.direction;
+      marker.style.left = stat.left;
+      marker.style.width = stat.width;
+      meter.setAttribute('aria-valuenow', stat.total);
+      meter.setAttribute('aria-valuemax', stat.max);
+      meter.setAttribute('aria-label', stat.label);
+      meter.setAttribute('aria-valuetext', stat.label);
+    }
+    if (active)
+      active.input.setAttribute(
+        'aria-valuetext',
+        [active.input.getAttribute('aria-valuetext'), ...changes].join('. '),
+      );
+  }
 
   function draw() {
     const points = controls.map((axis) => {
@@ -97,12 +131,7 @@ export function mountTuning(shell, store, onChange) {
       return `${x * r},${y * r}`;
     });
     svg.querySelector('polygon').setAttribute('points', points.join(' '));
-    panel.querySelector('.tune-readout').innerHTML = tuningStatsView(
-      ship,
-      profile,
-      values,
-      active.key,
-    );
+    updateMeters();
   }
   function save(next) {
     if (store.setTuning(id, next)) {
@@ -125,9 +154,10 @@ export function mountTuning(shell, store, onChange) {
       setNotch(axis, Number(axis.input.value)),
     );
   }
-  panel
-    .querySelector('[data-reset-tuning]')
-    .addEventListener('click', () => save({}));
+  panel.querySelector('[data-reset-tuning]').addEventListener('click', () => {
+    active = controls[0];
+    save({});
+  });
 
   // Project onto the grabbed spoke so drifting sideways never changes axes.
   let drag;

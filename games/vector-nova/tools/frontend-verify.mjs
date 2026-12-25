@@ -1301,7 +1301,7 @@ try {
           'Tabs keep the deck angle',
         );
         await previewCanvas.press('Home');
-        await section('overview').click();
+        await section('equipment').click();
         const resetAngles = await rotorAngles();
         assert.ok(
           resetAngles.length === 3 && resetAngles.every((a) => a === 0),
@@ -1317,10 +1317,7 @@ try {
             await page.locator('.ship-details h1').textContent(),
             'Kestrel',
           );
-          assert.match(
-            await page.locator('.garage-entry').innerText(),
-            /kestrel/i,
-          );
+          assert.equal(await page.locator('.garage-entry').count(), 0);
         };
         // Cross another hull and the gap on the way to Appearance. Every edit
         // must still go to the confirmed race entry.
@@ -1343,14 +1340,23 @@ try {
           steps: 12,
         });
         await section('appearance').click();
+        const leftEdges = await page
+          .locator(
+            '.menu-topbar .menu-wordmark, .ship-details h1, .garage-liveries',
+          )
+          .evaluateAll((elements) =>
+            elements.map((el) => el.getBoundingClientRect().left),
+          );
+        assert.equal(leftEdges.length, 3);
+        assert.ok(Math.max(...leftEdges) - Math.min(...leftEdges) < 1);
         await paint('livery', 'tidal').click();
         await expectKestrel();
         assert.equal((await career()).appearances.kestrel.livery, 'tidal');
         assert.equal((await career()).appearances.needle, undefined);
-        await section('overview').click();
+        await section('equipment').click();
         await page.mouse.move(0, 0);
         await kestrel.focus();
-        for (const key of [13, 15, 15, 0, 13, 13, 15, 13, 14]) await tap(key);
+        for (const key of [13, 15, 0, 13, 13, 15, 13, 14]) await tap(key);
         assert.deepEqual((await career()).tuning.kestrel, {
           power: 1,
           grip: -1,
@@ -1375,17 +1381,26 @@ try {
           power: 3,
           grip: -2,
         });
-        assert.match(
-          await page.locator('[data-metric="speed"]').textContent(),
-          /\+3%/,
+        assert.deepEqual(
+          await page
+            .locator('.performance-stat.is-tuning')
+            .evaluateAll((rows) => rows.map((row) => row.dataset.stat)),
+          ['speed', 'acceleration'],
         );
-        assert.match(
-          await page.locator('[data-metric="thrust"]').textContent(),
-          /−6%/,
+        const delta = (stat) =>
+          page.locator(`[data-stat="${stat}"] .tune-value`).textContent();
+        assert.match(await delta('speed'), /↑/);
+        assert.match(await delta('acceleration'), /↓/);
+        const speedTotal = page.locator('[data-stat="speed"] .stat-total');
+        const tunedSpeed = await speedTotal.textContent();
+        assert.equal(
+          await page.locator('.tune-readout, .tune-summary').count(),
+          0,
         );
         const bay = page.locator('.garage-bay');
         const framing = await bay.boundingBox();
-        await section('overview').click();
+        await section('equipment').click();
+        assert.equal(await speedTotal.textContent(), tunedSpeed);
         assert.deepEqual(await bay.boundingBox(), framing);
         assert.equal(
           await page.locator('[data-stat="speed"] .stat-tuning.gain').count(),
@@ -1410,13 +1425,24 @@ try {
         );
         await page.locator('[data-reset-tuning]').press('Enter');
         assert.deepEqual((await career()).tuning, {});
+        assert.equal(await delta('speed'), '');
+        assert.ok(Number(await speedTotal.textContent()) < Number(tunedSpeed));
         await section('tuning').focus();
-        for (const key of [15, 0, 13, 15, 0]) await tap(key);
+        // Enter Appearance, move left from Primary to the applied livery,
+        // then up from Tidal to Ember.
+        for (const key of [15, 0, 13, 14, 12, 0]) await tap(key);
         assert.equal(
           await section('appearance').getAttribute('aria-pressed'),
           'true',
         );
         assert.equal((await career()).appearances.kestrel.livery, 'ember');
+        await tap(15);
+        assert.equal(
+          await paint('channel', 'primary').evaluate(
+            (button) => button === document.activeElement,
+          ),
+          true,
+        );
         await paint('livery', 'aureus').press('Enter');
         assert.match(
           await page.locator('.paint-status').textContent(),
@@ -1657,7 +1683,7 @@ try {
           );
           assert.deepEqual(
             await page.locator('.garage-sections button').allTextContents(),
-            ['Overview', 'Equipment', 'Tuning', 'Appearance', 'Statistics'],
+            ['Equipment', 'Tuning', 'Appearance', 'Statistics'],
           );
           assert.equal(
             await page
@@ -1798,9 +1824,9 @@ try {
             if (viewport.width === 1440) {
               await tap(13);
               await page
-                .locator('button[data-section="overview"]:focus')
+                .locator('button[data-section="equipment"]:focus')
                 .waitFor();
-              await tap(13);
+              await tap(14);
               await page.locator('.garage-upgrade:focus').waitFor();
               await tap(14);
               const preview = page.locator('.ship-preview canvas');
@@ -1821,9 +1847,9 @@ try {
               );
               await tap(13);
               await page
-                .locator('button[data-section="overview"]:focus')
+                .locator('button[data-section="equipment"]:focus')
                 .waitFor();
-              await tap(13);
+              await tap(14);
               await page.locator('.garage-upgrade:focus').waitFor();
               await tap(1);
               assert.equal(
@@ -3316,11 +3342,12 @@ try {
           circuits.filter((route) => route.preview).length,
         );
         for (const [from, key, to] of [
-          ['worldspire', 'ArrowDown', 'alpine'],
-          ['nightweir', 'ArrowDown', 'alpine'],
-          ['zephyr', 'ArrowDown', 'costa'],
-          ['alpine', 'ArrowUp', 'worldspire'],
-          ['alpine', 'ArrowDown', 'helion'],
+          ['worldspire', 'ArrowDown', 'jackpot'],
+          ['nightweir', 'ArrowDown', 'helion'],
+          ['zephyr', 'ArrowDown', 'alpine'],
+          ['alpine', 'ArrowUp', 'zephyr'],
+          ['alpine', 'ArrowDown', 'worldspire'],
+          ['jackpot', 'ArrowDown', 'narrows'],
         ]) {
           await page.locator(`[data-level="${from}"]`).focus();
           await page.keyboard.press(key);
@@ -3352,12 +3379,14 @@ try {
           /Vesper Forest/,
         );
         await page.locator('.menu-top-tabs [data-action="garage-tab"]').click();
-        assert.equal(await page.locator('.performance-grid > div').count(), 6);
+        assert.equal(await page.locator('.performance-grid > div').count(), 10);
         const speedRow = page.locator('.performance-stat[data-stat="speed"]');
-        assert.match(await speedRow.textContent(), /Speed\s*7\.4\s*\/10/);
+        // Earning the fleet also earns the first speed upgrade.
+        assert.match(await speedRow.textContent(), /Speed\s*7\.8\s*\/10/);
+        assert.equal(await speedRow.locator('.stat-notch').count(), 1);
         assert.equal(
           await speedRow.getByRole('meter').getAttribute('aria-valuemax'),
-          '10',
+          '10.3',
         );
         assert.equal(
           await page.evaluate(() => !!window.__VN),
@@ -3447,7 +3476,7 @@ try {
           await page
             .locator('[data-level="worldspire"]')
             .getAttribute('aria-label'),
-          /Medium, downhill sprint/,
+          /Hard, downhill sprint/,
         );
         await page.locator('[data-level="shatterline"]').hover();
         assert.equal((await front(page)).selected, 'vesper-forest');
@@ -3516,7 +3545,7 @@ try {
           );
           assert.equal(
             await page.locator('.performance-grid > div').count(),
-            6,
+            10,
           );
           await menuFits(page);
           await page.locator('[data-action="race-tab"]').click();
@@ -5852,6 +5881,30 @@ try {
             false,
             'only the page scrolls; the garage must not add a nested scroller',
           );
+          if (viewport.width <= 760) {
+            await page.locator('button[data-section="tuning"]').tap();
+            const slider = page.locator('[data-tune="boost"]');
+            await slider.focus();
+            await slider.press('ArrowRight');
+            const active = page.locator(
+              '.garage-performance .is-tuning:visible',
+            );
+            assert.deepEqual(
+              await active.evaluateAll((rows) =>
+                rows.map((row) => row.dataset.stat),
+              ),
+              ['boost', 'intensity'],
+            );
+            await slider.evaluate((el) =>
+              el.scrollIntoView({ block: 'center' }),
+            );
+            const bars = await active.first().boundingBox();
+            const dial = await page.locator('.tune-dial').boundingBox();
+            assert.ok(
+              bars.y >= 0 && bars.y + bars.height <= dial.y,
+              'the pinned meters should leave the dial clear',
+            );
+          }
           await page.locator('[data-action="race-tab"]').click();
           assert.equal(await page.locator('.ship-preview canvas').count(), 0);
           await page.locator('.menu-selection[data-action="circuits"]').click();

@@ -4,14 +4,14 @@ import {
   cupProgressText,
   careerView,
   courseResultsView,
+  performanceRows,
   performanceView,
-  tuningStatsView,
-  tuningSummary,
 } from './view.js';
 import { freshProfile } from './profile.js';
 import { collectionTarget } from './collection-target.js';
 import { CONTRACTS, INVITATIONS, OPENING } from './saga.js';
-import { getShip } from '../ships/catalog.js';
+import { getShip, SHIPS } from '../ships/catalog.js';
+import { TUNING_KEYS, TUNING_LIMIT } from '../ships/tuning.js';
 import { REWARDS } from './catalog.js';
 import { COURSE_IDS, SPECIAL_MODES } from '../levels/access.js';
 import { trackChallenge } from '../frontend/track-challenge.js';
@@ -233,56 +233,121 @@ test('only Specials results advance a sequence, even for previously collected co
   );
 });
 
-test('live tuning compares actual fleet handling to the same numbers shown in Overview', () => {
+test('Garage shows final values with changes relative to the earned fleet', () => {
   const profile = freshProfile();
-  profile.claims = ['speed-3', 'acceleration-3', 'boost-3'];
+  profile.claims = ['speed-3', 'acceleration-3', 'boost-3', 'toughness-2'];
   const ship = getShip('kestrel');
-  const setup = { power: 2, boost: 3 };
-  const power = tuningStatsView(ship, profile, setup, 'power');
+  const tuning = { power: 2, grip: 1, boost: 3, airbrake: -1, air: 2 };
+  const rows = performanceRows(ship, profile, { tuning });
+  assert.deepEqual(
+    rows.map(({ name, axis, total, unit, delta }) => [
+      name,
+      axis,
+      total,
+      unit,
+      delta,
+    ]),
+    [
+      ['Speed', 'power', '9.1', '/10', '↑ 0.2'],
+      ['Acceleration', 'power', '7.8', '/10', '↓ 0.3'],
+      ['Handling', 'grip', '8.9', '/10', '↑ 0.2'],
+      ['Magnetic grip', 'grip', '0.97', '×', '↓ 0.03'],
+      ['Boost duration', 'boost', '6.2', 's', '↑ 0.5'],
+      ['Boost intensity', 'boost', '15.6', 'm/s²', '↓ 3.4'],
+      ['Airbrake', 'airbrake', '0.95', '×', '↓ 0.05'],
+      ['Air steering', 'air', '1.12', '×', '↑ 0.12'],
+      ['Braking', undefined, '8.4', '/10', ''],
+      ['Toughness', undefined, '10', '%', ''],
+    ],
+  );
+  const view = performanceView(ship, profile, { garage: true, tuning });
+  assert.equal(view.match(/role="meter"/g).length, 10);
+  assert.equal(view.match(/data-axis=/g).length, 8);
+  assert.equal(view.match(/stat-tuning gain/g).length, 4);
+  assert.equal(view.match(/stat-tuning loss/g).length, 4);
+  assert.equal(view.match(/stat-tuning inactive/g).length, 2);
+  assert.equal(view.match(/stat-notch/g).length, 11);
+  assert.equal(view.match(/stat-bonus/g).length, 1);
   assert.match(
-    power,
-    /Launch thrust<span>−4%[\s\S]*47\.0 → <\/span><b>45\.2<\/b>/,
-  );
-  assert.match(power, /Cruise speed<span>\+2%[\s\S]*484 → <\/span><b>494<\/b>/);
-  const boost = tuningStatsView(ship, profile, setup, 'boost');
-  assert.match(
-    boost,
-    /Boost kick<span>−18%[\s\S]*19\.0 → <\/span><b>15\.6<\/b>/,
+    view,
+    /aria-valuetext="Speed 9\.1 \/10, 20% fleet improvement, tuning \+0\.2"/,
   );
   assert.match(
-    boost,
-    /Boost duration<span>\+9%[\s\S]*5\.71 → <\/span><b>6\.23<\/b>/,
+    view,
+    /aria-valuetext="Boost intensity 15\.6 m\/s², 12% fleet improvement, tuning −3\.4"/,
   );
-  const summary = tuningSummary(setup);
-  assert.match(summary, /Boost kick<b>−18%/);
-  assert.doesNotMatch(summary, /duration|thrust|speed/i);
-  assert.equal(tuningSummary({}), '');
   assert.match(
-    tuningStatsView(ship, profile, {}, 'air'),
-    /Air steering[\s\S]*1\.00/,
+    view,
+    /class="stat-total">9\.1<\/span> <small>\/10<\/small> <span class="tune-value">↑ 0\.2/,
   );
-  const fastest = tuningStatsView(
-    getShip('needle'),
-    profile,
-    { power: 3 },
-    'power',
-  );
-  assert.match(fastest, /544 → <\/span><b>561<\/b>/);
-  const bars = performanceView(ship, profile, { tuning: setup });
-  assert.match(bars, /Speed 9\.1 \/10, 20% fleet improvement, tuning \+0\.2/);
-  assert.equal(bars.match(/stat-tuning gain/g).length, 2);
-  assert.equal(bars.match(/stat-tuning loss/g).length, 1);
-  assert.doesNotMatch(
-    performanceView(ship, profile, { stock: true, tuning: setup }),
-    /stat-tuning|tune-value/,
-  );
-  const leader = performanceView(getShip('needle'), profile, {
-    tuning: { power: 3 },
-  });
-  assert.match(leader, /aria-valuemax="10.3" aria-valuenow="10.3"/);
+  assert.doesNotMatch(view, /<em>/);
 });
 
-test('Garage compares stock ratings against the fully upgraded fleet', () => {
+test('Garage keeps all ten meters neutral under stock Time Trial rules', () => {
+  const profile = freshProfile();
+  profile.claims = REWARDS.map(({ id }) => id);
+  const ship = getShip('needle');
+  const view = performanceView(ship, profile, {
+    garage: true,
+    stock: true,
+    tuning: { power: 3, boost: 3, grip: 1, airbrake: -1, air: -1 },
+  });
+  assert.equal(view, performanceView(ship, freshProfile(), { garage: true }));
+  assert.equal(
+    view.match(/stat-tuning inactive" style="[^"]*width:0%"/g).length,
+    10,
+  );
+  assert.doesNotMatch(view, /stat-notch|stat-bonus|↑|↓/);
+});
+
+test('Garage reserves constant space for both tuning extremes and every step in between', () => {
+  const profile = freshProfile();
+  profile.claims = REWARDS.map(({ id }) => id);
+  for (const ship of SHIPS) {
+    const fleet = performanceRows(ship, profile);
+    for (const axis of TUNING_KEYS) {
+      for (let step = -TUNING_LIMIT; step <= TUNING_LIMIT; step++) {
+        const tuning = { [axis]: step };
+        const rows = performanceRows(ship, profile, { tuning });
+        rows.forEach((row, i) => {
+          const neutral = fleet[i];
+          assert.equal(row.max, neutral.max);
+          assert.equal(row.baseWidth, neutral.baseWidth);
+          assert.ok(Number(row.total) <= row.max);
+          const left = parseFloat(row.left);
+          const width = parseFloat(row.width);
+          assert.ok(left >= 0 && left + width <= 100 + 1e-8);
+          if (row.axis !== axis || !step) {
+            assert.equal(row.delta, '');
+            assert.equal(width, 0);
+            assert.equal(row.total, neutral.total);
+          } else {
+            assert.ok(row.delta && width > 0);
+            const anchor = row.direction === 'gain' ? left : left + width;
+            assert.ok(Math.abs(anchor - parseFloat(neutral.left)) < 1e-8);
+          }
+        });
+      }
+    }
+  }
+  const leader = performanceView(getShip('needle'), profile, {
+    garage: true,
+    tuning: { power: 3 },
+  });
+  assert.match(leader, /aria-valuemax="10\.3" aria-valuenow="10\.3"/);
+});
+
+test('Garage preserves a small speed adjustment that rounds away at one decimal', () => {
+  const profile = freshProfile();
+  profile.claims = ['speed-2'];
+  const rows = performanceRows(getShip('kestrel'), profile, {
+    tuning: { power: -1 },
+  });
+  assert.equal(rows[0].total, '8.07');
+  assert.equal(rows[0].delta, '↓ 0.08');
+});
+
+test('Inspector compares stock ratings against the fully upgraded fleet', () => {
   const profile = freshProfile();
   profile.claims = ['speed-1', 'acceleration-1'];
   const view = performanceView(getShip('kestrel'), profile, { stock: true });
@@ -290,10 +355,11 @@ test('Garage compares stock ratings against the fully upgraded fleet', () => {
   assert.match(view, /<span>Acceleration<\/span><b>7\.2 <small>\/10/);
   assert.match(view, /<span>Handling<\/span><b>8\.7 <small>\/10/);
   assert.match(view, /<span>Braking<\/span><b>8\.4 <small>\/10/);
-  assert.doesNotMatch(view, /stat-notch|Top speed|km\/h|m\/s²/);
+  assert.equal(view.match(/role="meter"/g).length, 6);
+  assert.doesNotMatch(view, /stat-tuning|stat-notch|Top speed|km\/h|m\/s²/);
 });
 
-test('Garage awards 10 to the best upgraded chassis for each rated stat', () => {
+test('Inspector awards 10 to the best upgraded chassis for each rated stat', () => {
   const profile = freshProfile();
   for (const [id, leader] of [
     ['speed', 'needle'],
@@ -316,7 +382,7 @@ test('Garage awards 10 to the best upgraded chassis for each rated stat', () => 
   }
 });
 
-test('Garage shows the earned difference between rounded endpoints and keeps seconds and percent', () => {
+test('Inspector shows the earned difference between rounded endpoints and keeps seconds and percent', () => {
   const profile = freshProfile();
   profile.claims = ['speed-1', 'speed-2', 'boost-3', 'toughness-2'];
   const view = performanceView(getShip('kestrel'), profile);

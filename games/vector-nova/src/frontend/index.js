@@ -1,5 +1,9 @@
 import { captureBinding, updateBindingButtons } from './rebind.js';
-import { appearancePanel, paintChange } from './garage-customization.js';
+import {
+  appearancePanel,
+  liveryPanel,
+  paintChange,
+} from './garage-customization.js';
 import { mountTuning } from './garage-tuning.js';
 import { TUNING_KEYS } from '../ships/tuning.js';
 import {
@@ -382,7 +386,7 @@ export async function createFrontend(
     recordTrack = 'all';
   let previewLevelId = selected;
   let garageBack = 'home',
-    garageSection = 'overview',
+    garageSection = 'equipment',
     paintChannel = 'primary',
     lookSlot = 0,
     bestsPage = 0,
@@ -1702,9 +1706,22 @@ export async function createFrontend(
   }
   function renderMenu() {
     if (showingShip()) {
+      const previousRail = shell.querySelector('.garage-side');
       shell.className = 'cinematic-menu garage-page';
       shell.innerHTML = `${topNavigation()}<main class="front-content dedicated-garage" aria-label="${previewFinish ? 'Pilots' : 'Ship garage'}">${shipPanel()}</main>`;
       menuBackdrop.mount(shell);
+      const rail = shell.querySelector('.garage-side');
+      if (
+        previousRail &&
+        rail &&
+        previousRail.inert !== rail.inert &&
+        !settings.reducedMotion &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches
+      )
+        rail.animate(
+          { opacity: rail.inert ? [1, 0] : [0, 1] },
+          { duration: 160, easing: 'ease-out' },
+        );
       mountMenuHeader();
       updateBindingButtons(shell, settings);
       mountShipPreview();
@@ -2118,6 +2135,20 @@ export async function createFrontend(
     shipPreview?.dispose();
     shipPreview = null;
   }
+  // A deliberate pause on a cockpit control prepares just the selected hull.
+  let seatTimer;
+  function warmSeat(target) {
+    if (!showingShip() || previewFinish) return;
+    const button = target.closest(
+      '.garage-layout .garage-pilots, [data-paint="channel"]:is([data-value="jacket"], [data-value="gloves"])',
+    );
+    if (!button) return;
+    clearTimeout(seatTimer);
+    seatTimer = setTimeout(() => {
+      if (button.isConnected && button.matches(':hover, :focus-visible'))
+        void shipPreview?.prepareSeat();
+    }, 140);
+  }
   function mountShipPreview() {
     const slot = shell.querySelector('.ship-preview-slot');
     if (!slot) return disposeShipPreview();
@@ -2225,12 +2256,12 @@ export async function createFrontend(
     mountShipPreview();
     const panel = shell.querySelector('.garage-pane');
     const career = profile();
-    panel.innerHTML = appearancePanel(
+    const craft = garageShip(career);
+    shell.querySelector('.garage-liveries').innerHTML = liveryPanel(
       career,
-      garageShip(career),
-      paintChannel,
-      lookSlot,
+      craft,
     );
+    panel.innerHTML = appearancePanel(career, craft, paintChannel, lookSlot);
     focusMenu(focus);
     const status = profileStore.snapshot().notice || message;
     if (status) panel.querySelector('.paint-status').textContent = status;
@@ -3326,7 +3357,7 @@ export async function createFrontend(
         : 'home';
     garageFocus = focusSelector();
     garageNotice = '';
-    garageSection = 'overview';
+    garageSection = 'equipment';
     lookSlot = 0;
     paintChannel = 'primary';
     bestsPage = 0;
@@ -4289,8 +4320,10 @@ export async function createFrontend(
             ? selectedFinish
             : e.target.closest('[data-finish]')?.dataset.finish,
         );
-      if (e.pointerType !== 'touch')
+      if (e.pointerType !== 'touch') {
+        warmSeat(e.target);
         showGarageEquipment(shell, e.target.closest('[data-equip]'));
+      }
     },
     { signal: life.signal },
   );
@@ -4311,6 +4344,7 @@ export async function createFrontend(
   shell.addEventListener(
     'focusin',
     (e) => {
+      warmSeat(e.target);
       if (previewFinish)
         showFinish(
           e.target.dataset.action === 'pilots-finish'

@@ -548,24 +548,127 @@
   filter: grayscale(0.5);
   opacity: 0.6;
 }
+/* A single scale per stat keeps the stock and earned bands still as the
+   endpoint moves. The tint tracks the pair affected by the active spoke. */
+.garage-side {
+  --tune-color: #69deff;
+  align-self: start;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  min-width: 0;
+  padding-block: clamp(8px, 1.6dvh, 20px);
+  font-family: var(--font-ui);
+  container-type: inline-size;
+  isolation: isolate;
+}
+.garage-side::before {
+  content: '';
+  position: absolute;
+  inset: -12px -28% -16px calc(-1 * var(--menu-inset));
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg, #07090df7, #090b10ec 77%, transparent);
+  mask-image: linear-gradient(transparent, black 5% 93%, transparent);
+}
+.garage-side[inert] {
+  opacity: 0;
+}
+.garage-side .garage-heading h2 {
+  font-size: clamp(17px, 8cqw, 23px);
+}
 .garage-performance .performance-grid {
-  grid-template-columns: 1fr;
-  gap: 14px;
-  margin-top: 14px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin-top: var(--bay-gap);
+}
+.garage-performance .performance-stat {
+  position: relative;
+  padding-block: clamp(4px, 0.8dvh, 11px);
+}
+.garage-performance .performance-stat::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 -8px;
+  opacity: 0;
+  background: linear-gradient(90deg, #69deff23, #69deff09);
+  border-left: 2px solid var(--tune-color);
+}
+.garage-performance .is-tuning::before {
+  opacity: 1;
+}
+.garage-performance .is-tuning .performance-label > span {
+  color: #c7f3ff;
 }
 .garage-performance .performance-label {
-  font: 500 14px/1.1 var(--font-ui);
+  color: #e0e1e5;
+  font: 500 clamp(12px, 5.7cqw, 16px)/1.15 var(--font-ui);
+  gap: 3px;
 }
 .garage-performance .performance-label b {
-  font: 475 17px/1 var(--font-digits);
+  color: white;
+  font: 500 clamp(14px, 6.6cqw, 19px)/1 var(--font-digits);
   font-variant-numeric: tabular-nums;
+}
+.garage-performance .performance-label small {
+  color: #b8bcc4;
+  font: 500 0.68em var(--font-ui);
+}
+.garage-performance .tune-value {
+  font-size: 0.82em;
+  color: var(--tune-color);
+}
+.garage-performance .enhancement-meter {
+  position: relative;
+  height: clamp(5px, 0.75dvh, 8px);
+  margin-top: clamp(4px, 0.65dvh, 7px);
+  background: #ffffff20;
+  padding: 0;
+  gap: 0;
+}
+.garage-performance :is(.stat-bonus, .stat-notch) {
+  background: linear-gradient(90deg, #ec661f, #ffa455);
+  border: 1px solid #ffc088;
+  box-shadow: 0 0 5px #ff802d8a;
+  transform: skewX(-20deg);
+  box-sizing: border-box;
+  min-width: 0;
+}
+.garage-performance .stat-tuning {
+  position: absolute;
+  inset-block: 0;
+  transform: skewX(-20deg);
+  background: var(--tune-color);
+  box-shadow: 0 0 5px #69deff80;
+}
+.garage-performance .stat-tuning.loss {
+  background: #080b10c9;
+  box-shadow: inset 2px 0 var(--tune-color);
+}
+.garage-performance .stat-tuning.inactive {
+  opacity: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.reduced-motion) .garage-performance .stat-tuning {
+    transition:
+      left 100ms ease-out,
+      width 100ms ease-out;
+  }
+  body:not(.reduced-motion) .garage-performance .performance-stat::before {
+    transition: opacity 120ms;
+  }
+}
+.garage-performance .garage-upgrades {
+  border-top: 1px solid var(--menu-divider);
+  padding-top: var(--bay-gap);
 }
 .garage-legend {
   display: flex;
-  gap: 14px;
-  margin-top: 14px;
+  gap: clamp(7px, 4cqw, 14px);
+  margin-top: var(--bay-gap);
   color: #c3c3c7;
-  font-size: 11px;
+  font-size: clamp(10px, 4.8cqw, 13px);
 }
 .garage-legend span::before {
   content: '';
@@ -851,14 +954,14 @@
 .front-content.dedicated-garage:has(.garage-layout) {
   --bay-fade: clamp(48px, 9dvh, 96px);
   width: 100%;
-  padding-inline: max(clamp(20px, 3.2vw, 64px), calc(50% - 816px));
+  padding-inline: var(--menu-inset);
   padding-bottom: 0;
   overflow: clip;
   background: linear-gradient(transparent, #05060a var(--bay-fade));
   isolation: isolate;
 }
 .garage-bay {
-  --height: min(128cqh, 101cqw);
+  --height: min(128cqh, 120cqw);
   /* Start the blend at the page edge, even when the oversized bay is
      cropped above the fleet rail. Only the scenery fades into the waves. */
   --anchor: 61%;
@@ -957,29 +1060,19 @@
 .garage-top .garage-rail {
   margin: 0;
 }
-.garage-top :is(.ship-details, .garage-entry) {
+.garage-top .ship-details {
   text-shadow: 0 2px 12px #000c;
 }
 .garage-top .ship-details h1 {
   font-size: clamp(40px, min(4.3vw, 6.5dvh), 76px);
 }
-.garage-role,
-.garage-entry span {
+.garage-role {
   display: block;
   font: 600 clamp(12px, 0.94vw, 16px)/1.1 var(--font-ui);
   color: #d0d2d6;
   letter-spacing: 0.11em;
   text-transform: uppercase;
   margin: 5px 0 0;
-}
-.garage-entry {
-  text-align: right;
-}
-.garage-entry strong {
-  display: block;
-  margin-top: 4px;
-  font: italic 800 clamp(20px, 1.8vw, 32px)/1 var(--font-display);
-  text-transform: uppercase;
 }
 .garage-top .garage-fleet button img {
   height: clamp(32px, 4.8dvh, 52px);
@@ -994,7 +1087,11 @@
 .garage-studio {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) clamp(370px, 30vw, 480px);
+  grid-template-columns: clamp(206px, 18vw, 278px) minmax(0, 1fr) clamp(
+      370px,
+      30vw,
+      480px
+    );
   gap: 1.5vw;
   align-items: center;
 }
@@ -1004,12 +1101,13 @@
   height: calc(100dvh - var(--studio-top, 175px) - var(--bay-gap));
   position: relative;
   min-height: 360px;
-  margin-left: -2vw;
+  margin-inline: -2vw;
 }
 .dedicated-garage .garage-model .ship-preview-slot {
   position: absolute;
   inset: 0;
   height: auto;
+  overflow: visible;
 }
 .garage-model .ship-preview .ship-preview-hint {
   padding: 5px 12px;
@@ -1024,10 +1122,17 @@
   width: 100%;
 }
 .garage-model .ship-preview canvas {
+  left: auto;
+  max-width: none;
   mask-image:
     linear-gradient(transparent, black 5% 92%, transparent),
     linear-gradient(90deg, transparent, black 4% 96%, transparent);
   mask-composite: intersect;
+}
+.garage-model .ship-preview[data-pilot] canvas {
+  mask-image:
+    linear-gradient(transparent, black 7% 92%, transparent),
+    linear-gradient(90deg, black 94%, transparent);
 }
 .garage-console.menu-card {
   align-self: start;
@@ -1040,7 +1145,7 @@
 }
 .garage-sections {
   display: grid;
-  grid-template-columns: 1fr 1.14fr 0.78fr 1.2fr 1fr;
+  grid-template-columns: 1.14fr 0.78fr 1.2fr 1fr;
   margin: 1px;
   padding: 0 7px;
   background: #0c0e1196;
@@ -1051,7 +1156,7 @@
   padding: 0;
   min-width: 0;
   min-height: clamp(40px, 5dvh, 54px);
-  font: 600 clamp(10px, 3.2cqw, 15px)/1 var(--font-ui);
+  font: 600 clamp(12px, 3.6cqw, 16px)/1 var(--font-ui);
   text-transform: none;
   background: transparent;
   border: 0;
@@ -1086,34 +1191,15 @@
 }
 .garage-heading > span,
 .garage-pane .garage-stats p,
-.garage-pane .garage-paint p,
-.garage-pane .hull-description {
+.garage-pane .garage-paint p {
   font: 400 clamp(12px, 3.15cqw, 15px)/1.36 var(--font-ui);
   margin: 0;
   color: #c6cad1;
 }
-.garage-pane .hull-description {
-  margin-top: 6px;
-  min-height: 2.7em;
-}
-.garage-performance .performance-grid {
-  gap: clamp(6px, 1.05dvh, 14px);
-  margin-top: var(--bay-gap);
-}
-.garage-console .garage-legend {
-  margin-top: var(--bay-gap);
-}
-.garage-console .garage-upgrades,
 .garage-console .garage-quad-core {
   padding-top: var(--bay-gap);
   border-top: 1px solid var(--menu-divider);
   margin-top: var(--bay-gap);
-}
-.garage-console .garage-upgrade-list {
-  margin-top: 4px;
-}
-.garage-console .garage-upgrades-heading > span {
-  color: #c5c7cc;
 }
 #front-shell .garage-console .garage-core-toggle {
   min-height: 44px;
@@ -1250,29 +1336,59 @@
   border-color: white;
   color: white;
 }
+.livery-grid {
+  --options: 1;
+  margin-top: var(--bay-gap);
+  gap: clamp(5px, 0.85dvh, 10px);
+}
+#front-shell .livery-grid button {
+  display: grid;
+  grid-template-columns: 25% 1fr 14px;
+  align-items: center;
+  min-height: clamp(52px, 8dvh, 82px);
+  gap: 5cqw;
+  padding: 6px 4cqw;
+  text-align: left;
+  background: #17181bd9;
+  border: 1px solid #ffffff2b;
+  border-radius: 3px;
+  color: #eee;
+  font: 600 clamp(15px, 6.5cqw, 19px)/1.1 var(--font-ui);
+}
+#front-shell .livery-grid button[aria-pressed='true'] {
+  border-color: var(--menu-red);
+  box-shadow: inset 3px 0 var(--menu-red);
+  background: linear-gradient(100deg, #512322, #1b1a1cf2);
+}
+#front-shell .livery-grid button:hover {
+  border-color: white;
+}
+.livery-grid small {
+  display: block;
+  margin-top: 4px;
+  font: 400 clamp(11px, 4.9cqw, 14px)/1.15 var(--font-ui);
+  color: #c6cad1;
+}
 #front-shell .livery-grid button[data-locked] {
   color: #b1b1b6;
 }
 .livery-grid svg {
-  height: 13px;
+  width: 13px;
   fill: none;
   stroke: #ffd08a;
   stroke-width: 2px;
 }
 .livery-grid i {
-  width: 22px;
-  height: 13px;
-  transform: skew(-20deg);
-  background: linear-gradient(
-    90deg,
-    var(--hull) 60%,
-    #19191c 60% 68%,
-    var(--accent) 68%
-  );
+  height: clamp(27px, 4dvh, 42px);
+  margin-inline: 4px;
+  transform: skew(-16deg);
+  background:
+    linear-gradient(155deg, #fff3, transparent 45%, #0003),
+    linear-gradient(90deg, var(--hull) 62%, #19191c 62% 67%, var(--accent) 67%);
   border: 1px solid #ffffff40;
 }
-.garage-paint .paint-caption {
-  margin-top: 3px;
+.livery-grid [data-locked] i {
+  opacity: 0.58;
 }
 .paint-sample {
   width: 14px;
@@ -1469,18 +1585,15 @@
     --bay-padding: 11px;
     --bay-button: 29px;
   }
-  .garage-pane .performance-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 9px 14px;
+  .garage-performance .performance-stat {
+    padding-block: clamp(3px, 0.56dvh, 5px);
   }
-  .garage-pane .performance-label {
+  .garage-performance .performance-label {
     font-size: 13px;
-    flex-wrap: wrap;
   }
-  .garage-pane .performance-label b {
-    font-size: 14px;
+  .garage-performance .performance-label b {
+    font-size: 15px;
   }
-
   .garage-top .garage-fleet button img {
     height: 30px;
   }
@@ -1490,9 +1603,6 @@
   }
   .garage-top .garage-pilots svg {
     width: 34px;
-  }
-  .garage-console .garage-upgrade-list {
-    margin-top: 1px;
   }
   .garage-equipment .garage-equipment-heading {
     margin-bottom: 5px;
@@ -1504,9 +1614,57 @@
 @media (max-width: 1020px) {
   .garage-studio {
     grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: auto 1fr;
+    align-items: start;
   }
-  .garage-entry strong {
-    font-size: 18px;
+  .garage-studio .garage-console {
+    grid-area: 1 / 2 / 3;
+  }
+  .garage-studio .garage-side {
+    grid-area: 2 / 1;
+    position: relative;
+    top: auto;
+  }
+  .livery-grid {
+    --options: 2;
+  }
+  #front-shell .livery-grid button {
+    grid-template-columns: 22% 1fr 12px;
+    gap: 2cqw;
+    padding: 6px;
+    min-height: 50px;
+    font-size: 14px;
+  }
+  .livery-grid i {
+    height: 22px;
+    margin-inline: 2px;
+  }
+  .livery-grid small {
+    font-size: 11px;
+  }
+  .garage-studio .garage-performance .performance-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+  .garage-performance .performance-label {
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  .garage-performance .performance-label b {
+    font-size: 14px;
+  }
+  .garage-side::before {
+    inset: -4px calc(-1 * var(--menu-inset));
+    background: #0d0e13ed;
+    mask-image: none;
+  }
+  .garage-studio .garage-side[inert] {
+    display: none;
+  }
+  .garage-model {
+    grid-area: 1 / 1;
+    height: clamp(255px, 41dvh, 420px);
+    min-height: 0;
   }
   .garage-top .garage-fleet button strong {
     font-size: 13px;
@@ -1523,11 +1681,8 @@
   }
 }
 @media (max-width: 760px), (max-aspect-ratio: 4/5) and (max-width: 1024px) {
-  .front-content.dedicated-garage:has(.garage-layout) {
-    padding-inline: 12px;
-  }
   .garage-top {
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr);
     gap: 6px;
   }
   .garage-top .garage-rail {
@@ -1549,10 +1704,49 @@
   }
   .garage-model {
     flex: none;
+    order: -1;
     height: clamp(205px, 33dvh, 360px);
     align-self: stretch;
     min-height: 0;
     margin: 0;
+  }
+  .garage-studio .garage-side {
+    align-self: stretch;
+  }
+  .garage-layout:not([data-section='tuning']) .garage-side {
+    order: 1;
+  }
+  /* Keep the active tradeoff beside the controls when the layout stacks.
+     Equipment and Statistics retain the full set of meters and upgrades. */
+  .garage-layout[data-section='tuning'] .garage-performance {
+    position: sticky;
+    top: 0;
+    padding-block: 4px;
+  }
+  .garage-layout[data-section='tuning'] .garage-side::before {
+    background: #0d0e13;
+  }
+  .garage-layout[data-section='tuning']
+    .garage-performance
+    :is(
+      .garage-heading,
+      .garage-legend,
+      .garage-upgrades,
+      .performance-stat:not(.is-tuning)
+    ) {
+    display: none;
+  }
+  .garage-layout[data-section='tuning'] .garage-performance .performance-grid {
+    margin-top: 0;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .garage-layout[data-section='tuning'] .garage-console :is(button, input) {
+    scroll-margin-top: 76px;
+  }
+  .garage-performance .performance-label {
+    flex-direction: column;
   }
   .garage-console .garage-pane {
     padding: 12px;
@@ -1584,9 +1778,6 @@
   .paint-sample {
     width: 10px;
     height: 10px;
-  }
-  .livery-grid i {
-    width: 13px;
   }
   #front-shell .garage-rail .garage-pilots {
     font-size: 11px;

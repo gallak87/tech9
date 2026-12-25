@@ -1,5 +1,6 @@
 /* Keep normal spacing; shorter windows scroll the outer page. */
 #front-shell.cinematic-menu:not([hidden]) {
+  --menu-inset: clamp(20px, 2.6vw, 58px);
   isolation: isolate;
   display: block;
   background: #090909;
@@ -1339,12 +1340,17 @@
 }
 
 /* The wordmark stays anchored; the navigation is always a single row. */
+@media (max-width: 760px), (max-aspect-ratio: 4/5) and (max-width: 1024px) {
+  #front-shell.cinematic-menu:not([hidden]) {
+    --menu-inset: 12px;
+  }
+}
 .menu-topbar {
   position: fixed;
   z-index: 3;
   background: transparent;
   top: 22px;
-  left: clamp(24px, 4vw, 64px);
+  left: var(--menu-inset);
   right: 380px;
   display: flex;
   align-items: flex-start;
@@ -1378,7 +1384,6 @@
 }
 @media (max-width: 760px) {
   .menu-topbar {
-    left: 24px;
     right: 24px;
   }
   .menu-topbar > :is(.menu-wordmark, .entry-wordmark) {
@@ -1479,7 +1484,6 @@
 @media (max-width: 520px) {
   .menu-topbar:has(> .session-return) {
     top: 16px;
-    left: 16px;
   }
   body:has(#front-shell:not([hidden]) > .menu-topbar > .session-return)
     .music-player.is-compact

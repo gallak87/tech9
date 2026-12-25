@@ -103,7 +103,7 @@ function aperture(id, u, v) {
   return [a, lerp(bottom, top, (t + 1) * 0.5)];
 }
 
-function buildShell(body, life, style, materials) {
+function buildShell(body, life, style, materials, compact = false) {
   const { id } = style;
   const { rubber, satin, chrome, grille, stripe } = materials;
   const paint = materials.lacquer(style);
@@ -175,11 +175,13 @@ function buildShell(body, life, style, materials) {
       r,
     );
   }
-  patch(paint, 112, 54, (u, v) => shell((u - 0.5) * 2 * PI, height(v * 9)));
-  patch(rubber, 96, 6, (u, v) =>
+  patch(paint, compact ? 28 : 112, compact ? 18 : 54, (u, v) =>
+    shell((u - 0.5) * 2 * PI, height(v * 9)),
+  );
+  patch(rubber, compact ? 28 : 96, compact ? 2 : 6, (u, v) =>
     shell((u - 0.5) * 2 * PI, 126 + v * 8, 1.4 + 1.3 * sin(PI * v)),
   );
-  patch(rubber, 80, 2, (u, v) => {
+  patch(rubber, compact ? 28 : 80, compact ? 1 : 2, (u, v) => {
     const [x, y, z] = shell((u - 0.5) * 2 * PI, 126, 1.5);
     return [x * v, y - 5 * (1 - v), z * v];
   });
@@ -206,7 +208,9 @@ function buildShell(body, life, style, materials) {
     }
     return [w * x, y, 12 + d * z];
   }
-  const lens = surface(100, 44, glass);
+  const lensCols = compact ? 20 : 100;
+  const lensRows = compact ? 11 : 44;
+  const lens = surface(lensCols, lensRows, glass);
   const n = new T.Vector3();
   const { uv, normal } = lens.attributes;
   for (let i = 0; i < uv.count; i++) {
@@ -230,11 +234,11 @@ function buildShell(body, life, style, materials) {
       const seal = id === 'carbon' || flux ? chrome : rubber;
       patch(
         id === 'carbon' || flux ? satin : rubber,
-        vertical ? 44 : 100,
-        6,
+        vertical ? lensRows : lensCols,
+        compact ? 1 : 6,
         rail,
       );
-      edge(seal, path, flux ? 1.3 : 2.3, vertical ? 20 : 48);
+      if (!compact) edge(seal, path, flux ? 1.3 : 2.3, vertical ? 20 : 48);
     }
   }
 
@@ -283,7 +287,7 @@ function buildShell(body, life, style, materials) {
       add(disk.applyQuaternion(orient).translate(...p.toArray()), mat);
     }
   }
-  if (id === 'carbon') {
+  if (id === 'carbon' && !compact) {
     // One continuous band just above the visor and a pair of swept
     // cheek inlays. Unroll by angle and height so the weave keeps its
     // pitch through the tapered ends. Whole turns meet at the nape.
@@ -329,9 +333,9 @@ function buildShell(body, life, style, materials) {
         lip + 0.8 - 4 * end,
       );
     };
-    patch(satin, 84, 10, brow);
-    edge(rubber, (t) => brow(t, 0), 1.7, 48);
-    patch(rubber, 84, 3, (u, v) => {
+    patch(satin, compact ? 20 : 84, compact ? 3 : 10, brow);
+    if (!compact) edge(rubber, (t) => brow(t, 0), 1.7, 48);
+    patch(rubber, compact ? 20 : 84, compact ? 1 : 3, (u, v) => {
       const p = brow(u, 0);
       const q = shell((u - 0.5) * 3.56, p[1] - 6, -1);
       return p.map((x, i) => lerp(x, q[i], v));
@@ -341,7 +345,7 @@ function buildShell(body, life, style, materials) {
   if (crown) {
     // A single black enamel sweep across the brow. Three polished gold
     // blades rise from the same point, one for each specialist discipline.
-    patch(satin, 96, 12, (u, v) => {
+    patch(satin, compact ? 24 : 96, compact ? 3 : 12, (u, v) => {
       const a = (u - 0.5) * 5.5;
       const span = 1 - smoothstep(abs(a), 1.04, 2.75);
       const base = 287 + 11 * sin(a) ** 2 + 19 * smoothstep(abs(a), 1, 2.75);
@@ -349,7 +353,7 @@ function buildShell(body, life, style, materials) {
       return shell(a, base + span * width * v, 0.7 + span * sin(PI * v));
     });
     for (const blade of [-1, 0, 1])
-      patch(paint, 8, 12, (u, v) => {
+      patch(paint, compact ? 2 : 8, compact ? 4 : 12, (u, v) => {
         const spread = blade * (0.052 + 0.145 * v);
         const width = 0.017 + 0.035 * sin(PI * v);
         const y = 296 + v * (31 - 8 * abs(blade));
@@ -357,6 +361,9 @@ function buildShell(body, life, style, materials) {
       });
   }
 
+  // Through closed glazing the broad brow and visor silhouette carry the
+  // finish. Leave the hinges, intakes and trim for the close-up model.
+  if (compact) return finish();
   for (const side of [-1, 1]) {
     if (crown) {
       hinge(side, 1.53, 261, 17);
@@ -478,6 +485,55 @@ function buildShell(body, life, style, materials) {
   finish();
 }
 
+function seatHelmet(parts, style) {
+  for (const mesh of parts) {
+    // The lower lip seats into the hood as the pilot looks down the
+    // racing line. Bake the same pose into both resolutions.
+    mesh.geometry
+      .translate(0, -126, 0)
+      .scale(0.91, 0.94, 0.93)
+      .translate(0, -112, 0)
+      .rotateX(0.192)
+      .translate(0, 254, 21);
+    mesh.name = style.name + ' / ' + (mesh.material.name || 'Fittings');
+  }
+}
+
+// The closed canopy shares the hull's studio reflections. The caller owns
+// one fitted shell at a time, including all three material batches.
+export function fitClosedHelmet(head, life, style) {
+  const coat = (name, color, roughness, metalness) =>
+    life.own(
+      new T.MeshStandardMaterial({
+        name,
+        color,
+        roughness,
+        metalness,
+        side: T.DoubleSide,
+      }),
+    );
+  const rim = coat('Visor seal', 0x18191e, 0.48, 0.28);
+  buildShell(
+    head,
+    life,
+    style,
+    {
+      rubber: rim,
+      satin: rim,
+      lacquer: () =>
+        coat(
+          'Helmet shell',
+          style.shell,
+          style.id === 'carbon' ? 0.35 : 0.22,
+          style.id === 'solar' ? 0.32 : style.id === 'crown' ? 0.85 : 0.68,
+        ),
+      visor: () => coat('Mirrored visor', style.visor, 0.1, 0.94),
+    },
+    true,
+  );
+  seatHelmet(head.children, style);
+}
+
 // Only the active shell is attached to the jacket. Swap the fitted surfaces
 // in place so a change never moves the neck, arms, steering or camera.
 export function fitHelmet(body, life, panorama) {
@@ -491,17 +547,9 @@ export function fitHelmet(body, life, panorama) {
       const start = body.children.length;
       buildShell(body, life, style, materials);
       const parts = body.children.slice(start);
+      seatHelmet(parts, style);
       for (const mesh of parts) {
-        // The lower lip seats into the hood as the pilot looks down the
-        // racing line. This is baked into the panels, with no head pivot.
-        mesh.geometry
-          .translate(0, -126, 0)
-          .scale(0.91, 0.94, 0.93)
-          .translate(0, -112, 0)
-          .rotateX(0.192)
-          .translate(0, 254, 21);
         mesh.castShadow = mesh.receiveShadow = true;
-        mesh.name = style.name + ' / ' + (mesh.material.name || 'Fittings');
       }
       shells.set(style.id, parts);
       active = parts;

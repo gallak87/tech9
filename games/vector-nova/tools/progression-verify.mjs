@@ -172,24 +172,23 @@ async function seedFleetUpgrades(page, full = false) {
 
 const fleetUpgradeIds = (page) =>
   page
-    .locator('[data-fleet-upgrade]')
+    .locator('.garage-performance:not([inert]) [data-fleet-upgrade]:visible')
     .evaluateAll((items) => items.map((item) => item.dataset.fleetUpgrade));
 
 const openEquipment = (page) =>
   page.locator('button[data-section="equipment"]').click();
 
-// From the last Overview row, wrap to the section tabs and open Equipment.
+// The selected hull and fleet upgrades both lead down to the active section.
 async function reachFirstSlot(page, controller = false) {
   const press = (code, index) =>
     controller ? pad(page, index) : key(page, code);
-  assert.equal(await page.locator('.garage-slot').count(), 0);
   await press('ArrowDown', 13);
   assert.equal(
-    await page.evaluate(() => document.activeElement.dataset.section),
-    'overview',
+    await page
+      .locator('button[data-section="equipment"][aria-pressed="true"]:focus')
+      .count(),
+    1,
   );
-  await press('ArrowRight', 15);
-  await press('Enter', 0);
   await press('ArrowDown', 13);
   assert.equal(
     await page
@@ -248,6 +247,59 @@ try {
         'boost-1',
         'toughness-1',
       ];
+      const performance = page.locator('.garage-performance');
+      const railHidden = () =>
+        performance.evaluate(
+          (panel) =>
+            panel.inert && !panel.checkVisibility({ opacityProperty: true }),
+        );
+      assert.deepEqual(
+        await page
+          .locator('.garage-sections button')
+          .evaluateAll((tabs) => tabs.map((tab) => tab.dataset.section)),
+        ['equipment', 'tuning', 'appearance', 'statistics'],
+      );
+      for (const section of ['equipment', 'tuning', 'statistics']) {
+        if (section !== 'equipment')
+          await page.locator(`button[data-section="${section}"]`).click();
+        assert.equal(
+          await page
+            .locator('.garage-sections [aria-pressed="true"]')
+            .getAttribute('data-section'),
+          section,
+        );
+        assert.deepEqual(await fleetUpgradeIds(page), expected);
+        const rows = performance.locator(
+          '.performance-stat[data-stat]:visible',
+        );
+        assert.equal(await rows.count(), 10);
+        assert.ok(
+          await rows.evaluateAll((elements) =>
+            elements.every((row) => {
+              const total = row.querySelector('.stat-total')?.textContent;
+              const meter = row.querySelector('[role="meter"]');
+              return (
+                !!total &&
+                Number.isFinite(Number(total)) &&
+                total === meter?.getAttribute('aria-valuenow')
+              );
+            }),
+          ),
+          'each displayed total matches its accessible meter value',
+        );
+      }
+      await page.locator('button[data-section="appearance"]').click();
+      assert.equal(await performance.count(), 0);
+      assert.ok(await page.locator('.garage-liveries').isVisible());
+      await action(page, 'pilots');
+      assert.ok(await railHidden());
+      assert.equal(await page.locator('.garage-liveries').count(), 0);
+      await action(page, 'pilots-back');
+      assert.ok(await page.locator('.garage-liveries').isVisible());
+      await openEquipment(page);
+      await action(page, 'pilots');
+      assert.ok(await railHidden());
+      await action(page, 'pilots-back');
       assert.deepEqual(await fleetUpgradeIds(page), expected);
       assert.deepEqual(
         await page
@@ -295,10 +347,10 @@ try {
         else await key(page, 'ArrowDown');
         assert.equal(
           await page.evaluate(() => document.activeElement.dataset.section),
-          'overview',
+          'equipment',
         );
-        if (controller) await pad(page, 13);
-        else await key(page, 'ArrowDown');
+        if (controller) await pad(page, 14);
+        else await key(page, 'ArrowLeft');
         assert.equal(
           await page.evaluate(
             () => document.activeElement.dataset.fleetUpgrade,
@@ -364,7 +416,6 @@ try {
           await page.evaluate(() => document.activeElement.dataset.equip),
           'jump',
         );
-        await page.locator('button[data-section="overview"]').click();
       }
 
       await speed.focus();
@@ -373,15 +424,20 @@ try {
         await page.evaluate(() => document.activeElement.dataset.fleetUpgrade),
         'toughness-1',
       );
+      await key(page, 'ArrowRight');
+      assert.equal(
+        await page.evaluate(() => document.activeElement.dataset.section),
+        'equipment',
+      );
+      await key(page, 'ArrowLeft');
+      await key(page, 'ArrowLeft');
+      assert.equal(await page.locator('.ship-preview canvas:focus').count(), 1);
+      await speed.focus();
+      await key(page, 'End');
       await key(page, 'Home');
       assert.equal(
         await page.evaluate(() => document.activeElement.dataset.fleetUpgrade),
         'speed-2',
-      );
-      await key(page, 'ArrowUp');
-      assert.equal(
-        await page.evaluate(() => document.activeElement.dataset.section),
-        'overview',
       );
       await key(page, 'ArrowUp');
       assert.equal(
@@ -393,7 +449,6 @@ try {
       assert.deepEqual(await fleetUpgradeIds(page), expected);
       assert.equal(await page.locator('.stat-notch').count(), 4);
       assert.deepEqual((await state(page)).career.state, profile);
-      await openEquipment(page);
       const editableEquipment = await page
         .locator('.garage-equipment-card:enabled')
         .count();
@@ -1191,7 +1246,6 @@ try {
       );
       await open(page, 'dev=2');
       await action(page, 'garage-tab');
-      await openEquipment(page);
       await page.waitForFunction(() =>
         [...document.querySelectorAll('.garage-equipment-card img')].every(
           (img) => img.complete && img.naturalWidth === 128,
@@ -1298,7 +1352,6 @@ try {
       await pad(page, 0);
       await page.locator('[data-action="garage-tab"]').focus();
       await key(page, 'Enter');
-      await page.locator('button[data-section="equipment"]').press('Enter');
       assert.equal(await page.locator('[data-equip="jump"]').count(), 1);
       await page.locator('[data-equip="jump"]').focus();
       await pad(page, 0);
@@ -1523,8 +1576,6 @@ try {
         'race-tab',
       );
       await page.locator('[data-action="garage-tab"]').focus();
-      await pad(page, 0);
-      await page.locator('button[data-section="equipment"]').focus();
       await pad(page, 0);
       await page.locator('[data-equip="deflector"]').focus();
       await pad(page, 0);
@@ -1773,7 +1824,10 @@ try {
           document.querySelector('.ship-preview')?.dataset.state === 'ready',
       );
       assert.equal(await page.locator('.garage-fleet img').count(), 4);
-      assert.equal(await page.locator('.garage-equipment-card').count(), 0);
+      assert.equal(
+        await page.locator('.garage-equipment-card:visible').count(),
+        6,
+      );
       assert.equal(await page.locator('dialog[open]').count(), 0);
       await key(page, 'ArrowLeft');
       assert.equal(
@@ -1793,21 +1847,7 @@ try {
       assert.equal((await state(page)).preview.selected, 'kestrel');
       await pad(page, 0);
       assert.equal((await state(page)).shipId, 'needle');
-      await pad(page, 13);
-      assert.equal(
-        await page.evaluate(() => document.activeElement.dataset.section),
-        'overview',
-      );
-      await pad(page, 13);
-      assert.equal(
-        await page.evaluate(() => document.activeElement.dataset.fleetUpgrade),
-        'speed-3',
-      );
-      await pad(page, 13);
-      assert.equal(
-        await page.evaluate(() => document.activeElement.dataset.action),
-        'toggle-exotic',
-      );
+      assert.equal((await fleetUpgradeIds(page))[0], 'speed-3');
       // Enter the inventory without targeting a slot to check the capacity warning.
       await reachFirstSlot(page, true);
       assert.equal(await page.locator('.garage-equipment-card').count(), 6);
@@ -1969,20 +2009,20 @@ try {
       };
       assert.equal(
         await core.evaluate((button) => {
-          const panel = button.closest('.garage-performance');
-          const legend = panel?.querySelector('.garage-legend');
+          const panel = button.closest('.garage-pane');
+          const inventory = panel?.querySelector('.garage-equipment-grid');
           return (
-            !!legend &&
+            !!inventory &&
             !!(
-              legend.compareDocumentPosition(button) &
+              inventory.compareDocumentPosition(button) &
               Node.DOCUMENT_POSITION_FOLLOWING
             ) &&
             button.getBoundingClientRect().top >=
-              legend.getBoundingClientRect().bottom
+              inventory.getBoundingClientRect().bottom
           );
         }),
         true,
-        'the compact toggle follows the legend under the performance stats',
+        'the Quad Core toggle follows the inventory in Equipment',
       );
       for (const controller of [false, true]) {
         const activate = async (selector) => {
@@ -1998,21 +2038,11 @@ try {
           await matchesProfile();
         };
         await activate('button[data-ship="shrike"]');
-        await activate('button[data-section="overview"]');
         await coreState(false);
         const move = async (up) => {
           if (controller) await pad(page, up ? 12 : 13);
           else await key(page, up ? 'ArrowUp' : 'ArrowDown');
         };
-        await move(false);
-        assert.equal(
-          await page.evaluate(() =>
-            document.activeElement.hasAttribute('data-fleet-upgrade'),
-          ),
-          true,
-        );
-        await move(false);
-        assert.equal(await focusedAction(), 'toggle-exotic');
         await reachFirstSlot(page, controller);
         await move(false);
         assert.equal(
@@ -2029,6 +2059,9 @@ try {
           await page.evaluate(() => document.activeElement.dataset.section),
           'equipment',
         );
+        await page.locator('.garage-equipment-card:enabled').last().focus();
+        await move(false);
+        assert.equal(await focusedAction(), 'toggle-exotic');
         await matchesProfile();
         await fit('shrike');
         await page.locator('[data-slot="0"]').focus();
@@ -2295,7 +2328,6 @@ try {
         1,
       );
       assert.ok(await page.locator('.stat-notch').count());
-      await openEquipment(page);
       assert.equal(
         await page.locator('.garage-equipment-card:enabled').count(),
         6,
@@ -2304,7 +2336,6 @@ try {
       await key(page, 'Escape');
       await action(page, 'quick-race');
       await action(page, 'ship-step');
-      await openEquipment(page);
       assert.equal(
         await page.locator('.garage-equipment-card:enabled').count(),
         6,
@@ -2323,7 +2354,6 @@ try {
           .getAttribute('data-ship'),
         'shrike',
       );
-      await openEquipment(page);
       assert.equal(
         await page.locator('.garage-equipment-card:enabled').count(),
         6,
@@ -2389,9 +2419,9 @@ try {
           0,
         );
         assert.ok((await page.locator('.garage-role').textContent()).trim());
-        await openEquipment(page);
         for (const selector of [
           '.garage-fleet',
+          '.garage-upgrade-list',
           '.garage-equipment-grid',
           '.garage-footer',
         ]) {
@@ -2422,7 +2452,6 @@ try {
           .evaluateAll((items) => items.map((item) => item.dataset.ship)),
         ['shrike'],
       );
-      await openEquipment(page);
       assert.equal(await page.locator('.garage-equipment-card').count(), 0);
       assert.equal(
         await page.locator('.garage-equipment-empty:visible').count(),
@@ -2501,16 +2530,7 @@ try {
         ['shrike', 'bastion'],
       );
       await page.locator('.garage-fleet [data-ship="bastion"]').focus();
-      await pad(page, 13);
-      assert.equal(
-        await page.evaluate(() => document.activeElement.dataset.section),
-        'overview',
-      );
-      await pad(page, 13);
-      assert.equal(
-        await page.evaluate(() => document.activeElement.dataset.fleetUpgrade),
-        'speed-1',
-      );
+      assert.equal((await fleetUpgradeIds(page))[0], 'speed-1');
       await reachFirstSlot(page, true);
       await pad(page, 0);
       assert.deepEqual(
@@ -2574,12 +2594,26 @@ try {
       'The opaque wave canvas covers the paused race behind the Garage header',
     );
     await page.locator('button[data-section="tuning"]').click();
+    const speed = page.locator('.garage-performance [data-stat="speed"]');
+    const total = speed.locator('.stat-total');
+    const delta = speed.locator('.tune-value');
+    const neutral = await total.textContent();
     await tune.press('ArrowRight');
+    assert.ok(Number(await total.textContent()) > Number(neutral));
+    assert.match(await delta.textContent(), /↑\s*\d/);
+    assert.equal(
+      await speed.locator('[role="meter"]').getAttribute('aria-valuenow'),
+      await total.textContent(),
+    );
     assert.ok(await restart.isVisible());
     await page.locator('[data-reset-tuning]').click();
+    assert.equal(await total.textContent(), neutral);
+    assert.equal(await delta.textContent(), '');
     assert.equal(await restart.count(), 0);
     await tune.press('ArrowLeft');
     await openEquipment(page);
+    assert.ok(Number(await total.textContent()) < Number(neutral));
+    assert.match(await delta.textContent(), /↓\s*\d/);
     await page.locator('[data-equip="lance"]').click();
     await page.locator('[data-equip="stabilizer"]').click();
     await reachRestart(() => key(page, 'ArrowDown'));
@@ -2605,7 +2639,6 @@ try {
     ]);
     await page.locator('#home').click();
     await action(page, 'garage-tab');
-    await openEquipment(page);
     await page.locator('[data-equip="stabilizer"]').focus();
     await reachRestart(() => pad(page, 13));
     await pad(page, 0);
@@ -2632,7 +2665,6 @@ try {
     await action(page, 'garage-tab');
     assert.equal(await restart.count(), 0);
     await action(page, 'toggle-exotic');
-    await openEquipment(page);
     await page.locator('[data-equip="injector"]').focus();
     await key(page, 'ArrowDown');
     await key(page, 'ArrowDown');

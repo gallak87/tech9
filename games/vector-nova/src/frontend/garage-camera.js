@@ -58,7 +58,7 @@ export function createGarageCamera(camera, controls, fitHull, rearView) {
     if (mode === next) return;
     const from = pose();
     if (!mode && !transition) saved = from;
-    const duration = next && mode ? 360 : next ? 1050 : 870;
+    const duration = next && mode ? 300 : next ? 760 : 620;
     mode = next;
     framing();
     if (mode) fitSeat(true);

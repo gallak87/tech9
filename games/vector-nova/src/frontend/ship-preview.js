@@ -10,21 +10,15 @@ import { getShip } from '../ships/catalog.js';
 import { createGarageFloor } from './garage-floor.js';
 import { createGarageCamera } from './garage-camera.js';
 import { createGarageCanopy, removeProxyInterior } from './garage-canopy.js';
+import { createClosedPilot } from './closed-pilot.js';
 
 async function loadGarageShip(options) {
-  const [hull, seat] = await Promise.allSettled([
-    createShip(options),
-    import('./pilot-preview.js').then(({ loadPilotPreview }) =>
-      loadPilotPreview(options.id, true),
-    ),
-  ]);
-  if (hull.status === 'rejected' || seat.status === 'rejected') {
-    hull.value?.dispose();
-    seat.value?.dispose();
-    throw hull.reason ?? seat.reason;
-  }
-  const ship = hull.value;
-  const driver = seat.value;
+  const ship = await createShip(options);
+  // Point light count specializes every lit program. Needle has just one
+  // nozzle. Keep the same lighting layout as the rest of the fleet.
+  if (getShip(options.id).exhausts.length === 1)
+    ship.group.add(new THREE.PointLight(0, 0));
+  const driver = createClosedPilot(options.id);
   removeProxyInterior(ship.hull);
   ship.hull.traverse(({ material }) => {
     if (material?.name.endsWith('_Glass')) material.opacity *= 0.7;
@@ -34,6 +28,12 @@ async function loadGarageShip(options) {
   return {
     group: ship.group,
     driver,
+    detail: null,
+    showDetail(open) {
+      if (!this.detail) return;
+      driver.group.visible = !open;
+      this.detail.group.visible = open;
+    },
     canopy,
     update: ship.update,
     setAppearance: ship.setAppearance,
@@ -42,6 +42,7 @@ async function loadGarageShip(options) {
     },
     dispose() {
       canopy.dispose();
+      this.detail?.dispose();
       driver.dispose();
       ship.dispose();
     },
@@ -137,8 +138,10 @@ export function createShipPreview({
     frame = 0,
     lastTime = 0,
     width = 0,
+    extraLeft = 0,
     height = 0;
   let loading = false,
+    preparing = false,
     error = '';
   const center = new THREE.Vector3();
   const size = new THREE.Vector3();
@@ -265,12 +268,11 @@ export function createShipPreview({
     if (!rect.width || !rect.height) return;
     const nextWidth = Math.round(rect.width),
       nextHeight = Math.round(rect.height);
-    if (width !== nextWidth || height !== nextHeight) {
+    const resized = width !== nextWidth || height !== nextHeight;
+    if (resized) {
       width = nextWidth;
       height = nextHeight;
-      renderer.setSize(width, height, false);
       camera.aspect = width / height;
-      camera.updateProjectionMatrix();
       if (!current.setFinish && (presentation || controls.enabled)) fit();
     }
     if (current.setFinish) fit();
@@ -283,8 +285,22 @@ export function createShipPreview({
         turnBay();
       } else {
         fitGarage();
+        current.showDetail(false);
         if (footprintDirty) captureFootprint();
       }
+    }
+    // Extend the close-up into the space vacated by the meters. Keep the
+    // lens and orbit centred on the same point throughout the camera move.
+    const left = current.detail?.group.visible
+      ? Math.max(0, Math.round(rect.left))
+      : 0;
+    if (resized || extraLeft !== left) {
+      extraLeft = left;
+      renderer.setSize(width + left, height, false);
+      canvas.style.width = left ? `calc(100% + ${left}px)` : '';
+      if (left)
+        camera.setViewOffset(width, height, -left, 0, width + left, height);
+      else camera.clearViewOffset();
     }
     renderer.render(scene, camera);
     if (moving || controls.autoRotate) invalidate();
@@ -298,7 +314,8 @@ export function createShipPreview({
   canvas.addEventListener(
     'keydown',
     (event) => {
-      if (presentation || !current || loading) return;
+      if (presentation || !current || loading || (preparing && cabinView))
+        return;
       if (current.driver) garage.finish();
       if (
         [
@@ -370,8 +387,9 @@ export function createShipPreview({
 
   function updatePaint() {
     if (presentation) return;
-    current.driver.setFinish(finish);
-    current.driver.setAppearance(appearance);
+    const pilot = cabinView && current.detail ? current.detail : current.driver;
+    pilot.setFinish(finish);
+    pilot.setAppearance(appearance);
     invalidate();
     floor ??= createGarageFloor(renderer, scene);
     const paint = JSON.stringify(appearance);
@@ -383,6 +401,73 @@ export function createShipPreview({
     if (appliedPaint === null) captureFootprint();
     else footprintDirty = true;
     appliedPaint = paint;
+  }
+
+  // A closed canopy needs neither the first-person cockpit GLB nor the
+  // high-resolution suit. Build that rig once for the inspected ship and
+  // keep it warm until the player changes chassis or leaves the Garage.
+  async function prepareSeat() {
+    if (
+      disposed ||
+      selected !== requested ||
+      !current?.driver ||
+      current.detail ||
+      preparing
+    )
+      return;
+    preparing = true;
+    const token = generation;
+    const id = selected;
+    let seat;
+    try {
+      const { loadPilotPreview } = await import('./pilot-preview.js');
+      if (disposed || token !== generation) return;
+      seat = await loadPilotPreview(id, true);
+      if (disposed || token !== generation) return;
+      seat.setFinish(finish);
+      seat.setAppearance(appearance);
+      // Compile with the mounted ship's nozzle lights still in the scene.
+      await renderer.compileAsync(seat.group, camera, scene);
+      if (disposed || token !== generation) return;
+      current.detail = seat;
+      current.group.add(seat.group);
+      seat = null;
+      current.showDetail(!!cabinView);
+      if (cabinView) {
+        updatePaint();
+        garage.show(cabinView, reducedMotion);
+      }
+    } catch {
+      if (disposed || token !== generation || !cabinView) return;
+      status.textContent = 'Pilot could not load. ';
+      const retry = document.createElement('button');
+      retry.textContent = 'Retry';
+      retry.addEventListener('click', () => {
+        status.textContent = '';
+        setCabinView();
+        onLoadingChange?.();
+      });
+      status.append(retry);
+    } finally {
+      seat?.dispose();
+      if (token === generation) {
+        preparing = false;
+        element.dataset.state = 'ready';
+        onLoadingChange?.();
+      }
+    }
+  }
+
+  function setCabinView(returnDirection) {
+    status.textContent = '';
+    if (cabinView && !current.detail) {
+      element.dataset.state = 'loading';
+      void prepareSeat();
+      return;
+    }
+    element.dataset.state = 'ready';
+    if (cabinView) current.showDetail(true);
+    garage.show(cabinView, reducedMotion, returnDirection);
   }
 
   async function select(id, pilot, licenseTier) {
@@ -413,6 +498,7 @@ export function createShipPreview({
     requested = id;
     requestedTier = licenseTier;
     const token = ++generation;
+    preparing = false;
     loading = true;
     onLoadingChange?.();
     error = '';
@@ -420,7 +506,13 @@ export function createShipPreview({
     element.dataset.state = 'loading';
     if (!current || !sameView) canvas.style.visibility = 'hidden';
     status.textContent = `Loading ${name}…`;
-    let loaded;
+    let loaded, retired;
+    const bayPhoto =
+      !pilot && !environment && !presentation
+        ? new THREE.TextureLoader()
+            .loadAsync(assetURL('assets/ships/factory-07-light.webp'))
+            .catch(() => null)
+        : null;
     try {
       const options = { id, licenseTier, appearance };
       loaded = pilot
@@ -436,21 +528,13 @@ export function createShipPreview({
         loaded.setAppearance(appearance);
       } else {
         if (!environment) {
-          const panorama = presentation
-            ? null
-            : await new THREE.TextureLoader()
-                .loadAsync(assetURL('assets/ships/factory-07-light.webp'))
-                .catch(() => null);
-          try {
-            if (disposed || token !== generation) return;
-            environment = createStudioEnvironment(
-              renderer,
-              panorama,
-              initialHeading,
-            );
-          } finally {
-            panorama?.dispose();
-          }
+          const panorama = await bayPhoto;
+          if (disposed || token !== generation) return;
+          environment = createStudioEnvironment(
+            renderer,
+            panorama,
+            initialHeading,
+          );
         }
         loaded.driver?.setFinish(finish);
         loaded.driver?.setAppearance(appearance);
@@ -469,7 +553,10 @@ export function createShipPreview({
       // has claimed the shared variants and compiled any that it needs alone.
       await compileShip(loaded.group);
       if (disposed || token !== generation) return;
-      current?.dispose();
+      // Let the new floor capture claim the previous hull's linear-output
+      // programs before releasing the last reference to those variants.
+      retired = current;
+      retired?.group.removeFromParent();
       current = loaded;
       loaded = null;
       selected = id;
@@ -517,7 +604,7 @@ export function createShipPreview({
       controls.enabled = !presentation;
       if (current.driver) {
         updatePaint();
-        garage.show(cabinView, reducedMotion);
+        setCabinView();
       }
       status.textContent = '';
       invalidate();
@@ -538,6 +625,8 @@ export function createShipPreview({
       );
       status.append(retry);
     } finally {
+      bayPhoto?.then((texture) => texture?.dispose());
+      retired?.dispose();
       loaded?.dispose();
       if (token === generation) {
         loading = false;
@@ -547,6 +636,7 @@ export function createShipPreview({
   }
   return {
     element,
+    prepareSeat,
     setShip(
       id,
       {
@@ -581,9 +671,7 @@ export function createShipPreview({
             fit(true);
           }
         }
-        garage.show(
-          cabinView,
-          reducedMotion,
+        setCabinView(
           changed
             ? next === 'wake'
               ? wakeView
@@ -603,7 +691,12 @@ export function createShipPreview({
       finish = style;
       return select(id, true);
     },
-    getState: () => ({ requested, selected, loading, error }),
+    getState: () => ({
+      requested,
+      selected,
+      loading: loading || (preparing && !!cabinView),
+      error,
+    }),
     dispose() {
       if (disposed) return;
       disposed = true;

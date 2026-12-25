@@ -1,4 +1,8 @@
-import { appearancePanel, statisticsPanel } from './garage-customization.js';
+import {
+  appearancePanel,
+  liveryPanel,
+  statisticsPanel,
+} from './garage-customization.js';
 import { tuningPanel } from './garage-tuning.js';
 import { factoryBay, factoryRotor } from './factory-07.js';
 import { SHIPS } from '../ships/catalog.js';
@@ -28,7 +32,6 @@ import { bindingButton } from './rebind.js';
 import {
   escapeHTML,
   performanceView,
-  tuningSummary,
   rewardIcon,
   shipLockText,
 } from '../progression/view.js';
@@ -125,13 +128,7 @@ function fleetUpgradesView(profile, stock) {
   return `<section class="garage-upgrades${stock ? ' is-inactive' : ''}" data-reward-fit aria-label="Fleet upgrades"><div class="garage-upgrades-heading"><h2>Fleet upgrades</h2><span>${stock ? 'Inactive · Stock rules' : 'All ships'}</span></div><div class="garage-upgrade-list">${upgrades.join('')}</div></section>`;
 }
 
-const garageSections = [
-  'Overview',
-  'Equipment',
-  'Tuning',
-  'Appearance',
-  'Statistics',
-];
+const garageSections = ['Equipment', 'Tuning', 'Appearance', 'Statistics'];
 
 export function garageFooter(notice, restart) {
   return `<span class="garage-notice" role="status" aria-live="polite">${escapeHTML(notice)}${restart ? ' Resume keeps your current setup. Restart to apply changes.' : ''}</span>${restart ? '<button type="button" class="primary" data-action="restart-loadout">Restart with new loadout</button>' : ''}`;
@@ -139,7 +136,7 @@ export function garageFooter(notice, restart) {
 
 export function garageView({
   helmets,
-  section = 'overview',
+  section = 'equipment',
   channel = 'primary',
   lookSlot = 0,
   page = 0,
@@ -176,7 +173,7 @@ export function garageView({
     shipUnlocked(profile, ship.id, developer),
   );
   const equipment = availableEquipment(profile);
-  const tuned = !!profile.tuning?.[craft.id];
+  const styling = !helmets && section === 'appearance';
   const hint = stock
     ? 'Stock Time Trial · Equipment and fleet upgrades are inactive.'
     : '';
@@ -185,15 +182,6 @@ export function garageView({
   const initial =
     equipment.find((item) => loadout.includes(item.id)) ?? equipment[0];
   const panels = {
-    overview:
-      () => `<section class="garage-performance" aria-label="Performance">
-      <div class="garage-heading"><h2>Performance</h2><span>${tuned && raceRule ? 'Tuning inactive' : craft.role}</span></div>
-      <p class="hull-description">${craft.description}</p>
-      ${performanceView(craft, profile, { stock, tuning: profile.tuning?.[craft.id] })}
-      <div class="garage-legend"><span>Stock</span><span>Fleet upgrades</span>${tuned ? '<span>Tuning</span>' : ''}</div>
-      ${tuned ? tuningSummary(profile.tuning[craft.id]) : ''}
-      ${fleetUpgradesView(profile, stock)}${coreControl}
-    </section>`,
     equipment:
       () => `<section class="garage-inventory" aria-label="Available equipment">
     <section class="garage-equipment" aria-label="Choose equipment"><div class="garage-heading garage-equipment-heading"><h2>${craft.name} loadout</h2><span class="garage-equipment-count">${stock ? 'Stock rules' : `<b>${count} / ${capacity}</b> equipped${capacity === 4 ? ' · Quad Core' : ''}`}</span></div>${raceRule ? `<p class="garage-rule">${raceRule}</p>` : ''}
@@ -228,17 +216,13 @@ export function garageView({
   };
   return `<div class="garage-layout" data-section="${section}">
     <div class="garage-top">
-      <section class="ship-details"><h1>${craft.name}</h1><p class="garage-role">${craft.role}</p></section>
+      <section class="ship-details" aria-live="polite"><h1>${craft.name}</h1><p class="garage-role">${craft.role}</p></section>
       <div class="garage-rail">${pilotsButton}<nav class="garage-fleet" aria-label="Choose ship" style="--garage-ships:${unlockedFleet.length}">${unlockedFleet
         .map(
           (ship) =>
             `<button data-ship="${ship.id}" aria-pressed="${ship.id === craft.id}" ${lockedShip && lockedShip !== ship.id ? 'disabled' : ''} aria-label="Select ${ship.name}"><img src="${assetURL(`assets/menu/ships/${ship.id}.jpg`)}" alt=""><strong>${ship.name}${ship.id === craft.id ? ' ✓' : ''}</strong></button>`,
         )
         .join('')}</nav></div>
-      <div class="garage-entry" aria-live="polite">
-        <span>Race entry</span>
-        <strong>✓ ${craft.name}</strong>
-      </div>
     </div>
     ${
       lockedShip
@@ -247,6 +231,18 @@ export function garageView({
         : ''
     }
     <div class="garage-studio">
+      <section class="garage-side ${styling ? 'garage-liveries' : 'garage-performance'}" aria-label="${styling ? 'Liveries' : 'Performance'}"${helmets ? ' inert' : ''}>
+        ${
+          styling
+            ? liveryPanel(profile, craft)
+            : helmets
+              ? ''
+              : `<div class="garage-heading"><h2>Performance</h2>${raceRule ? '<span>Tuning inactive</span>' : ''}</div>
+        ${performanceView(craft, profile, { garage: true, stock, tuning: profile.tuning?.[craft.id] })}
+        <div class="garage-legend"><span>Stock</span><span>Fleet upgrades</span><span>Tuning</span></div>
+        ${fleetUpgradesView(profile, stock)}`
+        }
+      </section>
       <div class="garage-model">
         <div class="garage-bay" aria-hidden="true" style="--garage-bay:url('${new URL(assetURL(backdrop), document.baseURI).href}')">${backdrop === factoryBay ? factoryRotor : ''}</div>
         <div class="ship-preview-slot"><p role="status">Loading ship preview…</p></div>
@@ -297,7 +293,12 @@ export function navigateGarage(event, root) {
     ...root.querySelectorAll(
       'button, canvas[tabindex], select[data-number], input[data-tune]',
     ),
-  ].filter((item) => !item.disabled && item.getClientRects().length);
+  ].filter(
+    (item) =>
+      !item.disabled &&
+      !item.closest('[inert]') &&
+      item.getClientRects().length,
+  );
   const group = button.closest(
     '.garage-fleet, .garage-sections, .garage-upgrade-list, .garage-equipment-grid, .garage-choices, .pilot-finishes',
   );
@@ -354,6 +355,25 @@ export function navigateGarage(event, root) {
   const panel = root.querySelector('.garage-pane');
   const panelItems = controls.filter((item) => panel?.contains(item));
   const preview = root.querySelector('.ship-preview canvas');
+  const livery =
+    root.querySelector('.livery-grid [aria-pressed=true]') ??
+    root.querySelector('.livery-grid button');
+  if (button.dataset.section && event.code === 'ArrowLeft' && !next)
+    next =
+      livery ??
+      controls.find((item) => item.hasAttribute('data-fleet-upgrade')) ??
+      preview;
+  if (button.dataset.paint === 'livery') {
+    if (vertical && !next) next = direction < 0 ? activeHull : activeSection;
+    if (event.code === 'ArrowRight' && index % columns === 0)
+      next = panelItems[0];
+    if (event.code === 'ArrowLeft' && (index + 1) % columns === 0)
+      next = preview;
+  }
+  if (button.hasAttribute('data-fleet-upgrade')) {
+    if (vertical) next = direction < 0 ? activeHull : activeSection;
+    else if (!next) next = direction < 0 ? preview : activeSection;
+  }
   // Desktop appends its fullscreen control after the page. Leave the bottom
   // row through it before wrapping back to the active section.
   const afterPanel =
@@ -403,7 +423,7 @@ export function navigateGarage(event, root) {
           : (root.querySelector('[data-action="restart-loadout"]') ??
             afterPanel);
     } else if (event.code === 'ArrowLeft' && panelItems[0] === button)
-      next = preview;
+      next = livery ?? preview;
   }
   if (button.dataset.action === 'restart-loadout' && vertical)
     next = direction < 0 ? (panelItems.at(-1) ?? activeSection) : afterPanel;

@@ -155,6 +155,7 @@ export function createAudio({
         practiceComplete = false,
         pace,
         slide,
+        drafting,
       } = {},
     ) {
       resultsActive = results;
@@ -193,7 +194,8 @@ export function createAudio({
         );
       mixReady = audible;
       smooth(propulsionBus.gain, running ? 1 : 0, context.currentTime, 0.012);
-      if (running) propulsion?.update(state, context.currentTime, pace, slide);
+      if (running)
+        propulsion?.update(state, context.currentTime, pace, slide, drafting);
       if (!environmentActive && !practiceFeedback) {
         resources.landing.stop();
         resources.environment?.stop();

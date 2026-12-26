@@ -74,6 +74,17 @@ test('speed feedback keeps its onset and four-degree limit through a fast descen
   assert.equal(at(400).fov, peak.fov);
 });
 
+test('Slipstream fades the airflow without changing camera feedback', () => {
+  const controller = createRaceFeedback();
+  const cruise = controller.update(frame(0));
+  const active = controller.update(frame(0.1, { drafting: true }));
+  assert.ok(active.draft > 0 && active.draft < 1);
+  assert.deepEqual(active, { ...cruise, draft: active.draft });
+  const released = controller.update(frame(0.2));
+  assert.ok(released.draft < active.draft);
+  assert.deepEqual(controller.update(frame(0)), cruise);
+});
+
 test('speed, boost and Vector have distinct FOV levels; reduced motion removes all added movement', () => {
   const controller = createRaceFeedback();
   const cruise = controller.update(frame(0));

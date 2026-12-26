@@ -30,6 +30,7 @@ const empty = () => ({
   rotation: [0, 0, 0],
   speed: 0,
   boost: 0,
+  draft: 0,
   impact: 0,
   heat: 0,
   hullHeave: 0,
@@ -44,6 +45,7 @@ export function createRaceFeedback() {
     magneticLock = null,
     previousTime = null,
     pressure = 0,
+    draft = 0,
     grinder = null,
     disruption = null,
     last = empty();
@@ -52,6 +54,7 @@ export function createRaceFeedback() {
     magneticLock = null;
     previousTime = null;
     pressure = 0;
+    draft = 0;
     grinder = null;
     disruption = null;
     last = empty();
@@ -140,6 +143,7 @@ export function createRaceFeedback() {
       mode,
       reducedMotion = false,
       catapulting = false,
+      drafting = false,
       heat = 0,
     }) {
       const time = state.time;
@@ -172,6 +176,7 @@ export function createRaceFeedback() {
         return last;
       }
       const speed = speedCue(state.speed, 35);
+      draft += (Number(drafting) - draft) * -Math.expm1(-dt * 8);
       let kick = 0,
         sideways = 0,
         surge = 0,
@@ -224,6 +229,7 @@ export function createRaceFeedback() {
         ],
         speed,
         boost: pressure,
+        draft,
         impact: clamp(impact, 0, 1),
         heat,
         hullHeave: rattle * 0.1 + weaponRattle * 0.1,

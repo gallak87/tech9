@@ -258,7 +258,13 @@ export function createPropulsion(context, destination) {
   let load = 0;
   let disposed = false;
   return {
-    update(state, time = context.currentTime, pace, slide = 0) {
+    update(
+      state,
+      time = context.currentTime,
+      pace,
+      slide = 0,
+      drafting = false,
+    ) {
       if (disposed) return;
       const velocity = Math.max(0, finite(state?.speed));
       const simulationTime = finite(state?.time);
@@ -314,10 +320,23 @@ export function createPropulsion(context, destination) {
         engine.response,
       );
       smooth(intakeGain.gain, (0.018 + speed * 0.07) * brightness, time, 0.12);
-      smooth(airLowpass.frequency, 1800 + speed * 3200, time, 0.2);
-      smooth(airGain.gain, speed ** 1.8 * 0.12 * engine.air, time, 0.16);
+      // Slipstream shelters the hull. Let the motor and the activation cue
+      // come through, then reopen the airflow as the ship leaves the draft.
+      const exposure = drafting ? 0.5 : 1;
+      smooth(airLowpass.frequency, 1800 + speed * 3200 * exposure, time, 0.2);
+      smooth(
+        airGain.gain,
+        speed ** 1.8 * 0.12 * engine.air * exposure,
+        time,
+        drafting ? 0.08 : 0.16,
+      );
       smooth(boostFilter.frequency, 1000 + speed * 1000, time, 0.15);
-      smooth(boostGain.gain, boost * 0.045, time, boost ? 0.09 : 0.18);
+      smooth(
+        boostGain.gain,
+        boost * 0.045 * exposure,
+        time,
+        boost ? 0.09 : 0.18,
+      );
       const driftSide = clamp(finite(slide), -1, 1);
       if (driftSide !== previousSlide) {
         previousSlide = driftSide;

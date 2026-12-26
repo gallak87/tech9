@@ -46,6 +46,7 @@ import { createFleetShip } from '../ships/fleet.js';
 import { createRivalPreview, rivalModelURL } from '../ships/rivals.js';
 import { loadCockpit } from '../ships/cockpit/index.js';
 import { createRenderer } from '../renderer/index.js';
+import { createAirflow } from '../renderer/airflow.js';
 import { createGlideWake } from '../renderer/glide-wake.js';
 import {
   createVehicleState,
@@ -380,6 +381,8 @@ export async function createGame({
     scene.add(ship.group);
     const glideWake = racingEnabled ? lifetime.own(createGlideWake()) : null;
     if (glideWake) scene.add(glideWake.mesh);
+    const airflow = racingEnabled ? lifetime.own(createAirflow()) : null;
+    if (airflow) scene.add(airflow.mesh);
     // One district-scale radiance probe gives the craft real nearby architecture
     // in its reflections. It is a static approximation, generated from this scene.
     const reflectionPoint = track
@@ -441,6 +444,7 @@ export async function createGame({
     let rig = createCameraRig(camera, definition.camera, shipBounds);
     const raceFeedback = createRaceFeedback();
     let roadSteering = false,
+      drafting = false,
       slide = 0;
     const landingFeedback = createLandingFeedback();
     const landingVfx = freestyle
@@ -449,6 +453,7 @@ export async function createGame({
     if (landingVfx) scene.add(landingVfx.group);
     function resetMotionFeedback() {
       roadSteering = canUseRoadAirbrake(runtime.pose(1), freestyle);
+      drafting = false;
       slide = 0;
       landingFeedback?.reset(state.time);
       landingVfx?.reset();
@@ -2062,6 +2067,7 @@ export async function createGame({
         {
           pace,
           slide,
+          drafting,
           countdown: mode === 'countdown',
           results: mode === 'results' || (mode === 'racing' && finishing),
           practiceComplete:
@@ -2165,11 +2171,20 @@ export async function createGame({
       const motionFeedback = readRuntimeFrame(runtime) ?? {};
       const catapulting = motionFeedback.vectorActive === true;
       const thermal = motionFeedback.motion ?? motionFeedback;
+      // Use the same post-tick sample as the equipment strip and lesson.
+      // Like slide, the audio mix reads it before the next simulation step.
+      const equipment = runtime.equipment?.(
+        mode === 'racing' && !suspended ? s : null,
+      );
+      drafting = !!equipment?.slots.some(
+        (slot) => slot?.id === 'slipstream' && slot.active > 0,
+      );
       let feedback = raceFeedback.update({
         state: s,
         mode,
         reducedMotion: settings.reducedMotion,
         catapulting,
+        drafting,
         heat:
           thermal.heat !== undefined
             ? thermal.heat / 100
@@ -2320,11 +2335,6 @@ export async function createGame({
       audio.setEnvironment(frame);
       landingVfx?.update(frame);
       eventPresentation?.update(frame);
-      const equipment = runtime.equipment?.(
-        mode === 'racing' && !suspended ? s : null,
-      );
-      // Sample once after the physics ticks. The hint must never disagree
-      // with the equipment strip, even on a frame that loses the draft.
       if (
         lesson &&
         !lesson.finished &&
@@ -2370,6 +2380,15 @@ export async function createGame({
       const glideBoost = catapulting
         ? 1
         : (feedback.boost ?? Number(s.boosting));
+      airflow?.update(
+        mode === 'racing' &&
+          !settings.reducedMotion &&
+          !worldPose?.recovering &&
+          (cameraMode === 'chase' || cockpit),
+        s.speed,
+        feedback,
+        catapulting,
+      );
       view.setRacingFeedback?.({
         mode,
         speed: s.speed,

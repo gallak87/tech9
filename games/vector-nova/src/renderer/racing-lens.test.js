@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { createAirflow } from './airflow.js';
 import {
   racingBlurStrength,
   racingLens,
@@ -10,6 +11,29 @@ import {
 
 const strength = (kmh, options = {}) =>
   racingBlurStrength({ speed: kmh / 3.6, ...options });
+
+test('peripheral glints stretch with travel and quiet down in the draft', (t) => {
+  const air = createAirflow();
+  t.after(() => air.dispose());
+  const { mesh } = air;
+  const { amount, reach } = mesh.material.uniforms;
+  assert.equal(mesh.material.depthWrite, false);
+  assert.equal(mesh.material.depthTest, true);
+  air.update(true, 45, {});
+  assert.equal(mesh.visible, false);
+  air.update(true, 150, {});
+  const cruise = reach.value;
+  assert.equal(mesh.visible, true);
+  air.update(true, 150, { boost: 1 });
+  assert.ok(reach.value > cruise);
+  const exposed = amount.value;
+  air.update(true, 150, { boost: 1, draft: 1 });
+  assert.ok(amount.value < exposed / 2);
+  air.update(true, 500, {});
+  assert.ok(reach.value > cruise * 3 && reach.value <= 11);
+  air.update(false, 500, { boost: 1 });
+  assert.equal(mesh.visible, false);
+});
 
 test('the same absolute speed gives the same blur across ship and course speeds', () => {
   assert.equal(strength(0), 0);

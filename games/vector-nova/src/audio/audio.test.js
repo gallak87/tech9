@@ -2252,6 +2252,50 @@ test('propulsion rises with speed/boost, eases under braking and sanitizes disco
   );
 });
 
+test('active Slipstream shelters the airflow and restores normal boost on exit', async (t) => {
+  const context = sampleContext();
+  const audio = createAudio({ createContext: () => context, fetchAudio });
+  t.after(() => audio.dispose());
+  assert.ok(await audio.unlock());
+  const update = (time, boosting, drafting = false) => {
+    context.currentTime += 0.1;
+    audio.update({ ...state, speed: 170, boosting, time }, 1, true, {
+      drafting,
+    });
+  };
+  update(0, false);
+  const count = context.nodes.length;
+  const motor = () =>
+    context.nodes
+      .filter((node) => node.kind === 'oscillator')
+      .map((node) => [node.frequency.value, node.destination.gain.value]);
+  const wind = context.nodes.find(
+    (node) => node.type === 'highpass' && node.destination.type === 'lowpass',
+  ).destination;
+  const air = wind.destination.gain;
+  const open = [air.value, wind.frequency.value];
+  const quiet = context.nodes.filter(
+    (node) => node.type === 'bandpass' && !node.destination.gain.value,
+  );
+  update(0.1, true);
+  const rush = quiet.find((node) => node.destination.gain.value > 0).destination
+    .gain;
+  assert.equal(rush.value, 0.045);
+  for (let i = 2; i <= 7; i++) update(i / 10, true);
+  assert.equal(rush.value, 0.045);
+  const voices = motor();
+  update(0.8, true, true);
+  assert.ok(air.value < open[0] && wind.frequency.value < open[1]);
+  assert.equal(rush.value, 0.0225);
+  assert.deepEqual(motor(), voices);
+  update(0.9, true);
+  assert.deepEqual([air.value, wind.frequency.value], open);
+  assert.equal(rush.value, 0.045);
+  update(1, false);
+  assert.equal(rush.value, 0);
+  assert.equal(context.nodes.length, count);
+});
+
 test('airbrake noise tracks the sliding side and clears without retriggering a voice', (t) => {
   const context = new Context();
   const drive = createPropulsion(context, context.destination);

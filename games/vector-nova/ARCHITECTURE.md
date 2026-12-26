@@ -304,6 +304,8 @@ The uninterrupted glass combines the circuit probe with a baked reflection of th
 
 The chase and cockpit cameras, race feedback, engine and wind share an [absolute speed response](src/presentation/speed.js) up to 1,300 km/h. The cameras widen from rest, race feedback starts at 35 m/s and wind pressure starts at 240 km/h. Engine load follows actual acceleration. Above 1,300 km/h, [propulsion](src/audio/propulsion.js) keeps raising pitch and brightness using the same upgraded, course-adjusted cruise and boost targets as the speedometer. Boost and Vector add their own camera cues.
 
+On both presets, [airflow](src/renderer/airflow.js) draws faint, depth-tested glints at the sides of the driving view. The camera travels through a fixed field in world space, even when airborne route distance is frozen. Reduced Motion hides the field. Active Slipstream softens the glints and wind together.
+
 `effects/race-feedback.js` translates player events into bounded, simulation-time camera impulses. Pickups, shots and confirmed hits cause light movement. Received hits feel stronger, wall and racer bumps push directionally and heat adds a restrained tremor. The chase rig removes its previous offset before advancing to prevent drift. Reset and recovery clear impulses. Pause holds the response, while Reduced Motion suppresses added movement. Feedback never changes handling, damage or replay state.
 
 ## Asset ownership and layout

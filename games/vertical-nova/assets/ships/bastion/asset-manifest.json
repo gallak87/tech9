@@ -1,0 +1,31 @@
+{
+  "asset": "bastion",
+  "blender": "5.2.3 LTS",
+  "bounds": {
+    "min": [-1.8113031387329102, 0.011741666123270988, -3.2799999713897705],
+    "max": [1.8113031387329102, 0.9223269820213318, 3.328000068664551]
+  },
+  "dimensions": [3.6226062774658203, 0.9105853158980608, 6.608000040054321],
+  "triangles": 50636,
+  "meshes": 12,
+  "materials": 12,
+  "anchors": {
+    "Exhaust_L": [-1.28, 0.51, -3.295],
+    "Exhaust_R": [1.28, 0.51, -3.295]
+  },
+  "primitives": 12,
+  "sourceComponents": 606,
+  "glbBytes": 8569700,
+  "textures": "Embedded mipmapped UASTC KTX2 color, packed roughness/cavity occlusion and RGB tangent normals; original PNG maps and editable Blender materials retained.",
+  "textureCount": 20,
+  "artPassRevision": 11,
+  "compression": {
+    "encoder": "Khronos KTX-Software toktx 4.4.2",
+    "tool": "assets/ships/compress_textures.py",
+    "settings": "UASTC quality 3, Zstd 18, full mip chain, upper-left orientation; sRGB color/emissive, linear data; RGB normal normalization without swizzle",
+    "losslessGlbBytes": 12842572,
+    "losslessGlbSha256": "5b6c97e762858bb94ca2722a1a593a6729da54d011343f73df710566b30d2dfc",
+    "runtimeGlbSha256": "a07a4609942eddf1bf1cc41a044d6be3fc220adca2394ef756faf5770fb4d228",
+    "runtimeImages": 15
+  }
+}

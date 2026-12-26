@@ -1,0 +1,5 @@
+if git diff --cached --quiet --diff-filter=ACMR -- games/vertical-nova; then
+  exit 0
+fi
+cd games/vertical-nova
+npm run lint:staged

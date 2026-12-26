@@ -1,6 +1,6 @@
 # Comet
 
-Use the public `@worldkit/environment/comet` entry. These are original procedural Three.js meshes, textures and shaders by the VECTOR//NOVA and Worldkit contributors. They derive from the Glasswake Comet course. The package carries the editable JavaScript sources and needs no baked models, image files or other asset packs. The host owns placement, sun direction, elapsed time, scene integration and collision. Use metres, Y up and a unit vector toward the sun.
+Use the public `@worldkit/environment/comet` entry. These are original procedural Three.js meshes, textures and shaders by the VERTICAL//NOVA and Worldkit contributors. They derive from the Glasswake Comet course. The package carries the editable JavaScript sources and needs no baked models, image files or other asset packs. The host owns placement, sun direction, elapsed time, scene integration and collision. Use metres, Y up and a unit vector toward the sun.
 
 ## Ice and structures
 

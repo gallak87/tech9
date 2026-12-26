@@ -1,0 +1,30 @@
+{
+  "asset": "needle",
+  "blender": "5.2.3 LTS",
+  "bounds": {
+    "min": [-2.0418426990509033, 0.011741666123270988, -3.490000009536743],
+    "max": [2.0418426990509033, 1.486806869506836, 3.5]
+  },
+  "dimensions": [4.083685398101807, 1.475065203383565, 6.990000009536743],
+  "triangles": 36644,
+  "meshes": 12,
+  "materials": 12,
+  "anchors": {
+    "Exhaust_C": [0, 0.64, -3.5050000000000003]
+  },
+  "primitives": 12,
+  "sourceComponents": 392,
+  "glbBytes": 7504580,
+  "textures": "Embedded mipmapped UASTC KTX2 color, packed roughness/cavity occlusion and RGB tangent normals; original PNG maps and editable Blender materials retained.",
+  "textureCount": 20,
+  "artPassRevision": 11,
+  "compression": {
+    "encoder": "Khronos KTX-Software toktx 4.4.2",
+    "tool": "assets/ships/compress_textures.py",
+    "settings": "UASTC quality 3, Zstd 18, full mip chain, upper-left orientation; sRGB color/emissive, linear data; RGB normal normalization without swizzle",
+    "losslessGlbBytes": 11745568,
+    "losslessGlbSha256": "6dba1e54444649071eb16ac9cd89cd6de6472d1f716792dfd0be42197a0ecc0d",
+    "runtimeGlbSha256": "f67f5b42c2e30ff4d98f1a45e95e1f176b7d8aa26cebcc9ef69f21a9b9ac4c7a",
+    "runtimeImages": 15
+  }
+}

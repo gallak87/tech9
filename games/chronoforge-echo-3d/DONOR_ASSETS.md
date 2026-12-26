@@ -11,6 +11,6 @@ These are discovery shortcuts, not mandatory architecture or an asset-copy check
 - Environment meshes, PBR maps and Blender masters are available as ingredients; old Dusk geography and camera contracts are replaceable.
 - Optional later references: `_prep/echo_alignment/ui_candidate.patch` is an unverified UI prototype; `game/audio/echo/` and `_prep/audio/render_echo.mjs` contain offline renders of Echo's existing WebAudio, without listening acceptance.
 
-**Main tech9 references:** current `games/chronoforge-echo` supplies visual/game identity; `worldkit` supplies composable scenery; `games/vector-nova` has existing loading, previews, resource management, metrics and local audio tooling. Inspect applicable package instructions and ownership before extracting utilities. A rigid ship cache does not establish safe cloning of animated skeletons.
+**Main tech9 references:** current `games/chronoforge-echo` supplies visual/game identity; `worldkit` supplies composable scenery; `games/vertical-nova` has existing loading, previews, resource management, metrics and local audio tooling. Inspect applicable package instructions and ownership before extracting utilities. A rigid ship cache does not establish safe cloning of animated skeletons.
 
 Dusk's old story, saves, chapter tests, captures and completion estimates do not define the new experiment. No donor cleanup, fallback preservation or fresh model-generation project is required.

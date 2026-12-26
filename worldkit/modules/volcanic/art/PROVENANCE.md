@@ -12,6 +12,6 @@ The diffuse tile `../assets/basalt-albedo-v1.png` was generated with built-in im
 
 The fired mineral ceramic uses ambientCG Concrete030 (CC0-1.0), a procedural PBR material. The original color, OpenGL normal and roughness maps are in `ceramic/source/`. The [source and output records](ceramic/provenance.json) preserve URLs, adaptation details, channels, dimensions and checksums. The script `ceramic/build.py` generates `../assets/ceramic/` with toktx 4.4.2.
 
-## Vector Nova integration
+## Vertical Nova integration
 
-Vector Nova places the kit at Cindercoil, owns the driving surface, flight gap and collision rules, and uses analytical cassette seams over the ceramic grain. A basalt feed apron and terrain pool connect the continuous roadside spill to the course. Wall opening, cascade pulse, falling crust and vents follow simulation time. The game controls local ash, source plumes, embers, heat and contact feedback. Reduced motion limits decorative drift and shimmer while retaining event state and warnings.
+Vertical Nova places the kit at Cindercoil, owns the driving surface, flight gap and collision rules, and uses analytical cassette seams over the ceramic grain. A basalt feed apron and terrain pool connect the continuous roadside spill to the course. Wall opening, cascade pulse, falling crust and vents follow simulation time. The game controls local ash, source plumes, embers, heat and contact feedback. Reduced motion limits decorative drift and shimmer while retaining event state and warnings.

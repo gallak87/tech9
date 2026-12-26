@@ -1,0 +1,18 @@
+{
+  "name": "Nacre Tempest / volcanic coast",
+  "origin": "Original VERTICAL//NOVA models with no external mesh or image inputs",
+  "method": "Voxel-fused joint blocks and columns with oblique bed erosion and chipped margins. A 32-ray visibility bake modulates linear mineral tint. Ground and water placement are applied at runtime.",
+  "blender": "5.2.3 LTS",
+  "rebuild": "blender --background --threads 4 --python-exit-code 1 --python build.py",
+  "reexport": "blender --background nacre-basalt.blend --threads 4 --python-exit-code 1 --python build.py -- --export",
+  "runtime": "src/levels/nacre/environment/basalt.js",
+  "triangles": {
+    "Stack": 1148,
+    "Ridge": 848
+  },
+  "sha256": {
+    "build.py": "95be6e017d4dd0e5f3db519d2f6e8f271d1cd92209efef4dfa5f514ce26bb0c1",
+    "nacre-basalt.blend": "b273d21803b06d43bec980d6e1630d36bb4cfd7ae58a6feea6d49e11e782a766",
+    "basalt-meshes.json": "265a93c51d3767961256ea3344805d4e9b38679557dd996a4e0a1f75ee91af5b"
+  }
+}

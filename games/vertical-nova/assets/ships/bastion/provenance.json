@@ -1,0 +1,47 @@
+{
+  "asset": "bastion",
+  "date": "2026-09-30",
+  "concept": {
+    "path": "assets/ships/bastion/concept-02.png",
+    "tool": "OpenAI built-in imagegen",
+    "prompt": "assets/ships/bastion/revision-prompt.txt",
+    "sha256": "7d2929fc972666069d0702c097da84d3e3e7f6874edaaa86470dd6aff2381cd3",
+    "sourceKind": "Original generated design reference"
+  },
+  "model": {
+    "source": "assets/ships/bastion/bastion.blend",
+    "generator": "assets/ships/build_fleet.py",
+    "modules": [
+      "assets/ships/bastion/airframe.py",
+      "assets/ships/fleet_drives.py",
+      "assets/ships/fleet_finish.py",
+      "assets/ships/kestrel/finish.py"
+    ],
+    "runtime": "public/assets/ships/bastion/bastion.glb",
+    "menu": "public/assets/menu/ships/bastion.jpg",
+    "textureSources": "assets/ships/bastion/textures/",
+    "rebuilt": "2026-12-26",
+    "tool": "Blender 5.2.3 LTS, stock glTF 2.0 exporter and Khronos KTX-Software 4.4.2",
+    "authorship": "New project-authored component geometry, cross sections, UVs and mapped surfaces. No imported meshes, photographic textures or fonts.",
+    "construction": "Low chisel sponsons with wraparound brass-orange bands, seated lamp optics, curved side coolers, recessed heat exchangers, a sleeved open truss and a graphite cockpit intake between paired drives.",
+    "materials": "Pearl and service ceramic, registered livery, graphite twill, brushed alloy, heat-tinted titanium and a glazed cockpit. Per-corner contact shading complements the twenty color, roughness, tangent-normal and occlusion PNGs.",
+    "runtimeTextures": "Fifteen mipmapped UASTC KTX2 images. Encoding settings, measurements and GLB hashes are in asset-manifest.json.",
+    "direction": "Rebuild the original design from scratch to match the new Kestrel while keeping its approved shape and gameplay dimensions.",
+    "originalConceptApproval": {
+      "status": "approved for integration",
+      "date": "2026-10-01",
+      "source": "User approval of the completed fleet in the ship expansion chat"
+    }
+  },
+  "finishTarget": {
+    "path": "assets/ships/bastion/finish-target-01.png",
+    "tool": "OpenAI built-in imagegen",
+    "date": "2026-10-10",
+    "sha256": "0fa07490aa29acd54a884fc605d3c957f640bcc460ca148f076aa19650f7342b",
+    "dimensions": [1586, 992],
+    "requestedDimensions": [2048, 1280],
+    "role": "Selected material/construction target only; not a UV atlas or runtime asset. Silhouette remains the previously approved chassis.",
+    "input": "Actual Three.js fixed front-three-quarter screenshot of the baseline GLB; saved ship-closeup-v1.png used only for material fidelity.",
+    "prompt": "Use case: precise-object-edit. One selected bastion finish target; request 2048x1280 (2K-class). Input 1 is exact edit target, input 2 ONLY surface-fidelity reference. Upgrade this exact ship's surface finish. Preserve silhouette, proportions, canopy, engine count, markings, camera and background. Show formed ceramic panels, graphite structure, machined metal, restrained edge wear, directional fine scratches and dirt in recesses. Preserve clean areas and readable neutral lighting. No new appendages, dramatic relighting, depth-of-field concealment or redesigned ship. Preserve slim chisel-nose sponsons, open cross braces, brass-orange markings, 09 and twin engines. Finish must convey narrow panel reveals, small formed bevels, flush captive fasteners, clean plate centers, restrained directional machining and localized contact/recess wear. Never copy the reference ship shape."
+  }
+}

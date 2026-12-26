@@ -14,7 +14,7 @@ Worldkit is consumed through `@worldkit/environment`; it does not require the ol
 
 | Game | Status | Play |
 |------|--------|------|
-| [Vector Nova](games/vector-nova/) | alpha | [▶ play](https://gallak87.github.io/tech9/vector-nova/) |
+| [Vertical Nova](games/vertical-nova/) | alpha | [▶ play](https://gallak87.github.io/tech9/vertical-nova/) |
 | [Chronforge Echo](games/chronoforge-echo/) | alpha | [▶ play](https://gallak87.github.io/tech9/chronoforge-echo/) |
 | [🦊vulpine](games/vulpine/) | alpha | [▶ play](https://gallak87.github.io/tech9/) |
 | [🧑‍🚀gravelrun](games/gravelrun/) | alpha | [▶ play](https://gallak87.github.io/tech9/gravelrun/) |

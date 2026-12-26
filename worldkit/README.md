@@ -4,7 +4,7 @@
 
 ## Consume
 
-From a sibling game such as `games/vector-nova`:
+From a sibling game such as `games/vertical-nova`:
 
 ```sh
 npm --prefix ../../worldkit ci

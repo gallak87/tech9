@@ -6,6 +6,6 @@ The consumer owns its Three.js renderer, scene, camera, frame loop and lighting.
 
 Canonical runtime art travels with the package through static module-relative URLs. Vite bundles it into the consumer's deployment. Three.js is an exact peer dependency to avoid incompatible shader chunks, loaders or duplicate engine copies. Local consumers should deduplicate `three` in Vite.
 
-Games supply placement, lighting and route constraints. The separate Living Forest ancient-tree entry owns the sculpted oak and its build recipes, bark and sky. Vector Nova samples the Vesper Forest road and camera corridor to supply the cutter input and check the finished passage.
+Games supply placement, lighting and route constraints. The separate Living Forest ancient-tree entry owns the sculpted oak and its build recipes, bark and sky. Vertical Nova samples the Vesper Forest road and camera corridor to supply the cutter input and check the finished passage.
 
 The package does not replace root game orchestration, generate agents, or require copied modules. Existing `baselines/`, `games/`, `scaffolds/`, `schemas/` and legacy tools are preserved reference material, excluded from the npm payload. See [legacy architecture](docs/legacy-architecture.md) for their historical organization.

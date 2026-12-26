@@ -536,7 +536,7 @@ bpy.ops.export_scene.gltf(filepath=str(OUTPUT),export_format='GLB',export_materi
                           export_vertex_color='ACTIVE',export_yup=True)
 digest=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
 (HERE/'provenance.json').write_text(json.dumps({
-    'creator':'Worldkit contributors for VECTOR//NOVA',
+    'creator':'Worldkit contributors for VERTICAL//NOVA',
     'rights':'Original project-owned procedural geometry, vertex color and ambient shading.',
     'source':'build_prairie.py',
     'sourceSha256':digest(Path(__file__)),

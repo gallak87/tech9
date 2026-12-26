@@ -1,0 +1,47 @@
+{
+  "asset": "shrike",
+  "date": "2026-09-30",
+  "concept": {
+    "path": "assets/ships/shrike/concept-02.png",
+    "tool": "OpenAI built-in imagegen",
+    "prompt": "assets/ships/shrike/revision-prompt.txt",
+    "sha256": "2a48dd68f8de5a303caa4d7fb273c84529e7535f43248990fb4eb850cd54a7eb",
+    "sourceKind": "Original generated design reference"
+  },
+  "model": {
+    "source": "assets/ships/shrike/shrike.blend",
+    "generator": "assets/ships/build_fleet.py",
+    "modules": [
+      "assets/ships/shrike/airframe.py",
+      "assets/ships/fleet_drives.py",
+      "assets/ships/fleet_finish.py",
+      "assets/ships/kestrel/finish.py"
+    ],
+    "runtime": "public/assets/ships/shrike/shrike.glb",
+    "menu": "public/assets/menu/ships/shrike.jpg",
+    "textureSources": "assets/ships/shrike/textures/",
+    "rebuilt": "2026-12-26",
+    "tool": "Blender 5.2.3 LTS, stock glTF 2.0 exporter and Khronos KTX-Software 4.4.2",
+    "authorship": "New project-authored component geometry, cross sections, UVs and mapped surfaces. No imported meshes, photographic textures or fonts.",
+    "construction": "Crescent wing shells over composite carriers with rolled teal tips, recessed wing slots, swept scoop lips with turning vanes, a compact prow, a framed heat exchanger, swept fins and paired drives.",
+    "materials": "Pearl and service ceramic, registered livery, graphite twill, brushed alloy, heat-tinted titanium and a glazed cockpit. Per-corner contact shading complements the twenty color, roughness, tangent-normal and occlusion PNGs.",
+    "runtimeTextures": "Fifteen mipmapped UASTC KTX2 images. Encoding settings, measurements and GLB hashes are in asset-manifest.json.",
+    "direction": "Rebuild the original design from scratch to match the new Kestrel while keeping its approved shape and gameplay dimensions.",
+    "originalConceptApproval": {
+      "status": "approved for integration",
+      "date": "2026-10-01",
+      "source": "User approval of the completed fleet in the ship expansion chat"
+    }
+  },
+  "finishTarget": {
+    "path": "assets/ships/shrike/finish-target-01.png",
+    "tool": "OpenAI built-in imagegen",
+    "date": "2026-10-10",
+    "sha256": "0c86d74dddb2166b4d1b0521f214a21306ce45ff6dd4c5579dcfdaf28f931a48",
+    "dimensions": [1586, 992],
+    "requestedDimensions": [2048, 1280],
+    "role": "Selected material/construction target only; not a UV atlas or runtime asset. Silhouette remains the previously approved chassis.",
+    "input": "Actual Three.js fixed front-three-quarter screenshot of the baseline GLB; saved ship-closeup-v1.png used only for material fidelity.",
+    "prompt": "Use case: precise-object-edit. One selected shrike finish target; request 2048x1280 (2K-class). Input 1 is exact edit target, input 2 ONLY surface-fidelity reference. Upgrade this exact ship's surface finish. Preserve silhouette, proportions, canopy, engine count, markings, camera and background. Show formed ceramic panels, graphite structure, machined metal, restrained edge wear, directional fine scratches and dirt in recesses. Preserve clean areas and readable neutral lighting. No new appendages, dramatic relighting, depth-of-field concealment or redesigned ship. Preserve broad crescent wings, teal markings, 08 and twin engines. Finish must convey narrow panel reveals, small formed bevels, flush captive fasteners, clean plate centers, restrained directional machining and localized contact/recess wear. Never copy the reference ship shape."
+  }
+}

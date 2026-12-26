@@ -479,8 +479,8 @@ def main():
     for ob in sources.objects:
         ob.hide_render = ob.hide_viewport = True
     sources.hide_render = sources.hide_viewport = True
-    bpy.context.scene["shapeRecipe"] = str(args.shape.resolve())
-    bpy.context.scene["passageRecipe"] = str(args.passage.resolve()) if args.passage else ""
+    bpy.context.scene["shapeRecipe"] = args.shape.name
+    bpy.context.scene["passageRecipe"] = args.passage.name if args.passage else ""
     bpy.ops.wm.save_as_mainfile(filepath=str(stem.with_suffix(".blend")), compress=True)
     bpy.ops.object.select_all(action="DESELECT")
     for ob in outputs:

@@ -1,6 +1,6 @@
 # Volcanic landscapes
 
-Import from `@worldkit/environment/volcanic`. Cindercoil and the Vector Nova editor use this module. It has no game, track, renderer or clock dependency. The course chooses placements, checks clearance and owns each object it creates. Geometry uses metres, Y up.
+Import from `@worldkit/environment/volcanic`. Cindercoil and the Vertical Nova editor use this module. It has no game, track, renderer or clock dependency. The course chooses placements, checks clearance and owns each object it creates. Geometry uses metres, Y up.
 
 ## Source kit
 

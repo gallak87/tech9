@@ -8,10 +8,10 @@ Explore the existing code before choosing the implementation:
 
 - `../chronoforge-echo/`: current character identity, artwork, palette and game reference.
 - `../../worldkit/`: reusable environment components.
-- `../vector-nova/`: existing Three.js loading, previews, resource management and performance tooling.
+- `../vertical-nova/`: existing Three.js loading, previews, resource management and performance tooling.
 - `/Users/g/code/scratch/chronoforge-dusk-creative/games/chronoforge-dusk`: read-only donor of models, rigs, equipment, motion and asset tools. Reuse needed dependencies and licences. Its old campaign, Godot plans and acceptance gates do not govern this experiment. Optional pointers: [DONOR_ASSETS.md](DONOR_ASSETS.md).
 
-Make reasonable implementation choices. Build the visible experiment first. Extract a small shared utility only where it demonstrably benefits both this experiment and Vector Nova; no extraction quota or framework rebuild. Keep Vector Nova's gameplay unchanged.
+Make reasonable implementation choices. Build the visible experiment first. Extract a small shared utility only where it demonstrably benefits both this experiment and Vertical Nova; no extraction quota or framework rebuild. Keep Vertical Nova's gameplay unchanged.
 
 Inspect the actual idle, weapon grip, materials and animation transitions. Verify repeated unload/reload releases owned resources without accumulating canvases or listeners. If a utility is shared, check it in both consumers. Report measured performance and remaining visual problems honestly.
 

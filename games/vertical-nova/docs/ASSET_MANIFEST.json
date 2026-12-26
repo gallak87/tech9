@@ -992,10 +992,10 @@
       "provenanceRecord": "assets/ships/kestrel/provenance.json"
     },
     {
-      "id": "kestrel-print",
-      "source": "kestrel-print/",
+      "id": "kastra-print",
+      "source": "kastra-print/",
       "creator": "VERTICAL//NOVA project contributors",
-      "provenance": "220 mm display model derived from Kestrel's editable Blender airframe and racing graphics. Original keyed display stand with three interchangeable pylons. The assembly images are renders of the print meshes.",
+      "provenance": "Kastra 09 is a 220 mm print adaptation of the editable Kestrel airframe. Raised 09 wing graphics, a separate lettered base and removable pylon C give the assembled model a 3° nose-down pitch. The assembly and individual part images are renders of the print meshes.",
       "rights": "Project-authored geometry and graphics.",
       "runtimeDependencies": [],
       "runtimeAssets": [],
@@ -1003,7 +1003,7 @@
         "assets/ships/kestrel/kestrel.blend",
         "assets/ships/kestrel/finish.py"
       ],
-      "provenanceRecord": "kestrel-print/README.md"
+      "provenanceRecord": "kastra-print/README.md"
     },
     {
       "id": "music-preview",

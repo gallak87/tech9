@@ -184,6 +184,7 @@ export function createPickupAudio({
             voice.oscillator.disconnect();
             voice.envelope.disconnect();
             voice.filter?.disconnect();
+            voice.panner?.disconnect();
           }
           shots.delete(shot);
           if (soft) tails.add(shot);
@@ -196,13 +197,19 @@ export function createPickupAudio({
         const envelope = context.createGain();
         oscillator.buffer = buffer;
         envelope.gain.value = sample.gain;
-        const voice = { oscillator, envelope, ended: false };
+        const panner = sample.pan ? context.createStereoPanner() : null;
+        const voice = { oscillator, envelope, panner, ended: false };
         voices.push(voice);
-        oscillator.connect(envelope).connect(master);
+        oscillator.connect(envelope).connect(panner ?? master);
+        if (panner) {
+          panner.pan.value = sample.pan;
+          panner.connect(master);
+        }
         oscillator.onended = () => {
           voice.ended = true;
           oscillator.disconnect();
           envelope.disconnect();
+          panner?.disconnect();
           shots.delete(shot);
           tails.delete(shot);
         };

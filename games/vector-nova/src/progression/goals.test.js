@@ -115,7 +115,7 @@ test('mode goals hide undiscovered identities and omit practice and completed co
   assert.equal(cup[0].icon, 'equipment-deflector');
   assert.equal(
     rewardGoals(fresh, { mode: 'cup', cupId: 'frontier' })[0].icon,
-    'equipment-stabilizer',
+    'equipment-thrusters',
   );
   assert.deepEqual(
     rewardGoals(fresh, { mode: 'cup', cupId: 'horizon' }),

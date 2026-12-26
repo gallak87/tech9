@@ -2056,6 +2056,7 @@ export async function createGame({
         !suspended &&
           !online?.inMenu &&
           (mode === 'racing' || mode === 'countdown'),
+        state.equipment?.indexOf('thrusters'),
       );
       const handling = vehicleHandling(state);
       const pace =
@@ -2361,12 +2362,6 @@ export async function createGame({
         reducedMotion: settings.reducedMotion,
         settings,
         events: equipmentEvents.splice(0),
-        motion: {
-          airborne: runtime.pose(alpha)?.grounded === false,
-          lateralSpeed: s.lateralSpeed,
-          speed: s.speed,
-          reserve: s.energy,
-        },
       });
       frame.rivals = racerPresentation?.update({
         alpha,

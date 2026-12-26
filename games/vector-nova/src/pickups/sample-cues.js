@@ -26,12 +26,8 @@ export const DEVICE_SAMPLES = {
     '../../assets/audio/sfx/deflector-expire.wav',
     import.meta.url,
   ).href,
-  'stabilizer-expire': new URL(
-    '../../assets/audio/sfx/stabilizer-expire.wav',
-    import.meta.url,
-  ).href,
-  'stabilizer-activate': new URL(
-    '../../assets/audio/sfx/stabilizer-activate.wav',
+  'thrusters-activate': new URL(
+    '../../assets/audio/sfx/thrusters-activate.wav',
     import.meta.url,
   ).href,
   'lance-fire': new URL(
@@ -73,7 +69,7 @@ export const DEVICE_SAMPLES = {
 };
 
 export function deviceSample(event) {
-  const { kind, shielded, equipment } = event.payload ?? {};
+  const { kind, shielded, equipment, direction } = event.payload ?? {};
   if (
     event.type === 'jump-transfer' &&
     event.payload?.id === 'equipment-jump' &&
@@ -84,15 +80,16 @@ export function deviceSample(event) {
     event.type === 'equipment-activate' &&
     kind !== 'lance' &&
     DEVICE_SAMPLES[`${kind}-activate`]
-  )
+  ) {
+    // Positive lateral motion is driver's left, fired by the right nozzle.
+    if (kind === 'thrusters' && (direction === -1 || direction === 1))
+      return { id: 'thrusters-activate', gain: 0.85, pan: direction * 0.28 };
     return { id: `${kind}-activate`, gain: 0.85 };
+  }
   if (event.type === 'equipment-block')
     return { id: 'deflector-block', gain: 0.85 };
-  if (
-    event.type === 'equipment-expire' &&
-    ['deflector', 'stabilizer'].includes(kind)
-  )
-    return { id: `${kind}-expire`, gain: 0.65 };
+  if (event.type === 'equipment-expire' && kind === 'deflector')
+    return { id: 'deflector-expire', gain: 0.65 };
   if (equipment === 'lance') {
     if (event.type === 'combat-fire') return { id: 'lance-fire', gain: 1 };
     if (

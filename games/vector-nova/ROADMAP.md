@@ -17,7 +17,7 @@ Launch **single-player first**. Keep the current courses, Road to Apex, optional
 - [x] **Measure steering and airbraking.** Compare steering alone, braking, tapping and holding airbrake across all four ships using the [handling probe](tools/handling-probe.mjs) and [regression checks](tools/magnetic-handling.test.mjs).
 - [ ] **Playtest release timing.** Check short corrections and reversals in chase and cockpit. A tap should help place the ship, a hold should commit it to a bigger slide, and the wake and sound should make it easy to tell when grip returns. Compare timed release with holding through the bend.
 - [ ] **Check shared controls.** Preserve 0.3 steering assistance and existing bindings. Test keyboard and controller, including boost while airbraking, Alpine wings, Momiji tethers, Neon Narrows deck changes and Freestyle. If a course still feels slow, try one small change to its [cruise or boost scale](src/physics/index.js) at a time. Recheck jumps, AI lines and braking distance before accepting it.
-- [ ] **Reward recoveries.** Try a late [Jump Drive rescue](src/physics/flight.js) after a short takeoff on Shatterline. Compare the current four-second Stabilizer against a short sideways thrust that trades speed for a better landing. Test whether pilots choose Jump for height and the alternative for lateral misses when Slipstream and Injector compete for slots. Leave stock trials free of equipment.
+- [ ] **Reward recoveries.** Try a late [Jump Drive rescue](src/physics/flight.js) after a short takeoff on Shatterline. Test whether pilots choose Jump for height and [Lateral Thrusters](src/physics/lateral-thrust.js) for lateral misses when Slipstream and Injector compete for slots. Leave stock trials free of equipment.
 
 ### Time Trial revamp
 

@@ -1,5 +1,10 @@
 import { mitigateHazardSurface } from './hazard-surface.js';
 import * as T from 'three';
+import {
+  lateralImpulse,
+  thrustDamping,
+  THRUST_RULES,
+} from './lateral-thrust.js';
 import { vehicleHandling } from '../ships/catalog.js';
 import {
   COLLISION_HULLS_ID,
@@ -514,6 +519,33 @@ export function createMagneticBody({
     lastSpeed = state.speed;
   }
   return {
+    lateralThrust(state, steer, options = {}) {
+      if (roadRecovery || pending) return 0;
+      if (!initialized) initialize(state, options);
+      const body = actor.read();
+      const frame = magneticFrame(
+        track,
+        state.distance,
+        state.lateral,
+        sampleRoad,
+      );
+      const forward = axisZ
+        .clone()
+        .applyQuaternion(drivingRotation(body.quaternion, state, frame));
+      const side = frame.up.clone().cross(forward).normalize();
+      const impulse = lateralImpulse(
+        steer,
+        body.velocity.dot(side),
+        THRUST_RULES.ground,
+      );
+      if (impulse) {
+        // A sideways burst leaves forward speed and pending Vector entries intact.
+        body.velocity.addScaledVector(side, impulse);
+        actor.setVelocity(body.velocity, body.angularVelocity);
+        state.lateralSpeed = body.velocity.dot(frame.right);
+      }
+      return impulse;
+    },
     applyImpulse(state, impulse) {
       if (!initialized || roadRecovery) return;
       const body = actor.read();
@@ -649,8 +681,9 @@ export function createMagneticBody({
         driveThrottle === 0 && Math.abs(steer) < 0.05 && Math.abs(speed) < 0.12;
       const grip =
         (parking ? 24 : airbrake ? 4.5 : 7.2) *
-        handling.grip *
-        clamp(finite(surface.grip, 1), 0.05, 4);
+          handling.grip *
+          clamp(finite(surface.grip, 1), 0.05, 4) +
+        thrustDamping(options.thrustDirection, slip);
       // Grip keeps the approved response time at every speed. A fixed force
       // ceiling made boosted steering lose authority as speed increased. This
       // exponential damping preserves bump momentum and cannot reverse slip;

@@ -183,8 +183,8 @@ test('rival Lance fires the actual combat projectile and Deflector blocks one re
   assert.ok(shield.runtime.snapshot().equipment.slots[0].remaining > 15);
 });
 
-test('rival Jump leaves and lands through native motion and airborne Stabilizer keeps its real cooldown', async (t) => {
-  const f = await fixture(t, ['jump', 'stabilizer'], { lateralSpeed: 3 });
+test('rival Jump lands after an airborne thruster correction with one charge remaining', async (t) => {
+  const f = await fixture(t, ['jump', 'thrusters'], { lateralSpeed: 12 });
   const target = {
     ...createVehicleState(),
     distance: 130,
@@ -209,8 +209,10 @@ test('rival Jump leaves and lands through native motion and airborne Stabilizer 
     .filter((event) => event.type === 'equipment-activate')
     .map((event) => event.payload.kind);
   assert.ok(kinds.includes('jump'));
-  assert.ok(kinds.includes('stabilizer'));
-  assert.ok(
-    f.runtime.snapshot().equipment.slots.every((slot) => slot.remaining > 0),
-  );
+  assert.equal(kinds.filter((kind) => kind === 'thrusters').length, 1);
+  const [jump, thrusters] = f.runtime.snapshot().equipment.slots;
+  assert.ok(jump.remaining > 0);
+  assert.ok(thrusters.secondRemaining > 0);
+  assert.equal(thrusters.remaining, 0);
+  assert.ok(Math.abs(f.state.lateralSpeed) < 0.1);
 });

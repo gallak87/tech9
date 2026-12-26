@@ -194,6 +194,26 @@ test('both keyboard layouts trigger the same equipment slots while driving, reta
   assert.equal(input.sample().equipment3, false, 'Command+1 stays a shortcut');
 });
 
+test('equipment samples a quick opposite chord before steering unwinds', (t) => {
+  const { input, key } = harness(t);
+  input.stepSteering(1, 0.1);
+  key('keydown', 'KeyA');
+  key('keydown', 'KeyQ');
+  key('keyup', 'KeyQ');
+  key('keyup', 'KeyA');
+  const tap = input.sample(false, 0);
+  assert.equal(tap.equipment1, true);
+  assert.equal(tap.equipmentSteer, -1);
+  assert.equal(tap.steer, 0);
+  assert.ok(input.stepSteering(tap.steer, 1 / 120) > 0);
+  input.consumeEquipment();
+  key('keydown', 'KeyQ');
+  key('keydown', 'KeyD');
+  key('keydown', 'KeyE');
+  assert.equal(input.sample(false, 0).equipmentSteer, 0);
+  assert.equal(input.sample(false, 1).equipmentSteer, 1);
+});
+
 test('equipment cards preserve short taps, holds and release on suspension', (t) => {
   const { input } = harness(t);
   input.activateEquipment(0, true);

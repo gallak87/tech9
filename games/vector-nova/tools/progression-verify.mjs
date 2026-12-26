@@ -687,7 +687,12 @@ try {
           const demonstration = await page.evaluate(
             () => window.__VN_INSPECTOR.getSnapshot().inspection.demonstration,
           );
-          if (kind === 'jump' || kind === 'stabilizer')
+          if (kind === 'thrusters')
+            assert.ok(
+              demonstration.position[0] < 0,
+              'thrusters shift the hull sideways',
+            );
+          if (kind === 'jump')
             assert.ok(demonstration.position[1] > 2, `${kind} lifts the hull`);
           if (kind === 'slipstream')
             assert.ok(demonstration.target[2] < 27.5, 'the gap visibly closes');
@@ -849,8 +854,7 @@ try {
           'deflector-activate',
           'deflector-block',
           'deflector-expire',
-          'stabilizer-activate',
-          'stabilizer-expire',
+          'thrusters-activate',
           'lance-fire',
           'lance-hit',
           'fire-contact',
@@ -1158,7 +1162,7 @@ try {
         });
       const foundersLayout = await cupPreviewLayout();
       for (const [id, name, label, icon] of [
-        ['frontier', 'Frontier Cup', /Cup: Equipment/, 'equipment-stabilizer'],
+        ['frontier', 'Frontier Cup', /Cup: Equipment/, 'equipment-thrusters'],
         ['horizon', 'Horizon Cup', /Fleet: Speed I/, 'speed-1'],
         ['apex', 'Apex Cup', /Weapon: Lance/, 'equipment-lance'],
       ]) {
@@ -1731,7 +1735,7 @@ try {
       );
       for (const [pair, names] of [
         ['slipstream,lance', ['Slipstream', 'Lance']],
-        ['deflector,stabilizer', ['Deflector', 'Stabilizer']],
+        ['deflector,thrusters', ['Deflector', 'Thrusters']],
       ]) {
         await open(page, `dev=2&ship=shrike&equipment=${pair}`);
         await launch(page);
@@ -1741,34 +1745,53 @@ try {
         await checkEquipmentCards(page, names);
         await page.waitForTimeout(150);
         await pad(page, 2);
-        await key(page, 'e');
+        if (pair.includes('thrusters')) {
+          // A full dodge clears the opening Vector gate. Use both charges
+          // to step out and back onto the pickup line before crossing it.
+          const burst = async (direction) => {
+            await page.keyboard.down(direction);
+            await page.keyboard.press('e');
+            await page.keyboard.up(direction);
+          };
+          await burst('ArrowRight');
+          await page.waitForFunction(
+            () => window.__VN.getSnapshot().vehicle.lateral < -8,
+          );
+          await burst('ArrowLeft');
+          await page.waitForFunction(() => {
+            const { vehicle, runtime } = window.__VN.getSnapshot();
+            return (
+              runtime.state.equipment.slots[1].remaining > 0 &&
+              Math.abs(vehicle.lateral) < 4
+            );
+          });
+        } else await key(page, 'e');
         assert.ok(
           await page.evaluate(() =>
             window.__VN
               .getSnapshot()
               .runtime.state.equipment.slots.filter(Boolean)
-              .every((slot) => slot.remaining > 0),
+              .every((slot) => (slot.secondRemaining ?? slot.remaining) > 0),
           ),
           pair,
         );
-        await page.waitForTimeout(800);
-        assert.ok(
-          await page.evaluate(() =>
+        await page.waitForFunction(
+          () =>
             window.__VN
               .getSnapshot()
               .events.some((e) => e.type === 'pickup-activate'),
-          ),
-          'road pickups remain alongside equipment',
+          null,
+          { timeout: 6000 },
         );
       }
     },
   );
   await check(
-    'Jump and Stabilizer activate during an authored transfer',
+    'Jump and Thrusters activate during an authored transfer',
     async (page) => {
       await open(
         page,
-        'dev=2&ship=shrike&level=saffron&equipment=jump,stabilizer',
+        'dev=2&ship=shrike&level=saffron&equipment=jump,thrusters',
       );
       await action(page, 'practice');
       await launch(page);
@@ -1785,13 +1808,15 @@ try {
         { timeout: 10000 },
       );
       await key(page, 'q');
+      await page.keyboard.down('ArrowRight');
       await key(page, 'e');
+      await page.keyboard.up('ArrowRight');
       assert.ok(
         await page.evaluate(() =>
           window.__VN
             .getSnapshot()
             .runtime.state.equipment.slots.filter(Boolean)
-            .every((slot) => slot.remaining > 0),
+            .every((slot) => (slot.secondRemaining ?? slot.remaining) > 0),
         ),
       );
       assert.ok(
@@ -2089,7 +2114,7 @@ try {
           await activate(`[data-equip="${id}"]`);
         expected.loadouts.shrike = ['jump', 'injector', 'deflector', 'lance'];
         await matchesProfile();
-        await activate('[data-equip="stabilizer"]');
+        await activate('[data-equip="thrusters"]');
         assert.match(
           await page.locator('.garage-notice').innerText(),
           /4 equipped/,
@@ -2280,7 +2305,7 @@ try {
             window.__VN
               .getSnapshot()
               .runtime.state.equipment.slots.filter(Boolean)
-              .every((slot) => slot.remaining > 0),
+              .every((slot) => (slot.secondRemaining ?? slot.remaining) > 0),
           ),
           input,
         );
@@ -2369,7 +2394,7 @@ try {
         1,
       );
       await page.locator('[data-equip="lance"]').click();
-      await page.locator('[data-equip="stabilizer"]').click();
+      await page.locator('[data-equip="thrusters"]').click();
       await action(page, 'cup-hub');
       assert.equal((await state(page)).shipId, 'shrike');
       await page.locator('.race-actions .primary').click();
@@ -2386,7 +2411,7 @@ try {
             .getSnapshot()
             .runtime.state.equipment.slots.map((slot) => slot?.id),
         ),
-        ['jump', 'injector', 'deflector', 'stabilizer'],
+        ['jump', 'injector', 'deflector', 'thrusters'],
       );
     },
   );
@@ -2625,7 +2650,7 @@ try {
     assert.ok(Number(await total.textContent()) < Number(neutral));
     assert.match(await delta.textContent(), /↓\s*\d/);
     await page.locator('[data-equip="lance"]').click();
-    await page.locator('[data-equip="stabilizer"]').click();
+    await page.locator('[data-equip="thrusters"]').click();
     await reachRestart(() => key(page, 'ArrowDown'));
     await action(page, 'race-tab');
     await action(page, 'resume-session');
@@ -2645,11 +2670,11 @@ try {
       'jump',
       'injector',
       'deflector',
-      'stabilizer',
+      'thrusters',
     ]);
     await page.locator('#home').click();
     await action(page, 'garage-tab');
-    await page.locator('[data-equip="stabilizer"]').focus();
+    await page.locator('[data-equip="thrusters"]').focus();
     await reachRestart(() => pad(page, 13));
     await pad(page, 0);
     await page.waitForFunction(
@@ -2665,7 +2690,7 @@ try {
           .getSnapshot()
           .runtime.state.equipment.slots.map((slot) => slot?.id),
       ),
-      ['jump', 'injector', 'deflector', 'stabilizer'],
+      ['jump', 'injector', 'deflector', 'thrusters'],
     );
     await page.evaluate(() =>
       window.__VN.devSetup({ distance: 25, speed: 60 }),

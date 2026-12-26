@@ -234,7 +234,6 @@ export function createEquipmentEffects(airframe, { fieldParent } = {}) {
       reducedMotion = false,
       settings = {},
       events = [],
-      motion = {},
     } = {}) {
       if (disposed) return;
       // Rival frames carry scalar timers and activation events instead of
@@ -304,6 +303,7 @@ export function createEquipmentEffects(airframe, { fieldParent } = {}) {
       slipRibbons.forEach((node, i) => {
         node.visible = !low || i % 2 === 0;
       });
+      const thrusters = slots.find((slot) => slot?.id === 'thrusters');
       fields.update({
         time,
         pose,
@@ -313,10 +313,9 @@ export function createEquipmentEffects(airframe, { fieldParent } = {}) {
         shieldRemaining:
           equipment?.shieldRemaining ??
           (equipment?.shield ? active('deflector') : 0),
-        stabilizerRemaining:
-          equipment?.stabilizerRemaining ?? active('stabilizer'),
-        airborne: motion.airborne,
-        lateralSpeed: motion.lateralSpeed,
+        thrustersRemaining: equipment?.thrustersRemaining ?? thrusters?.active,
+        thrustersDirection:
+          equipment?.thrustersDirection ?? thrusters?.direction,
       });
       const lancePulse = pulse('lance');
       lance.visible = lancePulse > 0;

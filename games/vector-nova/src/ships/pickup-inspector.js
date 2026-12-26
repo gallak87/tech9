@@ -5,6 +5,7 @@ import { createRivalPreview } from './rivals.js';
 import { createEnginePreview } from './engine-preview.js';
 import { createPairedFraming } from './inspection-framing.js';
 import { isLandingPreview } from './landing-demonstration.js';
+import { THRUSTER_PREVIEW_TRAVEL } from './equipment-demonstration.js';
 import './pickup-inspector.css';
 
 const preferenceKey = 'vector-nova.dev.inspector-preview';
@@ -169,15 +170,17 @@ export async function createPickupInspector({
       box.min.y -= 1.1;
       box.max.y += 0.5;
       box.min.z -= 4; // Driving exhaust extends beyond the authored hull bounds.
-      if (select.value === 'stabilizer') box.min.x -= 3.2;
+      if (select.value === 'thrusters') {
+        // Room for opposing exhaust plumes at either end of the slide.
+        box.min.x = -THRUSTER_PREVIEW_TRAVEL - 5.5;
+        box.max.x = 5.5;
+      }
       box.max.y +=
         select.value === 'jump'
           ? 9.4
-          : select.value === 'stabilizer'
-            ? 4.5
-            : isLandingPreview(select.value)
-              ? 2.8
-              : 0;
+          : isLandingPreview(select.value)
+            ? 2.8
+            : 0;
       if (select.value === 'slipstream') box.min.z = Math.min(box.min.z, -16);
       const subjects = [{ min: box.min.toArray(), max: box.max.toArray() }];
       if (

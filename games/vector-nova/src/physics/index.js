@@ -1,4 +1,5 @@
 import { mitigateHazardSurface } from './hazard-surface.js';
+import { thrustDamping } from './lateral-thrust.js';
 import { VEHICLE_HULL, sweptLateralExtent } from './hull.js';
 import { getShip, vehicleHandling } from '../ships/catalog.js';
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -291,14 +292,15 @@ function integrate(s, controls, track, dt, events) {
     // Project world gravity through the actual banked frame. Positive right.y
     // means +lateral is uphill, so gravity must act toward -lateral. Magnetic
     // grip resists the outward corner load but does not cancel it entirely.
+    const desiredLateral = parking ? 0 : Math.sin(meanHeading) * meanSpeed;
     const grip =
       (parking ? 24 : airbrake ? 4.5 : 7.2) *
-      controls.surface.grip *
-      handling.grip;
+        controls.surface.grip *
+        handling.grip +
+      thrustDamping(controls.thrustDirection, s.lateralSpeed - desiredLateral);
     const outwardForce =
       -finite(frame.curvature) * meanSpeed * meanSpeed * 0.75 +
       controls.surface.lateralAcceleration;
-    const desiredLateral = parking ? 0 : Math.sin(meanHeading) * meanSpeed;
     const targetLateralSpeed =
       desiredLateral + (parking ? 0 : outwardForce + lateralGravity) / grip;
     const lateralBlend = -Math.expm1(-grip * dt);
@@ -551,6 +553,7 @@ export function stepVehicle(state, input, track, dt, options = {}) {
     airbrake: !!input?.airbrake,
     pace: getVehiclePace(state.shipId, options.pace, vehicleHandling(state)),
     slipstream: options.slipstream === true,
+    thrustDirection: options.thrustDirection,
     supportHeight: Math.max(0, finite(options.supportHeight)),
     railRecovery:
       typeof options.railRecovery?.id === 'string'

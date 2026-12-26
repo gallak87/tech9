@@ -116,7 +116,7 @@ test('cup wins and race milestones persist without unlocking ships', () => {
     assert.ok(store.recordCup(cup).every((reward) => reward.kind !== 'ship'));
   const profile = store.snapshot().state;
   assert.ok(profile.claims.includes('equipment-deflector'));
-  assert.ok(profile.claims.includes('equipment-stabilizer'));
+  assert.ok(profile.claims.includes('equipment-thrusters'));
   assert.ok(profile.claims.includes('equipment-lance'));
   for (const reward of REWARDS.filter((reward) => reward.kind === 'ship')) {
     assert.equal(shipUnlocked(profile, reward.ship), false);
@@ -133,6 +133,48 @@ test('cup wins and race milestones persist without unlocking ships', () => {
     store.snapshot().state,
   );
 });
+test('Frontier Cup replaces its old reward in saved careers and imported loadouts', () => {
+  const storage = memory();
+  const store = createProfileStore(() => storage);
+  earnFleet(store);
+  assert.equal(store.equip('shrike', 1, 'thrusters'), false);
+  assert.deepEqual(
+    store.recordCup('frontier').map(({ id }) => id),
+    ['equipment-thrusters'],
+  );
+  for (const cup of ['founders', 'horizon', 'apex']) store.recordCup(cup);
+  assert.ok(store.chooseExotic('kestrel'));
+  assert.ok(store.equip('shrike', 1, 'thrusters'));
+  assert.ok(store.equip('kestrel', 3, 'thrusters'));
+  const current = store.snapshot().state;
+  seedTrophies(storage, current);
+  const legacy = structuredClone(current);
+  legacy.claims[legacy.claims.indexOf('equipment-thrusters')] =
+    'equipment-stabilizer';
+  legacy.loadouts.shrike[1] = legacy.loadouts.kestrel[3] = 'stabilizer';
+  storage.setItem(PROFILE_KEY, JSON.stringify(legacy));
+  const restored = createProfileStore(() => storage);
+  assert.deepEqual(restored.snapshot().state, current);
+  assert.deepEqual(restored.recordCup('frontier'), []);
+  assert.equal(restored.equip('shrike', 0, 'stabilizer'), false);
+  const transfer = createSaveTransfer({
+    profileStore: restored,
+    cupStore: createCupStore(() => storage),
+    storage: () => storage,
+  });
+  const file = JSON.parse(transfer.export());
+  assert.deepEqual(file.profile, current);
+  file.profile = legacy;
+  assert.deepEqual(transfer.parse(JSON.stringify(file)).profile, current);
+  legacy.loadouts.shrike[0] = 'thrusters';
+  assert.equal(validateProfile(legacy), null, 'duplicate fitted item');
+  legacy.loadouts.shrike[0] = null;
+  legacy.claims.push('equipment-thrusters');
+  assert.equal(validateProfile(legacy), null, 'duplicate reward');
+  legacy.claims = legacy.claims.filter((id) => !id.startsWith('equipment-'));
+  assert.equal(validateProfile(legacy), null, 'unowned gear');
+});
+
 test('full collection requires distinct valid Time Trial maps and Quad Core expands one loadout', () => {
   const store = createProfileStore(() => memory());
   earnFleet(store);
@@ -246,12 +288,7 @@ test('Quad Core transfers and removes atomically while preserving progress and b
   assert.ok(store.queueCompletion('kestrel'));
   assert.ok(store.acknowledgeCompletion());
   assert.ok(store.chooseExotic('kestrel'));
-  for (const [slot, id] of [
-    'jump',
-    'injector',
-    'stabilizer',
-    'lance',
-  ].entries())
+  for (const [slot, id] of ['jump', 'injector', 'thrusters', 'lance'].entries())
     assert.ok(store.equip('kestrel', slot, id));
   assert.ok(store.equip('shrike', 0, 'deflector'));
   assert.ok(store.equip('shrike', 1, 'slipstream'));
@@ -293,7 +330,7 @@ test('Quad Core transfers and removes atomically while preserving progress and b
     transferred,
   );
   const stale = structuredClone(transferred);
-  stale.loadouts.kestrel[2] = 'stabilizer';
+  stale.loadouts.kestrel[2] = 'thrusters';
   assert.equal(
     validateProfile(stale),
     null,
@@ -511,8 +548,8 @@ test('only current careers are accepted and equipment stays limited to two/four 
   partialFleet.loadouts = { kestrel: partialFleet.loadouts.kestrel };
   assert.equal(validateProfile(partialFleet), null);
   assert.ok(store.equip('shrike', 1, 'injector'));
-  assert.equal(store.equip('shrike', 2, 'stabilizer'), false);
-  assert.ok(store.equip('kestrel', 2, 'stabilizer'));
+  assert.equal(store.equip('shrike', 2, 'thrusters'), false);
+  assert.ok(store.equip('kestrel', 2, 'thrusters'));
   assert.ok(store.equip('kestrel', 3, 'jump'));
   assert.equal(store.equip('kestrel', 4, 'injector'), false);
   assert.ok(store.equip('kestrel', 0, 'lance'));
@@ -527,7 +564,7 @@ test('only current careers are accepted and equipment stays limited to two/four 
     store.snapshot().state,
   );
   const invalid = store.snapshot().state;
-  invalid.loadouts.shrike[2] = 'stabilizer';
+  invalid.loadouts.shrike[2] = 'thrusters';
   assert.equal(validateProfile(invalid), null);
   seedTrophies(storage, store.snapshot().state);
   const transfer = createSaveTransfer({

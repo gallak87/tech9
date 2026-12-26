@@ -76,7 +76,7 @@ test('collection links use native buttons and leave owned gear out of the tab or
   assert.doesNotMatch(view, /New chassis unlocked/);
   assert.match(
     view,
-    /data-collection-item="equipment-stabilizer"[^>]*Open Frontier Cup/,
+    /data-collection-item="equipment-thrusters"[^>]*Open Frontier Cup/,
   );
   assert.match(view, /data-collection-item="boost-3"[^>]*Open Time Trial/);
   assert.match(view, /data-collection-item="speed-3"[^>]*Open Quick Race/);

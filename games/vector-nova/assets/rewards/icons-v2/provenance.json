@@ -205,13 +205,13 @@
       "runtimeSHA256": "2aa216b820740a218ff83a39677eb8e7d17dad4be9eb6a691ea8a746c96ef4f0"
     },
     {
-      "id": "equipment-stabilizer",
+      "id": "equipment-thrusters",
       "rarity": 3,
-      "prompt": "Use case: stylized-concept. Asset type: production inventory/reward icon for VECTOR//NOVA, an anti-gravity sci-fi racing game. Create ONE isolated square icon, genuinely transparent background. A compact manufactured device/emblem made of pearl ceramic and dark graphite with clean machined metal bevels and restrained luminous class-color insets. Premium game-item illustration, near-front orthographic three-quarter view, bold readable silhouette, centered, fills 78% of canvas, generous transparent margin. Must remain recognizable at 32–48px: large simple forms, no tiny circuitry, no text, no letters, no numbers, no border/frame, no circular badge, no background scenery, no floor, no drop shadow. Local controlled luminous edges, never a fuzzy glowing cloud. Original design, no brand logo. Square 1024px.\nSubject: Magnetic Stabilizer equipment. A sophisticated four-arm gyro device with a floating faceted central core, stout diagonal stabilizer arms and a small levitating purple magnetic ring. Purple epic class, layered engineered form and a strong cross-like silhouette. Purple accents only.",
-      "source": "assets/rewards/icons-v2/source/equipment-stabilizer.png",
-      "runtime": "public/assets/rewards/icons-v2/equipment-stabilizer.png",
-      "sourceSHA256": "7db4a1e626d41b8c544b3447db6dfdb4635e8a4eb32d84b5e3169904cb6b033b",
-      "runtimeSHA256": "88afee181c3140dd1bb1a77259116170b79b35051c7bfbf7635db7d0f6820305"
+      "prompt": "Use case: stylized-concept. Asset type: production inventory/reward icon for VECTOR//NOVA, an anti-gravity sci-fi racing game. Create ONE isolated square icon, genuinely transparent background. A compact manufactured device made of pearl ceramic and dark graphite with clean machined metal bevels and restrained luminous class-color insets. Premium game-item illustration, near-front orthographic three-quarter view, bold readable silhouette, centered, fills 86% of canvas, generous transparent margin. Must remain recognizable at 32–48px: large simple forms, no tiny circuitry, no text, no letters, no numbers, no border/frame, no circular badge, no background scenery, no floor, no drop shadow. Local controlled luminous edges, never a fuzzy glowing cloud. Original design, no brand logo. Square 1024px.\nSubject: Lateral Thrusters equipment. A mirrored pair of chunky directional side-thrust nozzles pointing outward to the left and right, joined by a single low graphite mounting shoe with bold attachment lugs. Both large hexagonal exhaust openings are clearly visible angled toward the viewer and away from each other. Bright electric purple plasma cores and short sharp purple jet flames blast sideways out of each nozzle. Sleek layered white ceramic racing fairings with violet inserts, titanium exhaust rims. Epic purple class. Wide V silhouette, slight diagonal tilt for dynamism. A single isolated piece of hardware, no vehicle.",
+      "source": "assets/rewards/icons-v2/source/equipment-thrusters.png",
+      "runtime": "public/assets/rewards/icons-v2/equipment-thrusters.png",
+      "sourceSHA256": "f47e642a474fd678c3b05493d7ae071859a395ad9a92e24b60a3a34e74e80271",
+      "runtimeSHA256": "d1dfdd42c19e90f4efcdca5205a70d8bcb55cc9d3c56662e570723d840d75b63"
     },
     {
       "id": "equipment-lance",

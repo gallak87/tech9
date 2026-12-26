@@ -32,7 +32,7 @@ const paths = {
   jump: 'M4 19h16M7 11l5-7 5 7m-5-7v12',
   shield: 'm12 3 8 4v5c0 5-8 9-8 9s-8-4-8-9V7z',
   slipstream: 'M3 6h10l-3 4h11M3 18h10l-3-4h11',
-  stabilizer: 'M3 12h18M12 3v18M5 5l4 4m10-4-4 4M5 19l4-4m10 4-4-4',
+  thrusters: 'M6 7l-4 5 4 5M2 12h7m9-5 4 5-4 5m4-5h-7M12 5v14',
   equipment: 'M8 3h8l5 9-5 9H8l-5-9zM8 12h8m-4-4v8',
   lance: 'm5 19 14-14m-9 1 9-1-1 9M3 14l7 7',
   ship: 'm12 3 8 17-8-4-8 4z',

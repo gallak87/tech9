@@ -608,7 +608,8 @@ for (const quality of ['high', 'low'])
       time: 5,
       shield: true,
       shieldRemaining: 2,
-      stabilizerRemaining: 3,
+      thrustersRemaining: 0.16,
+      thrustersDirection: -1,
       slipstreamRemaining: 3,
     };
     let observer;
@@ -674,7 +675,7 @@ for (const quality of ['high', 'low'])
         quality === 'low' ? 'Low Aegis / field' : 'Aegis / tessellated shell',
       );
       const shield = group.getObjectByName('Deflector / cobalt vanes');
-      const jets = group.getObjectByName('Magnetic Stabilizer / vector jets');
+      const jets = group.getObjectByName('Lateral Thrusters / side jets');
       const wind = group.getObjectByName('Slipstream Drive / trailing airflow');
       const jump = group.getObjectByName('Jump Drive / underside impulse jets');
       const injector = group.getObjectByName(
@@ -690,11 +691,15 @@ for (const quality of ['high', 'low'])
         assert.ok(visible[0].material.uniforms.strength.value > 0);
       };
 
-      activate('deflector', 'stabilizer', 'slipstream');
+      activate('deflector', 'thrusters', 'slipstream');
       assert.equal(flash.visible, false, 'no Vector flash for active fields');
       assert.equal(aegis.visible, false);
       assert.equal(shield.visible, true);
       assert.equal(jets.visible, true);
+      assert.equal(jets.scale.x, 1);
+      equipment.thrustersDirection = 1;
+      draw();
+      assert.equal(jets.scale.x, -1);
       checkLanes(wind);
       assert.equal(frames.at(-1).catapulting, true);
       const flow = wind.children[0].material.uniforms;
@@ -706,7 +711,7 @@ for (const quality of ['high', 'low'])
 
       equipment.shield = false;
       equipment.shieldRemaining = equipment.slipstreamRemaining = 0;
-      equipment.stabilizerRemaining = 0;
+      equipment.thrustersRemaining = 0;
       observer.events([
         { type: 'equipment-block', payload: { kind: 'deflector' } },
       ]);

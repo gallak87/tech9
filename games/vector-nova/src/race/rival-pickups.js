@@ -59,10 +59,6 @@ export function createRivalPickups(ship, runtime, settings) {
           events,
           pose,
           settings,
-          motion: {
-            airborne: pose?.grounded === false,
-            lateralSpeed: state.lateralSpeed,
-          },
         });
       feedback.update({
         effects,

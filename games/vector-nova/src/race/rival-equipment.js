@@ -13,6 +13,8 @@ export const RIVAL_EQUIPMENT_RULES = Object.freeze({
   quietNormal: 0.98,
   lanceRange: 180,
   lanceAimWidth: 2.5,
+  airDrift: 3,
+  groundDrift: 10,
 });
 
 const none = null;
@@ -202,10 +204,21 @@ export function getRivalEquipmentInput({
         aegisRemaining <= 0 &&
         (threat || wakeAhead);
     if (kind === 'lance') activate = grounded && aimed && input.brake < 0.1;
-    if (kind === 'stabilizer')
-      activate =
-        !grounded &&
-        (Math.abs(state.lateralSpeed) > 1 || Math.abs(state.heading) > 0.04);
+    if (kind === 'thrusters' && !(status.activeMask & bit)) {
+      // Brake a slide towards the outside, preserving the driver's steering.
+      // Moving receivers need their deliberate sideways intercept velocity.
+      const drift = state.lateralSpeed;
+      const slip = drift - state.speed * Math.sin(state.heading);
+      activate = grounded
+        ? Math.abs(slip) >= RIVAL_EQUIPMENT_RULES.groundDrift &&
+          slip * state.lateral > 0 &&
+          slip * drift > 0 &&
+          Math.abs(state.lateral) + Math.abs(drift) * 0.3 > track.width / 2 - 4
+        : !track.aiLaunchTarget &&
+          Math.abs(drift) >= RIVAL_EQUIPMENT_RULES.airDrift &&
+          drift * state.lateral >= 0;
+      if (activate) result.equipmentSteer = 0;
+    }
     if (
       kind === 'jump' &&
       grounded &&

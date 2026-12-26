@@ -1540,6 +1540,38 @@ test('equipped abilities share their generated cues with gameplay and retain sil
   );
 });
 
+test('thruster bursts pan to opposite nozzles, release silently and free both voices', async () => {
+  const context = sampleContext();
+  const audio = createPickupAudio({
+    createContext: () => context,
+    samples: { 'thrusters-activate': DEVICE_SAMPLES['thrusters-activate'] },
+    fetchAudio,
+  });
+  await audio.unlock();
+  audio.update({ volume: 0.4 }, true);
+  const payload = { kind: 'thrusters' };
+  for (const direction of [1, -1])
+    audio.event({
+      type: 'equipment-activate',
+      payload: { ...payload, direction },
+    });
+  audio.event({ type: 'equipment-expire', payload });
+  assert.equal(audio.getStatus().shots, 2);
+  const shots = context.nodes.filter(
+    (node) => node.buffer?.sampleUrl === DEVICE_SAMPLES['thrusters-activate'],
+  );
+  const pans = shots.map((node) => node.destination.destination);
+  assert.deepEqual(
+    pans.map((node) => Math.sign(node.pan.value)),
+    [1, -1],
+  );
+  shots[0].onended();
+  assert.equal(pans[0].disconnected, true);
+  assert.equal(pans[1].disconnected, false);
+  await audio.dispose();
+  assert.ok(context.nodes.every((node) => node.disconnected));
+});
+
 test('complete device sets distinguish outgoing, incoming, blocked and grace contacts', () => {
   for (const kind of ['arc', 'repulsor']) {
     const event = (type, shielded = false) => ({

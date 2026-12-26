@@ -37,12 +37,17 @@ export function createEquipmentSystem({
     activeMask: 0,
     shield: false,
     shieldRemaining: 0,
-    stabilizerRemaining: 0,
+    thrustersRemaining: 0,
+    thrustersDirection: 0,
     slipstreamRemaining: 0,
   };
   function reset({ reason, state } = {}) {
     if (['recover', 'manual-recover'].includes(reason)) {
-      for (const slot of slots) if (slot) slot.active = 0;
+      for (const slot of slots) {
+        if (!slot) continue;
+        slot.active = 0;
+        if (slot.id === 'thrusters') slot.direction = 0;
+      }
       shield = false;
       held = Array(MAX_EQUIPMENT_SLOTS).fill(false);
       return;
@@ -54,6 +59,7 @@ export function createEquipmentSystem({
             ...(tuning[id] ? { cooldown: itemFor(id).cooldown } : {}),
             remaining: 0,
             active: 0,
+            ...(id === 'thrusters' ? { secondRemaining: 0, direction: 0 } : {}),
           }
         : null,
     );
@@ -68,12 +74,16 @@ export function createEquipmentSystem({
       return 'No target';
     if (id === 'lance' && !combat?.canFireLance(actorId)) return 'Land';
     if (id === 'jump' && !motion.jump) return 'Unavailable';
+    if (id === 'thrusters' && !motion.lateralThrust) return 'Unavailable';
     return '';
   }
-  function activate(slot, state) {
+  function activate(slot, state, input) {
     const item = itemFor(slot.id);
     if (slot.remaining > 0) return false;
-    if (slot.id === 'jump' && !motion.jump?.(state)) return false;
+    if (slot.id === 'jump') {
+      const burst = slots.find((entry) => entry?.id === 'thrusters');
+      if (!motion.jump?.(state, burst?.direction ?? 0)) return false;
+    }
     if (slot.id === 'injector') {
       if (state.energy >= 100) return false;
       state.energy = Math.min(100, state.energy + 45);
@@ -82,9 +92,33 @@ export function createEquipmentSystem({
       return false;
     if (slot.id === 'lance' && !combat?.fireLance(actorId)) return false;
     if (slot.id === 'deflector') shield = true;
-    slot.remaining = item.cooldown;
+    if (slot.id === 'thrusters') {
+      const impulse = motion.lateralThrust?.(
+        state,
+        input.equipmentSteer ?? input.steer ?? 0,
+      );
+      if (!impulse) return false;
+      slot.direction = Math.sign(impulse);
+      // Keep the two independent timers ordered. The first is always time
+      // until the next usable charge, including when both are recharging.
+      slot.remaining = slot.secondRemaining;
+      slot.secondRemaining = item.cooldown;
+    } else slot.remaining = item.cooldown;
     slot.active = item.duration;
     return true;
+  }
+  function fire(i, state, input, events) {
+    const slot = slots[i];
+    if (!activate(slot, state, input)) return;
+    events.push({
+      type: 'equipment-activate',
+      payload: {
+        kind: slot.id,
+        slot: i,
+        time,
+        ...(slot.direction ? { direction: slot.direction } : {}),
+      },
+    });
   }
   return {
     reset,
@@ -111,7 +145,7 @@ export function createEquipmentSystem({
       readiness.readyMask = readiness.heldMask = readiness.activeMask = 0;
       readiness.shield = shield;
       readiness.shieldRemaining = readiness.slipstreamRemaining = 0;
-      readiness.stabilizerRemaining = 0;
+      readiness.thrustersRemaining = readiness.thrustersDirection = 0;
       for (let i = 0; i < slots.length; i++) {
         const slot = slots[i];
         if (!slot) continue;
@@ -120,8 +154,10 @@ export function createEquipmentSystem({
         if (slot.active > 0) readiness.activeMask |= 1 << i;
         if (slot.id === 'deflector' && shield)
           readiness.shieldRemaining = slot.active;
-        if (slot.id === 'stabilizer')
-          readiness.stabilizerRemaining = slot.active;
+        if (slot.id === 'thrusters') {
+          readiness.thrustersRemaining = slot.active;
+          readiness.thrustersDirection = slot.direction;
+        }
         if (slot.id === 'slipstream')
           readiness.slipstreamRemaining = slot.active;
       }
@@ -130,6 +166,7 @@ export function createEquipmentSystem({
     beforeStep(state, input, dt, { enabled = true } = {}) {
       time += dt;
       const events = [];
+      let burst = -1;
       for (let i = 0; i < slots.length; i++) {
         const slot = slots[i];
         if (!slot) {
@@ -139,34 +176,29 @@ export function createEquipmentSystem({
         const wasActive = slot.active > 0;
         slot.remaining = Math.max(0, slot.remaining - dt);
         slot.active = Math.max(0, slot.active - dt);
+        if (slot.id === 'thrusters') {
+          slot.secondRemaining = Math.max(0, slot.secondRemaining - dt);
+          if (!slot.active) slot.direction = 0;
+        }
         if (wasActive && slot.active === 0)
           events.push({ type: 'equipment-expire', payload: { kind: slot.id } });
         if (slot.id === 'deflector' && !slot.active) shield = false;
         const pressed = enabled && !!input?.[`equipment${i + 1}`];
-        if (
-          pressed &&
-          (!held[i] || itemFor(slot.id).autoRepeat) &&
-          activate(slot, state)
-        )
-          events.push({
-            type: 'equipment-activate',
-            payload: { kind: slot.id, slot: i, time },
-          });
+        if (pressed && (!held[i] || itemFor(slot.id).autoRepeat)) {
+          // Resolve Jump before a simultaneous burst in either slot order.
+          if (slot.id === 'thrusters') burst = i;
+          else fire(i, state, input, events);
+        }
         held[i] = pressed;
       }
-      const slip = slots.some(
-        (slot) => slot?.id === 'slipstream' && slot.active > 0,
-      );
-      const stabilizer = slots.some(
-        (slot) => slot?.id === 'stabilizer' && slot.active > 0,
-      );
-      return {
-        events,
-        modifiers: {
-          ...(slip ? { slipstream: true } : {}),
-          ...(stabilizer ? { airControl: 3.5, airDamping: 1.8 } : {}),
-        },
-      };
+      if (burst >= 0) fire(burst, state, input, events);
+      const modifiers = {};
+      for (const slot of slots) {
+        if (!slot?.active) continue;
+        if (slot.id === 'slipstream') modifiers.slipstream = true;
+        if (slot.id === 'thrusters') modifiers.thrustDirection = slot.direction;
+      }
+      return { events, modifiers };
     },
     absorbHit() {
       if (!shield) return false;
@@ -197,6 +229,13 @@ export function createEquipmentSystem({
               !Number.isFinite(slot.remaining) ||
               slot.remaining < 0 ||
               slot.remaining > itemFor(slot.id).cooldown ||
+              (slot.id === 'thrusters' &&
+                (!Number.isFinite(slot.secondRemaining) ||
+                  slot.secondRemaining < slot.remaining ||
+                  slot.secondRemaining > itemFor(slot.id).cooldown ||
+                  (slot.active
+                    ? ![-1, 1].includes(slot.direction)
+                    : slot.direction !== 0))) ||
               (slot.cooldown !== undefined &&
                 slot.cooldown !== itemFor(slot.id).cooldown) ||
               !Number.isFinite(slot.active) ||

@@ -164,16 +164,18 @@ export const soundEffects = [
     ),
     group: 'Interceptor · Goliath',
   },
-  ...EQUIPMENT.filter(({ id }) => id !== 'lance').map(({ id, name }) => ({
-    ...device(
-      `${id}-activate`,
-      `${name} · activate`,
-      'equipment-activate',
-      { kind: id },
-      2.1,
-    ),
-    group: 'Equipped abilities',
-  })),
+  ...EQUIPMENT.filter(({ id }) => id !== 'lance').map(
+    ({ id, name, duration }) => ({
+      ...device(
+        `${id}-activate`,
+        `${name} · activate`,
+        'equipment-activate',
+        { kind: id },
+        id === 'thrusters' ? duration : 2.1,
+      ),
+      group: 'Equipped abilities',
+    }),
+  ),
   {
     ...device(
       'jump-land',
@@ -197,13 +199,6 @@ export const soundEffects = [
       'Deflector · retract',
       'equipment-expire',
       { kind: 'deflector' },
-      0.8,
-    ),
-    device(
-      'stabilizer-expire',
-      'Magnetic Stabilizer · release',
-      'equipment-expire',
-      { kind: 'stabilizer' },
       0.8,
     ),
     device(

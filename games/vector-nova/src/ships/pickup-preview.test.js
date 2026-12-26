@@ -12,6 +12,7 @@ import {
 import { createShipFeedbackPresentation } from '../pickups/ship-feedback.js';
 import { createPickupPreview } from './pickup-preview.js';
 import { createPickupPreviewAudio } from './pickup-preview-audio.js';
+import { THRUSTER_COUNTER_TIME } from './equipment-demonstration.js';
 import { EQUIPMENT, equipmentById } from '../progression/catalog.js';
 import {
   PICKUP_PREVIEWS,
@@ -25,7 +26,8 @@ test('equipment auditions cover the live catalogue and retain active lifetimes a
     assert.ok(DEVICE_PREVIEWS.some(({ id }) => id === item.id));
     const start = pickupPreviewFrame(item.id, 0);
     assert.equal(start.events[0].type, 'equipment-activate');
-    assert.equal(start.equipment.slots[0].remaining, item.cooldown);
+    const slot = start.equipment.slots[0];
+    assert.equal(slot.secondRemaining ?? slot.remaining, item.cooldown);
     assert.equal(start.equipment.slots[0].active, item.duration);
     if (!item.duration) continue;
     const finish = pickupPreviewFrame(
@@ -56,7 +58,45 @@ test('equipment auditions cover the live catalogue and retain active lifetimes a
   ]);
 });
 
-test('utility demonstrations show launch, correction, reserve restoration and a closing rival gap', () => {
+test('thruster audition fires opposite jets once each and stops the slide', () => {
+  const first = pickupPreviewFrame('thrusters', 0.1);
+  const slide = pickupPreviewFrame('thrusters', 0.25, 0.1);
+  const counter = pickupPreviewFrame('thrusters', THRUSTER_COUNTER_TIME, 0.25);
+  const settled = pickupPreviewFrame('thrusters', 1, THRUSTER_COUNTER_TIME);
+  assert.equal(first.events[0].payload.direction, -1);
+  assert.equal(first.equipment.slots[0].direction, -1);
+  assert.equal(first.equipment.slots[0].remaining, 0);
+  assert.ok(first.demo.lateralSpeed < 0);
+  assert.ok(slide.demo.position[0] < first.demo.position[0]);
+  assert.equal(slide.equipment.slots[0].active, 0);
+  assert.equal(counter.events[0].payload.direction, 1);
+  assert.equal(counter.equipment.slots[0].direction, 1);
+  const { cooldown, duration } = equipmentById('thrusters');
+  assert.equal(counter.equipment.slots[0].active, duration);
+  assert.equal(
+    counter.equipment.slots[0].remaining,
+    cooldown - THRUSTER_COUNTER_TIME,
+  );
+  assert.equal(counter.equipment.slots[0].secondRemaining, cooldown);
+  assert.equal(counter.demo.lateralSpeed, 0);
+  assert.deepEqual(settled.demo.position, counter.demo.position);
+  assert.equal(settled.equipment.slots[0].active, 0);
+  assert.deepEqual(
+    pickupPreviewFrame('thrusters', 1).events.map((e) => e.type),
+    [
+      'equipment-activate',
+      'equipment-expire',
+      'equipment-activate',
+      'equipment-expire',
+    ],
+  );
+  assert.deepEqual(
+    pickupPreviewFrame('thrusters', 0.1, 0, false, false, true).demo.rotation,
+    [0, 0, 0],
+  );
+});
+
+test('utility demonstrations show launch, reserve restoration and a closing rival gap', () => {
   const jump = pickupPreviewFrame('jump', 0.8);
   assert.ok(jump.demo.position[1] > 9);
   assert.equal(jump.demo.airborne, true);
@@ -69,19 +109,6 @@ test('utility demonstrations show launch, correction, reserve restoration and a 
     1,
   );
   assert.equal(pickupPreviewFrame('jump', 2.11, 2.1).events.length, 0);
-
-  const drifting = pickupPreviewFrame('stabilizer', 0.4).demo;
-  const corrected = pickupPreviewFrame('stabilizer', 2.4).demo;
-  assert.ok(Math.abs(drifting.position[0]) > 3);
-  assert.ok(drifting.rotation[2] > 0.3);
-  assert.equal(Math.abs(corrected.position[0]), 0);
-  assert.equal(corrected.rotation[2], 0);
-  assert.equal(corrected.airborne, true);
-  assert.equal(pickupPreviewFrame('stabilizer', 3.8).demo.position[1], 0);
-  assert.deepEqual(
-    pickupPreviewFrame('stabilizer', 0.4, 0, false, false, true).demo.rotation,
-    [0, 0, 0],
-  );
 
   assert.equal(pickupPreviewFrame('injector', 0).demo.reserve.value, 25);
   assert.equal(pickupPreviewFrame('injector', 0.7).demo.reserve.value, 70);
@@ -108,7 +135,7 @@ test('moving auditions keep their rival independent and restore the hull on Stop
   h.preview.stop();
   assert.deepEqual(h.ship.position.toArray(), [0, 0, 0]);
   assert.deepEqual(h.ship.quaternion.toArray(), [0, 0, 0, 1]);
-  await h.preview.trigger('stabilizer');
+  await h.preview.trigger('thrusters');
   h.preview.update(0.5);
   assert.ok(h.ship.position.x < -3);
   await h.preview.trigger('arc');
@@ -470,8 +497,13 @@ test('equipped fields expire, stop and clear on chassis changes using the shared
   assert.equal(shield.visible, false);
   h.preview.stop();
   assert.equal(effects.visible, false);
-  await h.preview.trigger('stabilizer');
-  assert.ok(effects.children.some((mesh) => mesh.visible && mesh !== shield));
+  await h.preview.trigger('thrusters');
+  const jets = effects.getObjectByName('Lateral Thrusters / side jets');
+  assert.equal(jets.visible, true);
+  assert.equal(jets.scale.x, 1);
+  h.preview.update(THRUSTER_COUNTER_TIME);
+  assert.equal(jets.visible, true);
+  assert.equal(jets.scale.x, -1);
   h.preview.setShip(new Group());
   assert.equal(effects.visible, false);
   h.preview.dispose();

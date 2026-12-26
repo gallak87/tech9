@@ -214,7 +214,6 @@ export function createPickupPreview({
       reducedMotion: settings.reducedMotion,
       settings,
       events: next.events,
-      motion: demo,
     });
     const hit = state.flashes.findLast(
       (flash) =>

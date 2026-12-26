@@ -143,7 +143,7 @@ export function includePublic(path, edition) {
       )
     );
   if (
-    /^assets\/rewards\/icons-v2\/(?:(?:speed|acceleration|handling|braking|boost|toughness)-[123]|equipment-(?:jump|injector|slipstream|deflector|stabilizer|lance)|ship-(?:bastion|needle|kestrel)|exotic-slot)\.png$/.test(
+    /^assets\/rewards\/icons-v2\/(?:(?:speed|acceleration|handling|braking|boost|toughness)-[123]|equipment-(?:jump|injector|slipstream|deflector|thrusters|lance)|ship-(?:bastion|needle|kestrel)|exotic-slot)\.png$/.test(
       path,
     )
   )

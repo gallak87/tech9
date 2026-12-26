@@ -41,53 +41,52 @@ During races, the [environment mixer](../../src/audio/environment-mix.js) compre
 
 ## Shared sound effects
 
-| Picker entry                   | When heard in game                                                | Current character                                            |
-| ------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------ |
-| Aegis · activate               | Shield activates                                                  | Synthesized latch, rising air and tuned glass                |
-| Aegis · absorb + break         | Shield absorbs an impact or a weapon hits a shielded rival        | Synthesized pressure hit and scattering glass                |
-| Aegis · release                | Shield expires or is cancelled                                    | Synthesized descending tones and air release                 |
-| Arc · activate                 | Arc emitter activates                                             | Two rising tones converge just before the first shot         |
-| Arc · fire                     | Each Arc shot fires                                               | Electrical snap, two short re-strikes and a falling pulse    |
-| Arc · hull impact              | Arc hits a hull; quieter for outgoing contact                     | Pitched metal knock and short electrical crackle             |
-| Ion · activate                 | Ion wake emitter activates                                        | Falling rush and low body                                    |
-| Ion · hull impact              | Ion wake hits the unshielded player                               | Original synthesized noise crack and low impact              |
-| Ion · sustained wake           | Ion emitter remains active                                        | Continuous lower filtered noise                              |
-| Ion · target contact           | Player's wake hits an unshielded rival                            | Original synthesized rising confirmation                     |
-| Repulsor · charge              | Repulsor is acquired and charges                                  | Generated compressed magnetic rise                           |
-| Repulsor · fire                | Repulsor discharges                                               | Generated rounded pressure punch and air tail                |
-| Repulsor · hull impact         | Repulsor hits a hull; quieter for outgoing contact                | Generated cushioned pressure hit                             |
-| Vector · activate              | Vector road device activates                                      | Rising rush with low engine body                             |
-| Vector · sustained rush        | Vector boost remains active                                       | Continuous bright filtered noise                             |
-| Jump Drive · activate          | Equipped launch activates                                         | Soft piston stroke and rising air rush                       |
-| Jump Drive · landing catch     | Equipped jump reaches supported road                              | Short compression and quiet magnetic latch                   |
-| Road · magnetic touchdown      | Authored jump reaches confirmed support, including Freestyle      | Mechanical thump and ionic magnetic lock                     |
-| Freestyle · Good bank          | Supported Good landing completes grading                          | Single B♭4 glass chime with a soft mallet attack             |
-| Freestyle · Great bank         | Clean landing completes grading                                   | B♭4 then F5, 140 ms apart                                    |
-| Freestyle · Perfect bank       | Perfect landing completes grading                                 | B♭4, F5 and B♭5 with a ringing octave finish                 |
-| Freestyle · Miss               | A failed catch is confirmed by the final bank verdict             | Deep hollow drum resonance                                   |
-| Freestyle · points tally       | Each 25 continuous rotation points, capped at 32 ticks per second | Clean mechanical click at fixed pitch                        |
-| Reserve Injector · activate    | Reserve injection succeeds                                        | Generated valve click and short pressure intake              |
-| Slipstream Drive · activate    | Drafting surge activates with a rival ahead                       | Generated turbine catch and four-second suction rush         |
-| Deflector · activate           | Equipped shield activates                                         | Three staggered locks over an octave                         |
-| Deflector · block              | Deflector absorbs an impact                                       | Metallic strike and rising ricochet                          |
-| Deflector · retract            | Deflector expires unused                                          | Descending mechanical fold                                   |
-| Magnetic Stabilizer · activate | Air-control stabilization activates                               | Converging gyros and bursts of air                           |
-| Magnetic Stabilizer · release  | Stabilization expires                                             | Soft valve closure                                           |
-| Lance · fire                   | Heavy equipped projectile fires                                   | Rail crack, deep pressure wave and rolling thunder           |
-| Lance · hull impact            | Lance strikes a hull; quieter for outgoing contact                | Hull detonation, buckling metal and low rumble               |
-| Ship · cruise                  | Ship travelling at speed                                          | Engine harmonics plus airflow; preview at 112 m/s            |
-| Ship · hover / idle            | Stationary running ship                                           | Hover fundamental and paired engine harmonics                |
-| Ship · manual boost            | Manual boost held at speed                                        | Brighter engine and additional rush; preview at 157 m/s      |
-| Countdown · 3 / 2 / 1          | Each red start light                                              | Same short 480 Hz tone                                       |
-| Countdown · go                 | Green start light                                                 | Longer 960 Hz tone                                           |
-| Cup · champion                 | First place overall, except the first World Champion ceremony     | Generated warm impact, rising swell and resolved synth chord |
-| Final lap                      | Final lap begins                                                  | Generated punchy double electronic clap                      |
-| Lap complete                   | Ordinary lap crossing                                             | Generated compact synth lift and resolution                  |
-| Race complete · finisher       | Other valid finish                                                | Generated warm synth finish sting                            |
-| Race complete · invalid run    | Invalid finish                                                    | Generated descending synth close                             |
-| Race complete · winner         | Valid first-place finish                                          | Generated modern electronic victory sting                    |
-| Ship · impact                  | Wall, rail, structure or racer collision                          | Generated short body knock with a small scrape               |
-| Fire · bonfire crackle         | Helion fire and Cindercoil lava contact                           | Shared generated continuous bonfire crackle                  |
+| Picker entry                 | When heard in game                                                | Current character                                            |
+| ---------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------ |
+| Aegis · activate             | Shield activates                                                  | Synthesized latch, rising air and tuned glass                |
+| Aegis · absorb + break       | Shield absorbs an impact or a weapon hits a shielded rival        | Synthesized pressure hit and scattering glass                |
+| Aegis · release              | Shield expires or is cancelled                                    | Synthesized descending tones and air release                 |
+| Arc · activate               | Arc emitter activates                                             | Two rising tones converge just before the first shot         |
+| Arc · fire                   | Each Arc shot fires                                               | Electrical snap, two short re-strikes and a falling pulse    |
+| Arc · hull impact            | Arc hits a hull; quieter for outgoing contact                     | Pitched metal knock and short electrical crackle             |
+| Ion · activate               | Ion wake emitter activates                                        | Falling rush and low body                                    |
+| Ion · hull impact            | Ion wake hits the unshielded player                               | Original synthesized noise crack and low impact              |
+| Ion · sustained wake         | Ion emitter remains active                                        | Continuous lower filtered noise                              |
+| Ion · target contact         | Player's wake hits an unshielded rival                            | Original synthesized rising confirmation                     |
+| Repulsor · charge            | Repulsor is acquired and charges                                  | Generated compressed magnetic rise                           |
+| Repulsor · fire              | Repulsor discharges                                               | Generated rounded pressure punch and air tail                |
+| Repulsor · hull impact       | Repulsor hits a hull; quieter for outgoing contact                | Generated cushioned pressure hit                             |
+| Vector · activate            | Vector road device activates                                      | Rising rush with low engine body                             |
+| Vector · sustained rush      | Vector boost remains active                                       | Continuous bright filtered noise                             |
+| Jump Drive · activate        | Equipped launch activates                                         | Soft piston stroke and rising air rush                       |
+| Jump Drive · landing catch   | Equipped jump reaches supported road                              | Short compression and quiet magnetic latch                   |
+| Road · magnetic touchdown    | Authored jump reaches confirmed support, including Freestyle      | Mechanical thump and ionic magnetic lock                     |
+| Freestyle · Good bank        | Supported Good landing completes grading                          | Single B♭4 glass chime with a soft mallet attack             |
+| Freestyle · Great bank       | Clean landing completes grading                                   | B♭4 then F5, 140 ms apart                                    |
+| Freestyle · Perfect bank     | Perfect landing completes grading                                 | B♭4, F5 and B♭5 with a ringing octave finish                 |
+| Freestyle · Miss             | A failed catch is confirmed by the final bank verdict             | Deep hollow drum resonance                                   |
+| Freestyle · points tally     | Each 25 continuous rotation points, capped at 32 ticks per second | Clean mechanical click at fixed pitch                        |
+| Reserve Injector · activate  | Reserve injection succeeds                                        | Generated valve click and short pressure intake              |
+| Slipstream Drive · activate  | Drafting surge activates with a rival ahead                       | Generated turbine catch and four-second suction rush         |
+| Deflector · activate         | Equipped shield activates                                         | Three staggered locks over an octave                         |
+| Deflector · block            | Deflector absorbs an impact                                       | Metallic strike and rising ricochet                          |
+| Deflector · retract          | Deflector expires unused                                          | Descending mechanical fold                                   |
+| Lateral Thrusters · activate | Side jet fires on the road or in flight                           | Pressure kick and short jet, panned to the firing nozzle     |
+| Lance · fire                 | Heavy equipped projectile fires                                   | Rail crack, deep pressure wave and rolling thunder           |
+| Lance · hull impact          | Lance strikes a hull; quieter for outgoing contact                | Hull detonation, buckling metal and low rumble               |
+| Ship · cruise                | Ship travelling at speed                                          | Engine harmonics plus airflow; preview at 112 m/s            |
+| Ship · hover / idle          | Stationary running ship                                           | Hover fundamental and paired engine harmonics                |
+| Ship · manual boost          | Manual boost held at speed                                        | Brighter engine and additional rush; preview at 157 m/s      |
+| Countdown · 3 / 2 / 1        | Each red start light                                              | Same short 480 Hz tone                                       |
+| Countdown · go               | Green start light                                                 | Longer 960 Hz tone                                           |
+| Cup · champion               | First place overall, except the first World Champion ceremony     | Generated warm impact, rising swell and resolved synth chord |
+| Final lap                    | Final lap begins                                                  | Generated punchy double electronic clap                      |
+| Lap complete                 | Ordinary lap crossing                                             | Generated compact synth lift and resolution                  |
+| Race complete · finisher     | Other valid finish                                                | Generated warm synth finish sting                            |
+| Race complete · invalid run  | Invalid finish                                                    | Generated descending synth close                             |
+| Race complete · winner       | Valid first-place finish                                          | Generated modern electronic victory sting                    |
+| Ship · impact                | Wall, rail, structure or racer collision                          | Generated short body knock with a small scrape               |
+| Fire · bonfire crackle       | Helion fire and Cindercoil lava contact                           | Shared generated continuous bonfire crackle                  |
 
 The [World Champion ceremony](../campaign.md#world-champion) has its own four-second fanfare built around the Apex countdown notes. Open `?campaign=8` to audition it. A worker synthesizes one stereo buffer per ceremony. Replaying reuses the buffer, pauses Tunes during the cue and respects master and effects volume.
 
@@ -113,7 +112,7 @@ A shielded `combat-hit` is silent because `shield-hit` supplies the audible cue.
 
 Arc and Repulsor finish through their existing tails, with no extra expiry cue. Aegis has no sustained audio layer; its lock, block and release leave room for propulsion.
 
-The standard effects in `assets/audio/sfx/` cover road devices, equipped abilities, ship impacts, announcements, rewards and shared fire/lava contact. Arc, Aegis, Jump Drive, Lance, Deflector and Magnetic Stabilizer use stereo masters synthesized by `tools/render_equipment_sfx.py`. The other two equipment activation samples are documented in `assets/audio/sfx/equipment-provenance.json`. Arc hull impact and target contact share `arc-hit.wav`. Repulsor uses the approved softened recordings. The race bus shares each announcement recording with Sounds, including lap/final lap and all three finish variants. Countdown/GO retain their original synthesized tones, levels and timing. Lap/finish announcements stay clear of the underwater filter; physical collisions use `ship-impact.wav` through the world mix. A shielded collision uses the Aegis block alone.
+The standard effects in `assets/audio/sfx/` cover road devices, equipped abilities, ship impacts, announcements, rewards and shared fire/lava contact. Arc, Aegis, Jump Drive, Lance, Deflector and Lateral Thrusters use stereo masters synthesized by `tools/render_equipment_sfx.py`. The other two equipment activation samples are documented in `assets/audio/sfx/equipment-provenance.json`. Arc hull impact and target contact share `arc-hit.wav`. Repulsor uses the approved softened recordings. The race bus shares each announcement recording with Sounds, including lap/final lap and all three finish variants. Countdown/GO retain their original synthesized tones, levels and timing. Lap/finish announcements stay clear of the underwater filter; physical collisions use `ship-impact.wav` through the world mix. A shielded collision uses the Aegis block alone.
 
 Original synthesis remains live for Vector activation/rush, Ion activation/wake/impact/confirmation, the approved Arc shots, propulsion and countdown/GO. Sample-backed cues have one source only; missing files stay silent and dev previews report the error. Unavailable pickups and Vector cancellation are silent, retaining HUD feedback. Ion emission ends by fading its bed over a few hundred milliseconds; there is no separate expiry chime. Ordinary Vector exit ends its rush without a separate cue.
 
@@ -121,7 +120,7 @@ The **World contact** group has one **Fire · bonfire crackle** audition shared 
 
 The picker catalog is [sounds.js](../../src/audio/sounds.js). Generated sample routing lives in [device samples](../../src/pickups/sample-cues.js) and [race samples](../../src/audio/sample-cues.js), using the shared [sample loader](../../src/audio/sample-bank.js). Synthesis and mixing live in [pickup sound design](../../src/pickups/sound-design.js), [pickup audio](../../src/pickups/audio.js), [race cues](../../src/audio/index.js), [propulsion](../../src/audio/propulsion.js), [Nacre thunder](../../src/audio/nacre-thunder.js) and [Glasswake pressure cues](../../src/levels/glasswake/audio.js). Keep the catalog and this table aligned when a sound changes.
 
-Equipped abilities share their samples between races, Sounds and the inspector. Lance retains the existing heavy projectile and Repulsor-class gameplay consequence, with equipment metadata choosing its synthesized fire and impact samples. Shielded hull hits stay silent. Deflector plays a ricochet on a block and a softer retraction on expiry. Magnetic Stabilizer vents at the end of its active window, independent of landing. Other equipment expiry/cancellation, unavailable activation and cooldown state are intentionally silent. The inspector previews every ability, plus separate Deflector expiry/block sequences; utility previews stage launch/landing, reserve refill, a four-second overtake and airborne stabilization using the shared effects. These isolated demonstrations do not run race physics or change career state. Jump’s quiet landing catch follows supported equipment-jump landings; recovery stays silent and ordinary transfers use the common magnetic catch.
+Equipped abilities share their samples between races, Sounds and the inspector. Lance retains the existing heavy projectile and Repulsor-class gameplay consequence, with equipment metadata choosing its synthesized fire and impact samples. Shielded hull hits stay silent. Deflector plays a ricochet on a block and a softer retraction on expiry. Each Lateral Thrusters activation plays one 220 ms burst panned slightly toward the firing nozzle. The Sounds audition plays it centered. Other equipment expiry, cancellation, unavailable activation and cooldown state are silent. The inspector previews every ability, plus separate Deflector expiry/block sequences; utility previews stage launch/landing, reserve refill, a four-second overtake and two opposing lateral bursts using the shared effects. These isolated demonstrations do not run race physics or change career state. Jump’s quiet landing catch follows supported equipment-jump landings; recovery stays silent and ordinary transfers use the common magnetic catch.
 
 The road catch sounds on confirmed touchdown; Freestyle rewards follow the 0.3 s support/grade judgment. The click tallies each 25 continuous rotation points at up to 32 ticks per second, with no separate completed-rotation cue. Developer transfer practice freezes immediately while already-playing feedback releases; manual pause, mute, interruption, retry and disposal stop it. Equipped Jump Drive retains its own landing recording.
 

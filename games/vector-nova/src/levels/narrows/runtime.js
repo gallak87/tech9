@@ -327,7 +327,10 @@ export function createNarrowsRuntime(context) {
       }
       return null;
     },
-    jump: (state) => !shift && !upper && motion.jump(state),
+    jump: (state, thrustDirection) =>
+      !shift && !upper && motion.jump(state, thrustDirection),
+    lateralThrust: (state, steer) =>
+      shift ? 0 : motion.lateralThrust(state, steer),
     pose(alpha = 1) {
       const pose = motion.pose(alpha);
       if (!pose) return pose;

@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import {
+  lateralImpulse,
+  sampledThrust,
+  THRUST_RULES,
+} from './lateral-thrust.js';
 import { VEHICLE_HULL, projectedHullExtent, headingExtents } from './hull.js';
 import { COLLISION_RULES } from './collision-world.js';
 import {
@@ -769,6 +774,7 @@ export function createFlightModel(overrides = {}) {
       startPose,
       physical = null,
       inheritSupport = true,
+      thrustDirection = stepModifiers.thrustDirection,
     ) {
       const frame =
         track.sampleSurface?.(from, state.lateral) ?? track.sample(from);
@@ -784,6 +790,19 @@ export function createFlightModel(overrides = {}) {
               frame.right,
               state.speed * Math.sin(state.heading) + state.lateralSpeed * 0.15,
             );
+      // Crossing a lip partway through a ground burst removes magnetic grip.
+      // Limit residual side slip to one air burst before the moving deck or
+      // authored launch adds velocity. Keep the pilot's takeoff heading.
+      let excess = 0;
+      if (physical && mode === 'magnetic' && thrustDirection) {
+        const slip =
+          velocity.dot(frame.right) - state.speed * Math.sin(state.heading);
+        excess = Math.max(0, slip * thrustDirection - THRUST_RULES.air);
+        if (excess) {
+          velocity.addScaledVector(frame.right, -excess * thrustDirection);
+          state.lateralSpeed = velocity.dot(frame.right);
+        }
+      }
       const launchImpulse = flight?.equipmentJump
         ? options.equipmentTakeoffImpulse
         : options.launchImpulse;
@@ -853,7 +872,7 @@ export function createFlightModel(overrides = {}) {
       currentPose = world;
       if (physical) {
         actor.stage({ support: null });
-        if (impulse || supportVelocity) actor.setVelocity(velocity);
+        if (impulse || supportVelocity || excess) actor.setVelocity(velocity);
       }
       // The first interpolated flight interval starts at the previous magnetic
       // tick, not at the lip partway through that interval.
@@ -1703,12 +1722,6 @@ export function createFlightModel(overrides = {}) {
         flight.remaining = Math.max(0, flight.remaining - dt);
       const handling = vehicleHandling(state);
       const acceleration = airPropulsion(state, input, dt, events, handling);
-      if (stepModifiers.airDamping)
-        acceleration.addScaledVector(
-          equipmentFrame?.right ?? flight.launchRight,
-          -flight.velocity.dot(equipmentFrame?.right ?? flight.launchRight) *
-            stepModifiers.airDamping,
-        );
       let angularVelocity;
       if (!wasRecovering) {
         acceleration.addScaledVector(
@@ -1716,7 +1729,6 @@ export function createFlightModel(overrides = {}) {
           -state.steer *
             R.airAcceleration *
             (handling.airControl ?? 1) *
-            (stepModifiers.airControl ?? 1) *
             (flight.equipmentControl ? EQUIPMENT_JUMP_RULES.airControl : 1),
         );
         const extra = options.airAcceleration?.({
@@ -2149,12 +2161,6 @@ export function createFlightModel(overrides = {}) {
       state.distance = flight.from;
       const handling = vehicleHandling(state);
       const acceleration = airPropulsion(state, input, dt, events, handling);
-      if (stepModifiers.airDamping)
-        acceleration.addScaledVector(
-          equipmentFrame?.right ?? flight.launchRight,
-          -flight.velocity.dot(equipmentFrame?.right ?? flight.launchRight) *
-            stepModifiers.airDamping,
-        );
       acceleration.y -= R.gravity;
       flight.elapsed += dt;
       if (mode === 'recovery') {
@@ -2185,7 +2191,6 @@ export function createFlightModel(overrides = {}) {
         -state.steer *
           R.airAcceleration *
           (handling.airControl ?? 1) *
-          (stepModifiers.airControl ?? 1) *
           (flight.equipmentControl ? EQUIPMENT_JUMP_RULES.airControl : 1),
       );
       const extra = options.airAcceleration?.({
@@ -2435,7 +2440,39 @@ export function createFlightModel(overrides = {}) {
             : null,
         };
       },
-      jump(state) {
+      lateralThrust(state, steer) {
+        if (disposed || pending || mode === 'recovery') return 0;
+        if (mode === 'magnetic') {
+          if (magneticBody)
+            return magneticBody.lateralThrust(state, steer, {
+              supportHeight: options.supportHeight ?? 0,
+            });
+          return sampledThrust(state, steer);
+        }
+        // Use the same axes as airborne steering. A powered hop follows the
+        // road, while an authored transfer keeps its takeoff plane across gaps.
+        const guide = flight.equipmentGuide;
+        const side = guide
+          ? magneticFrame(
+              track,
+              guide.distance,
+              guide.lateral,
+              dynamics?.sampleRoadSurface,
+            ).right
+          : flight.launchRight;
+        const impulse = lateralImpulse(
+          steer,
+          flight.velocity.dot(side),
+          THRUST_RULES.air,
+        );
+        if (!impulse) return 0;
+        flight.velocity.addScaledVector(side, impulse);
+        actor?.setVelocity(flight.velocity, flight.angularVelocity);
+        state.lateralSpeed = flight.velocity.dot(flight.launchRight);
+        state.speed = flight.velocity.length();
+        return impulse;
+      },
+      jump(state, thrustDirection = 0) {
         if (disposed || pending || !dynamics) return false;
         if (mode !== 'magnetic') {
           // A timed second lift can rescue a fall; it never resets race progress.
@@ -2507,6 +2544,7 @@ export function createFlightModel(overrides = {}) {
           physical,
           physical,
           !magnetic.roadRecovery,
+          thrustDirection,
         );
         flight.equipmentJump = jump;
         flight.equipmentGuide = { distance: from, lateral: state.lateral };

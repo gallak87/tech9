@@ -208,6 +208,13 @@ function readSpecials(next, value) {
 }
 
 export function validateProfile(value, { developer = false } = {}) {
+  // Earlier v5 saves used a different ID for the Frontier Cup reward.
+  // Normalize claims and fitted slots before checking ownership and duplicates.
+  const claims = Array.isArray(value?.claims)
+    ? value.claims.map((id) =>
+        id === 'equipment-stabilizer' ? 'equipment-thrusters' : id,
+      )
+    : null;
   if (
     !value ||
     value.version !== CAREER_VERSION ||
@@ -220,7 +227,7 @@ export function validateProfile(value, { developer = false } = {}) {
     !strings(value.finishedCourses, IS_DEMO ? 0 : COURSE_IDS.length, (id) =>
       COURSE_IDS.includes(id),
     ) ||
-    !strings(value.claims, REWARDS.length, (id) =>
+    !strings(claims, REWARDS.length, (id) =>
       REWARDS.some((reward) => reward.id === id),
     ) ||
     !(value.exoticShip === null || CAREER_SHIPS.includes(value.exoticShip)) ||
@@ -256,6 +263,7 @@ export function validateProfile(value, { developer = false } = {}) {
     next.eventBests[id] = position;
   }
   next.heatPoints = value.heatPoints;
+  next.claims = claims;
   const bonuses =
     Object.values(next.eventBests).filter((place) => place <= 3).length * 2;
   for (const key of [
@@ -265,7 +273,6 @@ export function validateProfile(value, { developer = false } = {}) {
     'cups',
     'trialTracks',
     'finishedCourses',
-    'claims',
     'exoticShip',
   ])
     next[key] = copy(value[key]);
@@ -362,11 +369,14 @@ export function validateProfile(value, { developer = false } = {}) {
   }
   const equipment = availableEquipment(next);
   for (const shipId of CAREER_SHIPS) {
-    const slots = value.loadouts[shipId];
+    const saved = value.loadouts[shipId];
+    if (!Array.isArray(saved) || saved.length !== next.loadouts[shipId].length)
+      return null;
+    const slots = Array.from(saved, (id) =>
+      id === 'stabilizer' ? 'thrusters' : id,
+    );
     const limit = equipmentCapacity(next, shipId);
     if (
-      !Array.isArray(slots) ||
-      slots.length !== next.loadouts[shipId].length ||
       slots.some(
         (id, i) =>
           id !== null &&
@@ -375,7 +385,7 @@ export function validateProfile(value, { developer = false } = {}) {
       new Set(slots.filter(Boolean)).size !== slots.filter(Boolean).length
     )
       return null;
-    next.loadouts[shipId] = [...slots];
+    next.loadouts[shipId] = slots;
   }
   return next;
 }

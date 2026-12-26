@@ -85,16 +85,17 @@ export const EQUIPMENT = Object.freeze([
     detail: '2.5 s shield · One blocked weapon',
   },
   {
-    id: 'stabilizer',
-    name: 'Magnetic Stabilizer',
-    shortName: 'Stabilizer',
+    id: 'thrusters',
+    name: 'Lateral Thrusters',
+    shortName: 'Thrusters',
     rarity: 3,
-    cooldown: 15,
-    duration: 4,
-    symbol: 'stabilizer',
+    cooldown: 8,
+    charges: 2,
+    duration: 0.22,
+    symbol: 'thrusters',
     description:
-      'Strengthen airborne steering and damp sideways drift for a controlled landing.',
-    detail: '4 s air control · Keeps forward momentum',
+      'Steer and tap to burst sideways on the road or in flight. Tap without steering to counter a slide.',
+    detail: '2 charges · Steer to burst sideways · Neutral counters drift',
   },
   {
     id: 'lance',
@@ -134,7 +135,7 @@ const gearMilestones = {
   injector: { points: 25, freePlay: true, event: 'Above the canopy' },
   slipstream: { points: 35, freePlay: true, event: 'Catch the pack' },
   deflector: { cup: 'founders', event: 'Into the storm' },
-  stabilizer: { cup: 'frontier' },
+  thrusters: { cup: 'frontier' },
   lance: { cup: 'apex' },
 };
 export const ALL_REWARDS = Object.freeze([

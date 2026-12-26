@@ -12,6 +12,7 @@ const frame = (time, ids, extra = {}) => ({
     time,
     slots: ids.map((id) => ({
       id,
+      ...(id === 'thrusters' ? { direction: 1 } : {}),
       remaining: Math.max(0, equipmentById(id).cooldown - time),
       active: Math.max(0, equipmentById(id).duration - time),
     })),
@@ -51,7 +52,7 @@ test('equipment combinations keep distinct directional effects and independent l
     'injector',
     'slipstream',
     'deflector',
-    'stabilizer',
+    'thrusters',
     'lance',
   ];
   effects.update(frame(0.1, ids));
@@ -84,10 +85,7 @@ test('equipment combinations keep distinct directional effects and independent l
     find(effects, 'Slipstream Drive / trailing airflow').visible,
     true,
   );
-  assert.equal(
-    find(effects, 'Magnetic Stabilizer / vector jets').visible,
-    true,
-  );
+  assert.equal(find(effects, 'Lateral Thrusters / side jets').visible, false);
   effects.update(frame(4.1, ids));
   assert.ok(effects.group.children.every((node) => !node.visible));
   effects.dispose();
@@ -142,26 +140,37 @@ test('Deflector breaks toward contact, while ordinary expiry dissolves evenly', 
   effects.dispose();
 });
 
-test('Stabilizer counters the direction of airborne drift', () => {
+test('the thruster plume opposes each impulse and restores by active time, independently of the charge clock', () => {
   const effects = createEquipmentEffects(new Group());
-  const jets = find(effects, 'Magnetic Stabilizer / vector jets').material
-    .uniforms;
-  for (const [airborne, lateralSpeed, drift] of [
-    [true, -18, -1],
-    [true, 6, 0.5],
-    [false, 6, 0],
-  ]) {
-    effects.update(
-      frame(0.2, ['stabilizer'], { motion: { airborne, lateralSpeed } }),
-    );
-    assert.equal(jets.drift.value, drift);
-  }
+  const jets = find(effects, 'Lateral Thrusters / side jets');
+  const duration = equipmentById('thrusters').duration;
+  const burst = frame(0, ['thrusters']);
+  burst.equipment.slots[0].remaining = 0;
+  effects.update(burst);
+  assert.equal(jets.visible, true);
+  assert.equal(jets.scale.x, -1);
+  assert.equal(jets.material.uniforms.phase.value, 0);
+  effects.update(frame(duration, ['thrusters']));
+  assert.equal(jets.visible, false);
+  const counter = frame(1, ['thrusters']);
+  Object.assign(counter.equipment.slots[0], {
+    active: duration / 2,
+    direction: -1,
+  });
+  effects.update(counter);
+  assert.equal(jets.visible, true);
+  assert.equal(jets.scale.x, 1);
+  assert.equal(jets.material.uniforms.phase.value, 0.5);
+  const before = state(effects);
+  effects.reset();
+  effects.update({ ...counter, mode: 'paused' });
+  assert.deepEqual(state(effects), before);
   effects.dispose();
 });
 
 test('Low and reduced motion retain identities with fewer draws and static restrained flow', () => {
   const effects = createEquipmentEffects(new Group());
-  const ids = ['jump', 'injector', 'slipstream', 'deflector', 'stabilizer'];
+  const ids = ['jump', 'injector', 'slipstream', 'deflector', 'thrusters'];
   effects.update(frame(0.2, ids));
   const jump = find(effects, 'Jump Drive / underside impulse jets');
   const fullLength = jump.children[0].scale.y;
@@ -178,7 +187,7 @@ test('Low and reduced motion retain identities with fewer draws and static restr
   assert.equal(slip.children[0].material.uniforms.time.value, 0);
   for (const name of [
     'Deflector / cobalt vanes',
-    'Magnetic Stabilizer / vector jets',
+    'Lateral Thrusters / side jets',
   ]) {
     const uniforms = find(effects, name).material.uniforms;
     assert.ok(uniforms.low.value && uniforms.reduced.value);

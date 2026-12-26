@@ -1,4 +1,8 @@
+import { THRUST_RULES } from '../physics/lateral-thrust.js';
+
 export const PREVIEW_TARGET_DISTANCE = 27.5;
+export const THRUSTER_COUNTER_TIME = 0.3;
+export const THRUSTER_PREVIEW_TRAVEL = THRUST_RULES.air * THRUSTER_COUNTER_TIME;
 
 const clamp = (value) => Math.max(0, Math.min(1, value));
 const smooth = (value) => {
@@ -39,27 +43,22 @@ export function equipmentDemonstration(kind, time, reducedMotion = false) {
           ? 'Airborne · descending'
           : 'Landing · magnetic catch';
     demo.end = flight + 0.7;
-  } else if (kind === 'stabilizer') {
-    const correction = smooth((time - 0.45) / 1.8);
-    const landing = smooth((time - 2.2) / 1.5);
-    demo.position = [
-      (-2.4 - 0.8 * smooth(time / 0.45)) * (1 - correction),
-      4.5 * (1 - landing),
-      0,
-    ];
-    if (!reducedMotion)
-      demo.rotation = [0, 0.1 * (1 - correction), 0.32 * (1 - correction)];
-    demo.airborne = time < 3.7;
-    demo.lateralSpeed = -12 * (1 - smooth((time - 0.8) / 1.6));
-    demo.stage =
-      time < 0.45
-        ? 'Staged airborne drift'
-        : time < 2.25
-          ? 'Stabilizing · correcting the line'
-          : time < 3.7
-            ? 'Controlled descent'
-            : 'Landing · line recovered';
-    demo.end = 4.3;
+  } else if (kind === 'thrusters') {
+    const counter = time >= THRUSTER_COUNTER_TIME;
+    demo.position[0] =
+      -THRUSTER_PREVIEW_TRAVEL * clamp(time / THRUSTER_COUNTER_TIME);
+    if (!counter)
+      demo.lateralSpeed = -THRUSTER_PREVIEW_TRAVEL / THRUSTER_COUNTER_TIME;
+    if (!reducedMotion) {
+      const age = counter ? time - THRUSTER_COUNTER_TIME : time;
+      if (age < 0.3)
+        demo.rotation[2] =
+          (counter ? -0.12 : 0.12) * Math.sin((Math.PI * age) / 0.3);
+    }
+    demo.stage = counter
+      ? 'Neutral tap · stop the slide'
+      : 'Steer right · burst sideways';
+    demo.end = THRUSTER_COUNTER_TIME + 0.85;
   } else if (kind === 'injector') {
     demo.reserve = {
       before: 25,

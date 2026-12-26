@@ -73,7 +73,7 @@ The **Cups** tab sits between Quick Race and Garage. It offers six regular [cups
 | Cup         | Race order                                                                | First win                            |
 | ----------- | ------------------------------------------------------------------------- | ------------------------------------ |
 | Founders    | Asterion Orbital → Nacre Tempest                                          | Trophy and Deflector if still locked |
-| Frontier    | Vesper Forest → Glasswake Comet → Cindercoil                              | Trophy and Magnetic Stabilizer       |
+| Frontier    | Vesper Forest → Glasswake Comet → Cindercoil                              | Trophy and Lateral Thrusters         |
 | Horizon     | Saffron Leviathan → Zephyr Basilica → Shatterline                         | Trophy                               |
 | High Stakes | Costa Aurea → Jackpot Boulevard → Tornado Alley                           | Trophy                               |
 | Velocity    | Alpine Rush → Momiji Pass → Neon Narrows                                  | Trophy                               |
@@ -81,6 +81,8 @@ The **Cups** tab sits between Quick Race and Garage. It offers six regular [cups
 | Encore      | Oriel → Ravel → Nomad Procession                                          | Trophy                               |
 
 First place overall earns the trophy, even if you finish lower in the last race. **Campaign → Trophy room** shows each win in color with its points and difficulty. Cups marks wins on the selection cards. Winning Founders, Frontier, Horizon and Apex earns Quad Core. High Stakes and Velocity award trophies and normal race points only.
+
+Fit **Lateral Thrusters** in the Garage after winning Frontier. Steer left or right and tap the equipment button to burst sideways, even in flight. Release the steering input and tap again to counter a slide. Each of the two charges takes eight seconds to recharge independently.
 
 ### World Champion
 

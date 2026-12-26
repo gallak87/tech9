@@ -212,30 +212,18 @@ if __name__ == '__main__':
         (83, 2, 69, .38, 139, 69.3, 11),
     ], alloy)
 
-    # Stabilizer. The two magnetic rotors converge on a common speed.
-    # Short compressed-air puffs seat the gimbals, leaving room for thrust.
-    voice('stabilizer-activate', .96, .45, 3101, [
-        (0, 1, 28, .23, 1150, 330, 13, 1.1),
-        (0, 2, 66, .57, 186, 81, 18),
-        (6, 28, 154, .21, 62, 196, 74),
-        (17, 28, 161, .155, 106, 196, 95),
-        (6, 28, 154, .19, 156, 824, 137, 3.8),
-        (42, 42, 121, .09, 310, 1188, 161, 6),
-        (53, 6, 72, .17, 660, 2930, 53, .82),
-        (133, 6, 82, .145, 1280, 2840, 49, .94),
-        (196, 4, 95, .25, 284, 98, 28),
-        (202, 17, 109, .112, 2910, 520, 97, 1.15),
-        (216, 11, 133, .091, 611, 588, 23),
-    ], [(16, 23, .15), (54, 43, .08), (102, 118, .04)])
-
-    # A soft valve closure on the equipment clock, independent of landing.
-    voice('stabilizer-expire', .39, .30, 3102, [
-        (0, 7, 65, .26, 1170, 276, 43, 1.7),
-        (1, 7, 62, .36, 198, 98, 41),
-        (13, 3, 52, .12, 2900, 765, 28, .95),
-        (66, .85, 26, .125, 951, 360, 14, 1.45),
-        (68, 2, 62, .26, 148, 78, 16),
-    ])
+    # Lateral Thrusters. A pressure kick opens into a bright jet, then
+    # drops away before the counterthrust. One shot per firing nozzle.
+    voice('thrusters-activate', .22, .42, 3201, [
+        (0, .5, 13, .24, 2980, 930, 7, 1.3),
+        (0, .9, 39, .64, 218, 82, 12),
+        (0, 1.2, 28, .23, 548, 170, 11),
+        (1, 2, 44, .36, 1010, 239, 25, 1.12),
+        (3, 7, 50, .28, 397, 2580, 27, 1.6),
+        (4, 6, 38, .14, 177, 625, 24),
+        (17, 12, 47, .21, 4260, 490, 43, 1.05),
+        (24, 11, 51, .21, 719, 146, 53, 1.5),
+    ], [(11, 15, .09), (32, 26, .06)])
 
     # Arc. The first bolt leaves 150 ms after acquisition. Bring two
     # charging windings into tune just before the first discharge.

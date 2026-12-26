@@ -348,8 +348,9 @@ export function createHelionRuntime(context, telemetry = {}) {
     },
     pose: (alpha) => base.pose(alpha),
     applyImpulse: (state, impulse) => base.applyImpulse(state, impulse),
-    jump(state) {
-      const activated = base.jump(state);
+    lateralThrust: (state, steer) => base.lateralThrust(state, steer),
+    jump(state, thrustDirection) {
+      const activated = base.jump(state, thrustDirection);
       syncFlightMode();
       return activated;
     },

@@ -49,15 +49,24 @@ export function createInput(
     { capture: true, signal: abort.signal },
   );
   const keyboard = () => bindings(getSettings?.(), false, freestyle);
-  const equipmentPulses = slots.map(() => false);
+  // Null means no tap. Zero is an intentional neutral counterthrust.
+  const equipmentPulses = slots.map(() => null);
   const equipmentPointers = new Set();
+  const keyboardSteer = (layout) => {
+    const down = (action) =>
+      keys.has(layout[action]) || keys.has(layout[action + 'Alt']);
+    return Number(down('right')) - Number(down('left'));
+  };
+  function queueEquipment(slot) {
+    equipmentPulses[slot] = keyboardSteer(keyboard()) || touch.sample().steer;
+  }
   let steer = 0;
   const resetSteering = () => {
     steer = 0;
   };
   const clear = () => {
     resetSteering();
-    equipmentPulses.fill(false);
+    equipmentPulses.fill(null);
     equipmentPointers.clear();
     keys.clear();
     touch.clear();
@@ -80,7 +89,7 @@ export function createInput(
         if (e.repeat) return;
         keys.add(e.code);
         const slot = slots.indexOf(action);
-        if (slot >= 0) equipmentPulses[slot] = true;
+        if (slot >= 0) queueEquipment(slot);
         if (action === 'camera' || action === 'restart') onCommand(action);
       } else if (!e.repeat) {
         if (e.code === 'Escape') onCommand('pause');
@@ -131,12 +140,12 @@ export function createInput(
         slot >= 0 &&
         slot < equipmentPulses.length
       ) {
-        equipmentPulses[slot] = true;
+        queueEquipment(slot);
         if (held) equipmentPointers.add(slot);
       }
     },
     consumeEquipment() {
-      equipmentPulses.fill(false);
+      equipmentPulses.fill(null);
     },
     setEnabled(value) {
       enabled = value;
@@ -151,7 +160,7 @@ export function createInput(
     get usingTouch() {
       return touchHints && !usingPad();
     },
-    sample(driving = false) {
+    sample(driving = false, directionalSlot = -1) {
       const layout = keyboard();
       const down = (action) =>
         keys.has(layout[action]) || keys.has(layout[action + 'Alt']);
@@ -159,14 +168,14 @@ export function createInput(
       const i = {
         throttle: down('throttle') ? 1 : t.throttle,
         brake: down('brake') ? 1 : t.brake,
-        steer: Number(down('right')) - Number(down('left')) || t.steer,
+        steer: keyboardSteer(layout) || t.steer,
         boost: down('boost') || t.boost,
         airbrake: down('airbrake') || t.airbrake,
         ...Object.fromEntries(
           slots.map((action, index) => [
             action,
             down(action) ||
-              equipmentPulses[index] ||
+              equipmentPulses[index] !== null ||
               equipmentPointers.has(index),
           ]),
         ),
@@ -219,7 +228,10 @@ export function createInput(
         for (let slot = 1; slot <= slots.length; slot++)
           i[`equipment${slot}`] = false;
       }
-      // Equipment taps survive observation and frames without a physics tick.
+      // Save the raw direction before the live steering ramp. A quick chord
+      // can be released entirely between two frames, or reverse a held turn.
+      if (directionalSlot >= 0 && i[slots[directionalSlot]])
+        i.equipmentSteer = equipmentPulses[directionalSlot] ?? i.steer;
       return i;
     },
     bindTouch(root) {

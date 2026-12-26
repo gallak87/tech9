@@ -937,13 +937,32 @@
   height: 3px;
   background: #ffffff25;
 }
-.equipment-hud-charge::before {
+.equipment-hud-charge.dual {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  background: linear-gradient(
+    to right,
+    #ffffff25 calc(50% - 2.5px),
+    transparent 0 calc(50% + 2.5px),
+    #ffffff25 0
+  );
+}
+.equipment-hud-charge::before,
+.equipment-hud-charge.dual::after {
   content: '';
   display: block;
   transform-origin: left;
   transform: scaleX(var(--charge));
   height: 100%;
   background: var(--equipment-state);
+}
+.equipment-hud-charge.dual::after {
+  transform: scaleX(var(--second-charge));
+}
+.equipment-hud-slot[data-recharging] .equipment-hud-charge.dual::after,
+.equipment-hud-slot[aria-disabled='true'] .equipment-hud-charge.dual::before {
+  background: #bb98f7;
 }
 .equipment-hud-flash {
   position: absolute;
@@ -979,7 +998,7 @@
 .equipment-hud-slot:is([data-state='cooldown'], [data-state='blocked']) strong {
   font-size: 14px;
 }
-.equipment-hud-slot[data-state='blocked'] .equipment-hud-charge::before {
+.equipment-hud-slot[data-state='blocked'] .equipment-hud-charge {
   display: none;
 }
 .equipment-hud-slot[data-state='cooldown'] em {

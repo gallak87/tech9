@@ -143,7 +143,7 @@ for (const quality of ['high', 'low'])
           'pause preserves the acquisition flash',
         );
         if (quality === 'low') {
-          // The separately mounted Deflector and Stabilizer use shared shaders.
+          // The separately mounted Deflector and Thrusters use shared shaders.
           collection().parent.traverse((o) => {
             if (o.material)
               assert.ok(

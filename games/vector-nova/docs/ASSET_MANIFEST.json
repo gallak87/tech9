@@ -618,7 +618,7 @@
         "public/assets/rewards/icons-v2/equipment-injector.png",
         "public/assets/rewards/icons-v2/equipment-slipstream.png",
         "public/assets/rewards/icons-v2/equipment-deflector.png",
-        "public/assets/rewards/icons-v2/equipment-stabilizer.png",
+        "public/assets/rewards/icons-v2/equipment-thrusters.png",
         "public/assets/rewards/icons-v2/equipment-lance.png",
         "public/assets/rewards/icons-v2/ship-bastion.png",
         "public/assets/rewards/icons-v2/ship-needle.png",
@@ -641,7 +641,7 @@
       "id": "synthesized-device-sfx",
       "source": "tools/render_equipment_sfx.py",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original deterministic synthesis of the Arc charge, shot and hull strike, Lance discharge and hull strike, Jump Drive lift and catch, Aegis lock, break and release, Deflector deployment, ricochet and retraction, and Magnetic Stabilizer spin-up and release. The Python standard library renders fifteen stereo 44.1 kHz 16-bit PCM masters shared by races, Sounds and the ship inspector.",
+      "provenance": "Original deterministic synthesis of the Arc charge, shot and hull strike, Lance discharge and hull strike, Jump Drive lift and catch, Aegis lock, break and release, Deflector deployment, ricochet and retraction, and a Lateral Thrusters burst. The Python standard library renders fourteen stereo 44.1 kHz 16-bit PCM masters shared by races, Sounds and the ship inspector.",
       "rights": "Project-authored synthesis and audio.",
       "runtimeDependencies": [],
       "runtimeAssets": [
@@ -658,8 +658,7 @@
         "assets/audio/sfx/jump-land.wav",
         "assets/audio/sfx/lance-fire.wav",
         "assets/audio/sfx/lance-hit.wav",
-        "assets/audio/sfx/stabilizer-activate.wav",
-        "assets/audio/sfx/stabilizer-expire.wav"
+        "assets/audio/sfx/thrusters-activate.wav"
       ]
     },
     {

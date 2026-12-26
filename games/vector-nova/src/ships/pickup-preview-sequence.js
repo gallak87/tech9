@@ -6,6 +6,7 @@ import { LANDING_PREVIEWS } from './landing-demonstration.js';
 import {
   equipmentDemonstration,
   PREVIEW_TARGET_DISTANCE,
+  THRUSTER_COUNTER_TIME,
 } from './equipment-demonstration.js';
 export { PREVIEW_TARGET_DISTANCE } from './equipment-demonstration.js';
 import {
@@ -34,7 +35,7 @@ export const DEVICE_PREVIEWS = [
   ...PICKUP_PREVIEWS.map((entry) => ({ ...entry, group: 'Road pickups' })),
   ...EQUIPMENT.map(({ id, name, detail }) => ({
     id,
-    label: `${name} · ${{ jump: 'launch + landing', injector: 'restore reserve', slipstream: 'close the gap', stabilizer: 'airborne correction', lance: 'fire + impact', deflector: 'protect + expire' }[id]}`,
+    label: `${name} · ${{ jump: 'launch + landing', injector: 'restore reserve', slipstream: 'close the gap', thrusters: 'burst + counterthrust', lance: 'fire + impact', deflector: 'protect + expire' }[id]}`,
     group: 'Equipped abilities',
     detail,
   })),
@@ -124,10 +125,32 @@ export function pickupPreviewFrame(
         ...(item?.id === 'lance' ? { equipment: 'lance' } : {}),
       });
   }
-  if (crossed(0))
+  if (kind !== 'thrusters' && crossed(0))
     events.push(event(item ? 'equipment-activate' : 'pickup-activate', kind));
   let end = 0;
-  if (item) {
+  if (kind === 'thrusters') {
+    end = demo.end;
+    const slot = equipment.slots[0];
+    slot.secondRemaining = 0;
+    for (const [at, direction] of [
+      [0, -1],
+      [THRUSTER_COUNTER_TIME, 1],
+    ]) {
+      if (time < at) continue;
+      slot.remaining = slot.secondRemaining;
+      slot.secondRemaining = Math.max(0, item.cooldown - (time - at));
+      slot.active =
+        time >= at + item.duration ? 0 : item.duration - (time - at);
+      slot.direction = slot.active ? direction : 0;
+      if (crossed(at))
+        events.push({
+          type: 'equipment-activate',
+          payload: { kind, direction, slot: 0, time: at },
+        });
+      if (crossed(at + item.duration))
+        events.push(event('equipment-expire', kind));
+    }
+  } else if (item) {
     end = Math.max(Math.max(0.8, item.duration) + 0.3, demo.end);
     if (kind === 'jump' && crossed(44 / 26))
       events.push({

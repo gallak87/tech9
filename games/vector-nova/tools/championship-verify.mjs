@@ -173,7 +173,7 @@ async function collectionShortcuts(page) {
     /Saffron Leviathan/i,
   );
   await escape();
-  await item('equipment-stabilizer').press('Enter');
+  await item('equipment-thrusters').press('Enter');
   assert.equal((await state(page)).selectedCup, 'frontier');
   await press('return-collection');
   await item('boost-3').press('Enter');
@@ -220,7 +220,7 @@ async function collectionShortcuts(page) {
 
   await preview(7);
   const saved = (await state(page)).cup.state;
-  await item('equipment-stabilizer').press('Enter');
+  await item('equipment-thrusters').press('Enter');
   assert.match(
     await page.locator('.cup-blocked').innerText(),
     /Apex Cup.*Frontier Cup/,
@@ -233,7 +233,7 @@ async function collectionShortcuts(page) {
   await escape();
   await escape();
   assert.deepEqual((await state(page)).cup.state, saved);
-  await item('equipment-stabilizer').press('Enter');
+  await item('equipment-thrusters').press('Enter');
   await press('cup-abandon');
   await press('cup-confirm');
   assert.equal((await state(page)).cup.state, null);

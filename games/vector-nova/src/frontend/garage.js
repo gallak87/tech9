@@ -178,7 +178,7 @@ export function garageView({
     ? 'Stock Time Trial · Equipment and fleet upgrades are inactive.'
     : '';
   const detail = (item) =>
-    `${item.name} · ${item.detail} · ${item.cooldown}s cooldown`;
+    `${item.name} · ${item.detail} · ${item.cooldown}s ${item.charges ? 'per charge' : 'cooldown'}`;
   const initial =
     equipment.find((item) => loadout.includes(item.id)) ?? equipment[0];
   const panels = {
@@ -203,7 +203,7 @@ export function garageView({
         .map((item) => {
           const index = loadout.indexOf(item.id),
             equipped = index >= 0;
-          return `<button class="garage-equipment-card rarity-${item.rarity}" data-equip="${item.id}" data-equipment-detail="${escapeHTML(detail(item))}" aria-label="${escapeHTML(detail(item))}${equipped && !stock ? ` · Equipped: Slot ${index + 1}` : ''}" aria-pressed="${equipped && !stock}" ${disabled}>${rewardIcon(`equipment-${item.id}`)}<span><strong>${item.name}</strong><span class="garage-equipment-status">${equipped && !stock ? `✓ Slot ${index + 1}` : `${item.cooldown}s`}</span></span></button>`;
+          return `<button class="garage-equipment-card rarity-${item.rarity}" data-equip="${item.id}" data-equipment-detail="${escapeHTML(detail(item))}" aria-label="${escapeHTML(detail(item))}${equipped && !stock ? ` · Equipped: Slot ${index + 1}` : ''}" aria-pressed="${equipped && !stock}" ${disabled}>${rewardIcon(`equipment-${item.id}`)}<span><strong>${item.name}</strong><span class="garage-equipment-status">${equipped && !stock ? `✓ Slot ${index + 1}` : `${item.charges ? item.charges + ' × ' : ''}${item.cooldown}s`}</span></span></button>`;
         })
         .join(
           '',

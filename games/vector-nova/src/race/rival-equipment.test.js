@@ -198,22 +198,40 @@ test('moving road Jump decisions use the actor clock rather than rendered presen
   assert.deepEqual(times, [2.5, 2.5, 2.5]);
 });
 
-test('Stabilizer reacts to airborne drift while grounded offensive abilities stay quiet', () => {
+test('Thrusters counter drift without steering or spoiling a moving receiver intercept', () => {
   assert.deepEqual(
     decisions(
       context({
         state: {
           ...state,
-          equipment: ['stabilizer', 'lance', 'slipstream', 'deflector'],
+          equipment: ['thrusters', 'lance', 'slipstream', 'deflector'],
           lateralSpeed: 3,
         },
         pose: { grounded: false },
       }),
     ),
-    [{ equipment1: true }],
+    [{ equipment1: true, equipmentSteer: 0 }],
+  );
+  const slide = {
+    ...state,
+    equipment: ['thrusters'],
+    lateralSpeed: -14,
+    lateral: -13,
+  };
+  const options = context({ state: slide, track: { ...track, width: 40 } });
+  assert.deepEqual(decisions(options), [
+    { equipment1: true, equipmentSteer: 0 },
+  ]);
+  assert.deepEqual(
+    decisions({ ...options, state: { ...slide, lateral: 13 } }),
+    [],
   );
   assert.deepEqual(
-    decisions(context({ state: { ...state, equipment: ['stabilizer'] } })),
+    decisions({
+      ...options,
+      pose: { grounded: false },
+      track: { ...track, aiLaunchTarget() {} },
+    }),
     [],
   );
 });

@@ -4,6 +4,7 @@ import { equipmentById, equipmentLabel } from '../progression/catalog.js';
 import { rewardIcon } from '../progression/view.js';
 
 function createCard(slot, index) {
+  const item = equipmentById(slot.id);
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'equipment-hud-slot hud-card';
@@ -12,14 +13,14 @@ function createCard(slot, index) {
     <kbd aria-hidden="true"></kbd>
     ${rewardIcon(`equipment-${slot.id}`)}
     <span class="equipment-hud-copy"><strong>${equipmentLabel(slot.id)}</strong><em></em></span>
-    <i class="equipment-hud-charge" aria-hidden="true"></i>
+    <i class="equipment-hud-charge${item.charges === 2 ? ' dual' : ''}" aria-hidden="true"></i>
     <i class="equipment-hud-flash" aria-hidden="true"></i>`;
   return {
     button,
     keycap: button.querySelector('kbd'),
     status: button.querySelector('em'),
     flash: button.querySelector('.equipment-hud-flash'),
-    item: equipmentById(slot.id),
+    item,
   };
 }
 
@@ -61,12 +62,16 @@ function updateCard(
         : slot.blocked
           ? 'blocked'
           : 'ready';
-  const hint =
-    state === 'cooldown'
-      ? slot.remaining < 10
+  let hint = slot.blocked || (slot.autoRepeat ? 'Hold' : '');
+  if (state === 'cooldown')
+    hint =
+      slot.remaining < 10
         ? `${(Math.ceil(slot.remaining * 10) / 10).toFixed(1)}s`
-        : `${Math.ceil(slot.remaining)}s`
-      : slot.blocked || (slot.autoRepeat ? 'Hold' : '');
+        : `${Math.ceil(slot.remaining)}s`;
+  else if (item.charges && !hint) {
+    const ready = Number(!slot.remaining) + Number(!slot.secondRemaining);
+    hint = `${ready} / ${item.charges}`;
+  }
   const shape = gamepad ? (label.length === 1 ? 'face' : 'pad') : 'key';
   if (keycap.textContent !== label || keycap.dataset.shape !== shape) {
     keycap.textContent = label;
@@ -89,14 +94,23 @@ function updateCard(
   button.toggleAttribute('data-held', held);
   if (previous !== state) button.dataset.state = state;
   button.disabled = !racing;
-  const disabled = !racing || (state !== 'ready' && !slot.autoRepeat);
+  const disabled =
+    !racing || (!slot.autoRepeat && !!(slot.remaining || slot.blocked));
   if (button.ariaDisabled !== String(disabled))
     button.ariaDisabled = String(disabled);
+  const cooldown = slot.cooldown ?? item.cooldown;
   const charge =
-    slot.active > 0
+    slot.active > 0 && !item.charges
       ? slot.active / item.duration
-      : 1 - slot.remaining / (slot.cooldown ?? item.cooldown);
+      : 1 - slot.remaining / cooldown;
   button.style.setProperty('--charge', charge);
+  if (item.charges) {
+    button.toggleAttribute('data-recharging', slot.secondRemaining > 0);
+    button.style.setProperty(
+      '--second-charge',
+      1 - slot.secondRemaining / cooldown,
+    );
+  }
 }
 
 export function createEquipmentPresentation({ host, airframe, activate }) {
@@ -146,7 +160,6 @@ export function createEquipmentPresentation({ host, airframe, activate }) {
       reducedMotion,
       settings,
       events,
-      motion,
     }) {
       const slots = equipment?.slots ?? [];
       const racing = mode === 'racing' && !suspended;
@@ -189,7 +202,6 @@ export function createEquipmentPresentation({ host, airframe, activate }) {
         reducedMotion,
         settings,
         events,
-        motion,
       });
     },
     dispose() {

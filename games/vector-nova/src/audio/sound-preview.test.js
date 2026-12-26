@@ -106,8 +106,7 @@ test('Sounds auditions each Aegis voice through its race event and keeps Deflect
     ['deflector-activate', 'deflector-activate'],
     ['deflector-block', 'deflector-block'],
     ['deflector-expire', 'deflector-expire'],
-    ['stabilizer-activate', 'stabilizer-activate'],
-    ['stabilizer-expire', 'stabilizer-expire'],
+    ['thrusters-activate', 'thrusters-activate'],
   ]) {
     assert.equal(await preview.play(cue), true);
     const [event] = drivers.at(-1).events;

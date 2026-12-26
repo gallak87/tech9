@@ -1,28 +1,28 @@
 import * as T from 'three';
 import { equipmentById } from '../progression/catalog.js';
 import { createDeflector, createRicochet } from './deflector.js';
-import { createStabilizer } from './stabilizer.js';
+import { createThrusters } from './thrusters.js';
 
 const shieldDuration = equipmentById('deflector').duration;
-const gyroDuration = equipmentById('stabilizer').duration;
+const thrustDuration = equipmentById('thrusters').duration;
 
 // Shared by the player, inspection stage and fitted rival feedback roots.
 // Both devices use the equipment clock, including the brief reflected spray.
 export function createFieldEffects(parent) {
   const armor = createDeflector();
   const sparks = createRicochet();
-  const gyro = createStabilizer();
+  const jets = createThrusters();
   armor.name = 'Deflector / cobalt vanes';
   sparks.name = 'Deflector / reflected spray';
-  gyro.name = 'Magnetic Stabilizer / vector jets';
-  const meshes = [armor, sparks, gyro];
+  jets.name = 'Lateral Thrusters / side jets';
+  const meshes = [armor, sparks, jets];
   for (const mesh of meshes) {
     mesh.userData.aoExclude = mesh.userData.reflectionExclude = true;
     mesh.visible = false;
     parent.add(mesh);
   }
   const shield = armor.material.uniforms;
-  const jets = gyro.material.uniforms;
+  const thrust = jets.material.uniforms;
   const normal = new T.Vector3();
   const inverse = new T.Quaternion();
   let until = Infinity;
@@ -56,13 +56,12 @@ export function createFieldEffects(parent) {
     update({
       time,
       shieldRemaining,
-      stabilizerRemaining,
+      thrustersRemaining,
+      thrustersDirection,
       events,
       pose,
       low,
       reduced,
-      airborne,
-      lateralSpeed = 0,
     }) {
       if (shieldRemaining > 0) {
         until = time + shieldRemaining;
@@ -104,19 +103,14 @@ export function createFieldEffects(parent) {
         sparks.material.uniforms.age.value = elapsed / 0.34;
         sparks.geometry.setDrawRange(0, low ? 24 : Infinity);
       }
-      gyro.visible = stabilizerRemaining > 0;
-      if (!gyro.visible) return;
-      const age = gyroDuration - stabilizerRemaining;
-      jets.age.value = age;
-      jets.low.value = low;
-      jets.reduced.value = reduced;
-      jets.airborne.value = !!airborne;
-      jets.drift.value = airborne
-        ? T.MathUtils.clamp(lateralSpeed / 12, -1, 1)
-        : 0;
-      jets.strength.value =
-        Math.min(1, 0.25 + age / 0.1, stabilizerRemaining / 0.24) *
-        (reduced ? 0.66 : 1);
+      jets.visible = thrustersRemaining > 0 && !!thrustersDirection;
+      if (jets.visible) {
+        // Exhaust opposes the actual impulse, even when braking a slide.
+        jets.scale.x = -thrustersDirection;
+        thrust.phase.value = 1 - thrustersRemaining / thrustDuration;
+        thrust.low.value = low;
+        thrust.reduced.value = reduced;
+      }
     },
     dispose() {
       for (const mesh of meshes) {

@@ -1,5 +1,6 @@
 import { createFlightModel, EQUIPMENT_JUMP_RULES } from '../physics/flight.js';
 import { stepVehicle } from '../physics/index.js';
+import { sampledThrust } from '../physics/lateral-thrust.js';
 import {
   createMagneticBody,
   MAGNETIC_BODY_RULES,
@@ -55,6 +56,7 @@ export function createMagneticRuntime({
       },
       finishAdvance: (state) => body.finish(state),
       applyImpulse: (state, impulse) => body.applyImpulse(state, impulse),
+      lateralThrust: (state, steer) => body.lateralThrust(state, steer),
       advance(state, input, dt, modifiers) {
         if (!Number.isFinite(dt) || dt <= 0) return [];
         const duration = Math.min(dt, 0.1),
@@ -89,6 +91,7 @@ export function createMagneticRuntime({
     scenarios: {},
     advance: (state, input, dt, modifiers) =>
       stepVehicle(state, input, track, dt, { pace, ...modifiers }),
+    lateralThrust: sampledThrust,
     reset() {},
     snapshot: () => null,
     status: () => ({ mode: 'magnetic' }),
@@ -293,7 +296,7 @@ export function validateReplayInputs(inputs, expectedTicks = inputs?.length) {
       control.brake < 0 ||
       typeof control.boost !== 'boolean' ||
       typeof control.airbrake !== 'boolean' ||
-      ['aerialPitch', 'aerialYaw', 'aerialRoll'].some(
+      ['aerialPitch', 'aerialYaw', 'aerialRoll', 'equipmentSteer'].some(
         (key) =>
           control[key] !== undefined &&
           (!Number.isFinite(control[key]) || Math.abs(control[key]) > 1),

@@ -65,8 +65,8 @@ function qualify() {
   return store;
 }
 
-test('the factory Kestrel can progress from P8 to a top-five finish in one lap of Saffron', async (t) => {
-  const event = CONTRACTS.find((e) => e.ship === 'kestrel');
+test('the factory Kastra can progress from P8 to a top-five finish in one lap of Saffron', async (t) => {
+  const event = CONTRACTS.find((e) => e.ship === 'kastra');
   assert.equal(event.track, 'saffron');
   const gridOrder = eventGrid(event);
   const store = qualify();

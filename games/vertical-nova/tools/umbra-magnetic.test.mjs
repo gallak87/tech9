@@ -11,7 +11,7 @@ import { createRapierWorld } from '../src/physics/rapier-world.js';
 const level = createUmbraLevel();
 const track = level.createTrack();
 const devices = level.racing.createDevices(track);
-const { cruiseSpeed, boostSpeed } = getVehiclePace('kestrel', track.pace);
+const { cruiseSpeed, boostSpeed } = getVehiclePace('kastra', track.pace);
 const hz = 120;
 let collisionWorld, dynamics, runtime;
 
@@ -42,7 +42,7 @@ after(() => {
 function start(distance, speed, lateral, heading = 0) {
   dynamics.reset();
   const state = {
-    ...createVehicleState('kestrel'),
+    ...createVehicleState('kastra'),
     distance,
     speed,
     lateral,
@@ -155,7 +155,7 @@ for (const speed of [cruiseSpeed, boostSpeed]) {
     }
   });
 
-  test(`Umbra lets a Kestrel collect each shield and weapon pair at ${speed} m/s`, () => {
+  test(`Umbra lets a Kastra collect each shield and weapon pair at ${speed} m/s`, () => {
     const gates = devices.filter((d) => d.type !== 'vector');
     assert.equal(gates.length, 18);
     for (let i = 0; i < gates.length; i += 2) {

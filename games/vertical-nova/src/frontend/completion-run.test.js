@@ -216,7 +216,7 @@ test('the browser loads only the selected final recording and reports bounded pr
 test('hosts that already decode gzip still validate the raw recording', async (t) => {
   fetchAssets(t, { decoded: true });
   assert.equal(
-    (await loadCompletionRun({ shipId: 'kestrel' })).outcome.winner,
+    (await loadCompletionRun({ shipId: 'kastra' })).outcome.winner,
     'hero',
   );
 });
@@ -264,14 +264,14 @@ test('cancellation stops before loading or between the manifest and selected rec
   const before = new AbortController();
   before.abort();
   await assert.rejects(
-    loadCompletionRun({ shipId: 'kestrel', signal: before.signal }),
+    loadCompletionRun({ shipId: 'kastra', signal: before.signal }),
     { name: 'AbortError' },
   );
   assert.equal(calls.length, 0);
   const during = new AbortController();
   await assert.rejects(
     loadCompletionRun({
-      shipId: 'kestrel',
+      shipId: 'kastra',
       signal: during.signal,
       onProgress: () => during.abort(),
     }),
@@ -281,7 +281,7 @@ test('cancellation stops before loading or between the manifest and selected rec
 });
 
 test('playback interpolates the shipped world poses and retains crossed events without changing records', () => {
-  const run = records.get('kestrel');
+  const run = records.get('kastra');
   for (const frame of run.frames)
     assert.equal(
       sampleCompletionRun(run, frame.time).hero.state.time,

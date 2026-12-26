@@ -54,7 +54,7 @@ async function checkRolls(t, level, rollsFor, lanes) {
   const peaks = [];
   for (const roll of rollsFor(track)) {
     const peak = { roll: roll.id, body: 0, visual: 0, windows: 0 };
-    for (const shipId of ['kestrel', 'shrike'])
+    for (const shipId of ['kastra', 'shrike'])
       for (const boost of [false, true])
         for (const lateral of lanes) {
           const pace =

@@ -45,7 +45,7 @@ async function model(path) {
   );
 }
 before(async () => {
-  shipModel = (await model('ships/kestrel/kestrel.glb')).scene;
+  shipModel = (await model('ships/kastra/kastra.glb')).scene;
   bounds = new T.Box3().setFromObject(shipModel);
   corners = [];
   for (const x of [bounds.min.x, bounds.max.x])
@@ -139,7 +139,7 @@ function cameraObserver(aspect) {
           point.y <= safe.top + 0.002 &&
           point.z > -1 &&
           point.z < 1,
-        `desktop${aspect}: actual Kestrel clipped at ${state.distance.toFixed(2)}: ${point.toArray()}`,
+        `desktop${aspect}: actual Kastra clipped at ${state.distance.toFixed(2)}: ${point.toArray()}`,
       );
     }
     const relative = camera.position.clone().sub(pose.position);

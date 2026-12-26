@@ -51,7 +51,7 @@ async function fixture(t, track = flat, stateOverrides = {}, warmup = true) {
     equipment: true,
   });
   const state = {
-    ...createVehicleState('kestrel'),
+    ...createVehicleState('kastra'),
     distance: 100,
     speed: 80,
     ...stateOverrides,
@@ -84,7 +84,7 @@ test('Jump Drive returns to a level road in about 70% of its previous airtime', 
   assert.equal(result.transfer?.payload.outcome, 'landed');
   const ratio = (result.ticks * DT) / ((2 * 22) / 26);
   assert.ok(ratio > 0.63 && ratio < 0.75, `airtime ratio ${ratio}`);
-  const bounds = getCollisionHull('kestrel').bounds;
+  const bounds = getCollisionHull('kastra').bounds;
   const hullHeight = bounds.max[1] - bounds.min[1];
   assert.ok(result.maxRise / hullHeight > 4 && result.maxRise / hullHeight < 5);
   assert.ok(state.distance > 175, 'the hop preserves forward momentum');
@@ -137,7 +137,7 @@ test('powered flight doubles its former lateral acceleration while normal flight
     runtime.dispose();
     dynamics.dispose();
   });
-  const state = createVehicleState('kestrel');
+  const state = createVehicleState('kastra');
   runtime.reset({ state });
   assert.ok(runtime.jump(state));
   assert.equal(runtime.snapshot().flight.equipmentControl, true);
@@ -225,7 +225,7 @@ test('inverted powered edge landings keep native hulls above sampled roads throu
   const inverted = new T.Quaternion()
     .setFromAxisAngle(new T.Vector3(0, 0, 1), Math.PI)
     .toArray();
-  for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+  for (const shipId of ['kastra', 'shrike', 'bastion', 'needle']) {
     const hull = getCollisionHull(shipId);
     const clearance = (pose) => {
       let minimum = Infinity;
@@ -456,7 +456,7 @@ test('rolled Helion touchdowns clear the sampled fallback across the native foot
   });
 });
 
-test('inverted Kestrel clears both solid Helion curbs at a 1.5 m inset and settles on the deck', async (t) => {
+test('inverted Kastra clears both solid Helion curbs at a 1.5 m inset and settles on the deck', async (t) => {
   // At 1.5 m the inverted wing reaches past the deck edge. Include the
   // original drop, first bend, inboard control and inverted solar face.
   await rolledHelionLanding(t, {
@@ -492,7 +492,7 @@ async function rolledHelionLanding(t, { physical, cases }) {
     native.dispose();
     collisionWorld?.dispose();
   });
-  const hull = getCollisionHull('kestrel');
+  const hull = getCollisionHull('kastra');
   const point = new T.Vector3();
   for (const [distance, inset] of cases)
     for (const side of [-1, 1]) {
@@ -501,7 +501,7 @@ async function rolledHelionLanding(t, { physical, cases }) {
       const runtime = level.createRuntime({ track, collisionWorld, dynamics });
       try {
         const state = {
-          ...createVehicleState('kestrel'),
+          ...createVehicleState('kastra'),
           distance,
           lateral: side * (track.width / 2 - inset),
           speed: 80,
@@ -655,7 +655,7 @@ test('Helion powered hops land on the physical rim, inverted face and lap seam',
     const runtime = level.createRuntime({ track, collisionWorld, dynamics });
     try {
       const state = {
-        ...createVehicleState('kestrel'),
+        ...createVehicleState('kastra'),
         distance,
         lateral: -4,
         speed: distance > track.length - 40 ? 40 : 80,
@@ -686,13 +686,13 @@ test('boosted Orbital powered hops keep their full road-relative arc through ris
   const boundaries = withMagneticBoundaries(track);
   const dynamics = await createRapierWorld({ collisionWorld: boundaries });
   t.after(() => dynamics.dispose());
-  const bounds = getCollisionHull('kestrel').bounds;
+  const bounds = getCollisionHull('kastra').bounds;
   const hullHeight = bounds.max[1] - bounds.min[1];
   for (const distance of [150, 280, 300, 620, 825, 955, 1050]) {
     const runtime = createMagneticRuntime({ track, dynamics, equipment: true });
     try {
       const state = {
-        ...createVehicleState('kestrel'),
+        ...createVehicleState('kastra'),
         distance,
         lateral: -6,
         speed: 205,
@@ -810,7 +810,7 @@ test('powered road guidance never bypasses an actual low ceiling', async (t) => 
     dynamics.dispose();
     source.dispose();
   });
-  const state = { ...createVehicleState('kestrel'), distance: 100, speed: 80 };
+  const state = { ...createVehicleState('kastra'), distance: 100, speed: 80 };
   runtime.reset({ state });
   runtime.advance(state, drive, DT);
   assert.ok(runtime.jump(state));
@@ -843,7 +843,7 @@ test('powered curve guidance preserves authored airborne forces instead of cance
     runtime.dispose();
     dynamics.dispose();
   });
-  const state = { ...createVehicleState('kestrel'), distance: 100, speed: 80 };
+  const state = { ...createVehicleState('kastra'), distance: 100, speed: 80 };
   runtime.reset({ state });
   runtime.advance(state, drive, DT);
   assert.ok(runtime.jump(state));

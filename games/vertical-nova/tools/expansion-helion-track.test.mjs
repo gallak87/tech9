@@ -312,7 +312,7 @@ test('view culling retains the nearby lane and leaves the pickup projection inde
   road.dispose();
 });
 
-// A maximum-speed Needle can fly past a receiver sized for a stock Kestrel.
+// A maximum-speed Needle can fly past a receiver sized for a stock Kastra.
 // Exercise real Vector entry, optional last-tick lift and native deck contact.
 test('Vector and Jump Drive launches land with room before the receiver curves away', async (t) => {
   const world = await createSimulationWorld(createLevel(), { track });
@@ -326,9 +326,9 @@ test('Vector and Jump Drive launches land with room before the receiver curves a
   const { runtime } = await actors.createPlayer({ equipment: true });
   const dt = 1 / 120;
   for (const [ship, boost, upgraded] of [
-    ['kestrel', false, false],
-    ['kestrel', true, false],
-    ['kestrel', true, true],
+    ['kastra', false, false],
+    ['kastra', true, false],
+    ['kastra', true, true],
     ['needle', true, true],
   ]) {
     for (const jump of track.jumps)
@@ -394,7 +394,7 @@ test('Vector and Jump Drive launches land with room before the receiver curves a
     '70% cruise lift clears Prominence without a premature miss',
     () => {
       const state = {
-        ...createVehicleState('kestrel'),
+        ...createVehicleState('kastra'),
         ...track.scenarios['jump2-cruise70'],
         equipment: ['jump', 'deflector'],
       };

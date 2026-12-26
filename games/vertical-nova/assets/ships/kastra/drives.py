@@ -1,4 +1,4 @@
-"""Kestrel's paired induction drives. All dimensions in flight-frame metres.
+"""Kastra's paired induction drives. All dimensions in flight-frame metres.
 
 The octagonal tooling is common to the nacelle, clamp shoes and nozzle. The
 individual petals have a crowned face and rolled edges that fold under the

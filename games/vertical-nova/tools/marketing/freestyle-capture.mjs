@@ -19,7 +19,7 @@ const root = resolve(import.meta.dirname, '../..');
 const args = process.argv.slice(2);
 if (args.includes('--help')) {
   console.log(
-    'node tools/marketing/freestyle-capture.mjs [--rehearse | --browser-rehearse | --record] [--full-approach] [--output DIRECTORY] [--transfer 3] [--trick roll|corkscrew] [--hold-seconds 2.4] [--ship kestrel]\nDefault: CPU-only native flight/contact rehearsal at 60 Hz input. --full-approach genuinely drives all earlier transfers from rest, retaining the correct chain/HUD before recording the chosen transfer. Corkscrew holds the normal left/down combo; 4s allows two turns on Veil Bore. --browser-rehearse runs the real-time standard-pad driver in muted headless Chrome. --record captures a dedicated headed tab with native game audio. VN_URL reuses an existing server. The isolated career earns the requested hull without cups or course finishes. The developer HUD stays absent.',
+    'node tools/marketing/freestyle-capture.mjs [--rehearse | --browser-rehearse | --record] [--full-approach] [--output DIRECTORY] [--transfer 3] [--trick roll|corkscrew] [--hold-seconds 2.4] [--ship kastra]\nDefault: CPU-only native flight/contact rehearsal at 60 Hz input. --full-approach genuinely drives all earlier transfers from rest, retaining the correct chain/HUD before recording the chosen transfer. Corkscrew holds the normal left/down combo; 4s allows two turns on Veil Bore. --browser-rehearse runs the real-time standard-pad driver in muted headless Chrome. --record captures a dedicated headed tab with native game audio. VN_URL reuses an existing server. The isolated career earns the requested hull without cups or course finishes. The developer HUD stays absent.',
   );
   process.exit(0);
 }
@@ -36,7 +36,7 @@ const rollSeconds = Number(
   option('--hold-seconds', option('--roll-seconds', '2.4')),
 );
 const trick = option('--trick', 'roll');
-const ship = option('--ship', 'kestrel');
+const ship = option('--ship', 'kastra');
 assert.ok(Number.isInteger(transfer) && transfer >= 1 && transfer <= 5);
 assert.ok(rollSeconds >= 0.5 && rollSeconds <= 4.5);
 assert.ok(['roll', 'corkscrew'].includes(trick));

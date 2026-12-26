@@ -1,4 +1,4 @@
-"""Kestrel 07. Build the driver's station in the original airframe's coordinates."""
+"""Kastra 09. Build the driver's station in the original airframe's coordinates."""
 import runpy
 import bpy
 import bmesh
@@ -24,12 +24,12 @@ def airframe():
     wing={'Nose cap','Foreplane','Race number panel','Inboard shoulder',
           'Outer shoulder','Prow shoe','Ceramic swept monocoque','Ceramic bellmouth'}
     body.update(name+' '+side for name in wing for side in ('L','R'))
-    with bpy.data.libraries.load(str(w.ROOT/'assets/ships/kestrel/kestrel.blend')) as (src,dst):
+    with bpy.data.libraries.load(str(w.ROOT/'assets/ships/kastra/kastra.blend')) as (src,dst):
         missing=body.difference(src.objects)
         if missing:
-            raise ValueError('Kestrel hull components missing: '+str(missing))
+            raise ValueError('Kastra hull components missing: '+str(missing))
         dst.objects=[name for name in src.objects if name.split('.')[0] in body]
-    collection=bpy.data.collections.new('07 | Exterior and seat')
+    collection=bpy.data.collections.new('09 | Exterior and seat')
     bpy.context.scene.collection.children.link(collection)
     placement=w.Matrix.Diagonal((-1,-1,1,1))
     placement.translation=(0,-EYE[1],-EYE[0])
@@ -59,7 +59,7 @@ def build():
     steel=w.paint['Steel'].node_tree.nodes.get('Principled BSDF').inputs
     steel['Roughness'].default_value=.46
     steel['Coat Weight'].default_value=.038
-    bubble=e.Hood('kestrel',EYE)
+    bubble=e.Hood('kastra',EYE)
     # The carbon and ceramic perimeter is already in the hull. Glaze just
     # the bubble here to avoid putting a second lip across the toe.
     bubble.glass.uv_layers.new(name='UVMap')
@@ -135,15 +135,16 @@ def cell(hull):
 
 def plaque():
     # Match the exterior's original stencil alphabet on the port rail.
-    font=runpy.run_path(str(w.ROOT/'assets/ships/kestrel/finish.py'))['GLYPHS']
+    font=runpy.run_path(str(w.ROOT/'assets/ships/kastra/finish.py'))['GLYPHS']
     with w.local((-.251,.493,.63),(-.45,-.06,1.279)):
         w.block('Identity plate','Steel',(0,.003,0),(.106,.011,.021),.002,.004)
         w.block('Satin face','Alloy',(0,-.003,0),(.102,.003,.019),.001,.003)
         for s in [-1,1]:
             w.screw(s*.045,-.005,0,.0026)
-        for i,c in enumerate('KESTREL 07'):
+        label='KASTRA 09'
+        for i,c in enumerate(label):
             for line in font[c].split('/'):
-                points=[w.V(((6.1*i+int(x)-29.5)*.00124,-.0047,(int(h)-3)*.00138))
+                points=[w.V(((6.1*(i-(len(label)-1)*.5)+int(x)-2)*.00124,-.0047,(int(h)-3)*.00138))
                         for x,h in zip(line[::2],line[1::2])]
                 for p,q in zip(points,points[1:]):
                     a=(q-p).normalized()*.00073

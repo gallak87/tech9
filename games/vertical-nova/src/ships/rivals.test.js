@@ -10,7 +10,7 @@ test('AI inspection assets have no playable handling profile or fleet entry', as
     assert.equal(rival.handling, undefined);
   }
   await assert.rejects(
-    createRivalPreview('kestrel', {
+    createRivalPreview('kastra', {
       loadAsset: () => assert.fail('Unknown preview must not fetch an asset'),
     }),
     /Unknown rival/,

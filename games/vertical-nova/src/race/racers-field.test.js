@@ -31,7 +31,7 @@ function field() {
       {
         id: 'rook',
         name: 'Rook',
-        shipId: 'kestrel',
+        shipId: 'kastra',
         team: 'hunters',
         lane: -10,
         pace: 1,

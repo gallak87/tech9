@@ -20,7 +20,7 @@ import {
 import { getRacerControl } from '../../race/racers.js';
 
 const track = createOrielTrack();
-const pace = getVehiclePace('kestrel', track.pace);
+const pace = getVehiclePace('kastra', track.pace);
 const controls = {
   throttle: 1,
   brake: 0,
@@ -194,7 +194,7 @@ test('both transfers accept slow cruise, stock cruise and boost-speed ballistic 
     ]) {
       const runtime = createOrielRuntime({ track });
       const state = {
-        ...createVehicleState('kestrel'),
+        ...createVehicleState('kastra'),
         distance: jump.takeoff - 0.7,
         speed,
       };
@@ -359,7 +359,7 @@ function checkOrientation(context) {
       for (const lateral of [-7, 7]) {
         const runtime = createOrielRuntime(context);
         const state = {
-          ...createVehicleState('kestrel'),
+          ...createVehicleState('kastra'),
           distance: centre - 80,
           speed: boost ? pace.boostSpeed : pace.cruiseSpeed,
           lateral,
@@ -402,7 +402,7 @@ function checkJumpDrive(context) {
     const runtime = createOrielRuntime(context);
     const distance = track.length + station;
     const state = {
-      ...createVehicleState('kestrel'),
+      ...createVehicleState('kastra'),
       distance,
       speed: 896 / 3.6,
     };
@@ -431,7 +431,7 @@ function checkReplay(context) {
   for (const jump of track.jumps) {
     const runtime = createOrielRuntime(context);
     const state = {
-      ...createVehicleState('kestrel'),
+      ...createVehicleState('kastra'),
       distance: track.length + jump.takeoff - 0.08,
       speed: pace.cruiseSpeed,
     };
@@ -473,20 +473,19 @@ function checkReplay(context) {
 function checkLandings(context) {
   // The native world has a different gravity from the analytic model. Check
   // actual track speeds across the launch throat, including both shoulders.
-  const profiles = ['shrike', 'kestrel', 'bastion', 'needle'].flatMap(
-    (shipId) =>
-      [false, true].flatMap((boost) => {
-        const speed = getVehiclePace(shipId, track.pace)[
-          boost ? 'boostSpeed' : 'cruiseSpeed'
-        ];
-        return [-7, 0, 7].map((lateral) => ({ shipId, boost, speed, lateral }));
-      }),
+  const profiles = ['shrike', 'kastra', 'bastion', 'needle'].flatMap((shipId) =>
+    [false, true].flatMap((boost) => {
+      const speed = getVehiclePace(shipId, track.pace)[
+        boost ? 'boostSpeed' : 'cruiseSpeed'
+      ];
+      return [-7, 0, 7].map((lateral) => ({ shipId, boost, speed, lateral }));
+    }),
   );
   for (const boost of [false, true]) {
     const speed = boost ? pace.boostSpeed : pace.cruiseSpeed;
     profiles.push(
-      { shipId: 'kestrel', boost, speed: speed * 0.7, lateral: 0 },
-      { shipId: 'kestrel', boost, speed, lateral: 0, approach: 220 },
+      { shipId: 'kastra', boost, speed: speed * 0.7, lateral: 0 },
+      { shipId: 'kastra', boost, speed, lateral: 0, approach: 220 },
     );
   }
   for (const jump of track.jumps)
@@ -570,7 +569,7 @@ function checkMisses(context) {
   ]) {
     const runtime = createOrielRuntime(context);
     const state = {
-      ...createVehicleState('kestrel'),
+      ...createVehicleState('kastra'),
       distance: jump.takeoff - approach,
       speed: boost ? pace.boostSpeed : pace.cruiseSpeed,
       lateral,

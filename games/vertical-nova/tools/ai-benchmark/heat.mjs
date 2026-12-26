@@ -192,7 +192,7 @@ export async function runHeat(definition, { mode, difficulty, maxSeconds }) {
         ? await validationSetup(definition, settings, lifetime)
         : await calibrationSetup(definition, solo, settings, lifetime);
     const laps = track.closed === false ? 1 : RACE_LAPS;
-    const state = { ...createVehicleState('kestrel'), ...RACE_GRID.player };
+    const state = { ...createVehicleState('kastra'), ...RACE_GRID.player };
     const race = runtime && createRace(track, { rulesId: runtime.rulesId });
     // Match the live grid's actor binding and world rebuild order.
     if (dynamics) {

@@ -493,7 +493,7 @@ function specialsChapter({
         <div class="saga-goal">
           <img src="${assetURL('assets/menu/specials/' + mode + '.svg')}" alt="">
           <div>${tag(badge ? '✓ Badge earned' : 'Clear all 3 courses')}<strong>${label} Specialist</strong></div>
-          <img class="special-helmet" src="${assetURL(pilotPortrait('crown', 'kestrel'))}" alt="">
+          <img class="special-helmet" src="${assetURL(pilotPortrait('crown', 'kastra'))}" alt="">
           <div>${tag(crown ? '✓ Helmet unlocked' : 'Earn all 3 badges')}<strong>Triple Crown helmet</strong></div>
         </div>
       </div>
@@ -865,7 +865,7 @@ function invitationResult(branch, after, reward) {
     count < REQUIRED_INVITATIONS
       ? 'Complete one more invitation to qualify for factory contracts.'
       : count === REQUIRED_INVITATIONS
-        ? 'Factory contracts are open. Race for Needle or Kestrel first.'
+        ? 'Factory contracts are open. Race for Needle or Kastra first.'
         : 'All three invitations complete.';
   return `${branch.name} complete. ${reward ? reward.name + ' unlocked. ' : ''}${next}`;
 }

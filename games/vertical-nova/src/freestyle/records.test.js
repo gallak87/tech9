@@ -35,7 +35,7 @@ test('stock freestyle records retain higher scores, isolate hull/rules identitie
   assert.equal(
     finishFreestyle(
       { score: 10000, playerValid: true },
-      'rules-a:kestrel',
+      'rules-a:kastra',
       storage,
     ).best,
     10000,

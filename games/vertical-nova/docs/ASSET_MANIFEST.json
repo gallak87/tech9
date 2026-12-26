@@ -411,7 +411,7 @@
         "tools/capture-completion-runs.mjs"
       ],
       "runtimeAssets": [
-        "public/assets/completion/shatterline-v1/kestrel.json.gz",
+        "public/assets/completion/shatterline-v1/kastra.json.gz",
         "public/assets/completion/shatterline-v1/shrike.json.gz",
         "public/assets/completion/shatterline-v1/bastion.json.gz",
         "public/assets/completion/shatterline-v1/needle.json.gz",
@@ -622,7 +622,7 @@
         "public/assets/rewards/icons-v2/equipment-lance.png",
         "public/assets/rewards/icons-v2/ship-bastion.png",
         "public/assets/rewards/icons-v2/ship-needle.png",
-        "public/assets/rewards/icons-v2/ship-kestrel.png",
+        "public/assets/rewards/icons-v2/ship-kastra.png",
         "public/assets/rewards/icons-v2/exotic-slot.png"
       ]
     },
@@ -948,7 +948,7 @@
       "id": "front-end-art-revamp-references",
       "source": "docs/levels/art-revamp-reference/",
       "creator": "Built-in imagegen tool, prompted by VERTICAL//NOVA project",
-      "provenance": "Three original menu concepts retained at the user's requested documentation location. Circuit wall is the preferred selector layout and future Nacre art reference; both ship views support a possible later Kestrel pass. These are illustrative concepts, not gameplay captures or runtime assets. Exact prompts and image hashes are retained.",
+      "provenance": "Three original menu concepts retained at the user's requested documentation location. Circuit wall is the preferred selector layout and future Nacre art reference; both ship views support a possible later Kastra pass. These are illustrative concepts, not gameplay captures or runtime assets. The original images retain their period lettering. Recorded prompts use current names.",
       "rights": "Generated for this project with built-in imagegen; no third-party reference artwork supplied",
       "runtimeDependencies": [],
       "provenanceRecord": "docs/levels/art-revamp-reference/provenance.json"
@@ -968,13 +968,13 @@
     },
     {
       "id": "player-ship-interiors",
-      "source": "assets/ships/cockpits/, assets/ships/<ship>/airframe.py, assets/ships/<ship>/cockpit.blend, assets/ships/<ship>/<ship>.blend, assets/ships/<ship>/textures/, assets/ships/kestrel/finish.py, public/assets/ships/<ship>/<ship>.glb, src/ships/cockpit/ and src/presentation/telemetry.js",
+      "source": "assets/ships/cockpits/, assets/ships/<ship>/airframe.py, assets/ships/<ship>/cockpit.blend, assets/ships/<ship>/<ship>.blend, assets/ships/<ship>/textures/, assets/ships/kastra/finish.py, public/assets/ships/<ship>/<ship>.glb, src/ships/cockpit/ and src/presentation/telemetry.js",
       "creator": "VERTICAL//NOVA project contributors",
       "provenance": "Four original Blender interiors with dedicated controls and consoles. Each dashboard fits a machined center speedometer and twin reserve rails to its instrument hood. Each cockpit stores triangle ranges and reflection UVs derived from its production hull. Both cameras draw the same hull, canopy and attached effects. The generators bake contact shading, microfinish textures and reflections of the fixed controls. The game generates skinned racing gloves, jacket sleeves and woven fabric maps, and supplies live instrument data with its existing typefaces. Concept images informed the designs only.",
       "rights": "Project-authored geometry and surfaces, no third-party model or texture dependencies",
       "runtimeDependencies": ["three"],
       "runtimeAssets": [
-        "public/assets/ships/kestrel/cockpit.glb",
+        "public/assets/ships/kastra/cockpit.glb",
         "public/assets/ships/shrike/cockpit.glb",
         "public/assets/ships/bastion/cockpit.glb",
         "public/assets/ships/needle/cockpit.glb"
@@ -982,26 +982,26 @@
       "provenanceRecord": "assets/ships/README.md"
     },
     {
-      "id": "kestrel",
-      "source": "assets/ships/kestrel/ and src/ships/",
+      "id": "kastra",
+      "source": "assets/ships/kastra/ and src/ships/",
       "creator": "VERTICAL//NOVA project contributors",
       "provenance": "Original Blender rebuild preserving the split prow, wing envelope and propulsion anchors. New lofted skins, glazed cockpit, open ducts and twin titanium drives use a registered 2048 px ceramic atlas, original stencil graphics, 512 px secondary surfaces and per-corner contact shading. Sixteen authored PNG maps pack into twelve mipmapped UASTC KTX2 images. The editable blend, Python generators and design references are retained. Reference images are used only for design.",
       "rights": "Project-authored; no third-party asset restrictions",
       "runtimeDependencies": ["three"],
-      "runtimeAsset": "public/assets/ships/kestrel/kestrel.glb",
-      "provenanceRecord": "assets/ships/kestrel/provenance.json"
+      "runtimeAsset": "public/assets/ships/kastra/kastra.glb",
+      "provenanceRecord": "assets/ships/kastra/provenance.json"
     },
     {
       "id": "kastra-print",
       "source": "kastra-print/",
       "creator": "VERTICAL//NOVA project contributors",
-      "provenance": "Kastra 09 is a 220 mm print adaptation of the editable Kestrel airframe. Raised 09 wing graphics, a separate lettered base and removable pylon C give the assembled model a 3° nose-down pitch. The assembly and individual part images are renders of the print meshes.",
+      "provenance": "Kastra 09 is a 220 mm print adaptation of the editable Kastra airframe. Raised 09 wing graphics, a separate lettered base and removable pylon C give the assembled model a 3° nose-down pitch. The assembly and individual part images are renders of the print meshes.",
       "rights": "Project-authored geometry and graphics.",
       "runtimeDependencies": [],
       "runtimeAssets": [],
       "sourceAssets": [
-        "assets/ships/kestrel/kestrel.blend",
-        "assets/ships/kestrel/finish.py"
+        "assets/ships/kastra/kastra.blend",
+        "assets/ships/kastra/finish.py"
       ],
       "provenanceRecord": "kastra-print/README.md"
     },
@@ -1802,7 +1802,7 @@
       "id": "player-fleet-additions",
       "source": "assets/ships/ and src/ships/",
       "creator": "VERTICAL//NOVA project contributors and built-in imagegen",
-      "provenance": "Original Blender rebuilds of Shrike, Bastion and Needle. Individual airframes and fitted cockpits share the fleet drive generator and Kestrel material helpers. Metre-registered stencils, service ceramic, alloy and composite maps are authored as twenty PNGs per hull and packed into fifteen mipmapped UASTC KTX2 images. The editable models, Python sources and generated design references retain their per-ship records. Concept images are for design reference only.",
+      "provenance": "Original Blender rebuilds of Shrike, Bastion and Needle. Individual airframes and fitted cockpits share the fleet drive generator and Kastra material helpers. Metre-registered stencils, service ceramic, alloy and composite maps are authored as twenty PNGs per hull and packed into fifteen mipmapped UASTC KTX2 images. The editable models, Python sources and generated design references retain their per-ship records. Concept images are for design reference only.",
       "rights": "Project-authored/generated; no third-party artwork or meshes",
       "runtimeDependencies": ["three"],
       "runtimeAssets": [
@@ -1980,23 +1980,23 @@
       "rights": "Project-authored model captures. Underlying artwork retains its registered provenance.",
       "runtimeAssets": [
         "public/assets/menu/pilots/blaze-bastion.webp",
-        "public/assets/menu/pilots/blaze-kestrel.webp",
+        "public/assets/menu/pilots/blaze-kastra.webp",
         "public/assets/menu/pilots/blaze-needle.webp",
         "public/assets/menu/pilots/blaze-shrike.webp",
         "public/assets/menu/pilots/carbon-bastion.webp",
-        "public/assets/menu/pilots/carbon-kestrel.webp",
+        "public/assets/menu/pilots/carbon-kastra.webp",
         "public/assets/menu/pilots/carbon-needle.webp",
         "public/assets/menu/pilots/carbon-shrike.webp",
         "public/assets/menu/pilots/crown-bastion.webp",
-        "public/assets/menu/pilots/crown-kestrel.webp",
+        "public/assets/menu/pilots/crown-kastra.webp",
         "public/assets/menu/pilots/crown-needle.webp",
         "public/assets/menu/pilots/crown-shrike.webp",
         "public/assets/menu/pilots/flux-bastion.webp",
-        "public/assets/menu/pilots/flux-kestrel.webp",
+        "public/assets/menu/pilots/flux-kastra.webp",
         "public/assets/menu/pilots/flux-needle.webp",
         "public/assets/menu/pilots/flux-shrike.webp",
         "public/assets/menu/pilots/solar-bastion.webp",
-        "public/assets/menu/pilots/solar-kestrel.webp",
+        "public/assets/menu/pilots/solar-kastra.webp",
         "public/assets/menu/pilots/solar-needle.webp",
         "public/assets/menu/pilots/solar-shrike.webp"
       ],
@@ -2081,7 +2081,7 @@
         "public/assets/menu/ships/shrike.jpg",
         "public/assets/menu/ships/bastion.jpg",
         "public/assets/menu/ships/needle.jpg",
-        "public/assets/menu/ships/kestrel.jpg"
+        "public/assets/menu/ships/kastra.jpg"
       ]
     },
     {

@@ -228,7 +228,7 @@ try {
     await page.exposeFunction(`cameraCapture_${shot.id}`, selectVista);
     await page.goto(
       new URL(
-        `/?dev=2&ship=${shot.ship ?? 'kestrel'}&exotic=${shot.exotic ?? 'shrike'}&equipment=${shot.equipment?.join(',') ?? 'jump,injector'}&upgrades=${shot.upgrades ?? 0}&level=${shot.level ?? shot.id}&music=0`,
+        `/?dev=2&ship=${shot.ship ?? 'kastra'}&exotic=${shot.exotic ?? 'shrike'}&equipment=${shot.equipment?.join(',') ?? 'jump,injector'}&upgrades=${shot.upgrades ?? 0}&level=${shot.level ?? shot.id}&music=0`,
         base,
       ).href,
     );
@@ -846,7 +846,7 @@ try {
       throw new Error(`${shot.id}: ${take.end.errors.join('; ')}`);
     if (take.controlErrors.length)
       throw new Error(`${shot.id}: ${take.controlErrors.join('; ')}`);
-    if (take.end.vehicle.shipId !== (shot.ship ?? 'kestrel'))
+    if (take.end.vehicle.shipId !== (shot.ship ?? 'kastra'))
       throw new Error(`${shot.id}: capture loaded the wrong ship.`);
     if (shot.requirePass && !take.passedTarget)
       throw new Error(
@@ -856,7 +856,7 @@ try {
       throw new Error(`${shot.id}: staged take does not have a valid lap.`);
     if (
       shot.upgrades === 3 &&
-      (take.profile?.shipId !== (shot.ship ?? 'kestrel') ||
+      (take.profile?.shipId !== (shot.ship ?? 'kastra') ||
         take.profile?.claims !== 28 ||
         take.profile?.exoticShip !== (shot.exotic ?? 'shrike') ||
         JSON.stringify(take.end.equipment) !== JSON.stringify(shot.equipment) ||

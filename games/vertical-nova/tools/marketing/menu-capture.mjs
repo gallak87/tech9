@@ -30,7 +30,7 @@ import { captureSize } from './capture-size.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-const titleShip = 'kestrel';
+const titleShip = 'kastra';
 const garageFleet = ['shrike', 'bastion', 'needle'];
 const menuShip = garageFleet[0];
 const garageShip = garageFleet.at(-1);
@@ -789,9 +789,9 @@ export async function captureMenus({
     pointer:
       'Menus draw a plain noninteractive arrow at actual pointermove coordinates because Chrome tab sharing omits the virtual OS cursor; native cursor hidden. Intro has no pointer.',
     titlePresentation:
-      'Native Start background, timing, animation and Kestrel ship preview.',
+      'Native Start background, timing, animation and Kastra ship preview.',
     profile:
-      'Isolated staged Career 1 with 28/37 unlocks. All four Quad Core trophies are earned. The Garage uses 27/37 with Kestrel locked, and Quad Core Needle has Jump/Injector/Deflector/Lance. The trial entries are imported unchanged from the recorded laps.',
+      'Isolated staged Career 1 with 28/37 unlocks. All four Quad Core trophies are earned. The Garage uses 27/37 with Kastra locked, and Quad Core Needle has Jump/Injector/Deflector/Lance. The trial entries are imported unchanged from the recorded laps.',
     spoilerPolicy:
       'Exclude Oriel, Ravel, Nomad Procession, their revealing mode variants, Encore Cup and completion presentation from every menu source, including thumbnails.',
     foundersPresentation:

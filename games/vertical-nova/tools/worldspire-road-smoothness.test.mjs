@@ -161,7 +161,7 @@ test('Worldspire banks, receivers and inverted shaft keep native and visible hul
     // Leave a hull's clearance at each lip. Flight has its own coverage.
     const first = Math.max(0, run.start) + 4;
     const end = run.end - 6;
-    for (const shipId of ['kestrel', 'shrike'])
+    for (const shipId of ['kastra', 'shrike'])
       for (const boost of [false, true])
         for (const lateral of [-12, 0, 4, 12]) {
           const pace = getVehiclePace(shipId, track.pace);

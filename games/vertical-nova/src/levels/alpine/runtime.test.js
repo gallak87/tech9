@@ -81,7 +81,7 @@ test('Alpine Rush under native racing physics', async (t) => {
           early = false,
           lateral = 0,
           speed,
-          shipId = 'kestrel',
+          shipId = 'kastra',
           boost = false,
         } = {},
       ) {
@@ -291,8 +291,8 @@ test('Alpine Rush under native racing physics', async (t) => {
         // Rising at full boost, mid-hop, and descending just above the girder.
         for (const [ship, lead, boost] of [
           ['needle', 0.01, true],
-          ['kestrel', 120, false],
-          ['kestrel', 205, false],
+          ['kastra', 120, false],
+          ['kastra', 205, false],
           ['bastion', 193, false],
         ]) {
           const pace = getVehiclePace(ship, track.pace);

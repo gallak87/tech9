@@ -135,7 +135,7 @@ test('every hull clears all twelve real Vector approaches and drives each exit a
 });
 
 test('both outer approaches and slow entries retain support, including the fast Horizon nose contact', () => {
-  const { cruiseSpeed, boostSpeed } = getVehiclePace('kestrel', track.pace);
+  const { cruiseSpeed, boostSpeed } = getVehiclePace('kastra', track.pace);
   for (const jump of track.jumps) {
     const cases = [
       { speed: cruiseSpeed * 0.7 },
@@ -147,7 +147,7 @@ test('both outer approaches and slow entries retain support, including the fast 
     for (const options of cases) {
       const { landing, label, session, events } = transfer(
         jump,
-        'kestrel',
+        'kastra',
         options,
       );
       assert.equal(landing.outcome, 'landed', label);
@@ -170,7 +170,7 @@ test('both outer approaches and slow entries retain support, including the fast 
 });
 
 test('short and left/right misses spend real recovery time and restart at their supported apron', () => {
-  const { boostSpeed } = getVehiclePace('kestrel', track.pace);
+  const { boostSpeed } = getVehiclePace('kastra', track.pace);
   for (const jump of track.jumps)
     for (const steer of jump.hero ? [0, -1, 1] : [0]) {
       const options = steer
@@ -178,7 +178,7 @@ test('short and left/right misses spend real recovery time and restart at their 
         : { speed: 55 };
       const { session, label, miss, landing, events } = transfer(
         jump,
-        'kestrel',
+        'kastra',
         options,
       );
       if (!steer && miss?.reason === 'terrain') {

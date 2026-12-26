@@ -25,7 +25,7 @@ function finish(position = 1, { valid = true, finished = true } = {}) {
 }
 function run(positions, storage = memory()) {
   const store = createCupStore(() => storage);
-  store.start('founders', 'kestrel', 'easy');
+  store.start('founders', 'kastra', 'easy');
   positions.forEach((position, i) => {
     if (i) assert.equal(store.next(), true);
     assert.equal(store.finish(finish(position)), true);
@@ -51,7 +51,7 @@ test('earned cups survive reload, retry, restart, abandon and subsequent losses'
   const earned = collection.snapshot().cups;
   runStore.retry();
   assert.equal(collection.award(runStore.snapshot().state), false);
-  runStore.start('founders', 'kestrel', 'hard');
+  runStore.start('founders', 'kastra', 'hard');
   runStore.abandon();
   collection = createCupCollection(() => storage);
   collection.award(run([10, 10]).snapshot().state);
@@ -63,7 +63,7 @@ test('earned cups survive reload, retry, restart, abandon and subsequent losses'
 test('finishing first with flagged laps earns the championship trophy', () => {
   const storage = memory();
   const store = createCupStore(() => storage);
-  store.start('founders', 'kestrel', 'easy');
+  store.start('founders', 'kastra', 'easy');
   store.finish(finish(1, { valid: false }));
   store.next();
   store.finish(finish(1, { valid: false }));
@@ -73,7 +73,7 @@ test('finishing first with flagged laps earns the championship trophy', () => {
 });
 test('zero-point DNF ties and unfinished schedules never earn a cup', () => {
   const store = createCupStore(() => memory());
-  store.start('founders', 'kestrel', 'easy');
+  store.start('founders', 'kastra', 'easy');
   for (let i = 0; i < 2; i++) {
     if (i) store.next();
     store.finish(finish(1, { finished: false }));
@@ -118,7 +118,7 @@ test('all cup schedules can earn their own distinct trophy', () => {
     collection = createCupCollection(() => storage);
   for (const cup of CUPS) {
     const store = createCupStore(() => storage);
-    store.start(cup.id, 'kestrel', 'hard');
+    store.start(cup.id, 'kastra', 'hard');
     cup.tracks.forEach((_, i) => {
       if (i) store.next();
       store.finish(finish());

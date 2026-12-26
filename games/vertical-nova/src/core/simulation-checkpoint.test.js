@@ -152,7 +152,7 @@ async function fixture(shipId = 'bastion', { fieldBuild = null } = {}) {
 
 test('owned native checkpoint restores cold actor hulls, grid, complete identity and future simulation', async () => {
   const live = await fixture(),
-    cold = await fixture('kestrel');
+    cold = await fixture('kastra');
   try {
     for (let tick = 0; tick < 40; tick++) live.step();
     const saved = live.capture();
@@ -193,7 +193,7 @@ test('fresh worker checkpoint restore adopts recorded rival upgrades, seeded loa
     difficulty: 'hard',
   });
   const live = await fixture('bastion', { fieldBuild });
-  const worker = await fixture('kestrel');
+  const worker = await fixture('kastra');
   try {
     live.racers.opponents.forEach((opponent, index) => {
       Object.assign(opponent.state, {
@@ -240,7 +240,7 @@ test('fresh worker checkpoint restore adopts recorded rival upgrades, seeded loa
     }
     assert.deepEqual(worker.capture(), live.capture());
 
-    const stock = await fixture('kestrel');
+    const stock = await fixture('kastra');
     try {
       const stockCheckpoint = stock.capture();
       restoreSimulationCheckpoint(stockCheckpoint, worker, {
@@ -270,7 +270,7 @@ test('rejected replay rollback restores the retained state owner, combat binding
     for (let tick = 0; tick < 10; tick++) simulation.step();
     const expected = simulation.capture();
     const replaced = {
-      ...createVehicleState('kestrel'),
+      ...createVehicleState('kastra'),
       distance: 500,
       time: 99,
     };

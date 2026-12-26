@@ -138,7 +138,7 @@ test('a real aligned late-roll landing earns clean credit after sustained native
     collisionWorld.dispose();
   });
   const state = {
-    ...createVehicleState('kestrel'),
+    ...createVehicleState('kastra'),
     ...track.scenarios['jump1-approach'],
   };
   runtime.reset({ state, seed: 7 });

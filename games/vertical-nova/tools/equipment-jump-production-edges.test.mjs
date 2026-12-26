@@ -76,7 +76,7 @@ test('Nacre Jump Drive lands at both production deck edges without physical or v
   const distance = track.jumps[1].landingStart + 45;
   const rail = track.width / 2 - 0.25;
   let landed = 0;
-  for (const shipId of ['kestrel', 'shrike'])
+  for (const shipId of ['kastra', 'shrike'])
     for (const side of [-1, 1])
       for (const inset of [0.05, 0.5, 3])
         for (const boost of [false, true]) {
@@ -196,7 +196,7 @@ test('Nacre Jump Drive catches the first panels across the timing line from eith
     const runtime = createNacreRuntime({ track, dynamics, collisionWorld });
     try {
       const state = {
-        ...createVehicleState('kestrel'),
+        ...createVehicleState('kastra'),
         distance: line - 4,
         speed: 56,
       };

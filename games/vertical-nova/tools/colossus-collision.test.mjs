@@ -10,7 +10,7 @@ import { COAST, FLIGHT_STEP } from './shatterline-inspect.mjs';
 const level = createLevel({ shape: true });
 const track = level.createTrack();
 const world = level.createCollisionWorld({ track });
-const ships = ['kestrel', 'shrike', 'bastion', 'needle'];
+const ships = ['kastra', 'shrike', 'bastion', 'needle'];
 
 test.after(() => world.dispose());
 

@@ -26,7 +26,7 @@ export function previewCourse(
     ? speedProfile.cruiseSpeed / handling.cruiseSpeed
     : speedScale;
   // Use the same reaction time across hulls and upgrade ranks. Keep the
-  // original detection distances at and below stock Kestrel cruise.
+  // original detection distances at and below stock Kastra cruise.
   const speedRatio = scaled ? Math.max(1, state.speed / BASE_CRUISE) : 1;
   const ahead = state.distance + Math.max(45, state.speed * 0.65);
   const lookahead = sampleSurface(ahead) ?? track.sample(ahead);

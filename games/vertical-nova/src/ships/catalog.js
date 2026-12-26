@@ -41,8 +41,8 @@ const ship = (
 
 export const SHIPS = Object.freeze([
   ship(
-    'kestrel',
-    'Kestrel',
+    'kastra',
+    'Kastra',
     'Balanced',
     'The original all-rounder. Predictable turn-in, balanced speed and braking.',
     'Split prow / swept ceramic chassis',

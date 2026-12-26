@@ -86,7 +86,7 @@ test('Shatterline road leaves both signals visible from chase and cockpit height
   }
 });
 
-test('Shatterline Kestrel can collect or decline each complete pair at cruise and boost', async (t) => {
+test('Shatterline Kastra can collect or decline each complete pair at cruise and boost', async (t) => {
   const world = await createSimulationWorld(level, { track });
   const actors = createSimulationActors(world, {
     settings: { steeringAssist: 0.3 },
@@ -98,7 +98,7 @@ test('Shatterline Kestrel can collect or decline each complete pair at cruise an
   const { runtime } = await actors.createPlayer();
   const { dynamics } = world;
   const race = { runoutControl: (_state, input) => input, step: () => [] };
-  const pace = getVehiclePace('kestrel', track.pace);
+  const pace = getVehiclePace('kastra', track.pace);
   for (let i = 0; i < gates.length; i += 2) {
     const shield = gates[i],
       attack = gates[i + 1];
@@ -108,7 +108,7 @@ test('Shatterline Kestrel can collect or decline each complete pair at cruise an
         const lane = choose ? shield.lateral : 0;
         const slope = (-2 * lane) / (attack.distance - shield.distance);
         const state = {
-          ...createVehicleState('kestrel'),
+          ...createVehicleState('kastra'),
           distance: shield.distance - 20,
           lateral: lane,
           speed: boost ? pace.boostSpeed : pace.cruiseSpeed,

@@ -128,7 +128,7 @@ const pointMilestones = {
 const shipRewards = [
   ['bastion', 'Bastion', 'Trial by fire'],
   ['needle', 'Needle', 'Needle contract'],
-  ['kestrel', 'Kestrel', 'Kestrel contract'],
+  ['kastra', 'Kastra', 'Kastra contract'],
 ];
 const gearMilestones = {
   jump: { points: 8, freePlay: true },

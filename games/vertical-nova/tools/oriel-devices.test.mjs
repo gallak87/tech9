@@ -82,7 +82,7 @@ test('Oriel crests leave the shield and attack signals exposed at both camera he
   }
 });
 
-test('Oriel stock Kestrel can cross for both gates or decline both at cruise and boost', async (t) => {
+test('Oriel stock Kastra can cross for both gates or decline both at cruise and boost', async (t) => {
   const collisionWorld = level.createCollisionWorld({ track });
   const dynamics = await createRapierWorld({
     collisionWorld: withMagneticBoundaries(track, collisionWorld),
@@ -92,7 +92,7 @@ test('Oriel stock Kestrel can cross for both gates or decline both at cruise and
     collisionWorld.dispose();
   });
   const race = { runoutControl: (_state, input) => input, step: () => [] };
-  const { cruiseSpeed, boostSpeed } = getVehiclePace('kestrel', track.pace);
+  const { cruiseSpeed, boostSpeed } = getVehiclePace('kastra', track.pace);
   const context = {
     track,
     collisionWorld,
@@ -118,7 +118,7 @@ test('Oriel stock Kestrel can cross for both gates or decline both at cruise and
           ? (attack.lateral - lane) / (attack.distance - shield.distance)
           : 0;
         const state = {
-          ...createVehicleState('kestrel'),
+          ...createVehicleState('kastra'),
           distance: shield.distance - 20,
           lateral: lane,
           speed: boost ? boostSpeed : cruiseSpeed,

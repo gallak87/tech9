@@ -225,7 +225,7 @@ export function createTidalAudio(context, bus, { track, sample }) {
       if (disposed || context.state !== 'running') return false;
       stop();
       if (id === 'reversal') {
-        // Exposed Kestrel through the Bearing, including the longer return.
+        // Exposed Kastra through the Bearing, including the longer return.
         for (const [at, force] of [
           [0, 0.5],
           [0.25, 10],

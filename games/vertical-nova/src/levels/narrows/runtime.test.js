@@ -26,7 +26,7 @@ const drive = {
 test('Both expressways use the same timing gates with independent lane metrics', () => {
   assertTrackContract(track);
   assert.ok(Math.abs(track.length - 10880) < 1);
-  const pace = getVehiclePace('kestrel', track.pace);
+  const pace = getVehiclePace('kastra', track.pace);
   assert.ok(pace.cruiseSpeed > 200 && pace.boostSpeed > 290);
   for (const { start, end } of track.panels) {
     for (let s = start; s < end + 182; s += 2) {
@@ -104,7 +104,7 @@ test('Native traffic, polarity and Harbour Leap', async (t) => {
     runtime.dispose();
     world.dispose();
   });
-  function reset(distance, speed = 200, lateral = 0, ship = 'kestrel') {
+  function reset(distance, speed = 200, lateral = 0, ship = 'kastra') {
     const state = { ...createVehicleState(ship), distance, speed, lateral };
     dynamics.reset();
     runtime.reset({ state, seed: 42 });

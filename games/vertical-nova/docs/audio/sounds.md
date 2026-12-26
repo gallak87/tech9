@@ -4,7 +4,7 @@ Open **Ship inspector → Sounds** with `?dev=1` or `?dev=2`. Choose a group or 
 
 The Sounds panel uses the same generated samples, synthesis and effects volume as gameplay. It sets the output level before the first transient, keeps each decoded tail intact, and reports a missing sample instead of auditioning a substitute. The preview owns separate audio resources and does not activate pickups or alter the race. Pause Tunes to hear the selected effect in isolation. Closing Ship inspector stops the preview and keeps your filters until you reload.
 
-For pickup sound and VFX together, open **Ship inspector → Powerups, equipment & contact** with `dev=1` or `dev=2`, or go directly to `?inspect=1&dev=1&ship=kestrel`. Choose a device and press **Trigger**. The Arc, Repulsor and Aegis sound sets match gameplay. Aegis has separate full-duration and absorb/break sequences. Check **Shield target** to preview a blocked first hit, and **Engine sound** to hear Driving/Boost alongside the device.
+For pickup sound and VFX together, open **Ship inspector → Powerups, equipment & contact** with `dev=1` or `dev=2`, or go directly to `?inspect=1&dev=1&ship=kastra`. Choose a device and press **Trigger**. The Arc, Repulsor and Aegis sound sets match gameplay. Aegis has separate full-duration and absorb/break sequences. Check **Shield target** to preview a blocked first hit, and **Engine sound** to hear Driving/Boost alongside the device.
 
 In Ship inspector, choose a **Reward unlock** and the number of **Rewards together**. **More** lets you preview larger batches up to the entire catalog. **Replay unlock** opens the campaign results panel with sample standings. New previews keep your selection and rotate through other rewards, avoiding the previous batch when possible. Quad Core appears only when selected or when previewing the full catalog. **Replay** repeats the same batch. Escape, controller B or **Back to inspector** returns to the controls. No career progress is recorded.
 
@@ -102,7 +102,7 @@ Bulwark's eight recordings under Interceptor · Bulwark use a warm moving-vault 
 
 The cup reward starts at least 0.6 seconds into its reveal and 0.25 seconds after any remaining race-finish voice. It follows effects volume, cancels when leaving results, and does not replay when reopening saved standings. Reduced motion keeps the trophy visible without the entrance animation.
 
-The **Propulsion** presets hold Kestrel at idle, cruise or manual boost. To hear a specific ship cruising or boosting, select it in Ship inspector and enable **Engine sound**.
+The **Propulsion** presets hold Kastra at idle, cruise or manual boost. To hear a specific ship cruising or boosting, select it in Ship inspector and enable **Engine sound**.
 
 The [engine profiles](../../src/audio/propulsion.js) drive five continuous oscillators and filtered airflow. Each profile sets pitch and gain at five evenly spaced points on the [speed curve](../../src/presentation/speed.js). Acceleration, braking and boost change the balance between the low body and upper tones. Steering pans only the upper tones. Gameplay and auditions share the same synthesis with no engine recordings to load.
 

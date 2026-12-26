@@ -100,7 +100,7 @@ test('the long-air course receives every stock hull and boosted transfers withou
         state.time - touchdownAt >= 0.29,
         `${label}: grading waits for real settlement`,
       );
-      if (shipId === 'kestrel' && !boost && i === 0)
+      if (shipId === 'kastra' && !boost && i === 0)
         assert.equal(
           events.find((event) => event.type === 'freestyle-bank').payload.clean,
           true,

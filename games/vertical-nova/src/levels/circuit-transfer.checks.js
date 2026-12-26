@@ -79,7 +79,7 @@ export function testCircuitTransfer(name, definition, vectorId) {
       return { session, step, drive };
     }
 
-    for (const ship of ['kestrel', 'shrike']) {
+    for (const ship of ['kastra', 'shrike']) {
       await t.test(
         `${ship} clears the gap from rest with throttle and holds traction on exit`,
         async (t) => {
@@ -151,7 +151,7 @@ export function testCircuitTransfer(name, definition, vectorId) {
           assert.equal(runtime.pose(1).grounded, false);
           const airborne = captureSimulationCheckpoint(session);
           const expected = cross();
-          if (ship === 'kestrel') {
+          if (ship === 'kastra') {
             restoreSimulationCheckpoint(airborne, session, {
               presentation: false,
             });
@@ -188,7 +188,7 @@ export function testCircuitTransfer(name, definition, vectorId) {
         async (t) => {
           const { session, step } = await fixture(
             t,
-            'kestrel',
+            'kastra',
             'jump1-short',
             manual ? definition.playtests.jump : null,
           );
@@ -215,7 +215,7 @@ export function testCircuitTransfer(name, definition, vectorId) {
             assert.equal(runtime.pose(1).grounded, false);
             Object.assign(
               state,
-              createVehicleState('kestrel'),
+              createVehicleState('kastra'),
               track.scenarios['jump1-approach'],
             );
             runtime.reset({

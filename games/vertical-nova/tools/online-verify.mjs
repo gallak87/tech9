@@ -233,7 +233,7 @@ try {
     await client
       .locator(
         '[data-room="ship-' +
-          ['shrike', 'kestrel', 'bastion', 'needle'][pages.indexOf(client)] +
+          ['shrike', 'kastra', 'bastion', 'needle'][pages.indexOf(client)] +
           '"]',
       )
       .press('Enter');

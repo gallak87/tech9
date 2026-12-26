@@ -96,7 +96,7 @@ try {
   // Narrow setup keeps its Ship accordion closed during this same operation.
   const cold = await page.evaluate(async () => {
     const start = performance.now();
-    const model = await window.cache.loadShipModel('kestrel');
+    const model = await window.cache.loadShipModel('kastra');
     return {
       preloadMs: performance.now() - start,
       maps: window.mapStats(model),
@@ -106,7 +106,7 @@ try {
   assert.ok(await page.evaluate(() => window.workerCounts.created > 0));
   await page.evaluate(async () => {
     window.startPreview();
-    await window.preview.setShip('kestrel');
+    await window.preview.setShip('kastra');
   });
   await page.waitForTimeout(250);
   const gpu = await page.evaluate(() => ({
@@ -120,7 +120,7 @@ try {
   assert.ok(cold.maps.filter((m) => m.compressed).every((m) => m.mips >= 10));
   const warm = await page.evaluate(async () => {
     const start = performance.now();
-    await window.cache.loadShipModel('kestrel');
+    await window.cache.loadShipModel('kastra');
     return performance.now() - start;
   });
   console.log('GPU', JSON.stringify({ cold, warmMs: warm, gpu }));
@@ -145,7 +145,7 @@ try {
       materials[0].map.repeat.set(9, 7);
       const secondRepeat = materials[1].map.repeat.toArray();
       finishes[0].dispose();
-      await window.preview.setShip('kestrel');
+      await window.preview.setShip('kastra');
       return {
         before,
         after: { ...window.workerCounts },
@@ -181,10 +181,10 @@ try {
       window.cache.disposeShipCache();
       await new Promise((r) => setTimeout(r, 30));
       const start = performance.now();
-      await window.cache.loadShipModel('kestrel');
+      await window.cache.loadShipModel('kastra');
       const loadMs = performance.now() - start;
       window.startPreview();
-      await window.preview.setShip('kestrel');
+      await window.preview.setShip('kastra');
       return {
         loadMs,
         preview: window.preview.getState(),
@@ -201,11 +201,11 @@ try {
   });
   // Aborted transfer cannot later insert a parsed source into the cache.
   let held;
-  await page.route('**/assets/ships/kestrel/kestrel.glb', (r) => {
+  await page.route('**/assets/ships/kastra/kastra.glb', (r) => {
     held = r;
   });
   await page.evaluate(() => {
-    window.cancelled = window.cache.loadShipModel('kestrel').then(
+    window.cancelled = window.cache.loadShipModel('kastra').then(
       () => false,
       (e) => e.name === 'AbortError',
     );
@@ -220,13 +220,13 @@ try {
     true,
   );
   await held.abort();
-  await page.unroute('**/assets/ships/kestrel/kestrel.glb');
+  await page.unroute('**/assets/ships/kastra/kastra.glb');
   // A decoder transfer failure rejects instead of returning an untextured model.
   await page.route('**/assets/ships/decoder/basis_transcoder.wasm', (r) =>
     r.abort(),
   );
   const failed = await page.evaluate(() =>
-    window.cache.loadShipModel('kestrel').then(
+    window.cache.loadShipModel('kastra').then(
       () => false,
       () => true,
     ),
@@ -236,7 +236,7 @@ try {
   assert.ok(
     await page.evaluate(async () =>
       window
-        .mapStats(await window.cache.loadShipModel('kestrel'))
+        .mapStats(await window.cache.loadShipModel('kastra'))
         .some((m) => m.compressed),
     ),
   );
@@ -252,7 +252,7 @@ try {
   const hung = await page.evaluate(async () => {
     const start = performance.now();
     try {
-      await window.cache.loadShipModel('kestrel');
+      await window.cache.loadShipModel('kastra');
       return { failed: false };
     } catch (e) {
       return {
@@ -269,7 +269,7 @@ try {
   assert.ok(
     await page.evaluate(async () =>
       window
-        .mapStats(await window.cache.loadShipModel('kestrel'))
+        .mapStats(await window.cache.loadShipModel('kastra'))
         .some((m) => m.compressed),
     ),
   );

@@ -3,13 +3,13 @@ const opponent = (id, name, shipId, lane, pace, color) =>
   Object.freeze({ id, name, shipId, lane, pace, color });
 
 export const RACE_OPPONENTS = Object.freeze([
-  opponent('rook', 'Rook', 'kestrel', -4, 0.96, '#72d9ff'),
+  opponent('rook', 'Rook', 'kastra', -4, 0.96, '#72d9ff'),
   opponent('latch', 'Latch', 'shrike', 4, 0.99, '#c799ff'),
   opponent('mule', 'Mule', 'bastion', -4, 0.94, '#ffe075'),
   opponent('pike', 'Pike', 'needle', 4, 0.93, '#a5a7ed'),
   opponent('tern', 'Tern', 'shrike', -4, 0.97, '#ffbd90'),
   opponent('manta', 'Manta', 'bastion', 4, 0.96, '#74dbbd'),
-  opponent('vise', 'Vise', 'kestrel', -4, 0.95, '#ed938b'),
+  opponent('vise', 'Vise', 'kastra', -4, 0.95, '#ed938b'),
   opponent('kite', 'Kite', 'shrike', 4, 0.98, '#849fff'),
   opponent('gannet', 'Gannet', 'needle', -4, 0.91, '#d4c99a'),
 ]);

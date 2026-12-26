@@ -25,7 +25,7 @@ const shipStats = [
   maximum: Math.max(...SHIPS.map((craft) => stat.value(craft.handling))),
 }));
 
-export const inspectionPanel = `<section id="inspection-panel" class="panel hidden"><div class="eyebrow">AERODYNAMICS DIVISION / 07</div><h1 class="inspect-title" aria-live="polite">KESTREL<span class="dot">.</span></h1><p class="intro">Twin-core magnetic interceptor.<br>Ceramic armour. Exposed titanium propulsion.<br>Built to stay close to the limit.</p><dl><div><dt>DESIGN</dt><dd>Split prow / swept ceramic chassis</dd></div><div><dt>PROPULSION</dt><dd>Dual induction turbines</dd></div></dl><div class="actions"><button id="inspect-back">← Back to race setup</button></div></section>`;
+export const inspectionPanel = `<section id="inspection-panel" class="panel hidden"><div class="eyebrow">AERODYNAMICS DIVISION / 09</div><h1 class="inspect-title" aria-live="polite">KASTRA<span class="dot">.</span></h1><p class="intro">Twin-core magnetic interceptor.<br>Ceramic armour. Exposed titanium propulsion.<br>Built to stay close to the limit.</p><dl><div><dt>DESIGN</dt><dd>Split prow / swept ceramic chassis</dd></div><div><dt>PROPULSION</dt><dd>Dual induction turbines</dd></div></dl><div class="actions"><button id="inspect-back">← Back to race setup</button></div></section>`;
 
 // Shared fleet/inspector controls; no level or race runtime dependencies.
 export function createShipControls(

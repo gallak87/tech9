@@ -198,7 +198,7 @@ export function settleRaceResult(
             name: 'Triple Crown',
             description: 'Equip your gold helmet in the Garage.',
             rarity: 4,
-            iconURL: assetURL(pilotPortrait('crown', 'kestrel')),
+            iconURL: assetURL(pilotPortrait('crown', 'kastra')),
           });
       }
     }

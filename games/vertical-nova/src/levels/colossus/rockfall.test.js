@@ -136,7 +136,7 @@ test('a boulder breaks for the field once, costs real speed and throws each hull
   const runtime = createColossusRuntime({ track, dynamics });
   const rival = createColossusRuntime({ track, dynamics });
   try {
-    for (const id of ['kestrel', 'shrike', 'bastion', 'needle']) {
+    for (const id of ['kastra', 'shrike', 'bastion', 'needle']) {
       const state = Object.assign(
         createVehicleState(id),
         track.scenarios['breaker-impact'],

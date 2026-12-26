@@ -150,7 +150,7 @@ function fleetUpgrades(full = false, prepare) {
     profile.acknowledgeChampionship();
     profile.recordTrial('orbital', true);
     profile.recordTrial('nacre', true);
-    profile.chooseExotic('kestrel');
+    profile.chooseExotic('kastra');
   }
   prepare?.(profile);
   const entries = Array.from({ length: storage.length }, (_, index) => {
@@ -1838,7 +1838,7 @@ try {
   await check(
     'Race/Garage tabs, inline equipment, keyboard/controller and save round trip',
     async (page) => {
-      await open(page, 'dev=2&ship=kestrel');
+      await open(page, 'dev=2&ship=kastra');
       const before = await state(page);
       const tabs = await page.locator('.menu-top-tabs').boundingBox();
       await action(page, 'ship-step');
@@ -1869,7 +1869,7 @@ try {
       );
       assert.equal(
         (await state(page)).shipId,
-        'kestrel',
+        'kastra',
         'browsing does not commit a hull',
       );
       assert.equal(
@@ -1877,7 +1877,7 @@ try {
         before.loadedId,
         'browsing does not construct a level',
       );
-      assert.equal((await state(page)).preview.selected, 'kestrel');
+      assert.equal((await state(page)).preview.selected, 'kastra');
       await pad(page, 0);
       assert.equal((await state(page)).shipId, 'needle');
       assert.equal((await fleetUpgradeIds(page))[0], 'speed-3');
@@ -1923,7 +1923,7 @@ try {
         'ship-step',
       );
       await key(page, 'Enter');
-      await page.locator('button[data-ship="kestrel"]').focus();
+      await page.locator('button[data-ship="kastra"]').focus();
       await page.locator('[data-action="race-tab"]').focus();
       await pad(page, 0);
       assert.equal((await state(page)).shipId, 'needle');
@@ -2011,7 +2011,7 @@ try {
       // are invalid in a normal career without their matching campaign heats.
       const fixture = fleetUpgrades(true, (profile) => {
         profile.removeExotic();
-        for (const ship of ['shrike', 'kestrel']) {
+        for (const ship of ['shrike', 'kastra']) {
           profile.equip(ship, 0, 'jump');
           profile.equip(ship, 1, 'injector');
         }
@@ -2132,18 +2132,18 @@ try {
             style.opacity,
           ];
         });
-        await page.locator('button[data-ship="kestrel"]').hover();
+        await page.locator('button[data-ship="kastra"]').hover();
         await coreState(true);
         assert.equal((await state(page)).shipId, 'shrike');
         await matchesProfile();
         await page.mouse.move(10, 10);
-        await activate('button[data-ship="kestrel"]');
+        await activate('button[data-ship="kastra"]');
         await coreState(false);
         assert.match(
           await core.getAttribute('title'),
           /Shrike.*slots 3–4 will be unequipped/,
         );
-        assert.equal((await state(page)).shipId, 'kestrel');
+        assert.equal((await state(page)).shipId, 'kastra');
         await matchesProfile();
         const inactiveTone = await core.evaluate((button) => {
           const style = getComputedStyle(button);
@@ -2169,18 +2169,18 @@ try {
         );
         // Transfer gives the new owner capacity, without copying old extras.
         expected.loadouts.shrike[2] = expected.loadouts.shrike[3] = null;
-        await fit('kestrel');
+        await fit('kastra');
         assert.match(
           await page.locator('.garage-equipment-count').innerText(),
           /2 \/ 4 equipped/,
         );
         for (const id of ['deflector', 'lance'])
           await activate(`[data-equip="${id}"]`);
-        expected.loadouts.kestrel = ['jump', 'injector', 'deflector', 'lance'];
+        expected.loadouts.kastra = ['jump', 'injector', 'deflector', 'lance'];
         await matchesProfile();
         await activate('[data-action="toggle-exotic"]');
         expected.exoticShip = null;
-        expected.loadouts.kestrel[2] = expected.loadouts.kestrel[3] = null;
+        expected.loadouts.kastra[2] = expected.loadouts.kastra[3] = null;
         await coreState(false);
         assert.equal(await focusedAction(), 'toggle-exotic');
         assert.match(
@@ -2188,7 +2188,7 @@ try {
           /2 \/ 2 equipped/,
         );
         await matchesProfile();
-        await fit('kestrel');
+        await fit('kastra');
         assert.match(
           await page.locator('.garage-equipment-count').innerText(),
           /2 \/ 4 equipped/,
@@ -2201,12 +2201,12 @@ try {
 
       await core.focus();
       await key(page, 'Enter');
-      expected.exoticShip = 'kestrel';
+      expected.exoticShip = 'kastra';
       for (const id of ['deflector', 'lance']) {
         await page.locator(`[data-equip="${id}"]`).focus();
         await key(page, 'Enter');
       }
-      expected.loadouts.kestrel = ['jump', 'injector', 'deflector', 'lance'];
+      expected.loadouts.kastra = ['jump', 'injector', 'deflector', 'lance'];
       await page.reload();
       await page.waitForFunction(() => window.__VN_FRONTEND);
       await matchesProfile();
@@ -2262,7 +2262,7 @@ try {
       ]) {
         await open(
           page,
-          'dev=2&ship=kestrel&equipment=jump,injector,deflector,lance',
+          'dev=2&ship=kastra&equipment=jump,injector,deflector,lance',
         );
         await launch(page);
         await page.evaluate(() =>
@@ -2425,7 +2425,7 @@ try {
         [1440, 1000],
       ]) {
         await page.setViewportSize({ width, height });
-        await open(page, 'dev=2&ship=kestrel');
+        await open(page, 'dev=2&ship=kastra');
         await action(page, 'ship-step');
         await page.waitForFunction(
           () =>
@@ -2596,8 +2596,8 @@ try {
   );
   await check('retained races keep their original loadout', async (page) => {
     await open(page, 'dev=2&level=alpine');
-    assert.equal((await state(page)).shipId, 'kestrel');
-    assert.equal((await state(page)).career.state.exoticShip, 'kestrel');
+    assert.equal((await state(page)).shipId, 'kastra');
+    assert.equal((await state(page)).career.state.exoticShip, 'kastra');
     const restart = page.locator('[data-action="restart-loadout"]');
     const tune = page.locator('[data-tune="power"]');
     const reachRestart = async (down) => {
@@ -2668,7 +2668,7 @@ try {
       ),
       ['jump', 'injector', 'deflector', 'lance'],
     );
-    assert.deepEqual((await state(page)).career.state.loadouts.kestrel, [
+    assert.deepEqual((await state(page)).career.state.loadouts.kastra, [
       'jump',
       'injector',
       'deflector',
@@ -2730,7 +2730,7 @@ try {
         await seedFleetUpgrades(page, true);
         await open(page, '');
         await action(page, 'garage-tab');
-        await page.locator('button[data-ship="kestrel"]').tap();
+        await page.locator('button[data-ship="kastra"]').tap();
         const core = page.locator('[data-action="toggle-exotic"]');
         const fitsScreen = async () => {
           assert.equal(

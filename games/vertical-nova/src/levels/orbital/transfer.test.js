@@ -94,7 +94,7 @@ test('Launch day transfers use the native flight solver and both real receivers'
     ])
       await t.test(j.label + ' / ' + label, () => {
         const state = {
-          ...createVehicleState('kestrel'),
+          ...createVehicleState('kastra'),
           enhancements: { speed: rank, boost: rank, acceleration: rank },
           distance: j.takeoff - 0.5,
           lateral,

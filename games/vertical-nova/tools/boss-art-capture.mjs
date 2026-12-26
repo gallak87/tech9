@@ -5,7 +5,7 @@ import { captureShipArt } from './ship-art-studio.mjs';
 // temporary comparison evidence; metrics go to stdout rather than reports.
 const options = {
   out: '.experiments/boss-art/baseline',
-  ships: 'goliath,wraith,bulwark,kestrel',
+  ships: 'goliath,wraith,bulwark,kastra',
   views: 'front,aft',
   quality: 'high',
   size: '1100x800',
@@ -15,7 +15,7 @@ for (let index = 2; index < process.argv.length; index++) {
   const argument = process.argv[index];
   if (argument === '--help') {
     console.log(
-      'node tools/boss-art-capture.mjs [--out PATH] [--ships goliath,wraith,bulwark,kestrel] [--views front,aft,detail,intake,bow] [--quality high|low|both] [--size 1100x800] [--asset /served/path.glb]',
+      'node tools/boss-art-capture.mjs [--out PATH] [--ships goliath,wraith,bulwark,kastra] [--views front,aft,detail,intake,bow] [--quality high|low|both] [--size 1100x800] [--asset /served/path.glb]',
     );
     process.exit(0);
   }
@@ -31,7 +31,7 @@ const qualities =
 const [width, height] = options.size.split('x').map(Number);
 if (
   !subjects.every((id) =>
-    ['goliath', 'wraith', 'bulwark', 'kestrel'].includes(id),
+    ['goliath', 'wraith', 'bulwark', 'kastra'].includes(id),
   ) ||
   !views.every((view) =>
     ['front', 'aft', 'detail', 'intake', 'bow'].includes(view),

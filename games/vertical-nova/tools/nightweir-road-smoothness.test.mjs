@@ -157,7 +157,7 @@ test('Nightweir pressure-main roll keeps native and visible hull ripple below on
   const peaks = [];
   for (const roll of track.inversions) {
     const peak = { roll: roll.id, body: 0, visual: 0, windows: 0 };
-    for (const shipId of ['kestrel', 'shrike'])
+    for (const shipId of ['kastra', 'shrike'])
       for (const boost of [false, true])
         for (const lateral of [-12, 4, 12]) {
           const pace = getVehiclePace(shipId, track.pace);

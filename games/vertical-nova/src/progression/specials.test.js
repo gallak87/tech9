@@ -38,7 +38,7 @@ function session(memory = createMemoryStorage()) {
 
 function fly(stores, id, value, extra = {}, context = {}) {
   const { mode } = SPECIAL_MODES.find(({ levelIds }) => levelIds.includes(id));
-  const result = { mode, playerValid: true, shipId: 'kestrel' };
+  const result = { mode, playerValid: true, shipId: 'kastra' };
   if (mode === 'freestyle')
     Object.assign(result, {
       medal: 'Complete',

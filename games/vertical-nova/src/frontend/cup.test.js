@@ -14,7 +14,7 @@ function stateAt(
   const ids = RACE_OPPONENTS.map((row) => row.id);
   ids.splice(position - 1, 0, 'player');
   const store = createCupStore(() => ({ getItem: () => null, setItem() {} }));
-  store.start(cupId, 'kestrel', 'easy');
+  store.start(cupId, 'kastra', 'easy');
   const events = complete ? cupDefinition(cupId).tracks.length : 1;
   for (let event = 0; event < events; event++) {
     store.finish({
@@ -94,7 +94,7 @@ test('Encore uses the same runtime trophy export in cards, hero and victory', ()
   );
   const trophy = assetURL('/assets/menu/cups/encore-trophy.webp');
   const store = createCupStore(() => ({ getItem: () => null, setItem() {} }));
-  store.start('encore', 'kestrel', 'easy');
+  store.start('encore', 'kastra', 'easy');
   for (let event = 0; event < encore.tracks.length; event++) {
     store.finish({
       standings: ['player', ...RACE_OPPONENTS.map(({ id }) => id)].map(
@@ -400,7 +400,7 @@ test('Apex shows the Glasswake finale from round four results through saved setu
     assert.doesNotMatch(overview, /<button/);
     assert.match(html, /menu\/glasswake\.webp/);
     assert.match(html, /FINAL ROUND/);
-    assert.match(html, /menu\/pilots\/solar-kestrel\.webp/);
+    assert.match(html, /menu\/pilots\/solar-kastra\.webp/);
     assert.match(html, /aria-current="step">\s*<span>05<\/span>/);
     assert.match(html, /P2 · \+18 pts/);
     assert.match(html, /Tied for the lead with Rook/);

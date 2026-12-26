@@ -24,10 +24,10 @@ async function setup(t) {
   return { runtime, devices, track, dynamics };
 }
 
-test('a stock Kestrel can cross from every Aegis to its weapon at cruise and boost', async (t) => {
+test('a stock Kastra can cross from every Aegis to its weapon at cruise and boost', async (t) => {
   const { runtime, devices, track, dynamics } = await setup(t);
   const gates = devices.filter((d) => d.type !== 'vector');
-  const { cruiseSpeed, boostSpeed } = getVehiclePace('kestrel', track.pace);
+  const { cruiseSpeed, boostSpeed } = getVehiclePace('kastra', track.pace);
   assert.equal(gates.length, 10);
   for (let i = 0; i < gates.length; i += 2) {
     const shield = gates[i],
@@ -39,7 +39,7 @@ test('a stock Kestrel can cross from every Aegis to its weapon at cruise and boo
     for (const boost of [false, true]) {
       const speed = boost ? boostSpeed : cruiseSpeed;
       const state = {
-        ...createVehicleState('kestrel'),
+        ...createVehicleState('kastra'),
         distance: shield.distance - 4,
         lateral: shield.lateral,
         heading: slope * 1.55,

@@ -99,7 +99,7 @@ test('collection follows the exhibition, current heat, tour gate and exact ship 
   assert.equal(target('ship-bastion').event.id, 'canopy');
   profile.saga = OPENING.map(({ id }) => id);
   profile.invitations = [];
-  assert.deepEqual(target('ship-kestrel'), { mode: 'campaign', event: null });
+  assert.deepEqual(target('ship-kastra'), { mode: 'campaign', event: null });
   for (const branch of INVITATIONS.slice(0, 2)) {
     profile.invitations.push(branch.id);
     profile.saga.push(...branch.events.map(({ id }) => id));
@@ -236,7 +236,7 @@ test('only Specials results advance a sequence, even for previously collected co
 test('Garage shows final values with changes relative to the earned fleet', () => {
   const profile = freshProfile();
   profile.claims = ['speed-3', 'acceleration-3', 'boost-3', 'toughness-2'];
-  const ship = getShip('kestrel');
+  const ship = getShip('kastra');
   const tuning = { power: 2, grip: 1, boost: 3, airbrake: -1, air: 2 };
   const rows = performanceRows(ship, profile, { tuning });
   assert.deepEqual(
@@ -340,7 +340,7 @@ test('Garage reserves constant space for both tuning extremes and every step in 
 test('Garage preserves a small speed adjustment that rounds away at one decimal', () => {
   const profile = freshProfile();
   profile.claims = ['speed-2'];
-  const rows = performanceRows(getShip('kestrel'), profile, {
+  const rows = performanceRows(getShip('kastra'), profile, {
     tuning: { power: -1 },
   });
   assert.equal(rows[0].total, '8.07');
@@ -350,7 +350,7 @@ test('Garage preserves a small speed adjustment that rounds away at one decimal'
 test('Inspector compares stock ratings against the fully upgraded fleet', () => {
   const profile = freshProfile();
   profile.claims = ['speed-1', 'acceleration-1'];
-  const view = performanceView(getShip('kestrel'), profile, { stock: true });
+  const view = performanceView(getShip('kastra'), profile, { stock: true });
   assert.match(view, /<span>Speed<\/span><b>7\.4 <small>\/10/);
   assert.match(view, /<span>Acceleration<\/span><b>7\.2 <small>\/10/);
   assert.match(view, /<span>Handling<\/span><b>8\.7 <small>\/10/);
@@ -385,7 +385,7 @@ test('Inspector awards 10 to the best upgraded chassis for each rated stat', () 
 test('Inspector shows the earned difference between rounded endpoints and keeps seconds and percent', () => {
   const profile = freshProfile();
   profile.claims = ['speed-1', 'speed-2', 'boost-3', 'toughness-2'];
-  const view = performanceView(getShip('kestrel'), profile);
+  const view = performanceView(getShip('kastra'), profile);
   assert.match(view, /aria-valuetext="Speed 8\.1 \/10, 10% fleet improvement"/);
   assert.match(view, /<span>Speed<\/span><b>7\.4<em> \+0\.7<\/em> <small>\/10/);
   assert.match(

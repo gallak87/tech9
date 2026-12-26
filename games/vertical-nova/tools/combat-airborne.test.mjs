@@ -54,7 +54,7 @@ async function fixture(
     combatId: 'rival',
   });
   const state = {
-    ...createVehicleState('kestrel'),
+    ...createVehicleState('kastra'),
     distance: 400,
     speed: targetSpeed,
     equipment: ['jump', ...(shielded ? ['deflector'] : [])],

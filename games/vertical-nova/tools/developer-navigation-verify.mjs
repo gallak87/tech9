@@ -105,7 +105,7 @@ try {
   await check(
     'Ship Inspector, fleet, rivals, viewport and auditions',
     async (page) => {
-      await opening(page, 'inspect=1&dev=2&ship=kestrel');
+      await opening(page, 'inspect=1&dev=2&ship=kastra');
       await page.waitForFunction(
         () =>
           window.__VN_INSPECTOR?.ready &&

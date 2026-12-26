@@ -17,7 +17,7 @@ const coast = {
   boost: false,
   airbrake: false,
 };
-const ships = ['kestrel', 'shrike', 'bastion', 'needle'];
+const ships = ['kastra', 'shrike', 'bastion', 'needle'];
 
 /** Real tick crossing from just before the lip, with no test-launch shortcut. */
 function crossJump(jump, shipId, speed, lateral = 0, heading = 0) {

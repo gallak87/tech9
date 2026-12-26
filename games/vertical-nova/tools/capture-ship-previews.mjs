@@ -27,7 +27,7 @@ try {
     document.body.append(window.captureStudio.element);
   });
   const captures = [];
-  for (const id of ['shrike', 'bastion', 'needle', 'kestrel']) {
+  for (const id of ['shrike', 'bastion', 'needle', 'kastra']) {
     await page.evaluate(async (id) => {
       await window.captureStudio.setShip(id, { licenseTier: 'blank' });
       await new Promise((resolve) =>

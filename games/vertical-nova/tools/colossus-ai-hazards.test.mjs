@@ -101,7 +101,7 @@ function approach(
   }
 }
 
-for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+for (const shipId of ['kastra', 'shrike', 'bastion', 'needle']) {
   test(`${shipId}: anticipate both opposing crossfeeds with empty and full reserve`, () => {
     for (const energy of [0, 100])
       for (const belt of track.belts) {
@@ -150,7 +150,7 @@ for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
 // Rival contact meshes are distinct from the four player hulls. Cover the
 // balanced Rook, widest Manta and longest Pike rather than substituting skins.
 for (const [chassisId, shipId] of [
-  ['rook', 'kestrel'],
+  ['rook', 'kastra'],
   ['manta', 'bastion'],
   ['pike', 'needle'],
 ]) {
@@ -172,14 +172,14 @@ for (const [chassisId, shipId] of [
 }
 
 test('half-cycle machine phases remain traversable rather than relying on one startup clock', () => {
-  const press = approach('kestrel', 100, {
+  const press = approach('kastra', 100, {
     start: track.presses[0].distance - 500,
     end: track.presses[2].distance + 60,
     time: 3.2,
   });
   assert.equal(press.impacts, 0, JSON.stringify(press));
   for (const ejector of track.ejectors) {
-    const result = approach('kestrel', 100, {
+    const result = approach('kastra', 100, {
       start: ejector.distance - 550,
       end: ejector.distance + 100,
       time: 3.4,

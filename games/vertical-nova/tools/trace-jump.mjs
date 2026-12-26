@@ -17,7 +17,7 @@ const usage = `Usage: node tools/trace-jump.mjs <slug> [options]
   --list                    List the circuit's authored jump playtest cases
   --case <id>               Select a playtest case (default: circuit default)
   --scenario <id>           Select a runtime or track scenario instead
-  --ships <id,id,...>       Trace each chassis independently (default: kestrel)
+  --ships <id,id,...>       Trace each chassis independently (default: kastra)
                             Available: ${shipIds.join(', ')}
   --ticks <1-3600>          Maximum fixed ticks per run (default: 1440)
   --settle-ticks <0-600>    Extra ticks after the first transfer (default: 0)
@@ -143,7 +143,7 @@ async function main() {
       list: { type: 'boolean' },
       case: { type: 'string' },
       scenario: { type: 'string' },
-      ships: { type: 'string', default: 'kestrel' },
+      ships: { type: 'string', default: 'kastra' },
       ticks: { type: 'string', default: '1440' },
       'settle-ticks': { type: 'string', default: '0' },
       speed: { type: 'string' },

@@ -10854,7 +10854,7 @@
   "flights": [
     {
       "id": "crown-break",
-      "shipId": "kestrel",
+      "shipId": "kastra",
       "speed": 134.4,
       "launchSpeed": 134.3829573558323,
       "landedDistance": 827.847000379431,
@@ -11387,7 +11387,7 @@
     },
     {
       "id": "crown-break",
-      "shipId": "kestrel",
+      "shipId": "kastra",
       "speed": 255,
       "launchSpeed": 254.96943792376675,
       "landedDistance": 1025.8926110188777,
@@ -15118,7 +15118,7 @@
     },
     {
       "id": "buttress-cut",
-      "shipId": "kestrel",
+      "shipId": "kastra",
       "speed": 134.4,
       "launchSpeed": 134.3829573552535,
       "landedDistance": 2962.1504039504002,
@@ -15787,7 +15787,7 @@
     },
     {
       "id": "buttress-cut",
-      "shipId": "kestrel",
+      "shipId": "kastra",
       "speed": 255,
       "launchSpeed": 254.96943792346136,
       "landedDistance": 3210.413218682865,
@@ -20470,7 +20470,7 @@
     },
     {
       "id": "heart-chasm",
-      "shipId": "kestrel",
+      "shipId": "kastra",
       "speed": 134.4,
       "launchSpeed": 134.38295735471132,
       "landedDistance": 4661.989533962279,
@@ -22019,7 +22019,7 @@
     },
     {
       "id": "heart-chasm",
-      "shipId": "kestrel",
+      "shipId": "kastra",
       "speed": 255,
       "launchSpeed": 254.9694379231753,
       "landedDistance": 5242.321540460238,
@@ -32862,7 +32862,7 @@
     },
     {
       "id": "mantle-shear",
-      "shipId": "kestrel",
+      "shipId": "kastra",
       "speed": 134.4,
       "launchSpeed": 134.38295735510792,
       "landedDistance": 7501.3647169996675,
@@ -33587,7 +33587,7 @@
     },
     {
       "id": "mantle-shear",
-      "shipId": "kestrel",
+      "shipId": "kastra",
       "speed": 255,
       "launchSpeed": 254.96943792338445,
       "landedDistance": 7771.228284078338,
@@ -38662,7 +38662,7 @@
     },
     {
       "id": "vault-entry",
-      "shipId": "kestrel",
+      "shipId": "kastra",
       "speed": 134.4,
       "launchSpeed": 134.38295735563045,
       "landedDistance": 8834.830760364059,
@@ -39267,7 +39267,7 @@
     },
     {
       "id": "vault-entry",
-      "shipId": "kestrel",
+      "shipId": "kastra",
       "speed": 255,
       "launchSpeed": 254.96943792366017,
       "landedDistance": 9046.652742833223,
@@ -43546,7 +43546,7 @@
     },
     {
       "id": "echo-chasm",
-      "shipId": "kestrel",
+      "shipId": "kastra",
       "speed": 134.4,
       "launchSpeed": 134.38295735473596,
       "landedDistance": 10027.811823263643,
@@ -44839,7 +44839,7 @@
     },
     {
       "id": "echo-chasm",
-      "shipId": "kestrel",
+      "shipId": "kastra",
       "speed": 255,
       "launchSpeed": 254.96943792318817,
       "landedDistance": 10513.762997553735,
@@ -53922,7 +53922,7 @@
     },
     {
       "id": "root-gate",
-      "shipId": "kestrel",
+      "shipId": "kastra",
       "speed": 134.4,
       "launchSpeed": 134.3829573547113,
       "landedDistance": 12834.119035193833,
@@ -55471,7 +55471,7 @@
     },
     {
       "id": "root-gate",
-      "shipId": "kestrel",
+      "shipId": "kastra",
       "speed": 255,
       "launchSpeed": 254.96943792317518,
       "landedDistance": 13414.451040770373,

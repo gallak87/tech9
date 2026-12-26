@@ -1,6 +1,6 @@
 {
-  "asset": "Kestrel Concept 01",
-  "revision": 14,
+  "asset": "Kastra Concept 01",
+  "revision": 15,
   "blender": "5.2.3 LTS",
   "axes": "+Z forward, +Y up",
   "bounds": {
@@ -11,7 +11,7 @@
   "triangles": 51500,
   "meshes": 12,
   "materials": 12,
-  "glbBytes": 7587512,
+  "glbBytes": 7586372,
   "anchors": {
     "Exhaust_L": [-0.955, 0.448, -3.23],
     "Exhaust_R": [0.955, 0.448, -3.23]
@@ -25,9 +25,9 @@
     "tool": "assets/ships/compress_textures.py",
     "settings": "UASTC quality 3, Zstd 18, full mip chain, upper-left orientation; sRGB color/emissive, linear data; RGB normal normalization without swizzle",
     "runtimeImages": 12,
-    "losslessGlbBytes": 10820972,
-    "losslessGlbSha256": "c546e15f5374e9d15b6347e59a76076c35c30320d5886ff87fdc66fc26809e8a",
-    "runtimeGlbSha256": "7fc6d2093e67dee68058660ec766ed8edbd01f96a624682e19580ef3e454f1ea"
+    "losslessGlbBytes": 10815436,
+    "losslessGlbSha256": "13d67a933b0710273400543f7479fe2bed1ef2322b355d53abc9e1bfd88b359a",
+    "runtimeGlbSha256": "6624b7e14000191e1a653affe1d971f189459df97b3e60a47d894d2f0a57ac13"
   },
   "primitives": 12
 }

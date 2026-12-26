@@ -81,7 +81,7 @@ test('five real gaps have downhill receivers and sustained recovery', () => {
   }
 });
 test('every hull crosses each gap without boost and retains the fast landing envelope', () => {
-  for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+  for (const shipId of ['kastra', 'shrike', 'bastion', 'needle']) {
     const pace = getVehiclePace(shipId, track.pace);
     for (const jump of track.jumps) {
       // Neutral flight uses no reserve: even the slowest hull at its ordinary

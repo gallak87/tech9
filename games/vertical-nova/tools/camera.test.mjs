@@ -23,7 +23,7 @@ test('both driving lenses widen through draft speeds within their own FOV limits
     const lens = (kmh, reducedMotion = false) => {
       rig.reset();
       const state = {
-        shipId: 'kestrel',
+        shipId: 'kastra',
         distance: 100,
         lateral: 0,
         time: 0,

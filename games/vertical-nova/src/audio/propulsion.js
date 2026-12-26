@@ -8,7 +8,7 @@ const finite = (value) => (Number.isFinite(value) ? value : 0);
 // thousandths. Use the same anchors for matching voices across the fleet.
 // Shape the balance as well as the pitch: a spool can recede at high speed.
 const engines = {
-  kestrel: {
+  kastra: {
     // Twin turbines. The higher intake overtakes the rotors, then falls away.
     response: 0.095,
     core: [
@@ -270,7 +270,7 @@ export function createPropulsion(context, destination) {
       const simulationTime = finite(state?.time);
       const engine = Object.hasOwn(engines, state?.shipId)
         ? engines[state.shipId]
-        : engines.kestrel;
+        : engines.kastra;
       const elapsed =
         engine === previousEngine ? simulationTime - previousTime : -1;
       if (elapsed > 0 && elapsed <= 0.2) {

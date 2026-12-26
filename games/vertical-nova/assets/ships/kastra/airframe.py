@@ -1,4 +1,4 @@
-"""Kestrel 07 body tooling. Coordinates in metres, +Z toward the nose."""
+"""Kastra 09 body tooling. Coordinates in metres, +Z toward the nose."""
 from math import cos, sin, pi
 from mathutils import Vector
 

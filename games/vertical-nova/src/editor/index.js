@@ -125,7 +125,7 @@ export function createTrackEditor(
     onTestDrive = () => {},
     onPreviewReady,
     onPreviewError,
-    shipId = 'kestrel',
+    shipId = 'kastra',
     document: initial,
     library = createTrackLibrary(),
     recovery = createDraftRecovery(),

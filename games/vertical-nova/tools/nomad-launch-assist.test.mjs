@@ -151,7 +151,7 @@ test('finite capped controls preserve inputs and use moving forecasts and actual
 });
 
 test('cruise and powered forecasts lead the centre of each moving receiving roof', () => {
-  const pace = getVehiclePace('kestrel', track.pace);
+  const pace = getVehiclePace('kastra', track.pace);
   for (const jump of majors)
     for (const boost of [false, true])
       for (const quarter of [0, 1, 2, 3]) {

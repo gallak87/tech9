@@ -59,7 +59,7 @@ test('a falling Gantry hull hits quarry rock without road grip or a playtest res
     playtest: level.playtests.jump,
   });
   t.after(() => runtime.dispose());
-  const state = createVehicleState('kestrel');
+  const state = createVehicleState('kastra');
   // Recreate the terminal fall after a boosted right-side bearing strike,
   // independently of intervening machinery that can now deflect it earlier.
   const frame = track.sample(gantry.landingStart);
@@ -101,9 +101,9 @@ test('a boosted miss on either side of Gantry stays above the quarry until norma
     const runtime = level.createRuntime({ ...world, presentation: false });
     try {
       const state = {
-        ...createVehicleState('kestrel'),
+        ...createVehicleState('kastra'),
         distance: gantry.takeoff - 0.1,
-        speed: getVehiclePace('kestrel', track.pace).boostSpeed,
+        speed: getVehiclePace('kastra', track.pace).boostSpeed,
         lateral: side * 16,
         heading: side * 0.16,
         lateralSpeed: side * 27,

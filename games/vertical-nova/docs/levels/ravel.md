@@ -1,6 +1,6 @@
 # Ravel — the heliopause loom
 
-Ravel is the 14.4 km middle race of Encore Cup, unlocked with 37/37. Kestrel cruises at 190.4 m/s and boosts at 251.2 m/s. [Pitch and compass angles](../../src/levels/ravel/track/model.js) close the lap in three dimensions. Roll angles are relative to the stellar horizon.
+Ravel is the 14.4 km middle race of Encore Cup, unlocked with 37/37. Kastra cruises at 190.4 m/s and boosts at 251.2 m/s. [Pitch and compass angles](../../src/levels/ravel/track/model.js) close the lap in three dimensions. Roll angles are relative to the stellar horizon.
 
 Cross the first basin on a traveling swell or take the quiet side of the crest cut. Shuttle Crossing leads into a 66° climbing sail. The first roll reverses its turn as the nose pitches down through the bearing. Sundiver drops 358 m in the gap. Its paired teal guide eyes line up with the payout reel before takeoff. The receiving sheet runs downhill for another 1,080 m before the reverse roll. After the braid, climb through a third roll, fly Return Cut, bank beyond vertical and turn the other way into the final twisting plunge.
 

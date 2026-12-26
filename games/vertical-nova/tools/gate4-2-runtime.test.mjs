@@ -161,7 +161,7 @@ test('Vector keeps accelerating after a rival knocks the ship backward on the st
 });
 
 test('full strip traversal reaches 600 km/h on every chassis; leaving early retains only earned speed', () => {
-  for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+  for (const shipId of ['kastra', 'shrike', 'bastion', 'needle']) {
     const full = session(30),
       clipped = session(30);
     full.state.shipId = clipped.state.shipId = shipId;

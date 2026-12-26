@@ -1,10 +1,10 @@
 # Worldspire — The Hollow Mountain
 
-Worldspire is an Apex Cup downhill sprint. It starts 11,320 m above the salt flat, races 25.60 km to the timing beam at 120 m and has another 900 m of level road for braking. The ivory deck is 54 m wide. The [route](../../src/levels/worldspire/track/model.js) applies 2× cruise and boost locally. A stock Kestrel runs at 224 and 314 m/s, a Needle at 252 and 346 m/s. Keep the fleet handling model and 0.3 steering assistance.
+Worldspire is an Apex Cup downhill sprint. It starts 11,320 m above the salt flat, races 25.60 km to the timing beam at 120 m and has another 900 m of level road for braking. The ivory deck is 54 m wide. The [route](../../src/levels/worldspire/track/model.js) applies 2× cruise and boost locally. A stock Kastra runs at 224 and 314 m/s, a Needle at 252 and 346 m/s. Keep the fleet handling model and 0.3 steering assistance.
 
 ## Flight and line choice
 
-These are 120 Hz Kestrel measurements from loss of support to first landing contact at unboosted cruise. The horizontal span and drop run to the near edge of the shelf. Carrying boost moves the actual contact farther along it.
+These are 120 Hz Kastra measurements from loss of support to first landing contact at unboosted cruise. The horizontal span and drop run to the near edge of the shelf. Carrying boost moves the actual contact farther along it.
 
 | Flight       | Lip (m) | Span / drop (m) | Air (s) | Contact (m) | End of shelf (m) |
 | ------------ | ------: | --------------: | ------: | ----------: | ---------------: |

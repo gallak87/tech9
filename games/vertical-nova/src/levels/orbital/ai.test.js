@@ -11,7 +11,7 @@ import { vehicleHandling } from '../../ships/catalog.js';
 import { createLevel2Track } from './track/model.js';
 
 const track = createLevel2Track();
-const ship = createVehicleState('kestrel');
+const ship = createVehicleState('kastra');
 const handling = vehicleHandling(ship);
 const frame = track.sample(0);
 const straight = { ...track, sample: () => frame };

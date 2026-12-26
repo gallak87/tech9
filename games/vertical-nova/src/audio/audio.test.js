@@ -2169,7 +2169,7 @@ test('each ship has its own drive and keeps winding up through fast descents', (
   const filter = context.nodes.find((node) => node.kind === 'filter');
   const initialNodes = context.nodes.length;
   const signatures = new Set();
-  for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+  for (const shipId of ['kastra', 'shrike', 'bastion', 'needle']) {
     let previous = 0;
     const sweep = [400, 720, 1000, 1200, 1300, 1500, 1700, 1800, 2100];
     for (const [time, kmh] of sweep.entries()) {
@@ -2197,7 +2197,7 @@ test('race audio keeps the road sweep and scales only the extra pitch by upgrade
   t.after(() => audio.dispose());
   assert.ok(await audio.unlock());
   const voices = context.nodes.filter((node) => node.kind === 'oscillator');
-  for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+  for (const shipId of ['kastra', 'shrike', 'bastion', 'needle']) {
     const stock = vehicleHandling({ shipId });
     const course = getVehiclePace(shipId, WORLDSPIRE_PACE, stock);
     const upgraded = getVehiclePace(
@@ -2243,10 +2243,10 @@ test('changing hulls clears load and a held speed keeps the same voice targets',
     propulsion.update({ ...state, shipId, speed, time });
     return targets();
   };
-  const steady = drive('kestrel', 140, 0);
+  const steady = drive('kastra', 140, 0);
   drive('shrike', 130, 0.05);
   drive('shrike', 139, 0.1);
-  assert.deepEqual(drive('kestrel', 140, 0.15), steady);
+  assert.deepEqual(drive('kastra', 140, 0.15), steady);
   assert.deepEqual(drive(undefined, 140, 0.2), steady);
   assert.deepEqual(drive('unknown', 140, 0.25), steady);
   for (let i = 1; i <= 360; i++) {

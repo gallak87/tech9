@@ -1,6 +1,6 @@
 # Nomad Procession — the salt procession
 
-This 27.01 km downhill sprint drops 4,990 m across eleven moving land carriers on five salt shelves. The lead carrier provides 600 m of supported runout. Stock Kestrel pace is 199.36 m/s at cruise and 243.35 m/s on boost. Leave the Tailforge racks for a 110° climb, dive behind Portside’s armour, cross the suspended loads, then turn inside the 83° Overtaking Wall. The next roof rolls all the way over before a 136° reverse bank into Lower Hold. Crane Alley and Saltwind open onto the final 474 m drop. Six short door-to-door transfers link four long flights.
+This 27.01 km downhill sprint drops 4,990 m across eleven moving land carriers on five salt shelves. The lead carrier provides 600 m of supported runout. Stock Kastra pace is 199.36 m/s at cruise and 243.35 m/s on boost. Leave the Tailforge racks for a 110° climb, dive behind Portside’s armour, cross the suspended loads, then turn inside the 83° Overtaking Wall. The next roof rolls all the way over before a 136° reverse bank into Lower Hold. Crane Alley and Saltwind open onto the final 474 m drop. Six short door-to-door transfers link four long flights.
 
 | Receiving carrier | Horizontal gap |  Drop | Receiving width | Stock cruise / held boost |
 | ----------------- | -------------: | ----: | --------------: | ------------------------: |
@@ -9,7 +9,7 @@ This 27.01 km downhill sprint drops 4,990 m across eleven moving land carriers o
 | Passing Deck      |          891 m | 429 m |           120 m |             6.22 / 6.63 s |
 | Nomad Terminus    |          919 m | 474 m |           120 m |             6.67 / 7.12 s |
 
-Gaps use rest-world edges. Flight times run from support loss to first contact on a phase-zero aimed Kestrel release. The ship can fly well past the near edge. [Suspended lights](../../src/levels/nomad/air-guidance.js) lead to the moving catch, and [receiver machinery](../../src/levels/nomad/receiver-works.js) rises above the lip sightline. Catch and brake on the long apron before committing to the next bend. The ordinary deck is 50 m wide and flares to 80 m at short catches.
+Gaps use rest-world edges. Flight times run from support loss to first contact on a phase-zero aimed Kastra release. The ship can fly well past the near edge. [Suspended lights](../../src/levels/nomad/air-guidance.js) lead to the moving catch, and [receiver machinery](../../src/levels/nomad/receiver-works.js) rises above the lip sightline. Catch and brake on the long apron before committing to the next bend. The ordinary deck is 50 m wide and flares to 80 m at short catches.
 
 ## Moving road and collision
 

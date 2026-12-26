@@ -157,7 +157,7 @@ async function firstPilot(page, slot) {
     .evaluateAll((images) =>
       Promise.all(images.map((image) => image.decode())),
     );
-  assert.match(await page.locator('.pilot-jacket').innerText(), /Kestrel/i);
+  assert.match(await page.locator('.pilot-jacket').innerText(), /Kastra/i);
   await shot(page, 'pilot');
   await page.keyboard.press('ArrowDown');
   await pad(page, 0);
@@ -169,7 +169,7 @@ async function firstPilot(page, slot) {
   await page.locator('[data-action="saga-play"]:focus').waitFor();
   const saved = await profile(page, slot);
   assert.equal(saved.pilotStyle, 'blaze');
-  assert.deepEqual(saved.loadouts.kestrel, equipment);
+  assert.deepEqual(saved.loadouts.kastra, equipment);
   await shot(page, 'exhibition');
   assert.deepEqual(saved.saga, []);
   assert.deepEqual(
@@ -186,7 +186,7 @@ async function garage(page) {
     .waitFor();
   assert.deepEqual(
     await values(page.locator('.garage-fleet [data-ship]'), 'data-ship'),
-    ['kestrel'],
+    ['kastra'],
   );
   assert.deepEqual(
     (
@@ -215,7 +215,7 @@ async function garage(page) {
   await page.locator('[data-slot="0"]').press('Enter');
   await page.locator('[data-equip="deflector"]').focus();
   await pad(page, 0);
-  assert.deepEqual((await profile(page)).loadouts.kestrel, [
+  assert.deepEqual((await profile(page)).loadouts.kastra, [
     'deflector',
     'slipstream',
   ]);
@@ -391,7 +391,7 @@ async function release(page) {
     'nacre',
     'orbital',
   ]);
-  assert.deepEqual(manifest.ships, ['kestrel']);
+  assert.deepEqual(manifest.ships, ['kastra']);
   assert.ok(!manifest.modules.includes('src/progression/save-transfer.js'));
   const assets = (folder) =>
     manifest.files
@@ -400,7 +400,7 @@ async function release(page) {
       .sort();
   assert.deepEqual(
     assets('/menu/pilots/'),
-    helmets.map((id) => id + '-kestrel.webp').sort(),
+    helmets.map((id) => id + '-kastra.webp').sort(),
   );
   assert.deepEqual(
     assets('/rewards/icons-v2/'),
@@ -417,7 +417,7 @@ async function release(page) {
   await action(page, 'saga-play').waitFor();
   const saved = await profile(page);
   assert.equal(saved.pilotStyle, 'blaze');
-  assert.deepEqual(saved.loadouts.kestrel, ['deflector', 'slipstream']);
+  assert.deepEqual(saved.loadouts.kastra, ['deflector', 'slipstream']);
   if (process.env.VN_EVIDENCE)
     await page.screenshot({ path: process.env.VN_EVIDENCE });
   await action(page, 'saga-play').click();

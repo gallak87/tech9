@@ -35,7 +35,7 @@ const track = {
   }),
 };
 
-async function fixture(t, solver, shipId = 'kestrel') {
+async function fixture(t, solver, shipId = 'kastra') {
   const collisionWorld =
     solver === 'rapier'
       ? createCollisionWorld({

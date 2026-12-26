@@ -36,7 +36,7 @@ test('Worldspire supported S-bend begins safe-frame aim before a hard camera cor
     collision.dispose();
   });
   const results = [];
-  for (const shipId of ['kestrel', 'shrike'])
+  for (const shipId of ['kastra', 'shrike'])
     for (const boost of [false, true]) {
       const hull = COLLISION_HULLS[shipId].bounds;
       const bounds = new T.Box3(

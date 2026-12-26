@@ -70,7 +70,7 @@ async function driveBraid(chassisId, shipId) {
 }
 
 for (const [branch, chassisId, shipId] of [
-  ['inner', 'rook', 'kestrel'],
+  ['inner', 'rook', 'kastra'],
   ['middle', 'mule', 'bastion'],
   ['outer', 'manta', 'bastion'],
 ]) {

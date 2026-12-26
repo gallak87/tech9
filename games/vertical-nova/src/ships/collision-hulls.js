@@ -6,7 +6,7 @@
 // Structural parts enclose the complete source with at most 10 mm geometric
 // excess, retaining their exact outer bounds; dense bevels are not simulated.
 export const COLLISION_HULLS_ID =
-  'compound-v2-ef6d151439edb42ec6f279295525803b7afe5fef89f29b0b41bd9683f283ac35';
+  'compound-v2-b3c15922cf9667e01bc4caad2b2c474a0a0a5de1899fc19d501a926bab3f74d0';
 
 const freezeHull = (hull) =>
   Object.freeze({
@@ -22,15 +22,15 @@ const freezeHull = (hull) =>
 export const COLLISION_HULLS = Object.freeze(
   Object.fromEntries(
     Object.entries({
-      kestrel: {
-        id: 'kestrel',
+      kastra: {
+        id: 'kastra',
         version: 2,
-        source: 'public/assets/ships/kestrel/kestrel.glb',
+        source: 'public/assets/ships/kastra/kastra.glb',
         assetSha256:
-          '7fc6d2093e67dee68058660ec766ed8edbd01f96a624682e19580ef3e454f1ea',
-        sourceBlend: 'assets/ships/kestrel/kestrel.blend',
+          '6624b7e14000191e1a653affe1d971f189459df97b3e60a47d894d2f0a57ac13',
+        sourceBlend: 'assets/ships/kastra/kastra.blend',
         sourceSha256:
-          '5e02b9a33a6ae4f9e4bd95e510b61686c8177616f078d28ac88e6312de09de78',
+          'c1e4a9e372bae42f8af12a1dd0d28c4b4c863da31ac0cdb9ed3bb7a506d1c04d',
         hullSha256:
           '4eb76abda85d53bef392dddef5bf106880b205f817409d054c79a879001a2aab',
         bounds: {

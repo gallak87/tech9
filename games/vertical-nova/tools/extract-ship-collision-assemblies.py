@@ -25,7 +25,7 @@ def copies(name, count):
 
 
 SEEDS = {
-    'kestrel': [
+    'kastra': [
         'Graphite central torsion spine', 'Canopy structural seat',
         'Ceramic swept monocoque L', 'Ceramic swept monocoque R',
         'Integrated graphite power housing L', 'Integrated graphite power housing R',

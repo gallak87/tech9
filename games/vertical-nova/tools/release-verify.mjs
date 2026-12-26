@@ -513,7 +513,7 @@ function horizonAward(current) {
   assert.equal(current.career.state.wins, 3);
   assert.equal(current.career.state.points, 15);
   assert.ok(current.career.state.cups.includes('horizon'));
-  assert.ok(!current.career.state.claims.includes('ship-kestrel'));
+  assert.ok(!current.career.state.claims.includes('ship-kastra'));
   assert.equal(current.cupCollection.cups.horizon.points, 75);
   assert.equal(current.cupCollection.cups.horizon.difficulty, 'hard');
 }
@@ -1292,7 +1292,7 @@ try {
         await page.locator('[data-action="cup-standings"]').click();
         const rewards = await page.locator('.result-rewards').textContent();
         assert.match(rewards, /race progress/i);
-        assert.doesNotMatch(rewards, /course unlocked|interceptor|Kestrel/i);
+        assert.doesNotMatch(rewards, /course unlocked|interceptor|Kastra/i);
         assert.equal(careerUnlockProgress(saved.career.state).courseCount, 0);
         await page.evaluate(() => window.__releaseRace.cupFinish());
         horizonAward(await state(page));

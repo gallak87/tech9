@@ -64,7 +64,7 @@ export function validateCompletionRun(run, { shipId, track } = {}) {
   demand(
     run.actors[0].shipId === shipId &&
       run.actors[0].combatId === 'player' &&
-      run.actors[1].shipId === 'kestrel' &&
+      run.actors[1].shipId === 'kastra' &&
       run.actors[2].shipId === 'bastion',
     'uses the wrong chassis',
   );

@@ -61,7 +61,7 @@ test('Zephyr native and visible chassis cross the choir support boundary without
     step: 0,
   };
   let missingNativeSkin = 0;
-  for (const shipId of ['kestrel', 'shrike'])
+  for (const shipId of ['kastra', 'shrike'])
     for (const boost of [false, true])
       for (const lateral of [-8, 4, 8])
         for (const start of [2950, 3010, 3060, 3110]) {

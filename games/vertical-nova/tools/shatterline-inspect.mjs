@@ -33,7 +33,7 @@ export const COAST = Object.freeze({
 export function inspectJump({
   track,
   jump,
-  shipId = 'kestrel',
+  shipId = 'kastra',
   speed = getVehiclePace(shipId, track.pace).cruiseSpeed,
   lateral = 0,
   heading = 0,
@@ -144,7 +144,7 @@ export function flightMatrix(track = createShatterlineTrack()) {
 export function inspectDescent({
   track,
   descent,
-  shipId = 'kestrel',
+  shipId = 'kastra',
   speed = getVehiclePace(shipId, track.pace).cruiseSpeed,
   maxSeconds = 45,
   collisionWorld,
@@ -232,7 +232,7 @@ export function inspectDescent({
 /** Accelerated CPU driver; obeys ordinary controls, devices and the sprint lifecycle. */
 export function inspectSprint({
   track,
-  shipId = 'kestrel',
+  shipId = 'kastra',
   collisionWorld,
   dynamics,
   maxSeconds = 300,

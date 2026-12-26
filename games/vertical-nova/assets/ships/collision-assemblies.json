@@ -1,10 +1,10 @@
 {
   "version": 1,
   "ships": {
-    "kestrel": {
-      "source": "assets/ships/kestrel/kestrel.blend",
-      "sourceSha256": "5e02b9a33a6ae4f9e4bd95e510b61686c8177616f078d28ac88e6312de09de78",
-      "assetSha256": "7fc6d2093e67dee68058660ec766ed8edbd01f96a624682e19580ef3e454f1ea",
+    "kastra": {
+      "source": "assets/ships/kastra/kastra.blend",
+      "sourceSha256": "c1e4a9e372bae42f8af12a1dd0d28c4b4c863da31ac0cdb9ed3bb7a506d1c04d",
+      "assetSha256": "6624b7e14000191e1a653affe1d971f189459df97b3e60a47d894d2f0a57ac13",
       "parts": [
         {
           "id": "assembly-01",

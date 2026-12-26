@@ -16,7 +16,7 @@ def bake(bubble, trim=None):
     # sunlight and circuit are supplied by the runtime.
     hues={'Lacquer':(.93,.036,.016),'Alloy':(.41,.44,.49),
           'Steel':(.124,.137,.165),'PilotLight':(1.,.38,.055),
-          'Kestrel_MachinedLip':(.39,.42,.47),'Kestrel_CeramicService':(.21,.23,.26)}
+          'Kastra_MachinedLip':(.39,.42,.47),'Kastra_CeramicService':(.21,.23,.26)}
     if trim is not None:
         hues['Lacquer']=trim
         hues['PilotLight']=tuple(paint['PilotLight'].diffuse_color[:3])

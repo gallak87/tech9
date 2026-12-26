@@ -88,7 +88,7 @@ test('the world uses the same local eye travel as the cabin and freezes it on pa
   const subject = new Group();
   subject.rotation.set(0.1, 0.4, Math.PI);
   const options = { mode: 'cockpit', subject, roadFrame: straight };
-  const state = { shipId: 'kestrel', time: 0, speed: 80, resetCount: 0 };
+  const state = { shipId: 'kastra', time: 0, speed: 80, resetCount: 0 };
   const tick = (extra) =>
     rig.update(null, state, 1 / 60, { ...options, ...extra });
   tick();
@@ -151,7 +151,7 @@ test('each pilot sits inside its canopy and rolls with the interpolated ship', (
     eyes.add(eye.y.toFixed(3));
     // Check the downward sightline in ship space even when the track is inverted.
     const pitch = {
-      kestrel: -0.171,
+      kastra: -0.171,
       shrike: -0.143,
       bastion: -0.039,
       needle: -0.163,

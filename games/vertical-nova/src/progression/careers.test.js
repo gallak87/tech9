@@ -412,16 +412,16 @@ test('dev=2 retains only paint, saved slots and tuning across same-tab reloads',
       .profileStore;
   const paint = { ...FACTORY_APPEARANCE, livery: 'custom', panel: '#252b36' };
   const store = open();
-  assert.ok(store.setAppearance('kestrel', paint));
-  assert.ok(store.saveLook('kestrel', 0));
-  assert.ok(store.setTuning('kestrel', { air: -2 }));
-  assert.ok(store.setAppearance('kestrel', null));
+  assert.ok(store.setAppearance('kastra', paint));
+  assert.ok(store.saveLook('kastra', 0));
+  assert.ok(store.setTuning('kastra', { air: -2 }));
+  assert.ok(store.setAppearance('kastra', null));
   const reloaded = open('dev=2&ship=needle');
   assert.equal(reloaded.snapshot().state.exoticShip, 'needle');
   assert.deepEqual(reloaded.snapshot().state.appearances, {});
-  assert.deepEqual(reloaded.snapshot().state.tuning, { kestrel: { air: -2 } });
-  assert.ok(reloaded.loadLook('kestrel', 0));
-  assert.deepEqual(open().snapshot().state.appearances.kestrel, paint);
+  assert.deepEqual(reloaded.snapshot().state.tuning, { kastra: { air: -2 } });
+  assert.ok(reloaded.loadLook('kastra', 0));
+  assert.deepEqual(open().snapshot().state.appearances.kastra, paint);
   assert.deepEqual(Object.keys(JSON.parse(tab.getItem(tab.key(0)))), [
     'appearances',
     'savedLooks',
@@ -439,19 +439,19 @@ test('dev=2 retains only paint, saved slots and tuning across same-tab reloads',
   const blocked = open('dev=2', () => {
     throw new Error('blocked');
   });
-  assert.ok(blocked.saveLook('kestrel', 0));
+  assert.ok(blocked.saveLook('kastra', 0));
 });
 
 test('dev=2 equips the selected ship by default and respects explicit overrides', () => {
   const defaultGear = ['jump', 'injector', 'deflector', 'lance'];
   for (const [query, ship, core, equipment] of [
-    ['', 'kestrel', 'kestrel', defaultGear],
+    ['', 'kastra', 'kastra', defaultGear],
     ['&ship=needle', 'needle', 'needle', defaultGear],
     ['&ship=bastion&exotic=shrike', 'bastion', 'shrike', ['jump', 'injector']],
     [
       '&equipment=lance,jump,injector,deflector',
-      'kestrel',
-      'kestrel',
+      'kastra',
+      'kastra',
       ['lance', 'jump', 'injector', 'deflector'],
     ],
   ]) {
@@ -508,12 +508,12 @@ test('completion showcase uses a disposable completed career and leaves Encore u
 test('explicit finale preview works in either developer mode and requires showcase=1', () => {
   for (const dev of ['1', '2']) {
     const preview = createDeveloperSession(
-      new URLSearchParams(`dev=${dev}&showcase=1&ship=kestrel`),
+      new URLSearchParams(`dev=${dev}&showcase=1&ship=kastra`),
     ).storage();
     assert.deepEqual(
       createProfileStore(() => preview).snapshot().state.completion,
       {
-        shipId: 'kestrel',
+        shipId: 'kastra',
         acknowledged: false,
       },
     );

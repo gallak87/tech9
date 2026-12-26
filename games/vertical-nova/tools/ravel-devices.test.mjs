@@ -180,8 +180,8 @@ function createGateRun() {
   return { combat, runtime, race };
 }
 
-test('stock Kestrel can take each Aegis and its opposing attack at cruise and boost', () => {
-  const { cruiseSpeed, boostSpeed } = getVehiclePace('kestrel', track.pace);
+test('stock Kastra can take each Aegis and its opposing attack at cruise and boost', () => {
+  const { cruiseSpeed, boostSpeed } = getVehiclePace('kastra', track.pace);
   for (const [index, id] of combatIds.entries()) {
     const shield = devices.find((d) => d.id === shieldIds[index]);
     const weapon = devices.find((d) => d.id === id);
@@ -190,7 +190,7 @@ test('stock Kestrel can take each Aegis and its opposing attack at cruise and bo
     for (const boost of [false, true]) {
       const { runtime, race } = createGateRun();
       const state = {
-        ...createVehicleState('kestrel'),
+        ...createVehicleState('kastra'),
         distance: shield.distance - 8,
         lateral: shield.lateral,
         heading: Math.atan(slope),

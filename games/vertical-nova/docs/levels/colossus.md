@@ -1,11 +1,11 @@
 # Colossus Works
 
-The fourth round of the Apex Cup runs two laps of a 9,898 m circuit cut into a mountain quarry. Its 72 m steel bed spans 540 m of elevation. Cruise and boost run at 1.8× base speed, giving a stock Kestrel 201.6 and 282.6 m/s. Shared steering and assistance stay unchanged.
+The fourth round of the Apex Cup runs two laps of a 9,898 m circuit cut into a mountain quarry. Its 72 m steel bed spans 540 m of elevation. Cruise and boost run at 1.8× base speed, giving a stock Kastra 201.6 and 282.6 m/s. Shared steering and assistance stay unchanged.
 
 ## Drive the works
 
 - Pass the twin extraction fans, climb through the first auger, roll 105° and unwind to −40°. Follow the worn steel up the outside bank. The first crossfeed starts at 1,710 m.
-- Watch the jaws turn the glowing blank flat on the left as you approach the stamping pit. Launch at 2,200 m. The catch is 200 m across and 34 m lower. A Kestrel at cruise flies for 1.60 s. The tall lights mark both ends of the receiving edge from behind the flat lip.
+- Watch the jaws turn the glowing blank flat on the left as you approach the stamping pit. Launch at 2,200 m. The catch is 200 m across and 34 m lower. A Kastra at cruise flies for 1.60 s. The tall lights mark both ends of the receiving edge from behind the flat lip.
 - Crest beside the two pressure tanks and turn down a 60° chute into three alternating press shoes at 3,600, 3,910 and 4,220 m. Watch the amber footprint and take the open side. At 4,870 m the grinder feeds across the bend. The first ejector fires at 5,250 m.
 - Roll −110° and unwind to 45°. Launch beneath the crane at 6,548 m. The second catch is 350 m across and 95 m lower, giving 2.68 s at cruise. Climb past the second ejector at 8,690 m. Look left as the gear meshes at 8,900 m and starts the 1.2 km bucket wheel.
 - On lap two all three chutes pour continuously. Boulders about 11–14 m across land on loose gravel at 7,760 m. At 8,340 m the belt carries 14–18 m blocks across the moving teeth. The tipped bucket at 9,240 m drops 16–21 m boulders into the last bend. Hold the fixed left apron for a clear line.

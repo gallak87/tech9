@@ -25,16 +25,16 @@ const drive = {
 };
 const hits = (events) => events.filter((e) => e.type === 'jackpot-bumper');
 
-test('Jackpot pace drives past both unscaled Kestrel limits on the grid straight', (t) => {
+test('Jackpot pace drives past both unscaled Kastra limits on the grid straight', (t) => {
   const runtime = createJackpotRuntime({ track });
   t.after(() => runtime.dispose());
-  const base = getShip('kestrel').handling;
-  const pace = getVehiclePace('kestrel', track.pace);
+  const base = getShip('kastra').handling;
+  const pace = getVehiclePace('kastra', track.pace);
   assert.equal(pace.cruiseSpeed, base.cruiseSpeed * 1.6);
   assert.equal(pace.boostSpeed, base.boostSpeed * 1.65);
   for (const boost of [false, true]) {
     const speed = boost ? base.boostSpeed : base.cruiseSpeed;
-    const state = { ...createVehicleState('kestrel'), speed };
+    const state = { ...createVehicleState('kastra'), speed };
     runtime.reset({ state });
     for (let i = 0; i < 30; i++)
       runtime.advance(state, { ...drive, boost }, dt);
@@ -281,8 +281,8 @@ test('production Jackpot collision and shared Rapier driving', async (t) => {
         transfer(j, 'bastion', {
           speed: getShip('bastion').handling.cruiseSpeed,
         });
-        transfer(j, 'kestrel', {
-          speed: pace('kestrel').cruiseSpeed,
+        transfer(j, 'kastra', {
+          speed: pace('kastra').cruiseSpeed,
           lateral: -12,
         });
         transfer(j, 'shrike', {
@@ -300,10 +300,10 @@ test('production Jackpot collision and shared Rapier driving', async (t) => {
     await t.test(
       j.id + ' recovers short and wide departures on the authored apron',
       () => {
-        transfer(j, 'kestrel', { speed: 40, miss: true });
+        transfer(j, 'kastra', { speed: 40, miss: true });
         for (const side of [-1, 1])
-          transfer(j, 'kestrel', {
-            speed: pace('kestrel').boostSpeed,
+          transfer(j, 'kastra', {
+            speed: pace('kastra').boostSpeed,
             lateral: side * 16,
             boost: true,
             steer: -side,

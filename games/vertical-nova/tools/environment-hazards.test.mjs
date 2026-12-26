@@ -347,7 +347,7 @@ for (const [id, create, start] of poweredHazards)
         });
         const runtime = createDeviceRuntime({ track, devices: [], motion });
         const state = {
-          ...createVehicleState('kestrel'),
+          ...createVehicleState('kastra'),
           ...start(track, active),
           speed: 0,
           energy: 60,

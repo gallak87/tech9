@@ -35,7 +35,7 @@ Use the [level API](../../../docs/LEVEL_API.md) and [route conventions](../../..
 
 Start with [Asterion’s pace scaling and corner loads](../../../docs/LEVEL_API.md#rival-pace-and-cornering). Tune the course’s pace locally and adjust corner loads for Easy and Medium as needed. Keep shared driver profiles intact. Set each mandatory jump’s target speed and launch alignment for its own landing.
 
-Use `npm run benchmark:ai -- <slug> --mode calibration` for pace tuning. Cover [both modes](../../../tools/README.md#ai-race-benchmark) on the final layout with `npm run benchmark:ai -- <slug>`. If calibration already passed on that layout, run only `--mode validation`. Compare Rook’s gap to the [calibration targets](../../../tools/ai-benchmark.mjs) on each difficulty. Report the clean Kestrel time, Rook’s time and gap, the fastest rival and any validation failures. Check affected campaign lessons separately.
+Use `npm run benchmark:ai -- <slug> --mode calibration` for pace tuning. Cover [both modes](../../../tools/README.md#ai-race-benchmark) on the final layout with `npm run benchmark:ai -- <slug>`. If calibration already passed on that layout, run only `--mode validation`. Compare Rook’s gap to the [calibration targets](../../../tools/ai-benchmark.mjs) on each difficulty. Report the clean Kastra time, Rook’s time and gap, the fastest rival and any validation failures. Check affected campaign lessons separately.
 
 ## Build the world from the racing line
 

@@ -132,15 +132,15 @@ test('native Glasswake magnetic road, reserve and transfers', async (t) => {
           ['bastion', 0, false, 0, 135],
           ['bastion', 0, false],
           ['shrike', 0, false],
-          ['kestrel', -16, true],
+          ['kastra', -16, true],
           ['needle', 16, true],
           ['shrike', 15, true, 3],
-          ['kestrel', -15, true, 3],
+          ['kastra', -15, true, 3],
           ['needle', 0, true, 2],
           ['needle', -22, true, 3],
           ['needle', 22, true, 3],
           ['needle', 0, 'release', 3],
-          ['kestrel', 0, false, 0, 75],
+          ['kastra', 0, false, 0, 75],
         ];
         for (const [shipId, lateral, boost, rank, customSpeed] of matrix) {
           const enhancements = rank

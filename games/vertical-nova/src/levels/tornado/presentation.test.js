@@ -22,7 +22,7 @@ test('the launch and both sides of the basin frame the storm in the driving view
     track = level.createTrack();
   const storm = createStorm({ track, heightAt: prairieLand(track).heightAt });
   t.after(() => storm.dispose());
-  const { min, max } = getCollisionHull('kestrel').bounds;
+  const { min, max } = getCollisionHull('kastra').bounds;
   const camera = new T.PerspectiveCamera(
     61,
     16 / 9,
@@ -78,7 +78,7 @@ test('the chase eye frames the Highline twister and clears all three lips to sho
   const vortex = storm.group.getObjectByName(
     'Tornado Alley / volumetric prairie twister',
   );
-  const { min, max } = getCollisionHull('kestrel').bounds;
+  const { min, max } = getCollisionHull('kastra').bounds;
   const bounds = new T.Box3(new T.Vector3(...min), new T.Vector3(...max));
   for (const jump of track.jumps)
     for (const speed of [112, 195]) {
@@ -90,7 +90,7 @@ test('the chase eye frames the Highline twister and clears all three lips to sho
       );
       const subject = new T.Object3D(),
         rig = createCameraRig(camera, level.camera, bounds);
-      const state = { ...createVehicleState('kestrel'), speed };
+      const state = { ...createVehicleState('kastra'), speed };
       const end = jump.takeoff - 4;
       for (let i = Math.ceil((365 * 60) / speed); i >= 0; i--) {
         state.distance = end - (i * speed) / 60;
@@ -142,7 +142,7 @@ test('the chase eye frames the Highline twister and clears all three lips to sho
 test('a wipeout orbits the displayed ship, clears the bank and returns to the original chase path', (t) => {
   const level = createLevel();
   const track = level.createTrack();
-  const { min, max } = getCollisionHull('kestrel').bounds;
+  const { min, max } = getCollisionHull('kastra').bounds;
   const bounds = new T.Box3(new T.Vector3(...min), new T.Vector3(...max));
   const subject = new T.Group();
   const runtime = level.createRuntime({ track });

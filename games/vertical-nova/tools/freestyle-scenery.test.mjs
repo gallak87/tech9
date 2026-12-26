@@ -149,8 +149,8 @@ async function routeAndFlightCorridors(level, track) {
   const corridors = [],
     roadBox = new T.Box3(new T.Vector3(-25, 0.2, -8), new T.Vector3(25, 17, 8)),
     hullBox = new T.Box3(
-      new T.Vector3(...COLLISION_HULLS.kestrel.bounds.min),
-      new T.Vector3(...COLLISION_HULLS.kestrel.bounds.max),
+      new T.Vector3(...COLLISION_HULLS.kastra.bounds.min),
+      new T.Vector3(...COLLISION_HULLS.kastra.bounds.max),
     ).expandByScalar(0.6),
     cameraBox = new T.Box3(new T.Vector3(-2, -2, -2), new T.Vector3(2, 2, 2));
   for (let s = 0; s <= track.finishDistance; s += 12) {
@@ -183,7 +183,7 @@ async function routeAndFlightCorridors(level, track) {
   try {
     for (const [index, jump] of track.jumps.entries()) {
       const state = {
-        ...createVehicleState('kestrel'),
+        ...createVehicleState('kastra'),
         ...track.scenarios[`jump${index + 1}-approach`],
       };
       runtime.reset({ state, seed: 7 });

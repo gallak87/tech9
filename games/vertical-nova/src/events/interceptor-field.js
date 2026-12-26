@@ -150,7 +150,7 @@ export function createInterceptorField({
       {
         id: 'rook',
         name: 'Rook',
-        shipId: 'kestrel',
+        shipId: 'kastra',
         lane: -6,
         pace: 1,
         team: 'hunters',

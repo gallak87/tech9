@@ -113,7 +113,7 @@ try {
     requests.push(new URL(request.url()).pathname),
   );
   await page.goto(
-    new URL('/?inspect=1&dev=2&ship=kestrel&music=0&intro=0', base).href,
+    new URL('/?inspect=1&dev=2&ship=kastra&music=0&intro=0', base).href,
   );
   await page.waitForFunction(
     () =>

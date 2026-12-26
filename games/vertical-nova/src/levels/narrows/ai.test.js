@@ -10,7 +10,7 @@ const { cut, spiral, leap } = track.landmarks;
 
 test('Hard carries upgraded cruise through Rail Cut, Sky Coil and Harbour Leap', () => {
   const state = {
-    ...createVehicleState('kestrel'),
+    ...createVehicleState('kastra'),
     enhancements: { speed: 3, handling: 3 },
   };
   const pace = getVehiclePace(state.shipId, track.pace, vehicleHandling(state));

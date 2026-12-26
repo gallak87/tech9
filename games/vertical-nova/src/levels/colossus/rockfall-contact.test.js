@@ -8,7 +8,7 @@ import { ROCK_PERIOD, ROCK_RULES } from './rockfall.js';
 test('a second boulder breaks during cooldown without another penalty or extending the cooldown', () => {
   const track = createColossusTrack();
   const runtime = createColossusRuntime({ track });
-  const state = Object.assign(createVehicleState('kestrel'), {
+  const state = Object.assign(createVehicleState('kastra'), {
     distance: track.length + 7710,
     time: 16 * ROCK_PERIOD + 0.1,
     lateral: -16,

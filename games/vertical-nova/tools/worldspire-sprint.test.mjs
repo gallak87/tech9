@@ -108,7 +108,7 @@ test('the four open gaps have their own downhill attitudes and settling shelves'
 });
 
 test('every stock hull reaches every shelf at cruise and boost', () => {
-  for (const shipId of ['kestrel', 'bastion', 'shrike', 'needle']) {
+  for (const shipId of ['kastra', 'bastion', 'shrike', 'needle']) {
     const pace = getVehiclePace(shipId, track.pace);
     for (const jump of track.jumps)
       for (const boost of [false, true]) {
@@ -134,7 +134,7 @@ test('native contact times, diagonal lines, slow offsets and fully upgraded Need
     enhancements: { speed: 3, acceleration: 3, boost: 3 },
   };
   for (const jump of track.jumps) {
-    function fly(speed, boost = false, lateral = 0, shipId = 'kestrel') {
+    function fly(speed, boost = false, lateral = 0, shipId = 'kastra') {
       dynamics.reset();
       const runtime = level.createRuntime({
         ...context,
@@ -273,9 +273,9 @@ test('both shoulders and both production cameras clear spire, portals and suppor
   });
   t.after(() => scenery.dispose());
   assert.ok(scenery.triangles.length > 1000);
-  const hull = COLLISION_HULLS.kestrel.bounds;
+  const hull = COLLISION_HULLS.kastra.bounds;
   const subject = new Object3D();
-  const state = { ...createVehicleState('kestrel'), speed: 314 };
+  const state = { ...createVehicleState('kastra'), speed: 314 };
   const views = ['chase', 'cockpit'].map((mode) => {
     const camera = new PerspectiveCamera(68, 16 / 9, 0.2, 22000);
     const rig = createCameraRig(
@@ -332,7 +332,7 @@ test('chase and cockpit clear all four transfers at cruise and sustained boost',
     triangles: solids.triangles.filter((tr) => tr.kind === 'structure'),
   });
   t.after(() => scenery.dispose());
-  const hull = COLLISION_HULLS.kestrel.bounds;
+  const hull = COLLISION_HULLS.kastra.bounds;
   const bounds = new Box3(new Vector3(...hull.min), new Vector3(...hull.max));
   const subject = new Object3D();
   for (const jump of track.jumps)
@@ -418,7 +418,7 @@ test('chase and cockpit clear all four transfers at cruise and sustained boost',
     }
 });
 
-test('a stock Kestrel can cross to each paired weapon at cruise and boost', async (t) => {
+test('a stock Kastra can cross to each paired weapon at cruise and boost', async (t) => {
   const devices = level.racing.createDevices(track);
   const gates = devices.filter((d) => d.type !== 'vector');
   const runtime = createDeviceRuntime({

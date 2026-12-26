@@ -75,7 +75,7 @@ test('high-altitude assisted jumps stay local to the road and retain truthful cr
   assert.ok(analysis.length > 20000 && analysis.length < 25000);
   const track = createEditorTrack(doc),
     jump = track.jumps.find((jump) => jump.id === added.id);
-  const handling = getShip('kestrel').handling;
+  const handling = getShip('kastra').handling;
   const cruise = predictEditorJumpTrajectory(track, jump, {
     speed: handling.cruiseSpeed,
   });

@@ -5,14 +5,14 @@ import { speedCue } from '../presentation/speed.js';
 // Look through the windscreen along the interpolated ship axis. The road's
 // world-up vector cannot describe banked surfaces, inverted tubes or flight.
 const seats = {
-  kestrel: [0, 0.844, 0.052],
+  kastra: [0, 0.844, 0.052],
   bastion: [0, 0.766, 0.049],
   shrike: [0, 0.743, 0.079],
   needle: [0, 0.866, 0.11],
 };
 
 const pitches = {
-  kestrel: -0.171,
+  kastra: -0.171,
   shrike: -0.143,
   bastion: -0.039,
   needle: -0.163,

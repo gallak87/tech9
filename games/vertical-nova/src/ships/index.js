@@ -63,7 +63,7 @@ function cloneModel(source) {
  * Local +Z is forward, +Y is up; the parent owns the world pose. A supplied
  * parsed model avoids fetching for asset validation and remains caller-owned. */
 export async function createShip({
-  id = 'kestrel',
+  id = 'kastra',
   licenseTier,
   appearance,
   plumeExposure = 1,

@@ -23,7 +23,7 @@ const { values } = parseArgs({
     },
     url: { type: 'string', default: process.env.VN_URL },
     level: { type: 'string', default: 'eliminator-saffron' },
-    ship: { type: 'string', default: 'kestrel' },
+    ship: { type: 'string', default: 'kastra' },
     quality: { type: 'string', default: 'high' },
     difficulty: { type: 'string', default: 'easy' },
     'boost-lead': { type: 'string', default: '2' },
@@ -35,7 +35,7 @@ const { values } = parseArgs({
 });
 if (values.help) {
   console.log(
-    'VN_URL=<server> node tools/marketing/eliminator-capture.mjs [--record] [--level eliminator-saffron|eliminator-glasswake] [--ship kestrel] [--output DIRECTORY] [--require-escape]\nDefault: muted headless real-time rehearsal. --record captures a dedicated game tab and native audio. The runner attempts a last-place escape before a real cut; metadata distinguishes an earned escape from the fallback ordinary rival cut. No clock, field, placement or elimination data is seeded.',
+    'VN_URL=<server> node tools/marketing/eliminator-capture.mjs [--record] [--level eliminator-saffron|eliminator-glasswake] [--ship kastra] [--output DIRECTORY] [--require-escape]\nDefault: muted headless real-time rehearsal. --record captures a dedicated game tab and native audio. The runner attempts a last-place escape before a real cut; metadata distinguishes an earned escape from the fallback ordinary rival cut. No clock, field, placement or elimination data is seeded.',
   );
   process.exit(0);
 }

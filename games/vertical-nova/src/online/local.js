@@ -13,11 +13,11 @@ export function localPlatform(name = 'Pilot', options) {
           id: String(i),
           ms: 46371 + i * 996,
           ship:
-            ['shrike', 'kestrel', 'needle', 'bastion'].indexOf(
+            ['shrike', 'kastra', 'needle', 'bastion'].indexOf(
               board.split('_').at(-1),
             ) < 0
               ? i % 4
-              : ['shrike', 'kestrel', 'needle', 'bastion'].indexOf(
+              : ['shrike', 'kastra', 'needle', 'bastion'].indexOf(
                   board.split('_').at(-1),
                 ),
         })),

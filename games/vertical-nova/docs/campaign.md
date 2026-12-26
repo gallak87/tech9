@@ -10,21 +10,21 @@ You start with **Pilot Trials**. Each new chapter appears when you unlock it. Se
 
 Select one of the seven track cards to see the race brief, objective, ship and equipment. Complete the trials in order to unlock World Tour.
 
-| Race              | Objective                                | Reward                                             |
-| ----------------- | ---------------------------------------- | -------------------------------------------------- |
-| Asterion Orbital  | Finish the one-lap Kestrel systems check | Shrike, reserve entry, Quick Race, Cups and Editor |
-| Costa Aurea       | Finish **First Heat**                    | Top speed I                                        |
-| Vesper Forest     | Finish                                   | Reserve Injector                                   |
-| Jackpot Boulevard | Top seven                                | Slipstream Drive                                   |
-| Nacre Tempest     | Finish                                   | Deflector                                          |
-| Glasswake Comet   | Top five                                 | Independent license and Acceleration I             |
-| Cindercoil        | Top five in the factory Bastion          | Bastion and World Tour                             |
+| Race              | Objective                               | Reward                                             |
+| ----------------- | --------------------------------------- | -------------------------------------------------- |
+| Asterion Orbital  | Finish the one-lap Kastra systems check | Shrike, reserve entry, Quick Race, Cups and Editor |
+| Costa Aurea       | Finish **First Heat**                   | Top speed I                                        |
+| Vesper Forest     | Finish                                  | Reserve Injector                                   |
+| Jackpot Boulevard | Top seven                               | Slipstream Drive                                   |
+| Nacre Tempest     | Finish                                  | Deflector                                          |
+| Glasswake Comet   | Top five                                | Independent license and Acceleration I             |
+| Cindercoil        | Top five in the factory Bastion         | Bastion and World Tour                             |
 
 If you already own a listed upgrade or piece of equipment, the heat offers the lowest-ranked fleet upgrade you still need, excluding Time Trial rewards. If none remain, the heat still advances the story. Your first podium in each competitive Campaign heat adds **2 race points**, even on a replay.
 
 The factory Bastion carries Deflector and a loaned Jump Drive for the lava spills. Earn **8 points outside Campaign heats** to unlock your own Jump Drive. Cup races count, including Apex entered from Campaign. New [equipment rewards](../src/progression/catalog.js) stay unequipped until you fit them in the Garage. Factory kits and suggested gear for a heat leave your saved loadout intact.
 
-Replay completed **Pilot Trials** to improve your medals. Races 2–6 keep the selected ship and its fitted equipment. The latest available trial on your own ship suggests gear for empty slots, so you can use the Reserve Injector on a Vesper Forest replay as soon as you earn it. Asterion Orbital and Cindercoil always provide the factory Kestrel and Bastion respectively.
+Replay completed **Pilot Trials** to improve your medals. Races 2–6 keep the selected ship and its fitted equipment. The latest available trial on your own ship suggests gear for empty slots, so you can use the Reserve Injector on a Vesper Forest replay as soon as you earn it. Asterion Orbital and Cindercoil always provide the factory Kastra and Bastion respectively.
 
 ### World Tour
 
@@ -42,7 +42,7 @@ Your first completed invitation awards Handling I if still locked. Complete **an
 
 Two factory maps join the strip when you qualify. They show the ship you can earn in place of a race number. Select either map to read the brief, then choose **Start contract**. You can sign the contracts in either order and replay either race.
 
-Finish in the top five at **Nightweir** to keep Needle and at **Saffron Leviathan** to keep Kestrel. Each factory supplies the ship and equipment for its race. Your Garage loadouts stay intact.
+Finish in the top five at **Nightweir** to keep Needle and at **Saffron Leviathan** to keep Kastra. Each factory supplies the ship and equipment for its race. Your Garage loadouts stay intact.
 
 ### Apex Cup
 
@@ -124,7 +124,7 @@ Append one of these query strings to the full browser game's URL. Each opens Cam
 
 | Query          | Starting point                                                   |
 | -------------- | ---------------------------------------------------------------- |
-| `?campaign=1`  | Kestrel test flight at Asterion Orbital                          |
+| `?campaign=1`  | Kastra test flight at Asterion Orbital                           |
 | `?campaign=2`  | First Heat at Costa Aurea with your Shrike                       |
 | `?campaign=3`  | Independent license earned, Bastion trial at Cindercoil          |
 | `?campaign=4`  | World Tour with all three invitations available                  |
@@ -138,7 +138,7 @@ Append one of these query strings to the full browser game's URL. Each opens Cam
 
 ### Demo campaign
 
-The demo has three separate saves, helmet selection and a sponsored Kestrel with four rank I upgrades, Jump Drive, Slipstream Drive and optional Deflector. The Asterion exhibition is optional. Campaign and Cups share a Demo Cup run across **Nacre Tempest → Jackpot Boulevard**. Finish both races for the full-game preview. Win on points for the trophy.
+The demo has three separate saves, helmet selection and a sponsored Kastra with four rank I upgrades, Jump Drive, Slipstream Drive and optional Deflector. The Asterion exhibition is optional. Campaign and Cups share a Demo Cup run across **Nacre Tempest → Jackpot Boulevard**. Finish both races for the full-game preview. Win on points for the trophy.
 
 ### Exhibition cues
 

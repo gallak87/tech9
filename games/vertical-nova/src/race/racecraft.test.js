@@ -13,7 +13,7 @@ const options = {
   commit: 1.05,
   headway: 0.68,
 };
-const driver = { shipId: 'kestrel', distance: 100, lateral: 0, speed: 118 };
+const driver = { shipId: 'kastra', distance: 100, lateral: 0, speed: 118 };
 const car = (distance, lateral, speed = driver.speed, lateralSpeed = 0) => ({
   ...driver,
   distance,

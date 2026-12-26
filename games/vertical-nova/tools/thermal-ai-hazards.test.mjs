@@ -22,7 +22,7 @@ const ranks = Object.freeze({
   toughness: 3,
 });
 const hulls = [
-  ['kestrel', 'rook'],
+  ['kastra', 'rook'],
   ['shrike', 'vise'],
   ['bastion', 'manta'],
   ['needle', 'pike'],

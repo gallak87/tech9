@@ -43,7 +43,7 @@ test('demo ships Asterion for the exhibition and opens Quick Race on Jackpot', (
     'nacre',
     'jackpot',
   ]);
-  assert.deepEqual(editionPolicy('demo').ships, ['kestrel']);
+  assert.deepEqual(editionPolicy('demo').ships, ['kastra']);
   for (const path of [
     'assets/menu/orbital.webp',
     'assets/levels/orbital/asterion-surface.webp',
@@ -53,8 +53,8 @@ test('demo ships Asterion for the exhibition and opens Quick Race on Jackpot', (
     'assets/levels/nacre/nacre-storm-sky-v1.png',
     'assets/levels/nacre/leviathan/nacre-leviathan-v2.glb.gz',
     ...musicTracks.map(({ path }) => path),
-    'assets/ships/kestrel/kestrel.glb',
-    'assets/menu/ships/kestrel.jpg',
+    'assets/ships/kastra/kastra.glb',
+    'assets/menu/ships/kastra.jpg',
     'assets/ships/rivals/rook/rook.glb',
     'assets/ships/decoder/basis_transcoder.wasm',
   ])
@@ -250,7 +250,7 @@ test('mode courses retain their borrowed canonical biome exports without pulling
 });
 test('only the four final native finale records and provenance manifest ship in the full edition', () => {
   for (const file of [
-    'kestrel.json.gz',
+    'kastra.json.gz',
     'shrike.json.gz',
     'bastion.json.gz',
     'needle.json.gz',
@@ -261,9 +261,9 @@ test('only the four final native finale records and provenance manifest ship in 
     assert.equal(includePublic(path, 'demo'), false, path);
   }
   for (const file of [
-    'kestrel.json',
+    'kastra.json',
     'test.json.gz',
-    'kestrel.webm',
+    'kastra.webm',
     'capture.log',
     'source.js',
     '../needle.json.gz',
@@ -607,13 +607,13 @@ test('full desktop staging preserves registered Worldkit provenance byte-for-byt
   }
 });
 
-test('demo finale includes fleet stills but only the Kestrel model', () => {
+test('demo finale includes fleet stills but only the Kastra model', () => {
   for (const id of editionPolicy('full').ships) {
     for (const edition of ['full', 'demo'])
       assert.equal(includePublic(`assets/menu/ships/${id}.jpg`, edition), true);
     assert.equal(
       includePublic(`assets/ships/${id}/${id}.glb`, 'demo'),
-      id === 'kestrel',
+      id === 'kastra',
     );
   }
   assert.equal(includePublic('assets/menu/ships/README.md', 'full'), false);
@@ -631,7 +631,7 @@ test('Garage portraits match the available ships and Triple Crown stays in the f
     for (const helmet of PILOT_FINISHES)
       images.set(
         pilotPortrait(helmet.id, ship),
-        ship === 'kestrel' && helmet.id !== 'crown',
+        ship === 'kastra' && helmet.id !== 'crown',
       );
   for (const [path, demo] of images) {
     assert.equal(includePublic(path, 'full'), true, path);

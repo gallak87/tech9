@@ -171,14 +171,14 @@ test('both catches have room on the wet and dry lines from 70% cruise through fu
     runtime.dispose();
     world.dispose();
   });
-  const stock = getShip('kestrel').handling;
+  const stock = getShip('kastra').handling;
   const cruise = stock.cruiseSpeed * track.pace.cruiseScale;
   const boost = stock.boostSpeed * track.pace.boostScale;
   for (const [i, jump] of track.jumps.entries()) {
     for (const speed of [cruise * 0.7, cruise, boost]) {
       for (const lateral of [-20, 0, 20]) {
         const state = {
-          ...createVehicleState('kestrel'),
+          ...createVehicleState('kastra'),
           distance: jump.takeoff - 0.8,
           speed,
           lateral,

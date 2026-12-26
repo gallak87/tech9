@@ -37,7 +37,7 @@ import {
 } from '../progression/view.js';
 import './garage.css';
 
-const fleet = ['shrike', 'bastion', 'needle', 'kestrel']
+const fleet = ['shrike', 'bastion', 'needle', 'kastra']
   .map((id) => SHIPS.find((ship) => ship.id === id))
   .filter(Boolean);
 

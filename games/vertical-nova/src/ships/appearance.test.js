@@ -73,7 +73,7 @@ test('earned liveries follow existing milestones and validate the complete saved
 });
 
 test('Panel neutralizes baked service tint, preserves hardware and restores the exact factory material', () => {
-  for (const id of ['needle', 'kestrel']) {
+  for (const id of ['needle', 'kastra']) {
     const mapped = id === 'needle';
     const base = mapped ? new Color(0.214, 0.268, 0.314) : new Color(1, 1, 1);
     const panel = new MeshPhysicalMaterial({
@@ -161,7 +161,7 @@ test('retained ships update paint, wake and exhaust independently without changi
 
   const key = ceramic.material.customProgramCacheKey();
   await fleet.select(
-    'kestrel',
+    'kastra',
     undefined,
     undefined,
     style({ finish: 'matte', secondary: '#00ff00' }),
@@ -173,7 +173,7 @@ test('retained ships update paint, wake and exhaust independently without changi
   assert.equal(coat.uStripe.value, 0);
   assert.equal(guide.uIonTint.value.w, 0);
   assert.equal(plume.uniforms.glowColor.value.getHex(), 0x2376ff);
-  await fleet.select('kestrel');
+  await fleet.select('kastra');
   assert.equal(ceramic.material.roughness, 0.24);
   assert.equal(fleet.liveryAccent, fleet.selected.liveryAccent);
   await fleet.select('needle');

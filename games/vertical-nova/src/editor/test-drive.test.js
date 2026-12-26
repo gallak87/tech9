@@ -119,7 +119,7 @@ test('jump tests start on the real clear approach and never inside an earlier ga
     );
   assert.equal(plan.distance, 1020);
   assert.equal(plan.approachMetres, 180);
-  assert.equal(plan.speed, getShip('kestrel').handling.cruiseSpeed);
+  assert.equal(plan.speed, getShip('kastra').handling.cruiseSpeed);
   assert.equal(plan.energy, 100);
   assert.equal(plan.targetJumpId, 'target');
   assert.equal(track.isGap(plan.distance), false);
@@ -180,7 +180,7 @@ test('jump tests check the complete approach and prefer a final straight over an
   // Geometry alone chooses a useful start; it never supplies steering or a
   // launch impulse to make a stock speed succeed.
   assert.equal(plan.state.heading, 0);
-  assert.equal(plan.speed, getShip('kestrel').handling.cruiseSpeed);
+  assert.equal(plan.speed, getShip('kastra').handling.cruiseSpeed);
 });
 
 test('unavoidable curved and short approaches disclose assumptions in the visible summary', () => {

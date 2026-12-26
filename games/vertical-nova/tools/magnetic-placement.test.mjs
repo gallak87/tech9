@@ -69,13 +69,13 @@ for (const slug of [
     const grid = Object.entries(RACE_GRID).map(([id, position]) => ({
       ...position,
       shipId:
-        RACE_OPPONENTS.find((racer) => racer.id === id)?.shipId ?? 'kestrel',
+        RACE_OPPONENTS.find((racer) => racer.id === id)?.shipId ?? 'kastra',
       heading: 0,
     }));
     for (const { distance, lateral, heading, shipId } of [
       ...grid,
-      { distance: 60, lateral: 4, heading: 0, shipId: 'kestrel' },
-      { distance: 350, lateral: 4, heading: 0.3, shipId: 'kestrel' },
+      { distance: 60, lateral: 4, heading: 0, shipId: 'kastra' },
+      { distance: 350, lateral: 4, heading: 0.3, shipId: 'kastra' },
     ]) {
       const state = {
         ...createVehicleState(shipId),

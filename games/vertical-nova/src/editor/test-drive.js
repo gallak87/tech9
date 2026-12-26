@@ -67,7 +67,7 @@ export function normalizeEditorTestRequest(value = {}) {
 export function resolveEditorTestStart(
   value,
   input = {},
-  { shipId = 'kestrel', track: suppliedTrack } = {},
+  { shipId = 'kastra', track: suppliedTrack } = {},
 ) {
   const doc = validateDocument(value);
   const request = normalizeEditorTestRequest(input);

@@ -579,7 +579,7 @@ test('model hull sweeps and contact separation reuse native convex geometry', as
     RAPIER.ConvexPolyhedron.prototype.intoRaw = original;
   });
   const actor = launch(world, [-8, 4, 0], [600 / 3.6, 0, 0], { yaw: 0.5 });
-  actor.setContactShape(getCollisionHull('kestrel'));
+  actor.setContactShape(getCollisionHull('kastra'));
   assert.ok(allocations > 0, 'the model hull is built when installed');
   allocations = 0;
   let contacts = 0;
@@ -636,7 +636,7 @@ test('deck orientation is opt-in and keeps the same underside and ordinary appro
 
   function strike(world, y, pitch, speed) {
     const actor = world.createActor();
-    actor.setContactShape(getCollisionHull('kestrel'));
+    actor.setContactShape(getCollisionHull('kastra'));
     actor.reset({
       active: true,
       pose: {

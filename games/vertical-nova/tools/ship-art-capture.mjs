@@ -4,11 +4,11 @@ import { parseArgs } from 'node:util';
 import { captureShipArt } from './ship-art-studio.mjs';
 
 const appRoot = resolve(import.meta.dirname, '..');
-const shipIds = ['kestrel', 'shrike', 'bastion', 'needle'];
+const shipIds = ['kastra', 'shrike', 'bastion', 'needle'];
 const viewIds = ['front', 'aft', 'detail', 'bow'];
 const { values } = parseArgs({
   options: {
-    ships: { type: 'string', default: 'kestrel' },
+    ships: { type: 'string', default: 'kastra' },
     views: { type: 'string', default: 'front,aft,detail' },
     quality: { type: 'string', default: 'high' },
     size: { type: 'string', default: '1100x800' },
@@ -24,7 +24,7 @@ const { values } = parseArgs({
 
 if (values.help) {
   console.log(`Usage: VN_URL=<dev-server> node tools/ship-art-capture.mjs [options]
-  --ships ${shipIds.join(',')}  Default: kestrel
+  --ships ${shipIds.join(',')}  Default: kastra
   --views ${viewIds.join(',')}           Default: front,aft,detail
   --quality high|low|both                 Default: high
   --size WIDTHxHEIGHT                     Default: 1100x800
@@ -109,8 +109,8 @@ if (values.preview && values.candidate)
 
 const [ship] = ships;
 const previewPath =
-  ship === 'kestrel'
-    ? '.experiments/kestrel-material-preview/kestrel.glb'
+  ship === 'kastra'
+    ? '.experiments/kastra-material-preview/kastra.glb'
     : `.experiments/fleet-material-preview/${ship}/${ship}.glb`;
 const [baseline, candidate] = await Promise.all([
   glbPath(values.baseline),

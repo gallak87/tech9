@@ -147,7 +147,7 @@ async function checkDemoExhibition() {
   );
   const profile = JSON.parse(await readCareer('vertical-nova.career.v1'));
   assert.equal(profile.pilotStyle, 'flux');
-  assert.deepEqual(profile.loadouts, { kestrel: ['jump', 'slipstream'] });
+  assert.deepEqual(profile.loadouts, { kastra: ['jump', 'slipstream'] });
   assert.deepEqual(profile.claims, []);
   assert.equal(profile.points, 0);
   await click('[data-action="saga-play"]');
@@ -161,7 +161,7 @@ async function checkDemoExhibition() {
     JSON.parse(await readCareer('vertical-nova.career.v1')).saga,
     [],
   );
-  console.log('PASS demo: helmet, sponsored Kestrel and Asterion exhibition');
+  console.log('PASS demo: helmet, sponsored Kastra and Asterion exhibition');
 }
 async function enterCareer({ first = false, finale = false } = {}) {
   await checkTitle();
@@ -238,7 +238,7 @@ async function unlockFullFleet() {
   });
   await checkExport(true);
   const profile = JSON.parse(await readCareer('vertical-nova.career.v1'));
-  for (const ship of ['bastion', 'needle', 'kestrel']) {
+  for (const ship of ['bastion', 'needle', 'kastra']) {
     assert(profile.saga.includes(ship));
     assert(profile.claims.includes(`ship-${ship}`));
   }
@@ -424,7 +424,7 @@ async function run() {
       ),
       ['arcade', 0.22],
     );
-    assert.equal(await readCareer('vertical-nova.ship'), 'kestrel');
+    assert.equal(await readCareer('vertical-nova.ship'), 'kastra');
     await click('[data-action="cup-hub"]');
     assert.equal(
       JSON.parse(await readCareer('vertical-nova.cup.v1')).cupId,
@@ -593,9 +593,9 @@ async function run() {
       ['deflector', 'jump', 'slipstream'],
     );
   }
-  await click('button[data-ship="kestrel"]');
+  await click('button[data-ship="kastra"]');
   await click('[data-action="race-tab"]');
-  assert.equal(await readCareer('vertical-nova.ship'), 'kestrel');
+  assert.equal(await readCareer('vertical-nova.ship'), 'kastra');
   await click('[data-action="settings"]');
   assert.equal(
     await evaluate(
@@ -720,7 +720,7 @@ async function run() {
   await wait(paused);
   await click('#home');
   await wait(menu);
-  for (const ship of manifest.ships.filter((id) => id !== 'kestrel')) {
+  for (const ship of manifest.ships.filter((id) => id !== 'kastra')) {
     await click('[data-action="ship-step"]');
     await click(`button[data-ship="${ship}"]`);
     await click('[data-action="race-tab"]');
@@ -746,7 +746,7 @@ async function run() {
     );
   }
   await click('[data-action="ship-step"]');
-  await click('button[data-ship="kestrel"]');
+  await click('button[data-ship="kastra"]');
   await click('[data-action="race-tab"]');
   await click('[data-action="cup-hub"]');
   if (!demo) {

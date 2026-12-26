@@ -1,5 +1,5 @@
-"""Reproducible Blender source for the approved Kestrel Concept 01.
-Run: blender --background --threads 6 --python assets/ships/kestrel/build_kestrel.py -- --render
+"""Reproducible Blender source for the approved Kastra Concept 01.
+Run: blender --background --threads 6 --python assets/ships/kastra/build_kastra.py -- --render
 Authoring coordinates below are game metres: +Z nose, +Y up. C() maps into
 Blender Z-up so the standard glTF exporter returns the declared game axes.
 """
@@ -17,9 +17,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 
 ROOT = Path(__file__).resolve().parents[3]
-SOURCE = ROOT / 'assets/ships/kestrel'
-OUTPUT = ROOT / 'public/assets/ships/kestrel'
-REVIEW = ROOT / '.experiments/kestrel-blender'
+SOURCE = ROOT / 'assets/ships/kastra'
+OUTPUT = ROOT / 'public/assets/ships/kastra'
+REVIEW = ROOT / '.experiments/kastra-blender'
 for p in (SOURCE, OUTPUT, REVIEW): p.mkdir(parents=True, exist_ok=True)
 args = argparse.ArgumentParser()
 args.add_argument('--render', action='store_true')
@@ -31,22 +31,22 @@ args.add_argument('--toktx', help='Khronos toktx executable; compress the final 
 mode.add_argument('--preview', action='store_true', help='Export geometry and scalar materials into .experiments without baking or replacing the runtime asset')
 opts = args.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else [])
 if opts.study:
-    SOURCE = OUTPUT = ROOT / '.experiments/kestrel-finish-study'
+    SOURCE = OUTPUT = ROOT / '.experiments/kastra-finish-study'
     SOURCE.mkdir(parents=True,exist_ok=True)
 if opts.preview:
-    OUTPUT=ROOT/'.experiments/kestrel-material-preview'
+    OUTPUT=ROOT/'.experiments/kastra-material-preview'
     OUTPUT.mkdir(parents=True,exist_ok=True)
 if opts.toktx and opts.preview:
     args.error('Use --study to inspect compressed maps.')
 if opts.toktx:
     version=subprocess.check_output([opts.toktx,'--version'],text=True,stderr=subprocess.STDOUT).strip()
     if version != 'toktx v4.4.2':
-        raise ValueError('Kestrel runtime export requires toktx v4.4.2; found '+version)
+        raise ValueError('Kastra runtime export requires toktx v4.4.2; found '+version)
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
 for collection in list(bpy.data.collections):
     if not collection.objects: bpy.data.collections.remove(collection)
-ship = bpy.data.collections.new('KESTREL | authored components')
+ship = bpy.data.collections.new('KASTRA | authored components')
 bpy.context.scene.collection.children.link(ship)
 studio = bpy.data.collections.new('STUDIO | not exported')
 bpy.context.scene.collection.children.link(studio)
@@ -77,18 +77,18 @@ def material(name, color, metal=0, rough=.3, emission=None):
 
 # Linear RGB. The lacquer coat shares the underlying tangent normals.
 M = {
-    'pearl': material('Kestrel_Ceramic', (.495,.502,.498), .22, .23),
-    'pearl2': material('Kestrel_CeramicService', (.255,.302,.335), .42, .30),
-    'carbon': material('Kestrel_Graphite', (.038,.051,.063), .32, .32),
-    'edge': material('Kestrel_Edge', (.017,.022,.025), .34, .27),
-    'vent': material('Kestrel_Recess', (.006,.009,.013), .08, .615),
-    'metal': material('Kestrel_Titanium', (.47,.396,.32), .89, .29),
-    'darkmetal': material('Kestrel_Mechanism', (.18,.218,.255), .80, .32),
-    'machined': material('Kestrel_MachinedLip', (.66,.71,.74), .94, .205),
-    'glass': material('Kestrel_Glass', (.012,.041,.056), .055, .153),
-    'red': material('Kestrel_Vermilion', (.74,.039,.009), .10, .245),
-    'cyan': material('Kestrel_Power', (.02,.20,.24), .28, .23, ((.038,.363,1.),2.55)),
-    'dimcyan': material('Kestrel_Standby', (.025,.090,.13), .24, .24, ((.30,.81,1.),1.65)),
+    'pearl': material('Kastra_Ceramic', (.495,.502,.498), .22, .23),
+    'pearl2': material('Kastra_CeramicService', (.255,.302,.335), .42, .30),
+    'carbon': material('Kastra_Graphite', (.038,.051,.063), .32, .32),
+    'edge': material('Kastra_Edge', (.017,.022,.025), .34, .27),
+    'vent': material('Kastra_Recess', (.006,.009,.013), .08, .615),
+    'metal': material('Kastra_Titanium', (.47,.396,.32), .89, .29),
+    'darkmetal': material('Kastra_Mechanism', (.18,.218,.255), .80, .32),
+    'machined': material('Kastra_MachinedLip', (.66,.71,.74), .94, .205),
+    'glass': material('Kastra_Glass', (.012,.041,.056), .055, .153),
+    'red': material('Kastra_Vermilion', (.74,.039,.009), .10, .245),
+    'cyan': material('Kastra_Power', (.02,.20,.24), .28, .23, ((.038,.363,1.),2.55)),
+    'dimcyan': material('Kastra_Standby', (.025,.090,.13), .24, .24, ((.30,.81,1.),1.65)),
 }
 for key, weight, roughness in [('pearl',.53,.143), ('carbon',.31,.20), ('red',.50,.15),
                                ('pearl2',.35,.19), ('glass',.30,.143)]:
@@ -150,7 +150,7 @@ if not opts.preview:
 
 # Metadata and editable source are saved before export-consolidation.
 scene=bpy.context.scene
-scene['asset']='KESTREL / CONCEPT 01'
+scene['asset']='KASTRA / CONCEPT 01'
 scene['coordinate_contract']='Metres; exported +Z nose / +Y up; hover hardware near Y=0'
 scene['provenance']='Original lofts and physical materials for Concept 01, 2026-12-11'
 scene.unit_settings.system='METRIC';scene.unit_settings.scale_length=1
@@ -185,7 +185,7 @@ cam.location=C((8.6,6.5,10.8));aim(cam,(0,.45,.0))
 for obj in ship.objects:obj.select_set(False)
 bpy.context.preferences.filepaths.save_version=0
 if not opts.preview:
-    bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE/'kestrel.blend'), relative_remap=False)
+    bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE/'kastra.blend'), relative_remap=False)
 
 
 # Source saved. Consolidate the evaluated components only for runtime.
@@ -217,10 +217,10 @@ for name, objects in groups.items():
 bpy.ops.object.select_all(action='DESELECT')
 for obj in joined+anchors:obj.select_set(True)
 bpy.context.view_layer.objects.active=joined[0]
-bpy.ops.export_scene.gltf(filepath=str(OUTPUT/'kestrel.glb'),export_format='GLB',use_selection=True,export_yup=True,export_vertex_color="ACTIVE",export_apply=False,export_extras=True,export_cameras=False,export_lights=False,export_materials='EXPORT',export_animations=False)
+bpy.ops.export_scene.gltf(filepath=str(OUTPUT/'kastra.glb'),export_format='GLB',use_selection=True,export_yup=True,export_vertex_color="ACTIVE",export_apply=False,export_extras=True,export_cameras=False,export_lights=False,export_materials='EXPORT',export_animations=False)
 compression=None
 if opts.toktx and not opts.preview:
-    path=OUTPUT/'kestrel.glb';lossless=path.read_bytes()
+    path=OUTPUT/'kastra.glb';lossless=path.read_bytes()
     compress(path,path,opts.toktx)
     compression={'encoder':'Khronos KTX-Software toktx 4.4.2','tool':'assets/ships/compress_textures.py',
         'settings':'UASTC quality 3, Zstd 18, full mip chain, upper-left orientation; sRGB color/emissive, linear data; RGB normal normalization without swizzle',
@@ -230,23 +230,23 @@ if opts.toktx and not opts.preview:
 verts=[obj.matrix_world@v.co for obj in joined for v in obj.data.vertices]
 game=[(v.x,v.z,-v.y) for v in verts]
 bounds={'min':[min(v[k] for v in game) for k in range(3)],'max':[max(v[k] for v in game) for k in range(3)]}
-report={'asset':'Kestrel Concept 01','revision':14,'blender':bpy.app.version_string,'axes':'+Z forward, +Y up','bounds':bounds,'dimensions':[bounds['max'][k]-bounds['min'][k] for k in range(3)],'triangles':sum(len(o.data.loop_triangles) for o in joined),'meshes':len(joined),'materials':len(groups),'glbBytes':(OUTPUT/'kestrel.glb').stat().st_size,'anchors':{'Exhaust_L':[-.955,.448,-3.23],'Exhaust_R':[.955,.448,-3.23]},'sourceComponents':len(source_objects),'textureCount':16,'textures':'Embedded original base color, roughness, tangent normal and short-range cavity occlusion maps; editable mapped Blender materials','renderViews':opts.views.split(',') if opts.render else []}
+report={'asset':'Kastra Concept 01','revision':15,'blender':bpy.app.version_string,'axes':'+Z forward, +Y up','bounds':bounds,'dimensions':[bounds['max'][k]-bounds['min'][k] for k in range(3)],'triangles':sum(len(o.data.loop_triangles) for o in joined),'meshes':len(joined),'materials':len(groups),'glbBytes':(OUTPUT/'kastra.glb').stat().st_size,'anchors':{'Exhaust_L':[-.955,.448,-3.23],'Exhaust_R':[.955,.448,-3.23]},'sourceComponents':len(source_objects),'textureCount':16,'textures':'Embedded original base color, roughness, tangent normal and short-range cavity occlusion maps; editable mapped Blender materials','renderViews':opts.views.split(',') if opts.render else []}
 if compression:
     report['compression']=compression
     report['textures']='Embedded mipmapped UASTC KTX2 color, packed roughness/cavity occlusion and RGB tangent normals; original PNG maps and editable Blender materials retained.'
-exported=(OUTPUT/'kestrel.glb').read_bytes()
+exported=(OUTPUT/'kastra.glb').read_bytes()
 gltf=json.loads(exported[20:20+struct.unpack_from('<I',exported,12)[0]])
 assert len(gltf.get('images',[]))==(0 if opts.preview else 12), 'Unexpected texture count'
 report['primitives']=sum(len(item['primitives']) for item in gltf['meshes'])
-assert report['triangles']<=51544, 'Kestrel exceeds its previous triangle budget'
-assert report['primitives']<=13 and report['materials']<=12, 'Kestrel exceeds its submission budget'
+assert report['triangles']<=51544, 'Kastra exceeds its previous triangle budget'
+assert report['primitives']<=13 and report['materials']<=12, 'Kastra exceeds its submission budget'
 for actual,expected in zip(report['dimensions'],[3.37298,1.38174,6.91671]):
-    assert abs(actual-expected)<.00001, 'Kestrel no longer fits its approved envelope'
+    assert abs(actual-expected)<.00001, 'Kastra no longer fits its approved envelope'
 if opts.preview:
     report['textureCount']=0
     report['textures']='Unbaked scalar-material authoring preview; not the runtime asset.'
 ((OUTPUT if opts.preview else SOURCE)/'asset-manifest.json').write_text(json.dumps(report,indent=2)+'\n')
-print('KESTREL_ASSET_REPORT '+json.dumps(report),flush=True)
+print('KASTRA_ASSET_REPORT '+json.dumps(report),flush=True)
 # Optional review stills use the consolidated asset and the local studio.
 if opts.render:
     views={'front':((8.1,5.85,10.3),(0,.4,.0),56),'top':((0,13,.02),(0,.2,.15),52),'rear':((7.5,4.7,-10.3),(0,.47,-.25),56),'side':((12.7,3.1,.45),(0,.45,.15),55),'underside':((7.8,-5.2,9.5),(0,.2,.0),54)}
@@ -260,5 +260,5 @@ if opts.render:
             area('Underside inspection softbox',(1,-5,1),1300,7,(.9,.95,1),target=(0,0,0))
         scene.render.filepath=str(REVIEW/(view+'.png'))
         bpy.ops.render.render(write_still=True)
-        print('KESTREL_RENDER '+view,flush=True)
-print('KESTREL_DONE',flush=True)
+        print('KASTRA_RENDER '+view,flush=True)
+print('KASTRA_DONE',flush=True)

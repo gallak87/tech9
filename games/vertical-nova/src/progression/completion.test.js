@@ -188,7 +188,7 @@ test('completion retains the last racer, resumes interrupted playback and acknow
   });
   assert.equal(restored.acknowledgeCompletion(), true);
   assert.equal(restored.acknowledgeCompletion(), false);
-  assert.equal(restored.queueCompletion('kestrel'), false);
+  assert.equal(restored.queueCompletion('kastra'), false);
   assert.equal(
     createProfileStore(() => storage).snapshot().state.completion.acknowledged,
     true,

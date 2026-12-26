@@ -122,7 +122,7 @@ export async function inspectTubeSurfaces({
         presentation: false,
       });
       const state = {
-        ...createVehicleState(entry.sequence ? 'needle' : 'kestrel'),
+        ...createVehicleState(entry.sequence ? 'needle' : 'kastra'),
         speed: entry.sequence
           ? getVehiclePace('needle', track.pace).boostSpeed
           : entry.rotation

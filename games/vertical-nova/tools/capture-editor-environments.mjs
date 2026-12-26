@@ -72,7 +72,7 @@ capture.load = async (options) => {
   const road = await definition.createRoad(context), environment = await definition.createEnvironment(context);
   view.scene.add(road.group,environment.group);
   await Promise.all([road.ready,environment.ready]);
-  const ship = await createShip({id:'kestrel'}), bounds = new T.Box3().setFromObject(ship.group);
+  const ship = await createShip({id:'kastra'}), bounds = new T.Box3().setFromObject(ship.group);
   view.scene.add(ship.group);
   const reflectionPoint = track.sample(100).position.add(new T.Vector3(0,8,0));
   view.follow(reflectionPoint);

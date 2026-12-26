@@ -233,7 +233,7 @@ async function exerciseCrossings(t, world) {
         for (const time of [low, high]) {
           for (const [shipId, speed, lateral] of [
             ['bastion', getShip('bastion').handling.cruiseSpeed, 0],
-            ['kestrel', getVehiclePace('kestrel', track.pace).cruiseSpeed, -12],
+            ['kastra', getVehiclePace('kastra', track.pace).cruiseSpeed, -12],
             ['needle', getVehiclePace('needle', track.pace).cruiseSpeed, 4],
           ]) {
             const state = start({
@@ -259,8 +259,8 @@ async function exerciseCrossings(t, world) {
   await t.test('Corniche launches from both shoulders at cruise', () => {
     for (const lateral of [-15, 15]) {
       const state = start({
-        shipId: 'kestrel',
-        speed: getVehiclePace('kestrel', track.pace).cruiseSpeed,
+        shipId: 'kastra',
+        speed: getVehiclePace('kastra', track.pace).cruiseSpeed,
         lateral,
         distance: cliff.takeoff - 0.5,
       });
@@ -275,7 +275,7 @@ async function exerciseCrossings(t, world) {
     const times = j.optional ? Object.values(phases[j.id]) : [1];
     await t.test(j.id + ' has no extra thrust after Vector exit', () => {
       const state = start({
-        shipId: 'kestrel',
+        shipId: 'kastra',
         distance: j.takeoff - 190,
         speed: 96,
       });

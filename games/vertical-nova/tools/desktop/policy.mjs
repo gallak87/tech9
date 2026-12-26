@@ -24,7 +24,7 @@ import { COURSE_IDS, SPECIAL_MODES } from '../../src/levels/access.js';
 import { EDITOR_BIOMES } from '../../src/editor/biomes.js';
 import { environmentThumbnailPath } from '../../src/editor/environment-thumbnails.js';
 
-const fullShips = ['kestrel', 'shrike', 'bastion', 'needle'];
+const fullShips = ['kastra', 'shrike', 'bastion', 'needle'];
 const careerArt = new Set([
   ...['factory', 'reserve', 'independent', 'tour', 'champion'].map(
     (tier) => `assets/menu/badges/${tier}.webp`,
@@ -66,7 +66,7 @@ export function editionPolicy(edition) {
     executable: edition === 'demo' ? 'VerticalNovaDemo' : 'VerticalNova',
     id: `com.verticalnova.${edition}`,
     levels: edition === 'demo' ? DEMO_LEVELS : fullLevels,
-    ships: edition === 'demo' ? ['kestrel'] : fullShips,
+    ships: edition === 'demo' ? ['kastra'] : fullShips,
   });
 }
 // Vite emits imported Worldkit assets under hashed names outside the public
@@ -138,12 +138,12 @@ export function includePublic(path, edition) {
   if (/^assets\/completion\//.test(path))
     return (
       edition === 'full' &&
-      /^assets\/completion\/shatterline-v1\/(?:(?:kestrel|shrike|bastion|needle)\.json\.gz|manifest\.json)$/.test(
+      /^assets\/completion\/shatterline-v1\/(?:(?:kastra|shrike|bastion|needle)\.json\.gz|manifest\.json)$/.test(
         path,
       )
     );
   if (
-    /^assets\/rewards\/icons-v2\/(?:(?:speed|acceleration|handling|braking|boost|toughness)-[123]|equipment-(?:jump|injector|slipstream|deflector|thrusters|lance)|ship-(?:bastion|needle|kestrel)|exotic-slot)\.png$/.test(
+    /^assets\/rewards\/icons-v2\/(?:(?:speed|acceleration|handling|braking|boost|toughness)-[123]|equipment-(?:jump|injector|slipstream|deflector|thrusters|lance)|ship-(?:bastion|needle|kastra)|exotic-slot)\.png$/.test(
       path,
     )
   )
@@ -222,7 +222,7 @@ export function verifyEditionContent({ edition, modules, files }) {
     for (const path of [
       ...showcaseStills,
       ...DEMO_KIT_ICONS.map((id) => `assets/rewards/icons-v2/${id}.png`),
-      ...STARTER_FINISHES.map(({ id }) => pilotPortrait(id, 'kestrel')),
+      ...STARTER_FINISHES.map(({ id }) => pilotPortrait(id, 'kastra')),
       'assets/menu/cups/founders-background.webp',
       'assets/menu/cups/founders-trophy.webp',
     ])

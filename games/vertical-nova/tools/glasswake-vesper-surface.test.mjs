@@ -68,8 +68,8 @@ for (const [id, createLevel] of [
       peakAt;
     const vesper = id === 'vesper-forest';
     const hulls = vesper
-      ? ['kestrel', 'shrike', 'bastion', 'needle']
-      : ['kestrel', 'shrike'];
+      ? ['kastra', 'shrike', 'bastion', 'needle']
+      : ['kastra', 'shrike'];
     for (const shipId of hulls)
       for (const boost of [false, true])
         for (const lateral of [-8, 0, 8]) {

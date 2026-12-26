@@ -8,7 +8,7 @@ import { SHIPS } from '../src/ships/catalog.js';
 import { DT, measureTurn, track } from './handling-probe.mjs';
 
 async function run({
-  shipId = 'kestrel',
+  shipId = 'kastra',
   speed = 170,
   steer = 1,
   airbrake = false,

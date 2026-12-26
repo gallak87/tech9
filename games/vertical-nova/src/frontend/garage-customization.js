@@ -80,7 +80,7 @@ export function appearancePanel(profile, craft, channel, lookSlot = 0) {
   const accent = accentColor(craft);
   const saved = profile.savedLooks?.[craft.id] ?? [];
   const factory = {
-    panel: craft.id === 'kestrel' ? '#8a959d' : '#7f8d98',
+    panel: craft.id === 'kastra' ? '#8a959d' : '#7f8d98',
     wake: accent,
     jacket: accent,
     gloves: accent,

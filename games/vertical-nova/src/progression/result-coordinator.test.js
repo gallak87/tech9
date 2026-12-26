@@ -455,7 +455,7 @@ test('a cup result persists scores, unlocks and trophy before presentation and r
   assert.equal(profile.points, 15);
   assert.equal(profile.finishes, 3);
   assert.ok(profile.cups.includes('horizon'));
-  assert.ok(!profile.claims.includes('ship-kestrel'));
+  assert.ok(!profile.claims.includes('ship-kastra'));
   assert.deepEqual(first.celebration, { fresh: true, runId: before.runId });
   assert.equal(first.completionEligible, true);
   assert.deepEqual(s.cupCollection.snapshot().cups.horizon, {
@@ -552,7 +552,7 @@ test('an early Apex trophy keeps its winning ship and the last contract can earn
     s.profileStore.recordTrial(track, true);
   completeCourses(s);
   assert.equal(careerUnlockProgress(profile()).collected, 36);
-  const contract = CONTRACTS.find(({ id }) => id === 'kestrel');
+  const contract = CONTRACTS.find(({ id }) => id === 'kastra');
   const outcome = settleRaceResult(
     s,
     result(5, { mode: 'race', shipId: contract.ship }),
@@ -564,7 +564,7 @@ test('an early Apex trophy keeps its winning ship and the last contract can earn
   assert.equal(outcome.completionEligible, true);
   assert.equal(careerUnlockProgress(profile()).collected, 37);
   assert.deepEqual(profile().completion, {
-    shipId: 'kestrel',
+    shipId: 'kastra',
     acknowledged: false,
   });
   assert.deepEqual(pendingChampionship(profile()), title);
@@ -576,7 +576,7 @@ test('an early Apex trophy keeps its winning ship and the last contract can earn
   assert.equal(restored.acknowledgeChampionship(), true);
   assert.equal(restored.acknowledgeChampionship(), false);
   restored.recordCup('apex', 'needle');
-  restored.completeEvent('kestrel', 1);
+  restored.completeEvent('kastra', 1);
   const defended = stores(s.storage).profileStore.snapshot().state;
   assert.equal(worldChampion(defended), true);
   assert.equal(pendingChampionship(defended), null);
@@ -750,7 +750,7 @@ test('Glasswake opens the Bastion factory trial directly, independent of Founder
   assert.equal(shipUnlocked(profile(), 'shrike'), false);
   fly(OPENING[0], 10, false);
   assert.equal(shipUnlocked(profile(), 'shrike'), true);
-  assert.equal(shipUnlocked(profile(), 'kestrel'), false);
+  assert.equal(shipUnlocked(profile(), 'kastra'), false);
   assert.deepEqual(profile().claims, []);
   assert.equal(profile().finishes, 0);
   assert.deepEqual(loaner.equipment, ['jump', 'slipstream']);

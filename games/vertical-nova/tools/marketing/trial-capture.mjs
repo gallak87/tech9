@@ -17,7 +17,7 @@ const root = resolve(import.meta.dirname, '../..');
 const args = process.argv.slice(2);
 if (args.includes('--help')) {
   console.log(
-    'node tools/marketing/trial-capture.mjs [--record] [--output DIRECTORY] [--level orbital] [--ship kestrel] [--diagnostic-seconds 30]\nDefault: headless real-time full-lap rehearsal. --record: headed dedicated-tab capture with native game audio. --diagnostic-seconds runs at most 30 seconds of input/motion diagnostics without creating records or a movie. VN_URL reuses an existing server; otherwise starts and closes an owned server.',
+    'node tools/marketing/trial-capture.mjs [--record] [--output DIRECTORY] [--level orbital] [--ship kastra] [--diagnostic-seconds 30]\nDefault: headless real-time full-lap rehearsal. --record: headed dedicated-tab capture with native game audio. --diagnostic-seconds runs at most 30 seconds of input/motion diagnostics without creating records or a movie. VN_URL reuses an existing server; otherwise starts and closes an owned server.',
   );
   process.exit(0);
 }
@@ -30,7 +30,7 @@ const output = resolve(
   option('--output', '.experiments/marketing/trial-capture'),
 );
 const level = option('--level', 'orbital');
-const ship = option('--ship', 'kestrel');
+const ship = option('--ship', 'kastra');
 const record = args.includes('--record');
 const diagnosticSeconds = Number(option('--diagnostic-seconds', '0'));
 assert.ok(

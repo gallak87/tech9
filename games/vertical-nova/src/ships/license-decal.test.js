@@ -67,10 +67,10 @@ test('a retained fleet updates the same hull after promotion and carries the bad
   const original = fleet.hull;
   const uniforms = compile(original.children[0].material);
   assert.match(uniforms.uBadge.value.name, /tour\.webp$/);
-  assert.ok(await fleet.select('kestrel', undefined, 'champion'));
+  assert.ok(await fleet.select('kastra', undefined, 'champion'));
   assert.equal(fleet.hull, original);
   assert.match(uniforms.uBadge.value.name, /champion\.webp$/);
-  assert.ok(await fleet.select('kestrel'));
+  assert.ok(await fleet.select('kastra'));
   assert.equal(fetch.mock.callCount(), 2);
   assert.ok(await fleet.select('needle'));
   assert.match(
@@ -88,7 +88,7 @@ test('blank catalogue hulls mask each racing number and its fin copies without a
   );
   // Number bounds in the four Blender paint grids, including the stencil stroke.
   for (const [id, x, z, w, h, fins] of [
-    ['Kestrel', 0.818, 1.23, 0.38, 0.338, true],
+    ['Kastra', 0.818, 1.23, 0.38, 0.338, true],
     ['shrike', 1.365, 0.251, 0.38, 0.272, true],
     ['bastion', 1.28, -0.549, 0.516, 0.371, false],
     ['needle', 0.765, -0.964, 0.42, 0.301, true],
@@ -120,9 +120,9 @@ test('promotions retire stale loads and report a failed print without blanking t
     'loadAsync',
     () => new Promise((resolve, reject) => pending.push({ resolve, reject })),
   );
-  const source = ceramic('Kestrel_Ceramic');
+  const source = ceramic('Kastra_Ceramic');
   const paint = source.clone();
-  const decal = await createLicenseDecal([paint], 'kestrel', 'demo');
+  const decal = await createLicenseDecal([paint], 'kastra', 'demo');
   assert.equal(compile(paint).uBadge, undefined);
   const disposed = [];
   function badge(label) {

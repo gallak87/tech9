@@ -29,7 +29,7 @@ const track = {
 const identity = (id = 'test') =>
   trialIdentity({
     track: { ...track, id },
-    ship: { id: 'kestrel', version: 1 },
+    ship: { id: 'kastra', version: 1 },
     version: 1,
     runtime: { id: 'test', version: 1, rulesId: 'test' },
   });
@@ -236,7 +236,7 @@ test('sprint records retain their identity, finish once, and replay on the next 
   };
   const id = trialIdentity({
     track: course,
-    ship: { id: 'kestrel', version: 1 },
+    ship: { id: 'kastra', version: 1 },
     version: 1,
     runtime: {},
   });

@@ -330,7 +330,7 @@ test('a centred racer bump separates on impact rather than sticking together', a
 });
 
 test('every chassis can turn out of a stopped sideways heading within 2.6 seconds', async (t) => {
-  for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+  for (const shipId of ['kastra', 'shrike', 'bastion', 'needle']) {
     const f = await fixture(t, track(), [
       { shipId, distance: 100, heading: Math.PI / 2 },
     ]);
@@ -456,7 +456,7 @@ test('physical road bounds resist a sustained outward input without route-coordi
 });
 
 test('ordinary steering can escape a nose-on contact while throttle stays held', async (t) => {
-  for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+  for (const shipId of ['kastra', 'shrike', 'bastion', 'needle']) {
     const nose = getCollisionHull(shipId).bounds.max[2];
     const f = await fixture(t, track(), [
       {
@@ -482,7 +482,7 @@ test('ordinary steering can escape a nose-on contact while throttle stays held',
 });
 
 test('steering turns away from a high-speed glancing contact within 0.7 seconds', async (t) => {
-  for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+  for (const shipId of ['kastra', 'shrike', 'bastion', 'needle']) {
     const heading = 0.246;
     const quaternion = new T.Quaternion().setFromAxisAngle(
       new T.Vector3(0, 1, 0),

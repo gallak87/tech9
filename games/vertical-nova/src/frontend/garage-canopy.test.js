@@ -9,7 +9,7 @@ import { createGarageCanopy, removeProxyInterior } from './garage-canopy.js';
 // Counts of the exported bows and roof strips in each material batch. Check
 // that no fragments stay on the sill and no cabin hardware lifts with them.
 const frames = {
-  kestrel: { Edge: 512, Graphite: 695 },
+  kastra: { Edge: 512, Graphite: 695 },
   shrike: { edge: 455 },
   needle: { edge: 336, carbon: 616 },
   bastion: { edge: 352, carbon: 666 },
@@ -17,14 +17,14 @@ const frames = {
 // Index ranges occupied by seats, belts and controls in the production
 // GLBs. Preserve every other triangle, including the consoles between pads.
 const proxyInterior = {
-  Kestrel_Edge: [[3780, 1044]],
-  Kestrel_Graphite: [
+  Kastra_Edge: [[3780, 1044]],
+  Kastra_Graphite: [
     [9330, 132],
     [9786, 132],
     [10242, 504],
   ],
-  Kestrel_Mechanism: [[20376, 264]],
-  Kestrel_Vermilion: [[0, 336]],
+  Kastra_Mechanism: [[20376, 264]],
+  Kastra_Vermilion: [[0, 336]],
   shrike_accent: [[528, 264]],
   shrike_carbon: [[8796, 492]],
   shrike_edge: [[7788, 384]],

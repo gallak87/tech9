@@ -103,10 +103,10 @@ async function fixture(t, engine, { boundary = true, manual = false } = {}) {
   snapshot.mode = 'recovery';
   // Place the actual collider 6 cm from the inner rail face. The old fixed
   // coordinate assumed the wider arcade box and never reached the rail with
-  // Kestrel's production hull before the timer expired.
+  // Kastra's production hull before the timer expired.
   const halfWidth = dynamics
     ? Math.max(
-        ...getCollisionHull('kestrel').vertices.filter(
+        ...getCollisionHull('kastra').vertices.filter(
           (_, index) => index % 3 === 0,
         ),
       )

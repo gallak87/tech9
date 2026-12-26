@@ -205,7 +205,7 @@ test('five clean geometric transfers grow a chain and bank only once each withou
     assert.equal(contact(c, i), null);
     assert.equal(c.snapshot().score, score);
   }
-  const result = c.complete('kestrel');
+  const result = c.complete('kastra');
   assert.equal(result.bestChain, 5);
   assert.equal(result.score, 37500);
   assert.equal(result.medal, 'Bronze');
@@ -229,7 +229,7 @@ test('medals use the higher thresholds, including a silver 61k run', () => {
     [75000, 'Gold'],
   ]) {
     c.restore({ ...finished, score });
-    const result = c.complete('kestrel');
+    const result = c.complete('kastra');
     assert.equal(result.playerValid, true);
     assert.equal(result.medal, medal, `${score} points`);
   }
@@ -282,9 +282,9 @@ test('pause-safe snapshots replay torque and points, while partial routes and ma
   steps(a, { aerialRoll: 1 }, 0.5);
   steps(b, { aerialRoll: 1 }, 0.5);
   assert.deepEqual(a.snapshot(), b.snapshot());
-  assert.equal(a.complete('kestrel').playerValid, false);
+  assert.equal(a.complete('kastra').playerValid, false);
   b.invalidate();
-  assert.equal(b.complete('kestrel').playerValid, false);
+  assert.equal(b.complete('kastra').playerValid, false);
 });
 
 test('touchdown scoring uses the actual receiving bank rather than its distant precision marker', () => {

@@ -58,7 +58,7 @@ for (const cup of ['founders', 'frontier', 'horizon']) {
   fleetProfile.recordCup(cup);
   seedTrophies(careerStorage, fleetProfile.snapshot().state);
 }
-saveShipSelection('kestrel', careerStorage);
+saveShipSelection('kastra', careerStorage);
 const fleetSeed = [...careerValues];
 const courseSeeds = new Map();
 for (const id of COURSE_IDS) {
@@ -622,7 +622,7 @@ try {
             rewardStart = profile(); earnedRewards = [];
             rewardContext = { mode, trackId: id }; resultsKey = '';
             game = {
-              getSnapshot: () => ({ ship: { id: 'kestrel' } }),
+              getSnapshot: () => ({ ship: { id: 'kastra' } }),
               returnToSetup: () => { audit.returned++; },
               restartRace: () => { audit.retried++; },
               setSuspended() {}, clearInput() {}, hasSession: () => false, dispose() {},
@@ -671,7 +671,7 @@ try {
                   playerTotalTime: 65,
                   playerLapTimes: [65],
                   laps: 1,
-                  shipId: 'kestrel',
+                  shipId: 'kastra',
                   standings: [
                     {
                       id: 'player',
@@ -1244,7 +1244,7 @@ try {
           page.locator(`button[data-section="${name}"]`);
         const paint = (key, value) =>
           page.locator(`[data-paint="${key}"][data-value="${value}"]`);
-        const kestrel = page.locator('button[data-ship="kestrel"]');
+        const kastra = page.locator('button[data-ship="kastra"]');
         const needle = page.locator('button[data-ship="needle"]');
         const previewCanvas = page.locator('.ship-preview canvas');
         const rotorAngles = () =>
@@ -1310,34 +1310,34 @@ try {
           resetAngles.length === 3 && resetAngles.every((a) => a === 0),
           'Home resets all rings',
         );
-        const expectKestrel = async () => {
+        const expectKastra = async () => {
           const { shipId, preview } = await front(page);
-          assert.equal(shipId, 'kestrel');
-          assert.equal(preview.selected, 'kestrel');
-          assert.equal(await kestrel.getAttribute('aria-pressed'), 'true');
+          assert.equal(shipId, 'kastra');
+          assert.equal(preview.selected, 'kastra');
+          assert.equal(await kastra.getAttribute('aria-pressed'), 'true');
           assert.equal(await needle.getAttribute('aria-pressed'), 'false');
           assert.equal(
             await page.locator('.ship-details h1').textContent(),
-            'Kestrel',
+            'Kastra',
           );
           assert.equal(await page.locator('.garage-entry').count(), 0);
         };
         // Cross another hull and the gap on the way to Appearance. Every edit
         // must still go to the confirmed race entry.
-        await kestrel.click();
+        await kastra.click();
         await page.waitForFunction(
-          () => window.__VN_FRONTEND.getState().preview?.selected === 'kestrel',
+          () => window.__VN_FRONTEND.getState().preview?.selected === 'kastra',
         );
         await needle.hover();
-        await expectKestrel();
+        await expectKastra();
         const left = await needle.boundingBox();
-        const right = await kestrel.boundingBox();
+        const right = await kastra.boundingBox();
         const tab = await section('appearance').boundingBox();
         await page.mouse.move(
           (left.x + left.width + right.x) / 2,
           left.y + left.height / 2,
         );
-        await expectKestrel();
+        await expectKastra();
         await needle.hover();
         await page.mouse.move(tab.x + tab.width / 2, tab.y + tab.height / 2, {
           steps: 12,
@@ -1353,14 +1353,14 @@ try {
         assert.equal(leftEdges.length, 3);
         assert.ok(Math.max(...leftEdges) - Math.min(...leftEdges) < 1);
         await paint('livery', 'tidal').click();
-        await expectKestrel();
-        assert.equal((await career()).appearances.kestrel.livery, 'tidal');
+        await expectKastra();
+        assert.equal((await career()).appearances.kastra.livery, 'tidal');
         assert.equal((await career()).appearances.needle, undefined);
         await section('equipment').click();
         await page.mouse.move(0, 0);
-        await kestrel.focus();
+        await kastra.focus();
         for (const key of [13, 15, 0, 13, 13, 15, 13, 14]) await tap(key);
-        assert.deepEqual((await career()).tuning.kestrel, {
+        assert.deepEqual((await career()).tuning.kastra, {
           power: 1,
           grip: -1,
         });
@@ -1380,7 +1380,7 @@ try {
           steps: 5,
         });
         await page.mouse.up();
-        assert.deepEqual((await career()).tuning.kestrel, {
+        assert.deepEqual((await career()).tuning.kastra, {
           power: 3,
           grip: -2,
         });
@@ -1421,7 +1421,7 @@ try {
           await page.locator('[data-tune="power"]').inputValue(),
           '0',
         );
-        await kestrel.press('Enter');
+        await kastra.press('Enter');
         assert.equal(
           await page.locator('[data-tune="power"]').inputValue(),
           '3',
@@ -1438,7 +1438,7 @@ try {
           await section('appearance').getAttribute('aria-pressed'),
           'true',
         );
-        assert.equal((await career()).appearances.kestrel.livery, 'ember');
+        assert.equal((await career()).appearances.kastra.livery, 'ember');
         await tap(15);
         assert.equal(
           await paint('channel', 'primary').evaluate(
@@ -1451,7 +1451,7 @@ try {
           await page.locator('.paint-status').textContent(),
           /World Champion/,
         );
-        assert.equal((await career()).appearances.kestrel.livery, 'ember');
+        assert.equal((await career()).appearances.kastra.livery, 'ember');
         await paint('color', 9).press('Enter');
         await paint('channel', 'secondary').press('Enter');
         await paint('color', 5).press('Enter');
@@ -1465,7 +1465,7 @@ try {
         await paint('color', 2).press('Enter');
         await paint('channel', 'exhaust').click();
         await paint('color', 8).click();
-        assert.equal((await career()).appearances.kestrel.wake, '#ff7929');
+        assert.equal((await career()).appearances.kastra.wake, '#ff7929');
         await paint('channel', 'wake').press('Enter');
         await paint('color', 6).press('Enter');
         await paint('channel', 'gloves').press('Enter');
@@ -1498,45 +1498,45 @@ try {
           number: 0,
           livery: 'custom',
         };
-        assert.deepEqual((await career()).appearances.kestrel, look);
+        assert.deepEqual((await career()).appearances.kastra, look);
         await page.locator('select[data-number]').press('ArrowRight');
         look.number = 1;
         const control = (name) => page.locator('[data-look="' + name + '"]');
         for (const key of [13, 13, 15, 0, 15, 15, 0]) await tap(key);
-        assert.deepEqual((await career()).savedLooks.kestrel[1], look);
+        assert.deepEqual((await career()).savedLooks.kastra[1], look);
         await control('reset').press('Enter');
-        assert.equal((await career()).appearances.kestrel, undefined);
+        assert.equal((await career()).appearances.kastra, undefined);
         await control('load').press('Enter');
-        assert.deepEqual((await career()).appearances.kestrel, look);
-        await kestrel.focus();
+        assert.deepEqual((await career()).appearances.kastra, look);
+        await kastra.focus();
         await page.keyboard.press('ArrowLeft');
         assert.equal(
           await needle.evaluate((el) => document.activeElement === el),
           true,
         );
-        await expectKestrel();
+        await expectKastra();
         assert.equal(await control('load').isEnabled(), true);
         await paint('color', 2).press('Enter');
-        assert.equal((await career()).appearances.kestrel.primary, '#252b36');
+        assert.equal((await career()).appearances.kastra.primary, '#252b36');
         assert.equal((await career()).appearances.needle, undefined);
         await control('load').press('Enter');
         await needle.press('Enter');
         assert.equal(await control('load').isDisabled(), true);
         await paint('livery', 'tidal').press('Enter');
         assert.equal((await front(page)).shipId, 'needle');
-        await kestrel.press('Enter');
+        await kastra.press('Enter');
         await openGarage();
         const saved = await career();
-        assert.deepEqual(saved.appearances.kestrel, look);
+        assert.deepEqual(saved.appearances.kastra, look);
         assert.equal(saved.appearances.needle.livery, 'tidal');
-        assert.deepEqual(saved.savedLooks.kestrel, [null, look, null]);
+        assert.deepEqual(saved.savedLooks.kastra, [null, look, null]);
         await section('appearance').press('Enter');
         assert.equal(
           await page.locator('select[data-number]').inputValue(),
           '1',
         );
         await paint('livery', 'factory').press('Enter');
-        assert.equal((await career()).appearances.kestrel, undefined);
+        assert.equal((await career()).appearances.kastra, undefined);
         await paint('livery', 'tidal').press('Enter');
         await section('appearance').focus();
         await tap(15);
@@ -1552,7 +1552,7 @@ try {
         );
         await page.keyboard.up('w');
         await page.evaluate(() => window.__VN.pause());
-        const run = (await career()).shipStats.kestrel;
+        const run = (await career()).shipStats.kastra;
         assert.equal(run.entries, 1);
         assert.ok(run.distanceM > 0 && run.peakKmh > 0);
         assert.equal(run.wins, 0);
@@ -1562,7 +1562,7 @@ try {
           await page.locator('.garage-stats dd').first().textContent(),
           '1',
         );
-        assert.deepEqual((await career()).shipStats.kestrel, run);
+        assert.deepEqual((await career()).shipStats.kastra, run);
         await needle.focus();
         assert.equal(
           await page.locator('.garage-stats dd').first().textContent(),
@@ -1573,11 +1573,11 @@ try {
           await page.locator('.garage-stats dd').first().textContent(),
           '0',
         );
-        await kestrel.click();
+        await kastra.click();
         // Populate a second page through the real profile reader, without driving five laps.
         await page.evaluate((key) => {
           const profile = JSON.parse(localStorage.getItem(key));
-          profile.shipStats.kestrel.bests = {
+          profile.shipStats.kastra.bests = {
             orbital: 45,
             nacre: 52,
             worldspire: 61,
@@ -3172,15 +3172,15 @@ try {
         assert.equal((await front(page)).selected, 'nacre');
         await press('Escape', '.menu-selection[data-action="circuits"]');
         await press('ArrowDown', '.menu-selection[data-action="ship-step"]');
-        await press('Enter', 'button[data-ship="kestrel"]');
+        await press('Enter', 'button[data-ship="kastra"]');
         await press('Home', 'button[data-ship="shrike"]');
-        assert.equal((await front(page)).shipId, 'kestrel');
+        assert.equal((await front(page)).shipId, 'kastra');
         await press('Space', 'button[data-ship="shrike"]');
         assert.equal((await front(page)).shipId, 'shrike');
         await page.waitForFunction(
           () => window.__VN_FRONTEND.getState().preview?.selected === 'shrike',
         );
-        await press('End', 'button[data-ship="kestrel"]');
+        await press('End', 'button[data-ship="kastra"]');
         for (const upgrade of await page
           .locator('.garage-upgrade:visible')
           .all()) {
@@ -3490,13 +3490,13 @@ try {
           'track selection must not construct a world',
         );
         await page.waitForFunction(
-          () => window.__VN_FRONTEND.getState().preview?.selected === 'kestrel',
+          () => window.__VN_FRONTEND.getState().preview?.selected === 'kastra',
         );
         await page.locator('button[data-ship="shrike"]').hover();
-        assert.equal((await front(page)).preview.selected, 'kestrel');
-        assert.equal((await front(page)).shipId, 'kestrel');
+        assert.equal((await front(page)).preview.selected, 'kastra');
+        assert.equal((await front(page)).shipId, 'kastra');
         await page.locator('button[data-ship="bastion"]').focus();
-        assert.equal((await front(page)).preview.selected, 'kestrel');
+        assert.equal((await front(page)).preview.selected, 'kastra');
         await page.keyboard.press('Enter');
         assert.equal((await front(page)).shipId, 'bastion');
         await page.locator('[data-action="race-tab"]').click();
@@ -3626,7 +3626,7 @@ try {
             .click();
           await page.waitForFunction(
             () =>
-              window.__VN_FRONTEND.getState().preview?.selected === 'kestrel',
+              window.__VN_FRONTEND.getState().preview?.selected === 'kastra',
           );
           assert.equal(
             await page.locator('.performance-grid > div').count(),
@@ -4527,7 +4527,7 @@ try {
         assert.deepEqual(await markers(layout.rows), ['player']);
         await page.keyboard.press('Escape');
         await page.locator('#home').click();
-        await page.goto(url('inspect=1&ship=kestrel&level=orbital&dev=1'));
+        await page.goto(url('inspect=1&ship=kastra&level=orbital&dev=1'));
         await booted(page);
         await page.getByRole('tab', { name: 'AI racers' }).click();
         assert.equal(
@@ -4553,7 +4553,7 @@ try {
         const back = await page.locator('#inspect-back').boundingBox();
         assert.ok(picker.y + picker.height < back.y);
         assert.ok(back.y + back.height <= 720);
-        assert.equal((await snapshot(page)).ship.id, 'kestrel');
+        assert.equal((await snapshot(page)).ship.id, 'kastra');
       },
       { width: 1280, height: 720 },
     );
@@ -4561,7 +4561,7 @@ try {
       'AI and reward inspector tools require dev=1 or dev=2',
       async (page) => {
         for (const query of ['', '&dev=0', '&dev=true', '&dev=1', '&dev=2']) {
-          await page.goto(url(`inspect=1&ship=kestrel${query}`));
+          await page.goto(url(`inspect=1&ship=kastra${query}`));
           await inspectorReady(page);
           const enabled = ['&dev=1', '&dev=2'].includes(query);
           assert.equal(
@@ -4681,7 +4681,7 @@ try {
     await check(
       'reward replay stays pixel-stable when the announcement clears',
       async (page) => {
-        await page.goto(url('inspect=1&ship=kestrel&dev=1'));
+        await page.goto(url('inspect=1&ship=kastra&dev=1'));
         await inspectorReady(page);
         await page
           .locator('#inspection-fleet-upgrade')
@@ -4712,7 +4712,7 @@ try {
     await fleetCheck(
       'AI inspector preserves selection through failed and cancelled rival replacements',
       async (page) => {
-        await page.goto(url('inspect=1&ship=kestrel&level=shatterline&dev=1'));
+        await page.goto(url('inspect=1&ship=kastra&level=shatterline&dev=1'));
         await inspectorReady(page);
         await page.getByRole('tab', { name: 'AI racers' }).click();
         const selected = (id) =>
@@ -4737,7 +4737,7 @@ try {
             .getAttribute('aria-checked'),
           'true',
         );
-        assert.equal((await snapshot(page)).ship.id, 'kestrel');
+        assert.equal((await snapshot(page)).ship.id, 'kastra');
         await page.unroute(replacement);
         await page.locator('[data-rival="latch"]').click();
         await selected('latch');
@@ -4773,7 +4773,7 @@ try {
           await (await response).finished();
           await page.waitForLoadState('networkidle');
           assert.equal((await front(page)).screen, 'home');
-          assert.equal((await front(page)).shipId, 'kestrel');
+          assert.equal((await front(page)).shipId, 'kastra');
           assert.equal((await front(page)).selected, 'shatterline');
           assert.equal(
             await page.evaluate(() => !!window.__VN_INSPECTOR || !!window.__VN),
@@ -4789,7 +4789,7 @@ try {
           await page.locator('[data-action="inspect"]').click();
           await inspectorReady(page);
           assert.equal((await snapshot(page)).inspection.tab, 'fleet');
-          assert.equal((await snapshot(page)).ship.id, 'kestrel');
+          assert.equal((await snapshot(page)).ship.id, 'kastra');
         } finally {
           release();
           await page.unroute(pending);

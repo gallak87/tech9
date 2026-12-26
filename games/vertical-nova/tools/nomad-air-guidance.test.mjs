@@ -115,7 +115,7 @@ test('navigation height follows the existing powered flight forecast before meet
       Math.sqrt(speed * speed - vertical * vertical),
       vertical + track.motionAt(jump.takeoff, 17).velocity.y,
       100,
-      vehicleHandling({ shipId: 'kestrel' }),
+      vehicleHandling({ shipId: 'kastra' }),
       Infinity,
       false,
     );

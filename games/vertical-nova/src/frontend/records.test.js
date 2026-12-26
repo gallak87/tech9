@@ -11,7 +11,7 @@ test('record track names remain text in filters, headings and accessible action 
         key: 'personal-best',
         identity: {
           track: 'records-test-track',
-          ship: { id: 'kestrel' },
+          ship: { id: 'kastra' },
           format: 'circuit',
           start: 'standing',
         },
@@ -28,6 +28,6 @@ test('record track names remain text in filters, headings and accessible action 
     html.includes(`<option value="nacre" selected>${escaped}</option>`),
   );
   assert.ok(html.includes(`<h3>${escaped}</h3>`));
-  assert.ok(html.includes(`<span class="sr-only"> ${escaped}, Kestrel</span>`));
+  assert.ok(html.includes(`<span class="sr-only"> ${escaped}, Kastra</span>`));
   assert.doesNotMatch(html, /<coast>/);
 });

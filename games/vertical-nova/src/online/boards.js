@@ -5,7 +5,7 @@ import { formatTime, formatDelta } from '../race/timing.js';
 // Increase the season when incompatible physics or route changes ship.
 export const boardName = (track, start, ship) =>
   'vn_v1_' + track + '_' + start + '_' + ship;
-const fleet = ['shrike', 'kestrel', 'needle', 'bastion'];
+const fleet = ['shrike', 'kastra', 'needle', 'bastion'];
 export function createBoards(platform) {
   const service = platform.bridge;
   const earned = new Set(),

@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createShip } from './index.js';
 
 const bytes = await readFile(
-  new URL('../../public/assets/ships/kestrel/kestrel.glb', import.meta.url),
+  new URL('../../public/assets/ships/kastra/kastra.glb', import.meta.url),
 );
 // CPU ownership checks decode geometry; browser verification decodes the maps.
 const loader = new GLTFLoader();

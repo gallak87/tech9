@@ -33,8 +33,8 @@ test('the fleet has meaningful speed, acceleration, turning, braking and enduran
   const cruise = Object.fromEntries(
     SHIPS.map(({ id }) => [id, drive(id, 80, { throttle: 1 }).speed]),
   );
-  assert.ok(cruise.needle > cruise.kestrel + 12);
-  assert.ok(cruise.kestrel > cruise.shrike);
+  assert.ok(cruise.needle > cruise.kastra + 12);
+  assert.ok(cruise.kastra > cruise.shrike);
   assert.ok(cruise.shrike > cruise.bastion);
   const launch = drive('shrike', 2, { throttle: 1 }).speed;
   const cornerExit = (id) => drive(id, 1, { throttle: 1 }, { speed: 60 }).speed;
@@ -51,31 +51,31 @@ test('the fleet has meaningful speed, acceleration, turning, braking and enduran
   }
   assert.ok(
     drive('bastion', 2, { throttle: 1 }).speed <
-      drive('kestrel', 2, { throttle: 1 }).speed,
+      drive('kastra', 2, { throttle: 1 }).speed,
   );
   const turn = (id) =>
     Math.abs(drive(id, 0.4, { steer: 1, throttle: 1 }, { speed: 70 }).heading);
-  assert.ok(turn('shrike') > turn('kestrel'));
-  assert.ok(turn('shrike') < turn('kestrel') * 1.15);
-  assert.ok(turn('bastion') < turn('kestrel') * 0.9);
+  assert.ok(turn('shrike') > turn('kastra'));
+  assert.ok(turn('shrike') < turn('kastra') * 1.15);
+  assert.ok(turn('bastion') < turn('kastra') * 0.9);
   assert.ok(
     drive('needle', 0.5, { brake: 1 }, { speed: 100 }).speed >
-      drive('kestrel', 0.5, { brake: 1 }, { speed: 100 }).speed + 6,
+      drive('kastra', 0.5, { brake: 1 }, { speed: 100 }).speed + 6,
   );
   const boost = (id) =>
     drive(id, 3, { throttle: 1, boost: true }, { speed: 90 });
-  assert.equal(boost('shrike').energy, boost('kestrel').energy);
-  assert.ok(boost('bastion').energy > boost('kestrel').energy + 15);
-  assert.ok(boost('needle').energy < boost('kestrel').energy - 10);
+  assert.equal(boost('shrike').energy, boost('kastra').energy);
+  assert.ok(boost('bastion').energy > boost('kastra').energy + 15);
+  assert.ok(boost('needle').energy < boost('kastra').energy - 10);
 });
 
-test('unknown selections and unavailable storage fall back to Kestrel', () => {
-  assert.equal(getShip('missing').id, 'kestrel');
-  assert.equal(loadShipSelection().id, 'kestrel');
+test('unknown selections and unavailable storage fall back to Kastra', () => {
+  assert.equal(getShip('missing').id, 'kastra');
+  assert.equal(loadShipSelection().id, 'kastra');
   assert.doesNotThrow(() => saveShipSelection('needle'));
 });
 
-test('earning Kestrel leaves the career on its starter until the pilot selects a hull', () => {
+test('earning Kastra leaves the career on its starter until the pilot selects a hull', () => {
   const preferences = new Map();
   const storage = {
     getItem: (key) => preferences.get(key) ?? null,
@@ -105,7 +105,7 @@ test('every exported chassis fits the shared collision hull and owns its correct
     {
       assert.equal(
         parser.json.images?.length,
-        spec.id === 'kestrel' ? 12 : 15,
+        spec.id === 'kastra' ? 12 : 15,
         spec.id + ' existing PBR image budget',
       );
       assert.ok(
@@ -122,7 +122,7 @@ test('every exported chassis fits the shared collision hull and owns its correct
       bounds.min.x >= -2.25 && bounds.max.x <= 2.25,
       spec.id + ' width',
     );
-    // Approved Kestrel's decorative prow extends slightly beyond the common
+    // Approved Kastra's decorative prow extends slightly beyond the common
     // conservative hull; all new craft stay inside that established envelope.
     assert.ok(
       bounds.min.z >= -3.51 && bounds.max.z <= 3.7,
@@ -146,9 +146,9 @@ test('every exported chassis fits the shared collision hull and owns its correct
           spec.id + ' finite geometry',
         );
     });
-    assert.ok(meshes <= (spec.id === 'kestrel' ? 13 : 12));
+    assert.ok(meshes <= (spec.id === 'kastra' ? 13 : 12));
     const triangleBudget = {
-      kestrel: 51544,
+      kastra: 51544,
       shrike: 52324,
       bastion: 50960,
       needle: 36818,

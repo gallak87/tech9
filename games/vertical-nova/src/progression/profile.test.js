@@ -85,14 +85,14 @@ test('only a completed exhibition grants the starter ship to a new career', () =
   const fresh = store.snapshot().state;
   assert.equal(shipUnlocked(fresh, 'shrike'), false);
   assert.equal(shipUnlocked(fresh, 'shrike', true), true);
-  assert.equal(shipUnlocked(fresh, 'kestrel'), false);
+  assert.equal(shipUnlocked(fresh, 'kastra'), false);
   assert.equal(store.equip('shrike', 0, null), false);
   store.completeEvent('delivery', 0);
   assert.equal(shipUnlocked(store.snapshot().state, 'shrike'), false);
   store.completeEvent('delivery', 10);
   const restored = createProfileStore(() => storage).snapshot().state;
   assert.equal(shipUnlocked(restored, 'shrike'), true);
-  assert.equal(shipUnlocked(restored, 'kestrel'), false);
+  assert.equal(shipUnlocked(restored, 'kastra'), false);
   assert.equal(restored.pilotStyle, 'blaze');
 });
 
@@ -101,7 +101,7 @@ test('cup wins and race milestones persist without unlocking ships', () => {
     store = createProfileStore(() => storage);
   store.completeEvent('delivery', 10);
   assert.equal(shipUnlocked(store.snapshot().state, 'shrike'), true);
-  assert.equal(shipUnlocked(store.snapshot().state, 'kestrel'), false);
+  assert.equal(shipUnlocked(store.snapshot().state, 'kastra'), false);
   assert.deepEqual(store.recordRace({ id: 'loss', won: false }), []);
   assert.deepEqual(
     store.recordRace({ id: 'one', won: true }).map((r) => r.id),
@@ -143,15 +143,15 @@ test('Frontier Cup replaces its old reward in saved careers and imported loadout
     ['equipment-thrusters'],
   );
   for (const cup of ['founders', 'horizon', 'apex']) store.recordCup(cup);
-  assert.ok(store.chooseExotic('kestrel'));
+  assert.ok(store.chooseExotic('kastra'));
   assert.ok(store.equip('shrike', 1, 'thrusters'));
-  assert.ok(store.equip('kestrel', 3, 'thrusters'));
+  assert.ok(store.equip('kastra', 3, 'thrusters'));
   const current = store.snapshot().state;
   seedTrophies(storage, current);
   const legacy = structuredClone(current);
   legacy.claims[legacy.claims.indexOf('equipment-thrusters')] =
     'equipment-stabilizer';
-  legacy.loadouts.shrike[1] = legacy.loadouts.kestrel[3] = 'stabilizer';
+  legacy.loadouts.shrike[1] = legacy.loadouts.kastra[3] = 'stabilizer';
   storage.setItem(PROFILE_KEY, JSON.stringify(legacy));
   const restored = createProfileStore(() => storage);
   assert.deepEqual(restored.snapshot().state, current);
@@ -188,22 +188,22 @@ test('full collection requires distinct valid Time Trial maps and Quad Core expa
   assert.equal(store.snapshot().state.claims.length, REWARDS.length - 1);
   store.recordTrial('orbital', true);
   assert.equal(store.snapshot().state.claims.length, REWARDS.length);
-  assert.ok(store.chooseExotic('kestrel'));
-  assert.deepEqual(sessionRivalSetup(store.snapshot().state, 'kestrel'), {
+  assert.ok(store.chooseExotic('kastra'));
+  assert.deepEqual(sessionRivalSetup(store.snapshot().state, 'kastra'), {
     equipmentPool: AVAILABLE_EQUIPMENT.map((item) => item.id),
     slots: 4,
   });
   assert.equal(sessionRivalSetup(store.snapshot().state, 'shrike').slots, 2);
-  assert.equal(store.chooseExotic('kestrel'), false);
-  store.equip('kestrel', 1, 'jump');
-  assert.deepEqual(sessionBuild(store.snapshot().state, 'kestrel').equipment, [
+  assert.equal(store.chooseExotic('kastra'), false);
+  store.equip('kastra', 1, 'jump');
+  assert.deepEqual(sessionBuild(store.snapshot().state, 'kastra').equipment, [
     null,
     'jump',
     null,
     null,
   ]);
   assert.deepEqual(
-    sessionBuild(store.snapshot().state, 'kestrel', { stock: true }),
+    sessionBuild(store.snapshot().state, 'kastra', { stock: true }),
     { version: 1, enhancements: {}, equipment: [] },
   );
   assert.ok(validateProfile(store.snapshot().state));
@@ -259,9 +259,9 @@ test('Quad Core requires the original four cups, excluding High Stakes, Encore a
       .state.cups.includes('high-stakes'),
   );
   assert.ok(!store.snapshot().state.claims.includes('exotic-slot'));
-  assert.equal(store.chooseExotic('kestrel'), false);
+  assert.equal(store.chooseExotic('kastra'), false);
   assert.ok(store.recordCup('apex').some(({ id }) => id === 'exotic-slot'));
-  assert.ok(store.chooseExotic('kestrel'));
+  assert.ok(store.chooseExotic('kastra'));
   assert.equal(store.snapshot().state.points, 0);
   assert.deepEqual(store.snapshot().state.trialTracks, []);
 
@@ -269,7 +269,7 @@ test('Quad Core requires the original four cups, excluding High Stakes, Encore a
   locked.claims.push('exotic-slot');
   storage.setItem(PROFILE_KEY, JSON.stringify(locked));
   const imported = createProfileStore(() => storage);
-  assert.equal(imported.chooseExotic('kestrel'), false);
+  assert.equal(imported.chooseExotic('kastra'), false);
   assert.equal(imported.chooseExotic('unknown'), false);
   assert.equal(imported.removeExotic(), false);
   assert.deepEqual(imported.snapshot().state, locked);
@@ -285,11 +285,11 @@ test('Quad Core transfers and removes atomically while preserving progress and b
   for (const track of ['nacre', 'orbital']) store.recordTrial(track, true);
   for (const mode of SPECIAL_MODES)
     for (const id of mode.levelIds) store.recordCourseFinish(id);
-  assert.ok(store.queueCompletion('kestrel'));
+  assert.ok(store.queueCompletion('kastra'));
   assert.ok(store.acknowledgeCompletion());
-  assert.ok(store.chooseExotic('kestrel'));
+  assert.ok(store.chooseExotic('kastra'));
   for (const [slot, id] of ['jump', 'injector', 'thrusters', 'lance'].entries())
-    assert.ok(store.equip('kestrel', slot, id));
+    assert.ok(store.equip('kastra', slot, id));
   assert.ok(store.equip('shrike', 0, 'deflector'));
   assert.ok(store.equip('shrike', 1, 'slipstream'));
   assert.ok(store.equip('bastion', 0, 'injector'));
@@ -299,7 +299,7 @@ test('Quad Core transfers and removes atomically while preserving progress and b
     assert.ok(validateProfile(state), 'every published update is a valid save');
     updates.push(state);
   });
-  assert.equal(store.chooseExotic('kestrel'), false);
+  assert.equal(store.chooseExotic('kastra'), false);
   assert.equal(store.chooseExotic('unknown'), false);
   assert.deepEqual(store.snapshot().state, before);
   assert.equal(updates.length, 0);
@@ -308,7 +308,7 @@ test('Quad Core transfers and removes atomically while preserving progress and b
   assert.equal(updates.length, 1, 'transfer publishes one atomic update');
   const transferred = store.snapshot().state;
   assert.equal(transferred.exoticShip, 'shrike');
-  assert.deepEqual(transferred.loadouts.kestrel, [
+  assert.deepEqual(transferred.loadouts.kastra, [
     'jump',
     'injector',
     null,
@@ -323,14 +323,14 @@ test('Quad Core transfers and removes atomically while preserving progress and b
     },
     before,
   );
-  assert.equal(sessionBuild(transferred, 'kestrel').equipment.length, 2);
+  assert.equal(sessionBuild(transferred, 'kastra').equipment.length, 2);
   assert.equal(sessionBuild(transferred, 'shrike').equipment.length, 4);
   assert.deepEqual(
     createProfileStore(() => storage).snapshot().state,
     transferred,
   );
   const stale = structuredClone(transferred);
-  stale.loadouts.kestrel[2] = 'thrusters';
+  stale.loadouts.kastra[2] = 'thrusters';
   assert.equal(
     validateProfile(stale),
     null,
@@ -351,7 +351,7 @@ test('Quad Core transfers and removes atomically while preserving progress and b
     null,
     null,
   ]);
-  assert.deepEqual(removed.loadouts.kestrel, transferred.loadouts.kestrel);
+  assert.deepEqual(removed.loadouts.kastra, transferred.loadouts.kastra);
   assert.deepEqual(
     {
       ...removed,
@@ -416,7 +416,7 @@ test('save transfer validates, backs up and rolls back a failed write', () => {
   assert.equal(profileStore.snapshot().state.wins, 1);
   assert.equal(profileStore.snapshot().state.pilotStyle, 'solar');
   const invalid = JSON.parse(first);
-  invalid.cup.shipId = 'kestrel';
+  invalid.cup.shipId = 'kastra';
   assert.throws(() => transfer.parse(JSON.stringify(invalid)), /cup/);
   for (const id of [undefined, 'unknown', ['flux']]) {
     invalid.profile.pilotStyle = id;
@@ -538,24 +538,24 @@ test('only current careers are accepted and equipment stays limited to two/four 
     store.recordRace({ id: `equipment-${i}`, won: true });
   for (const cup of ['founders', 'frontier', 'horizon', 'apex'])
     store.recordCup(cup);
-  store.chooseExotic('kestrel');
+  store.chooseExotic('kastra');
   for (const version of [1, 2, 3, 4]) {
     const old = store.snapshot().state;
     old.version = version;
     assert.equal(validateProfile(old), null);
   }
   const partialFleet = store.snapshot().state;
-  partialFleet.loadouts = { kestrel: partialFleet.loadouts.kestrel };
+  partialFleet.loadouts = { kastra: partialFleet.loadouts.kastra };
   assert.equal(validateProfile(partialFleet), null);
   assert.ok(store.equip('shrike', 1, 'injector'));
   assert.equal(store.equip('shrike', 2, 'thrusters'), false);
-  assert.ok(store.equip('kestrel', 2, 'thrusters'));
-  assert.ok(store.equip('kestrel', 3, 'jump'));
-  assert.equal(store.equip('kestrel', 4, 'injector'), false);
-  assert.ok(store.equip('kestrel', 0, 'lance'));
-  assert.ok(store.equip('kestrel', 3, 'lance'));
+  assert.ok(store.equip('kastra', 2, 'thrusters'));
+  assert.ok(store.equip('kastra', 3, 'jump'));
+  assert.equal(store.equip('kastra', 4, 'injector'), false);
+  assert.ok(store.equip('kastra', 0, 'lance'));
+  assert.ok(store.equip('kastra', 3, 'lance'));
   assert.equal(
-    store.snapshot().state.loadouts.kestrel[0],
+    store.snapshot().state.loadouts.kastra[0],
     null,
     'moving an item never duplicates it',
   );
@@ -661,7 +661,7 @@ test('ship rewards and first Apex win must match campaign and cup progress', () 
   for (const championship of [
     null,
     undefined,
-    { ...spare, shipId: 'kestrel' },
+    { ...spare, shipId: 'kastra' },
     { ...spare, shipId: 'rival' },
     { ...spare, acknowledged: true },
     { ...spare, acknowledged: 1 },
@@ -741,7 +741,7 @@ test('opening replays use the selected ship except for the two factory loans', (
       event.ship,
     ]),
     [
-      ['orbital', 'kestrel'],
+      ['orbital', 'kastra'],
       ['cindercoil', 'bastion'],
     ],
   );
@@ -811,7 +811,7 @@ test('any two completed invitations open both contracts and leave the third play
     CONTRACTS.map(({ ship, track }) => [ship, track]),
     [
       ['needle', 'nightweir'],
-      ['kestrel', 'saffron'],
+      ['kastra', 'saffron'],
     ],
   );
   for (const optional of INVITATIONS) {

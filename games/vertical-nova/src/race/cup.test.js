@@ -84,7 +84,7 @@ test('a different edition or schedule version cannot resume a cup', () => {
   const storage = memory();
   const current = createCupStore(() => storage).start(
     'founders',
-    'kestrel',
+    'kastra',
     'easy',
   );
   for (const saved of [
@@ -220,7 +220,7 @@ for (const [cupId, positions] of [
   test(`${cupId}: consecutive wins earn progressively harder grid promotion`, () => {
     const storage = memory();
     let store = createCupStore(() => storage);
-    store.start(cupId, 'kestrel', 'medium');
+    store.start(cupId, 'kastra', 'medium');
     for (let event = 0; event < positions.length; event++) {
       const before = store.snapshot().state;
       const current = cupGridOrder(before);
@@ -249,7 +249,7 @@ test('Frontier rewards a podium after a win; Apex requires sustained winning res
   const run = (cupId, places) => {
     const storage = memory();
     const store = createCupStore(() => storage);
-    store.start(cupId, 'kestrel', 'hard');
+    store.start(cupId, 'kastra', 'hard');
     for (const place of places) {
       store.finish(resultInPlace(place));
       store.next();
@@ -270,7 +270,7 @@ test('midfield finishes retain grid progress with flagged laps and DNFs lose pla
     ]) {
       const storage = memory();
       let store = createCupStore(() => storage);
-      store.start(cupId, 'kestrel', 'easy');
+      store.start(cupId, 'kastra', 'easy');
       store.finish(result());
       store.next();
       const race = resultInPlace(5);
@@ -360,7 +360,7 @@ test('total time breaks ties after points and wins', () => {
 test('storage failure retains current page state and discloses older disk progress', () => {
   const storage = memory();
   const store = createCupStore(() => storage);
-  store.start('founders', 'kestrel', 'easy');
+  store.start('founders', 'kastra', 'easy');
   storage.setItem = () => {
     throw Error('quota');
   };
@@ -381,7 +381,7 @@ test('damaged saves and unknown versions are ignored; impossible results rejecte
     JSON.stringify({
       version: 1,
       cupId: 'founders',
-      shipId: 'kestrel',
+      shipId: 'kastra',
       difficulty: 'easy',
       eventIndex: 7,
       phase: 'results',

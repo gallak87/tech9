@@ -306,7 +306,7 @@ test('a real moving-deck touchdown banks recovery before the following grounded 
     const state = {
       ...createVehicleState(),
       distance: jump.takeoff - 250,
-      speed: getVehiclePace('kestrel', track.pace).cruiseSpeed,
+      speed: getVehiclePace('kastra', track.pace).cruiseSpeed,
       time: 0,
     };
     runtime.reset({ reason: 'scenario', state });

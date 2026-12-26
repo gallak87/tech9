@@ -10,7 +10,7 @@ export function createWorkshop(
   host,
   {
     document: initialDocument = null,
-    shipId = 'kestrel',
+    shipId = 'kastra',
     licenseTier,
     appearance,
     onExit,

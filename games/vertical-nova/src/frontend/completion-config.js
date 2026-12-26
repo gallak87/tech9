@@ -4,18 +4,18 @@
 // the credit fade. Playback still cuts on each hull's own stop.
 export const COMPLETION_DURATION = 22;
 export const COMPLETION_SHIPS = Object.freeze([
-  'kestrel',
+  'kastra',
   'shrike',
   'bastion',
   'needle',
 ]);
 export const COMPLETION_CAPTURE = Object.freeze({
-  version: 10,
+  version: 11,
   course: 'shatterline',
   trackId: 'shatterline-mass-driver',
   geometryVersion: 'shatterline-ignition-v2',
   hullsId:
-    'compound-v2-ef6d151439edb42ec6f279295525803b7afe5fef89f29b0b41bd9683f283ac35',
+    'compound-v2-b3c15922cf9667e01bc4caad2b2c474a0a0a5de1899fc19d501a926bab3f74d0',
   step: 1 / 120,
   directory: 'assets/completion/shatterline-v1',
   maxManifestBytes: 64 * 1024,

@@ -17,7 +17,7 @@ import { earnFleet } from '../../tools/verification-career.mjs';
 
 const run = (store, options = {}) =>
   createShipRun(
-    { shipId: 'kestrel', trackId: 'worldspire', ranked: true, ...options },
+    { shipId: 'kastra', trackId: 'worldspire', ranked: true, ...options },
     store.recordShipStats,
   );
 const result = (position, valid = true) => ({
@@ -47,7 +47,7 @@ test('only live travel counts, with one entry and classification across pauses a
   drive.sample(600, { grounded: false }, 1, 0.5);
   drive.flush();
   const profile = createProfileStore(() => memory).snapshot().state;
-  assert.deepEqual(shipStats(profile, 'kestrel'), {
+  assert.deepEqual(shipStats(profile, 'kastra'), {
     entries: 1,
     podiums: 1,
     wins: 1,
@@ -71,7 +71,7 @@ test('retries count new entries, aborted attempts and invalid finishes never awa
     if (finish) drive.finish(finish);
     drive.flush();
   }
-  const stats = shipStats(store.snapshot().state, 'kestrel');
+  const stats = shipStats(store.snapshot().state, 'kastra');
   assert.equal(stats.entries, 4);
   assert.equal(stats.podiums, 1);
   assert.equal(stats.wins, 0);
@@ -101,13 +101,13 @@ test('valid circuit times persist at the line across continuous laps and slower 
       drive.sample(90 / seconds, null, race.best, seconds / 3);
     }
     const state = createProfileStore(() => memory).snapshot().state;
-    assert.equal(shipStats(state, 'kestrel').bests[track.id], expected);
+    assert.equal(shipStats(state, 'kastra').bests[track.id], expected);
   }
   drive.flush();
   const slower = run(store, { trackId: track.id, ranked: false });
   slower.sample(100, null, 5, 1);
   slower.finish(result(1));
-  const stats = shipStats(store.snapshot().state, 'kestrel');
+  const stats = shipStats(store.snapshot().state, 'kastra');
   assert.equal(stats.entries, 0);
   assert.equal(stats.podiums, 0);
   assert.equal(stats.bests[track.id], 2.25);
@@ -202,7 +202,7 @@ test('tuning is per hull, bounded, and frozen at launch with stock and loan buil
   delete old.tuning;
   assert.deepEqual(validateProfile(old).tuning, {});
   assert.ok(store.setTuning('needle', { air: -1, power: 3, boost: 0 }));
-  assert.ok(store.setTuning('kestrel', { airbrake: 2 }));
+  assert.ok(store.setTuning('kastra', { airbrake: 2 }));
   const profile = saved();
   const build = sessionBuild(profile, 'needle');
   assert.deepEqual(build.tuning, { power: 3, air: -1 });
@@ -246,7 +246,7 @@ test('tuning is per hull, bounded, and frozen at launch with stock and loan buil
   profile.tuning.needle.air = 1;
   assert.equal(build.tuning.air, -1);
   assert.ok(store.setTuning('needle', {}));
-  assert.deepEqual(saved().tuning, { kestrel: { airbrake: 2 } });
+  assert.deepEqual(saved().tuning, { kastra: { airbrake: 2 } });
   assert.deepEqual(
     sessionBuild(saved(), 'needle'),
     sessionBuild(old, 'needle'),

@@ -43,7 +43,7 @@ test('Nacre panel seams carry native chassis smoothly at cruise and boost', asyn
   // takeoff, touchdown, rails and devices. Use production triangles and hulls.
   const start = track.jumps[1].landingStart + 45;
   const up = new Vector3(0, 1, 0);
-  for (const shipId of ['kestrel', 'shrike'])
+  for (const shipId of ['kastra', 'shrike'])
     for (const lateral of [-4, 0, 4])
       for (const boost of [false, true]) {
         const speed =
@@ -145,14 +145,14 @@ test('Nacre banks retain continuous native support beyond the jump corridors', a
     }
   }
   const cases = starts.flatMap((start) =>
-    ['kestrel', 'shrike'].flatMap((shipId) =>
+    ['kastra', 'shrike'].flatMap((shipId) =>
       [false, true].flatMap((boost) =>
         [-6, 4, 6].map((lateral) => ({ start, shipId, boost, lateral })),
       ),
     ),
   );
   // Include an offset lane several metres outside the usual sample lines.
-  cases.push({ start: 1608, shipId: 'kestrel', boost: false, lateral: -9 });
+  cases.push({ start: 1608, shipId: 'kastra', boost: false, lateral: -9 });
   for (const { start, shipId, boost, lateral } of cases) {
     const speed =
       getShip(shipId).handling[boost ? 'boostSpeed' : 'cruiseSpeed'] *

@@ -11,7 +11,7 @@ import { createVehicleState } from '../src/physics/index.js';
 import { getCollisionHull } from '../src/ships/collision-hulls.js';
 
 const STEP = 1 / 120;
-const hull = getCollisionHull('kestrel').bounds;
+const hull = getCollisionHull('kastra').bounds;
 const bounds = new T.Box3(
   new T.Vector3().fromArray(hull.min),
   new T.Vector3().fromArray(hull.max),
@@ -35,7 +35,7 @@ function observeJump(
   } = {},
 ) {
   const state = {
-    ...createVehicleState('kestrel'),
+    ...createVehicleState('kastra'),
     distance: jump.takeoff - 140,
     lateral,
     speed: EDITOR_JUMP_SPEEDS[boost ? 'boost' : 'cruise'],

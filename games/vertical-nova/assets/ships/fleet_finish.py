@@ -4,7 +4,7 @@ The top panels use a common projected datum per hull. Fins occupy unused
 corners of the sheet. Keep oxide bands relative to each engine's exit plane.
 """
 import numpy as np
-from kestrel.finish import GLYPHS, stock, textures, weave, alloy, contact_shadows, bind_emission
+from kastra.finish import GLYPHS, stock, textures, weave, alloy, contact_shadows, bind_emission
 
 
 # Finish sheet dimensions and paint centres, in flight-frame metres.
@@ -16,7 +16,7 @@ MARKS = {
 }
 LETTERS = dict(GLYPHS, **{
     'B':'00063645433303033342413000', 'D':'00062645412000',
-    '8':'13040516364544331302011030414233', '9':'133344453616050413/343120',
+    '8':'13040516364544331302011030414233',
 })
 
 

@@ -82,7 +82,7 @@ test('stock cruise and boost trajectories land every generated jump, including l
       );
       const runtime = createEditorFlightRuntime({ track });
       runtime.dispose();
-      for (const shipId of ['shrike', 'kestrel']) {
+      for (const shipId of ['shrike', 'kastra']) {
         const handling = getShip(shipId).handling;
         for (const jump of track.jumps) {
           for (const boost of [false, true]) {

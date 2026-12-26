@@ -9,7 +9,7 @@ import createLevel from './index.js';
 const level = createLevel();
 const track = level.createTrack();
 const jump = track.jumps[1];
-const pace = getVehiclePace('kestrel', track.pace);
+const pace = getVehiclePace('kastra', track.pace);
 const dt = 1 / 120;
 const near = (value, expected, tolerance) =>
   assert.ok(

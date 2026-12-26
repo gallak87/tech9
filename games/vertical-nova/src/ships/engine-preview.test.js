@@ -4,7 +4,7 @@ import { createEnginePreview } from './engine-preview.js';
 
 function harness() {
   const state = {
-    shipId: 'kestrel',
+    shipId: 'kastra',
     available: true,
     driving: false,
     boost: false,
@@ -66,7 +66,7 @@ test('engine opt-in follows both preview buttons and shares the effects volume/m
   await h.preview.changed();
   assert.equal(h.creations, 1);
   assert.deepEqual(h.updates.at(-1), [
-    { shipId: 'kestrel', speed: 400 / 3.6, boosting: false, steer: 0, time: 1 },
+    { shipId: 'kastra', speed: 400 / 3.6, boosting: false, steer: 0, time: 1 },
     0.35,
     true,
   ]);

@@ -97,7 +97,7 @@ test('a stock Shrike can collect each Vesper shield and weapon in one pass', asy
   }
 });
 
-// Actual Vesper Forest geometry and actual Kestrel hull: the old fixed support target
+// Actual Vesper Forest geometry and actual Kastra hull: the old fixed support target
 // lost up to 119 m/s in one tick here even without touching a collider.
 test('Vesper Forest tree turns and descending road preserve momentum between genuine contacts', async (t) => {
   const track = createVesperTrack();
@@ -336,7 +336,7 @@ test('the Vesper crown transfer catches slow, cruising and boosted stock hulls w
     collisionWorld.dispose();
   });
   for (const jump of track.jumps)
-    for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle'])
+    for (const shipId of ['kastra', 'shrike', 'bastion', 'needle'])
       for (const [speed, boost] of [
         [130, false],
         [getShip(shipId).handling.cruiseSpeed * track.pace.cruiseScale, false],

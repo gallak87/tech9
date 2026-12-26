@@ -5,7 +5,8 @@ The game title is **Vertical Nova**, styled **VERTICAL//NOVA**. The initials are
 Write **Keep**, **Later** or the exact replacement in the last column. A blank means undecided. For ships, choose a name and a two-digit number separately. For grouped rows, list only the changes. Tick a pass once the choices have been applied and checked.
 
 - [x] **1a.** [Title and marks](#title-and-marks) — **VERTICAL//NOVA** across the game, artwork, desktop builds and trailer.
-- [ ] **1b.** [Ships and rivals](#ships-and-rivals) — choose names and numbers before updating the hulls and cockpit plates.
+- [x] **1b.** [Kastra 09](#four-playable-ships) — game, Blender sources, hull and cockpit markings, rewards, replays and trailer.
+- [ ] **1c.** [Remaining ships and rivals](#ships-and-rivals) — Shrike, Bastion, Needle and the rival roster.
 - [ ] **2.** [Road pickups](#road-pickups) · [Garage equipment](#garage-equipment-and-collection) — match the short HUD labels, tutorials and editor.
 - [ ] **3.** [Courses](#courses) · [Trackside lettering](#trackside-lettering-and-sponsors) — follow shared worlds through specialist courses, signs and [editor presets](#track-workshop).
 - [ ] **4.** [Career and rewards](#career-and-rewards) · [Cups](#cups-and-pilot-license) — check the demo, license, trophies and ending separately.
@@ -14,7 +15,7 @@ Write **Keep**, **Later** or the exact replacement in the last column. A blank m
 
 **One decision per name.** Use the names and IDs below to find each item. Apply each choice across the game, from the lettering on the art to the filenames, IDs and save keys that use the name. See [where the title appears in code](#where-the-title-appears-in-code).
 
-**Looking for lettering inside the art?** Start with the [asset inspection](#asset-inspection) and [trackside signs](#trackside-lettering-and-sponsors). The [pilot’s jacket](../public/assets/menu/pilots/blaze-kestrel.webp) carries the V/N monogram.
+**Looking for lettering inside the art?** Start with the [asset inspection](#asset-inspection) and [trackside signs](#trackside-lettering-and-sponsors). The [pilot’s jacket](../public/assets/menu/pilots/blaze-kastra.webp) carries the V/N monogram.
 
 ## Title and marks
 
@@ -28,7 +29,7 @@ Write **Keep**, **Later** or the exact replacement in the last column. A blank m
 | V                                                                       | Red browser and desktop icons, completion medal                                                                                                  | Keep                 |
 | V-shaped flight insignia                                                | All four cockpit yokes. The [badge](../assets/ships/cockpits/parts.py) is made of angled panels.                                                 | Keep                 |
 | VERTICAL / NOVA                                                         | Two separate words printed on the four ship hulls                                                                                                | Applied              |
-| Factory 07 · VERTICAL // NOVA                                           | Garage wall. Choose the bay number separately from Kestrel’s 07.                                                                                 | Title applied        |
+| Factory 07 · VERTICAL // NOVA                                           | Garage wall. The bay number is independent of ship numbers.                                                                                      | Title applied        |
 | `vertical-nova-YYYY-MM-DD.json`, `vertical-nova-backup-YYYY-MM-DD.json` | Suggested save and backup filenames                                                                                                              | Applied              |
 | High Stakes                                                             | Trailer subtitle, also part of a cup name                                                                                                        |                      |
 
@@ -44,7 +45,7 @@ Write **Keep**, **Later** or the exact replacement in the last column. A blank m
 
 **Roads and signs.** The road and trackside sign audit found no additional branding or unexplained readable text. The [sign inventory](#trackside-lettering-and-sponsors) includes the actual shop tiles, warnings, station numbers and course names. The [four hulls](#four-playable-ships) and garage now spell out VERTICAL and NOVA.
 
-**Four separate uses of 07.** Kestrel’s factory number, the garage bay, the [Asterion launch carrier](../public/assets/menu/hero/orbital.webp) and portal 07 Gantry leap each have their own source. Changing Kestrel’s number leaves the other three intact.
+**Separate uses of 07.** The garage bay, the [Asterion launch carrier](../public/assets/menu/hero/orbital.webp) and portal 07 Gantry leap each have their own source.
 
 **What was checked at `4e9db5def`**
 
@@ -56,21 +57,22 @@ Write **Keep**, **Later** or the exact replacement in the last column. A blank m
 
 ### Four playable ships
 
-The [fleet catalog](../src/ships/catalog.js) displays the name and role. The two digits below come from the actual factory paint and cockpit plates. Pick them separately. Kestrel is the demo’s only playable ship. In the full campaign you borrow Kestrel for the exhibition, then earn Shrike first.
+The [fleet catalog](../src/ships/catalog.js) displays the name and role. The two digits below come from the actual factory paint and cockpit plates. Pick them separately. Kastra is the demo’s only playable ship. In the full campaign you borrow Kastra for the exhibition, then earn Shrike first.
 
 | Ship and preview                                   | Source ID | Factory number | Role and silhouette                | Keep or replace name | Keep or replace number |
 | -------------------------------------------------- | --------- | -------------- | ---------------------------------- | -------------------- | ---------------------- |
-| [Kestrel](../public/assets/menu/ships/kestrel.jpg) | `kestrel` | 07             | Balanced · red split prow          |                      |                        |
+| [Kastra](../public/assets/menu/ships/kastra.jpg)   | `kastra`  | 09             | Balanced · red split prow          | Kastra               | 09                     |
 | [Shrike](../public/assets/menu/ships/shrike.jpg)   | `shrike`  | 08             | Acceleration · teal crescent wings |                      |                        |
 | [Bastion](../public/assets/menu/ships/bastion.jpg) | `bastion` | 09             | Endurance · orange twin hull       |                      |                        |
 | [Needle](../public/assets/menu/ships/needle.jpg)   | `needle`  | 10             | Speed · violet single engine       |                      |                        |
 
-**When applying the choices**
+- [x] **Kastra 09** — [factory paint](../assets/ships/kastra/finish.py), [cockpit plate](../assets/ships/cockpits/kastra.py) and [print kit](../kastra-print/). The main 09 is drawn as polygons. The fin numbers use the stencil font.
 
-- [ ] Edit the catalog, [campaign text](../src/progression/saga.js), [reward names and contract conditions](../src/progression/catalog.js), [empty garage](../src/frontend/garage.js), [demo setup](../src/frontend/index.js), [Nacre intro](../src/levels/nacre/metadata.js) and [inspector placeholder](../src/ui/ship-controls.js) (`AERODYNAMICS DIVISION / 07`, `KESTREL`). The inspector replaces that placeholder with live ship details. The [campaign gallery](../src/frontend/saga.js) builds image paths with `shipArt(name.toLowerCase())`. Match the filenames to the chosen names.
-- [ ] Update [Kestrel paint](../assets/ships/kestrel/finish.py) and [fleet paint](../assets/ships/fleet_finish.py). All four carry `VERTICAL`, `NOVA`, a model label and a number. Kestrel’s main 07 is drawn as polygons. Its two fin numbers are text. The other three print `id.upper()` on the hull. Bastion has two extra `NOVA` stencils, one on each nose. Kestrel, Shrike and Needle also carry `NO STEP`.
-- [ ] Update all four [cockpit plates](../assets/ships/cockpits/) including Kestrel’s fixed-width plaque. Check every new character before baking. Kestrel’s stencil font has only `ACEHIKLNOPRSTVX`, digits `0127`, space and hyphen. The other hulls and [cockpit helper](../assets/ships/cockpits/workshop.py) add `BD89`. Extend the font as needed.
-- [ ] After the title and plates are settled, [rebuild hulls, then matching cockpits](../assets/ships/README.md), refresh [collision source hashes and proxies](../src/ships/README.md#collision-hulls), run the cockpit and collision tests and recapture [four menu stills](../tools/capture-ship-previews.mjs). The capture deliberately blanks the number area. Check actual hulls from above, both sides and the pilot seat too.
+**For each remaining ship**
+
+- [ ] Update the [catalog](../src/ships/catalog.js), [campaign](../src/progression/saga.js), [rewards and contracts](../src/progression/catalog.js), [garage](../src/frontend/garage.js) and [demo](../src/frontend/index.js). Check the [Nacre intro](../src/levels/nacre/metadata.js) and [inspector placeholder](../src/ui/ship-controls.js). The [campaign gallery](../src/frontend/saga.js) uses the lowercase ship name for its image path.
+- [ ] Update [fleet paint](../assets/ships/fleet_finish.py) and [cockpit plates](../assets/ships/cockpits/). The hulls print `id.upper()` and a number alongside `VERTICAL` and `NOVA`. Bastion has two extra `NOVA` stencils. Shrike and Needle also carry `NO STEP`. Check each new character in the hull and [cockpit](../assets/ships/cockpits/workshop.py) fonts.
+- [ ] [Rebuild the hull and matching cockpit](../assets/ships/README.md), refresh [collision proxies](../src/ships/README.md#collision-hulls) and [ending replays](../tools/capture-completion-runs.mjs), run the cockpit and collision tests and recapture [menu stills](../tools/capture-ship-previews.mjs). The menu capture blanks the number area. Inspect the hull from above, both sides and the pilot seat.
 - [ ] Decide separately whether the garage keeps bay **07**. Both the [garage backdrop](../public/assets/ships/factory-07.webp) and [reflection probe](../public/assets/ships/factory-07-light.webp) carry `07` and `VERTICAL // NOVA`. The [Blender script](../assets/ships/factory-07/build.py) also numbers the shutters 03–06. Update the sign and [render both images](../assets/ships/factory-07/provenance.json) together.
 
 ### Paint and pilot choices
@@ -103,13 +105,13 @@ The [fleet catalog](../src/ships/catalog.js) displays the name and role. The two
 
 | Current | Source ID | Role        | Handling | Keep or replace later |
 | ------- | --------- | ----------- | -------- | --------------------- |
-| Rook    | `rook`    | Wedge       | Kestrel  |                       |
+| Rook    | `rook`    | Wedge       | Kastra   |                       |
 | Latch   | `latch`   | Open frame  | Shrike   |                       |
 | Mule    | `mule`    | Workhorse   | Bastion  |                       |
 | Pike    | `pike`    | Interceptor | Needle   |                       |
 | Tern    | `tern`    | Twin boom   | Shrike   |                       |
 | Manta   | `manta`   | Flying wing | Bastion  |                       |
-| Vise    | `vise`    | Hammerhead  | Kestrel  |                       |
+| Vise    | `vise`    | Hammerhead  | Kastra   |                       |
 | Kite    | `kite`    | Diamond     | Shrike   |                       |
 | Gannet  | `gannet`  | Gull wing   | Needle   |                       |
 
@@ -234,7 +236,7 @@ Chapter 3 uses **Apex Cup** below. The World Champion title follows the campaign
 | Last call          | `qualify`  | Reserve · Glasswake Comet                         |                      |
 | Trial by fire      | `bastion`  | Independent · Cindercoil                          |                      |
 | Needle contract    | `needle`   | Factory contracts · Nightweir                     |                      |
-| Kestrel contract   | `kestrel`  | Factory contracts · Saffron Leviathan             |                      |
+| Kastra contract    | `kastra`   | Factory contracts · Saffron Leviathan             |                      |
 
 | World Tour invitation | Branch ID   | Two event titles copied from the courses            | Keep or replace with |
 | --------------------- | ----------- | --------------------------------------------------- | -------------------- |
@@ -298,7 +300,7 @@ The six gear claims use `equipment-<id>`. Quad Core uses its own ID. Keep both t
 | Toughness      | `toughness`    | Weapon and world-hazard mitigation                |                      |
 
 - [ ] Each stat produces I, II and III (`-1`, `-2`, `-3`). Review rarities Stock, Uncommon, Rare, Epic and Exotic. [Reward goals](../src/progression/goals.js) shorten two labels with literal string replacements. Check [cards and stats](../src/progression/view.js) and [unlock messages](../src/progression/reward-toasts.js).
-- [ ] Three more rewards duplicate ship names at `ship-bastion`, `ship-needle`, `ship-kestrel`. Shrike is granted by the exhibition. Update six event requirements copied into the catalog, covering the three ship events and the Injector, Slipstream and Deflector heats. Cup requirements build labels from capitalized IDs, and the Quad Core requirement explicitly names four cups. Use the chosen display labels in both paths.
+- [ ] Three more rewards duplicate ship names at `ship-bastion`, `ship-needle`, `ship-kastra`. Shrike is granted by the exhibition. Update six event requirements copied into the catalog, covering the three ship events and the Injector, Slipstream and Deflector heats. Cup requirements build labels from capitalized IDs, and the Quad Core requirement explicitly names four cups. Use the chosen display labels in both paths.
 - [ ] The seven [trophies](../public/assets/menu/cups/), five [license badges](../public/assets/menu/badges/) and 28 [reward icons](../public/assets/rewards/icons-v2/) show no readable names. Revisit the ship icons if silhouettes or liveries change.
 
 ### Specials and targets
@@ -466,7 +468,7 @@ These names come from the route models. Most are useful in testing or descriptiv
 
 | Course group                                     | Other terms in `src/levels/<id>/metadata.js`                                                                                                                                                   | Keep or replace with |
 | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------- |
-| Orbital, Nacre, Vesper                           | High Orbit · Commissioning Run, Orbital Shipyard, Beneath the Storm, Kestrel in Nacre’s intro, Nocturnal Transport Guild · 004, Beneath the Living Crown                                       |                      |
+| Orbital, Nacre, Vesper                           | High Orbit · Commissioning Run, Orbital Shipyard, Beneath the Storm, Kastra in Nacre’s intro, Nocturnal Transport Guild · 004, Beneath the Living Crown                                        |                      |
 | Glasswake, Cindercoil, Saffron, Zephyr           | Comet Expedition, Comet Surf, Through the Rupture, Horizon / Saffron Survey, The Leviathan Excavation, Floating Cathedrals, Cathedral Archipelago                                              |                      |
 | Helion, Umbra, Shatterline, Worldspire           | Helion Observatory, At the Edge of a Star, Gravity Observatory, Hold Your Orbit, Ignition, Planetary Launch Array, The Hollow Mountain, The Awakening                                          |                      |
 | Nightweir, Colossus, Ravel, Nomad, Oriel         | Blackstart, The City Comes Alive, The Working Giant, The Bucket Wheel, Keel Over, Folded Sails, Sundiver, Vector boost, The Salt Procession, The Inward World                                  |                      |
@@ -492,9 +494,9 @@ The [title](#title-and-marks) uses `vertical-nova` in paths and storage. These a
 - [ ] Search file paths and contents from the game root. Review matches in source, tests, tools and documentation for each changed name.
 
 ```sh
-git ls-files | rg -i 'vertical[ /_-]*nova|kestrel|shrike|bastion|needle'
+git ls-files | rg -i 'vertical[ /_-]*nova|kastra|shrike|bastion|needle'
 rg -il 'vertical[ /_-]*nova|VERTICAL<span>|V E R T I C A L|N O V A' -g '!docs/REBRAND.md'
-rg -il 'kestrel|shrike|bastion|needle|aegis|repulsor|arc burst|ion wake|vector (drive|boost|strip)' src assets tools marketing
+rg -il 'kastra|shrike|bastion|needle|aegis|repulsor|arc burst|ion wake|vector (drive|boost|strip)' src assets tools marketing
 rg -ni 'fillText\(|strokeText\(|monogram|insignia|glyph|registrationStrokes|hull number|stencil\(' src/levels src/ships assets/ships
 ```
 
@@ -510,7 +512,7 @@ rg -ni 'fillText\(|strokeText\(|monogram|insignia|glyph|registrationStrokes|hull
 ### Package and publish
 
 - [ ] Update [desktop policy](../tools/desktop/policy.mjs), [generated product metadata and notices](../tools/desktop/build.mjs) and [packager company fields](../tools/desktop/package.mjs). Match both executable names (`VerticalNova` and `VerticalNovaDemo`) to launch entries and [SteamPipe descriptions](../tools/desktop/steam.mjs). Rebuild archives, manifests and checksums from source.
-- [ ] Review [High Stakes RC7](../marketing/rc7/README.md), [script](../marketing/script.md), [edit plan](../marketing/edit-plan.json) and [end card](../tools/marketing/endcard.mjs). The logo is measured and drawn as two words. Check the opening Kestrel close-up, ship lineup, gameplay captions and final four seconds from **1:01.350**. Export a new cut for publication if the footage or title changes.
+- [ ] Review [High Stakes RC7](../marketing/rc7/README.md), [script](../marketing/script.md), [edit plan](../marketing/edit-plan.json) and [end card](../tools/marketing/endcard.mjs). The logo is measured and drawn as two words. Check the opening Kastra close-up, ship lineup, gameplay captions and final four seconds from **1:01.350**. Export a new cut for publication if the footage or title changes.
 - [ ] Update the [game overview](../README.md), [repository listing](../../../README.md), live documentation, relevant [workflow labels](../../../.github/workflows/vertical-nova-desktop.yml.disabled) and public play link (currently `/tech9/vertical-nova/`). Test the published URL.
 - [ ] Outside this checkout, check any store and demo listings, capsule images, library art, screenshots, descriptions, trailer titles, downloads, press kit and social links. [Steam release work](steam/release.md) has its own checklist. External listings and name availability have not been audited here.
 

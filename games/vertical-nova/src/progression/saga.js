@@ -7,7 +7,7 @@ const exhibition = {
   id: 'delivery',
   name: 'Factory exhibition',
   track: 'orbital',
-  ship: 'kestrel',
+  ship: 'kastra',
   grid: 10,
   tutorial: true,
   pickupPreset: 'training',
@@ -19,10 +19,10 @@ export const OPENING = IS_DEMO
         ...exhibition,
         chapter: 'Test drive',
         story:
-          'Run one lap of Asterion Orbital in a fully upgraded factory Kestrel. Practise jumping and slipstreaming before you take your own ship into the cup.',
+          'Run one lap of Asterion Orbital in a fully upgraded factory Kastra. Practise jumping and slipstreaming before you take your own ship into the cup.',
         prize: 'Learn the controls',
         result:
-          'Test flight complete. Your own Kestrel is ready for the Demo Cup.',
+          'Test flight complete. Your own Kastra is ready for the Demo Cup.',
       },
       {
         id: 'demo-cup',
@@ -40,10 +40,10 @@ export const OPENING = IS_DEMO
         ...exhibition,
         chapter: 'Prologue',
         story:
-          'A new Kestrel just arrived at Asterion Dockyard. The factory crew wants you to take it out for a one-lap systems check. Finish the lap and they’ll give you a Shrike of your own.',
+          'A new Kastra just arrived at Asterion Dockyard. The factory crew wants you to take it out for a one-lap systems check. Finish the lap and they’ll give you a Shrike of your own.',
         prize: 'Reserve entry · Shrike',
         result:
-          'The Kestrel passed its systems check. Your Shrike is ready for your first race at Costa Aurea.',
+          'The Kastra passed its systems check. Your Shrike is ready for your first race at Costa Aurea.',
       },
       {
         id: 'debut',
@@ -229,18 +229,18 @@ export const CONTRACTS = IS_DEMO
         result: 'Contract signed. Needle is in your fleet.',
       },
       {
-        id: 'kestrel',
+        id: 'kastra',
         chapter: 'Factory contracts',
-        name: 'Kestrel contract',
+        name: 'Kastra contract',
         track: 'saffron',
-        ship: 'kestrel',
+        ship: 'kastra',
         grid: 8,
         top: 5,
-        reward: 'ship-kestrel',
+        reward: 'ship-kastra',
         kit: ['jump', 'deflector'],
         story:
-          'The crew at Asterion wants you back in the Kestrel. Follow the tracks your rivals cut through the sand before the wind fills them in.',
-        result: 'Contract signed. This time you keep the Kestrel.',
+          'The crew at Asterion wants you back in the Kastra. Follow the tracks your rivals cut through the sand before the wind fills them in.',
+        result: 'Contract signed. This time you keep the Kastra.',
       },
     ];
 export const SAGA = [

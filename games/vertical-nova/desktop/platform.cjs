@@ -34,7 +34,7 @@ function startPlatform({ native, send, test = false }) {
   async function board(op, name, a, b) {
     if (
       typeof name !== 'string' ||
-      !/^vn_v\d+_[a-z0-9-]{1,48}_(standing|flying|sprint)_(all|needle|bastion|shrike|kestrel)$/.test(
+      !/^vn_v\d+_[a-z0-9-]{1,48}_(standing|flying|sprint)_(all|needle|bastion|shrike|kastra)$/.test(
         name,
       )
     )

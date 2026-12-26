@@ -61,7 +61,7 @@ after(() => {
 
 function reset() {
   dynamics.reset();
-  state = createVehicleState('kestrel');
+  state = createVehicleState('kastra');
   rivalState = { ...createVehicleState('needle'), distance: -12, lateral: 4 };
   player.reset({ reason: 'fresh-lap', seed: 79, state });
   rival.reset({ reason: 'fresh-lap', seed: 79, state: rivalState });

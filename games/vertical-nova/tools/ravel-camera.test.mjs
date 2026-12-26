@@ -22,7 +22,7 @@ const loader = new GLTFLoader()
     loadTexture: async () => new T.Texture(),
   }));
 const bytes = await readFile(
-  new URL('../public/assets/ships/kestrel/kestrel.glb', import.meta.url),
+  new URL('../public/assets/ships/kastra/kastra.glb', import.meta.url),
 );
 const model = (
   await loader.parseAsync(

@@ -17,7 +17,7 @@ test('Sunvault staging supports the complete footprint of every starting hull', 
     });
     const frame = track.sample(0),
       ray = new T.Raycaster();
-    for (const id of ['shrike', 'kestrel', 'bastion', 'needle']) {
+    for (const id of ['shrike', 'kastra', 'bastion', 'needle']) {
       const hull = getCollisionHull(id),
         bounds = new T.Box3();
       for (let i = 0; i < hull.vertices.length; i += 3)

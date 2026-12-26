@@ -32,7 +32,7 @@ function seed() {
   const profile = () => profileStore.snapshot().state;
 
   // Win early in Shrike, switch to Needle, then finish the collection
-  // and qualify for the title together in the factory Kestrel.
+  // and qualify for the title together in the factory Kastra.
   profileStore.recordCup('apex', 'shrike');
   earnFleet(profileStore, 'needle');
   saveShipSelection('needle', career);
@@ -46,7 +46,7 @@ function seed() {
   assert.equal(careerUnlockProgress(profile()).collected, 36);
   assert.equal(pendingChampionship(profile()), null);
 
-  const sagaEvent = CONTRACTS.find(({ ship }) => ship === 'kestrel');
+  const sagaEvent = CONTRACTS.find(({ ship }) => ship === 'kastra');
   settleRaceResult(
     { profileStore },
     {
@@ -84,7 +84,7 @@ async function awards(page) {
       acknowledged: championship,
     });
     assert.deepEqual(current.career.state.completion, {
-      shipId: 'kestrel',
+      shipId: 'kastra',
       acknowledged: completion,
     });
     assert.equal(current.cup.state, null);
@@ -167,7 +167,7 @@ async function collectionShortcuts(page) {
   );
 
   await preview(5);
-  await item('ship-kestrel').press('Enter');
+  await item('ship-kastra').press('Enter');
   assert.match(
     await page.locator('.saga-brief').innerText(),
     /Saffron Leviathan/i,

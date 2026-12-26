@@ -12,7 +12,7 @@ export default {
     eyebrow: 'NACRE TEMPEST · OCEAN RUN',
     heading: ['BENEATH', 'THE STORM.'],
     intro:
-      'Two real leaps. A luminous ocean below. Race the Kestrel through storm causeways and submerged trenches.',
+      'Two real leaps. A luminous ocean below. Race the Kastra through storm causeways and submerged trenches.',
     detail:
       'Build speed and align before each gap. A missed landing recovers beyond the jump after 1.5 seconds; the delay counts in your valid lap. W to resume. R returns you to the last checkpoint. The clock keeps running.',
     start: 'ENTER NACRE CIRCUIT',

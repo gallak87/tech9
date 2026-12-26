@@ -33,9 +33,9 @@ test('desktop probe keys follow the active real career and reject missing select
       demo,
       `vertical-nova.demo.careers.v1.slot.${id}.vertical-nova.ship`,
     );
-    storage.setItem(demo, 'kestrel');
+    storage.setItem(demo, 'kastra');
     storage.setItem(key, `ship-${id}`);
-    assert.equal(storage.getItem(demo), 'kestrel');
+    assert.equal(storage.getItem(demo), 'kastra');
     assert.equal(
       careers.storageFor(id).getItem('vertical-nova.ship'),
       `ship-${id}`,
@@ -81,7 +81,7 @@ test('desktop full-fleet fixture imports as a complete current career with earne
   });
   const save = transfer.parse(unlockedCareerSave());
   transfer.replace(save);
-  for (const id of ['shrike', 'bastion', 'needle', 'kestrel'])
+  for (const id of ['shrike', 'bastion', 'needle', 'kastra'])
     assert.equal(shipUnlocked(profileStore.snapshot().state, id), true, id);
   assert.deepEqual(Object.keys(save.trophies.cups), [
     'founders',

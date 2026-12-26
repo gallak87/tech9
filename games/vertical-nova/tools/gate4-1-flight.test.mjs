@@ -423,7 +423,7 @@ test('normal and full-boost launches land while genuinely slow and sideways laun
 
 test('both jumps accept the entire 70% cruise through full-boost launch envelope while coasting in flight', () => {
   // Cover 70% of stock Bastion cruise through stock Needle boost, with
-  // overspeed margin beyond the sponsored demo Kestrel's 263.76 m/s.
+  // overspeed margin beyond the sponsored demo Kastra's 263.76 m/s.
   for (let i = 1; i <= 2; i += 1)
     for (const speed of [
       118.72,

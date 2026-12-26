@@ -4,8 +4,8 @@ import { createMagneticRuntime } from '../core/session-runtime.js';
 import { getShip } from '../ships/catalog.js';
 
 export const EDITOR_JUMP_SPEEDS = Object.freeze({
-  cruise: getShip('kestrel').handling.cruiseSpeed,
-  boost: getShip('kestrel').handling.boostSpeed,
+  cruise: getShip('kastra').handling.cruiseSpeed,
+  boost: getShip('kastra').handling.boostSpeed,
 });
 export const EDITOR_FLIGHT_RULES = Object.freeze({
   gravity: 26,
@@ -131,7 +131,7 @@ export function predictEditorJumpTrajectory(
   {
     speed = EDITOR_JUMP_SPEEDS.cruise,
     boost = false,
-    shipId = 'kestrel',
+    shipId = 'kastra',
     energy = 100,
   } = {},
 ) {

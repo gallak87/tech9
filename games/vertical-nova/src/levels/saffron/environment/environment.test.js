@@ -762,7 +762,7 @@ test('the exposed production grazer has a sustained readable desktop grazing vie
           for (let step = 0; step <= 480; step++) {
             const state = {
               distance: grazerTrigger(track) + ((step / 60) * speed) / rate,
-              shipId: speed > 270 ? 'needle' : 'kestrel',
+              shipId: speed > 270 ? 'needle' : 'kastra',
               boosting: speed > 210,
               steer: 0,
               speed,

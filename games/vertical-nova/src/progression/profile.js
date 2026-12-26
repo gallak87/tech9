@@ -83,7 +83,7 @@ function readSavedLooks(slots, profile) {
     : null;
 }
 const knownInvitation = (id) => INVITATIONS.some((branch) => branch.id === id);
-export const starterShip = () => (IS_DEMO ? 'kestrel' : 'shrike');
+export const starterShip = () => (IS_DEMO ? 'kastra' : 'shrike');
 export function freshProfile() {
   return {
     version: CAREER_VERSION,
@@ -117,7 +117,7 @@ export function freshProfile() {
       : {}),
     completion: null,
     loadouts: IS_DEMO
-      ? { kestrel: [...DEMO_LOADOUT] }
+      ? { kastra: [...DEMO_LOADOUT] }
       : Object.fromEntries(
           CAREER_SHIPS.map((id) => [id, Array(MAX_EQUIPMENT_SLOTS).fill(null)]),
         ),

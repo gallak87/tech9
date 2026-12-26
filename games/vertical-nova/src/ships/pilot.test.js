@@ -31,7 +31,7 @@ async function cabinYoke(id) {
 // Palm contact points on the right handles, in millimetres from the
 // steering pivot. Mirror them for the left glove.
 const palmContacts = {
-  kestrel: [201, 50, 26],
+  kastra: [201, 50, 26],
   shrike: [201, 25, 18],
   bastion: [154, 8, 15],
   needle: [208, 19, 22],

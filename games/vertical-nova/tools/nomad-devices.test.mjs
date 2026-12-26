@@ -23,7 +23,7 @@ const devices = createDevices(track);
 
 for (const level of [createNomad(), createLastConvoy()]) {
   const course = level.createTrack();
-  test(`${course.name}: a stock Kestrel can collect every opposing pair at cruise and boost on moving decks`, async (t) => {
+  test(`${course.name}: a stock Kastra can collect every opposing pair at cruise and boost on moving decks`, async (t) => {
     const layout = level.racing.createDevices(course);
     const gates = layout.filter((d) => d.type !== 'vector');
     assert.equal(gates.length, 2 * course.carriers.length);
@@ -37,7 +37,7 @@ for (const level of [createNomad(), createLastConvoy()]) {
       collisionWorld.dispose();
     });
     const race = { runoutControl: (_state, input) => input, step: () => [] };
-    const { cruiseSpeed, boostSpeed } = getVehiclePace('kestrel', course.pace);
+    const { cruiseSpeed, boostSpeed } = getVehiclePace('kastra', course.pace);
     for (let i = 0; i < gates.length; i += 2) {
       const shield = gates[i],
         weapon = gates[i + 1];
@@ -64,7 +64,7 @@ for (const level of [createNomad(), createLastConvoy()]) {
           motion: level.createRuntime(context),
         });
         const state = {
-          ...createVehicleState('kestrel'),
+          ...createVehicleState('kastra'),
           distance: shield.distance - 14,
           lateral: shield.lateral - 14 * slope,
           heading: Math.atan(slope),

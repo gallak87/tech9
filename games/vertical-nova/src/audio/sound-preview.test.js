@@ -136,7 +136,7 @@ test('muting during audition releases audio and a late unlock cannot restart a s
 
 test('only the steady propulsion presets remain and they need no recordings', async () => {
   const { preview, drivers } = harness();
-  for (const id of ['bastion', 'shrike', 'kestrel', 'needle'])
+  for (const id of ['bastion', 'shrike', 'kastra', 'needle'])
     assert.equal(await preview.play(`engine-${id}-windup`), false);
   assert.equal(await preview.play('nacre-thunder-submerged'), false);
   assert.equal(await preview.play('glasswake-shelf'), false);

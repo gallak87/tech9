@@ -462,7 +462,7 @@ async function home(page, id, touch = false) {
       'campaign',
     );
     const { saga } = (await front(page)).career.state;
-    if (saga.includes('needle') && saga.includes('kestrel'))
+    if (saga.includes('needle') && saga.includes('kastra'))
       assert.ok(await page.locator('[data-action="saga-apex"]').isVisible());
     else if (saga.includes('bastion'))
       assert.equal(await page.locator('[data-invitation]').count(), 3);
@@ -662,7 +662,7 @@ async function pilotFinishes(page) {
     assert.equal(await page.locator(finishPilot).textContent(), 'Finish');
     await fits(page);
     await equipped('carbon', null);
-    assert.match(await page.locator('.pilot-jacket').innerText(), /kestrel/i);
+    assert.match(await page.locator('.pilot-jacket').innerText(), /kastra/i);
     if (choice === 'blaze') {
       await press('ArrowDown');
       await press('Enter');
@@ -718,8 +718,8 @@ async function pilotFinishes(page) {
     );
     assert.equal(await page.locator(ship).count(), 0);
     assert.match(await page.locator('.saga-ship-slot').innerText(), /empty/i);
-    assert.match(await page.locator('.saga-loadout').innerText(), /kestrel/i);
-    await portrait(initial, 'kestrel');
+    assert.match(await page.locator('.saga-loadout').innerText(), /kastra/i);
+    await portrait(initial, 'kastra');
     await press('Enter');
     await page
       .locator('.ship-preview[data-pilot][data-state="ready"]')
@@ -732,7 +732,7 @@ async function pilotFinishes(page) {
     await equipped(direct);
     await press('Escape');
     await focused(pilot);
-    await portrait(direct, 'kestrel');
+    await portrait(direct, 'kastra');
 
     // Before delivery, the ordinary Garage path offers only Pilots and Campaign.
     await press('Escape');
@@ -761,7 +761,7 @@ async function pilotFinishes(page) {
             const image = button.querySelector('.finish-swatch img');
             await image.decode();
             return image.src.endsWith(
-              '/' + button.dataset.finish + '-kestrel.webp',
+              '/' + button.dataset.finish + '-kastra.webp',
             )
               ? button.dataset.finish
               : null;
@@ -786,7 +786,7 @@ async function pilotFinishes(page) {
     await focused('.garage-empty [data-action="career"]');
     await press('Enter');
     await focused('[data-action="saga-play"]');
-    await portrait(garage, 'kestrel');
+    await portrait(garage, 'kastra');
   }
   await page.goto(url('intro=0&music=0'));
   await stage(page, 'profiles');
@@ -2628,7 +2628,7 @@ try {
             await page
               .locator('.entry-ship .ship-preview')
               .getAttribute('data-ship'),
-            'kestrel',
+            'kastra',
           );
           assert.equal(
             await page

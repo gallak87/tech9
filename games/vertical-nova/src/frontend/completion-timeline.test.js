@@ -31,7 +31,7 @@ before(async () => {
       }),
     ),
   );
-  run = runs.kestrel;
+  run = runs.kastra;
 });
 function cameraFor(view, aspect) {
   const camera = new PerspectiveCamera(view.fov, aspect, 0.1, 10000);
@@ -102,7 +102,7 @@ test('camera direction preserves all recorded poses and frames all four player h
       const camera = cameraFor(view, aspect);
       const q = new Quaternion().fromArray(recording.hero.quaternion);
       const position = new Vector3().fromArray(recording.hero.position);
-      for (const id of ['kestrel', 'shrike', 'bastion', 'needle']) {
+      for (const id of ['kastra', 'shrike', 'bastion', 'needle']) {
         const bounds = getCollisionHull(id).bounds;
         for (const x of [bounds.min[0], bounds.max[0]])
           for (const y of [bounds.min[1], bounds.max[1]])

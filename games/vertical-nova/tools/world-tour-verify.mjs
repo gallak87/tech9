@@ -184,7 +184,7 @@ async function heat(page, id, place, retry = false) {
   assert.equal(ship, event.ship ?? setup.shipId);
   if (
     !retry &&
-    ['qualify', 'bastion', 'alpine', 'kestrel', 'needle'].includes(id)
+    ['qualify', 'bastion', 'alpine', 'kastra', 'needle'].includes(id)
   ) {
     await page.waitForFunction(
       () => window.__VN.getSnapshot().mode === 'racing',
@@ -208,7 +208,7 @@ async function heat(page, id, place, retry = false) {
     const home = page.locator('#home');
     assert.equal(await home.textContent(), 'Back to Campaign');
     await home.press('Enter');
-    if (id === 'kestrel') {
+    if (id === 'kastra') {
       // A paused contract takes priority over the first unsigned one.
       await focusedBrief(page, id);
       await pad(page, 1);
@@ -524,12 +524,12 @@ async function campaign(page) {
 
   // Collection opens the requested contract, even when another is first.
   await action(page, 'collection').press('Enter');
-  const kestrel = page.locator('[data-collection-item="ship-kestrel"]');
-  await kestrel.press('Enter');
+  const kastra = page.locator('[data-collection-item="ship-kastra"]');
+  await kastra.press('Enter');
   await hub(page, 2);
-  await focusedBrief(page, 'kestrel');
+  await focusedBrief(page, 'kastra');
   await page.keyboard.press('Escape');
-  await kestrel.and(page.locator(':focus')).waitFor();
+  await kastra.and(page.locator(':focus')).waitFor();
   await action(page, 'story').press('Enter');
   await defaultBeat(page, 'needle');
 
@@ -538,17 +538,17 @@ async function campaign(page) {
   await pad(page, 1);
   await beatFocus(page, 'needle');
   await page.keyboard.press('ArrowRight');
-  await beatFocus(page, 'kestrel');
+  await beatFocus(page, 'kastra');
   await page.keyboard.press('Enter');
-  await focusedBrief(page, 'kestrel');
+  await focusedBrief(page, 'kastra');
   await hub(page, 2);
   assert.match(
     await page.locator('.saga-brief').innerText(),
     /Saffron Leviathan/i,
   );
-  await shot(page, 'kestrel');
-  await heat(page, 'kestrel', 6);
-  await heat(page, 'kestrel', 5, true);
+  await shot(page, 'kastra');
+  await heat(page, 'kastra', 6);
+  await heat(page, 'kastra', 5, true);
   await hub(page, 2, 1);
   await defaultBeat(page, 'needle');
   await page.keyboard.press('Enter');
@@ -708,14 +708,14 @@ async function touch(page, width) {
   await hub(page, 2);
   await checkWidth();
   await shot(page, 'needle-' + width);
-  await beat(page, 'kestrel').tap();
-  await focusedBrief(page, 'kestrel');
+  await beat(page, 'kastra').tap();
+  await focusedBrief(page, 'kastra');
   assert.match(
     await page.locator('.saga-brief').innerText(),
     /Saffron Leviathan/i,
   );
   await checkWidth();
-  await shot(page, 'kestrel-' + width);
+  await shot(page, 'kastra-' + width);
   await beat(page, 'narrows').tap();
   await focusedBrief(page, 'narrows');
   await hub(page, 2);

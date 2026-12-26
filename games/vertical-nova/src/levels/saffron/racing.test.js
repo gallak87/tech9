@@ -14,7 +14,7 @@ import { createRace } from '../../race/index.js';
 import { getShip } from '../../ships/catalog.js';
 import createLevel from './index.js';
 
-test('Saffron native Kestrel takes every gate pair and lands both edges at racing speeds', async (t) => {
+test('Saffron native Kastra takes every gate pair and lands both edges at racing speeds', async (t) => {
   const world = await createSimulationWorld(createLevel({}));
   const { track, dynamics } = world;
   const actors = createSimulationActors(world, {
@@ -26,9 +26,9 @@ test('Saffron native Kestrel takes every gate pair and lands both edges at racin
   });
   const { runtime } = await actors.createPlayer({ equipment: true });
   const { devices } = actors.prepareRacing();
-  const { cruiseSpeed, boostSpeed } = getVehiclePace('kestrel', track.pace);
+  const { cruiseSpeed, boostSpeed } = getVehiclePace('kastra', track.pace);
   function start(scenario, initial) {
-    const state = { ...createVehicleState('kestrel'), ...initial };
+    const state = { ...createVehicleState('kastra'), ...initial };
     const race = createRace(track, { rulesId: runtime.rulesId, untimed: true });
     dynamics.reset();
     runtime.reset({ reason: 'scenario', state, scenario, seed: 7 });
@@ -51,7 +51,7 @@ test('Saffron native Kestrel takes every gate pair and lands both edges at racin
   }
   const gates = devices.filter((d) => d.type !== 'vector');
   assert.equal(gates.length, 8);
-  const { turn } = getShip('kestrel').handling;
+  const { turn } = getShip('kastra').handling;
   for (let i = 0; i < gates.length; i += 2)
     for (const speed of [cruiseSpeed, boostSpeed]) {
       const [shield, weapon] = gates.slice(i, i + 2);

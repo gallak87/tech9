@@ -346,7 +346,7 @@ test('actual physical jump paths clear canopy and rigging geometry across fleet 
     .flatMap((jump) =>
       [
         ['shrike', false],
-        ['kestrel', false],
+        ['kastra', false],
         ['needle', true],
       ].map(([shipId, boost]) => ({
         jump,
@@ -359,7 +359,7 @@ test('actual physical jump paths clear canopy and rigging geometry across fleet 
   const outer = track.jumps.find((jump) => jump.lane === 'outer');
   cases.push({
     jump: outer,
-    shipId: 'kestrel',
+    shipId: 'kastra',
     boost: false,
     time: 0,
     lateral: 100,
@@ -368,7 +368,7 @@ test('actual physical jump paths clear canopy and rigging geometry across fleet 
   for (const phase of [-Math.PI / 2, Math.PI / 2])
     cases.push({
       jump: crest,
-      shipId: 'kestrel',
+      shipId: 'kastra',
       boost: false,
       time: ravelWaveTimeForPhase(track, crest.takeoff, phase, 30),
       lateral: 30,

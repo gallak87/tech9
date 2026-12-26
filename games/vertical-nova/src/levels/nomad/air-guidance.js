@@ -79,7 +79,7 @@ export function sampleNomadAirCorridor(
     Math.sqrt(Math.max(1, speed * speed - vertical * vertical)),
     vertical + (track.motionAt?.(jump.takeoff, time).velocity.y ?? 0),
     100,
-    vehicleHandling({ shipId: 'kestrel' }),
+    vehicleHandling({ shipId: 'kastra' }),
     Infinity,
     false,
   );

@@ -17,7 +17,7 @@ const course = (fields) => ({
   ...fields,
 });
 const vehicle = (fields = {}) => ({
-  shipId: 'kestrel',
+  shipId: 'kastra',
   distance: 1600,
   lateral: 4,
   speed: 170,

@@ -132,7 +132,7 @@ test('magnetic contact response does not inject collision energy into real chass
         },
       ]),
     ),
-    { ids: ['kestrel', 'gannet'], masses: [0.5, 2], speed: 160 },
+    { ids: ['kastra', 'gannet'], masses: [0.5, 2], speed: 160 },
     {
       ids: ['needle', 'bastion'],
       masses: [2, 0.5],
@@ -486,7 +486,7 @@ test('centimetre hover-plane corrections preserve free forward momentum at race 
   const world = await createRapierWorld({ gravity: 0 });
   t.after(() => world.dispose());
   const actor = world.createActor();
-  actor.setContactShape(getCollisionHull('kestrel'));
+  actor.setContactShape(getCollisionHull('kastra'));
   for (const bank of [0, 0.38, Math.PI / 2, Math.PI]) {
     const rotation = new T.Quaternion().setFromEuler(
       new T.Euler(0.12, 0.6, bank),
@@ -536,12 +536,12 @@ test('centimetre hover-plane corrections preserve free forward momentum at race 
 });
 
 // A gentle overtake on changing banking used to wedge Rook's sloped wing
-// against Kestrel's rigid hover constraint: a 1.34 m/s contact produced a
-// 1,045 Ns impulse and reversed Kestrel. Keep the actual chassis/frames.
+// against Kastra's rigid hover constraint: a 1.34 m/s contact produced a
+// 1,045 Ns impulse and reversed Kastra. Keep the actual chassis/frames.
 test('sloped racer contact yields through the suspension without reversing race momentum', async (t) => {
   const entries = [
     {
-      chassis: 'kestrel',
+      chassis: 'kastra',
       pose: [
         [-37.631687164, 71.235801697, 280.537689209],
         [-0.097780392, 0.101856545, -0.079418905, 0.986791253],
@@ -664,7 +664,7 @@ test('sloped racer contact yields through the suspension without reversing race 
 test('a mismatched collision shape cannot partially overwrite a live snapshot', async (t) => {
   const world = await createRapierWorld({ gravity: 0 });
   t.after(() => world.dispose());
-  for (const id of ['kestrel', 'shrike']) {
+  for (const id of ['kastra', 'shrike']) {
     const actor = world.createActor();
     actor.setContactShape(getCollisionHull(id));
     actor.reset({ pose: pose(new T.Vector3(0, 4, 0)), active: true });

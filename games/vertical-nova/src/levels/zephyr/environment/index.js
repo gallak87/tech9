@@ -541,7 +541,7 @@ export async function createZephyrEnvironment({
     );
   };
   const shipSpray = new T.Points(dropletGeometry, dropletMaterial);
-  shipSpray.name = 'Zephyr / water streaming from Kestrel';
+  shipSpray.name = 'Zephyr / water streaming from Kastra';
   shipSpray.frustumCulled = false;
   group.add(shipSpray);
   const shipMaterials = new Map();

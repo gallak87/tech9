@@ -278,7 +278,7 @@ test('same physical crest lip lands in favourable phase and misses in adverse ph
 });
 
 test('the leading edge of the crease carries cruise and boost onto the rigid shelf', () => {
-  const { cruiseSpeed, boostSpeed } = getVehiclePace('kestrel', track.pace);
+  const { cruiseSpeed, boostSpeed } = getVehiclePace('kastra', track.pace);
   for (const boost of [false, true]) {
     const { events } = crossCrest(
       -0.14,

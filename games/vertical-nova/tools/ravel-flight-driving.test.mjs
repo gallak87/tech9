@@ -29,12 +29,12 @@ for (const jumpId of mandatory)
     const jump = track.jumps.find((entry) => entry.id === jumpId);
     assert.ok(jump && !jump.optional);
     const profiles = [
-      ...['kestrel', 'shrike', 'bastion', 'needle'].map((shipId) => ({
+      ...['kastra', 'shrike', 'bastion', 'needle'].map((shipId) => ({
         shipId,
         mode: 'cruise',
       })),
-      { shipId: 'kestrel', mode: 'target' },
-      { shipId: 'kestrel', mode: 'boost' },
+      { shipId: 'kastra', mode: 'target' },
+      { shipId: 'kastra', mode: 'boost' },
       { shipId: 'needle', mode: 'boost' },
     ];
     for (const { shipId, mode } of profiles) {
@@ -114,14 +114,14 @@ for (const jumpId of mandatory)
   });
 
 test('both sides of each receiver carry slow, cruising and boosted approaches into the next turn', () => {
-  const pace = getVehiclePace('kestrel', track.pace);
+  const pace = getVehiclePace('kastra', track.pace);
   for (const id of [...mandatory, 'outer-transfer']) {
     const jump = track.jumps.find((entry) => entry.id === id);
     for (const offset of [-25, 25]) {
       for (const speed of [130, pace.cruiseSpeed, pace.boostSpeed]) {
         const runtime = makeRuntime();
         const state = {
-          ...createVehicleState('kestrel'),
+          ...createVehicleState('kastra'),
           distance: jump.takeoff - 0.08,
           lateral: (jump.branch === 'outer' ? 100 : 0) + offset,
           speed,
@@ -170,11 +170,11 @@ test('both sides of each receiver carry slow, cruising and boosted approaches in
 
 test('Sundiver short and wide misses give timed recovery on the correct lap', () => {
   const jump = track.jumps.find((entry) => entry.hero);
-  const { boostSpeed } = getVehiclePace('kestrel', track.pace);
+  const { boostSpeed } = getVehiclePace('kastra', track.pace);
   for (const side of [-1, 0, 1]) {
     const runtime = makeRuntime();
     const state = {
-      ...createVehicleState('kestrel'),
+      ...createVehicleState('kastra'),
       ...runtime.scenarios['anchor-gulf-short'].state,
     };
     state.distance += track.length;
@@ -223,9 +223,9 @@ for (const rollId of [
   'return-screw',
   'crown-screw',
 ])
-  test(`production magnetic adhesion: ${rollId}, Kestrel/Needle cruise and fast approaches`, () => {
+  test(`production magnetic adhesion: ${rollId}, Kastra/Needle cruise and fast approaches`, () => {
     const roll = track.rolls.find((entry) => entry.id === rollId);
-    for (const shipId of ['kestrel', 'needle'])
+    for (const shipId of ['kastra', 'needle'])
       for (const boostedApproach of [false, true]) {
         const runtime = makeRuntime();
         try {
@@ -343,7 +343,7 @@ for (const direction of ['climb', 'dive'])
       direction === 'climb' ? selected.grade > 0.8 : selected.grade < -0.75,
       `substantial supported ${direction}`,
     );
-    for (const shipId of ['kestrel', 'needle']) {
+    for (const shipId of ['kastra', 'needle']) {
       const runtime = makeRuntime();
       try {
         const state = {

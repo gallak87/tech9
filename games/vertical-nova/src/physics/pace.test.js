@@ -71,10 +71,10 @@ function baselineSequence(pace) {
 
 test('omitted and neutral pace reproduce the committed fleet controls exactly', () => {
   const baseline = baselineSequence();
-  // Captured from 7c115c94 before the optional pace contract, then updated for Shrike v2 handling.
+  // Baseline from 7c115c94 with Shrike v2 handling. The serialized state includes Kastra's ID.
   assert.equal(
     createHash('sha256').update(JSON.stringify(baseline)).digest('hex'),
-    'a35d2d91da5d6fa5c98873c053ea65d9beda5fbd9a7d51aa2886619e26f2888a',
+    'c3546c536bf302d9fde7a69fec055d6e3a47952f42669c05d5de288fa9563f70',
   );
   assert.deepEqual(baselineSequence({}), baseline);
   assert.deepEqual(
@@ -134,12 +134,12 @@ test('tuning is bounded, relative to fleet upgrades and keeps each ship’s spec
 
 test('tuned controls change acceleration, course pace and braking only when engaged', () => {
   const drive = (tuning, controls = {}, speed = 0) => {
-    const state = { ...createVehicleState('kestrel'), speed, tuning };
+    const state = { ...createVehicleState('kastra'), speed, tuning };
     advance(state, { throttle: 1, ...controls }, 0.25);
     return state;
   };
   assert.ok(drive({ power: -3 }).speed > drive({ power: 3 }).speed);
-  const target = getVehiclePace('kestrel', SHATTERLINE_PACE).cruiseSpeed * 1.03;
+  const target = getVehiclePace('kastra', SHATTERLINE_PACE).cruiseSpeed * 1.03;
   assert.equal(drive({ power: 3 }, {}, target).speed, target);
   const turn = (airbrake, held) =>
     drive({ airbrake }, { airbrake: held, steer: 0.45 }, 80);

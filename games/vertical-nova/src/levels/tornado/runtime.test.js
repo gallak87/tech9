@@ -67,7 +67,7 @@ function cross(
   context,
   jump,
   {
-    shipId = 'kestrel',
+    shipId = 'kastra',
     boost = false,
     side = 0,
     short = false,
@@ -260,8 +260,8 @@ test('production transfers and offset racing lines use shared Rapier contacts', 
       jump.id + ' accepts cruise and held boost across the fleet',
       () => {
         cross(context, jump, { shipId: 'bastion', side: 1 });
-        cross(context, jump, { shipId: 'kestrel' });
-        cross(context, jump, { shipId: 'kestrel', approach: true });
+        cross(context, jump, { shipId: 'kastra' });
+        cross(context, jump, { shipId: 'kastra', approach: true });
         cross(context, jump, { shipId: 'shrike', boost: true, side: 1 });
         cross(context, jump, { shipId: 'needle', boost: true, side: -1 });
       },
@@ -286,7 +286,7 @@ test('production transfers and offset racing lines use shared Rapier contacts', 
         ['needle', 5630, 1],
         ['needle', 5945, -1],
         ['bastion', 6035, 1],
-        ['kestrel', 6500.5, -1],
+        ['kastra', 6500.5, -1],
         ['needle', 9226.1, -1],
       ]) {
         const runtime = createTornadoRuntime(context);

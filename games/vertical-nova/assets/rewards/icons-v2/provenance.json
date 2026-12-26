@@ -241,13 +241,14 @@
       "runtimeSHA256": "360cc2a079ce652bc12c951e55bade2b8830685e16aa200d7c5fe62623a0e04b"
     },
     {
-      "id": "ship-kestrel",
+      "id": "ship-kastra",
       "rarity": 3,
-      "prompt": "Use case: stylized-concept. Asset type: production inventory/reward icon for VERTICAL//NOVA, an anti-gravity sci-fi racing game. Create ONE isolated square icon, genuinely transparent background. A compact manufactured device/emblem made of pearl ceramic and dark graphite with clean machined metal bevels and restrained luminous class-color insets. Premium game-item illustration, near-front orthographic three-quarter view, bold readable silhouette, centered, fills 78% of canvas, generous transparent margin. Must remain recognizable at 32–48px: large simple forms, no tiny circuitry, no text, no letters, no numbers, no border/frame, no circular badge, no background scenery, no floor, no drop shadow. Local controlled luminous edges, never a fuzzy glowing cloud. Original design, no brand logo. Square 1024px.\nSubject: Kestrel ship unlock. A miniature angular anti-gravity racing craft, slender split twin nose, swept jet-like planform, dark central canopy and paired rear engines. Sleek balanced racing silhouette. Pearl ceramic and graphite with restrained red identification strips. Purple epic-class luminous accents at the engineered edge, sophisticated hull detail in large readable shapes.",
-      "source": "assets/rewards/icons-v2/source/ship-kestrel.png",
-      "runtime": "public/assets/rewards/icons-v2/ship-kestrel.png",
+      "prompt": "Use case: stylized-concept. Asset type: production inventory/reward icon for VERTICAL//NOVA, an anti-gravity sci-fi racing game. Create ONE isolated square icon, genuinely transparent background. A compact manufactured device/emblem made of pearl ceramic and dark graphite with clean machined metal bevels and restrained luminous class-color insets. Premium game-item illustration, near-front orthographic three-quarter view, bold readable silhouette, centered, fills 78% of canvas, generous transparent margin. Must remain recognizable at 32–48px: large simple forms, no tiny circuitry, no text, no letters, no numbers, no border/frame, no circular badge, no background scenery, no floor, no drop shadow. Local controlled luminous edges, never a fuzzy glowing cloud. Original design, no brand logo. Square 1024px.\nSubject: Kastra ship unlock. A miniature angular anti-gravity racing craft, slender split twin nose, swept jet-like planform, dark central canopy and paired rear engines. Sleek balanced racing silhouette. Pearl ceramic and graphite with restrained red identification strips. Purple epic-class luminous accents at the engineered edge, sophisticated hull detail in large readable shapes.",
+      "source": "assets/rewards/icons-v2/source/ship-kastra.png",
+      "runtime": "public/assets/rewards/icons-v2/ship-kastra.png",
       "sourceSHA256": "12f325dbe3e47a0c79815faf53d8e806536733e9e4dfc8ec9a2afe91cf886da7",
-      "runtimeSHA256": "487e5718b2057c866e8644e3a0c18b634094f52a209bcb95eccffbd65b533916"
+      "runtimeSHA256": "487e5718b2057c866e8644e3a0c18b634094f52a209bcb95eccffbd65b533916",
+      "promptNote": "The subject name was updated to Kastra after generation. The unlettered artwork is unchanged."
     },
     {
       "id": "exotic-slot",

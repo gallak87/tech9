@@ -17,7 +17,7 @@ const castings = {
       [48, -4],
     ],
   },
-  kestrel: {
+  kastra: {
     boss: 25.5,
     depth: 18,
     web: [

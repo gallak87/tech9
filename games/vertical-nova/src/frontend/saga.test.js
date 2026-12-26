@@ -147,7 +147,7 @@ test('World Tour pairs its maps above one race brief and reveals the factory shi
   assert.equal(qualified.match(/data-beat=/g).length, 8);
   assert.equal(qualified.match(/class="tour-pair"/g).length, 4);
   assert.match(qualified, /<small>Needle<\/small>/);
-  assert.match(qualified, /<small>Kestrel<\/small>/);
+  assert.match(qualified, /<small>Kastra<\/small>/);
   assert.match(qualified, /<h2>Needle contract<\/h2>/);
   assert.ok(
     qualified.indexOf('saga-brief') > qualified.lastIndexOf('data-beat='),
@@ -187,7 +187,7 @@ test('Campaign launches only the first unscored Apex round and shows its actual 
   assert.match(header, /Medium opponents/);
   assert.match(
     content,
-    /Round 5 \/ 5 · glasswake · Joint P1 · 86 pts · Kestrel/,
+    /Round 5 \/ 5 · glasswake · Joint P1 · 86 pts · Kastra/,
   );
   assert.equal(content.match(/data-apex-round=/g).length, 5);
   const cues = {
@@ -246,7 +246,7 @@ async function specialsView(run) {
       awards: {},
       catalog,
       specialId,
-      shipId: 'kestrel',
+      shipId: 'kastra',
       hasShip: true,
       difficulty: 'medium',
       binding: (key) => key,

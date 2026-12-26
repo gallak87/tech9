@@ -117,7 +117,7 @@ test('Saffron later banks keep whole-hull facet ripple below one centimetre', as
     1780, 2070, 2240, 2970, 3150, 3210, 3270, 4940, 5120, 6380, 6670, 8150,
     8290, 8450, 8610, 8800, 8930, 9680, 10570, 10900, 11100,
   ])
-    for (const shipId of ['kestrel', 'shrike'])
+    for (const shipId of ['kastra', 'shrike'])
       for (const boost of [false, true])
         for (const lateral of [-16, 4, 16]) {
           const pace =

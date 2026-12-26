@@ -4,9 +4,9 @@ An anti-gravity racer built with Three.js and Vite, playable in the browser or a
 
 ## Current game
 
-Choose one of three career slots to open Campaign. Each full-game slot shows your chapter, pilot badge and campaign progress. New pilots borrow a Kestrel for the Asterion Orbital exhibition. Finishing in any position earns a Shrike and opens **Quick Race**, **Cups** and **Editor**.
+Choose one of three career slots to open Campaign. Each full-game slot shows your chapter, pilot badge and campaign progress. New pilots borrow a Kastra for the Asterion Orbital exhibition. Finishing in any position earns a Shrike and opens **Quick Race**, **Cups** and **Editor**.
 
-In [Road to Apex](docs/campaign.md), finish the seven **Pilot Trials** to earn Bastion at Cindercoil and open **World Tour**. Complete any two [invitations](docs/campaign.md#world-tour) to reveal the Needle and Kestrel contracts. Each requires a top-five finish. All four ships are campaign rewards.
+In [Road to Apex](docs/campaign.md), finish the seven **Pilot Trials** to earn Bastion at Cindercoil and open **World Tour**. Complete any two [invitations](docs/campaign.md#world-tour) to reveal the Needle and Kastra contracts. Each requires a top-five finish. All four ships are campaign rewards.
 
 Sign both contracts and win Apex Cup in either order to become [World Champion](docs/campaign.md#world-champion). Enter Apex directly from Cups or from the [Apex Cup chapter](docs/campaign.md#apex-cup) after signing both contracts. Both routes share five races, saved standings and one trophy. View your license beside your name in Campaign or replay the ceremony in the Trophy room.
 
@@ -78,7 +78,7 @@ On touch screens, the left pad steers and pulling down airbrakes; the right cont
 
 For [online development](docs/steam/desktop.md#online-racing), use `?online=Host&intro=0` and `?online=Guest&intro=0` in two tabs on the same Vite origin, or follow the [Steam 480 setup](docs/steam/desktop.md#two-machine-steam-test) on two PCs. Standard offline packages omit the native Steam module.
 
-`npm run package:demo` and `npm run package:full` create separate offline applications. Pick a helmet in the [demo campaign](docs/campaign.md#demo-campaign), try the optional Asterion exhibition or take your sponsored Kestrel straight into the Demo Cup. Quick Race opens on Jackpot Boulevard. Demo careers are local and separate from full-game saves. Release builds exclude developer tools. See [desktop build commands](docs/steam/desktop.md) and the [Steam release plan](docs/steam/release.md) for platform scope, packaging and launch decisions.
+`npm run package:demo` and `npm run package:full` create separate offline applications. Pick a helmet in the [demo campaign](docs/campaign.md#demo-campaign), try the optional Asterion exhibition or take your sponsored Kastra straight into the Demo Cup. Quick Race opens on Jackpot Boulevard. Demo careers are local and separate from full-game saves. Release builds exclude developer tools. See [desktop build commands](docs/steam/desktop.md) and the [Steam release plan](docs/steam/release.md) for platform scope, packaging and launch decisions.
 
 - [Roadmap](ROADMAP.md): open work, integration and deferred ideas.
 - [Course design](.agents/skills/new-track/SKILL.md) covers route planning, rival tuning, art, sound and verification.

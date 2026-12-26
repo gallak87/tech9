@@ -384,7 +384,7 @@ test('Jump plus Thrusters can shift lanes, arrest drift and land through the nat
     dynamics.dispose();
   });
   const state = {
-    ...createVehicleState('kestrel'),
+    ...createVehicleState('kastra'),
     distance: 100,
     speed: 100,
     equipment: ['jump', 'thrusters'],

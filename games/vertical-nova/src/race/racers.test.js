@@ -82,7 +82,7 @@ test('ten-pilot grid has five separated rows and independent simulation owners',
     assert.equal(new Set(racers.opponents.map(({ race }) => race)).size, 9);
     assert.deepEqual(
       new Set(RACE_OPPONENTS.map(({ shipId }) => shipId)),
-      new Set(['kestrel', 'shrike', 'bastion', 'needle']),
+      new Set(['kastra', 'shrike', 'bastion', 'needle']),
     );
     assert.equal(new Set(Object.values(RACER_COLORS)).size, 10);
     const grid = Object.values(RACE_GRID);

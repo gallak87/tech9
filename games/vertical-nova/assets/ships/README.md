@@ -1,11 +1,13 @@
 # Player ship source assets
 
-Kestrel, Shrike, Bastion and Needle retain their approved silhouettes and named exhaust anchors. Runtime meshes are exported from editable Blender sources, with original procedural PBR surfaces. No downloaded model or texture assets are used; generated concept images remain references only. Per-ship provenance records retain the original concept and approval history.
+Kastra, Shrike, Bastion and Needle retain their approved silhouettes and named exhaust anchors. Runtime meshes are exported from editable Blender sources, with original procedural PBR surfaces. No downloaded model or texture assets are used; generated concept images remain references only. Per-ship provenance records retain the original concept and approval history.
+
+The archived images predate the Kastra 09 name and number. Their original files and hashes are preserved. Fleet prompt text uses the current ship name and number.
 
 Rebuild from `games/vertical-nova`:
 
 ```sh
-blender --background --threads 6 --python assets/ships/kestrel/build_kestrel.py -- --toktx /path/to/toktx
+blender --background --threads 6 --python assets/ships/kastra/build_kastra.py -- --toktx /path/to/toktx
 blender --background --threads 6 --python assets/ships/build_fleet.py -- --toktx /path/to/toktx
 ```
 
@@ -18,23 +20,23 @@ blender --background --threads 6 --python assets/ships/build_fleet.py -- --ship 
 VN_URL=http://127.0.0.1:5179 npm run ship:compare -- --ships shrike --preview --label intake-pass
 ```
 
-The Blender preview skips baking and writes `.experiments/fleet-material-preview/shrike/shrike.glb`. For Kestrel, run its builder with `-- --preview`. Captures use the production Three.js inspection stage and fixed front, aft and close-up views. The baseline and candidate PNGs go under `.experiments/ship-art/intake-pass/` and render counts print to stdout. Use `--views front,bow --detail-center=X,Y,Z --detail-span N` to frame a specific assembly in model metres, or `--baseline PATH --candidate PATH` to compare two saved GLBs. The scalar preview shows geometry and broad material response. Inspect the fully baked export separately for texture detail.
+The Blender preview skips baking and writes `.experiments/fleet-material-preview/shrike/shrike.glb`. For Kastra, run its builder with `-- --preview`. Captures use the production Three.js inspection stage and fixed front, aft and close-up views. The baseline and candidate PNGs go under `.experiments/ship-art/intake-pass/` and render counts print to stdout. Use `--views front,bow --detail-center=X,Y,Z --detail-span N` to frame a specific assembly in model metres, or `--baseline PATH --candidate PATH` to compare two saved GLBs. The scalar preview shows geometry and broad material response. Inspect the fully baked export separately for texture detail.
 
 ## Pilot interiors
 
-Run one builder per ship with Blender 5.2. Substitute `shrike`, `bastion` or `needle` for `kestrel`.
+Run one builder per ship with Blender 5.2. Substitute `shrike`, `bastion` or `needle` for `kastra`.
 
 ```sh
-blender -b --factory-startup -t 6 --python-exit-code 1 -P assets/ships/cockpits/build.py -- kestrel
+blender -b --factory-startup -t 6 --python-exit-code 1 -P assets/ships/cockpits/build.py -- kastra
 ```
 
 The [builder](cockpits/build.py) replaces `assets/ships/<ship>/cockpit.blend` and `public/assets/ships/<ship>/cockpit.glb`. Keep design changes in the Python sources so regeneration preserves them. Add `--study` after the ship ID for a faster trial export to `.experiments/cockpits/<ship>/cockpit.glb` that leaves both production files untouched.
 
-The eye is the Blender origin in metres, looking along +Y with Z up. Match the `Hood` eye (height, forward distance) to the [camera seat](../../src/camera/cockpit.js). [Enclosure](cockpits/enclosure.py) reads the ship’s `airframe.py` for the glass. Each ship imports its seat, body panels and fittings from the exterior master `<ship>/<ship>.blend`. Keep the relative `textures/` directory alongside that file and rebuild the cockpit after changing the hull. The ID plates use the alphabet in `kestrel/finish.py`.
+The eye is the Blender origin in metres, looking along +Y with Z up. Match the `Hood` eye (height, forward distance) to the [camera seat](../../src/camera/cockpit.js). [Enclosure](cockpits/enclosure.py) reads the ship’s `airframe.py` for the glass. Each ship imports its seat, body panels and fittings from the exterior master `<ship>/<ship>.blend`. Keep the relative `textures/` directory alongside that file and rebuild the cockpit after changing the hull. The ID plates use the alphabet in `kastra/finish.py`.
 
 Each ship module fits its own dashboard, steering assembly and consoles below the glass. The editable scene retains separate parts, packed interior maps and live bevels. [Workshop](cockpits/workshop.py) applies modifiers, batches by material and moving assembly and bakes contact shading. [Canopy reflections](cockpits/optics.py) trace the fixed interior from the neutral eye, excluding the moving yoke and live displays. Circuit lighting comes from the game.
 
-Build the production hull first, including final texture compression. Follow the [Kestrel rebuild instructions](kestrel/README.md#rebuild) or use the fleet builder above. The [cockpit exporter](cockpits/pilot_hull.py) matches the fitted panels to triangles in `<ship>.glb` and maps reflection UVs into the exterior canopy’s vertex order. It removes those meshes from `cockpit.glb` and stores the seat, hull hash, index ranges and optical references in `pilotHull` scene extras. The game draws those ranges from the live hull in the cockpit. Rebuild the corresponding interior after each hull export and run `node --test src/ships/cockpit.test.js` to verify the SHA-256 digest and alignment.
+Build the production hull first, including final texture compression. Follow the [Kastra rebuild instructions](kastra/README.md#rebuild) or use the fleet builder above. The [cockpit exporter](cockpits/pilot_hull.py) matches the fitted panels to triangles in `<ship>.glb` and maps reflection UVs into the exterior canopy’s vertex order. It removes those meshes from `cockpit.glb` and stores the seat, hull hash, index ranges and optical references in `pilotHull` scene extras. The game draws those ranges from the live hull in the cockpit. Rebuild the corresponding interior after each hull export and run `node --test src/ships/cockpit.test.js` to verify the SHA-256 digest and alignment.
 
 The [pilot model](../../src/ships/cockpit/driver.js) fits both gloves and jacket sleeves to the exported `Yoke` at runtime. Set each grip centre and thumb contact in millimetres in Three.js yoke space, with +Z toward the pilot. The [arm rig](../../src/ships/cockpit/arm-rig.js) keeps the wrists attached through the full steering arc. Leave room for the curled fingers between each grip and its fixed console.
 
@@ -65,10 +67,10 @@ Keep comparison captures and one-off scripts in ignored `.experiments/`; retain 
 
 ## Materials and construction
 
-[Kestrel](kestrel/README.md) uses its own generator. For Shrike, Bastion and Needle, `build_fleet.py` calls each ship’s `airframe.py` and the shared `fleet_drives.py`. Structural mesh names are inputs to [collision extraction](../../src/ships/README.md#collision-hulls). The separate primitives used by the rival builder keep their original bevels and materials.
+[Kastra](kastra/README.md) uses its own generator. For Shrike, Bastion and Needle, `build_fleet.py` calls each ship’s `airframe.py` and the shared `fleet_drives.py`. Structural mesh names are inputs to [collision extraction](../../src/ships/README.md#collision-hulls). The separate primitives used by the rival builder keep their original bevels and materials.
 
-`fleet_finish.py` registers the 08, 09 and 10 racing numbers, stencils and livery in metres on the pearl panels. Fin markings occupy the unused forward corners of each atlas. The nozzle light guides sample a blue gradient in a reserved strip behind the aft panels. The three ships reuse the Kestrel material helpers for carbon twill, brushed alloy, heat tint, tangent normals and per-corner contact shading. Each heat gradient starts at its own nozzle plane. Glazing stays clear of the contact bake so the seat and harness are visible.
+`fleet_finish.py` registers the 08, 09 and 10 racing numbers, stencils and livery in metres on the pearl panels. Fin markings occupy the unused forward corners of each atlas. The nozzle light guides sample a blue gradient in a reserved strip behind the aft panels. The three ships reuse the Kastra material helpers for carbon twill, brushed alloy, heat tint, tangent normals and per-corner contact shading. Each heat gradient starts at its own nozzle plane. Glazing stays clear of the contact bake so the seat and harness are visible.
 
-All four ships use 2048 px maps for the main ceramic and 512 px maps for secondary surfaces. The glTF exporter packs occlusion with roughness. Clearcoat shares the base normal. Kestrel has sixteen source maps and twelve runtime images. The three additions also map the blue-grey service ceramic, giving each twenty source maps and fifteen runtime images. Runtime lighting stays with the shared inspection studio and the individual tracks.
+All four ships use 2048 px maps for the main ceramic and 512 px maps for secondary surfaces. The glTF exporter packs occlusion with roughness. Clearcoat shares the base normal. Kastra has sixteen source maps and twelve runtime images. The three additions also map the blue-grey service ceramic, giving each twenty source maps and fifteen runtime images. Runtime lighting stays with the shared inspection studio and the individual tracks.
 
 Add `--study` to the fleet generator to write the blend, textures, manifest and GLB under `.experiments/fleet-study/<id>/`. Combine it with `--preview` for an isolated scalar assembly or with `--toktx /path/to/toktx` for a compressed study. Use `--candidate .experiments/fleet-study/<id>/<id>.glb` with the comparison tool. The full exporter enforces the envelope, anchor, material and triangle limits in `CONTRACTS`.

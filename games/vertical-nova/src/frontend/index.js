@@ -1668,7 +1668,7 @@ export async function createFrontend(
         ${setupControls(savedCup, cup)}${notice}
       </section>${!wideMenu.matches && cup.id === 'apex' ? cupPanel({ overview: true }) : ''}`;
     }
-    return `<section class="race-menu" aria-label="Session setup">${back}${import.meta.env?.VN_EDITION === 'demo' ? '<p class="demo-edition">DEMO · Kestrel · 2 courses · Unlimited play</p>' : ''}${toolMenu()}${modePicker()}${setupControls(null, null)}<div class="menu-extras"><button data-action="records" aria-pressed="${screen === 'records'}">Time Trial records</button>${developer ? button('inspect', 'Ship inspector') : ''}</div>${notice}${import.meta.env?.VN_DESKTOP === true ? `<nav class="menu-links" aria-label="Application">${button('desktop-quit', 'Quit game')}</nav>` : ''}<div class="transfer-slot menu-transfer"></div></section>`;
+    return `<section class="race-menu" aria-label="Session setup">${back}${import.meta.env?.VN_EDITION === 'demo' ? '<p class="demo-edition">DEMO · Kastra · 2 courses · Unlimited play</p>' : ''}${toolMenu()}${modePicker()}${setupControls(null, null)}<div class="menu-extras"><button data-action="records" aria-pressed="${screen === 'records'}">Time Trial records</button>${developer ? button('inspect', 'Ship inspector') : ''}</div>${notice}${import.meta.env?.VN_DESKTOP === true ? `<nav class="menu-links" aria-label="Application">${button('desktop-quit', 'Quit game')}</nav>` : ''}<div class="transfer-slot menu-transfer"></div></section>`;
   };
   function cupPanel({ withActions = false, overview = false }) {
     const cup = currentCup();

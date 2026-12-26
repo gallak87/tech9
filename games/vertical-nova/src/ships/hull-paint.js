@@ -4,7 +4,7 @@ import { raceStencil } from './race-stencil.js';
 // Center of each mirrored stripe at the shoulder, slope along the foredeck,
 // and longitudinal slash offset in metres. Keep the slash clear of the plate.
 const paths = {
-  kestrel: [0.88, -0.29, 1.29],
+  kastra: [0.88, -0.29, 1.29],
   shrike: [0.93, -0.36, 0.48],
   bastion: [1.27, -0.02, 0.26],
   needle: [0.52, -0.155, 0.48],
@@ -93,7 +93,7 @@ export function createHullPaint(materials, id) {
   const originalTrim = trim?.color.clone() ?? new Color();
   const service = materials.find((m) => m.name.endsWith('_CeramicService'));
   const factoryPanel = service?.color.clone();
-  // Kestrel stores its panel colour on the material. The other hulls bake
+  // Kastra stores its panel colour on the material. The other hulls bake
   // this linear base into the service map (build_fleet.py, pearl2). Divide
   // out that base to retain grain and shading without tinting the new paint.
   const panelTint = service?.map

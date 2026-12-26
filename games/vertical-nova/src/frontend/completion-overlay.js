@@ -1,19 +1,19 @@
 import { createMenuBackdrop } from './menu-backdrop.js';
 
-const PLAYER_SHIPS = new Set(['kestrel', 'shrike', 'bastion', 'needle']);
+const PLAYER_SHIPS = new Set(['kastra', 'shrike', 'bastion', 'needle']);
 
 // This asset-light owner is mounted before the cinematic chunk is requested.
 // Playback may attach later, but loading, failures and credits keep one dialog,
 // backdrop and focus lifetime. Progression alone owns acknowledgement on Close.
 export function createCompletionOverlay({
   host,
-  shipId = 'kestrel',
+  shipId = 'kastra',
   settings = {},
   onClose = () => {},
   onState,
   signal,
 } = {}) {
-  shipId = PLAYER_SHIPS.has(shipId) ? shipId : 'kestrel';
+  shipId = PLAYER_SHIPS.has(shipId) ? shipId : 'kastra';
   const life = new AbortController();
   const previousFocus = document.activeElement;
   const readSettings = () =>

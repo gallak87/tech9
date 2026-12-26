@@ -54,7 +54,7 @@ test('sampled flight can land on the supported runway after an airborne finish',
   t.after(() => runtime.dispose());
   const jump = track.jumps.at(-1);
   const state = {
-    ...createVehicleState('kestrel'),
+    ...createVehicleState('kastra'),
     distance: jump.takeoff - 0.8,
     speed: 360,
   };
@@ -542,7 +542,7 @@ test('midair snapshot restore repeats the long flight, supported transfer and se
   const state = {
     ...createVehicleState(),
     distance: jump.takeoff - 0.1,
-    speed: getVehiclePace('kestrel', track.pace).cruiseSpeed,
+    speed: getVehiclePace('kastra', track.pace).cruiseSpeed,
   };
   try {
     for (let tick = 0; tick < 240; tick++)

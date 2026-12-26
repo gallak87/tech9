@@ -34,7 +34,7 @@ test('native Freestyle support produces one immediate touchdown before the credi
     collisionWorld.dispose();
   });
   const state = {
-    ...createVehicleState('kestrel'),
+    ...createVehicleState('kastra'),
     ...track.scenarios['jump1-approach'],
   };
   runtime.reset({ state, seed: 7 });
@@ -111,7 +111,7 @@ test('a genuine native flight miss remains provisional until its one failed bank
     collisionWorld.dispose();
   });
   const state = {
-    ...createVehicleState('kestrel'),
+    ...createVehicleState('kastra'),
     ...track.scenarios['jump4-approach'],
   };
   runtime.reset({ state, seed: 7 });

@@ -416,7 +416,7 @@
     {
       "id": "interceptor",
       "level": "interceptor",
-      "ship": "kestrel",
+      "ship": "kastra",
       "difficulty": "medium",
       "seconds": 32
     },
@@ -434,8 +434,8 @@
     {
       "id": "ignition",
       "level": "jackpot",
-      "ship": "kestrel",
-      "exotic": "kestrel",
+      "ship": "kastra",
+      "exotic": "kastra",
       "equipment": ["lance", "deflector", "injector", "jump"],
       "aiSpeed": true,
       "preroll": 0.12,
@@ -462,8 +462,8 @@
     {
       "id": "vegas",
       "level": "jackpot",
-      "ship": "kestrel",
-      "exotic": "kestrel",
+      "ship": "kastra",
+      "exotic": "kastra",
       "equipment": ["lance", "deflector", "injector", "jump"],
       "aiSpeed": true,
       "preroll": 0.12,
@@ -482,8 +482,8 @@
     {
       "id": "drums",
       "level": "jackpot",
-      "ship": "kestrel",
-      "exotic": "kestrel",
+      "ship": "kastra",
+      "exotic": "kastra",
       "equipment": ["lance", "deflector", "injector", "jump"],
       "aiSpeed": false,
       "preroll": 0.12,
@@ -510,8 +510,8 @@
     {
       "id": "flush",
       "level": "jackpot",
-      "ship": "kestrel",
-      "exotic": "kestrel",
+      "ship": "kastra",
+      "exotic": "kastra",
       "equipment": ["lance", "deflector", "injector", "jump"],
       "aiSpeed": true,
       "preroll": 0.12,
@@ -533,15 +533,15 @@
     {
       "id": "coast",
       "level": "costa",
-      "ship": "kestrel",
-      "exotic": "kestrel",
+      "ship": "kastra",
+      "exotic": "kastra",
       "equipment": ["lance", "deflector", "injector", "jump"],
       "aiSpeed": true,
       "preroll": 0.12,
       "seconds": 6.9,
       "engineGain": 0.52,
       "state": {
-        "distance": 765,
+        "distance": 819.37,
         "speed": 125,
         "time": 5
       },
@@ -746,8 +746,8 @@
     {
       "id": "blackjack",
       "level": "jackpot",
-      "ship": "kestrel",
-      "exotic": "kestrel",
+      "ship": "kastra",
+      "exotic": "kastra",
       "equipment": ["lance", "deflector", "injector", "jump"],
       "aiSpeed": true,
       "preroll": 0.12,
@@ -830,8 +830,8 @@
     {
       "id": "vortex",
       "level": "tornado",
-      "ship": "kestrel",
-      "exotic": "kestrel",
+      "ship": "kastra",
+      "exotic": "kastra",
       "equipment": ["lance", "deflector", "injector", "jump"],
       "aiSpeed": true,
       "preroll": 0.12,
@@ -855,8 +855,8 @@
     {
       "id": "eye",
       "level": "tornado",
-      "ship": "kestrel",
-      "exotic": "kestrel",
+      "ship": "kastra",
+      "exotic": "kastra",
       "equipment": ["lance", "deflector", "injector", "jump"],
       "aiSpeed": true,
       "preroll": 0.12,
@@ -958,8 +958,8 @@
     {
       "id": "drop",
       "level": "jackpot",
-      "ship": "kestrel",
-      "exotic": "kestrel",
+      "ship": "kastra",
+      "exotic": "kastra",
       "equipment": ["lance", "deflector", "injector", "jump"],
       "aiSpeed": true,
       "preroll": 0.12,

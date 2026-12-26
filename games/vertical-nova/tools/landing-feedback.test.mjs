@@ -33,7 +33,7 @@ test('native powered tube contact presents one supported landing without changin
   const tube = track.tubes[0],
     lateral = 28;
   const state = {
-    ...createVehicleState('kestrel'),
+    ...createVehicleState('kastra'),
     distance: (tube.entryEnd + tube.exitStart) / 2,
     lateral,
     speed: 80,
@@ -47,7 +47,7 @@ test('native powered tube contact presents one supported landing without changin
   // a descending powered hop just above the real curved production surface.
   const station = state.distance + 8,
     frame = track.sampleSurface(station, lateral);
-  const hull = getCollisionHull('kestrel');
+  const hull = getCollisionHull('kastra');
   let extent = 0;
   for (let i = 0; i < hull.vertices.length; i += 3)
     extent = Math.max(

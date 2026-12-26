@@ -1,6 +1,6 @@
 # Title and career slots
 
-Normal startup shows the moving graphite/red backdrop, a fading, rotating Kestrel and a centered wordmark with a centered **Start** button. The title stays until Start is activated by click/tap, Enter/Space or controller A; it never advances automatically. On Start, the wordmark flies from the title into its header position during the existing 220ms career-page fade; navigation gains no extra wait. The five-second Kestrel reveal is visual timing, not a navigation timer. Reduced motion keeps the ship, background and wordmark still.
+Normal startup shows the moving graphite/red backdrop, a fading, rotating Kastra and a centered wordmark with a centered **Start** button. The title stays until Start is activated by click/tap, Enter/Space or controller A; it never advances automatically. On Start, the wordmark flies from the title into its header position during the existing 220ms career-page fade; navigation gains no extra wait. The five-second Kastra reveal is visual timing, not a navigation timer. Reduced motion keeps the ship, background and wordmark still.
 
 ## Entry navigation
 
@@ -20,7 +20,7 @@ New careers in either edition first open the pilot picker. **Finish** commits th
 
 [Road to Apex](campaign.md) starts with **Pilot Trials**. Finishing Cindercoil reveals **World Tour**, and signing both factory contracts reveals **Apex Cup**. Finish Apex and sign both contracts to reveal [Specials](campaign.md#specials). Select your badge in Campaign to see the full license and its letter grade. After promotion, **Trophy room → Replay ceremony** shows the [World Champion presentation](campaign.md#world-champion) with the original Apex winning ship.
 
-Both developer modes skip first-time setup. The [demo campaign](campaign.md#demo-campaign) starts with Kestrel, Garage, Quick Race and Cups available. The exhibition is optional.
+Both developer modes skip first-time setup. The [demo campaign](campaign.md#demo-campaign) starts with Kastra, Garage, Quick Race and Cups available. The exhibition is optional.
 
 ## Storage contract
 

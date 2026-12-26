@@ -113,9 +113,7 @@ test('a recovered or impacted solo run cannot be used as a clean reference', asy
   assert.equal(report.reference.crashes, 1);
   assert.equal(report.reference.misses, 1);
   assert.equal(report.reference.recoveries, 2);
-  assert.ok(
-    report.failures.some((message) => message.includes('Solo Kestrel')),
-  );
+  assert.ok(report.failures.some((message) => message.includes('Solo Kastra')));
   assert.ok(report.calibration.every((h) => h.gapPercent === null));
   assert.equal(report.validation, undefined);
 });

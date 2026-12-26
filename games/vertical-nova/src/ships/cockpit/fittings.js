@@ -3,7 +3,7 @@
 // forward from the grip center. The first paddleCount fingers rest on
 // the shifter, the rest follow the curved rubber.
 export const fittings = {
-  kestrel: {
+  kastra: {
     center: [181, 54, 5],
     tilt: 0,
     padDepth: [46, 42, 37, 31],

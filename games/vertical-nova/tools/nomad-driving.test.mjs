@@ -53,12 +53,12 @@ after(() => {
 });
 const DT = 1 / 120;
 const profiles = [
-  ...['kestrel', 'shrike', 'bastion', 'needle'].map((shipId) => ({
+  ...['kastra', 'shrike', 'bastion', 'needle'].map((shipId) => ({
     shipId,
     mode: 'cruise',
   })),
-  { shipId: 'kestrel', mode: 'nominal' },
-  { shipId: 'kestrel', mode: 'boost' },
+  { shipId: 'kastra', mode: 'nominal' },
+  { shipId: 'kastra', mode: 'boost' },
   { shipId: 'needle', mode: 'boost' },
 ];
 const makeMotion = (presentation = true) =>
@@ -89,7 +89,7 @@ const controls = (state, runtime) =>
 // pulse for grounded steering; it cannot alter the physical runtime track.
 function transferEncounter({
   jump,
-  shipId = 'kestrel',
+  shipId = 'kastra',
   quarter = 0,
   difficulty = 'hard',
   empty = false,
@@ -608,7 +608,7 @@ test('every complete supported carrier road is drivable, including four phases o
         const state = {
           ...createVehicleState(),
           distance: Math.max(0, carrier.start) + 30,
-          speed: getVehiclePace('kestrel', track.pace).cruiseSpeed,
+          speed: getVehiclePace('kastra', track.pace).cruiseSpeed,
           time: (quarter * carrier.motion.period) / 4,
         };
         runtime.reset({ state });
@@ -755,9 +755,9 @@ test('sixteen named viable empty-reserve coast lines retain clean catches at fou
   const failures = [];
   let cases = 0;
   for (const { index, ships } of [
-    { index: 1, ships: ['kestrel', 'shrike'] },
-    { index: 2, ships: ['kestrel'] },
-    { index: 5, ships: ['kestrel'] },
+    { index: 1, ships: ['kastra', 'shrike'] },
+    { index: 2, ships: ['kastra'] },
+    { index: 5, ships: ['kastra'] },
   ])
     for (const shipId of ships)
       for (const quarter of [0, 1, 2, 3]) {
@@ -843,9 +843,9 @@ test('four authored player lines accept held airborne boost and leave real suppo
     try {
       dynamics.reset();
       const state = {
-        ...createVehicleState('kestrel'),
+        ...createVehicleState('kastra'),
         distance: jump.takeoff - 60,
-        speed: getVehiclePace('kestrel', track.pace).boostSpeed,
+        speed: getVehiclePace('kastra', track.pace).boostSpeed,
         time: 0,
       };
       runtime.reset({ state });
@@ -889,7 +889,7 @@ test('four authored player lines accept held airborne boost and leave real suppo
       }
       assert.ok(launch && landing, `${context}: physical moving catch`);
       assert.ok(
-        launch.speed > getVehiclePace('kestrel', track.pace).boostSpeed - 8,
+        launch.speed > getVehiclePace('kastra', track.pace).boostSpeed - 8,
         `${context}: actual boosted approach speed`,
       );
       assert.ok(
@@ -1051,7 +1051,7 @@ test('the enlarged hero roof catches the formerly excessive held-power approach 
 
 function recoveringEmptyCoast({
   jump = track.jumps.at(-1),
-  shipId = 'kestrel',
+  shipId = 'kastra',
   quarter = 0,
   entrySpeed = 99,
 } = {}) {
@@ -1162,7 +1162,7 @@ test('sixteen depleted lines strike moving steel and recover on the correct carr
     [2, 'shrike', [75, 77, 82, 77]],
     [5, 'shrike', [72, 77, 115, 107]],
     [9, 'shrike', [77, 77, 83, 77]],
-    [9, 'kestrel', [99, 99, 99, 99]],
+    [9, 'kastra', [99, 99, 99, 99]],
   ])
     for (const [quarter, entrySpeed] of speeds.entries()) {
       recoveringEmptyCoast({
@@ -1180,7 +1180,7 @@ test('ordinary cargo steering preserves the real ship footprint from both 90-per
   for (const carrier of track.carriers.filter(
     (entry) => entry.mode === 'cargo',
   ))
-    for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle'])
+    for (const shipId of ['kastra', 'shrike', 'bastion', 'needle'])
       for (const side of [-1, 1]) {
         const runtime = makeMotion();
         const context = `${carrier.id}/${shipId}/edge${side}`;
@@ -1230,7 +1230,7 @@ test('ordinary cargo steering preserves the real ship footprint from both 90-per
 });
 
 test('ordinary finish braking parks every ship on the steep supported 600 m runout', () => {
-  for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle'])
+  for (const shipId of ['kastra', 'shrike', 'bastion', 'needle'])
     for (const speed of [getVehiclePace(shipId, track.pace).boostSpeed, 240])
       for (const time of [0, 20]) {
         const runtime = makeMotion();

@@ -56,7 +56,7 @@ test('Nacre Tempest production road and devices', async (t) => {
     'both starter ships can chain each pair at cruise and boost',
     () => {
       const gates = devices.filter(({ type }) => type !== 'vector');
-      for (const ship of ['shrike', 'kestrel'])
+      for (const ship of ['shrike', 'kastra'])
         for (const boost of [false, true])
           for (let i = 0; i < gates.length; i += 2) {
             const shield = gates[i];
@@ -96,11 +96,11 @@ test('Nacre Tempest production road and devices', async (t) => {
   );
 
   await t.test(
-    'first contact catches the full stock field and sponsored Kestrel',
+    'first contact catches the full stock field and sponsored Kastra',
     () => {
       const fleet = [
         ...SHIPS.map(({ id }) => createVehicleState(id)),
-        { ...createVehicleState('kestrel'), enhancements: DEMO_ENHANCEMENTS },
+        { ...createVehicleState('kastra'), enhancements: DEMO_ENHANCEMENTS },
         {
           ...createVehicleState('needle'),
           enhancements: { speed: 3, acceleration: 3 },
@@ -164,7 +164,7 @@ test('Nacre Tempest production road and devices', async (t) => {
         for (const launch of ['edge-left', 'edge-right', 'short', 'lateral']) {
           const key = `jump${index + 1}-${launch}`;
           const state = {
-            ...createVehicleState('kestrel'),
+            ...createVehicleState('kastra'),
             ...runtime.scenarios[key].state,
           };
           place(state);

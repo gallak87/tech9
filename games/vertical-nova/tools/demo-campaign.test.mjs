@@ -112,7 +112,7 @@ test('demo slots cannot see, overwrite or delete full careers', async (t) => {
   assert.equal(demo.validateProfile({ ...fresh, claims: ['speed-1'] }), null);
   assert.equal(demo.validateProfile({ ...fresh, cups: ['founders'] }), null);
   session.profileStore.setPilotStyle('flux');
-  session.cupStore.start('demo', 'kestrel', 'hard');
+  session.cupStore.start('demo', 'kastra', 'hard');
   finishRound(demo, session, 1);
   session.cupStore.next();
   finishRound(demo, session, 1);
@@ -143,47 +143,47 @@ test('demo slots cannot see, overwrite or delete full careers', async (t) => {
   assert.deepEqual(destination.snapshot().state, saved.profile);
 });
 
-test('the Kestrel starts with a tuned kit, two slots and no unlock ledger', async (t) => {
+test('the Kastra starts with a tuned kit, two slots and no unlock ledger', async (t) => {
   const demo = await edition(t, 'demo');
   const session = stores(demo);
   const { profileStore } = session;
   const fresh = profileStore.snapshot().state;
   assert.equal(demo.hasFleet(fresh), true);
-  assert.equal(demo.starterShip(), 'kestrel');
+  assert.equal(demo.starterShip(), 'kastra');
   assert.equal(demo.shipUnlocked(fresh, 'shrike', true), false);
   assert.deepEqual(demo.REWARDS, []);
-  assert.deepEqual(demo.sessionBuild(fresh, 'kestrel'), {
+  assert.deepEqual(demo.sessionBuild(fresh, 'kastra'), {
     version: 1,
     enhancements: { speed: 1, acceleration: 1, handling: 1, boost: 1 },
     equipment: ['jump', 'slipstream'],
   });
-  const setup = demo.sessionRivalSetup(fresh, 'kestrel');
+  const setup = demo.sessionRivalSetup(fresh, 'kastra');
   assert.deepEqual(setup, {
     equipmentPool: ['jump', 'slipstream', 'deflector'],
     slots: 2,
   });
   assert.equal(demo.createRivalFieldBuild(setup).opponents.length, 9);
-  assert.equal(profileStore.equip('kestrel', 0, 'injector'), false);
-  assert.equal(profileStore.equip('kestrel', 2, 'deflector'), false);
-  assert.equal(profileStore.chooseExotic('kestrel'), false);
+  assert.equal(profileStore.equip('kastra', 0, 'injector'), false);
+  assert.equal(profileStore.equip('kastra', 2, 'deflector'), false);
+  assert.equal(profileStore.chooseExotic('kastra'), false);
   assert.equal(
     demo.validateProfile({
       ...fresh,
-      loadouts: { kestrel: ['injector', 'slipstream'] },
+      loadouts: { kastra: ['injector', 'slipstream'] },
     }),
     null,
   );
-  assert.ok(profileStore.equip('kestrel', 0, 'deflector'));
-  assert.ok(profileStore.equip('kestrel', 0, 'slipstream', { swap: true }));
+  assert.ok(profileStore.equip('kastra', 0, 'deflector'));
+  assert.ok(profileStore.equip('kastra', 0, 'slipstream', { swap: true }));
   const restored = stores(demo, session.storage()).profileStore.snapshot()
     .state;
-  const build = demo.sessionBuild(restored, 'kestrel');
+  const build = demo.sessionBuild(restored, 'kastra');
   assert.deepEqual(build.equipment, ['slipstream', 'deflector']);
   const factory = demo.eventBuild(demo.SAGA[0], build);
   assert.deepEqual(factory.equipment, ['jump', 'slipstream']);
   assert.deepEqual(demo.buildIdentity(factory), factory);
   assert.ok(Object.values(factory.enhancements).every((rank) => rank === 3));
-  assert.deepEqual(demo.sessionBuild(restored, 'kestrel', { stock: true }), {
+  assert.deepEqual(demo.sessionBuild(restored, 'kastra', { stock: true }), {
     version: 1,
     enhancements: {},
     equipment: [],
@@ -230,7 +230,7 @@ test('the optional exhibition replays with a personal best and stays outside Qui
   assert.deepEqual(after.claims, []);
   assert.equal(after.points, 0);
   assert.equal(after.finishes, 0);
-  session.cupStore.start('demo', 'kestrel', 'easy');
+  session.cupStore.start('demo', 'kastra', 'easy');
   finishRound(demo, session, 2);
   session.cupStore.next();
   finishRound(demo, session, 2);
@@ -267,15 +267,15 @@ test('Quick Race results track wins without campaign completions or new gear', a
   assert.deepEqual(after.claims, []);
   assert.equal(after.points, 0);
   assert.deepEqual(
-    demo.sessionBuild(before, 'kestrel'),
-    demo.sessionBuild(after, 'kestrel'),
+    demo.sessionBuild(before, 'kastra'),
+    demo.sessionBuild(after, 'kastra'),
   );
 });
 
 test('both rounds finish the campaign from Quick Race, only first place wins the cup', async (t) => {
   const demo = await edition(t, 'demo');
   const first = stores(demo);
-  first.cupStore.start('demo', 'kestrel', 'easy');
+  first.cupStore.start('demo', 'kastra', 'easy');
   assert.equal(finishRound(demo, first, 10).celebration, null);
   assert.deepEqual(first.profileStore.snapshot().state.saga, []);
   const session = stores(demo, first.storage());
@@ -301,7 +301,7 @@ test('both rounds finish the campaign from Quick Race, only first place wins the
   exhibition(demo, session, 3);
   assert.deepEqual(state().saga, ['demo-cup', 'delivery']);
   assert.equal(demo.nextEvent(state()), null);
-  session.cupStore.start('demo', 'kestrel', 'hard');
+  session.cupStore.start('demo', 'kastra', 'hard');
   finishRound(demo, session, 1);
   session.cupStore.next();
   const win = finishRound(demo, session, 1);
@@ -343,7 +343,7 @@ test('Time Trial records and ghosts are local to a demo slot and award no XP', a
   };
   const identity = demo.trialIdentity({
     track,
-    ship: { id: 'kestrel', version: 1 },
+    ship: { id: 'kastra', version: 1 },
     version: 1,
     runtime: { id: 'test', version: 1, rulesId: 'test' },
   });

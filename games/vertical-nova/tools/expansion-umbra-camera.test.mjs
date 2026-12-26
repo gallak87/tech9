@@ -4,7 +4,7 @@ import * as T from 'three';
 import { readFile } from 'node:fs/promises';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // These CPU framing checks need geometry; real image decoding is covered by
-// browser verification. Kestrel now embeds the same PBR maps as the fleet.
+// browser verification. Kastra now embeds the same PBR maps as the fleet.
 function geometryLoader() {
   return new GLTFLoader()
     .register(() => ({
@@ -158,7 +158,7 @@ test('Flight dolly retains the takeoff pose and smoothly restores craft proximit
 
 test('Stationary Umbra framing stays still across panel widths and uneven frame times', async () => {
   const bytes = await readFile(
-    new URL('../public/assets/ships/kestrel/kestrel.glb', import.meta.url),
+    new URL('../public/assets/ships/kastra/kastra.glb', import.meta.url),
   );
   const { scene: model } = await geometryLoader().parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),

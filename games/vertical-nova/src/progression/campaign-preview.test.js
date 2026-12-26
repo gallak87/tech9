@@ -41,7 +41,7 @@ test('campaign shortcuts use distinct valid temporary careers with real unlocks 
     assert.equal(tourOpen(state), stage >= 4);
     assert.equal(contractsOpen(state), stage >= 5);
     assert.equal(apexOpen(state), stage >= 6);
-    assert.equal(state.claims.includes('ship-kestrel'), stage >= 6);
+    assert.equal(state.claims.includes('ship-kastra'), stage >= 6);
     const champion = stage >= 8 && stage !== 10;
     assert.equal(state.cups.includes('apex'), champion);
     assert.equal(worldChampion(state), champion);
@@ -50,7 +50,7 @@ test('campaign shortcuts use distinct valid temporary careers with real unlocks 
     assert.equal(state.specials.length, stage === 11 ? 9 : 0);
     assert.deepEqual(
       pendingChampionship(state),
-      stage === 8 ? { shipId: 'kestrel', acknowledged: false } : null,
+      stage === 8 ? { shipId: 'kastra', acknowledged: false } : null,
     );
     const cup = createCupStore(storage).snapshot().state;
     if (stage === 7) {

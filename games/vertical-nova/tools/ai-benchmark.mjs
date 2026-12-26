@@ -26,9 +26,9 @@ function checkPilot(pilot, label, failures) {
 export function evaluate({ reference, calibration, validation }) {
   const failures = [];
   if (reference) {
-    checkPilot(reference, 'Solo Kestrel', failures);
+    checkPilot(reference, 'Solo Kastra', failures);
     if (reference.impacts)
-      failures.push(`Solo Kestrel had ${reference.impacts} impacts`);
+      failures.push(`Solo Kastra had ${reference.impacts} impacts`);
   }
   const clean = reference && !failures.length;
   for (const [mode, heats] of Object.entries({ calibration, validation })) {
@@ -113,7 +113,7 @@ function printReport(report) {
     `${name} (${level}) · ${laps === 1 ? 'sprint' : laps + ' laps'} · ${metres.toFixed(0)} m · ${HZ} Hz`,
   );
   if (reference)
-    console.log('Calibration · solo Kestrel', time(reference.seconds));
+    console.log('Calibration · solo Kastra', time(reference.seconds));
   for (const heat of calibration ?? []) {
     const gap =
       heat.gapPercent === null

@@ -36,7 +36,7 @@ export function campaignPreview(stage) {
     }
   }
   if (stage >= 6) for (const event of CONTRACTS) finish(event);
-  const ship = stage >= 6 ? 'kestrel' : stage >= 4 ? 'bastion' : 'shrike';
+  const ship = stage >= 6 ? 'kastra' : stage >= 4 ? 'bastion' : 'shrike';
   saveShipSelection(ship, memory);
   profileStore.equip(ship, 0, 'slipstream');
   profileStore.equip(ship, 1, 'deflector');

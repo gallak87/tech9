@@ -10,7 +10,7 @@ import createLevel from './index.js';
 
 const level = createLevel();
 const track = level.createTrack();
-const { cruiseSpeed, boostSpeed } = getVehiclePace('kestrel', track.pace);
+const { cruiseSpeed, boostSpeed } = getVehiclePace('kastra', track.pace);
 const eclipse = track.thermalZones.find((zone) => zone.kind === 'eclipse');
 const dt = 1 / 120;
 
@@ -203,7 +203,7 @@ test('cruise can follow the shadow, boost must reach for its forward tip', async
   t.diagnostic(JSON.stringify({ cruise, straight, tip }));
 });
 
-test('a heat-saturated Kestrel can pass under the right eave and cool in traffic at either speed', async (t) => {
+test('a heat-saturated Kastra can pass under the right eave and cool in traffic at either speed', async (t) => {
   const world = await createSimulationWorld(level, { track });
   const { dynamics } = world;
   const pair = [-13, -21].map((lane) => ({

@@ -24,21 +24,21 @@ const { values } = parseArgs({
     url: { type: 'string', default: process.env.VN_URL },
     quality: { type: 'string', default: 'high' },
     difficulty: { type: 'string', default: 'medium' },
-    ship: { type: 'string', default: 'kestrel' },
+    ship: { type: 'string', default: 'kastra' },
     seconds: { type: 'string', default: '100' },
     help: { type: 'boolean', default: false },
   },
 });
 if (values.help) {
   console.log(
-    'VN_URL=<server> node tools/marketing/interceptor-capture.mjs [--record] [--output DIRECTORY] [--quality high|low] [--difficulty easy|medium|hard] [--ship kestrel]\nDefault: muted headless real-time rehearsal. --record captures a dedicated visible game tab and native effects, with music disabled. The saved markers identify a real dodge/core-hit encounter.',
+    'VN_URL=<server> node tools/marketing/interceptor-capture.mjs [--record] [--output DIRECTORY] [--quality high|low] [--difficulty easy|medium|hard] [--ship kastra]\nDefault: muted headless real-time rehearsal. --record captures a dedicated visible game tab and native effects, with music disabled. The saved markers identify a real dodge/core-hit encounter.',
   );
   process.exit(0);
 }
 assert.ok(values.url, 'Supply VN_URL or --url for an existing dev server.');
 assert.ok(['high', 'low'].includes(values.quality));
 assert.ok(['easy', 'medium', 'hard'].includes(values.difficulty));
-assert.ok(['shrike', 'bastion', 'needle', 'kestrel'].includes(values.ship));
+assert.ok(['shrike', 'bastion', 'needle', 'kastra'].includes(values.ship));
 const timeout = Number(values.seconds);
 assert.ok(Number.isFinite(timeout) && timeout >= 15 && timeout <= 240);
 const root = resolve(import.meta.dirname, '../..');

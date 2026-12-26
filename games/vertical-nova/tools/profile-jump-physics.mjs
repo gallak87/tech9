@@ -83,7 +83,7 @@ try {
   });
   const devices = level.racing.createDevices(track);
   const specs = [
-    { id: 'player', shipId: 'kestrel', lane: 4, pace: 1 },
+    { id: 'player', shipId: 'kastra', lane: 4, pace: 1 },
     ...RACE_OPPONENTS,
   ].slice(0, count);
   for (const spec of specs) {
@@ -97,7 +97,7 @@ try {
     const runtime = createDeviceRuntime({ track, devices, motion });
     const state = {
       ...createVehicleState(spec.shipId),
-      chassisId: spec.id === 'player' ? 'kestrel' : spec.id,
+      chassisId: spec.id === 'player' ? 'kastra' : spec.id,
       ...RACE_GRID[spec.id],
       distance:
         (startDistance ?? jump.takeoff - approach) +

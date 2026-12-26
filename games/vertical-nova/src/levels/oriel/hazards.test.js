@@ -26,7 +26,7 @@ import { createCollisionWorld } from '../../physics/collision-world.js';
 
 const track = createOrielTrack();
 const dt = 1 / 120;
-const ships = ['shrike', 'kestrel', 'bastion', 'needle'];
+const ships = ['shrike', 'kastra', 'bastion', 'needle'];
 const isReset = (event) => ['road-recovery', 'jump-miss'].includes(event.type);
 
 async function worldFor(course) {
@@ -119,7 +119,7 @@ test('visible civic islands preserve the forty-metre base and clear consistent 1
 test('Oriel chase follows the same line before, through and after every narrowing as on open road', () => {
   const open = { ...track, sampleSurface: undefined };
   const { camera } = createLevel();
-  const { min, max } = getCollisionHull('kestrel').bounds;
+  const { min, max } = getCollisionHull('kastra').bounds;
   const bounds = new Box3(new Vector3(...min), new Vector3(...max));
   const subject = new Object3D();
   const cameras = [track, open].map(() => new PerspectiveCamera(61, 16 / 9));

@@ -77,7 +77,7 @@ test('9–10 km hard circuit closes its surface frame and includes reversing rol
 });
 
 test('all hulls cross every transfer at cruise and boost without scripted flight', () => {
-  for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+  for (const shipId of ['kastra', 'shrike', 'bastion', 'needle']) {
     const pace = getVehiclePace(shipId, track.pace);
     for (const jump of track.jumps)
       for (const speed of [pace.cruiseSpeed, pace.boostSpeed]) {
@@ -103,7 +103,7 @@ test('all hulls cross every transfer at cruise and boost without scripted flight
 });
 
 test('slower, offset approaches still reach both steel receivers', () => {
-  const { cruiseSpeed } = getVehiclePace('kestrel', track.pace);
+  const { cruiseSpeed } = getVehiclePace('kastra', track.pace);
   for (const jump of track.jumps)
     for (const side of [-1, 1]) {
       const result = inspectJump({
@@ -142,7 +142,7 @@ test('a stock ship can take both gates of every pair at cruise and boost', async
     collisionWorld.dispose();
   });
 
-  for (const shipId of ['kestrel', 'shrike']) {
+  for (const shipId of ['kastra', 'shrike']) {
     const { cruiseSpeed, boostSpeed } = getVehiclePace(shipId, track.pace);
     const { turn } = getShip(shipId).handling;
     for (let i = 0; i < gates.length; i += 2) {
@@ -234,7 +234,7 @@ test('flat work-bed edges support the hull through both reversing rolls', async 
           presentation: false,
         });
         const state = {
-          ...createVehicleState('kestrel'),
+          ...createVehicleState('kastra'),
           distance: roll.start - 20,
           speed: 115,
           lateral,
@@ -345,7 +345,7 @@ test('boosted roll entries keep every hull supported near both shoulders', async
   const collisionWorld = level.createCollisionWorld({ track });
   const dynamics = await level.createDynamics({ track, collisionWorld });
   try {
-    for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+    for (const shipId of ['kastra', 'shrike', 'bastion', 'needle']) {
       const speed = getVehiclePace(shipId, track.pace).boostSpeed;
       for (const roll of track.rolls)
         for (const lateral of [-29, 29]) {
@@ -548,7 +548,7 @@ test('ejectors physically throw every hull through the discharge edge, then lift
   const dynamics = await level.createDynamics({ track, collisionWorld });
   try {
     for (const e of track.ejectors)
-      for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+      for (const shipId of ['kastra', 'shrike', 'bastion', 'needle']) {
         dynamics.reset();
         const runtime = level.createRuntime({
           track,
@@ -646,7 +646,7 @@ test('fast press strikes give real impact feedback without a magnetic-constraint
   const collisionWorld = level.createCollisionWorld({ track });
   const dynamics = await level.createDynamics({ track, collisionWorld });
   try {
-    for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+    for (const shipId of ['kastra', 'shrike', 'bastion', 'needle']) {
       dynamics.reset();
       const runtime = level.createRuntime({
         track,
@@ -771,7 +771,7 @@ test('cruise and boosted flight corridors clear the decorative factory solids', 
     environment.group.updateMatrixWorld(true);
     const ray = new T.Raycaster();
     for (const jump of track.jumps)
-      for (const shipId of ['kestrel', 'shrike', 'bastion', 'needle']) {
+      for (const shipId of ['kastra', 'shrike', 'bastion', 'needle']) {
         const pace = getVehiclePace(shipId, track.pace);
         for (const speed of [pace.cruiseSpeed, pace.boostSpeed]) {
           const result = inspectJump({

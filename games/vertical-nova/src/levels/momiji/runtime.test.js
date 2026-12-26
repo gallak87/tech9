@@ -31,7 +31,7 @@ const pace = (id) => getVehiclePace(id, track.pace);
 const fresh = (distance) => ({
   ...createVehicleState(),
   distance,
-  speed: pace('kestrel').cruiseSpeed,
+  speed: pace('kastra').cruiseSpeed,
 });
 
 test('only a moving airbrake pass inside the marked entry captures a bell', (t) => {
@@ -108,7 +108,7 @@ test('Momiji native contacts and flight', async (t) => {
   await t.test(
     'a centre-line start clears the crest without steering even on a boosted lap',
     () => {
-      for (const speed of [0, pace('kestrel').boostSpeed]) {
+      for (const speed of [0, pace('kastra').boostSpeed]) {
         const state = reset({ speed, distance: speed ? track.length : 0 });
         const gates = state.distance + track.landmarks.torii + 132;
         const input = { ...drive, boost: speed > 0 };
@@ -301,10 +301,10 @@ test('Momiji native contacts and flight', async (t) => {
   for (const jump of track.jumps)
     for (const [shipId, lateral, boost, speed] of [
       ['bastion', 0, false, 106],
-      ['kestrel', 12, false, pace('kestrel').cruiseSpeed],
+      ['kastra', 12, false, pace('kastra').cruiseSpeed],
       ['needle', -10, true, pace('needle').boostSpeed],
       ['needle', 0, true, 285],
-      ['kestrel', 0, false, 42],
+      ['kastra', 0, false, 42],
     ])
       await t.test(
         shipId + ' ' + jump.id + ' crossing at ' + Math.round(speed) + ' m/s',

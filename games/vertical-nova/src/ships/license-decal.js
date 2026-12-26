@@ -8,11 +8,11 @@ import {
   paintMarks,
 } from './hull-paint.js';
 
-// Centres and full print sizes in the metre grids of kestrel/finish.py and
+// Centres and full print sizes in the metre grids of kastra/finish.py and
 // fleet_finish.py. The fins have their own rotated UV islands. Bastion has
 // no numbered fins. Leave the small manufacturer labels below the panels.
 const plates = {
-  kestrel: { panel: [0.818, 1.215, 0.45, 0.43], fin: [1.35, 2.55] },
+  kastra: { panel: [0.818, 1.215, 0.45, 0.43], fin: [1.35, 2.55] },
   shrike: { panel: [1.365, 0.27, 0.42, 0.34], fin: [1.691, 2.5] },
   bastion: { panel: [1.28, -0.528, 0.56, 0.44] },
   needle: { panel: [0.765, -0.965, 0.46, 0.33], fin: [1.654, 2.451] },
@@ -46,14 +46,14 @@ const print = `
 
 function bind(material, id, texture, aspect, showPlate, coating) {
   const { panel, fin = [0, 0] } = plates[id];
-  const kestrel = id === 'kestrel';
+  const kastra = id === 'kastra';
   const uniforms = {
     ...coating.uniforms,
-    uSheet: { value: kestrel ? [3.6, -5.75, 0.67] : [4.4, -7.2, 0.5] },
+    uSheet: { value: kastra ? [3.6, -5.75, 0.67] : [4.4, -7.2, 0.5] },
     uPanel: { value: new Vector4(...panel) },
     uFin: { value: new Vector2(...fin) },
     uEnamel: {
-      value: kestrel
+      value: kastra
         ? [0.495, 0.502, 0.498, 0.23]
         : [0.471, 0.488, 0.498, 0.258],
     },

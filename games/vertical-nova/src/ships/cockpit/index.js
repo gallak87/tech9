@@ -76,7 +76,7 @@ function createLamps(mesh, accent, lifetime) {
 // Reflection angle at the shoulder of each curved pane, measured as the
 // cosine from the ship's forward axis.
 const canopyShoulder = {
-  kestrel: 0.654,
+  kastra: 0.654,
   shrike: 0.709,
   bastion: 0.636,
   needle: 0.65,

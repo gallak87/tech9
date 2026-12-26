@@ -102,7 +102,7 @@ test('Shatterline finishes above the line after a late Horizon Jump Drive and la
   // 5.6 seconds, Shrike also lands on the boundary of two collision cells.
   // Both ships should carry speed into the automatic braking zone.
   for (const { id } of SHIPS)
-    for (const pressAt of ['kestrel', 'shrike'].includes(id)
+    for (const pressAt of ['kastra', 'shrike'].includes(id)
       ? [5.2, 5.6]
       : [5.2]) {
       dynamics.reset();
@@ -220,7 +220,7 @@ test('powered tube touchdown keeps actual surface coordinates without moving the
     native.dispose();
     collisionWorld.dispose();
   });
-  const hull = getCollisionHull('kestrel');
+  const hull = getCollisionHull('kastra');
   const results = [];
   for (const tube of track.tubes)
     for (const [lateral, pitch] of [
@@ -231,7 +231,7 @@ test('powered tube touchdown keeps actual surface coordinates without moving the
     ]) {
       native.reset();
       const state = {
-        ...createVehicleState('kestrel'),
+        ...createVehicleState('kastra'),
         distance: (tube.entryEnd + tube.exitStart) / 2,
         lateral,
         speed: 80,

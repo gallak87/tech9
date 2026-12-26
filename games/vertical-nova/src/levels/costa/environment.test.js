@@ -88,9 +88,9 @@ test('the road and scenery leave clear sightlines to the tower tops at each lip'
     road.dispose();
   });
   const roots = [road.group, world.group];
-  const { min, max } = getCollisionHull('kestrel').bounds;
+  const { min, max } = getCollisionHull('kastra').bounds;
   const bounds = new Box3(new Vector3(...min), new Vector3(...max));
-  const { cruiseSpeed, boostSpeed } = getVehiclePace('kestrel', track.pace);
+  const { cruiseSpeed, boostSpeed } = getVehiclePace('kastra', track.pace);
   function check(jump, time, mode, speed) {
     const camera = new PerspectiveCamera(
       61,
@@ -100,7 +100,7 @@ test('the road and scenery leave clear sightlines to the tower tops at each lip'
     );
     const rig = createCameraRig(camera, level.camera, bounds);
     const subject = new Object3D();
-    const state = { ...createVehicleState('kestrel'), speed };
+    const state = { ...createVehicleState('kastra'), speed };
     for (let frame = Math.ceil((360 * 60) / speed); frame >= 0; frame--) {
       state.distance = jump.takeoff - 0.5 - (frame * speed) / 60;
       state.time = time - frame / 60;

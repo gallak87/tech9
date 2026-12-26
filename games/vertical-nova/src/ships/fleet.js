@@ -5,7 +5,7 @@ import { getShip } from './catalog.js';
 // Keep the root stable: level effects and the renderer borrow this same object
 // for the whole session. Only one loaded chassis owns resources at a time.
 export async function createFleetShip({
-  id = 'kestrel',
+  id = 'kastra',
   appearance,
   ...options
 } = {}) {

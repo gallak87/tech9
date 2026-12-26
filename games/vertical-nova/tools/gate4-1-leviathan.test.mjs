@@ -27,7 +27,7 @@ const path = createLeviathanPath(track);
 const returnPath = createLeviathanReturnPath(track);
 const approach =
   path.heroDistance - path.heroAge * NACRE_LEVIATHAN.referenceSpeed;
-const speedsKestrel = [125.44, 179.2, 251.2, 263.76];
+const speedsKastra = [125.44, 179.2, 251.2, 263.76];
 async function loadModel() {
   const bytes = await readModelFile(
     new URL(
@@ -173,7 +173,7 @@ test('arc-length transport stays smooth, orthonormal and length preserving throu
 });
 
 test('speed-aware event occurs once per unwrapped lap, with repeatable pause/reset behavior', () => {
-  for (const speed of speedsKestrel) {
+  for (const speed of speedsKastra) {
     const clock = createLeviathanClock(track, path);
     clock.updateVehicle({ time: 0, distance: 0, speed, mode: 'racing' });
     const duration = (track.length + path.heroDistance) / speed;
@@ -248,7 +248,7 @@ test('entire animal is framed 300m before the first jump at 70%, full, boost and
       );
   });
   const speeds = [
-    ...speedsKestrel.map((speed) => () => speed),
+    ...speedsKastra.map((speed) => () => speed),
     (distance) =>
       125.44 + 138.32 * T.MathUtils.clamp((distance - approach) / 400, 0, 1),
   ];

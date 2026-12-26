@@ -28,9 +28,9 @@ def footwell(height,front,width):
 def plate(text,origin,angles,scale=1):
     """Laser-cut type on a brushed insert, following the hull race numbers."""
     import runpy
-    font=runpy.run_path(str(ROOT/'assets/ships/kestrel/finish.py'))['GLYPHS']
+    font=runpy.run_path(str(ROOT/'assets/ships/kastra/finish.py'))['GLYPHS']
     font.update(B='00063645433303033342413000',D='00062645412000')
-    font.update({'8':'13040516364544331302011030414233','9':'133344453616050413/343120'})
+    font.update({'8':'13040516364544331302011030414233'})
     width=len(text)*.0086+.031
     with local(origin,angles,scale):
         block('Serial recess','Seal',(0,.004,0),(width+.005,.012,.027),.002,.005)
@@ -105,7 +105,7 @@ def export(ship,study,eye):
     import time
     start=time.time()
     textured=['Carbon','Rubber','Alloy','Steel']
-    prefix='Kestrel_' if ship=='kestrel' else ship+'_'
+    prefix='Kastra_' if ship=='kastra' else ship+'_'
     if any(part.active_material.name=='Bronze' for part in pieces):
         textured.append('Bronze')
     for name in textured:

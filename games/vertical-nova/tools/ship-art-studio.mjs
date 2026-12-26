@@ -55,7 +55,7 @@ export async function captureShipArt({ base, width, height, views, captures }) {
           goliath: { min: [-8, -0.2, -20], max: [8, 5.8, 20] },
           wraith: { min: [-4, -0.15, -9], max: [4, 2.85, 9] },
           bulwark: { min: [-6, -0.2, -10], max: [6, 3.8, 10] },
-          kestrel: {
+          kastra: {
             min: [
               -1.6864900588989258, -0.03999999910593033, -3.2200000286102295,
             ],
@@ -65,12 +65,12 @@ export async function captureShipArt({ base, width, height, views, captures }) {
           bastion: { min: [-1.811, 0.01, -3.28], max: [1.811, 0.922, 3.328] },
           needle: { min: [-2.042, 0.01, -3.49], max: [2.042, 1.487, 3.5] },
         };
-        const playerIds = new Set(['kestrel', 'shrike', 'bastion', 'needle']);
+        const playerIds = new Set(['kastra', 'shrike', 'bastion', 'needle']);
         const details = {
           goliath: { center: [-5.4, 2.5, -19.3], span: 5.1 },
           wraith: { center: [-2.4, 0.8, -8.7], span: 2.5 },
           bulwark: { center: [-4.2, 1.1, -9.7], span: 3.1 },
-          kestrel: { center: [-0.955, 0.448, -3.1], span: 1.5 },
+          kastra: { center: [-0.955, 0.448, -3.1], span: 1.5 },
           shrike: { center: [-1.15, 0.56, -2.9], span: 1.5 },
           bastion: { center: [-1.28, 0.51, -3.2], span: 1.5 },
           needle: { center: [0, 0.64, -3.4], span: 1.5 },
@@ -79,7 +79,7 @@ export async function captureShipArt({ base, width, height, views, captures }) {
           goliath: { center: [2.4, 3.8, 9.5], span: 7.5 },
           wraith: { center: [1.3, 1.2, -1.6], span: 6 },
           bulwark: { center: [0, 2.6, 5.5], span: 8 },
-          kestrel: { center: [0.65, 0.7, 1.65], span: 2 },
+          kastra: { center: [0.65, 0.7, 1.65], span: 2 },
           shrike: { center: [0.65, 0.8, 1.3], span: 2 },
           bastion: { center: [0.65, 0.5, 1.6], span: 2 },
           needle: { center: [0.5, 0.75, 1.7], span: 2 },
@@ -108,7 +108,7 @@ export async function captureShipArt({ base, width, height, views, captures }) {
           currentScale,
           currentAsset,
           customDetail;
-        const referenceLength = bounds.kestrel.max[2] - bounds.kestrel.min[2];
+        const referenceLength = bounds.kastra.max[2] - bounds.kastra.min[2];
         const assetResources = new Set();
         const boxFor = (id) =>
           new T.Box3(

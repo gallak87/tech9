@@ -4,7 +4,7 @@ Run from `games/vertical-nova` with Node 22.13+ and `npm ci`. Build outputs live
 
 | Edition | Windows executable     | Save folder          | Content                                                                      |
 | ------- | ---------------------- | -------------------- | ---------------------------------------------------------------------------- |
-| Demo    | `VerticalNovaDemo.exe` | `vertical-nova-demo` | Kestrel, Asterion exhibition, Nacre Tempest, Jackpot Boulevard, Demo Cup     |
+| Demo    | `VerticalNovaDemo.exe` | `vertical-nova-demo` | Kastra, Asterion exhibition, Nacre Tempest, Jackpot Boulevard, Demo Cup      |
 | Full    | `VerticalNova.exe`     | `vertical-nova-full` | Four ships, 22 racing courses, nine mode courses, seven cups, Track Workshop |
 
 The [demo campaign](../campaign.md#demo-campaign) starts at helmet selection and offers a replayable exhibition and the Nacre → Jackpot cup. The [demo policy](../../tools/desktop/policy.mjs) includes all eight songs, unlimited Quick Race, Practice and Time Trial with ghosts. Each edition has [three independent local careers](../intro-and-profiles.md#storage-contract). Only full builds support career import, native save and backup export, and [Workshop files](../TRACK_EDITOR.md).

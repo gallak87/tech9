@@ -1,4 +1,4 @@
-"""Original production maps for Kestrel. No photos, fonts or external libraries.
+"""Original production maps for Kastra. No photos, fonts or external libraries.
 
 The planar registration of the paint is deliberate. Successive removable skins
 share a datum so a stripe never bridges a real gap. The two fin faces occupy
@@ -32,7 +32,7 @@ GLYPHS = {
     'L':'060040', 'N':'00064046', 'O':'100105163645413010',
     'P':'00063645443303', 'R':'00063645443303/2340', 'S':'461605041242413000',
     'T':'0646/2620', 'V':'062046', 'X':'0046/0640', '0':'100105163645413010',
-    '1':'042620', '2':'0516364543320040', '7':'06464510',
+    '1':'042620', '2':'0516364543320040', '7':'06464510', '9':'133344453616050413/343120',
     '-':'0343', ' ':'',
 }
 
@@ -110,9 +110,9 @@ def porcelain(rgb, rough):
         mark([(1.503,2.374),(1.503,2.24),(1.523,2.232),(1.523,2.341)],black)
         line([(s*1.23,2.308),(s*1.639,2.278)],.008,grey,-.085)
         if s>0:
-            text('07',(1.302,2.651),.103,black,(0,-1),.213,fin=True)
+            text('09',(1.302,2.651),.103,black,(0,-1),.213,fin=True)
         else:
-            text('07',(-1.302,2.452),.103,black,(0,1),.213,fin=True)
+            text('09',(-1.302,2.452),.103,black,(0,1),.213,fin=True)
     # Racing number entirely within the right service panel, forward to the viewer.
     def racing(points,shade=black):
         poly([(.653+.862*u-.074*v,1.061+v) for u,v in points],shade,.015,.352)
@@ -120,10 +120,12 @@ def porcelain(rgb, rough):
             (.149,.338),(.035,.338),(0,.298)])
     racing([(.049,.064),(.066,.051),(.13,.051),(.144,.065),
             (.144,.272),(.132,.286),(.063,.286),(.049,.272)],rgb)
-    racing([(.222,0),(.412,0),(.412,.056),(.299,.338),
-            (.239,.338),(.353,.059),(.222,.059)])
+    racing([(.221,.042),(.265,0),(.377,0),(.416,.042),(.416,.283),(.363,.338),
+            (.237,.338),(.237,.285),(.337,.285),(.363,.257),(.363,.205),(.255,.207),(.221,.165)])
+    racing([(.271,.066),(.285,.052),(.348,.052),(.363,.067),
+            (.363,.153),(.285,.153),(.271,.139)],rgb)
     racing([(.003,-.031),(.371,-.031),(.354,-.044),(.002,-.044)],red)
-    text('KESTREL',(.667,.94),.041,black,(1,0),.161)
+    text('KASTRA',(.667,.94),.041,black,(1,0),.161)
     text('VERTICAL',(-.818,1.372),.066,black,(0,-1),.17)
     text('NOVA',(-.81,.775),.052,grey,(0,-1))
     text('NO STEP',(.923,-.908),.035,black)

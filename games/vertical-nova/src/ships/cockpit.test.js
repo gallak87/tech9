@@ -258,7 +258,7 @@ function checkSamples(expected, actual, label) {
 // Material and forward station of the existing prow fittings in hull metres.
 // Each fitting reaches the leading extremity of the corresponding airframe.
 const prows = {
-  kestrel: { finish: 'Titanium', start: 3.6 },
+  kastra: { finish: 'Titanium', start: 3.6 },
   shrike: { finish: 'metal', start: 3.14 },
   // Between the 3.298 m return and 3.300 m bezel, clear of float rounding.
   bastion: { finish: 'darkmetal', start: 3.299 },
@@ -290,7 +290,7 @@ function checkForebody(id, prefix, hull, model, seat) {
     assert.ok(
       inside.some(({ point }) => {
         const x = point.x * side;
-        if (id === 'kestrel') return x > 0.45 && x < 0.75 && point.z < 0.2;
+        if (id === 'kastra') return x > 0.45 && x < 0.75 && point.z < 0.2;
         if (id === 'shrike') return x > 2.1 && point.z > 1;
         if (id === 'bastion') return x > 1 && point.z > 3.2;
         return x > 0 && x < 0.08 && point.z > 3.3;
@@ -694,7 +694,7 @@ for (const spec of SHIPS) {
     const reflection = new Texture();
     reflection.addEventListener('dispose', () => assert.fail('borrowed probe'));
     const { glass } = optics;
-    const prefix = spec.id === 'kestrel' ? 'Kestrel_' : spec.id + '_';
+    const prefix = spec.id === 'kastra' ? 'Kastra_' : spec.id + '_';
     const borrowedDisposals = [];
     const owned = new Set();
     const track = (resource) => {

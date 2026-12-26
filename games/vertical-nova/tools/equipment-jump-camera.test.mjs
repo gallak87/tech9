@@ -13,7 +13,7 @@ import { getCollisionHull } from '../src/ships/collision-hulls.js';
 const STEP = 1 / 120;
 const FRAME = 1 / 60;
 const input = { throttle: 1, steer: 0 };
-const bounds = getCollisionHull('kestrel').bounds;
+const bounds = getCollisionHull('kastra').bounds;
 const subjectBounds = new T.Box3(
   new T.Vector3().fromArray(bounds.min),
   new T.Vector3().fromArray(bounds.max),
@@ -57,7 +57,7 @@ for (const [id, createLevel] of [
       });
       try {
         const state = {
-          ...createVehicleState('kestrel'),
+          ...createVehicleState('kastra'),
           distance: 150,
           lateral,
           speed: 80,

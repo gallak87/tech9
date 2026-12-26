@@ -96,7 +96,7 @@ function roadYawBetween(frame, next, distance) {
   return finite(frame.curvature) * distance;
 }
 
-export function createVehicleState(shipId = 'kestrel') {
+export function createVehicleState(shipId = 'kastra') {
   return {
     shipId: getShip(shipId).id,
     distance: 0,

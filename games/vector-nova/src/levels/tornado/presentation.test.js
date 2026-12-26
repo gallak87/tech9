@@ -9,6 +9,66 @@ import { hazardZones, sampleVortex } from './hazards.js';
 import { prairieLand } from './environment/land.js';
 import createLevel from './index.js';
 
+function projectColumn(mesh, height, camera) {
+  const lean = mesh.material.uniforms.lean.value;
+  return new T.Vector3(lean.x * height, height, lean.y * height)
+    .multiply(mesh.scale)
+    .add(mesh.position)
+    .project(camera);
+}
+
+test('the launch and both sides of the basin frame the storm in the driving view', (t) => {
+  const level = createLevel(),
+    track = level.createTrack();
+  const storm = createStorm({ track, heightAt: prairieLand(track).heightAt });
+  t.after(() => storm.dispose());
+  const { min, max } = getCollisionHull('kestrel').bounds;
+  const camera = new T.PerspectiveCamera(
+    61,
+    16 / 9,
+    level.renderer.near,
+    17000,
+  );
+  const rig = createCameraRig(
+    camera,
+    level.camera,
+    new T.Box3(new T.Vector3(...min), new T.Vector3(...max)),
+  );
+  const subject = new T.Object3D();
+  for (const [distance, label] of [
+    [0, 'volumetric prairie twister'],
+    [580, 'Freight wedge'],
+    [6150, 'Spillway rope'],
+    [7330, 'Freight wedge'],
+    [8150, 'Freight wedge'],
+    [9900, 'Spillway rope'],
+  ]) {
+    const column = storm.group.getObjectByName('Tornado Alley / ' + label);
+    const f = track.sample(distance);
+    subject.position.copy(f.position).addScaledVector(f.up, 1.15);
+    subject.quaternion.copy(f.quaternion);
+    rig.reset();
+    rig.update(
+      track,
+      { distance, lateral: 0, speed: distance ? 224 : 0 },
+      1 / 60,
+      { subject },
+    );
+    camera.updateMatrixWorld();
+    for (const lap of [1, 2]) {
+      storm.update({ lap, distance, camera });
+      assert.ok(column.visible && column.material.uniforms.opacity.value > 0.9);
+      for (const h of [105, 205]) {
+        const p = projectColumn(column, h, camera);
+        assert.ok(
+          Math.abs(p.x) < 0.86 && Math.abs(p.y) < 0.85 && p.z < 1,
+          label + ' at ' + distance,
+        );
+      }
+    }
+  }
+});
+
 test('the chase eye frames the Highline twister and clears all three lips to show the landing lights at speed', (t) => {
   const level = createLevel(),
     track = level.createTrack();
@@ -45,10 +105,7 @@ test('the chase eye frames the Highline twister and clears all three lips to sho
           for (const lap of [1, 2]) {
             storm.update({ lap, distance: state.distance });
             for (const h of [40, 200]) {
-              const p = vortex.position
-                .clone()
-                .add(new T.Vector3(0, h, 0))
-                .project(camera);
+              const p = projectColumn(vortex, h, camera);
               assert.ok(
                 p.x > 0.12 && p.x < 0.82 && Math.abs(p.y) < 0.92 && p.z < 1,
                 'Highline funnel',

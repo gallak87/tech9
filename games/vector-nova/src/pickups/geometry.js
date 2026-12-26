@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { createGateMount } from './gate-mount.js';
+import { createGateField } from './gate-field.js';
 import { sweepGeometry } from '../track/geometry.js';
 import { createSurfaceProjector } from './surface-projector.js';
 import { DEVICE_COLORS } from './theme.js';
@@ -285,7 +287,13 @@ export function createDeviceGeometry(
   };
   // Authored road coordinates survive triangle clipping, so the bright wave
   // follows the actual banked deck rather than scrolling through world space.
+  const edgeLight = createDeviceSignal(
+    { ...device, length },
+    projector,
+    mountHeight,
+  );
   const pulseUniforms = {
+    pickupPop: edgeLight.mesh.material.uniforms.pop,
     pickupTime: { value: 0 },
     pickupMotion: { value: 1 },
   };
@@ -318,6 +326,9 @@ export function createDeviceGeometry(
   const deck = vector
     ? createVectorDeckMaterial(materials, pulseUniforms, { ...device, length })
     : null;
+  const mount = vector
+    ? null
+    : createGateMount(track, device, projector, mountHeight);
   const bins = new Map();
   const archBins = new Map();
   const arch = new THREE.Group();
@@ -385,14 +396,7 @@ export function createDeviceGeometry(
     }
     road('signal', markers, 0.021, null, false);
   } else {
-    buildAegisGate(
-      { ...device, length },
-      projector,
-      projector.frame?.(distance, centre) ?? track.sample(distance),
-      mountHeight,
-      addArch,
-      road,
-    );
+    buildAegisGate({ ...device, length }, mount.basis, addArch, road);
     road(
       'signal',
       [
@@ -425,12 +429,10 @@ export function createDeviceGeometry(
   const archBounds = new THREE.Box3().setFromObject(arch);
   const movingArchBounds = archBounds.clone();
   group.userData.deviceId = device.id;
-  const edgeLight = createDeviceSignal(
-    { ...device, length },
-    projector,
-    mountHeight,
-  );
   group.add(edgeLight.mesh);
+  const field =
+    mount && createGateField(device, mount, edgeLight.mesh.material.uniforms);
+  if (field) group.add(field.mesh);
   let available = true;
   let pulseTime = 0;
   let motion = 1;
@@ -464,6 +466,7 @@ export function createDeviceGeometry(
     reset: edgeLight.reset,
     updateCamera(camera, shipPosition, translation = null) {
       if (!arch.children.length) return;
+      field.updateCamera(camera, shipPosition, translation);
       const opacity = archVisibility(
         camera?.position,
         shipPosition,
@@ -485,6 +488,7 @@ export function createDeviceGeometry(
       pulseUniforms.pickupMotion.value = motion;
       signalBrightness();
       edgeLight.update({ time, reducedMotion, available });
+      field?.update(available);
     },
     setAvailable(nextAvailable) {
       available = nextAvailable;

@@ -92,7 +92,11 @@ const profile = [
   [706, 812],
 ];
 
-function envelope() {
+// Displacement of the rising column per metre of altitude. The visible
+// strike stays beside Highline, with the upper vortex crossing the grid's sky.
+export const highlineLean = new T.Vector2(0.25, 0.45);
+
+function envelope(lean) {
   const mesh = new T.LatheGeometry(
     profile.map(([r, y]) => new T.Vector2(r, y)),
     64,
@@ -100,8 +104,8 @@ function envelope() {
   const p = mesh.getAttribute('position');
   for (let i = 0; i < p.count; i++) {
     const h = Math.max(0, p.getY(i));
-    p.setX(i, p.getX(i) - h * 0.22);
-    p.setZ(i, p.getZ(i) + h * 0.105);
+    p.setX(i, p.getX(i) + h * lean.x);
+    p.setZ(i, p.getZ(i) + h * lean.y);
   }
   return mesh;
 }
@@ -110,7 +114,9 @@ const fragmentShader = `
 precision highp sampler3D;
 varying vec3 start,ray;
 uniform sampler3D field;
-uniform float seconds,flash;
+uniform float seconds,flash,opacity;
+uniform vec2 lean;
+uniform vec3 rayScale;
 uniform int budget;
 
 float radiusAt(float h) {
@@ -118,7 +124,7 @@ float radiusAt(float h) {
 }
 
 void main(){
-  vec3 d=normalize(ray);
+  vec3 d=normalize(ray*rayScale);
   float distanceToEye=length(ray);
   vec3 hash=fract(gl_FragCoord.xyx*.1031); hash+=dot(hash,hash.yzx+33.33); float jitter=fract((hash.x+hash.y)*hash.z);
   vec3 sum=vec3(0.);
@@ -140,9 +146,11 @@ void main(){
     vec3 p=start+d*(travel+stride*(.34+.32*jitter));
     travel+=stride;
     h=max(-20.,p.y);
-    vec2 axis=p.xz-h*vec2(-.22,.105);
+    vec2 axis=p.xz-h*lean;
     axis-=vec2(13.*sin(seconds*.19+h*.015),9.*sin(h*.022-seconds*.16));
     float radial=length(axis);
+    // Skip the empty margin between the envelope and both density fields.
+    if(radial>=1.31*radius && (skirt<=0. || radial>=217.)) continue;
     vec2 outwards=axis/max(.1,radial);
     float shelf=smoothstep(332.,642.,h);
     float angle=6.2*log(1.+.0031*h)-seconds*.246+.15*sin(.018*h-seconds*.23);
@@ -193,19 +201,27 @@ void main(){
   if(remaining>.997) discard;
   float haze=.54*smoothstep(610.,3990.,distanceToEye);
   vec3 rgb=mix(sum/(1.-remaining),vec3(.19,.197,.196),haze);
-  gl_FragColor=vec4(rgb,1.-remaining);
+  gl_FragColor=vec4(rgb,(1.-remaining)*opacity);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }
 `;
 
-export function createFunnel() {
-  const field = cellNoise();
+export function createFunnel({
+  field = cellNoise(),
+  lean = highlineLean,
+  width = 1,
+  height = 1,
+} = {}) {
   const uniforms = {
     field: { value: field },
     seconds: { value: 0 },
     flash: { value: 0 },
     budget: { value: 32 },
+    opacity: { value: 1 },
+    lean: { value: lean },
+    // March in the envelope's local metres and keep haze in world metres.
+    rayScale: { value: new T.Vector3(1 / width, 1 / height, 1 / width) },
   };
   const material = new T.ShaderMaterial({
     name: 'Tornado Alley / lifted dust, rotating funnel and shelf cloud',
@@ -221,7 +237,8 @@ export function createFunnel() {
       }`,
     fragmentShader,
   });
-  const mesh = new T.Mesh(envelope(), material);
+  const mesh = new T.Mesh(envelope(lean), material);
+  mesh.scale.set(width, height, width);
   mesh.name = 'Tornado Alley / volumetric prairie twister';
   mesh.renderOrder = -1;
   mesh.userData.aoExclude = true;

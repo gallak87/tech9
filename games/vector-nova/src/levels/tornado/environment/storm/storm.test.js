@@ -9,11 +9,44 @@ import { createStorm } from './index.js';
 const track = createTornadoTrack();
 const { heightAt } = prairieLand(track);
 
-test('the twister crosses the prairie without reaching the racing line', () => {
+test('the storm spins on the grid and through green while the ground strike waits for racing', (t) => {
+  const storm = createStorm({ track, heightAt });
+  t.after(() => storm.dispose());
+  const column = storm.group.getObjectByName(
+    'Tornado Alley / volumetric prairie twister',
+  );
+  const shards = storm.group.getObjectByName(
+    'Tornado Alley / orbiting fence boards and lifted sheet metal',
+  );
+  const tick = (mode, now, time = 0, reset = false) => {
+    storm.update({ mode, time, reset }, now);
+    return column.material.uniforms.seconds.value;
+  };
+  assert.equal(tick('title', 1, 0, true), 0);
+  const strike = column.position.clone();
+  const initial = shards.instanceMatrix.array.slice(0, 16);
+  const staged = tick('title', 1.05);
+  assert.ok(Math.abs(staged - 0.05) < 1e-8);
+  assert.notDeepEqual(shards.instanceMatrix.array.slice(0, 16), initial);
+  assert.equal(tick('countdown', 1.06, 0, true), staged);
+  for (let i = 1; i <= 180; i++) tick('countdown', 1.06 + i / 60);
+  assert.deepEqual(column.position, strike);
+  const green = tick('racing', 4.08, 0.02);
+  assert.ok(Math.abs(green - staged - 3.02) < 1e-8);
+  assert.equal(tick('paused', 100, 0.02), green);
+  assert.equal(tick('racing', 101, 0, true), 0);
+});
+
+test('the storm columns share one density field and stay clear of the racing line', () => {
   const storm = createStorm({ track, heightAt });
   const twister = storm.group.getObjectByName(
     'Tornado Alley / volumetric prairie twister',
   );
+  const columns = [
+    twister,
+    storm.group.getObjectByName('Tornado Alley / Freight wedge'),
+    storm.group.getObjectByName('Tornado Alley / Spillway rope'),
+  ];
   const route = [];
   for (let s = 0; s < track.length; s += 8)
     route.push(track.sample(s).position);
@@ -21,11 +54,14 @@ test('the twister crosses the prairie without reaching the racing line', () => {
   for (let lap = 1; lap <= 2; lap++)
     for (let k = 0; k <= 12; k++) {
       storm.update({ distance: (track.length * k) / 12, lap });
-      const { x, y, z } = twister.position;
-      assert.equal(y, heightAt(x, z));
-      // Leave room for the entire 245 m dirt skirt, the tilted debris orbit
-      // and the full width of a banked shoulder, even on a later crossing.
-      for (const p of route) assert.ok(Math.hypot(p.x - x, p.z - z) > 300);
+      for (const column of columns) {
+        const { x, y, z } = column.position;
+        assert.equal(y, heightAt(x, z));
+        assert.equal(column.material.uniforms.field.value, storm.field);
+        // Leave room for the dirt skirt, the tilted debris orbit and the
+        // full width of a banked shoulder, even on a later crossing.
+        for (const p of route) assert.ok(Math.hypot(p.x - x, p.z - z) > 300);
+      }
     }
   assert.ok(origin.distanceTo(twister.position) > 200);
   storm.dispose();

@@ -2274,6 +2274,7 @@ export async function createGame({
             catapulting,
             subject: ship.group,
             cameraOrbit: motionFeedback.cameraOrbit,
+            onGrid: mode === 'countdown' || pausedCountdown,
             gridReveal:
               mode === 'countdown' && cupRace?.cupId === 'apex'
                 ? T.MathUtils.smoothstep(

@@ -1,6 +1,8 @@
 import * as T from 'three';
 
-import { arcMarkings, buildArcPosts } from './arc-gate.js';
+import { createGateMount } from './gate-mount.js';
+import { createGateField } from './gate-field.js';
+import { arcMarkings, buildCombatPosts } from './combat-gate.js';
 import { DEVICE_COLORS } from './theme.js';
 import { createDeviceSignal } from './signal.js';
 
@@ -124,43 +126,29 @@ export function createCombatDeviceGeometry(
     0.025,
     signal,
   );
-  if (device.type === 'arc') {
-    buildArcPosts(
-      group,
-      track,
-      device,
-      projector,
-      mountHeight,
-      dark,
-      white,
-      signal,
-    );
-  } else
-    for (const side of [-1, 1]) {
-      const frame =
-        projector.frame?.(cy, cx + side * (device.width / 2 + 0.28)) ??
-        track.sample(cy);
-      const pedestal = new T.Mesh(new T.BoxGeometry(0.32, 1.45, 1.1), dark);
-      pedestal.position
-        .copy(projector.sample(cy, cx + side * (device.width / 2 + 0.28)))
-        .addScaledVector(frame.up, mountHeight + 0.75);
-      pedestal.quaternion.copy(frame.quaternion);
-      group.add(pedestal);
-      const lamp = new T.Mesh(new T.BoxGeometry(0.35, 0.65, 0.08), signal);
-      lamp.position
-        .copy(pedestal.position)
-        .addScaledVector(frame.up, 0.25)
-        .addScaledVector(frame.tangent, -0.57);
-      lamp.quaternion.copy(frame.quaternion);
-      group.add(lamp);
-    }
+  buildCombatPosts(
+    group,
+    track,
+    device,
+    projector,
+    mountHeight,
+    dark,
+    white,
+    signal,
+  );
   const edgeLight = createDeviceSignal(device, projector, mountHeight);
-  group.add(edgeLight.mesh);
+  const mount = createGateMount(track, device, projector, mountHeight);
+  const field = createGateField(
+    device,
+    mount,
+    edgeLight.mesh.material.uniforms,
+  );
+  group.add(edgeLight.mesh, field.mesh);
   let available = true;
   return {
     group,
     materials: { dark, signal, white },
-    updateCamera() {},
+    updateCamera: field.updateCamera,
     activate: edgeLight.activate,
     reset: edgeLight.reset,
     setAvailable(value) {
@@ -168,6 +156,7 @@ export function createCombatDeviceGeometry(
     },
     update({ reducedMotion = false, time = 0 } = {}) {
       edgeLight.update({ time, reducedMotion, available });
+      field.update(available);
       signal.emissiveIntensity = available
         ? 2.2 + (reducedMotion ? 0.2 : 0.5 * Math.sin(time * 3))
         : 0.03;

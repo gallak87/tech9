@@ -126,7 +126,9 @@ export function createAegisField() {
         float seed = tile.w;
         float v = (tile.z + 3.72) / 7.85;
         float motion = inside ? 0. : 1. - reducedMotion;
-        float lock = smoothstep(0., .37, form - .6 * (1. - v));
+        // Seat the nose as it passes through the gate, then close the
+        // shoulders toward the exhausts over the same formation window.
+        float lock = smoothstep(0., .29, form + .18 - .86 * (1. - v));
         float open = smoothstep(0., .38, release - .58 * v);
         float seated = mix(1., lock * (1. - open), motion);
         // A strike races from the contacted shoulder across the other plates.

@@ -120,8 +120,8 @@ test('device geometry is finite, bounded and entirely owned for disposal', () =>
     });
     assert.equal(
       draws,
-      type === 'vector' ? 5 : 9,
-      'Raised arch is owned separately from solid road panels',
+      type === 'vector' ? 5 : 10,
+      'Only Aegis adds a raised arch and one transfer field',
     );
     const bounds = new THREE.Box3().setFromObject(visual.group);
     assert.ok(bounds.min.toArray().every(Number.isFinite));
@@ -139,8 +139,8 @@ test('device geometry is finite, bounded and entirely owned for disposal', () =>
     object.material?.addEventListener('dispose', () => disposedMaterials++);
   });
   disposeGroup(group);
-  assert.equal(disposedGeometries, 18);
-  assert.equal(disposedMaterials, 18);
+  assert.equal(disposedGeometries, 19);
+  assert.equal(disposedMaterials, 19);
   projector.dispose();
 });
 

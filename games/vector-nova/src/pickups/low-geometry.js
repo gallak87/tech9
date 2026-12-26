@@ -1,5 +1,7 @@
 import * as T from 'three';
-import { arcMarkings } from './arc-gate.js';
+import { arcMarkings } from './combat-gate.js';
+import { createGateMount } from './gate-mount.js';
+import { appendLowGate } from './low-gate.js';
 import { DEVICE_COLORS } from './theme.js';
 const white = new T.Color(0xffffff);
 
@@ -51,7 +53,7 @@ function stroke(a, b, width) {
 }
 
 export function createLowDeviceGeometry(
-  _track,
+  track,
   device,
   projector,
   { mountHeight = 0 } = {},
@@ -81,12 +83,22 @@ export function createLowDeviceGeometry(
   };
   if (device.type === 'vector') {
     // Long authored strips keep unlit direction cues throughout their length.
-    // The ordinary three-glyph fallback remains unchanged for other devices.
+    // Two thin exhaust rails run through the directional markings.
     const spacing =
       Number.isFinite(device.lowChevronSpacing) && device.lowChevronSpacing >= 8
         ? device.lowChevronSpacing
         : null;
     const reach = Math.min(w * 0.65, spacing ? 8 : 12);
+    for (const side of [-1, 1]) {
+      const rail = reach * 0.6 * side;
+      path(
+        [
+          [rail, -h + 0.4],
+          [rail, h - 0.4],
+        ],
+        Math.min(0.38, w * 0.045),
+      );
+    }
     const rise = Math.max(0.6, reach * 0.22);
     const offsets = spacing
       ? Array.from(
@@ -143,6 +155,13 @@ export function createLowDeviceGeometry(
     DEVICE_COLORS[device.type],
     'Low pickup / symbol',
   );
+  const mount =
+    device.type === 'vector'
+      ? null
+      : createGateMount(track, device, projector, mountHeight);
+  const paintCount = markings.geometry.attributes.position.count;
+  if (mount) appendLowGate(markings.geometry, device, mount.basis, stroke);
+  let inView = true;
   // At the far end of a strip, a 25 mm geometric lift falls inside the depth
   // buffer's precision. Keep the painted glyphs ahead of their own deck.
   markings.material.polygonOffset = true;
@@ -155,7 +174,9 @@ export function createLowDeviceGeometry(
   let collectedAt = -Infinity;
   return {
     group,
-    updateCamera() {},
+    updateCamera(camera, ship, translation) {
+      if (mount) inView = mount.visibility(camera, ship, translation) > 0.4;
+    },
     setAvailable(value) {
       available = value;
     },
@@ -166,6 +187,11 @@ export function createLowDeviceGeometry(
       collectedAt = -Infinity;
     },
     update({ time = 0, reducedMotion = false } = {}) {
+      if (mount)
+        markings.geometry.setDrawRange(
+          0,
+          inView && available ? Infinity : paintCount,
+        );
       markings.material.color.setHex(
         available ? DEVICE_COLORS[device.type] : 0x49515b,
       );

@@ -86,7 +86,7 @@ Fit **Lateral Thrusters** in the Garage after winning Frontier. Steer left or ri
 
 ### World Champion
 
-Apex setup shows your pilot, ship, starting grid and five circuits. After each round, check your finish, points and gap to the leading rival. Glasswake Comet gets the **Final round** banner. Each countdown brings the camera in over the grid as the start lights play four rising notes. Reduced motion keeps the driving view steady.
+Apex setup shows your pilot, ship, starting grid and five circuits. After each round, check your finish, points and gap to the leading rival. Glasswake Comet gets the **Final round** banner. Each countdown brings the chase camera in directly behind your ship as the start lights play four rising notes. Reduced motion keeps the driving view steady.
 
 Sign both contracts and win Apex overall, in either order, to become **World Champion**. If you won in Cups first, the last contract triggers the ceremony with the ship from that first win. Winning again keeps the original title and winning ship.
 

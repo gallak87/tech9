@@ -32,10 +32,10 @@ test('speed, grid and finish pull back 70% as far without changing the road pose
   const ordinary = eye();
   close(ordinary.z, -10.5 - 0.7 * 5);
   close(ordinary.y, 3.5);
-  const grid = eye({ gridReveal: 1 }).sub(ordinary);
+  const grid = eye({ onGrid: true, gridReveal: 1 }).sub(ordinary);
   close(grid.z, -0.7 * 15);
   close(grid.y, 0.7 * 9);
-  close(grid.x, -0.7 * 13);
+  close(grid.x, 0);
   const finish = eye({ finish: 1 }).sub(ordinary);
   close(finish.z, -0.7 * 3);
   close(finish.y, 0.7 * 1.2);

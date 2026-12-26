@@ -45,26 +45,55 @@ test('both driving lenses widen through draft speeds within their own FOV limits
   }
 });
 
-test('the Apex dolly leaves the driving pose intact and respects reduced motion', () => {
+test('countdown chase stays behind either grid lane through the Apex dolly and GO', () => {
   const track = createGlasswakeTrack();
-  const state = { distance: -48, lateral: -4, speed: 0 };
-  const cameras = [0, 1, 2].map(
-    () => new THREE.PerspectiveCamera(64, 16 / 9, 0.2, 14000),
-  );
-  const rigs = cameras.map((camera) => createCameraRig(camera));
-  const [normal, moving, reduced] = cameras;
-  for (const gridReveal of [1, 1, 0.6, 0.15, 0]) {
-    rigs[0].update(track, state, 1 / 60);
-    rigs[1].update(track, state, 1 / 60, { gridReveal });
-    rigs[2].update(track, state, 1 / 60, { gridReveal, reducedMotion: true });
-    assert.equal(
-      moving.position.distanceTo(normal.position) > 1,
-      gridReveal > 0,
+  for (const lateral of [-4, 4]) {
+    const state = { distance: -48, lateral, speed: 0 };
+    const road = track.sample(state.distance);
+    const centre = road.position
+      .clone()
+      .addScaledVector(road.right, lateral)
+      .addScaledVector(road.up, 0.72);
+    const cameras = [0, 1, 2].map(
+      () => new THREE.PerspectiveCamera(64, 16 / 9, 0.2, 14000),
     );
-    assert.ok(normal.position.distanceTo(reduced.position) < 1e-9);
+    const rigs = cameras.map((camera) => createCameraRig(camera));
+    const [normal, moving, reduced] = cameras;
+    for (const gridReveal of [1, 1, 0.6, 0.15, 0]) {
+      rigs[0].update(track, state, 1 / 60, { onGrid: true });
+      rigs[1].update(track, state, 1 / 60, { onGrid: true, gridReveal });
+      rigs[2].update(track, state, 1 / 60, {
+        onGrid: true,
+        gridReveal,
+        reducedMotion: true,
+      });
+      for (const camera of cameras) {
+        camera.updateMatrixWorld();
+        const offset = camera.position.clone().sub(centre);
+        assert.ok(offset.dot(road.tangent) < -8);
+        assert.ok(Math.abs(offset.dot(road.right)) < 1e-8);
+        assert.ok(Math.abs(centre.clone().project(camera).x) < 1e-8);
+      }
+      assert.equal(
+        moving.position.distanceTo(normal.position) > 1,
+        gridReveal > 0,
+      );
+      assert.ok(normal.position.distanceTo(reduced.position) < 1e-9);
+    }
+    assert.ok(moving.position.distanceTo(normal.position) < 1e-9);
+    assert.ok(moving.quaternion.angleTo(normal.quaternion) < 1e-7);
+
+    // Once the lights go out, ease into the usual racing offset.
+    const driving = normal.clone();
+    createCameraRig(driving).update(track, state, 1 / 60);
+    const gap = moving.position.distanceTo(driving.position);
+    assert.ok(gap > 0.1);
+    rigs[1].update(track, state, 1 / 60);
+    assert.ok(moving.position.distanceTo(normal.position) < gap / 4);
+    for (let i = 0; i < 120; i++) rigs[1].update(track, state, 1 / 60);
+    assert.ok(moving.position.distanceTo(driving.position) < 1e-8);
+    assert.ok(moving.quaternion.angleTo(driving.quaternion) < 1e-7);
   }
-  assert.ok(moving.position.distanceTo(normal.position) < 1e-9);
-  assert.ok(moving.quaternion.angleTo(normal.quaternion) < 1e-7);
 });
 
 test('repeated feedback does not drift the chase rig and clears cleanly', () => {

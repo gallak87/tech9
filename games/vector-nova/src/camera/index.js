@@ -84,6 +84,7 @@ export function createCameraRig(camera, options = {}, subjectBounds = null) {
         subject = null,
         cameraOrbit = null,
         paused = false,
+        onGrid = false,
         gridReveal = 0,
         finish = 0,
         feedback = null,
@@ -261,6 +262,19 @@ export function createCameraRig(camera, options = {}, subjectBounds = null) {
             view.aim,
           );
         }
+        if (onGrid) {
+          // Racing normally looks toward the road centre. During the lights
+          // keep both the eye and its aim in the player's lane, even when
+          // the road curves immediately ahead of or behind the grid.
+          eye.addScaledVector(
+            f.right,
+            offset.subVectors(craftAnchor, eye).dot(f.right),
+          );
+          target.addScaledVector(
+            f.right,
+            offset.subVectors(craftAnchor, target).dot(f.right),
+          );
+        }
       }
       // Preserve the incoming composition at takeoff. Opted-in circuits may
       // gradually return toward forward flight chase. A
@@ -379,17 +393,15 @@ export function createCameraRig(camera, options = {}, subjectBounds = null) {
       camera.quaternion.slerp(desiredRotation, k);
       // Moving subjects can cross the boundary before the damped aim catches up.
       if (framing) fitSubject(camera, subject);
-      if (gridReveal > 0 && !reducedMotion) {
-        // Sweep in across the staggered grid, landing on the normal view
-        // before GO. Keep the rig's damping independent of the dolly.
+      if (gridReveal > 0 && mode === 'chase' && !reducedMotion) {
+        // Apex descends straight behind the ship. Keep the rig's damping
+        // independent of the dolly.
         cleanPosition.copy(camera.position);
         cleanRotation.copy(camera.quaternion);
-        const side = state.lateral < 0 ? 1 : -1;
         const dolly = gridReveal * chase.pull;
         camera.position
           .addScaledVector(f.tangent, -15 * dolly)
-          .addScaledVector(f.up, 9 * dolly)
-          .addScaledVector(f.right, side * 13 * dolly * gridReveal);
+          .addScaledVector(f.up, 9 * dolly);
         offset.copy(craftAnchor).addScaledVector(f.tangent, 10);
         lookMatrix.lookAt(camera.position, offset, f.up);
         camera.quaternion.slerp(

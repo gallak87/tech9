@@ -1,4 +1,5 @@
 import { damageStation } from '../signals.js';
+import { highlineLean } from './funnel.js';
 import * as T from 'three';
 
 const tau = Math.PI * 2;
@@ -226,9 +227,9 @@ function scatteredDebris(group, cube, material, rand) {
       const a = p.phase + seconds * p.velocity;
       const y = p.height + 7 * Math.sin(a * 2.2);
       object.position.set(
-        p.radius * Math.cos(a) - 0.22 * y,
+        p.radius * Math.cos(a) + highlineLean.x * y,
         y,
-        p.radius * Math.sin(a) + 0.105 * y,
+        p.radius * Math.sin(a) + highlineLean.y * y,
       );
       object.rotation.set(a * 3, p.phase + a, a * 1.73);
       object.scale.copy(p.size);

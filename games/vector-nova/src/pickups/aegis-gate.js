@@ -21,26 +21,9 @@ const core = [
   [-0.23, 0.27],
 ];
 
-export function buildAegisGate(
-  device,
-  projector,
-  frame,
-  mountHeight,
-  addArch,
-  road,
-) {
+export function buildAegisGate(device, basis, addArch, road) {
   const { distance, lateral, width, length } = device;
   const half = width / 2;
-  const foot = (side) => projector.sample(distance, lateral + side * half);
-  const left = foot(-1),
-    right = foot(1);
-  const origin = left
-    .clone()
-    .lerp(right, 0.5)
-    .addScaledVector(frame.up, mountHeight);
-  const basis = new THREE.Matrix4()
-    .makeBasis(right.sub(left).normalize(), frame.up, frame.tangent)
-    .setPosition(origin);
   // Profile in the banked gate plane. Negative depth faces approaching ships.
   // All plates merge into the same four material batches as the cassette.
   function plate(key, outline, z, depth, bevel = 0) {

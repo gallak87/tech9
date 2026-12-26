@@ -1,3 +1,4 @@
+import { roadChase } from '../../camera/chase-profile.js';
 import { createNightweirLockdownTrack } from './track/model.js';
 import { createLockdownRoad, createLockdownCollision } from './road.js';
 import { createLockdownEnvironment } from './environment/index.js';
@@ -24,8 +25,7 @@ export default function createLevel({ shape = false } = {}) {
       reflectionFar: 7000,
     },
     camera: {
-      chaseHeight: 7,
-      chaseDistance: 18,
+      ...roadChase(4, 13, 7, 18),
       lookAhead: 56,
       safeFrame: { left: -0.86, right: 0.86, bottom: -0.62, top: 0.8 },
     },

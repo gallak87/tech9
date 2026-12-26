@@ -1,3 +1,4 @@
+import { lipClearance, roadChase } from '../../camera/chase-profile.js';
 import { createCircuitAudio } from '../../audio/circuit.js';
 import { createAlpineTrack } from './track/model.js';
 import { createAlpineRoad } from './track/road.js';
@@ -28,11 +29,11 @@ export default function createLevel({ shape = false } = {}) {
     },
     camera: {
       preserveFlightView: true,
-      chaseHeight: 6.4,
-      chaseDistance: 13.2,
+      ...roadChase(3.5, 10.5, 6.4, 13.2),
       lookAhead: 51,
       jumpPreview: {
         distance: 270,
+        minHeight: lipClearance,
         height: (_track, _state, jump) => (jump?.hero ? 22 : 17),
         back: 20,
       },

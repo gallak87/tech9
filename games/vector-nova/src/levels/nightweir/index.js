@@ -1,3 +1,4 @@
+import { lipClearance, roadChase } from '../../camera/chase-profile.js';
 import { nightweirAudio } from './sound.js';
 import { createNightweirTrack } from './track/model.js';
 import { createNightweirRoad } from './track/road.js';
@@ -9,22 +10,6 @@ import {
   nightweirLighting,
 } from './backdrop/index.js';
 import { createNightweirCollisionWorld } from './collision.js';
-// The receiving shelves sit hundreds of metres below their lips. Keep the
-// ordinary forward aim while pulling back gently: targeting the distant shelf
-// during the approach pitches the camera into the road and hides the city.
-function jumpApproach(track, state, ordinary, hero, minor) {
-  const jump = track.jumps.find((candidate) => {
-    const remaining = candidate.takeoff - state.distance;
-    return remaining >= 0 && remaining < 380;
-  });
-  if (!jump) return ordinary;
-  const t = Math.max(
-    0,
-    Math.min(1, (380 - (jump.takeoff - state.distance)) / 310),
-  );
-  const blend = t * t * (3 - 2 * t);
-  return ordinary + ((jump.hero ? hero : minor) - ordinary) * blend;
-}
 
 export default function createLevel({ shape = false } = {}) {
   let track;
@@ -41,9 +26,17 @@ export default function createLevel({ shape = false } = {}) {
     },
     camera: {
       preserveFlightView: true,
-      chaseHeight: (track, state) => jumpApproach(track, state, 7.5, 24, 13),
-      chaseDistance: (track, state) => jumpApproach(track, state, 17, 34, 23),
-      lookAhead: (track, state) => jumpApproach(track, state, 65, 105, 73),
+      ...roadChase(3.7, 11.5, 7.5, 17),
+      lookAhead: 65,
+      jumpPreview: {
+        distance: 380,
+        ramp: 310,
+        minHeight: lipClearance,
+        height: (_t, _s, j) => (j.hero ? 24 : 13),
+        back: (_t, _s, j) => (j.hero ? 34 : 23),
+        lookAhead: (_t, _s, j) => (j.hero ? 105 : 73),
+        aim: 0,
+      },
       flightViewScale: 0.78,
       flightChaseBlend: 0.65,
       portraitAspect: 0.64,

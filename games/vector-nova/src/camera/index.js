@@ -3,25 +3,23 @@ import { speedCue } from '../presentation/speed.js';
 import { createSafeFrame } from './safe-frame.js';
 import { createPilotView } from './cockpit.js';
 import { createPilotMotion } from './pilot-motion.js';
+import { chase, createChaseView, jumpOffset } from './chase-profile.js';
+import { createChaseMotion } from './chase-motion.js';
 import { createCrashView } from './crash-view.js';
-export function createCameraRig(
-  camera,
-  {
+export function createCameraRig(camera, options = {}, subjectBounds = null) {
+  const {
     preserveFlightView = false,
     portraitAspect = 0,
     maxPortraitScale = 1.5,
-    chaseHeight = 5,
-    chaseDistance = 12.5,
     chaseUsesSurface = true,
-    lookAhead = 35,
+    chaseInertia = chase.inertia,
     safeFrame,
     safeFrameInset = 0,
-    jumpPreview,
     flightViewScale = 1,
     flightChaseBlend = 0,
-  } = {},
-  subjectBounds = null,
-) {
+  } = options;
+  const chaseView = createChaseView(options);
+  const flightScale = jumpOffset(1, flightViewScale);
   const fitSubject =
     safeFrame === undefined ? null : createSafeFrame(safeFrame, subjectBounds);
   // An opted-in soft aim boundary starts the damped correction before the
@@ -39,6 +37,7 @@ export function createCameraRig(
             top: frame.top - safeFrameInset,
           };
         }, subjectBounds);
+  const chaseMotion = chaseInertia ? createChaseMotion() : null;
   const pilotMotion = createPilotMotion();
   const pilotView = createPilotView(camera, pilotMotion.offset);
   let initialized = false;
@@ -64,6 +63,7 @@ export function createCameraRig(
   return {
     pilotOffset: pilotMotion.offset,
     reset() {
+      chaseMotion?.reset();
       pilotMotion.reset();
       initialized = false;
       flightView = null;
@@ -90,6 +90,7 @@ export function createCameraRig(
       } = {},
     ) {
       if (paused && initialized) return;
+      if (mode !== 'chase' || reducedMotion) chaseMotion?.reset();
       if (mode === 'cockpit') {
         if (reducedMotion) pilotMotion.reset();
         else pilotMotion.update(state, roadFrame, worldPose, catapulting);
@@ -104,6 +105,7 @@ export function createCameraRig(
       }
       track = track?.forSurface?.(worldPose?.surfaceId) ?? track;
       const worldMotion = !!worldPose && !worldPose.grounded;
+      if (worldMotion) chaseMotion?.reset();
       const viewQuaternion = worldPose?.viewQuaternion ?? worldPose?.quaternion;
       // A track may expose a surface solely to narrow the legal lane.
       // Keep the same reference for transport and aim across those bounds.
@@ -173,6 +175,8 @@ export function createCameraRig(
         .addScaledVector(f.right, worldMotion || surface ? 0 : state.lateral)
         .addScaledVector(f.up, 1.15);
       let target, eye, back;
+      let aimUp = f.up;
+      const speedBack = state.speed * 0.025 * chase.pull;
       if (mode === 'inspection') return;
       if (mode === 'vista') {
         eye = f.position
@@ -189,76 +193,21 @@ export function createCameraRig(
               .multiplyScalar(
                 T.MathUtils.lerp(
                   1,
-                  flightViewScale,
+                  flightScale,
                   T.MathUtils.smoothstep(flightView.elapsed, 0.05, 0.8),
                 ),
               )
               .applyQuaternion(f.quaternion)
               .add(craftAnchor)
-          : p
-              .clone()
-              .addScaledVector(f.tangent, -14 - state.speed * 0.025)
-              .addScaledVector(f.up, 4.0);
+          : chaseView.flight(track, state, f, speedBack);
         target = p.clone().addScaledVector(f.tangent, 22);
         if (flightView && flightChaseBlend > 0) {
           const blend =
             T.MathUtils.clamp(flightChaseBlend, 0, 1) *
             T.MathUtils.smoothstep(flightView.elapsed, 0.25, 1.25);
-          eye.lerp(
-            p
-              .clone()
-              .addScaledVector(f.tangent, -14 - state.speed * 0.025)
-              .addScaledVector(f.up, 4),
-            blend,
-          );
+          eye.lerp(chaseView.flight(track, state, f, speedBack), blend);
         }
       } else {
-        // A repeating circuit's authored transfers use lap-local metres.
-        const station = jumpPreview?.repeatEachLap
-          ? T.MathUtils.euclideanModulo(state.distance, track.length)
-          : state.distance;
-        const nextJump =
-          jumpPreview &&
-          track.jumps?.find((jump) => {
-            const remaining = jump.takeoff - station;
-            return remaining >= 0 && remaining < jumpPreview.distance;
-          });
-        const preview = nextJump
-          ? T.MathUtils.smoothstep(
-              jumpPreview.distance - (nextJump.takeoff - station),
-              0,
-              jumpPreview.distance * 0.5,
-            )
-          : 0;
-        const resolvedHeight =
-          typeof chaseHeight === 'function'
-            ? chaseHeight(track, state)
-            : chaseHeight;
-        const resolvedDistance =
-          typeof chaseDistance === 'function'
-            ? chaseDistance(track, state)
-            : chaseDistance;
-        // A restrained finish pullback reuses the route-following chase view.
-        // Flight/recovery cameras and reduced-motion composition stay intact.
-        const finishBlend = reducedMotion ? 0 : T.MathUtils.clamp(finish, 0, 1);
-        const height =
-          T.MathUtils.lerp(
-            resolvedHeight,
-            typeof jumpPreview?.height === 'function'
-              ? jumpPreview.height(track, state, nextJump)
-              : (jumpPreview?.height ?? resolvedHeight),
-            preview,
-          ) +
-          finishBlend * 1.2;
-        const backDistance =
-          T.MathUtils.lerp(
-            resolvedDistance,
-            jumpPreview?.back ?? resolvedDistance,
-            preview,
-          ) +
-          finishBlend * 3;
-        const previewDistance =
-          typeof lookAhead === 'function' ? lookAhead(track, state) : lookAhead;
         // A cylindrical surface uses lateral arclength, not a world-right
         // offset. Follow the same circumference on the look-ahead/back samples;
         // the authored transition blends ordinary road composition into it.
@@ -283,23 +232,33 @@ export function createCameraRig(
               .addScaledVector(frame.right, state.lateral * lateralScale),
           };
         };
+        const load = mode === 'chase' && !reducedMotion ? chaseMotion : null;
+        if (load) {
+          load.update(state, f, worldPose?.surfaceId);
+          aimUp = load.up(f);
+        }
+        const surge = load?.setback ?? 0;
+        const view = chaseView.road(
+          track,
+          state,
+          speedBack + (surge > 0 ? surge * chase.pull : surge),
+          reducedMotion ? 0 : T.MathUtils.clamp(finish, 0, 1) * chase.pull,
+        );
         const ahead = aimFrame(
-          state.distance + previewDistance + state.speed * 0.18,
+          state.distance + view.ahead + state.speed * 0.18,
           0.25,
         );
-        back = aimFrame(
-          state.distance - backDistance - state.speed * 0.025,
-          0.83,
-        );
-        eye = back.position.clone().addScaledVector(back.up, height);
+        back = aimFrame(view.station, 0.83);
+        eye = back.position.clone().addScaledVector(back.up, view.height);
+        if (load) eye.addScaledVector(back.right, load.sideways);
         target = p
           .clone()
           .lerp(ahead.position.clone().addScaledVector(ahead.up, 1.6), 0.55);
-        if (nextJump) {
-          const receiving = track.sample(nextJump.landingStart + 20);
+        if (view.aim) {
+          const receiving = track.sample(view.jump.landingStart + 20);
           target.lerp(
             receiving.position.clone().addScaledVector(receiving.up, 2),
-            preview * 0.2,
+            view.aim,
           );
         }
       }
@@ -364,7 +323,7 @@ export function createCameraRig(
         if (clearance < 3)
           camera.position.addScaledVector(back.up, 3 - clearance);
       }
-      lookMatrix.lookAt(camera.position, target, f.up);
+      lookMatrix.lookAt(camera.position, target, aimUp);
       desiredRotation.setFromRotationMatrix(lookMatrix);
       if (flightView) {
         const blend =
@@ -426,10 +385,11 @@ export function createCameraRig(
         cleanPosition.copy(camera.position);
         cleanRotation.copy(camera.quaternion);
         const side = state.lateral < 0 ? 1 : -1;
+        const dolly = gridReveal * chase.pull;
         camera.position
-          .addScaledVector(f.tangent, -15 * gridReveal)
-          .addScaledVector(f.up, 9 * gridReveal)
-          .addScaledVector(f.right, side * 13 * gridReveal ** 2);
+          .addScaledVector(f.tangent, -15 * dolly)
+          .addScaledVector(f.up, 9 * dolly)
+          .addScaledVector(f.right, side * 13 * dolly * gridReveal);
         offset.copy(craftAnchor).addScaledVector(f.tangent, 10);
         lookMatrix.lookAt(camera.position, offset, f.up);
         camera.quaternion.slerp(

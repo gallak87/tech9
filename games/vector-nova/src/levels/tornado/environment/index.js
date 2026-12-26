@@ -14,7 +14,12 @@ import { createWorks } from './works.js';
 import { createFields } from './fields.js';
 import { createWindbreaks } from './windbreaks.js';
 
-export async function createPrairie({ track, settings = {}, shape = false }) {
+export async function createPrairie({
+  track,
+  settings = {},
+  shape = false,
+  proximity = true,
+}) {
   const group = new T.Group(),
     life = createLifetime(),
     parts = [];
@@ -42,7 +47,7 @@ export async function createPrairie({ track, settings = {}, shape = false }) {
     } else {
       const farms = await createFarms(context);
       add(farms);
-      add(createWorks(context));
+      add(createWorks({ ...context, proximity }));
       add(createFences(context));
       add(createWindbreaks(context));
       add(await createFields({ ...context, solids: farms.solids }));

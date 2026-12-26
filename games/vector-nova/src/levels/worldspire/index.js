@@ -1,3 +1,4 @@
+import { chase, lipClearance, roadChase } from '../../camera/chase-profile.js';
 import { worldspireAudio } from './sound.js';
 import { mineralLayout } from './environment/mineral-layout.js';
 import { createWorldspireTrack } from './track/model.js';
@@ -8,19 +9,6 @@ import { createWorldspireEnvironment } from './environment/index.js';
 import { finishSpireLighting } from './environment/lighting.js';
 import { createWorldspireBackdrop } from './backdrop/index.js';
 import { createWorldspireCollisionWorld } from './collision.js';
-// Large drops need a gentle camera pullback while the view still follows the
-// road ahead; aiming straight at the low receiver hides the approaching world.
-function jumpApproach(track, state, ordinary, height) {
-  const jump = track.jumps.find(
-    (j) => j.takeoff >= state.distance && j.takeoff - state.distance < 400,
-  );
-  if (!jump) return ordinary;
-  const t = Math.max(
-    0,
-    Math.min(1, (400 - (jump.takeoff - state.distance)) / 315),
-  );
-  return ordinary + (height - ordinary) * t * t * (3 - 2 * t);
-}
 
 export default function createLevel({ shape = false } = {}) {
   let track;
@@ -45,9 +33,17 @@ export default function createLevel({ shape = false } = {}) {
     },
     camera: {
       preserveFlightView: true,
-      chaseHeight: (track, state) => jumpApproach(track, state, 7.5, 23),
-      chaseDistance: (track, state) => jumpApproach(track, state, 17, 33),
-      lookAhead: (track, state) => jumpApproach(track, state, 67, 110),
+      ...roadChase(3.7, 11.5, 7.5, 17),
+      lookAhead: 67,
+      jumpPreview: {
+        distance: 400,
+        ramp: 315,
+        minHeight: lipClearance,
+        height: 23,
+        back: 33,
+        lookAhead: 110,
+        aim: 0,
+      },
       flightViewScale: 0.82,
       flightChaseBlend: 0.65,
       portraitAspect: 0.64,
@@ -75,7 +71,8 @@ export default function createLevel({ shape = false } = {}) {
       c.view?.registerStaticShadowCasters?.(road.group);
       return road;
     },
-    createEnvironment: (c) => createWorldspireEnvironment({ ...c, shape }),
+    createEnvironment: (c) =>
+      createWorldspireEnvironment({ ...c, shape, proximity: chase.proximity }),
     createBackdrop: (c) => createWorldspireBackdrop({ ...c, shape }),
     createCollisionWorld: createWorldspireCollisionWorld,
     async createDynamics({ collisionWorld }) {

@@ -1,3 +1,4 @@
+import { roadChase } from '../../camera/chase-profile.js';
 import { MathUtils } from 'three';
 import { gates } from './environment/bridges.js';
 import { grade, span, split } from './bridges.js';
@@ -11,28 +12,12 @@ import { createDevices } from './devices.js';
 import { createRivieraSky } from './sky.js';
 import { createRiviera } from './environment/index.js';
 
-// See over the cliff lip, but keep the eye below the galleries on the
-// optional crossings. Ease back down for drivers who take the fixed lane.
-function approach(track, state, cruise, launch) {
-  const s = state.distance % track.length;
-  const j = track.jumps.find((b) => s > b.takeoff - 260 && s < b.landingStart);
-  if (!j) return cruise;
-  const t =
-    s <= j.takeoff
-      ? Math.min(1, (s - j.takeoff + 260) / 210)
-      : (j.landingStart - s) / (j.landingStart - j.takeoff);
-  return cruise + (launch(j, state) - cruise) * t * t * (3 - 2 * t);
-}
-
-function launchHeight(j, { lateral = 0, time = 0 }) {
-  if (!j.optional) return 22.5;
+function leafLift(j, { lateral = 0, time = 0 }) {
   // The shared camera samples the fixed route. Follow the raised leaf
   // so its tip cannot hide the lower receiving road at high lift.
   const quay = MathUtils.smoothstep(lateral, split, split + 6);
-  return 14.35 + (1 - quay) * span * grade(j, time);
+  return (1 - quay) * span * grade(j, time);
 }
-
-const launchDistance = (j) => (j.optional ? 21.1 : 25.8);
 
 export default function createLevel({ shape = false } = {}) {
   let track;
@@ -69,8 +54,18 @@ export default function createLevel({ shape = false } = {}) {
     camera: {
       preserveFlightView: true,
       lookAhead: 49,
-      chaseHeight: (t, s) => approach(t, s, 7.45, launchHeight),
-      chaseDistance: (t, s) => approach(t, s, 16.1, launchDistance),
+      ...roadChase(3.8, 11.5, 7.45, 16.1),
+      jumpPreview: {
+        distance: 260,
+        ramp: 210,
+        height: (_t, s, j) => (j.optional ? 14.35 + leafLift(j, s) : 22.5),
+        // The leaf's physical displacement isn't part of the camera lift.
+        minHeight: (_t, s, j) => (j.optional ? 9.075 + leafLift(j, s) : 15),
+        back: (_t, _s, j) => (j.optional ? 21.1 : 25.8),
+        aim: 0,
+        repeatEachLap: true,
+        easeToLanding: true,
+      },
       flightViewScale: 0.87,
       flightChaseBlend: 0.63,
       safeFrame: { left: -0.86, right: 0.86, bottom: -0.68, top: 0.8 },

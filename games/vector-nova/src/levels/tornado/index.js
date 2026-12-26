@@ -1,3 +1,4 @@
+import { chase, lipClearance, roadChase } from '../../camera/chase-profile.js';
 import { createTornadoAudio, tornadoSamples } from './audio.js';
 import { createCircuitAudio } from '../../audio/circuit.js';
 import { signalStations } from './environment/works.js';
@@ -8,16 +9,6 @@ import { createDevices } from './devices.js';
 import { createPrairie } from './environment/index.js';
 import { createSupercellSky } from './sky.js';
 import { createTornadoCollisionWorld } from './collision.js';
-
-// Lift the chase eye far enough to see past the lip to the lower receiver.
-// Ease over the approach and carry the same angle into ballistic flight.
-function jumpView(track, state, cruise, launch) {
-  const s = state.distance % track.length;
-  const jump = track.jumps.find((j) => j.takeoff >= s && j.takeoff - s < 292);
-  if (!jump) return cruise;
-  const t = Math.min(1, (292 - jump.takeoff + s) / 230);
-  return cruise + (launch(jump) - cruise) * t * t * (3 - 2 * t);
-}
 
 export default function createLevel({ shape = false } = {}) {
   let track;
@@ -51,8 +42,16 @@ export default function createLevel({ shape = false } = {}) {
     camera: {
       preserveFlightView: true,
       lookAhead: 56,
-      chaseHeight: (t, s) => jumpView(t, s, 7.2, (j) => 15 + j.drop * 0.032),
-      chaseDistance: (t, s) => jumpView(t, s, 17, (j) => 21 + j.drop * 0.023),
+      ...roadChase(4, 13, 7.2, 17),
+      jumpPreview: {
+        distance: 292,
+        ramp: 230,
+        minHeight: lipClearance,
+        height: (_t, _s, j) => 15 + j.drop * 0.032,
+        back: (_t, _s, j) => 21 + j.drop * 0.023,
+        aim: 0,
+        repeatEachLap: true,
+      },
       flightViewScale: 0.85,
       flightChaseBlend: 0.67,
       safeFrame: (aspect) => ({
@@ -85,7 +84,8 @@ export default function createLevel({ shape = false } = {}) {
       return track;
     },
     createRoad: (c) => createTornadoRoad({ ...c, shape }),
-    createEnvironment: (c) => createPrairie({ ...c, shape }),
+    createEnvironment: (c) =>
+      createPrairie({ ...c, shape, proximity: chase.proximity }),
     createBackdrop: (c) => createSupercellSky({ ...c, shape }),
     createCollisionWorld: createTornadoCollisionWorld,
     createRuntime: createTornadoRuntime,

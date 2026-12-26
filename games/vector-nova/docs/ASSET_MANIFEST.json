@@ -94,7 +94,7 @@
       "id": "tornado-alley",
       "source": "src/levels/tornado/",
       "creator": "VECTOR//NOVA project contributors",
-      "provenance": "Original prairie highway, grain line and storm. Worldkit supplies project-authored Blender farm and rail meshes. Three.js builds the highway, terrain, windbreaks, windsocks and progressive storm damage. The funnel uses a procedural density volume. The sky and wheat texture were generated from the retained prompts. The wind, train and storm use procedural audio and the circuit sound recordings.",
+      "provenance": "Original prairie highway, grain line and storm. Worldkit supplies project-authored Blender farm and rail meshes. Three.js builds the highway, Storm Wall truss, terrain, windbreaks, windsocks and progressive storm damage. The funnel uses a procedural density volume. The sky and wheat texture were generated from the retained prompts. The wind, train and storm use procedural audio and the circuit sound recordings.",
       "rights": "Project-authored code, geometry and generated art. Poly Haven Asphalt 03 is CC0 with attribution in the shared asphalt record.",
       "runtimeDependencies": [
         "three",
@@ -840,7 +840,7 @@
       "id": "worldspire-sprint",
       "source": "assets/levels/worldspire/",
       "creator": "VECTOR//NOVA project contributors and built-in imagegen",
-      "provenance": "The Hollow Mountain generates the 25.60 km Worldspire race, 900 m runout, hollow mineral shell, fluted portals and feet with level-owned Three.js geometry shared by rendering and collision. Three volumetric cloud banks, salt flat and moving valves use the original mineral, sky and resonance sources. Worldkit supplies the geological finish, ridges, bronze trim and beacon forms. The ivory road uses the registered Helion CC0 Concrete034 substrate. The original Blender landmark and its pinned source recipe remain in use by Workshop.",
+      "provenance": "The Hollow Mountain generates the 25.60 km Worldspire race, 900 m runout, hollow mineral shell, fluted portals and feet with level-owned Three.js geometry shared by rendering and collision. Project-authored Three.js bank fins use vertex colours. Three volumetric cloud banks, salt flat and moving valves use the original mineral, sky and resonance sources. Worldkit supplies the geological finish, ridges, bronze trim and beacon forms. The ivory road uses the registered Helion CC0 Concrete034 substrate. The original Blender landmark and its pinned source recipe remain in use by Workshop.",
       "rights": "Project-authored geometry and shaders; imagery generated for this project; borrowed CC0 concrete separately registered.",
       "runtimeDependencies": [
         "three",

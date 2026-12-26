@@ -82,7 +82,7 @@ Jade follows the floor and magenta follows the ceiling. Give the transfer chevro
 
 Follow the [prairie study](../assets/levels/environment-driving-concepts/2026-12-15/tornado-alley-v1.png). The grain line runs beside a rain-dark county highway. A low amber sun cuts under the green shelf cloud, picking out galvanized silos, faded freight cars, wheat and double yellow paint. Carry the same physical guardrail through the turbine roll and inverted gantry. Orient each bank with the stationary horizon, wind towers and the winding steel viaduct.
 
-The silo spiral opens onto the tornado beside Highline, with the funnel on the right of the second jump and the landing straight ahead. Its debris and rain stay clear of the jump targets. Orange and cream windsocks signal which way the next gust pushes the ship. Amber lips and pale receiving lights bracket each open transfer.
+The steel truss follows the reverse bend on Storm Wall. Let the flanks overlap briefly and fall away before the Skyfall approach. The silo spiral opens onto the tornado beside Highline, with the funnel on the right of the second jump and the landing straight ahead. Its debris and rain stay clear of the jump targets. Orange and cream windsocks signal which way the next gust pushes the ship. Amber lips and pale receiving lights bracket each open transfer.
 
 Amber dust devils follow the Freight S-Bend. Beyond Highline, dark funnels stand out against the sun. Stagger singles and pairs through the bends, leaving at least half the road open at each crossing. Golden chaff marks the fast side of each funnel. At the Spillway Hairpin, paired warning signs precede rolling hay bales, bundled timber and tumbling red roof panels. Two funnels lift the debris over the clear lane.
 
@@ -235,7 +235,7 @@ The Hollow Mountain falls from peach sunrise through a wine-black mineral shaft 
 
 Shaft dust, tall flutes and broken amber veins follow the 82° plunge. Let the far wall show the direction of the next bend as the road rolls overhead. The Awakening parts dark mineral leaves in sequence, exposing lit cores. Follow the passing hull with a low stone split and pressure pulse. Let the bass of the shaft wind fall away at the daylight opening. Preserve the upward sightline to the earlier Heart bridge.
 
-Use warm ivory plates with staggered seams, keyed bronze edges and recessed jade in obsidian. Seat the collared load arms in real rock. Amber lamps lead to each lip and a pair of turquoise beacons marks each landing. Preserve the full width of the two oblique catches. The final weave passes between broken mineral terraces, above shallow pools and past the buried feet of the piers. Keep the checker lintel clear against the horizon.
+Use warm ivory plates with staggered seams, keyed bronze edges and recessed jade in obsidian. Seat the collared load arms in real rock. Short rows of jade and bronze fins follow the outer banks in the ribs, stair and final weave. Leave the cloud and salt vistas open between them. Amber lamps lead to each lip and a pair of turquoise beacons marks each landing. Preserve the full width of the two oblique catches. The final weave passes between broken mineral terraces, above shallow pools and past the buried feet of the piers. Keep the checker lintel clear against the horizon.
 
 ## Nightweir
 

@@ -1,4 +1,4 @@
-import { MathUtils } from 'three';
+import { roadChase } from '../../camera/chase-profile.js';
 import { createNarrowsOverlay } from './ui.js';
 import { createNarrowsTrack } from './track/model.js';
 import { createNarrowsRoad } from './track/road.js';
@@ -10,21 +10,6 @@ import { createDevices } from './devices.js';
 import { trains } from './trains.js';
 import { narrowsAudio } from './audio.js';
 
-function approach(t, state) {
-  return (
-    MathUtils.smoothstep(
-      t.wrap(state.distance),
-      t.landmarks.leap - 254,
-      t.landmarks.leap - 58,
-    ) *
-    (1 -
-      MathUtils.smoothstep(
-        t.wrap(state.distance),
-        t.landmarks.leap,
-        t.landmarks.quay,
-      ))
-  );
-}
 export default function createLevel({ shape = false } = {}) {
   let track;
   return {
@@ -51,8 +36,16 @@ export default function createLevel({ shape = false } = {}) {
         },
     camera: {
       lookAhead: 45,
-      chaseHeight: (t, state) => 6.4 + 11.4 * approach(t, state),
-      chaseDistance: (t, state) => 15.6 + 6.4 * approach(t, state),
+      ...roadChase(3.5, 10.5, 6.4, 15.6),
+      jumpPreview: {
+        distance: 254,
+        ramp: 196,
+        height: 17.8,
+        back: 22,
+        aim: 0,
+        repeatEachLap: true,
+        easeToLanding: true,
+      },
       preserveFlightView: true,
       flightChaseBlend: 0.54,
       safeFrame: { left: -0.86, right: 0.86, bottom: -0.65, top: 0.81 },

@@ -101,7 +101,10 @@ test('Oriel native driving and chase remain supported through the first curved r
     };
     runtime.reset({ state, seed: 7 });
     const camera = new T.PerspectiveCamera(64, 16 / 9, 0.2, 36000);
-    const rig = createCameraRig(camera, level.camera);
+    const rig = createCameraRig(camera, {
+      ...level.camera,
+      safeFrame: undefined,
+    });
     let previous = null;
     for (let tick = 0; tick < 400; tick++) {
       const events = runtime.advance(

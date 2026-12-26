@@ -1,3 +1,4 @@
+import { roadChase, routeChase } from '../../camera/chase-profile.js';
 import { zephyrAudio } from './sound.js';
 import { createZephyrCollisionWorld } from './collision.js';
 import { createZephyrTrack, createZephyrRoad } from './track/index.js';
@@ -48,11 +49,16 @@ export default function createLevel({ shape = false } = {}) {
     },
     camera: {
       preserveFlightView: true,
-      jumpPreview: { distance: 370, height: 10, back: 21, repeatEachLap: true },
+      jumpPreview: {
+        distance: 370,
+        height: 10,
+        minHeight: 8,
+        back: 21,
+        repeatEachLap: true,
+      },
       flightViewScale: 0.76,
       flightChaseBlend: 0.7,
-      chaseHeight: (track, state) => 6 + 3 * petalsView(track, state),
-      chaseDistance: (track, state) => 14.5 + 5 * petalsView(track, state),
+      ...routeChase(roadChase(3.5, 10.5, 6, 14.5), petalsView, 3, 5),
       lookAhead: (track, state) => 46 + 24 * petalsView(track, state),
       safeFrame: (aspect) =>
         aspect >= 1.7

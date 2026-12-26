@@ -159,7 +159,7 @@ function cameraOrbit(spin) {
   const t = (spin.elapsed - delay) / (r.spinSeconds + r.settleSeconds);
   const rise = MathUtils.smoothstep(t, 0, 0.28);
   const settle = MathUtils.smoothstep(t, 0.6, 1);
-  return { yaw, pitch: 0.52 * rise * (1 - settle) };
+  return { yaw, pitch: 0.58 * rise * (1 - settle) };
 }
 
 export function createHazardHooks(track, zones, motion) {

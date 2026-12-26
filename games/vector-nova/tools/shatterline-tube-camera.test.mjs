@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import { createShatterlineTrack } from '../src/levels/shatterline/track/model.js';
+import createLevel from '../src/levels/shatterline/index.js';
 import { createCameraRig } from '../src/camera/index.js';
 import { interpolateSurfaceLateral } from '../src/track/surface.js';
 
-const track = createShatterlineTrack();
-const options = { chaseHeight: 7.5, chaseDistance: 16, lookAhead: 65 };
+const level = createLevel();
+const track = level.createTrack();
+// Exercise the tube's camera transport without a subject to reframe.
+const options = { ...level.camera, safeFrame: undefined };
 
 for (const tube of track.tubes) {
   const period = Math.PI * tube.radius * 2;
@@ -27,7 +29,9 @@ for (const tube of track.tubes) {
       };
       const surface = track.sampleSurface(state.distance, state.lateral);
       rig.update(track, state, 1 / 60);
-      const back = track.sample(state.distance - 16 - state.speed * 0.025);
+      const back = track.sample(
+        state.distance - options.chaseDistance - state.speed * 0.0175,
+      );
       const center = back.position
         .clone()
         .addScaledVector(back.up, tube.radius);

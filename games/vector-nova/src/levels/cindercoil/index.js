@@ -1,3 +1,4 @@
+import { roadChase, routeChase } from '../../camera/chase-profile.js';
 import { createDevices } from './devices.js';
 import { createCindercoilCollisionWorld } from './collision.js';
 import * as T from 'three';
@@ -34,10 +35,17 @@ export default function createLevel({ shape = false }) {
     },
     camera: {
       preserveFlightView: true,
-      chaseHeight: (track, state) => 6.3 + rimView(track, state) * 20,
-      chaseDistance: (track, state) => 14 + rimView(track, state) * 18,
+      ...routeChase(roadChase(3.7, 11.5, 6.3, 14), rimView, 20, 18),
       lookAhead: (track, state) => 42 + rimView(track, state) * 43,
       jumpPreview: { distance: 360, height: 22, back: 32, repeatEachLap: true },
+      // Keep the ship above the touch throttle on the steep rim approach.
+      safeFrame: (aspect) => ({
+        left: -0.9,
+        right: 0.9,
+        bottom: aspect < 1 ? -0.29 : -0.76,
+        top: 0.85,
+      }),
+      safeFrameInset: 0.05,
       portraitAspect: 0.64,
       maxPortraitScale: 1.5,
     },

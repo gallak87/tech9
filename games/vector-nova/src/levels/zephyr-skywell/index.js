@@ -1,3 +1,4 @@
+import { roadChase } from '../../camera/chase-profile.js';
 import { createSkywellTrack } from './track/model.js';
 import { createSkywellRoad } from './track/road.js';
 import { createSkywellEnvironment, skywellModels } from './environment.js';
@@ -29,10 +30,11 @@ export default function createLevel() {
     },
     camera: {
       preserveFlightView: true,
-      chaseHeight: 6.5,
-      chaseDistance: 18,
+      ...roadChase(4.5, 10.5, 6.5, 18),
       lookAhead: 55,
       flightViewScale: 1.06,
+      safeFrame: { left: -0.9, right: 0.9, bottom: -0.76, top: 0.85 },
+      safeFrameInset: 0.05,
     },
     preloadModels: skywellModels,
     createTrack: createSkywellTrack,

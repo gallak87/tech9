@@ -1,3 +1,4 @@
+import { createVanes } from './vanes.js';
 import { mineralGeometries } from './root-crown.js';
 import { mineralLayout } from './mineral-layout.js';
 import { addFaultLight, shaftDust } from './fault-light.js';
@@ -34,6 +35,7 @@ function release(group, borrowed = new Set()) {
 export async function createWorldspireEnvironment({
   track,
   shape = false,
+  proximity = true,
   view,
   settings,
   loadTexture = (u) => new T.TextureLoader().loadAsync(u),
@@ -90,6 +92,7 @@ export async function createWorldspireEnvironment({
     mesh.castShadow = mesh.receiveShadow = true;
     root.add(mesh);
   });
+  if (proximity) root.add(createVanes(track));
   batchStaticWorld(root, { cellSize: 720 });
   group.add(root, createHorizon(track), createSaltFlat(track, texture));
   view?.registerStaticShadowCasters?.(root);

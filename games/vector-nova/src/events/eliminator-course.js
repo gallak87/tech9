@@ -1,3 +1,4 @@
+import { roadChase } from '../camera/chase-profile.js';
 import { createMagneticRuntime } from '../core/session-runtime.js';
 import { createDeviceLayout } from '../pickups/layout.js';
 import { createEliminatorRoad } from './eliminator-road.js';
@@ -54,8 +55,7 @@ export function createEliminatorCourse({
       ...renderer,
     },
     camera: {
-      chaseHeight: 7,
-      chaseDistance: 18,
+      ...roadChase(4, 13, 7, 18),
       lookAhead: 52,
       safeFrame: { left: -0.86, right: 0.86, bottom: -0.62, top: 0.8 },
     },

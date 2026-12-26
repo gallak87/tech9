@@ -1,3 +1,4 @@
+import { roadChase } from '../../camera/chase-profile.js';
 import { saffronAudio } from './sound.js';
 import { createDevices } from './devices.js';
 import { createSaffronCollisionWorld } from './collision.js';
@@ -37,7 +38,7 @@ export default function createLevel({ shape = false }) {
     },
     camera: {
       preserveFlightView: true,
-      chaseHeight: 6.5,
+      ...roadChase(3.5, 10.5, 6.5, 12.5),
       lookAhead: 47,
       jumpPreview: { distance: 340, height: 20, back: 29, repeatEachLap: true },
       safeFrame: { left: -0.86, right: 0.86, bottom: -0.54, top: 0.76 },

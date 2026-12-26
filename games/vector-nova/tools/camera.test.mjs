@@ -7,6 +7,10 @@ import { createLevel2Track as createTrack } from '../src/levels/orbital/track/mo
 import { createVesperTrack } from '../src/levels/vesper-forest/track/model.js';
 import { createGlasswakeTrack } from '../src/levels/glasswake/track/model.js';
 
+const defaultChase = { chaseHeight: 3.5, chaseDistance: 10.5, lookAhead: 35 };
+const backStation = (distance, speed) =>
+  distance - defaultChase.chaseDistance - speed * 0.0175;
+
 test('both driving lenses widen through draft speeds within their own FOV limits', () => {
   const track = createTrack();
   const camera = new THREE.PerspectiveCamera(64, 16 / 9);
@@ -125,7 +129,7 @@ test('chase keeps driving-side clearance through banks, tunnels, inversion and p
     const state = { distance, lateral: 0, speed: 100 };
     for (let i = 0; i < 120; i++) {
       rig.update(track, state, 1 / 60, {});
-      const frame = track.sample(state.distance - 15);
+      const frame = track.sample(backStation(state.distance, state.speed));
       const height = camera.position.clone().sub(frame.position).dot(frame.up);
       assert.ok(
         height > 2.5 && height < 8,
@@ -181,7 +185,7 @@ test('camera remains continuous through vertical tangents and fully inverted tra
         camera.quaternion.angleTo(previous) < 0.06,
         'Camera must not flip at vertical or inverted orientations',
       );
-    const back = loop.sample(distance - 12.5 - 157 * 0.025);
+    const back = loop.sample(backStation(distance, 157));
     assert.ok(
       camera.position.clone().sub(back.position).dot(back.up) > 2.9,
       'Camera stays on the driving side of the deck',
@@ -201,8 +205,11 @@ test('level camera height and preview remain local through a banked crest', () =
   const raised = new THREE.PerspectiveCamera(64, 16 / 9, 0.2, 14000);
   const rigs = [
     createCameraRig(ordinary),
-    createCameraRig(explicit, { chaseHeight: 5, lookAhead: 35 }),
-    createCameraRig(raised, { chaseHeight: 6.5, lookAhead: 47 }),
+    createCameraRig(explicit, defaultChase),
+    createCameraRig(raised, {
+      chaseHeight: defaultChase.chaseHeight + 1.5,
+      lookAhead: 47,
+    }),
   ];
   const state = { ...track.scenarios.bank, speed: 100, lateral: 0 };
   for (let i = 0; i < 120; i++) {
@@ -212,7 +219,7 @@ test('level camera height and preview remain local through a banked crest', () =
       ordinary.quaternion.toArray(),
       explicit.quaternion.toArray(),
     );
-    const back = track.sample(state.distance - 15);
+    const back = track.sample(backStation(state.distance, state.speed));
     assert.ok(
       raised.position.clone().sub(ordinary.position).dot(back.up) > 1.3,
     );

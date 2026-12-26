@@ -234,7 +234,87 @@ function girderEdges(track) {
   return edge;
 }
 
-export function createWorks({ track, heightAt, reserve }) {
+// A short through-truss on Storm Wall, following the crossheads below
+// the viaduct. Its two flanks overlap for just two bays, then taper away
+// to leave an open run to Skyfall. All feet sit outside the existing rail.
+function stormTruss(track, hardware) {
+  const paint = '#bc5635',
+    cap = '#d8cba3';
+  function member(a, b, r, color) {
+    const axis = b.clone().sub(a);
+    hardware.push({
+      center: a.clone().lerp(b, 0.5),
+      size: new V(r, axis.length() + 0.2, r),
+      quaternion: new T.Quaternion().setFromUnitVectors(
+        vertical,
+        axis.normalize(),
+      ),
+      color,
+    });
+  }
+  // Four 76 m pier spans per side. Split each span into four panels
+  // to follow the reversing bank without drawing chords across the lane.
+  for (const side of [-1, 1]) {
+    const offset = side < 0 ? 6574 : 6726;
+    let prev;
+    for (let i = 0; i <= 16; i++) {
+      const f = track.sample(offset + i * 19);
+      const x = side * (track.width / 2 + 5.1);
+      const height = [2, 12, 19, 22][Math.min(i, 16 - i, 3)];
+      const foot = framePoint(f, x, -1);
+      const crown = framePoint(f, x, height);
+      function plate(p, w, h, d, color) {
+        hardware.push({
+          center: p,
+          size: new V(w, h, d),
+          quaternion: f.quaternion,
+          color,
+        });
+      }
+      plate(framePoint(f, x - side * 3.4, -2.55), 9.5, 2.5, 3.8, steel);
+      plate(foot, 4.1, 3.5, 4, iron);
+      plate(crown, 3.6, 2.9, 3.2, paint);
+      if (i % 2 === 0) {
+        plate(
+          framePoint(f, x, (height - 1) / 2),
+          2.05,
+          height + 1,
+          2.75,
+          paint,
+        );
+        plate(framePoint(f, x, 1.4), 3.4, 1.1, 3.6, cap);
+      } else member(foot, crown, 0.84, steel);
+      const ridge = framePoint(f, x, height + 1.2);
+      if (prev) {
+        member(prev.foot, foot, 1.65, iron);
+        member(prev.crown, crown, 2.16, iron);
+        member(prev.ridge, ridge, 0.74, cap);
+        member(
+          i % 2 ? prev.foot : prev.crown,
+          i % 2 ? crown : foot,
+          1.86,
+          paint,
+        );
+      }
+      if (side > 0 && i >= 2 && i <= 6 && i % 2 === 0) {
+        const top = i === 4 ? 22 : 19;
+        plate(framePoint(f, 0, top), 2 * x, 1.9, 2.4, iron);
+        plate(framePoint(f, 0, top + 0.96), 2 * x, 0.32, 2.8, paint);
+        plate(framePoint(f, 0, top - 1.08), 2 * x, 0.34, 2.75, steel);
+        for (const k of [-1, 1])
+          member(
+            framePoint(f, k * x, top - 5.3),
+            framePoint(f, k * 20.7, top),
+            1.2,
+            paint,
+          );
+      }
+      prev = { foot, crown, ridge };
+    }
+  }
+}
+
+export function createWorks({ track, heightAt, reserve, proximity = true }) {
   const group = new T.Group();
   group.name = 'County 19 / trestle bents and storm portals';
   const columns = [],
@@ -299,6 +379,7 @@ export function createWorks({ track, heightAt, reserve }) {
     }
     hardware.push(part);
   }
+  if (proximity) stormTruss(track, hardware);
   const clusters = [],
     frustum = new T.Frustum(),
     eye = new V();

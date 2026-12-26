@@ -1,3 +1,4 @@
+import { lipClearance, roadChase } from '../../camera/chase-profile.js';
 import { createGlasswakeCollisionWorld } from './collision.js';
 import { createDevices } from './devices.js';
 import { createGlasswakeTrack, buildGlasswakeRoad } from './track/index.js';
@@ -9,15 +10,6 @@ import { createGlasswakeAudio } from './audio.js';
 
 export default function createLevel({ shape = false } = {}) {
   let track;
-  function approach(t, state) {
-    const s = state.distance % t.length;
-    const next = t.jumps.find((j) => j.takeoff >= s);
-    const f = Math.min(
-      1,
-      Math.max(0, 1 - ((next?.takeoff ?? Infinity) - s) / 295),
-    );
-    return f * f * (3 - 2 * f);
-  }
   return {
     version: '1.0.0-comet-expedition',
     audio: {
@@ -58,10 +50,18 @@ export default function createLevel({ shape = false } = {}) {
     },
     camera: {
       preserveFlightView: true,
-      chaseHeight: (t, s) => 5.65 + approach(t, s) * 14.4,
-      chaseDistance: (t, s) => 16 + approach(t, s) * 8.5,
-      lookAhead: (t, s) =>
-        35 - approach(t, s) * 11 - Math.min(24, (s.speed ?? 0) * 0.14),
+      ...roadChase(3.5, 11, 5.65, 16),
+      lookAhead: (_t, s) => 35 - Math.min(24, (s.speed ?? 0) * 0.14),
+      jumpPreview: {
+        distance: 295,
+        ramp: 295,
+        minHeight: lipClearance,
+        height: 20.05,
+        back: 24.5,
+        lookAhead: (_t, s) => 24 - Math.min(24, (s.speed ?? 0) * 0.14),
+        aim: 0,
+        repeatEachLap: true,
+      },
       flightViewScale: 0.82,
       flightChaseBlend: 0.72,
       portraitAspect: 0.64,

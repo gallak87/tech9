@@ -4,6 +4,7 @@ import * as T from 'three';
 import { createSkywellTrack } from './model.js';
 import { createSkywellRoad } from './road.js';
 import { createSkywellDevices } from '../devices.js';
+import createLevel from '../index.js';
 import { createCameraRig } from '../../../camera/index.js';
 import { createVehicleState } from '../../../physics/index.js';
 
@@ -181,21 +182,21 @@ test('short receiving tube uses the same finite surface chart and exact facets a
 });
 
 test('an open start supplies a chase view behind the stationary racer', () => {
-  const track = createSkywellTrack(),
+  const level = createLevel(),
+    track = level.createTrack(),
     start = track.sample(0);
   assert.ok(
     track.sample(-18).position.clone().sub(start.position).dot(start.tangent) <
       -17.9,
   );
   const camera = new T.PerspectiveCamera(61, 16 / 9, 0.1, 24000),
-    rig = createCameraRig(camera, {
-      chaseHeight: 6.5,
-      chaseDistance: 18,
-      lookAhead: 55,
-    });
+    rig = createCameraRig(camera, { ...level.camera, safeFrame: undefined });
   rig.update(track, createVehicleState('shrike'), 1 / 60);
-  assert.ok(
-    camera.position.clone().sub(start.position).dot(start.tangent) < -15,
-  );
+  const setback = start.position
+    .clone()
+    .sub(camera.position)
+    .dot(start.tangent);
+  assert.ok(setback > 0);
+  assert.ok(Math.abs(setback - level.camera.chaseDistance) < 1e-6);
   assert.ok(camera.getWorldDirection(new T.Vector3()).dot(start.tangent) > 0.9);
 });

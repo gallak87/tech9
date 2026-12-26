@@ -193,7 +193,7 @@ async function routeAndFlightCorridors(level, track) {
           targetSpeed: 'course',
         }),
         camera = new T.PerspectiveCamera(61, 16 / 9, 0.1, 24000),
-        rig = createCameraRig(camera, level.camera);
+        rig = createCameraRig(camera, level.camera, hullBox);
       let landed = false;
       for (let tick = 0; tick < 1800; tick++) {
         const motion = runtime.snapshot(),

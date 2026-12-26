@@ -1,3 +1,4 @@
+import { roadChase } from '../../camera/chase-profile.js';
 import { nacreAudio } from './sound.js';
 import { createNacreCollisionWorld } from './collision.js';
 import { assetURL } from '../../assets/url.js';
@@ -54,6 +55,7 @@ export default function createLevel({ shape }) {
     },
     camera: {
       preserveFlightView: true,
+      ...roadChase(4.25, 10.5, 5, 12.5),
       portraitAspect: 0.64,
       maxPortraitScale: 1.5,
     },

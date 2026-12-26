@@ -1,3 +1,4 @@
+import { defaultChase, routeChase } from '../../camera/chase-profile.js';
 import { vesperAudio } from './audio.js';
 import { createVesperCollisionWorld } from './collision.js';
 import { createDevices } from './devices.js';
@@ -49,8 +50,7 @@ export default function createLevel({ shape = false } = {}) {
     },
     camera: {
       preserveFlightView: true,
-      chaseHeight: (track, state) => 5 + 9 * rootfall(track, state),
-      chaseDistance: (track, state) => 12.5 + 8 * rootfall(track, state),
+      ...routeChase(defaultChase, rootfall, 9, 8),
       lookAhead: (track, state) => 35 + 37 * rootfall(track, state),
       jumpPreview: { distance: 440, height: 25, back: 33, repeatEachLap: true },
       safeFrame: { left: -0.9, right: 0.9, bottom: -0.85, top: 0.9 },

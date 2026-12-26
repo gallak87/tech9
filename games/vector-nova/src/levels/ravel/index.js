@@ -1,3 +1,4 @@
+import { roadChase } from '../../camera/chase-profile.js';
 import { createRavelAudio } from './audio.js';
 import { createRavelTrack } from './track/model.js';
 import { installRavelBranches } from './track/branches.js';
@@ -55,8 +56,7 @@ export default function createLevel() {
     },
     camera: {
       preserveFlightView: true,
-      chaseHeight: 8,
-      chaseDistance: 20,
+      ...roadChase(4.6, 10.5, 8, 20),
       lookAhead: 70,
       flightViewScale: 0.85,
       flightChaseBlend: 0.7,

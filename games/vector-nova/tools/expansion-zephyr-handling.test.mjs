@@ -98,8 +98,8 @@ test('Zephyr cross-span chase stays smooth before the waterfall without Petals c
     distance += 110 * DT
   ) {
     const state = { distance, speed: 110, lateral: 0 };
-    assert.equal(level.camera.chaseHeight(track, state), 6);
-    assert.equal(level.camera.chaseDistance(track, state), 14.5);
+    assert.equal(level.camera.chaseHeight(track, state), 3.5);
+    assert.equal(level.camera.chaseDistance(track, state), 10.5);
     assert.equal(level.camera.lookAhead(track, state), 46);
     const before = { ...state };
     rig.update(track, state, DT);

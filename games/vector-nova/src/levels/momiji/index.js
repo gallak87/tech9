@@ -1,3 +1,4 @@
+import { roadChase } from '../../camera/chase-profile.js';
 import { createActionHint } from '../../ui/action-hint.js';
 import { slingHint } from './hints.js';
 import { createCircuitAudio } from '../../audio/circuit.js';
@@ -9,15 +10,6 @@ import { createMomijiCollisionWorld } from './collision.js';
 import { createAutumnSky } from './sky.js';
 import { createMomijiWorld } from './environment/index.js';
 import { createMomijiAudio } from './audio.js';
-
-function jumpView(track, state) {
-  const station = state.distance % track.length;
-  const jump = track.jumps.find((j) => j.takeoff >= station);
-  if (!jump || jump.takeoff - station > 290) return 0;
-  const distance = jump.takeoff - station;
-  const t = Math.min(1, (290 - distance) / 230);
-  return t * t * (3 - 2 * t);
-}
 
 export default function createLevel({ shape = false } = {}) {
   let track;
@@ -71,8 +63,15 @@ export default function createLevel({ shape = false } = {}) {
           102 + 49 * ease(Math.min(1, Math.max(0, (arc.start + 8 - s) / 87)));
         return 44 + lead * (aim - 44 - Math.min(42, state.speed * 0.18));
       },
-      chaseHeight: (t, state) => 7.5 + 7.8 * jumpView(t, state),
-      chaseDistance: (t, state) => 16 + 4 * jumpView(t, state),
+      ...roadChase(3.8, 11.5, 7.5, 16),
+      jumpPreview: {
+        distance: 290,
+        ramp: 230,
+        height: 15.3,
+        back: 20,
+        aim: 0,
+        repeatEachLap: true,
+      },
       flightViewScale: 0.86,
       flightChaseBlend: 0.65,
     },

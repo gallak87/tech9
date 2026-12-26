@@ -1,3 +1,4 @@
+import { roadChase } from '../../camera/chase-profile.js';
 import { createColossusAudio } from './audio.js';
 import { createColossusTrack } from './track/model.js';
 import { createColossusRoad } from './track/road.js';
@@ -26,8 +27,7 @@ export default function createLevel({ shape = false } = {}) {
     },
     camera: {
       preserveFlightView: true,
-      chaseHeight: 7.5,
-      chaseDistance: 18,
+      ...roadChase(4.75, 10.5, 7.5, 18),
       lookAhead: 58,
       flightViewScale: 0.85,
       flightChaseBlend: 0.65,

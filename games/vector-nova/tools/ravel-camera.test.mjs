@@ -91,7 +91,7 @@ function cameraScene({ aspect = 16 / 9, viewBlend } = {}) {
     const backDistance =
       state.distance -
       resolve(level.camera.chaseDistance, state) -
-      state.speed * 0.025;
+      state.speed * 0.0175;
     const next = track.sampleSurface(aheadDistance, state.lateral);
     const aheadSample = samples
       .filter((sample) => Math.abs(sample.distance - aheadDistance) < 1e-6)

@@ -1,3 +1,4 @@
+import { roadChase, routeChase } from '../../camera/chase-profile.js';
 import { createHelionCollisionWorld } from './collision.js';
 import * as T from 'three';
 import { createDevices } from './devices.js';
@@ -71,8 +72,7 @@ export default function createLevel({ shape = false } = {}) {
     },
     camera: {
       preserveFlightView: true,
-      chaseHeight: (track, state) => 7.5 + 8 * rimView(track, state),
-      chaseDistance: (track, state) => 14 + 11 * rimView(track, state),
+      ...routeChase(roadChase(3.8, 11.5, 7.5, 14), rimView, 8, 11),
       lookAhead: (track, state) => 47 + 55 * rimView(track, state),
       jumpPreview: { distance: 360, height: 19, back: 28, repeatEachLap: true },
       flightChaseBlend: 0.7,

@@ -1,3 +1,4 @@
+import { roadChase } from '../../camera/chase-profile.js';
 import { createUmbraCollisionWorld } from './collision.js';
 import * as T from 'three';
 import { createUmbraAudio } from './audio.js';
@@ -43,12 +44,30 @@ export default function createLevel({ shape = false } = {}) {
       preserveFlightView: true,
       flightViewScale: 0.67,
       flightChaseBlend: 0.78,
-      chaseHeight: 6,
+      ...roadChase(3.5, 10.5, 6, 12.5),
       lookAhead: 52,
       jumpPreview: {
         repeatEachLap: true,
         distance: 395,
         height: (_track, _state, jump) => (jump?.id === 'knot-leap' ? 46 : 35),
+        // See the lower deck 150 m out, then settle to the compact
+        // takeoff height as the foreground lip drops below the sightline.
+        minHeight: (t, s, j) => {
+          const remaining =
+            j.takeoff - T.MathUtils.euclideanModulo(s.distance, t.length);
+          const knot = j.id === 'knot-leap';
+          return knot
+            ? T.MathUtils.lerp(
+                24,
+                41,
+                T.MathUtils.smoothstep(remaining, 80, 165),
+              )
+            : T.MathUtils.lerp(
+                19,
+                22,
+                T.MathUtils.smoothstep(remaining, 42, 150),
+              );
+        },
         back: 34,
       },
       safeFrame: { left: -0.68, right: 0.68, bottom: -0.66, top: 0.55 },

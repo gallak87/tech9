@@ -54,6 +54,12 @@ With `?dev=1` or `?dev=2`, Ship inspector also offers a Powerups, equipment & co
 
 The Garage uses a [compact pilot](src/frontend/closed-pilot.js) behind closed glass. Both resolutions use the same seat, helmet profile and outfit colors. Inspecting Pilots, Gloves or Jacket prepares the full steering rig and suit for just the selected chassis. A brief hover or keyboard focus can start that work early. The preview keeps the detailed rig until the next hull selection or Garage exit. [The canopy](src/frontend/garage-canopy.js) pivots the glass and welded roof strips on the preview’s own mesh buffers. Pilots and glove or jacket inspection [move the camera](src/frontend/garage-camera.js) into the same cockpit and restore the previous hull angle on return. Reduced motion snaps to the destination. The initial pilot picker and Campaign portrait keep their independent framing.
 
+### Chase camera
+
+Every course uses a close road view with a brief [inertial response](src/camera/chase-motion.js) to cornering, steering and acceleration. [Chase profiles](src/camera/chase-profile.js) halve extra jump travel and retain 70% of other pullbacks. Steep drops and moving launch decks can require a minimum eye height for a clear view of the landing. Look-ahead, field of view, controls and simulation speeds are independent of these settings.
+
+On the development server, use `?level=zephyr&feel=stock` to compare the original view. A comma-separated list selects individual changes. Use `low` for the close road pose, `inertia` for movement, `compact` for smaller pullbacks and `scenery` for the Worldspire fins and Tornado Alley truss. For example, `?level=umbra&feel=low,inertia,scenery` retains the full pullbacks. Omit `feel` for the production combination. These comparisons never write a preference.
+
 ### Circuit preview refresh
 
 [`tools/capture-menu-previews.mjs`](tools/capture-menu-previews.mjs) freezes the in-game free camera at **2560×1600 on High** with racers hidden. It draws through the gameplay renderer so antialiasing, lighting, water and clouds survive capture. It exports two WebPs directly from that frame. The track picker and loading screen use the **2048×1280** image in `public/assets/menu/hero/`. Small cards use the **640×400** image in `public/assets/menu/` so browsing a grid only loads one large preview at a time. Hover never builds a world. [The catalog](tools/menu-catalog.mjs) generates route outlines and facts from CPU models.

@@ -1,3 +1,4 @@
+import { roadChase } from '../../camera/chase-profile.js';
 import { createShatterlineAudio } from './audio.js';
 import { batchStaticWorld } from '../../renderer/static-batches.js';
 import { fadeSunShadowEdges } from '../../renderer/sun-shadow-edge.js';
@@ -32,8 +33,7 @@ export default function createLevel({ shape = false } = {}) {
     },
     camera: {
       preserveFlightView: true,
-      chaseHeight: 7.5,
-      chaseDistance: 16,
+      ...roadChase(3.8, 11.5, 7.5, 16),
       lookAhead: 65,
       jumpPreview: {
         distance: 250,

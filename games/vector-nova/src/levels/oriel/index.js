@@ -1,3 +1,4 @@
+import { roadChase } from '../../camera/chase-profile.js';
 import { createOrielAudio } from './audio.js';
 import { createOrielTrack, createOrielRoad } from './track/index.js';
 import { createOrielRuntime } from './runtime.js';
@@ -47,8 +48,7 @@ export default function createLevel({ shape = false } = {}) {
       preserveFlightView: true,
       // The islands change the usable width of the same planar deck.
       chaseUsesSurface: false,
-      chaseHeight: 7.0,
-      chaseDistance: 17,
+      ...roadChase(3.8, 11.5, 7, 17),
       lookAhead: 56,
       jumpPreview: { distance: 180, height: 13, back: 27 },
       safeFrame: { left: -0.6, right: 0.6, bottom: -0.79, top: 0.55 },
